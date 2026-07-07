@@ -8,6 +8,15 @@ This app must not redesign the shared screens. It only hosts exact exported Stit
 
 Do not add React Native replacements for screen UI. Do not change copy, colors, typography, spacing, or layout in mobile code.
 
+## Folder split
+
+- `apps/mobile` is the native mobile app.
+- `apps/web/public/mobile-preview/stitch` is the static folder for exact Stitch screen files.
+
+## Mobile v1 boundary
+
+Mobile v1 is intentionally smaller than the web application. It covers operator review, monitoring, triage, recordings list, export, notifications, profile, security, and fallback states. Advanced investigation workspaces and camera/site administration remain web/admin workflows unless separately approved.
+
 ## How it works
 
 - `App.tsx` keeps the current screen and back history.
@@ -21,6 +30,12 @@ Exact screen assets are expected under the latest web app static folder:
 
 ```text
 apps/web/public/mobile-preview/stitch/
+```
+
+Additional support screens are expected under:
+
+```text
+apps/web/public/mobile-preview/stitch/additional_screens/
 ```
 
 At runtime the app uses:
