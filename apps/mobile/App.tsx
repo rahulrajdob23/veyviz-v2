@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, SafeAreaView, StatusBar, StyleSheet } from 'react-native';
+import { BackHandler, SafeAreaView, StatusBar, StyleSheet } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import {
@@ -69,7 +69,7 @@ export default function App() {
       }
 
       if (message.type === 'disabled') {
-        Alert.alert('Backend pending', message.reason ?? 'This action is intentionally disabled in Phase 1.');
+        navigate('i05-permission-denied');
       }
     } catch {
       // Ignore non-Veyviz messages from the exact Stitch screen.
