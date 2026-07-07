@@ -51,6 +51,9 @@ function buildImageScreenHost(assetUrl: string, title: string) {
 }
 
 function buildMissingAssetHost(screen: ScreenDefinition) {
+  const sourceBundlePath = screen.asset.sourceBundlePath;
+  const reason = screen.asset.kind === 'missing' ? screen.asset.reason : 'Exact exported screen asset is not available.';
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -67,8 +70,8 @@ function buildMissingAssetHost(screen: ScreenDefinition) {
   <main>
     <h1>Exact Stitch asset not available</h1>
     <p>The mobile host intentionally does not recreate this screen. Add the exact exported screen asset at the expected path below.</p>
-    <code>${escapeHtml(screen.asset.sourceBundlePath)}</code>
-    <p>${escapeHtml(screen.asset.reason)}</p>
+    <code>${escapeHtml(sourceBundlePath)}</code>
+    <p>${escapeHtml(reason)}</p>
   </main>
 </body>
 </html>`;
