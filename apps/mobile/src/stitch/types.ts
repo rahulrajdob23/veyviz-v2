@@ -4,7 +4,10 @@ export type ScreenId =
   | 'a02-sign-in-redesigned'
   | 'a04-mfa-challenge-redesigned'
   | 'a07-site-selection'
+  | 'b04-filter-sheet'
+  | 'b05-notification-center'
   | 'b06-notification-resolver'
+  | 'b07-confirmation-sheets'
   | 'c01-dashboard-operator-center'
   | 'c09-analytics-overview'
   | 'c10-alert-analytics'
@@ -24,7 +27,6 @@ export type ScreenId =
   | 'f07-plate-vehicle-history'
   | 'f12-lpr-export'
   | 'g01-recordings-browser'
-  | 'g04-playback-detail-forensic'
   | 'g07-export-setup'
   | 'g08-export-job-progress'
   | 'g09-export-complete-share'
@@ -37,13 +39,13 @@ export type ScreenId =
   | 'h12-active-sessions'
   | 'h13-security-settings'
   | 'h14-user-role-management'
-  | 'h15-camera-site-admin'
   | 'h16-watchlist-admin'
   | 'h17-audit-log'
   | 'h18-help-support-about'
   | 'i01-offline-global-state'
   | 'i04-api-error-retry'
   | 'i05-permission-denied'
+  | 'i06-session-expired'
   | 'i10-maintenance-mode'
   | 'i14-device-storage-full';
 
@@ -55,11 +57,6 @@ export type ExactScreenAsset =
   | {
       kind: 'image';
       sourceBundlePath: string;
-    }
-  | {
-      kind: 'missing';
-      sourceBundlePath: string;
-      reason: string;
     };
 
 export type ScreenDefinition = {
