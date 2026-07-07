@@ -57,6 +57,11 @@ export type ExactScreenAsset =
   | {
       kind: 'image';
       sourceBundlePath: string;
+    }
+  | {
+      kind: 'missing';
+      sourceBundlePath: string;
+      reason: string;
     };
 
 export type ScreenDefinition = {
