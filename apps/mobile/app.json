@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Veyviz Mobile",
+    "slug": "veyviz-mobile-app-v1",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "veyviz",
+    "userInterfaceStyle": "automatic",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ai.veyviz.mobile.v1"
+    },
+    "android": {
+      "package": "ai.veyviz.mobile.v1"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
