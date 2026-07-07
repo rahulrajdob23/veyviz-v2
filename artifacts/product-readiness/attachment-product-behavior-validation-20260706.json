@@ -1,0 +1,187 @@
+{
+  "validationDate": "2026-07-06",
+  "branch": "codex/product-readiness-integration",
+  "startHead": "825a30ed",
+  "sourceAttachment": "C:\\Users\\rahul\\.codex\\attachments\\ceb72b5d-de79-4b9c-9e73-ab67601620a2\\pasted-text.txt",
+  "overallResult": "PASS_WITH_LIVE_PROOF_GAPS",
+  "sections": [
+    {
+      "id": 1,
+      "name": "Queue breaches today",
+      "status": "PASS_SOURCE_AND_MOCK",
+      "evidence": [
+        "apps/web/app/[locale]/analytics/page.tsx:1597",
+        "services/api-gateway/src/api/analytics/analytics.controller.ts:201",
+        "apps/web/tests/e2e/analytics-queue-breaches.spec.ts"
+      ],
+      "gaps": []
+    },
+    {
+      "id": 2,
+      "name": "Manager marks resolved",
+      "status": "PASS_SOURCE_AND_MOCK",
+      "evidence": [
+        "apps/web/tests/e2e/operations-ledger-ui.spec.ts",
+        "apps/web/components/operations-ledger/operations-ledger-workspace.tsx"
+      ],
+      "gaps": []
+    },
+    {
+      "id": 3,
+      "name": "LPR denied entry and authorized by manager",
+      "status": "PASS_SOURCE_AND_MOCK",
+      "evidence": [
+        "apps/web/app/[locale]/lnpr/page.tsx:121",
+        "services/lpr/src/domains/lpr-authority.service.ts:25",
+        "services/api-gateway/src/dto/lpr.dto.ts"
+      ],
+      "gaps": []
+    },
+    {
+      "id": 4,
+      "name": "Visit decision does not mutate global vehicle policy",
+      "status": "PASS_SOURCE_AND_MOCK",
+      "evidence": [
+        "services/lpr/src/domains/lpr-authority.service.spec.ts",
+        "apps/web/tests/e2e/lnpr.spec.ts"
+      ],
+      "gaps": []
+    },
+    {
+      "id": 5,
+      "name": "Product Settings LPR split",
+      "status": "PASS_SOURCE",
+      "evidence": [
+        "apps/web/app/[locale]/settings/page.tsx:384",
+        "apps/web/app/[locale]/settings/page.tsx:475",
+        "apps/web/app/[locale]/lnpr/page.tsx"
+      ],
+      "gaps": [
+        "Optional central Vehicle Policy Registry remains future/admin UX scope."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "After-hours governance and human trail",
+      "status": "PASS_SOURCE_AND_UNIT_WITH_LIVE_E2E_GAP",
+      "evidence": [
+        "services/analytics/src/services/operations-ledger-rule-engine.ts:219",
+        "services/analytics/src/services/operations-ledger-rule-engine.spec.ts",
+        "services/analytics/src/services/operations-ledger.service.spec.ts"
+      ],
+      "gaps": [
+        "Full live drawing/AI/alert/ledger/report chain was not run in this validation."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Alerts taxonomy versus provenance",
+      "status": "PASS_SOURCE_AND_MOCK",
+      "evidence": [
+        "apps/web/app/[locale]/alerts/page.tsx:1677",
+        "apps/web/lib/ai-rule-alert-summary.ts",
+        "apps/web/lib/alerts-export.ts",
+        "apps/web/lib/ai-rule-alert-summary.spec.ts"
+      ],
+      "gaps": []
+    },
+    {
+      "id": 8,
+      "name": "Operations Ledger replay-safe event contract",
+      "status": "PASS_SOURCE_AND_UNIT_WITH_ARCHITECTURE_GAP",
+      "evidence": [
+        "services/analytics/src/services/operations-ledger.service.ts:523",
+        "services/analytics/src/services/operations-ledger.service.ts:941",
+        "services/analytics/src/services/operations-ledger.service.spec.ts"
+      ],
+      "gaps": [
+        "Dedicated independent Operations Ledger stream/service extraction remains out of scope."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Forensics UI-to-AI contract",
+      "status": "PASS_SOURCE_AND_MOCK_WITH_LIVE_AI_EXCLUDED",
+      "evidence": [
+        "services/api-gateway/src/api/forensics/forensics.service.spec.ts",
+        "services/forensics/src/workers/forensics-dispatch.worker.spec.ts",
+        "services/forensics/src/health/forensics-health.controller.ts:120",
+        "apps/web/tests/e2e/forensics.spec.ts"
+      ],
+      "gaps": [
+        "Live external processor and callback proof are not claimed."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Guardrails",
+      "status": "PASS",
+      "evidence": [
+        "No deploy",
+        "No live data mutation",
+        "No provider traffic"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "11-14",
+      "name": "Parallel workstream plan and integration order",
+      "status": "N/A_OPERATIONAL_PLAN",
+      "evidence": [
+        "Attachment sections are planning instructions, not runtime behavior."
+      ],
+      "gaps": []
+    }
+  ],
+  "testsRun": [
+    {
+      "command": "pnpm --filter @veyviz/web test -- ai-rule-alert-summary lnpr alert-taxonomy --runInBand",
+      "result": "PASS",
+      "summary": "4 suites, 29 tests"
+    },
+    {
+      "command": "pnpm --filter @veyviz/api-gateway test -- analytics lpr forensics --runInBand",
+      "result": "PASS",
+      "summary": "6 suites, 43 tests"
+    },
+    {
+      "command": "pnpm --filter @veyviz/analytics test -- operations-ledger operations-ledger-rule-engine analytics.service analytics-queries --runInBand",
+      "result": "PASS_WITH_WARNING",
+      "summary": "7 suites, 131 tests; one Jest worker forced exit after pass"
+    },
+    {
+      "command": "pnpm --filter @veyviz/lpr test -- lpr-authority --runInBand",
+      "result": "PASS",
+      "summary": "1 suite, 6 tests"
+    },
+    {
+      "command": "pnpm --filter @veyviz/reports test -- reports.service report-template --runInBand",
+      "result": "PASS",
+      "summary": "4 suites, 33 tests"
+    },
+    {
+      "command": "pnpm --filter @veyviz/forensics test -- forensics-dispatch forensics-health --runInBand",
+      "result": "PASS_AFTER_TEST_FIX",
+      "summary": "2 suites, 7 tests"
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/analytics-queue-breaches.spec.ts tests/e2e/operations-ledger-ui.spec.ts tests/e2e/lnpr.spec.ts tests/e2e/forensics.spec.ts --project=chromium --reporter=line",
+      "result": "PASS_WITH_LOCAL_WARNINGS",
+      "summary": "27 browser tests"
+    }
+  ],
+  "codeChangesMade": [
+    {
+      "file": "services/forensics/src/workers/forensics-dispatch.worker.spec.ts",
+      "reason": "Updated stale test constructor mock to match current ForensicsDispatchWorker dependency signature."
+    }
+  ],
+  "forbiddenMutationOccurred": false,
+  "secretsPrintedOrCommitted": false,
+  "productionGoClaimed": false,
+  "remainingGaps": [
+    "Full live business-chain UAT was not run in this validation.",
+    "Live external Forensics processor and callback proof are not claimed.",
+    "Dedicated Operations Ledger stream/service extraction remains long-term architecture scope."
+  ]
+}

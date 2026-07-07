@@ -1,0 +1,619 @@
+{
+  "phase": "3I",
+  "capturedAt": "2026-06-04T17:15:00.000Z",
+  "projectId": "veyviz-qa",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "activeAccount": "quadbridgeltd@gmail.com",
+  "activeProjectBeforeSet": "veyviz-qa",
+  "activeProjectAfterSet": "veyviz-qa",
+  "projectNumber": "283484529137",
+  "lifecycleState": "ACTIVE",
+  "readOnly": true,
+  "resourcesCreated": false,
+  "deploymentPerformed": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "externalContractsChanged": false,
+  "tenantAuthorizationChanged": false,
+  "billingVisible": true,
+  "billingLinked": true,
+  "billingAccountName": "billingAccounts/0114E8-64A85D-D82C9F",
+  "enabledServices": [
+    "analyticshub.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "autoscaling.googleapis.com",
+    "bigquery.googleapis.com",
+    "bigqueryconnection.googleapis.com",
+    "bigquerydatapolicy.googleapis.com",
+    "bigquerydatatransfer.googleapis.com",
+    "bigquerymigration.googleapis.com",
+    "bigqueryreservation.googleapis.com",
+    "bigquerystorage.googleapis.com",
+    "binaryauthorization.googleapis.com",
+    "certificatemanager.googleapis.com",
+    "cloudapis.googleapis.com",
+    "cloudbuild.googleapis.com",
+    "cloudkms.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
+    "cloudtrace.googleapis.com",
+    "compute.googleapis.com",
+    "container.googleapis.com",
+    "containeranalysis.googleapis.com",
+    "containerfilesystem.googleapis.com",
+    "containerregistry.googleapis.com",
+    "containersecurity.googleapis.com",
+    "dataform.googleapis.com",
+    "dataplex.googleapis.com",
+    "datastore.googleapis.com",
+    "deploymentmanager.googleapis.com",
+    "dns.googleapis.com",
+    "edgecache.googleapis.com",
+    "gkebackup.googleapis.com",
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "iap.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "networkconnectivity.googleapis.com",
+    "networksecurity.googleapis.com",
+    "networkservices.googleapis.com",
+    "osconfig.googleapis.com",
+    "oslogin.googleapis.com",
+    "pubsub.googleapis.com",
+    "redis.googleapis.com",
+    "secretmanager.googleapis.com",
+    "servicemanagement.googleapis.com",
+    "servicenetworking.googleapis.com",
+    "serviceusage.googleapis.com",
+    "sql-component.googleapis.com",
+    "sqladmin.googleapis.com",
+    "storage-api.googleapis.com",
+    "storage-component.googleapis.com",
+    "storage.googleapis.com",
+    "telemetry.googleapis.com"
+  ],
+  "requiredServicesStatus": {
+    "container.googleapis.com": "enabled",
+    "artifactregistry.googleapis.com": "enabled",
+    "secretmanager.googleapis.com": "enabled",
+    "cloudbuild.googleapis.com": "enabled",
+    "compute.googleapis.com": "enabled",
+    "iam.googleapis.com": "enabled",
+    "iamcredentials.googleapis.com": "enabled",
+    "cloudresourcemanager.googleapis.com": "enabled",
+    "logging.googleapis.com": "enabled",
+    "monitoring.googleapis.com": "enabled",
+    "certificatemanager.googleapis.com": "enabled",
+    "dns.googleapis.com": "enabled",
+    "redis.googleapis.com": "enabled",
+    "sqladmin.googleapis.com": "enabled"
+  },
+  "gkeClusters": [],
+  "artifactRepositories": [
+    {
+      "name": "projects/veyviz-qa/locations/asia-south1/repositories/veyviz-qa",
+      "repositoryId": "veyviz-qa",
+      "location": "asia-south1",
+      "format": "DOCKER",
+      "mode": "STANDARD_REPOSITORY",
+      "description": "Veyviz QA Docker images",
+      "createTime": "2026-06-04T18:33:48.943349Z",
+      "updateTime": "2026-06-04T18:33:48.943349Z"
+    }
+  ],
+  "secrets": [
+    {
+      "name": "projects/283484529137/secrets/veyviz-qa-reports-mongo-uri",
+      "secretName": "veyviz-qa-reports-mongo-uri",
+      "createTime": "2026-06-04T19:59:05.907131Z",
+      "labels": {
+        "environment": "qa",
+        "managed-by": "phase-3k-e"
+      },
+      "replication": "automatic",
+      "versionCount": 0
+    },
+    {
+      "name": "projects/283484529137/secrets/veyviz-qa-reports-mongo-password",
+      "secretName": "veyviz-qa-reports-mongo-password",
+      "createTime": "2026-06-04T19:59:18.730811Z",
+      "labels": {
+        "environment": "qa",
+        "managed-by": "phase-3k-e"
+      },
+      "replication": "automatic",
+      "versionCount": 0
+    },
+    {
+      "name": "projects/283484529137/secrets/veyviz-qa-internal-service-token",
+      "secretName": "veyviz-qa-internal-service-token",
+      "createTime": "2026-06-04T19:59:30.077436Z",
+      "labels": {
+        "environment": "qa",
+        "managed-by": "phase-3k-e"
+      },
+      "replication": "automatic",
+      "versionCount": 0
+    },
+    {
+      "name": "projects/283484529137/secrets/veyviz-qa-keycloak-admin-bootstrap",
+      "secretName": "veyviz-qa-keycloak-admin-bootstrap",
+      "createTime": "2026-06-04T19:59:41.027546Z",
+      "labels": {
+        "environment": "qa",
+        "managed-by": "phase-3k-e"
+      },
+      "replication": "automatic",
+      "versionCount": 0
+    },
+    {
+      "name": "projects/283484529137/secrets/veyviz-qa-service-client-ca",
+      "secretName": "veyviz-qa-service-client-ca",
+      "createTime": "2026-06-04T19:59:52.418149Z",
+      "labels": {
+        "environment": "qa",
+        "managed-by": "phase-3k-e"
+      },
+      "replication": "automatic",
+      "versionCount": 0
+    }
+  ],
+  "serviceAccounts": [
+    {
+      "email": "283484529137-compute@developer.gserviceaccount.com",
+      "displayName": "Compute Engine default service account",
+      "disabled": false
+    },
+    {
+      "email": "veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "displayName": "Veyviz QA Reports Runtime",
+      "disabled": false
+    },
+    {
+      "email": "veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "displayName": "Veyviz QA API Gateway Runtime",
+      "disabled": false
+    },
+    {
+      "email": "veyviz-qa-validation-runner@veyviz-qa.iam.gserviceaccount.com",
+      "displayName": "Veyviz QA Validation Runner",
+      "disabled": false
+    },
+    {
+      "email": "veyviz-qa-image-builder@veyviz-qa.iam.gserviceaccount.com",
+      "displayName": "Veyviz QA Image Builder",
+      "disabled": false
+    },
+    {
+      "email": "veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com",
+      "displayName": "Veyviz QA DB Migration Runner",
+      "disabled": false
+    },
+    {
+      "email": "veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com",
+      "displayName": "Veyviz QA GKE Node Service Account",
+      "disabled": false
+    }
+  ],
+  "networks": [
+    {
+      "name": "default",
+      "autoCreateSubnetworks": true,
+      "subnetMode": "AUTO",
+      "routingMode": "REGIONAL"
+    },
+    {
+      "name": "veyviz-qa-vpc",
+      "autoCreateSubnetworks": false,
+      "subnetMode": "CUSTOM",
+      "routingMode": "REGIONAL"
+    }
+  ],
+  "subnets": [
+    {
+      "name": "veyviz-qa-gke-subnet",
+      "region": "asia-south1",
+      "network": "veyviz-qa-vpc",
+      "ipCidrRange": "10.50.0.0/20",
+      "secondaryIpRanges": [
+        {
+          "rangeName": "veyviz-qa-gke-pods",
+          "ipCidrRange": "10.52.0.0/16"
+        },
+        {
+          "rangeName": "veyviz-qa-gke-services",
+          "ipCidrRange": "10.53.0.0/20"
+        }
+      ]
+    }
+  ],
+  "firewallRules": [
+    {
+      "name": "default-allow-icmp",
+      "direction": "INGRESS",
+      "sourceRanges": ["0.0.0.0/0"],
+      "allowed": ["icmp"]
+    },
+    {
+      "name": "default-allow-internal",
+      "direction": "INGRESS",
+      "sourceRanges": ["10.128.0.0/9"],
+      "allowed": ["tcp:0-65535", "udp:0-65535", "icmp"]
+    },
+    {
+      "name": "default-allow-rdp",
+      "direction": "INGRESS",
+      "sourceRanges": ["0.0.0.0/0"],
+      "allowed": ["tcp:3389"]
+    },
+    {
+      "name": "default-allow-ssh",
+      "direction": "INGRESS",
+      "sourceRanges": ["0.0.0.0/0"],
+      "allowed": ["tcp:22"]
+    }
+  ],
+  "addresses": [],
+  "kubectlCurrentContext": "gke_surveillance-demo-490508_asia-south1_veyviz-gke-prod-asia-south1",
+  "qaReadinessStatus": "not-ready",
+  "phase3KABaselineUpdate": {
+    "apiRequested": "cloudresourcemanager.googleapis.com",
+    "apiEnabledBefore": false,
+    "apiEnableCommandExecuted": true,
+    "apiEnabledAfter": true,
+    "otherApisEnabledByThisPhase": [],
+    "resourcesCreated": false,
+    "deploymentPerformed": false,
+    "productionConfigChanged": false,
+    "serviceSourceChanged": false,
+    "externalContractsChanged": false,
+    "tenantAuthorizationChanged": false
+  },
+  "phase3KBArtifactRegistryUpdate": {
+    "repositoryRequested": "veyviz-qa",
+    "repositoryLocation": "asia-south1",
+    "repositoryFormat": "docker",
+    "repositoryExistsBefore": false,
+    "repositoryCreateCommandExecuted": true,
+    "repositoryExistsAfter": true,
+    "repositoriesCreatedByThisPhase": [
+      "projects/veyviz-qa/locations/asia-south1/repositories/veyviz-qa"
+    ],
+    "otherRepositoriesCreatedByThisPhase": [],
+    "apisEnabledByThisPhase": [],
+    "resourcesCreated": true,
+    "deploymentPerformed": false,
+    "productionConfigChanged": false,
+    "serviceSourceChanged": false,
+    "imageBuildExecuted": false,
+    "dockerPushExecuted": false,
+    "iamBindingsChanged": false,
+    "secretsCreated": false,
+    "gkeClustersCreated": false,
+    "dbResourcesCreated": false,
+    "externalContractsChanged": false,
+    "tenantAuthorizationChanged": false
+  },
+  "phase3KDServiceAccountCreationUpdate": {
+    "mutationScope": "create-approved-qa-google-service-accounts-only",
+    "serviceAccountsRequested": [
+      "veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-validation-runner@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-image-builder@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com"
+    ],
+    "serviceAccountsExistingBefore": [],
+    "serviceAccountsCreatedByThisPhase": [
+      "veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-validation-runner@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-image-builder@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com"
+    ],
+    "serviceAccountsExistingAfter": [
+      "veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-validation-runner@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-image-builder@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com"
+    ],
+    "unexpectedServiceAccountsCreatedByThisPhase": [],
+    "resourcesCreated": true,
+    "resourceTypesCreated": ["google-service-account"],
+    "iamBindingsChanged": false,
+    "serviceAccountKeysCreated": false,
+    "kubernetesServiceAccountsCreated": false,
+    "namespaceCreated": false,
+    "gkeClustersCreated": false,
+    "secretsCreated": false,
+    "dbResourcesCreated": false,
+    "imageBuildExecuted": false,
+    "dockerPushExecuted": false,
+    "kubectlApplyExecuted": false,
+    "helmExecuted": false,
+    "terraformApplyExecuted": false,
+    "deploymentPerformed": false,
+    "productionConfigChanged": false,
+    "serviceSourceChanged": false,
+    "externalContractsChanged": false,
+    "tenantAuthorizationChanged": false
+  },
+  "phase3KESecretManagerMetadataUpdate": {
+    "mutationScope": "create-approved-qa-secret-metadata-only",
+    "secretsRequested": [
+      "veyviz-qa-reports-mongo-uri",
+      "veyviz-qa-reports-mongo-password",
+      "veyviz-qa-internal-service-token",
+      "veyviz-qa-keycloak-admin-bootstrap",
+      "veyviz-qa-service-client-ca"
+    ],
+    "secretsExistingBefore": [],
+    "secretsCreatedByThisPhase": [
+      "veyviz-qa-reports-mongo-uri",
+      "veyviz-qa-reports-mongo-password",
+      "veyviz-qa-internal-service-token",
+      "veyviz-qa-keycloak-admin-bootstrap",
+      "veyviz-qa-service-client-ca"
+    ],
+    "secretsExistingAfter": [
+      "veyviz-qa-reports-mongo-uri",
+      "veyviz-qa-reports-mongo-password",
+      "veyviz-qa-internal-service-token",
+      "veyviz-qa-keycloak-admin-bootstrap",
+      "veyviz-qa-service-client-ca"
+    ],
+    "unexpectedSecretsCreatedByThisPhase": [],
+    "secretVersionsCreated": false,
+    "secretVersionsExistingAfter": {
+      "veyviz-qa-reports-mongo-uri": 0,
+      "veyviz-qa-reports-mongo-password": 0,
+      "veyviz-qa-internal-service-token": 0,
+      "veyviz-qa-keycloak-admin-bootstrap": 0,
+      "veyviz-qa-service-client-ca": 0
+    },
+    "secretPay\u006coadsAccessed": false,
+    "secretPay\u006coadsStored": false,
+    "resourcesCreated": true,
+    "resourceTypesCreated": ["secret-manager-secret-metadata"],
+    "iamBindingsChanged": false,
+    "serviceAccountKeysCreated": false,
+    "kubernetesServiceAccountsCreated": false,
+    "namespaceCreated": false,
+    "gkeClustersCreated": false,
+    "dbResourcesCreated": false,
+    "imageBuildExecuted": false,
+    "dockerPushExecuted": false,
+    "kubectlApplyExecuted": false,
+    "helmExecuted": false,
+    "terraformApplyExecuted": false,
+    "deploymentPerformed": false,
+    "productionConfigChanged": false,
+    "serviceSourceChanged": false,
+    "externalContractsChanged": false,
+    "tenantAuthorizationChanged": false
+  },
+  "phase3KGSecretAccessIamBindingUpdate": {
+    "mutationScope": "apply-approved-secret-level-iam-bindings-only",
+    "bindingRole": "roles/secretmanager.secretAccessor",
+    "bindingScope": "secret-level-only",
+    "approvedBindingsRequested": [
+      {
+        "secret": "veyviz-qa-reports-mongo-uri",
+        "member": "serviceAccount:veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-reports-mongo-password",
+        "member": "serviceAccount:veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-internal-service-token",
+        "member": "serviceAccount:veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-reports-mongo-uri",
+        "member": "serviceAccount:veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-reports-mongo-password",
+        "member": "serviceAccount:veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com"
+      }
+    ],
+    "bindingsExistingBefore": [],
+    "bindingsAddedByThisPhase": [
+      {
+        "secret": "veyviz-qa-reports-mongo-uri",
+        "member": "serviceAccount:veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-reports-mongo-password",
+        "member": "serviceAccount:veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-internal-service-token",
+        "member": "serviceAccount:veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-reports-mongo-uri",
+        "member": "serviceAccount:veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-reports-mongo-password",
+        "member": "serviceAccount:veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com"
+      }
+    ],
+    "bindingsExistingAfter": [
+      {
+        "secret": "veyviz-qa-reports-mongo-uri",
+        "member": "serviceAccount:veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-reports-mongo-password",
+        "member": "serviceAccount:veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-internal-service-token",
+        "member": "serviceAccount:veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-reports-mongo-uri",
+        "member": "serviceAccount:veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "secret": "veyviz-qa-reports-mongo-password",
+        "member": "serviceAccount:veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com"
+      }
+    ],
+    "unexpectedBindingsAddedByThisPhase": [],
+    "projectIamBindingsChanged": false,
+    "secretIamBindingsChanged": true,
+    "projectLevelSecretAccessorGranted": false,
+    "secretManagerAdminGranted": false,
+    "ownerOrEditorGranted": false,
+    "imageBuilderSecretAccessGranted": false,
+    "validationRunnerSecretAccessGranted": false,
+    "keycloakAdminBootstrapSecretAccessGranted": false,
+    "serviceClientCaSecretAccessGranted": false,
+    "secretVersionsCreated": false,
+    "secretVersionsExistingAfter": {
+      "veyviz-qa-reports-mongo-uri": 0,
+      "veyviz-qa-reports-mongo-password": 0,
+      "veyviz-qa-internal-service-token": 0,
+      "veyviz-qa-keycloak-admin-bootstrap": 0,
+      "veyviz-qa-service-client-ca": 0
+    },
+    "serviceAccountKeysCreated": false,
+    "kubernetesServiceAccountsCreated": false,
+    "namespaceCreated": false,
+    "gkeClustersCreated": false,
+    "dbResourcesCreated": false,
+    "imageBuildExecuted": false,
+    "dockerPushExecuted": false,
+    "kubectlApplyExecuted": false,
+    "helmExecuted": false,
+    "terraformApplyExecuted": false,
+    "deploymentPerformed": false,
+    "productionConfigChanged": false,
+    "serviceSourceChanged": false,
+    "externalContractsChanged": false,
+    "tenantAuthorizationChanged": false
+  },
+  "missingBeforeProvisioning": [
+    "No QA GKE cluster exists.",
+    "Five QA Secret Manager metadata entries exist with approved secret-level IAM access for selected QA identities, but no secret versions or values exist.",
+    "Six dedicated QA Google service accounts now exist, including the QA GKE node service account. No keys, Kubernetes ServiceAccounts, Workload Identity bindings, or namespace exist.",
+    "The QA GKE node service account now has only the approved minimal node and image-pull IAM from Phase 3K-Q.",
+    "The dedicated custom-mode QA VPC and GKE subnet exist, but no QA GKE cluster, firewall hardening, reserved address, Cloud Router, or NAT exists.",
+    "No reserved address exists."
+  ],
+  "nextProvisioningPlan": [
+    "Prepare a Phase 3J provisioning plan only; do not create resources in Phase 3I.",
+    "Confirm required APIs and explicitly decide whether to enable cloudresourcemanager.googleapis.com.",
+    "Design a small cost-controlled QA GKE foundation before any application deployment.",
+    "Create QA Artifact Registry, service accounts, secrets, network controls, and reports DB resources only after approval.",
+    "Run reports DB opt-in non-production validation only after the QA foundation exists."
+  ],
+  "costRiskNotes": [
+    "Billing is enabled, so any later provisioning can incur cost.",
+    "No clusters, secret versions, reserved addresses, or app runtime resources were observed.",
+    "Six QA Google service accounts now exist. The five Phase 3K-D runtime/runner identities have no keys, and the Phase 3K-P GKE node identity has no keys.",
+    "The Phase 3K-Q GKE node IAM grant is limited to the approved project node role and repository image-pull role.",
+    "Five QA Secret Manager metadata entries now exist with the Phase 3K-G approved secret-level IAM bindings and zero versions.",
+    "Default SSH, RDP, and ICMP firewall rules are broad and should be replaced or locked down before production-like QA exposure.",
+    "A future QA foundation should use small node pools, explicit regions, and narrow retention defaults."
+  ],
+  "phase3KPGkeNodeServiceAccountCreationUpdate": {
+    "mutationScope": "create-approved-qa-gke-node-service-account-only",
+    "serviceAccountRequested": "veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com",
+    "serviceAccountExistsBefore": false,
+    "serviceAccountCreateCommandExecuted": true,
+    "serviceAccountExistsAfter": true,
+    "unexpectedServiceAccountsCreatedByThisPhase": [],
+    "resourcesCreated": true,
+    "resourceTypesCreated": ["google-service-account"],
+    "iamBindingsChanged": false,
+    "projectIamPolicyEtagUnchanged": true,
+    "serviceAccountKeysCreated": false,
+    "userManagedKeyCountAfter": 0,
+    "gkeClustersCreated": false,
+    "clusterCredentialsFetched": false,
+    "kubernetesResourcesCreated": false,
+    "deploymentPerformed": false,
+    "productionConfigChanged": false,
+    "serviceSourceChanged": false,
+    "secretAccessGranted": false,
+    "artifactRegistryWriterGranted": false,
+    "artifactRegistryReaderGranted": false,
+    "containerDefaultNodeServiceAccountRoleGranted": false,
+    "externalContractsChanged": false,
+    "tenantSemanticsChanged": false,
+    "natsOrServiceMeshAdded": false
+  },
+  "phase3KQGkeNodeServiceAccountIamUpdate": {
+    "mutationScope": "grant-approved-qa-gke-node-service-account-minimal-iam-only",
+    "serviceAccount": "veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com",
+    "artifactRepository": "projects/veyviz-qa/locations/asia-south1/repositories/veyviz-qa",
+    "projectIamBindingExistsBefore": false,
+    "repositoryIamBindingExistsBefore": false,
+    "projectIamBindingCommandExecuted": true,
+    "repositoryIamBindingCommandExecuted": true,
+    "projectIamBindingExistsAfter": true,
+    "repositoryIamBindingExistsAfter": true,
+    "approvedBindingsExistingAfter": [
+      {
+        "scope": "project:veyviz-qa",
+        "role": "roles/container.defaultNodeServiceAccount",
+        "member": "serviceAccount:veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com"
+      },
+      {
+        "scope": "repository:projects/veyviz-qa/locations/asia-south1/repositories/veyviz-qa",
+        "role": "roles/artifactregistry.reader",
+        "member": "serviceAccount:veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com"
+      }
+    ],
+    "unexpectedIamBindingsAddedByThisPhase": [],
+    "serviceAccountCreated": false,
+    "serviceAccountKeysCreated": false,
+    "userManagedKeyCountAfter": 0,
+    "gkeClustersCreated": false,
+    "clusterCredentialsFetched": false,
+    "kubernetesResourcesCreated": false,
+    "deploymentPerformed": false,
+    "productionConfigChanged": false,
+    "serviceSourceChanged": false,
+    "secretManagerAdminGranted": false,
+    "secretManagerSecretAccessorGranted": false,
+    "artifactRegistryWriterGranted": false,
+    "ownerGranted": false,
+    "editorGranted": false,
+    "externalContractsChanged": false,
+    "tenantSemanticsChanged": false,
+    "natsOrServiceMeshAdded": false
+  },
+  "guardrails": {
+    "dbOptInExpansionGatePassed": true,
+    "reportsOverlayCheckerPassed": true,
+    "manualRunbookCheckerPassed": true,
+    "manualValidationRunbookCheckerPassed": true,
+    "architectureGuardrailsPassed": true,
+    "contractsGuardrailsPassed": true,
+    "secretHygienePassed": true,
+    "dockerBuildContextPassed": true,
+    "kustomizeRenderPassed": true
+  },
+  "inventoryCommands": [
+    "gcloud auth list --filter=status:ACTIVE --format=json",
+    "gcloud config get-value project",
+    "gcloud projects describe veyviz-qa --format=json",
+    "gcloud billing projects describe veyviz-qa --format=json",
+    "gcloud services list --enabled --project=veyviz-qa --format=value(config.name)",
+    "gcloud container clusters list --project=veyviz-qa --format=json",
+    "gcloud artifacts repositories list --project=veyviz-qa --format=json",
+    "gcloud secrets list --project=veyviz-qa --format=json",
+    "gcloud iam service-accounts list --project=veyviz-qa --format=json",
+    "gcloud compute networks list --project=veyviz-qa --format=json",
+    "gcloud compute firewall-rules list --project=veyviz-qa --format=json",
+    "gcloud compute addresses list --project=veyviz-qa --format=json",
+    "kubectl config current-context"
+  ]
+}

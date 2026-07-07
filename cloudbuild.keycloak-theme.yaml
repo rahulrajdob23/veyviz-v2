@@ -1,0 +1,26 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: keycloak-theme-manual
+  _KEYCLOAK_BASE_IMAGE: quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: keycloak-theme
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '--build-arg',
+        'KEYCLOAK_BASE_IMAGE=${_KEYCLOAK_BASE_IMAGE}',
+        '-f',
+        'docker/keycloak/Dockerfile',
+        '-t',
+        '${_REGISTRY}/keycloak:${_TAG}',
+        '.',
+      ]
+
+images:
+  - '${_REGISTRY}/keycloak:${_TAG}'

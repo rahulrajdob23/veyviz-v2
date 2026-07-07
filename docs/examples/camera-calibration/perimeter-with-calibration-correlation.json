@@ -1,0 +1,34 @@
+{
+  "kind": "perimeter_data",
+  "tenant_id": "demo",
+  "site_id": "full_screen_cinemas",
+  "agent_id": "full_screen_cinemas_ground",
+  "camera_id": "Gate-cam-02",
+  "zone_id": "full_screen_cinemas_ground-lobby",
+  "zone_name": "Lobby",
+  "registryId": "full_screen_cinemas_ground-Gate-cam-02",
+  "calibrationVersion": 1,
+  "topologyCursor": "1842",
+  "ts": 1770000000000,
+  "data": [
+    {
+      "perimeter_id": 1,
+      "name": "lobby_queue",
+      "occupancy": 12,
+      "is_stall": false,
+      "is_passage": false,
+      "registryId": "full_screen_cinemas_ground-Gate-cam-02",
+      "calibrationVersion": 1,
+      "topologyCursor": "1842",
+      "polygonId": "polygon_lobby_queue",
+      "polygonCalibrationId": "polygon_lobby_queue",
+      "matchedPolygonCalibrationIds": [
+        "polygon_lobby_queue"
+      ],
+      "primaryPolygonCalibrationId": "polygon_lobby_queue",
+      "ignoreRegionIds": [],
+      "sourceEventId": "ai-perimeter-canary-1",
+      "eventId": "ai-perimeter-canary-1"
+    }
+  ]
+}

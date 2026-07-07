@@ -1,0 +1,23 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: policy-audit-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/policy-audit/Dockerfile',
+        '-t',
+        '${_REGISTRY}/policy-audit-service:${_TAG}',
+        '.',
+      ]
+
+images:
+  - ${_REGISTRY}/policy-audit-service:${_TAG}

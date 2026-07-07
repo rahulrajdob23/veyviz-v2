@@ -1,0 +1,70 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: recordings
+  labels:
+    app.kubernetes.io/name: recordings
+    app.kubernetes.io/component: capability-pack
+spec:
+  id: recordings
+  version: v1
+  menuIds:
+    - recordings
+  routes:
+    humanBrowser:
+      - /recordings
+      - /api/recordings
+      - /api/recordings/:id
+      - /api/recordings/:id/signed-url
+      - /web-api/recordings
+    machine:
+      - /api/media/recordings
+  permissions:
+    human:
+      - recording.files.read
+      - recording.signed_urls.export
+      - recording.files.delete
+    machine:
+      - recordings.ingest.write
+  authSurface:
+    human:
+      provider: keycloak
+      realmRef: tenant-profile
+      separateFromMachine: true
+      surfaces:
+        - browser-recordings-library
+        - browser-recording-signed-url
+    machine:
+      provider: service-client
+      requestedPurpose: recordings_ingest
+      state: placeholder-only
+      separateFromHuman: true
+      allowedIngressKinds:
+        - private-machine-media
+        - public-mtls
+      requiredPermission: recordings.ingest.write
+  servicePackRefs:
+    - recordings
+  connectivityModes:
+    - tailscale
+    - customer-vpn
+    - dual
+    - public-mtls
+  connectivitySurfaces:
+    - public-https
+    - private-machine-media
+  securitySurfaces:
+    - human-oidc
+    - service-client-recordings-ingest
+    - workload-identity
+    - secret-manager-delivery
+    - selective-istio-opt-in
+  validationChecks:
+    - recordings-servicepack-present
+    - recordings-menu-derived-from-capability
+    - recordings-browser-routes-bound-to-human-auth
+    - recordings-media-ingest-route-bound-to-service-client-auth
+    - recordings-service-internal-only
+    - recordings-mongodb-authority-placeholder-present
+    - recordings-gcs-media-store-placeholder-present
+    - recordings-signed-url-placeholder-present

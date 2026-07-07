@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: analytics-service
+  annotations:
+    connectivity.veyviz.com/public-https-routes: none
+    connectivity.veyviz.com/internal-routes: analytics.perimeters,analytics.history,analytics.kpis,analytics.lnpr
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: analytics-service
+    app.kubernetes.io/component: analytics
+  ports:
+    - name: tcp
+      port: 7001
+      targetPort: tcp

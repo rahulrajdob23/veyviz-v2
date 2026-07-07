@@ -1,0 +1,4119 @@
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { InjectModel } from '@nestjs/mongoose';
+import type { Model } from 'mongoose';
+import { ClientProxy } from '@nestjs/microservices';
+import Redis from 'ioredis';
+import {
+  AiRuleMeasurementEventSchema,
+  resolveSecretEnvValue,
+  type AiRuleCriteria,
+  type AiRuleMeasurementEvent,
+} from '@veyviz/shared';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { firstValueFrom } from 'rxjs';
+import { RealtimeWsService } from '../ws/realtime-ws.service';
+import { PerimeterEntity } from '../models/perimeter.model';
+import { PerimeterEventEntity } from '../models/perimeter-event.model';
+import { AlertEntity } from '../models/alert.model';
+import { CameraEntity } from '../models/camera.model';
+import { AgentEntity } from '../models/agent.model';
+import { LnprEventEntity } from '../models/lnpr-event.model';
+import { LprVisitSessionEntity } from '../models/lpr-visit-session.model';
+import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
+import { LprPurposeEntity } from '../models/lpr-purpose.model';
+import { ZoneEntity } from '../models/zone.model';
+import { normalizeId } from '../utils/normalize';
+import { isAlertsDomainEnabled } from '../domains/runtime-domain';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
+import { OperationsLedgerService } from './operations-ledger.service';
+
+/** Derive category from stream flags — source of truth from AI service.
+ *  Priority: store > entry > common
+ */
+function classifyCategory(
+  isStallEntry: boolean, // footfall: line at stall door
+  isStall: boolean, // perimeter: polygon inside stall
+  isMallEntry: boolean, // footfall: building exterior entry
+): 'store' | 'entry' | 'common' {
+  if (isStallEntry || isStall) return 'store';
+  if (isMallEntry) return 'entry';
+  return 'common';
+}
+
+type StreamConfig = {
+  key: string;
+  type: 'perimeter' | 'footfall' | 'lnpr';
+};
+
+type RedisStreamSource = {
+  sourceStreamName: string;
+  sourceMessageId: string;
+};
+
+type AnalyticsCorrelationFields = {
+  registryId?: string;
+  calibrationVersion?: number;
+  topologyCursor?: string;
+  lineId?: string;
+  lineCalibrationId?: string;
+  polygonId?: string;
+  polygonCalibrationId?: string;
+  matchedPolygonCalibrationIds?: string[];
+  primaryPolygonCalibrationId?: string;
+  ignoreRegionIds?: string[];
+  sourceEventId?: string;
+  eventId?: string;
+};
+
+const TENANT_OWNED_ANALYTICS_FILTER = {
+  tenantId: { $type: 'string', $ne: '' },
+} as const;
+
+/**
+ * A pending perimeter (occupancy) update — flat count.
+ */
+type PendingPerimeterUpdate = {
+  kind: 'perimeter';
+  id: string;
+  slug: string;
+  label: string;
+  count: number;
+  type: 'perimeter';
+  cameraId: string;
+  agentId: string;
+  siteId?: string;
+  zoneId?: string;
+  zoneName?: string;
+  tenantId: string;
+  ts: number;
+  is_mall_entry: boolean;
+  is_floor_entry: boolean;
+  is_stall: boolean;
+  is_stall_entry: boolean;
+  is_passage: boolean;
+  category: 'store' | 'entry' | 'common';
+  correlation: AnalyticsCorrelationFields;
+  sourceStreamName?: string;
+  sourceMessageId?: string;
+};
+
+/**
+ * A pending footfall update — nested in/out deltas.
+ * Tally and cumulative totals are computed at flush time using the DB state.
+ */
+type PendingFootfallUpdate = {
+  kind: 'footfall';
+  id: string;
+  slug: string;
+  label: string;
+  deltaIn: number;
+  deltaOut: number;
+  type: 'footfall';
+  cameraId: string;
+  agentId: string;
+  siteId?: string;
+  zoneId?: string;
+  zoneName?: string;
+  tenantId: string;
+  ts: number;
+  is_mall_entry: boolean;
+  is_floor_entry: boolean;
+  is_stall_entry: boolean;
+  is_stall: boolean;
+  is_passage: boolean;
+  category: 'store' | 'entry' | 'common';
+  correlation: AnalyticsCorrelationFields;
+  sourceStreamName?: string;
+  sourceMessageId?: string;
+};
+
+type PendingUpdate = PendingPerimeterUpdate | PendingFootfallUpdate;
+type OperationsAnalyticsEvent = Record<string, unknown> & {
+  lineId?: string;
+  polygonId?: string;
+};
+
+type LnprDirection = 'inbound' | 'outbound' | 'unknown';
+type LnprWatchlistStatus = 'whitelisted' | 'blacklisted' | 'unknown';
+type LprFlowRole = 'entry' | 'exit' | 'bidirectional';
+
+type LnprDetectionInput = {
+  plateText: string;
+  confidence: number;
+  direction: LnprDirection;
+  bbox?: number[];
+  snapshotUrl?: string;
+  recordingUrl?: string;
+  recordingDurationSeconds?: number;
+  recordingMimeType?: string;
+  watchlistStatus: LnprWatchlistStatus;
+  watchlistLabel?: string;
+  vehicleClass?: string;
+};
+
+type LnprDetectionNormalizationResult = {
+  detection: LnprDetectionInput | null;
+  issues: string[];
+};
+
+type PendingLnprUpdate = {
+  kind: 'lnpr_update';
+  tenantId: string;
+  siteId?: string;
+  cameraId: string;
+  cameraName?: string;
+  agentId: string;
+  zoneId?: string;
+  zoneName?: string;
+  ts: number;
+  detections: LnprDetectionInput[];
+};
+
+type LprPolicyMode = 'unconfigured' | 'log_only' | 'monitor' | 'restrict' | 'auto_allow';
+type LprVisitDecisionValue =
+  | 'denied_entry'
+  | 'authorized_once'
+  | 'authorized_by_manager'
+  | 'false_read'
+  | 'escalated'
+  | 'resolved';
+
+function formatLprVisitDecisionLabel(decision: LprVisitDecisionValue): string {
+  if (decision === 'denied_entry') return 'Denied entry';
+  if (decision === 'authorized_once') return 'Authorized once';
+  if (decision === 'authorized_by_manager') return 'Authorized by manager';
+  if (decision === 'false_read') return 'False read';
+  if (decision === 'escalated') return 'Escalated';
+  return 'Resolved';
+}
+type LnprSessionDecisionAction = 'create' | 'refresh' | 'close';
+type LnprSessionPairingReason =
+  | 'camera_flow_entry_create'
+  | 'camera_flow_entry_refresh'
+  | 'camera_flow_exit_close'
+  | 'camera_flow_exit_orphan'
+  | 'bidirectional_new_visit'
+  | 'bidirectional_explicit_inbound_create'
+  | 'bidirectional_explicit_inbound_refresh'
+  | 'bidirectional_open_session_continuation'
+  | 'bidirectional_same_camera_refresh'
+  | 'bidirectional_same_camera_follow_up'
+  | 'bidirectional_same_camera_cooldown_refresh'
+  | 'bidirectional_explicit_outbound_after_cooldown'
+  | 'bidirectional_explicit_outbound_paired'
+  | 'bidirectional_outbound_without_open_session';
+
+type LnprSessionDecision = {
+  action: LnprSessionDecisionAction;
+  flowRole: LprFlowRole;
+  direction: LnprDirection;
+  status: 'inside' | 'exited' | 'open';
+  pairingReason: LnprSessionPairingReason;
+  snapshotTag: 'entry' | 'exit' | 'pass';
+  gapMs?: number;
+};
+
+const LPR_BIDIRECTIONAL_CONTINUATION_WINDOW_MS = 2 * 60 * 1000;
+const LPR_VISIT_SNAPSHOT_LIMIT = 12;
+
+type AlertCreateMessage = {
+  tenantId: string;
+  internalToken?: string;
+  body: {
+    id?: string;
+    cameraId: string;
+    cameraName?: string;
+    ts: number;
+    type: string;
+    severity?: string;
+    agentId?: string;
+    siteId?: string;
+    zoneId?: string;
+    payload?: Record<string, unknown>;
+    snapshotUrl?: string;
+    alertRecordingUrl?: string;
+  };
+};
+
+type AlertTypeDefinitionLike = {
+  key?: string;
+  category?: string;
+  defaultSeverity?: string;
+  notifications?: {
+    whatsapp?: string[];
+    email?: string[];
+  };
+  enabled?: boolean;
+};
+
+type AlertNotifyMessage = {
+  tenantId: string;
+  internalToken?: string;
+  id: string;
+  deviceId: string;
+  type: string;
+  category: 'operational' | 'suspicious';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  level?: 'info' | 'warning' | 'critical';
+  message: string;
+  createdAt: string;
+  payload: Record<string, unknown>;
+  snapshotUrl?: string;
+  notifications?: {
+    whatsapp?: string[];
+    email?: string[];
+  };
+};
+
+type AiRuleMeasurementCriteria = Partial<AiRuleCriteria> & {
+  severity?: 'low' | 'medium' | 'high' | 'critical';
+  contributesToAnalytics?: boolean;
+  contributesToOccupancy?: boolean;
+  criteriaSummary?: string;
+  queueDepthThreshold?: number;
+  crowdThreshold?: number;
+  dwellThresholdSeconds?: number;
+  presenceThreshold?: number;
+  ruleName?: string;
+};
+
+const resolveAnalyticsRedisUrl = () =>
+  resolveSecretEnvValue({
+    fileKeys: ['REDIS_URL_FILE'],
+    valueKeys: ['REDIS_URL'],
+    readFile: (filePath) => readFileSync(filePath, 'utf8'),
+  }) || 'redis://localhost:6379/0';
+
+/**
+ * AnalyticsService — Consumes Redis streams for:
+ *   • analytics:perimeter — occupancy counts (flat values)
+ *   • analytics:footfall  — in/out deltas (nested {in, out} per location)
+ *
+ * Footfall logic:
+ *   Each message for a location like "main_entrance" contains { "in": 10, "out": 5 }.
+ *   These are DELTAS since the last message. The service accumulates:
+ *     totalIn  += deltaIn
+ *     totalOut += deltaOut
+ *     tally     = totalIn - totalOut  (net occupancy)
+ *   The tally is stored in `latestCount` for consistency with perimeter cards.
+ *
+ * Performance: batching, skip-unchanged, throttled history (same as before).
+ */
+@Injectable()
+export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(AnalyticsService.name);
+  private redis: Redis | null = null;
+  private readonly alertsClient: ClientProxy;
+  private readonly lprClient: ClientProxy;
+  private readonly topologyClient: ClientProxy;
+  private running = false;
+  private readonly redisUrl = resolveAnalyticsRedisUrl();
+
+  private readonly FLUSH_INTERVAL_MS = 500;
+  private readonly HISTORY_SAMPLE_INTERVAL_MS = 5000;
+
+  private readonly streams: StreamConfig[] = [
+    {
+      key: process.env.PERIMETER_STREAM_KEY || 'analytics:perimeter',
+      type: 'perimeter',
+    },
+    {
+      key: process.env.FOOTFALL_STREAM_KEY || 'analytics:footfall',
+      type: 'footfall',
+    },
+    // Unified stream: both perimeter_data & footfall_data arrive here.
+    // The `kind` field in the JSON determines the type.
+    ...(process.env.ANALYTICS_STREAM_KEY
+      ? [{ key: process.env.ANALYTICS_STREAM_KEY, type: 'perimeter' as const }]
+      : []),
+    {
+      key: process.env.LNPR_STREAM_KEY || 'analytics:lnpr',
+      type: 'lnpr',
+    },
+  ];
+
+  // ─── In-memory accumulators ──────────────────────────────────
+  private pendingUpdates = new Map<string, PendingUpdate>();
+  /** For perimeter: last-known count to skip unchanged */
+  private lastKnownCounts = new Map<string, number>();
+  /** For footfall: accumulated deltas within current flush window */
+  private footfallDeltaAccum = new Map<string, { deltaIn: number; deltaOut: number }>();
+  private pendingLnprEvents: Array<Partial<LnprEventEntity>> = [];
+  private pendingLnprUpdates: PendingLnprUpdate[] = [];
+  private lastHistoryTs = new Map<string, number>();
+  private flushTimer: ReturnType<typeof setInterval> | null = null;
+  private registryRefreshTimer: ReturnType<typeof setInterval> | null = null;
+
+  // Registry Cache
+  private knownCameras = new Set<string>();
+  private cameraTenants = new Map<string, string>();
+  private ambiguousCameraTenantKeys = new Set<string>();
+  private registryKeyToTenantCameraId = new Map<string, Map<string, string>>();
+  private registryKeyToCameraName = new Map<string, Map<string, string>>();
+  private registryKeyToCameraFlowRole = new Map<string, Map<string, LprFlowRole>>();
+  private registryKeyToCameraSiteId = new Map<string, Map<string, string>>();
+  private knownAgents = new Set<string>();
+  private knownZones = new Set<string>();
+  private topologyRegistryHydratedAt = new Map<string, number>();
+  private topologyRegistryHydratedEmptyTenants = new Set<string>();
+  private topologyRegistryHydrationInFlight = new Map<string, Promise<boolean>>();
+  private readonly TOPOLOGY_REGISTRY_HYDRATION_TTL_MS = 30000;
+
+  constructor(
+    @InjectModel(PerimeterEntity.name)
+    private readonly perimeterModel: Model<PerimeterEntity>,
+    @InjectModel(PerimeterEventEntity.name)
+    private readonly eventModel: Model<PerimeterEventEntity>,
+    @InjectModel(CameraEntity.name)
+    private readonly cameraModel: Model<CameraEntity>,
+    @InjectModel(AgentEntity.name)
+    private readonly agentModel: Model<AgentEntity>,
+    @InjectModel(ZoneEntity.name)
+    private readonly zoneModel: Model<ZoneEntity>,
+    @InjectModel(LnprEventEntity.name)
+    private readonly lnprEventModel: Model<LnprEventEntity>,
+    @InjectModel(LprVisitSessionEntity.name)
+    private readonly lprVisitSessionModel: Model<LprVisitSessionEntity>,
+    @InjectModel(LprVehiclePolicyEntity.name)
+    private readonly lprVehiclePolicyModel: Model<LprVehiclePolicyEntity>,
+    @InjectModel(LprPurposeEntity.name)
+    private readonly lprPurposeModel: Model<LprPurposeEntity>,
+    private readonly realtimeWs: RealtimeWsService,
+    @Optional()
+    private readonly operationsLedger?: OperationsLedgerService,
+    @Optional()
+    @InjectModel(AlertEntity.name)
+    private readonly alertModel?: Model<AlertEntity>,
+  ) {
+    this.alertsClient = createInternalTcpClient({
+      hostEnvKeys: ['ALERTS_SERVICE_HOST'],
+      portEnvKeys: ['ALERTS_SERVICE_PORT'],
+      defaultHost: 'alerts-service',
+    });
+    this.topologyClient = createInternalTcpClient({
+      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
+      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
+    });
+    this.lprClient = createInternalTcpClient({
+      hostEnvKeys: ['LPR_SERVICE_HOST', 'LPR_HOST'],
+      portEnvKeys: ['LPR_SERVICE_PORT', 'LPR_PORT'],
+      defaultHost: 'lpr-service',
+      defaultPort: 7001,
+      tlsEnabledEnvKeys: ['LPR_SERVICE_TLS_ENABLED', 'LPR_TLS_ENABLED'],
+      tlsDefault: false,
+    });
+  }
+
+  async onModuleInit() {
+    if (!isAlertsDomainEnabled('analytics')) {
+      this.logger.log('Analytics runtime skipped for current service domain.');
+      return;
+    }
+    try {
+      this.redis = new Redis(this.redisUrl, { lazyConnect: true });
+      await this.redis.connect();
+      this.running = true;
+
+      this.streams.forEach((stream) => {
+        void this.consumeStream(stream);
+      });
+
+      this.flushTimer = setInterval(() => {
+        void this.flush();
+      }, this.FLUSH_INTERVAL_MS);
+
+      this.logger.log(
+        `Analytics consumers started for streams: ${this.streams.map((s) => s.key).join(', ')} ` +
+          `(flush every ${this.FLUSH_INTERVAL_MS}ms)`,
+      );
+
+      await this.refreshRegistry();
+      void this.ensureLprVisitSessionBackfill();
+      this.registryRefreshTimer = setInterval(() => {
+        void this.refreshRegistry();
+      }, 60000);
+    } catch (error) {
+      this.logger.error('Failed to connect to Redis for Analytics', error);
+    }
+  }
+
+  async onModuleDestroy() {
+    this.running = false;
+    if (this.flushTimer) clearInterval(this.flushTimer);
+    if (this.registryRefreshTimer) clearInterval(this.registryRefreshTimer);
+    await this.flush();
+    await this.redis?.quit();
+  }
+
+  // ─── Stream consumer ────────────────────────────────────────
+  private async consumeStream(config: StreamConfig) {
+    if (!this.redis) return;
+    let lastId = '$';
+
+    while (this.running && this.redis) {
+      try {
+        const response = await this.redis.xread('BLOCK', 5000, 'STREAMS', config.key, lastId);
+        if (!response) continue;
+
+        const [, entries] = response[0];
+        for (const [id, fields] of entries) {
+          lastId = id;
+          await this.accumulate(fields, config.type, {
+            sourceStreamName: config.key,
+            sourceMessageId: id,
+          });
+        }
+      } catch (error) {
+        this.logger.error(`Error reading stream ${config.key}`, error);
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+    }
+  }
+
+  // Stream accumulation stays in-memory after a tenant's topology identity cache is warm.
+  private async accumulate(
+    fields: string[],
+    streamType: 'perimeter' | 'footfall' | 'lnpr',
+    source?: RedisStreamSource,
+  ) {
+    const payload = this.parseStreamFields(fields);
+
+    // ── Extract JSON from whichever Redis field the AI service uses ──
+    // Supports: XADD stream * meta '{...}'
+    //           XADD stream * payload '{...}'
+    //           XADD stream * data '{...}'
+    //           XADD stream * json '{...}'
+    const raw = payload.meta ?? payload.payload ?? payload.data ?? payload.json;
+    if (!raw) return;
+
+    let meta: Record<string, unknown>;
+    try {
+      meta = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    if (streamType === 'lnpr') {
+      await this.accumulateLnpr(meta, source);
+      return;
+    }
+
+    if (!meta.data) return;
+
+    // ── Resolve type from `kind` field (source of truth), stream config as fallback ──
+    // AI schema: kind = 'perimeter_data' | 'footfall_data'
+    const type: 'perimeter' | 'footfall' =
+      meta.kind === 'perimeter_data'
+        ? 'perimeter'
+        : meta.kind === 'footfall_data'
+          ? 'footfall'
+          : streamType;
+
+    const ts = Number(meta.ts) || Date.now();
+    const explicitTenantId =
+      typeof meta.tenant_id === 'string' && meta.tenant_id.trim()
+        ? String(meta.tenant_id).trim()
+        : typeof meta.tenantId === 'string' && meta.tenantId.trim()
+          ? String(meta.tenantId).trim()
+          : '';
+    // Canonical external field is camera_id. Legacy aliases remain accepted
+    // for backward compatibility across existing analytics and occupancy producers.
+    const cameraIdRaw = String(
+      meta.camera_id ?? meta.cameraId ?? meta.cam_id ?? meta.cam_index ?? '',
+    );
+    const cameraId = normalizeId(cameraIdRaw) || cameraIdRaw;
+    const agentIdRaw = String(meta.agent_id ?? meta.agentId ?? '');
+    const agentId = normalizeId(agentIdRaw) || agentIdRaw;
+    const zoneId = meta.zone_id
+      ? normalizeId(String(meta.zone_id)) || String(meta.zone_id)
+      : undefined;
+    const compositeCameraIdRaw = agentIdRaw && cameraIdRaw ? `${agentIdRaw}-${cameraIdRaw}` : '';
+    const compositeCameraId = compositeCameraIdRaw
+      ? normalizeId(compositeCameraIdRaw) || compositeCameraIdRaw
+      : undefined;
+
+    await this.hydrateTopologyRegistryForStreamIdentity({
+      tenantId: explicitTenantId,
+      cameraId,
+      compositeCameraId,
+      agentId,
+      zoneId,
+    });
+
+    // ── Validation ──
+    if (
+      !this.knownCameras.has(cameraId) &&
+      !(compositeCameraId && this.knownCameras.has(compositeCameraId))
+    ) {
+      // Optional: log debug
+      // this.logger.debug(`Skipping analytics for unknown camera: ${cameraId}`);
+      return;
+    }
+    const zoneName = meta.zone_name ? String(meta.zone_name) : undefined;
+    if (!explicitTenantId) {
+      return;
+    }
+    const tenantId = this.resolveTenantIdForCamera(cameraId, compositeCameraId, explicitTenantId);
+    if (!tenantId) {
+      return;
+    }
+    if (agentId && !this.isKnownAgentForTenant(agentId, tenantId)) {
+      // If agent provided but unknown, we might want to skip or just warn.
+      // Strictly speaking, if camera is known, agent request might be valid if camera has that agent.
+      // For now, let's enforce agent existence if provided.
+      return;
+    }
+    if (zoneId && !this.isKnownZoneForTenant(zoneId, tenantId)) {
+      // If zone provided but unknown, ignore?
+      // Better to process the perimeter but maybe drop the zone association?
+      // User requested validation, so let's skip.
+      return;
+    }
+
+    const resolvedCameraId =
+      this.resolveCanonicalCameraId(cameraId, compositeCameraId, tenantId) ?? cameraId;
+    const siteId = this.resolveCameraSiteId(cameraId, compositeCameraId ?? '', tenantId);
+
+    // data is an ARRAY of objects:
+    //   perimeter_data: [{ perimeter_id, name, occupancy }, ...]
+    //   footfall_data:  [{ line_entrance_id, name, in, out }, ...]
+    const items = Array.isArray(meta.data) ? meta.data : [];
+    const topLevelCorrelation = this.extractAnalyticsCorrelation(meta);
+
+    // Count name occurrences to detect duplicates
+    const nameCounts = new Map<string, number>();
+    for (const entry of items) {
+      if (!entry || typeof entry !== 'object') continue;
+      const n = String(entry.name || '');
+      nameCounts.set(n, (nameCounts.get(n) ?? 0) + 1);
+    }
+
+    for (const entry of items) {
+      if (!entry || typeof entry !== 'object') continue;
+
+      const name = String(entry.name || '');
+      const baseLabel = name.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
+
+      // Append "#<id>" only when there are duplicate names under this camera
+      const sourceIdNum = type === 'perimeter' ? entry.perimeter_id : entry.line_entrance_id;
+      const hasDuplicates = (nameCounts.get(name) ?? 0) > 1;
+      const label =
+        hasDuplicates && sourceIdNum != null ? `${baseLabel} #${sourceIdNum}` : baseLabel;
+
+      // Extract truthful flags (default false if missing)
+      const is_mall_entry = entry.is_mall_entry === true;
+      const is_floor_entry = entry.is_floor_entry === true;
+      const is_stall_entry = entry.is_stall_entry === true; // footfall: stall door crossing
+      const is_stall = entry.is_stall === true; // perimeter: box inside stall
+      const is_passage = entry.is_passage === true; // footfall: corridor checkpoint
+
+      if (type === 'perimeter') {
+        const sourceId = entry.perimeter_id != null ? String(entry.perimeter_id) : name;
+        const correlation = this.withRedisSourceEventIdFallback(
+          this.extractAnalyticsCorrelation(entry, topLevelCorrelation),
+          source,
+          'perimeter',
+          sourceId,
+        );
+        const perimeterId = `${resolvedCameraId}_p${sourceId}`;
+        // Input can be 'value' or 'occupancy'
+        const rawCount = entry.value ?? entry.occupancy;
+        const count = Number(rawCount);
+        if (isNaN(count)) continue;
+
+        this.pendingUpdates.set(this.analyticsStateKey(tenantId, perimeterId), {
+          kind: 'perimeter',
+          id: perimeterId,
+          slug: name,
+          label,
+          count,
+          type: 'perimeter',
+          cameraId: resolvedCameraId,
+          agentId,
+          siteId,
+          zoneId,
+          zoneName,
+          tenantId,
+          ts,
+          is_mall_entry,
+          is_floor_entry,
+          is_stall,
+          is_stall_entry: false,
+          is_passage,
+          category: classifyCategory(false, is_stall, false),
+          correlation,
+          sourceStreamName: source?.sourceStreamName,
+          sourceMessageId: source?.sourceMessageId,
+        });
+      } else {
+        // footfall
+        const sourceId = entry.line_entrance_id != null ? String(entry.line_entrance_id) : name;
+        const correlation = this.withRedisSourceEventIdFallback(
+          this.extractAnalyticsCorrelation(entry, topLevelCorrelation),
+          source,
+          'footfall',
+          sourceId,
+        );
+        const perimeterId = `${resolvedCameraId}_f${sourceId}`;
+        const deltaIn = Number(entry.in) || 0;
+        const deltaOut = Number(entry.out) || 0;
+
+        // Accumulate deltas within this flush window
+        const stateKey = this.analyticsStateKey(tenantId, perimeterId);
+        const existing = this.footfallDeltaAccum.get(stateKey);
+        if (existing) {
+          existing.deltaIn += deltaIn;
+          existing.deltaOut += deltaOut;
+        } else {
+          this.footfallDeltaAccum.set(stateKey, { deltaIn, deltaOut });
+        }
+
+        this.pendingUpdates.set(stateKey, {
+          kind: 'footfall',
+          id: perimeterId,
+          slug: name,
+          label,
+          deltaIn: this.footfallDeltaAccum.get(stateKey)!.deltaIn,
+          deltaOut: this.footfallDeltaAccum.get(stateKey)!.deltaOut,
+          type: 'footfall',
+          cameraId: resolvedCameraId,
+          agentId,
+          siteId,
+          zoneId,
+          zoneName,
+          tenantId,
+          ts,
+          is_mall_entry,
+          is_floor_entry,
+          is_stall_entry,
+          is_stall: false,
+          is_passage,
+          category: classifyCategory(is_stall_entry, false, is_mall_entry),
+          correlation,
+          sourceStreamName: source?.sourceStreamName,
+          sourceMessageId: source?.sourceMessageId,
+        });
+      }
+    }
+  }
+
+  // ─── Flush ──────────────────────────────────────────────────
+  private async accumulateLnpr(meta: Record<string, unknown>, source?: RedisStreamSource) {
+    if (meta.kind && meta.kind !== 'lnpr_data') {
+      return;
+    }
+
+    const ts = Number(meta.ts) || Date.now();
+    const cameraIdRaw = this.toOptionalString(meta.cam_id ?? meta.camera_id ?? meta.cameraId);
+    const agentIdRaw = this.toOptionalString(meta.agent_id ?? meta.agentId);
+    const zoneIdRaw = this.toOptionalString(meta.zone_id ?? meta.zoneId);
+    const zoneName = this.toOptionalString(meta.zone_name ?? meta.zoneName) ?? undefined;
+
+    if (!cameraIdRaw || !agentIdRaw) {
+      this.logLnprObservation('warn', 'lnpr_stream_skipped', {
+        reason: 'missing_camera_or_agent',
+        cameraId: cameraIdRaw ?? undefined,
+        agentId: agentIdRaw ?? undefined,
+        zoneId: zoneIdRaw ?? undefined,
+        ts,
+      });
+      return;
+    }
+
+    const normalizedCameraId = normalizeId(cameraIdRaw) || cameraIdRaw;
+    const normalizedAgentId = normalizeId(agentIdRaw) || agentIdRaw;
+    const compositeCameraIdRaw = `${agentIdRaw}-${cameraIdRaw}`;
+    const compositeCameraId = normalizeId(compositeCameraIdRaw) || compositeCameraIdRaw;
+    const explicitTenantId = this.toOptionalString(meta.tenant_id ?? meta.tenantId) ?? undefined;
+    if (!explicitTenantId) {
+      this.logLnprObservation('warn', 'lnpr_stream_skipped', {
+        reason: 'missing_tenant',
+        cameraId: cameraIdRaw,
+        agentId: agentIdRaw,
+        zoneId: zoneIdRaw ?? undefined,
+        ts,
+      });
+      return;
+    }
+
+    await this.hydrateTopologyRegistryForStreamIdentity({
+      tenantId: explicitTenantId,
+      cameraId: normalizedCameraId,
+      compositeCameraId,
+      agentId: normalizedAgentId,
+      zoneId: zoneIdRaw ?? undefined,
+    });
+
+    const tenantId = this.resolveTenantIdForCamera(
+      cameraIdRaw,
+      compositeCameraId,
+      explicitTenantId,
+    );
+    if (!tenantId) {
+      this.logLnprObservation('warn', 'lnpr_stream_skipped', {
+        reason: 'unresolved_tenant',
+        cameraId: cameraIdRaw,
+        agentId: agentIdRaw,
+        zoneId: zoneIdRaw ?? undefined,
+        explicitTenantId,
+        ts,
+      });
+      return;
+    }
+
+    if (!this.isKnownAgentForTenant(normalizedAgentId, tenantId)) {
+      this.logLnprObservation('warn', 'lnpr_stream_skipped', {
+        reason: 'unknown_agent',
+        tenantId,
+        cameraId: cameraIdRaw,
+        agentId: agentIdRaw,
+        zoneId: zoneIdRaw ?? undefined,
+        ts,
+      });
+      return;
+    }
+
+    if (
+      !this.knownCameras.has(compositeCameraId) &&
+      !this.knownCameras.has(normalizedCameraId) &&
+      !this.knownCameras.has(cameraIdRaw)
+    ) {
+      this.logLnprObservation('warn', 'lnpr_stream_skipped', {
+        reason: 'unknown_camera',
+        cameraId: cameraIdRaw,
+        agentId: agentIdRaw,
+        zoneId: zoneIdRaw ?? undefined,
+        ts,
+      });
+      return;
+    }
+
+    const resolvedCameraId =
+      this.resolveCanonicalCameraId(cameraIdRaw, compositeCameraId, tenantId) ?? compositeCameraId;
+    const cameraName =
+      this.resolveCameraName(cameraIdRaw, compositeCameraId, tenantId) ?? resolvedCameraId;
+    const siteId = this.resolveCameraSiteId(cameraIdRaw, compositeCameraId, tenantId);
+
+    if (!zoneIdRaw) {
+      this.logLnprObservation('debug', 'lnpr_stream_degraded', {
+        reason: 'missing_zone',
+        tenantId,
+        cameraId: resolvedCameraId,
+        agentId: normalizedAgentId,
+        ts,
+      });
+    } else if (!this.isKnownZoneForTenant(zoneIdRaw, tenantId)) {
+      this.logLnprObservation('debug', 'lnpr_stream_degraded', {
+        reason: 'unknown_zone',
+        tenantId,
+        cameraId: resolvedCameraId,
+        agentId: normalizedAgentId,
+        zoneId: zoneIdRaw,
+        ts,
+      });
+    }
+
+    const detections = Array.isArray(meta.data) ? meta.data : [];
+    const validDetections: LnprDetectionInput[] = [];
+    const pendingEvents: Array<Partial<LnprEventEntity>> = [];
+    const topLevelCorrelation = this.extractAnalyticsCorrelation(meta);
+    let skippedDetections = 0;
+    let degradedDetections = 0;
+
+    for (const [index, entry] of detections.entries()) {
+      const { detection, issues } = this.normalizeLnprDetection(entry);
+      if (!detection) {
+        skippedDetections += 1;
+        this.logLnprObservation('warn', 'lnpr_detection_skipped', {
+          reason: 'invalid_payload',
+          tenantId,
+          cameraId: resolvedCameraId,
+          agentId: normalizedAgentId,
+          zoneId: zoneIdRaw ?? undefined,
+          issues,
+          ts,
+        });
+        continue;
+      }
+      if (issues.length > 0) {
+        const hasBboxIssue = issues.some(
+          (issue) => issue === 'missing_bbox' || issue === 'invalid_bbox',
+        );
+        if (hasBboxIssue) {
+          degradedDetections += 1;
+          this.logLnprObservation('debug', 'lnpr_detection_degraded', {
+            tenantId,
+            cameraId: resolvedCameraId,
+            agentId: normalizedAgentId,
+            zoneId: zoneIdRaw ?? undefined,
+            plateText: detection?.plateText,
+            issues,
+            ts,
+          });
+        }
+      }
+
+      validDetections.push(detection);
+      const entryRecord =
+        entry && typeof entry === 'object' ? (entry as Record<string, unknown>) : {};
+      const detectionCorrelation = this.withRedisSourceEventIdFallback(
+        this.extractAnalyticsCorrelation(entryRecord, topLevelCorrelation),
+        source,
+        'lnpr',
+        `${index}:${detection.plateText}`,
+      );
+      pendingEvents.push({
+        tenantId,
+        cameraId: resolvedCameraId,
+        cameraName,
+        agentId: normalizedAgentId,
+        ...(siteId ? { siteId } : {}),
+        zoneId: zoneIdRaw ?? undefined,
+        zoneName,
+        ts,
+        plateText: detection.plateText,
+        confidence: detection.confidence,
+        direction: detection.direction,
+        bbox: detection.bbox,
+        watchlistStatus: detection.watchlistStatus,
+        watchlistLabel: detection.watchlistLabel,
+        vehicleClass: detection.vehicleClass,
+        snapshotUrl: detection.snapshotUrl,
+        recordingUrl: detection.recordingUrl,
+        recordingDurationSeconds: detection.recordingDurationSeconds,
+        recordingMimeType: detection.recordingMimeType,
+        ...(detectionCorrelation.sourceEventId
+          ? { sourceEventId: detectionCorrelation.sourceEventId }
+          : {}),
+      });
+    }
+
+    if (validDetections.length === 0) {
+      this.logLnprObservation('warn', 'lnpr_stream_skipped', {
+        reason: 'no_valid_detections',
+        tenantId,
+        cameraId: resolvedCameraId,
+        agentId: normalizedAgentId,
+        zoneId: zoneIdRaw ?? undefined,
+        detections: detections.length,
+        skippedDetections,
+        ts,
+      });
+      return;
+    }
+
+    if (skippedDetections > 0 || degradedDetections > 0 || !zoneIdRaw) {
+      this.logLnprObservation('debug', 'lnpr_stream_observed', {
+        tenantId,
+        cameraId: resolvedCameraId,
+        agentId: normalizedAgentId,
+        zoneId: zoneIdRaw ?? undefined,
+        detections: validDetections.length,
+        skippedDetections,
+        degradedDetections,
+        ts,
+      });
+    }
+
+    this.pendingLnprEvents.push(...pendingEvents);
+    this.pendingLnprUpdates.push({
+      kind: 'lnpr_update',
+      tenantId,
+      cameraId: resolvedCameraId,
+      cameraName,
+      agentId: normalizedAgentId,
+      ...(siteId ? { siteId } : {}),
+      zoneId: zoneIdRaw ?? undefined,
+      zoneName,
+      ts,
+      detections: validDetections,
+    });
+  }
+
+  async ingestAiRuleMeasurement(
+    tenantId: string,
+    body: Record<string, unknown>,
+    criteria: AiRuleMeasurementCriteria = {},
+  ) {
+    const event = AiRuleMeasurementEventSchema.parse({ ...body, tenantId });
+    const camera = await this.resolveAiRuleMeasurementCamera(tenantId, event);
+    if (event.intent === 'lpr_gate') {
+      return this.ingestAiRuleLprGateMeasurement(event, camera);
+    }
+    return this.ingestAiRulePolygonMeasurement(event, camera, criteria);
+  }
+
+  private async resolveAiRuleMeasurementCamera(
+    tenantId: string,
+    event: AiRuleMeasurementEvent,
+  ): Promise<CameraEntity> {
+    const camera = await this.cameraModel
+      .findOne({
+        tenantId,
+        id: event.registryId,
+        cameraId: event.cameraId,
+        siteId: event.siteId,
+      })
+      .lean();
+    if (camera) {
+      return camera as CameraEntity;
+    }
+
+    const topologyCamera = await this.resolveAiRuleMeasurementTopologyCamera(tenantId, event);
+    if (topologyCamera) {
+      this.indexCameraRegistryEntry(topologyCamera as unknown as Record<string, unknown>, tenantId);
+      return topologyCamera;
+    }
+
+    throw new BadRequestException('AI rule measurement camera is not registered');
+  }
+
+  private async resolveAiRuleMeasurementTopologyCamera(
+    tenantId: string,
+    event: AiRuleMeasurementEvent,
+  ): Promise<CameraEntity | null> {
+    let camerasResult: unknown;
+    try {
+      camerasResult = await firstValueFrom(
+        this.topologyClient.send({ cmd: 'cameras.registry' }, this.withInternalToken({ tenantId })),
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `AI rule measurement camera fallback failed for tenant "${tenantId}": ${message}`,
+      );
+      return null;
+    }
+
+    const cameras = this.extractTopologyCameraRows(camerasResult);
+    const matched = cameras.find((candidate) => {
+      const candidateTenantId = this.resolveRegistryTenantId(candidate, tenantId);
+      const candidateSiteId =
+        this.toOptionalString(candidate.siteId) ?? this.toOptionalString(candidate.site);
+      return (
+        candidateTenantId === tenantId &&
+        this.toOptionalString(candidate.id) === event.registryId &&
+        this.toOptionalString(candidate.cameraId) === event.cameraId &&
+        candidateSiteId === event.siteId
+      );
+    });
+
+    if (!matched) {
+      return null;
+    }
+
+    const agentId = this.toOptionalString(matched.agentId);
+    if (!agentId) {
+      return null;
+    }
+
+    const lprFlowRole =
+      matched.lprFlowRole === 'entry' ||
+      matched.lprFlowRole === 'exit' ||
+      matched.lprFlowRole === 'bidirectional'
+        ? matched.lprFlowRole
+        : 'bidirectional';
+
+    return {
+      id: event.registryId,
+      tenantId,
+      agentId,
+      cameraId: event.cameraId,
+      siteId: event.siteId,
+      name: this.toOptionalString(matched.name) ?? event.registryId,
+      labels: this.toOptionalStringArray(matched.labels) ?? [],
+      permitted: matched.permitted !== false,
+      rtspUrl: this.toOptionalString(matched.rtspUrl) ?? 'topology://registered-camera',
+      lnprEnabled: matched.lnprEnabled === true,
+      gateControlEnabled: matched.gateControlEnabled === true,
+      lprFlowRole,
+      zoneId: this.toOptionalString(matched.zoneId) ?? undefined,
+      zoneLabel: this.toOptionalString(matched.zoneLabel) ?? undefined,
+      floorLabel: this.toOptionalString(matched.floorLabel) ?? undefined,
+    } as CameraEntity;
+  }
+
+  private extractTopologyCameraRows(value: unknown): Array<Record<string, unknown>> {
+    const root = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+    const data =
+      root.data && typeof root.data === 'object' ? (root.data as Record<string, unknown>) : {};
+    const candidates = [root.items, data.items, root.cameras, data.cameras];
+    for (const candidate of candidates) {
+      if (Array.isArray(candidate)) {
+        return candidate.filter(
+          (item): item is Record<string, unknown> =>
+            Boolean(item) && typeof item === 'object' && !Array.isArray(item),
+        );
+      }
+    }
+    return [];
+  }
+
+  private async ingestAiRulePolygonMeasurement(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    camera: CameraEntity,
+    criteria: AiRuleMeasurementCriteria,
+  ) {
+    const ts = Date.parse(event.occurredAt);
+    if (!Number.isFinite(ts)) {
+      throw new BadRequestException('AI rule measurement occurredAt is invalid');
+    }
+    const count = this.resolveAiRuleMeasurementCount(event, criteria);
+    const perimeterId = `ai:${event.registryId}:${event.geometryId}`;
+    const correlation = this.aiRuleMeasurementCorrelation(event);
+    const aiRuleProvenance = this.aiRuleMeasurementProvenance(event, criteria);
+    const item = {
+      id: perimeterId,
+      slug: event.ruleId,
+      label: this.formatAiRuleMeasurementLabel(event.intent, event.ruleId),
+      count,
+      type: 'perimeter' as const,
+      cameraId: event.registryId,
+      agentId: camera.agentId,
+      siteId: event.siteId,
+      zoneId: camera.zoneId,
+      zoneName: camera.zoneLabel,
+      tenantId: event.tenantId,
+      ts,
+      is_mall_entry: false,
+      is_floor_entry: false,
+      is_stall: false,
+      is_stall_entry: false,
+      is_passage: event.intent === 'queue_zone' || event.intent === 'dwell_zone',
+      category: 'common' as const,
+      ...correlation,
+      ...aiRuleProvenance,
+    };
+    let matchedExistingEvent = false;
+
+    if (criteria.contributesToAnalytics !== false || criteria.contributesToOccupancy === true) {
+      await this.perimeterModel.findOneAndUpdate(
+        { tenantId: event.tenantId, id: perimeterId },
+        {
+          $set: {
+            ...item,
+            latestCount: count,
+            lastUpdated: ts,
+          },
+        },
+        { upsert: true, new: true },
+      );
+      try {
+        const historyResult = await this.eventModel.updateOne(
+          { tenantId: event.tenantId, perimeterId, sourceEventId: event.eventId },
+          {
+            $setOnInsert: {
+              perimeterId,
+              slug: event.ruleId,
+              type: 'perimeter',
+              count,
+              ts,
+              tsDate: new Date(ts),
+              cameraId: event.registryId,
+              agentId: camera.agentId,
+              siteId: event.siteId,
+              tenantId: event.tenantId,
+              ...correlation,
+              ...aiRuleProvenance,
+            },
+          },
+          { upsert: true },
+        );
+        matchedExistingEvent = this.didMatchExistingEvent(historyResult);
+      } catch (error) {
+        if (!this.isDuplicateKeyError(error)) {
+          throw error;
+        }
+        matchedExistingEvent = true;
+      }
+      if (!matchedExistingEvent) {
+        this.realtimeWs.broadcast({ kind: 'analytics_update', items: [item] }, event.tenantId);
+        await this.publishOperationsLedgerAnalyticsEvents([
+          {
+            tenantId: event.tenantId,
+            siteId: event.siteId,
+            cameraId: event.registryId,
+            registryId: event.registryId,
+            calibrationVersion: event.calibrationVersion,
+            topologyCursor: event.topologyCursor,
+            polygonId: event.geometryId,
+            eventId: event.eventId,
+            sourceEventId: event.eventId,
+            sourceStreamName: event.sourceStreamName,
+            sourceMessageId: event.sourceMessageId,
+            type: 'perimeter',
+            count,
+            ts,
+          },
+        ]);
+      }
+    }
+
+    if (!matchedExistingEvent) {
+      await this.createAiRuleThresholdAlert(event, camera, criteria);
+    }
+    return {
+      data: {
+        persisted: !matchedExistingEvent,
+        eventId: event.eventId,
+        downstream: ['analytics'],
+      },
+    };
+  }
+
+  private async ingestAiRuleLprGateMeasurement(
+    event: Extract<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    camera: CameraEntity,
+  ) {
+    const ts = Date.parse(event.occurredAt);
+    if (!Number.isFinite(ts)) {
+      throw new BadRequestException('AI rule measurement occurredAt is invalid');
+    }
+    const bbox = event.bbox ? this.aiRuleBboxToLnprBbox(event.bbox) : undefined;
+    const lnprEvent: Partial<LnprEventEntity> = {
+      tenantId: event.tenantId,
+      siteId: event.siteId,
+      cameraId: event.registryId,
+      registryId: event.registryId,
+      cameraName: camera.name,
+      agentId: camera.agentId,
+      zoneId: camera.zoneId,
+      zoneName: camera.zoneLabel,
+      ts,
+      plateText: event.plateText,
+      confidence: event.confidence,
+      direction: event.direction,
+      calibrationVersion: event.calibrationVersion,
+      topologyCursor: event.topologyCursor,
+      ruleId: event.ruleId,
+      lineId: event.geometryId,
+      lineCalibrationId: event.geometryId,
+      criteriaHash: event.criteriaHash,
+      criteriaRevisionId: event.criteriaRevisionId,
+      sourceEventId: event.eventId,
+      ...(bbox ? { bbox } : {}),
+      watchlistStatus: 'unknown',
+      vehicleClass: 'vehicle',
+    };
+    this.indexCameraRegistryEntry(camera as unknown as Record<string, unknown>, event.tenantId);
+    const eventResult = await this.lnprEventModel.updateOne(
+      { tenantId: event.tenantId, sourceEventId: event.eventId },
+      { $setOnInsert: lnprEvent },
+      { upsert: true },
+    );
+    const matchedExistingEvent = this.didMatchExistingEvent(eventResult);
+    if (!matchedExistingEvent) {
+      await this.sessionizeLnprEvents([lnprEvent]);
+      this.realtimeWs.broadcast(
+        {
+          kind: 'lnpr_update',
+          tenantId: event.tenantId,
+          cameraId: event.registryId,
+          cameraName: camera.name,
+          agentId: camera.agentId,
+          zoneId: camera.zoneId,
+          zoneName: camera.zoneLabel,
+          ts,
+          detections: [
+            {
+              plateText: event.plateText,
+              confidence: event.confidence,
+              direction: event.direction,
+              bbox,
+              watchlistStatus: 'unknown',
+              vehicleClass: 'vehicle',
+            },
+          ],
+        },
+        event.tenantId,
+      );
+    }
+    return {
+      data: {
+        persisted: !matchedExistingEvent,
+        eventId: event.eventId,
+        downstream: ['lnpr'],
+      },
+    };
+  }
+
+  private aiRuleMeasurementCorrelation(event: AiRuleMeasurementEvent): AnalyticsCorrelationFields {
+    return {
+      registryId: event.registryId,
+      calibrationVersion: event.calibrationVersion,
+      topologyCursor: event.topologyCursor,
+      polygonId: event.intent === 'lpr_gate' ? undefined : event.geometryId,
+      polygonCalibrationId: event.intent === 'lpr_gate' ? undefined : event.geometryId,
+      lineId: event.intent === 'lpr_gate' ? event.geometryId : undefined,
+      lineCalibrationId: event.intent === 'lpr_gate' ? event.geometryId : undefined,
+      sourceEventId: event.eventId,
+      eventId: event.eventId,
+    };
+  }
+
+  private aiRuleMeasurementProvenance(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    criteria: AiRuleMeasurementCriteria,
+  ) {
+    const measurements: Record<string, number> = {};
+    const eventRecord = event as unknown as Record<string, unknown>;
+    this.addFiniteNumber(measurements, 'queueDepth', eventRecord.queueDepth);
+    this.addFiniteNumber(measurements, 'occupancy', eventRecord.occupancy);
+    this.addFiniteNumber(measurements, 'subjectCount', eventRecord.subjectCount);
+    this.addFiniteNumber(measurements, 'dwellSeconds', eventRecord.dwellSeconds);
+
+    const ruleName = this.toOptionalString(criteria.ruleName);
+    const criteriaSummary = this.toOptionalString(criteria.criteriaSummary);
+    return {
+      aiRuleIntent: event.intent,
+      aiRuleId: event.ruleId,
+      ...(ruleName ? { aiRuleName: ruleName } : {}),
+      aiRuleGeometryId: event.geometryId,
+      criteriaHash: event.criteriaHash,
+      ...(criteriaSummary ? { criteriaSummary } : {}),
+      ...measurements,
+    };
+  }
+
+  private resolveAiRuleMeasurementCount(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    criteria: AiRuleMeasurementCriteria,
+  ) {
+    if (event.intent === 'queue_zone') {
+      return criteria.contributesToOccupancy === true ? event.occupancy : event.queueDepth;
+    }
+    if (event.intent === 'dwell_zone') {
+      return event.subjectCount;
+    }
+    return event.occupancy;
+  }
+
+  private async createAiRuleThresholdAlert(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    camera: CameraEntity,
+    criteria: AiRuleMeasurementCriteria,
+  ) {
+    const alertType = this.resolveAiRuleAlertType(event, criteria);
+    if (!alertType) return;
+    const severity = criteria.severity ?? 'medium';
+    const alertId = `ai-rule:${event.eventId}`;
+    const ts = Date.parse(event.occurredAt);
+    const aiRuleContext = this.buildAiRuleAlertContext(event, criteria);
+    const alertBody = {
+      id: alertId,
+      cameraId: event.registryId,
+      cameraName: camera.name,
+      ts,
+      type: alertType,
+      severity,
+      category: 'operational',
+      agentId: camera.agentId,
+      siteId: camera.siteId,
+      zoneId: camera.zoneId,
+      zoneName: camera.zoneLabel,
+      payload: {
+        aiRule: aiRuleContext,
+      },
+    };
+    await firstValueFrom(
+      this.alertsClient.send(
+        { cmd: 'alerts.create' },
+        this.withInternalToken({
+          tenantId: event.tenantId,
+          body: alertBody,
+        }) as AlertCreateMessage,
+      ),
+    );
+    await this.alertModel?.updateOne(
+      { tenantId: event.tenantId, id: alertId },
+      {
+        $setOnInsert: {
+          ...alertBody,
+          tenantId: event.tenantId,
+          status: 'new',
+        },
+      },
+      { upsert: true },
+    );
+  }
+
+  private buildAiRuleAlertContext(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    criteria: AiRuleMeasurementCriteria,
+  ) {
+    const metrics: Record<string, number> = {};
+    const eventRecord = event as unknown as Record<string, unknown>;
+    this.addFiniteNumber(metrics, 'queueDepth', eventRecord.queueDepth);
+    this.addFiniteNumber(metrics, 'occupancy', eventRecord.occupancy);
+    this.addFiniteNumber(metrics, 'subjectCount', eventRecord.subjectCount);
+    this.addFiniteNumber(metrics, 'dwellSeconds', eventRecord.dwellSeconds);
+
+    const thresholds: Record<string, number> = {};
+    this.addFiniteNumber(thresholds, 'queueDepthThreshold', criteria.queueDepthThreshold);
+    this.addFiniteNumber(thresholds, 'crowdThreshold', criteria.crowdThreshold);
+    this.addFiniteNumber(thresholds, 'dwellThresholdSeconds', criteria.dwellThresholdSeconds);
+    this.addFiniteNumber(thresholds, 'presenceThreshold', criteria.presenceThreshold);
+
+    const ruleName = this.toOptionalString(criteria.ruleName);
+    const criteriaSummary = this.toOptionalString(criteria.criteriaSummary);
+    return {
+      eventId: event.eventId,
+      intent: event.intent,
+      ruleId: event.ruleId,
+      ...(ruleName ? { ruleName } : {}),
+      geometryId: event.geometryId,
+      sourceCameraId: event.cameraId,
+      criteriaHash: event.criteriaHash,
+      ...(criteriaSummary ? { criteriaSummary } : {}),
+      criteriaRevisionId: event.criteriaRevisionId,
+      calibrationVersion: event.calibrationVersion,
+      topologyCursor: event.topologyCursor,
+      ...(Object.keys(metrics).length ? { metrics } : {}),
+      ...(Object.keys(thresholds).length ? { thresholds } : {}),
+    };
+  }
+
+  private addFiniteNumber(target: Record<string, number>, key: string, value: unknown) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      target[key] = value;
+    }
+  }
+
+  private resolveAiRuleAlertType(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    criteria: AiRuleMeasurementCriteria,
+  ) {
+    if (
+      event.intent === 'queue_zone' &&
+      typeof criteria.queueDepthThreshold === 'number' &&
+      event.queueDepth >= criteria.queueDepthThreshold
+    ) {
+      return 'ai_rule_queue_threshold';
+    }
+    if (
+      event.intent === 'queue_zone' &&
+      typeof criteria.crowdThreshold === 'number' &&
+      event.occupancy >= criteria.crowdThreshold
+    ) {
+      return 'crowd_threshold_exceeded';
+    }
+    if (
+      event.intent === 'dwell_zone' &&
+      typeof criteria.dwellThresholdSeconds === 'number' &&
+      event.dwellSeconds >= criteria.dwellThresholdSeconds
+    ) {
+      return 'ai_rule_dwell_threshold';
+    }
+    if (
+      event.intent === 'restricted_zone' &&
+      event.occupancy >= Number(criteria.presenceThreshold ?? 1) &&
+      (typeof criteria.dwellThresholdSeconds !== 'number' ||
+        (typeof event.dwellSeconds === 'number' &&
+          event.dwellSeconds >= criteria.dwellThresholdSeconds))
+    ) {
+      return 'ai_rule_restricted_presence';
+    }
+    return null;
+  }
+
+  private formatAiRuleMeasurementLabel(intent: AiRuleMeasurementEvent['intent'], ruleId: string) {
+    return `${intent.replace(/_/g, ' ')} ${ruleId}`;
+  }
+
+  private aiRuleBboxToLnprBbox(
+    bbox: NonNullable<Extract<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>['bbox']>,
+  ) {
+    const x = bbox.topLeft.x;
+    const y = bbox.topLeft.y;
+    return [x, y, bbox.bottomRight.x - x, bbox.bottomRight.y - y];
+  }
+
+  private didMatchExistingEvent(result: unknown) {
+    if (!result || typeof result !== 'object') {
+      return false;
+    }
+    const record = result as Record<string, unknown>;
+    if (typeof record.matchedCount === 'number') {
+      return record.matchedCount > 0;
+    }
+    if (typeof record.n === 'number' && !record.upserted) {
+      return record.n > 0;
+    }
+    return false;
+  }
+
+  private isDuplicateKeyError(error: unknown) {
+    return (
+      Boolean(error) && typeof error === 'object' && (error as { code?: number }).code === 11000
+    );
+  }
+
+  private normalizeLnprDetection(entry: unknown): LnprDetectionNormalizationResult {
+    if (!entry || typeof entry !== 'object') {
+      return { detection: null, issues: ['invalid_detection_record'] };
+    }
+
+    const raw = entry as Record<string, unknown>;
+    const plate =
+      raw.plate && typeof raw.plate === 'object' ? (raw.plate as Record<string, unknown>) : null;
+    const plateText = this.toOptionalString(
+      raw.plate_text ?? raw.plateText ?? plate?.text ?? plate?.plateText,
+    );
+    const confidence = Number(raw.confidence ?? plate?.confidence);
+    const direction = this.normalizeLnprDirection(raw.direction);
+    const bbox = this.normalizeLnprBbox(raw.bbox);
+    const snapshot =
+      raw.snapshot && typeof raw.snapshot === 'object'
+        ? (raw.snapshot as Record<string, unknown>)
+        : null;
+    const recording =
+      raw.recording && typeof raw.recording === 'object'
+        ? (raw.recording as Record<string, unknown>)
+        : null;
+    const watchlistStatus = this.normalizeLnprWatchlistStatus(
+      raw.watchlist_status ?? raw.watchlistStatus,
+    );
+    const snapshotUrl = this.toOptionalString(
+      raw.snapshot_url ?? raw.snapshotUrl ?? snapshot?.publicUrl,
+    );
+    const recordingUrl = this.toOptionalString(
+      raw.recording_url ??
+        raw.recordingUrl ??
+        raw.recording_public_url ??
+        raw.recordingPublicUrl ??
+        recording?.publicUrl,
+    );
+    const recordingDurationSeconds = Number(
+      raw.recording_duration_seconds ?? raw.recordingDurationSeconds ?? recording?.durationSeconds,
+    );
+    const recordingMimeType = this.toOptionalString(
+      raw.recording_mime_type ?? raw.recordingMimeType ?? recording?.mimeType,
+    );
+    const watchlistLabel = this.toOptionalString(raw.watchlist_label ?? raw.watchlistLabel);
+    const vehicleClass = this.toOptionalString(raw.vehicle_class ?? raw.vehicleClass);
+    const issues: string[] = [];
+
+    if (!plateText) {
+      issues.push('missing_plate_text');
+    }
+    if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) {
+      issues.push('invalid_confidence');
+    }
+    if (raw.bbox == null) {
+      issues.push('missing_bbox');
+    } else if (!bbox) {
+      issues.push('invalid_bbox');
+    }
+
+    if (issues.some((issue) => issue === 'missing_plate_text' || issue === 'invalid_confidence')) {
+      return { detection: null, issues };
+    }
+
+    return {
+      detection: {
+        plateText: plateText!,
+        confidence,
+        direction,
+        bbox: bbox ?? undefined,
+        snapshotUrl: snapshotUrl ?? undefined,
+        recordingUrl: recordingUrl ?? undefined,
+        recordingDurationSeconds: Number.isFinite(recordingDurationSeconds)
+          ? recordingDurationSeconds
+          : undefined,
+        recordingMimeType: recordingMimeType ?? undefined,
+        watchlistStatus,
+        watchlistLabel: watchlistLabel ?? undefined,
+        vehicleClass: vehicleClass ?? undefined,
+      },
+      issues,
+    };
+  }
+
+  private normalizeLnprDirection(value: unknown): LnprDirection {
+    const direction = this.toOptionalString(value)?.toLowerCase();
+    if (direction === 'inbound' || direction === 'outbound' || direction === 'unknown') {
+      return direction;
+    }
+    return 'unknown';
+  }
+
+  private normalizeLnprWatchlistStatus(value: unknown): LnprWatchlistStatus {
+    const status = this.toOptionalString(value)?.toLowerCase();
+    if (status === 'whitelisted' || status === 'blacklisted' || status === 'unknown') {
+      return status;
+    }
+    return 'unknown';
+  }
+
+  private normalizeLnprBbox(value: unknown): number[] | null {
+    const items = Array.isArray(value) ? value : null;
+    if (!items || items.length !== 4) {
+      return null;
+    }
+
+    const bbox = items.map((item) => Number(item));
+    if (bbox.some((item) => !Number.isFinite(item))) {
+      return null;
+    }
+
+    const [x, y, w, h] = bbox;
+    if (x < 0 || y < 0 || w <= 0 || h <= 0 || x > 1 || y > 1 || w > 1 || h > 1) {
+      return null;
+    }
+    if (x + w > 1.000001 || y + h > 1.000001) {
+      return null;
+    }
+    return bbox;
+  }
+
+  private logLnprObservation(
+    level: 'debug' | 'warn',
+    code: string,
+    details: Record<string, unknown>,
+  ) {
+    const suffix = JSON.stringify({ code, ...details });
+    if (level === 'warn') {
+      this.logger.warn(`LNPR ${suffix}`);
+      return;
+    }
+    this.logger.debug(`LNPR ${suffix}`);
+  }
+
+  private toOptionalString(value: unknown): string | null {
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    }
+    if (typeof value === 'number' || typeof value === 'boolean') {
+      const normalized = String(value).trim();
+      return normalized.length > 0 ? normalized : null;
+    }
+    return null;
+  }
+
+  private toOptionalStringArray(value: unknown): string[] | undefined {
+    if (Array.isArray(value)) {
+      const items = value
+        .map((item) => this.toOptionalString(item))
+        .filter((item): item is string => Boolean(item));
+      return items.length > 0 ? items : undefined;
+    }
+    const single = this.toOptionalString(value);
+    return single ? [single] : undefined;
+  }
+
+  private toOptionalFiniteNumber(value: unknown): number | undefined {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+
+  private extractAnalyticsCorrelation(
+    source: Record<string, unknown>,
+    fallback: AnalyticsCorrelationFields = {},
+  ): AnalyticsCorrelationFields {
+    const next: AnalyticsCorrelationFields = {};
+    const readString = (
+      key: keyof AnalyticsCorrelationFields,
+      ...aliases: string[]
+    ): string | undefined => {
+      for (const candidate of [key, ...aliases]) {
+        const value = this.toOptionalString(source[candidate]);
+        if (value) return value;
+      }
+      return fallback[key] as string | undefined;
+    };
+    const readStringArray = (
+      key: keyof AnalyticsCorrelationFields,
+      ...aliases: string[]
+    ): string[] | undefined => {
+      for (const candidate of [key, ...aliases]) {
+        const value = this.toOptionalStringArray(source[candidate]);
+        if (value) return value;
+      }
+      return fallback[key] as string[] | undefined;
+    };
+
+    const calibrationVersion =
+      this.toOptionalFiniteNumber(source.calibrationVersion) ?? fallback.calibrationVersion;
+    if (calibrationVersion !== undefined) next.calibrationVersion = calibrationVersion;
+
+    const registryId = readString('registryId', 'registry_id');
+    if (registryId) next.registryId = registryId;
+    const topologyCursor = readString('topologyCursor', 'topology_cursor');
+    if (topologyCursor) next.topologyCursor = topologyCursor;
+    const lineId = readString('lineId', 'line_id');
+    if (lineId) next.lineId = lineId;
+    const lineCalibrationId = readString('lineCalibrationId', 'line_calibration_id');
+    if (lineCalibrationId) next.lineCalibrationId = lineCalibrationId;
+    const polygonId = readString('polygonId', 'polygon_id');
+    if (polygonId) next.polygonId = polygonId;
+    const polygonCalibrationId = readString('polygonCalibrationId', 'polygon_calibration_id');
+    if (polygonCalibrationId) next.polygonCalibrationId = polygonCalibrationId;
+    const matchedPolygonCalibrationIds = readStringArray(
+      'matchedPolygonCalibrationIds',
+      'matched_polygon_calibration_ids',
+    );
+    if (matchedPolygonCalibrationIds) {
+      next.matchedPolygonCalibrationIds = matchedPolygonCalibrationIds;
+    }
+    const primaryPolygonCalibrationId = readString(
+      'primaryPolygonCalibrationId',
+      'primary_polygon_calibration_id',
+    );
+    if (primaryPolygonCalibrationId) next.primaryPolygonCalibrationId = primaryPolygonCalibrationId;
+    const ignoreRegionIds = readStringArray('ignoreRegionIds', 'ignore_region_ids');
+    if (ignoreRegionIds) next.ignoreRegionIds = ignoreRegionIds;
+    const sourceEventId = readString('sourceEventId', 'source_event_id');
+    if (sourceEventId) next.sourceEventId = sourceEventId;
+    const eventId = readString('eventId', 'event_id');
+    if (eventId) next.eventId = eventId;
+
+    return next;
+  }
+
+  private withRedisSourceEventIdFallback(
+    correlation: AnalyticsCorrelationFields,
+    source: RedisStreamSource | undefined,
+    kind: 'perimeter' | 'footfall' | 'lnpr',
+    itemKey: string,
+  ): AnalyticsCorrelationFields {
+    if (correlation.sourceEventId || !source?.sourceStreamName || !source.sourceMessageId) {
+      return correlation;
+    }
+    const normalizedItemKey = itemKey.trim();
+    return {
+      ...correlation,
+      sourceEventId: `${source.sourceStreamName}:${source.sourceMessageId}:${kind}${
+        normalizedItemKey ? `:${normalizedItemKey}` : ''
+      }`,
+    };
+  }
+
+  private resolveCameraName(
+    cameraId: string,
+    compositeCameraId: string,
+    tenantId: string,
+  ): string | null {
+    const preferredKeys = [compositeCameraId, cameraId].filter((value): value is string =>
+      Boolean(value),
+    );
+    for (const key of preferredKeys) {
+      const tenantMap = this.registryKeyToCameraName.get(key);
+      const cameraName = tenantMap?.get(tenantId);
+      if (cameraName) {
+        return cameraName;
+      }
+    }
+    return null;
+  }
+
+  private async flush() {
+    if (
+      this.pendingUpdates.size === 0 &&
+      this.pendingLnprEvents.length === 0 &&
+      this.pendingLnprUpdates.length === 0
+    ) {
+      return;
+    }
+
+    const updates = new Map(this.pendingUpdates);
+    this.pendingUpdates.clear();
+    const lnprEvents = [...this.pendingLnprEvents];
+    const lnprUpdates = [...this.pendingLnprUpdates];
+    this.pendingLnprEvents = [];
+    this.pendingLnprUpdates = [];
+    // Clear footfall delta accumulator for next window
+    this.footfallDeltaAccum.clear();
+
+    try {
+      // Separate perimeter and footfall updates
+      const perimeterUpdates: PendingPerimeterUpdate[] = [];
+      const footfallUpdates: PendingFootfallUpdate[] = [];
+
+      for (const [, u] of updates) {
+        if (u.kind === 'footfall') {
+          footfallUpdates.push(u);
+        } else {
+          perimeterUpdates.push(u);
+        }
+      }
+
+      // ═══ 1) Perimeter bulk upsert (same as before) ═════════
+      const changedPerimeters: PendingPerimeterUpdate[] = [];
+      for (const u of perimeterUpdates) {
+        const stateKey = this.analyticsStateKey(u.tenantId, u.id);
+        const prev = this.lastKnownCounts.get(stateKey);
+        if (prev !== u.count) {
+          changedPerimeters.push(u);
+          this.lastKnownCounts.set(stateKey, u.count);
+        }
+      }
+
+      if (changedPerimeters.length > 0) {
+        const bulkOps = changedPerimeters.map((u) => ({
+          updateOne: {
+            filter: { tenantId: u.tenantId, id: u.id },
+            update: {
+              $set: {
+                id: u.id,
+                slug: u.slug,
+                label: u.label,
+                latestCount: u.count,
+                type: u.type,
+                cameraId: u.cameraId,
+                agentId: u.agentId,
+                zoneId: u.zoneId,
+                zoneName: u.zoneName,
+                tenantId: u.tenantId,
+                lastUpdated: u.ts,
+                is_mall_entry: u.is_mall_entry,
+                is_floor_entry: u.is_floor_entry,
+                is_stall: u.is_stall,
+                is_stall_entry: u.is_stall_entry,
+                is_passage: u.is_passage,
+                category: u.category,
+                ...u.correlation,
+              },
+            },
+            upsert: true,
+          },
+        }));
+        await this.perimeterModel.bulkWrite(bulkOps, { ordered: false });
+      }
+
+      // ═══ 2) Footfall: $inc totals and compute tally ════════
+      const footfallResults: Array<{
+        id: string;
+        slug: string;
+        label: string;
+        latestIn: number;
+        latestOut: number;
+        totalIn: number;
+        totalOut: number;
+        tally: number;
+        type: 'footfall';
+        cameraId: string;
+        agentId: string;
+        siteId?: string;
+        zoneId?: string;
+        zoneName?: string;
+        tenantId: string;
+        ts: number;
+        is_mall_entry: boolean;
+        is_floor_entry: boolean;
+        category: 'store' | 'entry' | 'common';
+        correlation: AnalyticsCorrelationFields;
+      }> = [];
+
+      for (const u of footfallUpdates) {
+        // Use $inc to atomically accumulate, then read back
+        const doc = await this.perimeterModel.findOneAndUpdate(
+          { tenantId: u.tenantId, id: u.id },
+          {
+            $set: {
+              id: u.id,
+              slug: u.slug,
+              label: u.label,
+              type: 'footfall',
+              latestCount: u.deltaIn + u.deltaOut,
+              latestIn: u.deltaIn,
+              latestOut: u.deltaOut,
+              cameraId: u.cameraId,
+              agentId: u.agentId,
+              zoneId: u.zoneId,
+              zoneName: u.zoneName,
+              tenantId: u.tenantId,
+              lastUpdated: u.ts,
+              is_mall_entry: u.is_mall_entry,
+              is_floor_entry: u.is_floor_entry,
+              is_stall: u.is_stall,
+              is_stall_entry: u.is_stall_entry,
+              is_passage: u.is_passage,
+              category: u.category,
+              ...u.correlation,
+            },
+            $inc: {
+              totalIn: u.deltaIn,
+              totalOut: u.deltaOut,
+            },
+          },
+          { upsert: true, new: true },
+        );
+
+        if (doc) {
+          const totalIn = doc.totalIn ?? 0;
+          const totalOut = doc.totalOut ?? 0;
+          const tally = totalIn - totalOut;
+
+          footfallResults.push({
+            id: u.id,
+            slug: u.slug,
+            label: u.label,
+            latestIn: u.deltaIn,
+            latestOut: u.deltaOut,
+            totalIn,
+            totalOut,
+            tally,
+            type: 'footfall',
+            cameraId: u.cameraId,
+            agentId: u.agentId,
+            siteId: u.siteId,
+            zoneId: u.zoneId,
+            zoneName: u.zoneName,
+            tenantId: u.tenantId,
+            ts: u.ts,
+            is_mall_entry: u.is_mall_entry,
+            is_floor_entry: u.is_floor_entry,
+            category: u.category,
+            correlation: u.correlation,
+          });
+        }
+      }
+
+      // ═══ 3) History events (throttled) ═════════════════════
+      const now = Date.now();
+      const historyBatch: Array<Record<string, unknown>> = [];
+
+      // Perimeter history
+      for (const u of changedPerimeters) {
+        const stateKey = this.analyticsStateKey(u.tenantId, u.id);
+        const lastWrite = this.lastHistoryTs.get(stateKey) ?? 0;
+        if (now - lastWrite >= this.HISTORY_SAMPLE_INTERVAL_MS) {
+          historyBatch.push({
+            perimeterId: u.id,
+            slug: u.slug,
+            type: 'perimeter',
+            count: u.count,
+            ts: u.ts,
+            tsDate: new Date(u.ts),
+            cameraId: u.cameraId,
+            agentId: u.agentId,
+            siteId: u.siteId,
+            tenantId: u.tenantId,
+            ...u.correlation,
+          });
+          this.lastHistoryTs.set(stateKey, now);
+        }
+      }
+
+      // Footfall history (with in/out/tally for reports)
+      for (const u of footfallResults) {
+        const stateKey = this.analyticsStateKey(u.tenantId, u.id);
+        const lastWrite = this.lastHistoryTs.get(stateKey) ?? 0;
+        if (now - lastWrite >= this.HISTORY_SAMPLE_INTERVAL_MS) {
+          historyBatch.push({
+            perimeterId: u.id,
+            slug: u.slug,
+            type: 'footfall',
+            count: u.latestIn + u.latestOut,
+            countIn: u.latestIn,
+            countOut: u.latestOut,
+            totalIn: u.totalIn,
+            totalOut: u.totalOut,
+            ts: u.ts,
+            tsDate: new Date(u.ts),
+            cameraId: u.cameraId,
+            agentId: u.agentId,
+            siteId: u.siteId,
+            tenantId: u.tenantId,
+            ...u.correlation,
+          });
+          this.lastHistoryTs.set(stateKey, now);
+        }
+      }
+
+      if (historyBatch.length > 0) {
+        await this.eventModel.insertMany(historyBatch, { ordered: false });
+      }
+
+      await this.evaluateOperationsLedgerBatch(changedPerimeters, footfallResults);
+
+      // ═══ 4) WebSocket broadcast ════════════════════════════
+      const wsItems: Array<Record<string, unknown>> = [];
+
+      for (const u of changedPerimeters) {
+        wsItems.push({
+          id: u.id,
+          slug: u.slug,
+          label: u.label,
+          count: u.count,
+          type: 'perimeter',
+          cameraId: u.cameraId,
+          agentId: u.agentId,
+          zoneId: u.zoneId,
+          zoneName: u.zoneName,
+          tenantId: u.tenantId,
+          ts: u.ts,
+          is_mall_entry: u.is_mall_entry,
+          is_floor_entry: u.is_floor_entry,
+          category: u.category,
+          ...u.correlation,
+        });
+      }
+
+      for (const u of footfallResults) {
+        wsItems.push({
+          id: u.id,
+          slug: u.slug,
+          label: u.label,
+          count: u.latestIn + u.latestOut, // main big number (activity delta for Peak Activity Pattern)
+          latestIn: u.latestIn, // delta arrows
+          latestOut: u.latestOut,
+          totalIn: u.totalIn,
+          totalOut: u.totalOut,
+          type: 'footfall',
+          cameraId: u.cameraId,
+          agentId: u.agentId,
+          zoneId: u.zoneId,
+          zoneName: u.zoneName,
+          tenantId: u.tenantId,
+          ts: u.ts,
+          is_mall_entry: u.is_mall_entry,
+          is_floor_entry: u.is_floor_entry,
+          category: u.category,
+          ...u.correlation,
+        });
+      }
+
+      if (wsItems.length > 0) {
+        this.broadcastAnalyticsUpdatesByTenant(wsItems);
+      }
+
+      if (lnprEvents.length > 0) {
+        await this.lnprEventModel.insertMany(lnprEvents as Partial<LnprEventEntity>[], {
+          ordered: false,
+        });
+        await this.sessionizeLnprEvents(lnprEvents as Partial<LnprEventEntity>[]);
+        await this.mirrorLnprEventsToNativeLprService(lnprEvents as Partial<LnprEventEntity>[]);
+      }
+
+      for (const update of lnprUpdates) {
+        this.realtimeWs.broadcast(update as Record<string, unknown>, update.tenantId);
+      }
+    } catch (error) {
+      this.logger.error('Analytics flush error', error);
+    }
+  }
+
+  // ─── Operations Ledger handoff ───────────────────────────────
+  private async evaluateOperationsLedgerBatch(
+    changedPerimeters: PendingPerimeterUpdate[],
+    footfallResults: Array<{
+      id: string;
+      latestIn: number;
+      latestOut: number;
+      type: 'footfall';
+      cameraId: string;
+      agentId: string;
+      siteId?: string;
+      tenantId: string;
+      ts: number;
+      correlation: AnalyticsCorrelationFields;
+      sourceStreamName?: string;
+      sourceMessageId?: string;
+    }>,
+  ) {
+    if (!this.operationsLedger) return;
+    const events: OperationsAnalyticsEvent[] = [
+      ...changedPerimeters.map((u) => ({
+        tenantId: u.tenantId,
+        siteId: u.siteId,
+        cameraId: u.cameraId,
+        registryId: u.correlation?.registryId,
+        calibrationVersion: u.correlation?.calibrationVersion,
+        topologyCursor: u.correlation?.topologyCursor,
+        polygonId: u.correlation?.polygonId,
+        eventId: this.operationsEventId(u.id, u.ts, u.correlation),
+        sourceEventId: u.correlation?.sourceEventId,
+        sourceStreamName: u.sourceStreamName,
+        sourceMessageId: u.sourceMessageId,
+        type: 'perimeter',
+        count: u.count,
+        ts: u.ts,
+      })),
+      ...footfallResults.map((u) => ({
+        tenantId: u.tenantId,
+        siteId: u.siteId,
+        cameraId: u.cameraId,
+        registryId: u.correlation?.registryId,
+        calibrationVersion: u.correlation?.calibrationVersion,
+        topologyCursor: u.correlation?.topologyCursor,
+        lineId: u.correlation?.lineId,
+        eventId: this.operationsEventId(u.id, u.ts, u.correlation),
+        sourceEventId: u.correlation?.sourceEventId,
+        sourceStreamName: u.sourceStreamName,
+        sourceMessageId: u.sourceMessageId,
+        type: 'footfall',
+        count: u.latestIn + u.latestOut,
+        countIn: u.latestIn,
+        countOut: u.latestOut,
+        ts: u.ts,
+      })),
+    ];
+    const evaluableEvents = events.filter((event) => event.lineId || event.polygonId);
+    if (evaluableEvents.length === 0) return;
+    try {
+      await this.publishOperationsLedgerAnalyticsEvents(evaluableEvents);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Operations Ledger evaluation skipped for analytics batch: ${message}`);
+    }
+  }
+
+  private async publishOperationsLedgerAnalyticsEvents(events: OperationsAnalyticsEvent[]) {
+    if (!this.operationsLedger) return;
+    const ledger = this.operationsLedger as OperationsLedgerService & {
+      publishAnalyticsEvents?: (events: Array<Record<string, unknown>>) => Promise<unknown>;
+    };
+    if (typeof ledger.publishAnalyticsEvents === 'function') {
+      await ledger.publishAnalyticsEvents(events);
+      return;
+    }
+    await ledger.evaluateAnalyticsEvents(events);
+  }
+
+  private operationsEventId(id: string, ts: number, correlation?: AnalyticsCorrelationFields) {
+    return String(correlation?.eventId ?? correlation?.sourceEventId ?? `${id}:${ts}`);
+  }
+
+  // ─── Public: delete a perimeter entry ────────────────────────
+  async deletePerimeter(id: string, tenantId: string): Promise<boolean> {
+    const result = await this.perimeterModel.deleteOne({ id, tenantId });
+    if (result.deletedCount > 0) {
+      try {
+        await this.eventModel.deleteMany({ perimeterId: id, tenantId });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.warn(
+          `Perimeter "${id}" removed for tenant "${tenantId}" but history cleanup failed: ${message}`,
+        );
+      }
+      const stateKey = this.analyticsStateKey(tenantId, id);
+      this.lastKnownCounts.delete(stateKey);
+      this.lastHistoryTs.delete(stateKey);
+      this.pendingUpdates.delete(stateKey);
+      return true;
+    }
+    return false;
+  }
+
+  // ─── Reset Logic ─────────────────────────────────────────────
+
+  /**
+   * Resets analytics for a specific camera (manual trigger).
+   * Clears occupancy counts and cumulative footfall totals.
+   */
+  async resetCamera(cameraId: string, tenantId: string): Promise<void> {
+    // 1. Reset DB
+    await this.perimeterModel.updateMany(
+      { cameraId, tenantId },
+      {
+        $set: {
+          latestCount: 0,
+          latestIn: 0,
+          latestOut: 0,
+          totalIn: 0,
+          totalOut: 0,
+          lastUpdated: Date.now(),
+        },
+      },
+    );
+
+    // 2. Broadcast 0 values to UI
+    const items = await this.perimeterModel.find({ cameraId, tenantId }).lean();
+
+    // 3. Clear in-memory caches for this camera's items.
+    for (const item of items) {
+      const id = typeof item.id === 'string' ? item.id : '';
+      if (!id) continue;
+      const stateKey = this.analyticsStateKey(tenantId, id);
+      this.lastKnownCounts.delete(stateKey);
+      this.lastHistoryTs.delete(stateKey);
+      this.footfallDeltaAccum.delete(stateKey);
+      this.pendingUpdates.delete(stateKey);
+    }
+
+    this.realtimeWs.broadcast(
+      {
+        kind: 'analytics_update',
+        items: items.map((u) => ({
+          id: u.id,
+          slug: u.slug,
+          label: u.label,
+          count: 0,
+          latestIn: 0,
+          latestOut: 0,
+          totalIn: 0,
+          totalOut: 0,
+          type: u.type,
+          cameraId: u.cameraId,
+          agentId: u.agentId,
+          zoneId: u.zoneId,
+          zoneName: u.zoneName,
+          tenantId: u.tenantId,
+          ts: Date.now(),
+        })),
+      },
+      tenantId,
+    );
+
+    this.logger.log(`Reset analytics for camera: ${cameraId}`);
+  }
+
+  /**
+   * Resets ALL analytics data (daily scheduled task).
+   * Runs at 7:00 AM server time every day.
+   */
+  @Cron('0 7 * * *')
+  async resetAll() {
+    this.logger.log('Executing daily analytics reset (7 AM)');
+
+    // 1. Reset DB (all tenants)
+    await this.perimeterModel.updateMany(TENANT_OWNED_ANALYTICS_FILTER, {
+      $set: {
+        latestCount: 0,
+        latestIn: 0,
+        latestOut: 0,
+        totalIn: 0,
+        totalOut: 0,
+        lastUpdated: Date.now(),
+      },
+    });
+
+    // 2. Clear all memory caches
+    this.lastKnownCounts.clear();
+    this.footfallDeltaAccum.clear();
+    this.pendingUpdates.clear();
+    this.lastHistoryTs.clear();
+
+    // 3. Broadcast full reset (optional optimization: might be too big?
+    // But for <1000 items it's fine. If too big, clients can just refresh/poll or wait for next update.)
+    // Let's rely on the DB update for persistence.
+    // Active clients will get the next update from AI starting from 0 (for footfall) or absolute (for perimeter).
+    // To be safe, let's broadcast a special "refresh_required" signal or just nothing.
+    // Actually, let's fetch and broadcast to be "live".
+    const items = await this.perimeterModel.find(TENANT_OWNED_ANALYTICS_FILTER).lean();
+    if (items.length > 0) {
+      this.broadcastAnalyticsUpdatesByTenant(
+        items
+          .filter((u) => typeof u.tenantId === 'string' && u.tenantId.trim())
+          .map((u) => ({
+            id: u.id,
+            slug: u.slug,
+            label: u.label,
+            count: 0,
+            latestIn: 0,
+            latestOut: 0,
+            totalIn: 0,
+            totalOut: 0,
+            type: u.type,
+            cameraId: u.cameraId,
+            agentId: u.agentId,
+            zoneId: u.zoneId,
+            zoneName: u.zoneName,
+            tenantId: u.tenantId,
+            ts: Date.now(),
+          })),
+      );
+    }
+  }
+
+  // ─── Helpers ─────────────────────────────────────────────────
+  private analyticsStateKey(tenantId: string, id: string) {
+    return `${tenantId}:${id}`;
+  }
+
+  private registryTenantKey(tenantId: string, id: string) {
+    return `${tenantId}:${id}`;
+  }
+
+  private isKnownAgentForTenant(agentId: string, tenantId: string) {
+    if (!agentId || !tenantId) {
+      return false;
+    }
+    if (this.knownAgents.has(this.registryTenantKey(tenantId, agentId))) {
+      return true;
+    }
+    const normalized = normalizeId(agentId);
+    return Boolean(
+      normalized && this.knownAgents.has(this.registryTenantKey(tenantId, normalized)),
+    );
+  }
+
+  private isKnownZoneForTenant(zoneId: string, tenantId: string) {
+    if (!zoneId || !tenantId) {
+      return false;
+    }
+    if (this.knownZones.has(this.registryTenantKey(tenantId, zoneId))) {
+      return true;
+    }
+    const normalized = normalizeId(zoneId);
+    return Boolean(normalized && this.knownZones.has(this.registryTenantKey(tenantId, normalized)));
+  }
+
+  private streamIdentityNeedsTopologyHydration(input: {
+    tenantId: string;
+    cameraId: string;
+    compositeCameraId?: string;
+    agentId?: string;
+    zoneId?: string;
+  }) {
+    if (!input.tenantId) {
+      return false;
+    }
+    if (!this.resolveTenantIdForCamera(input.cameraId, input.compositeCameraId, input.tenantId)) {
+      return true;
+    }
+    if (input.agentId && !this.isKnownAgentForTenant(input.agentId, input.tenantId)) {
+      return true;
+    }
+    if (input.zoneId && !this.isKnownZoneForTenant(input.zoneId, input.tenantId)) {
+      return true;
+    }
+    return false;
+  }
+
+  private hasCameraIdentityForTenant(tenantId: string) {
+    for (const tenantMap of this.registryKeyToTenantCameraId.values()) {
+      if (tenantMap.has(tenantId)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private async hydrateTopologyRegistryForStreamIdentity(input: {
+    tenantId: string;
+    cameraId: string;
+    compositeCameraId?: string;
+    agentId?: string;
+    zoneId?: string;
+  }) {
+    const tenantId = input.tenantId.trim();
+    if (!tenantId) {
+      return;
+    }
+
+    const identity = { ...input, tenantId };
+    if (!this.streamIdentityNeedsTopologyHydration(identity)) {
+      return;
+    }
+
+    const now = Date.now();
+    const lastHydratedAt = this.topologyRegistryHydratedAt.get(tenantId) ?? 0;
+    if (
+      lastHydratedAt &&
+      now - lastHydratedAt < this.TOPOLOGY_REGISTRY_HYDRATION_TTL_MS &&
+      (this.hasCameraIdentityForTenant(tenantId) ||
+        this.topologyRegistryHydratedEmptyTenants.has(tenantId))
+    ) {
+      return;
+    }
+
+    const existing = this.topologyRegistryHydrationInFlight.get(tenantId);
+    if (existing) {
+      await existing;
+      return;
+    }
+
+    await this.refreshRegistry();
+    if (!this.streamIdentityNeedsTopologyHydration(identity)) {
+      return;
+    }
+
+    const hydration = this.refreshTopologyRegistryForTenant(tenantId, {
+      seedIdentityFromCameraRows: true,
+    });
+    this.topologyRegistryHydrationInFlight.set(tenantId, hydration);
+    try {
+      const hydrated = await hydration;
+      if (hydrated) {
+        this.topologyRegistryHydratedAt.set(tenantId, Date.now());
+        if (this.hasCameraIdentityForTenant(tenantId)) {
+          this.topologyRegistryHydratedEmptyTenants.delete(tenantId);
+        } else {
+          this.topologyRegistryHydratedEmptyTenants.add(tenantId);
+        }
+      }
+    } finally {
+      this.topologyRegistryHydrationInFlight.delete(tenantId);
+    }
+  }
+
+  private broadcastAnalyticsUpdatesByTenant(items: Array<Record<string, unknown>>) {
+    const itemsByTenant = new Map<string, Array<Record<string, unknown>>>();
+    for (const item of items) {
+      const tenantId = typeof item.tenantId === 'string' ? item.tenantId.trim() : '';
+      if (!tenantId) {
+        continue;
+      }
+      const tenantItems = itemsByTenant.get(tenantId) ?? [];
+      tenantItems.push(item);
+      itemsByTenant.set(tenantId, tenantItems);
+    }
+
+    for (const [tenantId, tenantItems] of itemsByTenant) {
+      this.realtimeWs.broadcast(
+        {
+          kind: 'analytics_update',
+          items: tenantItems,
+        },
+        tenantId,
+      );
+    }
+  }
+
+  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
+    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!token) {
+      throw new Error('INTERNAL_SERVICE_TOKEN is required for internal service calls.');
+    }
+    return {
+      ...payload,
+      internalToken: token,
+    } as T;
+  }
+
+  private async mirrorLnprEventsToNativeLprService(events: Array<Partial<LnprEventEntity>>) {
+    const payloads = events
+      .map((event) => this.toNativeLprRecognitionPayload(event))
+      .filter((payload): payload is Record<string, unknown> => payload !== undefined);
+    if (payloads.length === 0) return;
+
+    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!internalToken) {
+      this.logger.warn(
+        'Skipped non-authoritative native LPR read-model mirror because INTERNAL_SERVICE_TOKEN is not configured',
+      );
+      return;
+    }
+
+    const results = await Promise.allSettled(
+      payloads.map((payload) => {
+        try {
+          return firstValueFrom(
+            this.lprClient.send({ cmd: 'lpr.recognitions.ingest' }, { ...payload, internalToken }),
+          );
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      }),
+    );
+    const failed = results.filter((result) => result.status === 'rejected');
+    if (failed.length > 0) {
+      this.logger.warn(
+        `Failed to mirror ${failed.length}/${payloads.length} LNPR event(s) into the non-authoritative native LPR read model`,
+      );
+    }
+  }
+
+  private toNativeLprRecognitionPayload(
+    event: Partial<LnprEventEntity>,
+  ): Record<string, unknown> | undefined {
+    const tenantId = this.toOptionalString(event.tenantId);
+    const cameraId = this.toOptionalString(event.cameraId);
+    const plateText = this.toOptionalString(event.plateText);
+    const sourceEventId = this.toOptionalString(event.sourceEventId);
+    const ts = Number(event.ts);
+    if (!tenantId || !cameraId || !plateText || !sourceEventId || !Number.isFinite(ts)) {
+      return undefined;
+    }
+
+    return {
+      tenantId,
+      sourceEventId,
+      eventId: sourceEventId,
+      cameraId,
+      registryId: cameraId,
+      cameraName: this.toOptionalString(event.cameraName),
+      agentId: this.toOptionalString(event.agentId),
+      siteId: this.toOptionalString(event.siteId),
+      zoneId: this.toOptionalString(event.zoneId),
+      zoneName: this.toOptionalString(event.zoneName),
+      plateText,
+      confidence: Number(event.confidence) || 0,
+      direction: this.toOptionalString(event.direction) ?? 'unknown',
+      bbox: event.bbox,
+      watchlistStatus: this.toOptionalString(event.watchlistStatus) ?? 'unknown',
+      watchlistLabel: this.toOptionalString(event.watchlistLabel),
+      vehicleClass: this.toOptionalString(event.vehicleClass) ?? 'vehicle',
+      ts,
+      occurredAt: new Date(ts).toISOString(),
+    };
+  }
+
+  dashboardSnapshot(payload: Record<string, unknown>) {
+    return firstValueFrom(
+      this.topologyClient.send(
+        { cmd: 'dashboard.snapshot' },
+        this.withInternalToken({ ...payload }),
+      ),
+    );
+  }
+
+  dashboardHistory(payload: Record<string, unknown>) {
+    return firstValueFrom(
+      this.topologyClient.send(
+        { cmd: 'dashboard.history' },
+        this.withInternalToken({ ...payload }),
+      ),
+    );
+  }
+
+  dashboardEvents(payload: Record<string, unknown>) {
+    return this.topologyClient.send(
+      { cmd: 'dashboard.events' },
+      this.withInternalToken({ ...payload }),
+    );
+  }
+
+  private normalizePlateText(value?: string | null) {
+    return (value ?? '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+  }
+
+  private deriveSnapshotTag(direction?: string): 'entry' | 'exit' | 'pass' {
+    if (direction === 'inbound') return 'entry';
+    if (direction === 'outbound') return 'exit';
+    return 'pass';
+  }
+
+  private computeDurationSeconds(entryAt: number, exitAt?: number) {
+    if (!exitAt || exitAt < entryAt) {
+      return undefined;
+    }
+    return Math.max(0, Math.round((exitAt - entryAt) / 1000));
+  }
+
+  private resolvePolicyStatus(mode?: string | null): LprPolicyMode {
+    if (mode === 'restrict') return 'restrict';
+    if (mode === 'auto_allow') return 'auto_allow';
+    if (mode === 'monitor') return 'monitor';
+    if (mode === 'log_only') return 'log_only';
+    return 'unconfigured';
+  }
+
+  private derivePolicyModeFromRecord(
+    policy: Partial<LprVehiclePolicyEntity> | null | undefined,
+  ): LprPolicyMode {
+    if (!policy || policy.enabled === false) {
+      return 'unconfigured';
+    }
+    if (policy.restrictEntry === true || policy.mode === 'restrict') {
+      return 'restrict';
+    }
+    if (policy.automateGateAccess === true || policy.mode === 'auto_allow') {
+      return 'auto_allow';
+    }
+    if (policy.alertOnDetection === true || policy.mode === 'monitor') {
+      return 'monitor';
+    }
+    if (policy.mode === 'log_only') {
+      return 'log_only';
+    }
+    return 'log_only';
+  }
+
+  private resolveCameraFlowRole(
+    cameraId: string,
+    compositeCameraId: string,
+    tenantId: string,
+  ): LprFlowRole {
+    const preferredKeys = [compositeCameraId, cameraId].filter((value): value is string =>
+      Boolean(value),
+    );
+    for (const key of preferredKeys) {
+      const tenantMap = this.registryKeyToCameraFlowRole.get(key);
+      const flowRole = tenantMap?.get(tenantId);
+      if (flowRole) {
+        return flowRole;
+      }
+    }
+    return 'bidirectional';
+  }
+
+  private resolveCameraSiteId(
+    cameraId: string,
+    compositeCameraId: string,
+    tenantId: string,
+  ): string | undefined {
+    const preferredKeys = [compositeCameraId, cameraId].filter((value): value is string =>
+      Boolean(value),
+    );
+    for (const key of preferredKeys) {
+      const tenantMap = this.registryKeyToCameraSiteId.get(key);
+      const siteId = tenantMap?.get(tenantId);
+      if (siteId) {
+        return siteId;
+      }
+    }
+    return undefined;
+  }
+
+  private resolveDerivedLnprDirection(input: {
+    cameraId: string;
+    compositeCameraId: string;
+    tenantId: string;
+    fallbackDirection?: string;
+    activeSessionDirection?: string;
+  }): LnprDirection {
+    const flowRole = this.resolveCameraFlowRole(
+      input.cameraId,
+      input.compositeCameraId,
+      input.tenantId,
+    );
+    if (flowRole === 'entry') {
+      return 'inbound';
+    }
+    if (flowRole === 'exit') {
+      return 'outbound';
+    }
+    const fallbackDirection = this.normalizeLnprDirection(input.fallbackDirection);
+    if (fallbackDirection !== 'unknown') {
+      return fallbackDirection;
+    }
+    const activeSessionDirection = this.normalizeLnprDirection(input.activeSessionDirection);
+    if (activeSessionDirection !== 'unknown') {
+      return activeSessionDirection;
+    }
+    return 'inbound';
+  }
+
+  private resolveLnprSessionFirstDetectionAt(session?: Partial<LprVisitSessionEntity> | null) {
+    const candidates = [session?.firstDetectionAt, session?.entryAt, session?.latestDetectionAt];
+    for (const value of candidates) {
+      const normalized = Number(value);
+      if (Number.isFinite(normalized)) {
+        return normalized;
+      }
+    }
+    return null;
+  }
+
+  private resolveLnprSessionLatestDetectionAt(session?: Partial<LprVisitSessionEntity> | null) {
+    const candidates = [session?.latestDetectionAt, session?.exitAt, session?.entryAt];
+    for (const value of candidates) {
+      const normalized = Number(value);
+      if (Number.isFinite(normalized)) {
+        return normalized;
+      }
+    }
+    return null;
+  }
+
+  private resolveLnprSessionDetectionCount(session?: Partial<LprVisitSessionEntity> | null) {
+    const detectionCount = Number(session?.detectionCount);
+    if (Number.isFinite(detectionCount) && detectionCount > 0) {
+      return Math.round(detectionCount);
+    }
+    if (Array.isArray(session?.snapshots) && session.snapshots.length > 0) {
+      return session.snapshots.length;
+    }
+    return session ? 1 : 0;
+  }
+
+  private resolveLnprSessionLastSeenCameraId(session?: Partial<LprVisitSessionEntity> | null) {
+    return (
+      this.toOptionalString(session?.lastSeenCameraId) ??
+      this.toOptionalString(session?.cameraId) ??
+      null
+    );
+  }
+
+  private mergeLnprSnapshots(
+    existingSnapshots: unknown,
+    snapshot?: { tag: 'entry' | 'exit' | 'pass'; ts: number; imageUrl: string } | null,
+  ) {
+    const merged = Array.isArray(existingSnapshots)
+      ? existingSnapshots.filter((item) => {
+          if (!item || typeof item !== 'object') {
+            return false;
+          }
+          const value = item as Record<string, unknown>;
+          return (
+            typeof value.tag === 'string' &&
+            Number.isFinite(Number(value.ts)) &&
+            typeof value.imageUrl === 'string' &&
+            value.imageUrl.trim().length > 0
+          );
+        })
+      : [];
+    if (snapshot) {
+      merged.push(snapshot);
+    }
+    return merged.slice(-LPR_VISIT_SNAPSHOT_LIMIT) as Array<{
+      tag: 'entry' | 'exit' | 'pass';
+      ts: number;
+      imageUrl: string;
+    }>;
+  }
+
+  private resolveLnprSessionDecision(input: {
+    cameraId: string;
+    compositeCameraId: string;
+    tenantId: string;
+    ts: number;
+    eventDirection?: string;
+    activeSession?: Partial<LprVisitSessionEntity> | null;
+  }): LnprSessionDecision {
+    const flowRole = this.resolveCameraFlowRole(
+      input.cameraId,
+      input.compositeCameraId,
+      input.tenantId,
+    );
+    const explicitDirection = this.normalizeLnprDirection(input.eventDirection);
+    const activeDirection = this.normalizeLnprDirection(input.activeSession?.direction);
+    const activeSessionRecord =
+      input.activeSession && typeof input.activeSession === 'object'
+        ? (input.activeSession as Record<string, unknown>)
+        : null;
+    const hasActiveSession = Boolean(
+      input.activeSession &&
+        (activeSessionRecord?._id ?? activeSessionRecord?.id ?? input.activeSession.entryAt),
+    );
+    const lastSeenAt = this.resolveLnprSessionLatestDetectionAt(input.activeSession);
+    const lastSeenCameraId = this.resolveLnprSessionLastSeenCameraId(input.activeSession);
+    const gapMs =
+      typeof lastSeenAt === 'number' && Number.isFinite(lastSeenAt)
+        ? input.ts - lastSeenAt
+        : undefined;
+    const withinCooldown =
+      typeof gapMs === 'number' && gapMs >= 0 && gapMs <= LPR_BIDIRECTIONAL_CONTINUATION_WINDOW_MS;
+    const sameCameraAsLastSeen = Boolean(lastSeenCameraId && lastSeenCameraId === input.cameraId);
+
+    if (flowRole === 'entry') {
+      return {
+        action: hasActiveSession ? 'refresh' : 'create',
+        flowRole,
+        direction: 'inbound',
+        status: 'inside',
+        pairingReason: hasActiveSession ? 'camera_flow_entry_refresh' : 'camera_flow_entry_create',
+        snapshotTag: hasActiveSession ? 'pass' : 'entry',
+        gapMs,
+      };
+    }
+
+    if (flowRole === 'exit') {
+      return {
+        action: hasActiveSession ? 'close' : 'create',
+        flowRole,
+        direction: 'outbound',
+        status: 'exited',
+        pairingReason: hasActiveSession ? 'camera_flow_exit_close' : 'camera_flow_exit_orphan',
+        snapshotTag: 'exit',
+        gapMs,
+      };
+    }
+
+    if (!hasActiveSession) {
+      if (explicitDirection === 'outbound') {
+        return {
+          action: 'create',
+          flowRole,
+          direction: 'outbound',
+          status: 'exited',
+          pairingReason: 'bidirectional_outbound_without_open_session',
+          snapshotTag: 'exit',
+        };
+      }
+
+      return {
+        action: 'create',
+        flowRole,
+        direction: 'inbound',
+        status: 'inside',
+        pairingReason:
+          explicitDirection === 'inbound'
+            ? 'bidirectional_explicit_inbound_create'
+            : 'bidirectional_new_visit',
+        snapshotTag: 'entry',
+      };
+    }
+
+    if (explicitDirection === 'outbound') {
+      if (sameCameraAsLastSeen && withinCooldown) {
+        return {
+          action: 'refresh',
+          flowRole,
+          direction: activeDirection !== 'unknown' ? activeDirection : 'inbound',
+          status: 'inside',
+          pairingReason: 'bidirectional_same_camera_cooldown_refresh',
+          snapshotTag: 'pass',
+          gapMs,
+        };
+      }
+
+      return {
+        action: 'close',
+        flowRole,
+        direction: 'outbound',
+        status: 'exited',
+        pairingReason: sameCameraAsLastSeen
+          ? 'bidirectional_explicit_outbound_after_cooldown'
+          : 'bidirectional_explicit_outbound_paired',
+        snapshotTag: 'exit',
+        gapMs,
+      };
+    }
+
+    return {
+      action: 'refresh',
+      flowRole,
+      direction:
+        explicitDirection === 'inbound'
+          ? 'inbound'
+          : activeDirection !== 'unknown'
+            ? activeDirection
+            : 'inbound',
+      status: 'inside',
+      pairingReason: sameCameraAsLastSeen
+        ? withinCooldown
+          ? 'bidirectional_same_camera_refresh'
+          : 'bidirectional_same_camera_follow_up'
+        : explicitDirection === 'inbound'
+          ? 'bidirectional_explicit_inbound_refresh'
+          : 'bidirectional_open_session_continuation',
+      snapshotTag: 'pass',
+      gapMs,
+    };
+  }
+
+  private buildLnprVisitSessionRangeQuery(fromTs?: number, toTs?: number) {
+    if (!Number.isFinite(fromTs) && !Number.isFinite(toTs)) {
+      return {};
+    }
+
+    const clauses: Record<string, unknown>[] = [];
+    if (Number.isFinite(fromTs)) {
+      clauses.push({
+        $or: [
+          { latestDetectionAt: { $gte: fromTs } },
+          { latestDetectionAt: { $exists: false }, exitAt: { $gte: fromTs } },
+          {
+            latestDetectionAt: { $exists: false },
+            exitAt: { $exists: false },
+            entryAt: { $gte: fromTs },
+          },
+        ],
+      });
+    }
+    if (Number.isFinite(toTs)) {
+      clauses.push({
+        $or: [
+          { firstDetectionAt: { $lte: toTs } },
+          { firstDetectionAt: { $exists: false }, entryAt: { $lte: toTs } },
+        ],
+      });
+    }
+
+    if (clauses.length === 0) {
+      return {};
+    }
+    if (clauses.length === 1) {
+      return clauses[0];
+    }
+    return { $and: clauses };
+  }
+
+  private async sessionizeLnprEvents(
+    events: Partial<LnprEventEntity>[],
+    options?: { createDerivedAlerts?: boolean },
+  ) {
+    const shouldCreateDerivedAlerts = options?.createDerivedAlerts !== false;
+    for (const event of events) {
+      const tenantId = String(event.tenantId || '').trim();
+      const plateText = String(event.plateText || '').trim();
+      const cameraId = String(event.cameraId || '').trim();
+      const agentId = String(event.agentId || '').trim();
+      const ts = Number(event.ts);
+      if (!tenantId || !plateText || !cameraId || !agentId || !Number.isFinite(ts)) {
+        this.logLnprObservation('warn', 'lnpr_session_skipped', {
+          reason: 'invalid_event_shape',
+          tenantId: tenantId || undefined,
+          plateText: plateText || undefined,
+          cameraId: cameraId || undefined,
+          agentId: agentId || undefined,
+          ts: Number.isFinite(ts) ? ts : undefined,
+        });
+        continue;
+      }
+
+      const normalizedPlateText = this.normalizePlateText(plateText);
+      if (!normalizedPlateText) {
+        this.logLnprObservation('warn', 'lnpr_session_skipped', {
+          reason: 'unusable_plate_text',
+          tenantId,
+          plateText,
+          cameraId,
+          agentId,
+          ts,
+        });
+        continue;
+      }
+
+      const compositeCameraId = `${agentId}-${cameraId}`;
+      const siteId = this.resolveCameraSiteId(cameraId, compositeCameraId, tenantId);
+
+      const policy = await this.lprVehiclePolicyModel
+        .findOne({
+          tenantId,
+          normalizedPlateText,
+          enabled: { $ne: false },
+          $or: [
+            { expiresAt: { $exists: false } },
+            { expiresAt: null },
+            { expiresAt: { $gte: ts } },
+          ],
+        })
+        .lean();
+
+      const activeSession = await this.lprVisitSessionModel
+        .findOne({
+          tenantId,
+          normalizedPlateText,
+          ...(siteId ? { siteId } : { cameraId }),
+          status: { $in: ['inside', 'open'] },
+        })
+        .sort({ latestDetectionAt: -1, updatedAt: -1 })
+        .lean();
+      const sessionDecision = this.resolveLnprSessionDecision({
+        cameraId,
+        compositeCameraId,
+        tenantId,
+        ts,
+        eventDirection: typeof event.direction === 'string' ? event.direction : undefined,
+        activeSession,
+      });
+      const snapshot =
+        typeof event.snapshotUrl === 'string' && event.snapshotUrl.trim()
+          ? {
+              tag: sessionDecision.snapshotTag,
+              ts,
+              imageUrl: event.snapshotUrl.trim(),
+            }
+          : null;
+      const recording =
+        typeof event.recordingUrl === 'string' && event.recordingUrl.trim()
+          ? {
+              source: 'ai-service',
+              url: event.recordingUrl.trim(),
+              playable: true,
+              downloadable: true,
+              mimeType:
+                typeof event.recordingMimeType === 'string' ? event.recordingMimeType : undefined,
+              durationSeconds:
+                typeof event.recordingDurationSeconds === 'number'
+                  ? event.recordingDurationSeconds
+                  : undefined,
+            }
+          : undefined;
+      const existingFirstDetectionAt = this.resolveLnprSessionFirstDetectionAt(activeSession);
+      const activeEntryAt = Number(activeSession?.entryAt);
+      const firstDetectionAt =
+        typeof existingFirstDetectionAt === 'number' && Number.isFinite(existingFirstDetectionAt)
+          ? existingFirstDetectionAt
+          : ts;
+      const detectionCount = this.resolveLnprSessionDetectionCount(activeSession);
+      const nextEntryAt =
+        sessionDecision.action === 'create'
+          ? ts
+          : Number.isFinite(activeEntryAt)
+            ? activeEntryAt
+            : firstDetectionAt;
+      const nextExitAt = sessionDecision.status === 'exited' ? ts : undefined;
+      const snapshots = this.mergeLnprSnapshots(activeSession?.snapshots, snapshot);
+      const entrySnapshot =
+        sessionDecision.snapshotTag === 'entry' && snapshot
+          ? snapshot
+          : activeSession?.entrySnapshot;
+      const exitSnapshot =
+        sessionDecision.snapshotTag === 'exit' && snapshot ? snapshot : activeSession?.exitSnapshot;
+
+      const baseUpdate = {
+        tenantId,
+        ...(siteId ? { siteId } : {}),
+        plateText,
+        normalizedPlateText,
+        cameraId,
+        cameraName: typeof event.cameraName === 'string' ? event.cameraName : undefined,
+        agentId,
+        zoneId: typeof event.zoneId === 'string' ? event.zoneId : undefined,
+        zoneName: typeof event.zoneName === 'string' ? event.zoneName : undefined,
+        entryAt: nextEntryAt,
+        exitAt: nextExitAt,
+        durationSeconds: this.computeDurationSeconds(nextEntryAt, nextExitAt),
+        status: sessionDecision.status,
+        policyStatus: this.derivePolicyModeFromRecord(policy),
+        policyId: policy?._id?.toString?.(),
+        alertOnDetection: policy?.alertOnDetection === true || policy?.mode === 'monitor',
+        automateGateAccess: policy?.automateGateAccess === true || policy?.mode === 'auto_allow',
+        restrictEntry: policy?.restrictEntry === true || policy?.mode === 'restrict',
+        alertTypeKey: typeof policy?.alertTypeKey === 'string' ? policy.alertTypeKey : undefined,
+        severity: typeof policy?.severity === 'string' ? policy.severity : undefined,
+        policyNotes: typeof policy?.notes === 'string' ? policy.notes : undefined,
+        policyExpiresAt:
+          typeof policy?.expiresAt === 'number' && Number.isFinite(policy.expiresAt)
+            ? policy.expiresAt
+            : undefined,
+        confidence: Number(event.confidence) || 0,
+        direction: sessionDecision.direction,
+        watchlistStatus:
+          typeof event.watchlistStatus === 'string' ? event.watchlistStatus : 'unknown',
+        watchlistLabel: typeof event.watchlistLabel === 'string' ? event.watchlistLabel : undefined,
+        vehicleClass: typeof event.vehicleClass === 'string' ? event.vehicleClass : undefined,
+        ...this.buildLnprAiRuleSessionContext(event),
+        snapshots,
+        firstDetectionAt,
+        latestDetectionAt: ts,
+        detectionCount: sessionDecision.action === 'create' ? 1 : detectionCount + 1,
+        lastSeenCameraId: cameraId,
+        pairingReason: sessionDecision.pairingReason,
+      };
+
+      this.logLnprObservation('debug', 'lnpr_session_pairing', {
+        tenantId,
+        siteId,
+        cameraId,
+        agentId,
+        plateText,
+        normalizedPlateText,
+        flowRole: sessionDecision.flowRole,
+        action: sessionDecision.action,
+        pairingReason: sessionDecision.pairingReason,
+        direction: sessionDecision.direction,
+        status: sessionDecision.status,
+        gapMs: sessionDecision.gapMs,
+        activeSessionId: activeSession?._id?.toString?.(),
+      });
+
+      let sessionId = activeSession?._id?.toString?.() || '';
+      if (activeSession) {
+        await this.lprVisitSessionModel.updateOne(
+          { _id: activeSession._id, tenantId },
+          {
+            $set: {
+              ...baseUpdate,
+              ...(entrySnapshot ? { entrySnapshot } : {}),
+              ...(exitSnapshot ? { exitSnapshot } : {}),
+              ...(recording ? { recording } : {}),
+            },
+          },
+        );
+      } else {
+        const created = await this.lprVisitSessionModel.create({
+          ...baseUpdate,
+          visitorLog: [],
+          ...(entrySnapshot ? { entrySnapshot } : {}),
+          ...(exitSnapshot ? { exitSnapshot } : {}),
+          ...(recording ? { recording } : {}),
+        });
+        sessionId = created._id?.toString?.() || '';
+      }
+
+      const shouldCreatePolicyAlert =
+        policy &&
+        policy.enabled !== false &&
+        (policy.restrictEntry === true ||
+          policy.mode === 'restrict' ||
+          policy.alertOnDetection === true ||
+          policy.mode === 'monitor');
+
+      if (shouldCreateDerivedAlerts && sessionId && shouldCreatePolicyAlert) {
+        await this.createDerivedVehicleAlert({
+          sessionId,
+          tenantId,
+          cameraId,
+          cameraName: typeof event.cameraName === 'string' ? event.cameraName : undefined,
+          agentId,
+          zoneId: typeof event.zoneId === 'string' ? event.zoneId : undefined,
+          ts,
+          plateText,
+          confidence: Number(event.confidence) || 0,
+          direction: sessionDecision.direction,
+          watchlistStatus:
+            typeof event.watchlistStatus === 'string' ? event.watchlistStatus : 'unknown',
+          watchlistLabel:
+            typeof event.watchlistLabel === 'string' ? event.watchlistLabel : undefined,
+          vehicleClass: typeof event.vehicleClass === 'string' ? event.vehicleClass : undefined,
+          snapshotUrl: typeof event.snapshotUrl === 'string' ? event.snapshotUrl : undefined,
+          recordingUrl: typeof event.recordingUrl === 'string' ? event.recordingUrl : undefined,
+          policyMode:
+            policy?.restrictEntry === true || policy?.mode === 'restrict' ? 'restrict' : 'monitor',
+          severity: typeof policy.severity === 'string' ? policy.severity : undefined,
+          alertTypeKey:
+            typeof policy.alertTypeKey === 'string' && policy.alertTypeKey.trim()
+              ? policy.alertTypeKey.trim()
+              : undefined,
+        });
+      }
+    }
+  }
+
+  private buildLnprAiRuleSessionContext(event: Partial<LnprEventEntity>) {
+    const ruleId = this.toOptionalString(event.ruleId);
+    const lineId = this.toOptionalString(event.lineId);
+    const lineCalibrationId = this.toOptionalString(event.lineCalibrationId);
+    const criteriaHash = this.toOptionalString(event.criteriaHash);
+    const criteriaRevisionId = this.toOptionalString(event.criteriaRevisionId);
+    const sourceEventId = this.toOptionalString(event.sourceEventId);
+    const topologyCursor = this.toOptionalString(event.topologyCursor);
+    const calibrationVersion = Number(event.calibrationVersion);
+    return {
+      ...(ruleId ? { aiRuleId: ruleId } : {}),
+      ...(lineCalibrationId || lineId ? { aiRuleGeometryId: lineCalibrationId || lineId } : {}),
+      ...(lineId ? { aiRuleLineId: lineId } : {}),
+      ...(criteriaHash ? { criteriaHash } : {}),
+      ...(criteriaRevisionId ? { criteriaRevisionId } : {}),
+      ...(sourceEventId ? { sourceEventId } : {}),
+      ...(Number.isFinite(calibrationVersion) ? { calibrationVersion } : {}),
+      ...(topologyCursor ? { topologyCursor } : {}),
+    };
+  }
+
+  async rebuildLprVisitSessions(options?: {
+    tenantId?: string;
+    siteId?: string;
+    cameraId?: string;
+    fromTs?: number;
+    toTs?: number;
+    clearExisting?: boolean;
+    batchSize?: number;
+    createDerivedAlerts?: boolean;
+  }) {
+    const tenantId = this.toOptionalString(options?.tenantId) ?? undefined;
+    const siteId = this.toOptionalString(options?.siteId) ?? undefined;
+    const cameraId = this.toOptionalString(options?.cameraId) ?? undefined;
+    const fromTs = Number(options?.fromTs);
+    const toTs = Number(options?.toTs);
+    const hasFromTs = Number.isFinite(fromTs);
+    const hasToTs = Number.isFinite(toTs);
+    if (hasFromTs && hasToTs && fromTs > toTs) {
+      throw new BadRequestException('fromTs must be less than or equal to toTs');
+    }
+    if (options?.clearExisting && !tenantId) {
+      throw new BadRequestException('clearExisting rebuild requires tenantId');
+    }
+    if (options?.clearExisting && !siteId && !cameraId && !hasFromTs && !hasToTs) {
+      throw new BadRequestException(
+        'clearExisting rebuild requires siteId, cameraId, or a time window scope',
+      );
+    }
+    const shouldCreateDerivedAlerts = options?.createDerivedAlerts === true;
+    const eventQuery: Record<string, unknown> = {};
+    const sessionQuery: Record<string, unknown> = {};
+    if (tenantId) {
+      eventQuery.tenantId = tenantId;
+      sessionQuery.tenantId = tenantId;
+    }
+    if (siteId) {
+      eventQuery.siteId = siteId;
+      sessionQuery.siteId = siteId;
+    }
+    if (cameraId) {
+      eventQuery.cameraId = cameraId;
+      sessionQuery.cameraId = cameraId;
+    }
+    if (hasFromTs || hasToTs) {
+      eventQuery.ts = {
+        ...(hasFromTs ? { $gte: fromTs } : {}),
+        ...(hasToTs ? { $lte: toTs } : {}),
+      };
+      Object.assign(sessionQuery, this.buildLnprVisitSessionRangeQuery(fromTs, toTs));
+    }
+
+    const [existingSessionCount, eventCount] = await Promise.all([
+      this.lprVisitSessionModel.countDocuments(sessionQuery),
+      this.lnprEventModel.countDocuments(eventQuery),
+    ]);
+
+    if (eventCount === 0) {
+      return {
+        existingSessionCount,
+        eventCount,
+        processed: 0,
+        deletedSessionCount: 0,
+        skipped: false,
+        requiresClearExisting: false,
+      };
+    }
+
+    let deletedSessionCount = 0;
+    if (existingSessionCount > 0 && options?.clearExisting !== true) {
+      this.logLnprObservation('warn', 'lnpr_visit_session_rebuild_skipped', {
+        reason: 'existing_sessions_require_clear_existing',
+        tenantId,
+        siteId,
+        cameraId,
+        fromTs: hasFromTs ? fromTs : undefined,
+        toTs: hasToTs ? toTs : undefined,
+        existingSessionCount,
+        eventCount,
+      });
+      return {
+        existingSessionCount,
+        eventCount,
+        processed: 0,
+        deletedSessionCount: 0,
+        skipped: true,
+        requiresClearExisting: true,
+      };
+    }
+
+    if (options?.clearExisting) {
+      const deleteResult = await this.lprVisitSessionModel.deleteMany(sessionQuery);
+      deletedSessionCount = deleteResult.deletedCount ?? 0;
+      this.logLnprObservation('warn', 'lnpr_visit_session_rebuild_reset', {
+        tenantId,
+        siteId,
+        cameraId,
+        fromTs: hasFromTs ? fromTs : undefined,
+        toTs: hasToTs ? toTs : undefined,
+        existingSessionCount,
+        deletedSessionCount,
+      });
+    }
+
+    const batchSize = Math.max(1, options?.batchSize ?? 200);
+    const cursor = this.lnprEventModel.find(eventQuery).sort({ ts: 1, _id: 1 }).lean().cursor();
+    const batch: Partial<LnprEventEntity>[] = [];
+    let processed = 0;
+
+    for await (const event of cursor) {
+      batch.push(event as Partial<LnprEventEntity>);
+      if (batch.length >= batchSize) {
+        const chunk = batch.splice(0, batch.length);
+        processed += chunk.length;
+        await this.sessionizeLnprEvents(chunk, {
+          createDerivedAlerts: shouldCreateDerivedAlerts,
+        });
+      }
+    }
+
+    if (batch.length > 0) {
+      const chunk = batch.splice(0, batch.length);
+      processed += chunk.length;
+      await this.sessionizeLnprEvents(chunk, {
+        createDerivedAlerts: shouldCreateDerivedAlerts,
+      });
+    }
+
+    this.logger.log(
+      `LNPR visit session rebuild complete: processed ${processed} events ` +
+        `(existing sessions: ${existingSessionCount}, deleted sessions: ${deletedSessionCount}, ` +
+        `scope: tenant=${tenantId ?? '*'} site=${siteId ?? '*'} camera=${cameraId ?? '*'} ` +
+        `from=${hasFromTs ? fromTs : '*'} to=${hasToTs ? toTs : '*'})`,
+    );
+
+    return {
+      existingSessionCount,
+      eventCount,
+      processed,
+      deletedSessionCount,
+      skipped: false,
+      requiresClearExisting: false,
+    };
+  }
+
+  private async ensureLprVisitSessionBackfill() {
+    try {
+      const [existingSessionCount, existingEventCount] = await Promise.all([
+        this.lprVisitSessionModel.countDocuments({}),
+        this.lnprEventModel.countDocuments({}),
+      ]);
+      if (existingSessionCount > 0 || existingEventCount === 0) {
+        return;
+      }
+
+      this.logger.log(
+        `Backfilling ${existingEventCount} historical LNPR events into lpr_visit_sessions`,
+      );
+      await this.rebuildLprVisitSessions({ createDerivedAlerts: false });
+    } catch (error) {
+      this.logger.error('Failed to backfill lpr_visit_sessions from historical lnpr_events', error);
+    }
+  }
+
+  private async createDerivedVehicleAlert(input: {
+    sessionId: string;
+    tenantId: string;
+    cameraId: string;
+    cameraName?: string;
+    agentId: string;
+    zoneId?: string;
+    ts: number;
+    plateText: string;
+    confidence: number;
+    direction: string;
+    watchlistStatus: string;
+    watchlistLabel?: string;
+    vehicleClass?: string;
+    snapshotUrl?: string;
+    recordingUrl?: string;
+    policyMode: string;
+    severity?: string;
+    alertTypeKey?: string;
+  }) {
+    const fallbackType =
+      input.policyMode === 'restrict' ? 'lpr_restricted_vehicle' : 'lpr_monitored_vehicle';
+    const normalizedAlertType = input.alertTypeKey?.trim().toLowerCase();
+    const type =
+      normalizedAlertType && /^[a-z0-9_\-:.]{1,64}$/.test(normalizedAlertType)
+        ? normalizedAlertType
+        : fallbackType;
+    const severity =
+      input.severity && ['low', 'medium', 'high', 'critical'].includes(input.severity)
+        ? input.severity
+        : undefined;
+    const alertTags =
+      input.policyMode === 'restrict' ? ['Restricted vehicle'] : ['Monitored vehicle'];
+
+    try {
+      await firstValueFrom(
+        this.alertsClient.send(
+          { cmd: 'alerts.create' },
+          this.withInternalToken({
+            tenantId: input.tenantId,
+            body: {
+              id: `lpr:${input.sessionId}:${type}`,
+              cameraId: input.cameraId,
+              cameraName: input.cameraName,
+              ts: input.ts,
+              type,
+              ...(severity ? { severity } : {}),
+              agentId: input.agentId,
+              zoneId: input.zoneId,
+              snapshotUrl: input.snapshotUrl,
+              alertRecordingUrl: input.recordingUrl,
+              payload: {
+                lpr: {
+                  sessionId: input.sessionId,
+                  plateText: input.plateText,
+                  confidence: input.confidence,
+                  direction: input.direction,
+                  watchlistStatus: input.watchlistStatus,
+                  watchlistLabel: input.watchlistLabel,
+                  vehicleClass: input.vehicleClass,
+                  policyMode: input.policyMode,
+                },
+                alertTags,
+              },
+            },
+          }) as AlertCreateMessage,
+        ),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Failed to create derived ${type} alert for ${input.plateText}: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  async ingestLprRecognition(tenantId: string, body: Record<string, unknown>) {
+    const timestamp = Number(body.timestamp);
+    if (!tenantId?.trim() || !Number.isFinite(timestamp)) {
+      this.logLnprObservation('warn', 'lnpr_http_skipped', {
+        reason: 'invalid_payload',
+        tenantId: tenantId?.trim() || undefined,
+        ts: Number.isFinite(timestamp) ? timestamp : undefined,
+      });
+      throw new BadRequestException('tenantId and timestamp are required');
+    }
+
+    const camera =
+      body.camera && typeof body.camera === 'object'
+        ? (body.camera as Record<string, unknown>)
+        : null;
+    const agent =
+      body.agent && typeof body.agent === 'object' ? (body.agent as Record<string, unknown>) : null;
+    const zone =
+      body.zone && typeof body.zone === 'object' ? (body.zone as Record<string, unknown>) : null;
+
+    const rawCameraId = typeof camera?.id === 'string' ? camera.id.trim() : '';
+    const rawAgentId = typeof agent?.id === 'string' ? agent.id.trim() : '';
+    const compositeCameraIdRaw = rawAgentId && rawCameraId ? `${rawAgentId}-${rawCameraId}` : '';
+    const compositeCameraId = compositeCameraIdRaw
+      ? normalizeId(compositeCameraIdRaw) || compositeCameraIdRaw
+      : '';
+    const normalizedCameraId = normalizeId(rawCameraId) || rawCameraId;
+    const normalizedAgentId = normalizeId(rawAgentId) || rawAgentId;
+
+    if (!rawCameraId || !rawAgentId) {
+      this.logLnprObservation('warn', 'lnpr_http_skipped', {
+        reason: 'invalid_payload',
+        tenantId: tenantId.trim(),
+        cameraId: rawCameraId || undefined,
+        agentId: rawAgentId || undefined,
+        ts: timestamp,
+      });
+      throw new BadRequestException('camera.id and agent.id are required');
+    }
+
+    if (
+      !this.isKnownLnprAgent(normalizedAgentId, tenantId.trim()) ||
+      !this.isKnownLnprCamera(compositeCameraId, normalizedCameraId, rawCameraId)
+    ) {
+      await this.refreshRegistry();
+      if (
+        !this.isKnownLnprAgent(normalizedAgentId, tenantId.trim()) ||
+        !this.isKnownLnprCamera(compositeCameraId, normalizedCameraId, rawCameraId)
+      ) {
+        await this.refreshTopologyRegistryForTenant(tenantId.trim());
+      }
+    }
+
+    if (!this.isKnownLnprAgent(normalizedAgentId, tenantId.trim())) {
+      this.logLnprObservation('warn', 'lnpr_http_skipped', {
+        reason: 'unknown_agent',
+        tenantId: tenantId.trim(),
+        cameraId: rawCameraId,
+        agentId: rawAgentId,
+        ts: timestamp,
+      });
+      throw new BadRequestException('unknown agent identity');
+    }
+
+    if (!this.isKnownLnprCamera(compositeCameraId, normalizedCameraId, rawCameraId)) {
+      this.logLnprObservation('warn', 'lnpr_http_skipped', {
+        reason: 'unknown_camera',
+        tenantId: tenantId.trim(),
+        cameraId: rawCameraId,
+        agentId: rawAgentId,
+        ts: timestamp,
+      });
+      throw new BadRequestException('unknown camera identity');
+    }
+
+    const resolvedTenantId = this.resolveTenantIdForCamera(
+      rawCameraId,
+      compositeCameraId,
+      tenantId,
+    );
+    if (!resolvedTenantId) {
+      this.logLnprObservation('warn', 'lnpr_http_skipped', {
+        reason: 'unresolved_tenant',
+        tenantId: tenantId.trim(),
+        cameraId: rawCameraId,
+        agentId: rawAgentId,
+        ts: timestamp,
+      });
+      throw new BadRequestException('unable to resolve tenant for LPR recognition');
+    }
+
+    const detectionResult = this.normalizeLnprDetection(body);
+    if (!detectionResult.detection) {
+      this.logLnprObservation('warn', 'lnpr_http_skipped', {
+        reason: 'invalid_payload',
+        tenantId: resolvedTenantId,
+        cameraId: rawCameraId,
+        agentId: rawAgentId,
+        issues: detectionResult.issues,
+        ts: timestamp,
+      });
+      throw new BadRequestException('plate.text and plate.confidence are required');
+    }
+    if (
+      detectionResult.issues.some((issue) => issue === 'missing_bbox' || issue === 'invalid_bbox')
+    ) {
+      this.logLnprObservation('debug', 'lnpr_http_degraded', {
+        reason: detectionResult.issues.includes('missing_bbox')
+          ? 'missing_bbox'
+          : 'invalid_bbox_format',
+        tenantId: resolvedTenantId,
+        cameraId: rawCameraId,
+        agentId: rawAgentId,
+        ts: timestamp,
+      });
+    }
+    const detection = detectionResult.detection;
+
+    const canonicalCameraId =
+      this.resolveCanonicalCameraId(rawCameraId, compositeCameraId, resolvedTenantId) ??
+      rawCameraId;
+    const cameraName =
+      (typeof camera?.name === 'string' && camera.name.trim()) ||
+      this.registryKeyToCameraName.get(canonicalCameraId)?.get(resolvedTenantId) ||
+      this.registryKeyToCameraName.get(rawCameraId)?.get(resolvedTenantId) ||
+      canonicalCameraId;
+    const siteId = this.resolveCameraSiteId(canonicalCameraId, compositeCameraId, resolvedTenantId);
+    const zoneId = typeof zone?.id === 'string' && zone.id.trim() ? zone.id.trim() : undefined;
+    const zoneName =
+      typeof zone?.name === 'string' && zone.name.trim() ? zone.name.trim() : undefined;
+    const normalizedPlateText = this.normalizePlateText(detection.plateText);
+    const sourceEventId = this.resolveHttpLprSourceEventId(body, {
+      tenantId: resolvedTenantId,
+      cameraId: canonicalCameraId,
+      agentId: normalizedAgentId,
+      timestamp,
+      normalizedPlateText,
+    });
+    const openSession = await this.lprVisitSessionModel
+      .findOne({
+        tenantId: resolvedTenantId,
+        normalizedPlateText,
+        ...(siteId ? { siteId } : { cameraId: canonicalCameraId }),
+        status: { $in: ['inside', 'open'] },
+      })
+      .sort({ latestDetectionAt: -1, updatedAt: -1 })
+      .lean();
+    const derivedDirection = this.resolveDerivedLnprDirection({
+      cameraId: canonicalCameraId,
+      compositeCameraId,
+      tenantId: resolvedTenantId,
+      activeSessionDirection:
+        typeof openSession?.direction === 'string' ? openSession.direction : undefined,
+    });
+    if (!zoneId) {
+      this.logLnprObservation('debug', 'lnpr_http_degraded', {
+        reason: 'missing_zone',
+        tenantId: resolvedTenantId,
+        cameraId: canonicalCameraId,
+        agentId: normalizedAgentId,
+        ts: timestamp,
+      });
+    } else if (!this.isKnownZoneForTenant(zoneId, resolvedTenantId)) {
+      this.logLnprObservation('debug', 'lnpr_http_degraded', {
+        reason: 'unknown_zone',
+        tenantId: resolvedTenantId,
+        cameraId: canonicalCameraId,
+        agentId: normalizedAgentId,
+        zoneId,
+        ts: timestamp,
+      });
+    }
+    const event = {
+      tenantId: resolvedTenantId,
+      ...(siteId ? { siteId } : {}),
+      cameraId: canonicalCameraId,
+      cameraName,
+      agentId: normalizedAgentId,
+      zoneId,
+      zoneName,
+      ts: timestamp,
+      sourceEventId,
+      plateText: detection.plateText,
+      confidence: detection.confidence,
+      direction: derivedDirection,
+      ...(detection.bbox ? { bbox: detection.bbox } : {}),
+      watchlistStatus: detection.watchlistStatus,
+      ...(detection.watchlistLabel ? { watchlistLabel: detection.watchlistLabel } : {}),
+      ...(detection.vehicleClass ? { vehicleClass: detection.vehicleClass } : {}),
+      ...(detection.snapshotUrl ? { snapshotUrl: detection.snapshotUrl } : {}),
+      ...(detection.recordingUrl ? { recordingUrl: detection.recordingUrl } : {}),
+      ...(detection.recordingDurationSeconds !== undefined
+        ? { recordingDurationSeconds: detection.recordingDurationSeconds }
+        : {}),
+      ...(detection.recordingMimeType ? { recordingMimeType: detection.recordingMimeType } : {}),
+    } satisfies Partial<LnprEventEntity> & {
+      recordingDurationSeconds?: number;
+      recordingMimeType?: string;
+    };
+
+    let replayed = false;
+    try {
+      await this.lnprEventModel.insertMany([event], { ordered: false });
+    } catch (error) {
+      if (!this.isDuplicateKeyError(error)) {
+        throw error;
+      }
+      replayed = true;
+    }
+
+    if (!replayed) {
+      await this.sessionizeLnprEvents([event]);
+      this.realtimeWs.broadcast(
+        {
+          kind: 'lnpr_update',
+          tenantId: resolvedTenantId,
+          cameraId: canonicalCameraId,
+          cameraName,
+          agentId: normalizedAgentId,
+          zoneId: event.zoneId,
+          zoneName: event.zoneName,
+          ts: timestamp,
+          detections: [
+            {
+              plateText: detection.plateText,
+              confidence: detection.confidence,
+              direction: derivedDirection,
+              ...(detection.bbox ? { bbox: detection.bbox } : {}),
+              ...(detection.snapshotUrl ? { snapshotUrl: detection.snapshotUrl } : {}),
+              ...(detection.recordingUrl ? { recordingUrl: detection.recordingUrl } : {}),
+              ...(detection.recordingDurationSeconds !== undefined
+                ? { recordingDurationSeconds: detection.recordingDurationSeconds }
+                : {}),
+              ...(detection.recordingMimeType
+                ? { recordingMimeType: detection.recordingMimeType }
+                : {}),
+              watchlistStatus: detection.watchlistStatus,
+              ...(detection.watchlistLabel ? { watchlistLabel: detection.watchlistLabel } : {}),
+              ...(detection.vehicleClass ? { vehicleClass: detection.vehicleClass } : {}),
+            },
+          ],
+        },
+        resolvedTenantId,
+      );
+    }
+    await this.mirrorLnprEventsToNativeLprService([event]);
+
+    return {
+      acknowledged: true,
+      replayed,
+      cameraId: canonicalCameraId,
+      siteId,
+      direction: derivedDirection,
+      timestamp,
+    };
+  }
+
+  private isKnownLnprAgent(agentId: string, tenantId: string) {
+    return this.isKnownAgentForTenant(agentId, tenantId);
+  }
+
+  private isKnownLnprCamera(...cameraIds: string[]) {
+    return cameraIds.some((cameraId) => cameraId && this.knownCameras.has(cameraId));
+  }
+
+  private resolveHttpLprSourceEventId(
+    body: Record<string, unknown>,
+    fallback: {
+      tenantId: string;
+      cameraId: string;
+      agentId: string;
+      timestamp: number;
+      normalizedPlateText: string;
+    },
+  ) {
+    const explicit = this.toOptionalString(
+      body.sourceEventId ?? body.source_event_id ?? body.eventId ?? body.event_id ?? body.id,
+    );
+    if (explicit) {
+      return explicit;
+    }
+
+    const digest = createHash('sha256')
+      .update(
+        JSON.stringify([
+          fallback.tenantId,
+          fallback.cameraId,
+          fallback.agentId,
+          fallback.timestamp,
+          fallback.normalizedPlateText,
+        ]),
+      )
+      .digest('hex');
+
+    return `http-lpr:${digest}`;
+  }
+
+  async notifyLprAuthorityFlag(input: {
+    tenantId: string;
+    session: Partial<LprVisitSessionEntity> & {
+      _id?: { toString?: () => string } | string;
+      id?: string;
+    };
+    reason?: string;
+    notes?: string;
+    actorId?: string;
+    actorDisplayName?: string;
+  }) {
+    const tenantId = input.tenantId?.trim();
+    const rawSessionId =
+      typeof input.session._id === 'string' ? input.session._id : input.session._id?.toString?.();
+    const sessionId = rawSessionId ?? input.session.id ?? '';
+    const cameraId =
+      typeof input.session.cameraId === 'string' ? input.session.cameraId.trim() : '';
+    const plateText =
+      typeof input.session.plateText === 'string' ? input.session.plateText.trim() : '';
+    if (!tenantId || !sessionId || !cameraId || !plateText) {
+      throw new BadRequestException('tenantId, session, cameraId, and plateText are required');
+    }
+
+    const alertTypes = await firstValueFrom(
+      this.alertsClient.send({ cmd: 'alert-types.list' }, this.withInternalToken({ tenantId })),
+    );
+    const authorityType = Array.isArray(alertTypes)
+      ? (alertTypes as AlertTypeDefinitionLike[]).find(
+          (entry) => entry?.key === 'lpr_authority_flagged',
+        )
+      : undefined;
+    const notifications =
+      authorityType?.notifications &&
+      (Array.isArray(authorityType.notifications.email) ||
+        Array.isArray(authorityType.notifications.whatsapp))
+        ? authorityType.notifications
+        : undefined;
+
+    const createdAt = new Date().toISOString();
+    const severity =
+      authorityType?.defaultSeverity === 'low' ||
+      authorityType?.defaultSeverity === 'medium' ||
+      authorityType?.defaultSeverity === 'critical'
+        ? authorityType.defaultSeverity
+        : 'high';
+    const payload = {
+      lpr: {
+        sessionId,
+        plateText,
+        reason: input.reason,
+        notes: input.notes,
+        actorId: input.actorId,
+        actorDisplayName: input.actorDisplayName,
+        cameraId,
+        cameraName:
+          typeof input.session.cameraName === 'string' ? input.session.cameraName : undefined,
+        zoneId: typeof input.session.zoneId === 'string' ? input.session.zoneId : undefined,
+        zoneName: typeof input.session.zoneName === 'string' ? input.session.zoneName : undefined,
+        entryAt:
+          typeof input.session.entryAt === 'number' && Number.isFinite(input.session.entryAt)
+            ? new Date(input.session.entryAt).toISOString()
+            : undefined,
+        exitAt:
+          typeof input.session.exitAt === 'number' && Number.isFinite(input.session.exitAt)
+            ? new Date(input.session.exitAt).toISOString()
+            : undefined,
+      },
+      alertTags: ['Authority flagged'],
+    };
+
+    await firstValueFrom(
+      this.alertsClient.send(
+        { cmd: 'alerts.notify' },
+        this.withInternalToken({
+          tenantId,
+          id: `lpr-authority:${sessionId}:${Date.now()}`,
+          deviceId: cameraId,
+          type: 'lpr_authority_flagged',
+          category: authorityType?.category === 'operational' ? 'operational' : 'suspicious',
+          severity,
+          level: 'warning',
+          message: `Vehicle ${plateText} flagged to authorities`,
+          createdAt,
+          payload,
+          snapshotUrl:
+            typeof input.session.exitSnapshot?.imageUrl === 'string'
+              ? input.session.exitSnapshot.imageUrl
+              : typeof input.session.entrySnapshot?.imageUrl === 'string'
+                ? input.session.entrySnapshot.imageUrl
+                : undefined,
+          notifications,
+        }) as AlertNotifyMessage,
+      ),
+    );
+  }
+
+  async notifyLprVisitDecision(input: {
+    tenantId: string;
+    session: Partial<LprVisitSessionEntity> & {
+      _id?: { toString?: () => string } | string;
+      id?: string;
+    };
+    decision: LprVisitDecisionValue;
+    decisionLabel?: string;
+    actionId: string;
+    createdAt?: number;
+    approvedByName?: string;
+    approvedByRole?: string;
+    approvalNote?: string;
+    notes?: string;
+    actorId?: string;
+    actorDisplayName?: string;
+  }) {
+    const tenantId = input.tenantId?.trim();
+    const rawSessionId =
+      typeof input.session._id === 'string' ? input.session._id : input.session._id?.toString?.();
+    const visitId = rawSessionId ?? input.session.id ?? '';
+    const cameraId =
+      typeof input.session.cameraId === 'string' ? input.session.cameraId.trim() : '';
+    const plateText =
+      typeof input.session.plateText === 'string' ? input.session.plateText.trim() : '';
+    if (!tenantId || !visitId || !cameraId || !plateText || !input.actionId?.trim()) {
+      throw new BadRequestException(
+        'tenantId, visit, cameraId, plateText, and actionId are required',
+      );
+    }
+
+    const snapshot =
+      input.session.exitSnapshot ??
+      input.session.entrySnapshot ??
+      (Array.isArray(input.session.snapshots) ? input.session.snapshots[0] : undefined);
+    const evidenceRefs = {
+      snapshotObjectId:
+        typeof snapshot?.imageUrl === 'string' && snapshot.imageUrl.trim()
+          ? snapshot.imageUrl.trim()
+          : undefined,
+      recordingId:
+        typeof input.session.recording?.url === 'string' && input.session.recording.url.trim()
+          ? input.session.recording.url.trim()
+          : undefined,
+    };
+    const reason = input.notes?.trim() || input.approvalNote?.trim() || undefined;
+
+    const decision = {
+      tenantId,
+      siteId: typeof input.session.siteId === 'string' ? input.session.siteId : undefined,
+      zoneId: typeof input.session.zoneId === 'string' ? input.session.zoneId : undefined,
+      zoneName: typeof input.session.zoneName === 'string' ? input.session.zoneName : undefined,
+      visitId,
+      actionId: input.actionId,
+      decision: input.decision,
+      decisionLabel: input.decisionLabel ?? formatLprVisitDecisionLabel(input.decision),
+      reason,
+      plateText,
+      cameraId,
+      cameraName:
+        typeof input.session.cameraName === 'string' ? input.session.cameraName : undefined,
+      actorId: input.actorId,
+      actorDisplayName: input.actorDisplayName,
+      occurredAt: new Date(
+        typeof input.createdAt === 'number' && Number.isFinite(input.createdAt)
+          ? input.createdAt
+          : Date.now(),
+      ),
+      confidence:
+        typeof input.session.confidence === 'number' ? input.session.confidence : undefined,
+      evidenceRefs,
+      approval: {
+        approvedByName: input.approvedByName,
+        approvedByRole: input.approvedByRole,
+        approvalNote: input.approvalNote,
+      },
+    };
+
+    const ledger = this.operationsLedger as OperationsLedgerService & {
+      publishLprVisitDecision?: (input: typeof decision) => Promise<unknown>;
+    };
+    if (typeof ledger?.publishLprVisitDecision === 'function') {
+      return ledger.publishLprVisitDecision(decision);
+    }
+    return ledger?.recordLprVisitDecision(decision);
+  }
+
+  private parseStreamFields(fields: string[]) {
+    const payload: Record<string, string> = {};
+    for (let i = 0; i < fields.length; i += 2) {
+      payload[fields[i]] = fields[i + 1];
+    }
+    return payload;
+  }
+
+  private async refreshRegistry() {
+    try {
+      const cameras = await this.cameraModel
+        .find({}, { id: 1, cameraId: 1, tenantId: 1, siteId: 1, name: 1, lprFlowRole: 1 })
+        .lean();
+      this.knownCameras.clear();
+      this.cameraTenants.clear();
+      this.ambiguousCameraTenantKeys.clear();
+      this.registryKeyToTenantCameraId.clear();
+      this.registryKeyToCameraName.clear();
+      this.registryKeyToCameraFlowRole.clear();
+      this.registryKeyToCameraSiteId.clear();
+      for (const cam of cameras) {
+        this.indexCameraRegistryEntry(cam);
+      }
+
+      const agents = await this.agentModel.find({}, { id: 1, tenantId: 1 }).lean();
+      this.knownAgents.clear();
+      for (const agent of agents) {
+        this.indexAgentRegistryEntry(agent as Record<string, unknown>);
+      }
+
+      const zones = await this.zoneModel.find({}, { id: 1, tenantId: 1 }).lean();
+      this.knownZones.clear();
+      for (const zone of zones) {
+        this.indexZoneRegistryEntry(zone as Record<string, unknown>);
+      }
+    } catch (error) {
+      this.logger.error('Failed to refresh registry', error);
+    }
+  }
+
+  private async refreshTopologyRegistryForTenant(
+    tenantId: string,
+    options: {
+      seedIdentityFromCameraRows?: boolean;
+    } = {},
+  ) {
+    if (!tenantId) {
+      return false;
+    }
+    const seedIdentityFromCameraRows = options.seedIdentityFromCameraRows === true;
+    try {
+      const [agentsResult, camerasResult, zonesResult] = await Promise.all([
+        firstValueFrom(
+          this.topologyClient.send(
+            { cmd: 'agents.list' },
+            this.withInternalToken({ tenantId, query: { limit: 200 } }),
+          ),
+        ),
+        firstValueFrom(
+          this.topologyClient.send(
+            { cmd: 'cameras.registry' },
+            this.withInternalToken({ tenantId }),
+          ),
+        ),
+        firstValueFrom(
+          this.topologyClient.send({ cmd: 'zones.list' }, this.withInternalToken({ tenantId })),
+        ),
+      ]);
+
+      const agents = this.extractTopologyRows(agentsResult, 'data');
+      for (const agent of agents) {
+        this.indexAgentRegistryEntry(agent, tenantId);
+      }
+
+      const cameras = this.extractTopologyRows(camerasResult, 'items');
+      for (const camera of cameras) {
+        this.indexCameraRegistryEntry(camera, tenantId);
+        if (seedIdentityFromCameraRows) {
+          const agentId = this.toOptionalString(camera.agentId);
+          if (agentId) {
+            this.indexAgentRegistryEntry({ id: agentId, tenantId }, tenantId);
+          }
+          const zoneId = this.toOptionalString(camera.zoneId);
+          if (zoneId) {
+            this.indexZoneRegistryEntry({ id: zoneId, tenantId }, tenantId);
+          }
+        }
+      }
+
+      const zones = this.extractTopologyRows(zonesResult, 'data');
+      for (const zone of zones) {
+        this.indexZoneRegistryEntry(zone, tenantId);
+      }
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Failed to hydrate LNPR topology registry for tenant "${tenantId}": ${message}`,
+      );
+      return false;
+    }
+  }
+
+  private extractTopologyRows(result: unknown, primaryKey: 'data' | 'items') {
+    if (Array.isArray(result)) {
+      return this.toRecordRows(result);
+    }
+    if (!result || typeof result !== 'object') {
+      return [];
+    }
+    const record = result as Record<string, unknown>;
+    const primary = record[primaryKey];
+    if (Array.isArray(primary)) {
+      return this.toRecordRows(primary);
+    }
+    const fallback = record[primaryKey === 'data' ? 'items' : 'data'];
+    return Array.isArray(fallback) ? this.toRecordRows(fallback) : [];
+  }
+
+  private toRecordRows(rows: unknown[]) {
+    return rows.filter(
+      (row): row is Record<string, unknown> =>
+        Boolean(row) && typeof row === 'object' && !Array.isArray(row),
+    );
+  }
+
+  private indexAgentRegistryEntry(agent: Record<string, unknown>, fallbackTenantId = '') {
+    const tenantId = this.resolveRegistryTenantId(agent, fallbackTenantId);
+    if (!tenantId) {
+      return;
+    }
+    if (typeof agent.id !== 'string' || !agent.id.trim()) {
+      return;
+    }
+    const id = agent.id.trim();
+    this.knownAgents.add(this.registryTenantKey(tenantId, id));
+    const normalized = normalizeId(id);
+    if (normalized) this.knownAgents.add(this.registryTenantKey(tenantId, normalized));
+  }
+
+  private indexZoneRegistryEntry(zone: Record<string, unknown>, fallbackTenantId = '') {
+    const tenantId = this.resolveRegistryTenantId(zone, fallbackTenantId);
+    if (!tenantId) {
+      return;
+    }
+    if (typeof zone.id !== 'string' || !zone.id.trim()) {
+      return;
+    }
+    const id = zone.id.trim();
+    this.knownZones.add(this.registryTenantKey(tenantId, id));
+    const normalized = normalizeId(id);
+    if (normalized) this.knownZones.add(this.registryTenantKey(tenantId, normalized));
+  }
+
+  private indexCameraRegistryEntry(cam: Record<string, unknown>, fallbackTenantId = '') {
+    const tenantId = this.resolveRegistryTenantId(cam, fallbackTenantId);
+    if (!tenantId) {
+      return;
+    }
+    const canonicalId = String(cam.id || cam.cameraId || '').trim();
+    if (!canonicalId) {
+      return;
+    }
+    const cameraName = String(cam.name || canonicalId).trim() || canonicalId;
+    const flowRole =
+      cam.lprFlowRole === 'entry' || cam.lprFlowRole === 'exit' ? cam.lprFlowRole : 'bidirectional';
+    const siteId =
+      typeof cam.siteId === 'string' && cam.siteId.trim()
+        ? cam.siteId.trim()
+        : typeof cam.site === 'string' && cam.site.trim()
+          ? cam.site.trim()
+          : '';
+    const identities = [cam.id, cam.cameraId]
+      .map((value) => (typeof value === 'string' ? value.trim() : ''))
+      .filter(Boolean);
+
+    for (const identity of identities) {
+      this.indexCameraIdentity({ identity, tenantId, canonicalId, cameraName, flowRole, siteId });
+      const normalized = normalizeId(identity);
+      if (normalized) {
+        this.indexCameraIdentity({
+          identity: normalized,
+          tenantId,
+          canonicalId,
+          cameraName,
+          flowRole,
+          siteId,
+        });
+      }
+    }
+  }
+
+  private resolveRegistryTenantId(record: Record<string, unknown>, expectedTenantId = '') {
+    const recordTenantId =
+      typeof record.tenantId === 'string' && record.tenantId.trim() ? record.tenantId.trim() : '';
+    const expected = expectedTenantId.trim();
+    if (!recordTenantId) {
+      return '';
+    }
+    if (expected && recordTenantId !== expected) {
+      return '';
+    }
+    return recordTenantId;
+  }
+
+  private indexCameraIdentity(input: {
+    identity: string;
+    tenantId: string;
+    canonicalId: string;
+    cameraName: string;
+    flowRole: LprFlowRole;
+    siteId: string;
+  }) {
+    this.knownCameras.add(input.identity);
+    const currentTenant = this.cameraTenants.get(input.identity);
+    if (currentTenant && currentTenant !== input.tenantId) {
+      this.cameraTenants.delete(input.identity);
+      this.ambiguousCameraTenantKeys.add(input.identity);
+    } else if (!this.ambiguousCameraTenantKeys.has(input.identity)) {
+      this.cameraTenants.set(input.identity, input.tenantId);
+    }
+
+    let tenantMap = this.registryKeyToTenantCameraId.get(input.identity);
+    if (!tenantMap) {
+      tenantMap = new Map<string, string>();
+      this.registryKeyToTenantCameraId.set(input.identity, tenantMap);
+    }
+    tenantMap.set(input.tenantId, input.canonicalId);
+
+    let nameMap = this.registryKeyToCameraName.get(input.identity);
+    if (!nameMap) {
+      nameMap = new Map<string, string>();
+      this.registryKeyToCameraName.set(input.identity, nameMap);
+    }
+    nameMap.set(input.tenantId, input.cameraName);
+
+    let flowRoleMap = this.registryKeyToCameraFlowRole.get(input.identity);
+    if (!flowRoleMap) {
+      flowRoleMap = new Map<string, LprFlowRole>();
+      this.registryKeyToCameraFlowRole.set(input.identity, flowRoleMap);
+    }
+    flowRoleMap.set(input.tenantId, input.flowRole);
+
+    if (input.siteId) {
+      let siteMap = this.registryKeyToCameraSiteId.get(input.identity);
+      if (!siteMap) {
+        siteMap = new Map<string, string>();
+        this.registryKeyToCameraSiteId.set(input.identity, siteMap);
+      }
+      siteMap.set(input.tenantId, input.siteId);
+    }
+  }
+
+  private resolveCanonicalCameraId(
+    cameraId: string,
+    compositeCameraId?: string,
+    tenantId?: string,
+  ): string | null {
+    if (tenantId) {
+      const preferredKeys = [compositeCameraId, cameraId].filter((value): value is string =>
+        Boolean(value),
+      );
+      for (const key of preferredKeys) {
+        const tenantMap = this.registryKeyToTenantCameraId.get(key);
+        const canonicalId = tenantMap?.get(tenantId);
+        if (canonicalId) {
+          return canonicalId;
+        }
+      }
+    }
+    if (
+      compositeCameraId &&
+      this.knownCameras.has(compositeCameraId) &&
+      !this.ambiguousCameraTenantKeys.has(compositeCameraId)
+    ) {
+      return compositeCameraId;
+    }
+    if (this.knownCameras.has(cameraId) && !this.ambiguousCameraTenantKeys.has(cameraId)) {
+      return cameraId;
+    }
+    if (compositeCameraId && this.knownCameras.has(compositeCameraId)) {
+      return compositeCameraId;
+    }
+    if (this.knownCameras.has(cameraId)) {
+      return cameraId;
+    }
+    return null;
+  }
+
+  private resolveTenantIdForCamera(
+    cameraId: string,
+    compositeCameraId?: string,
+    explicitTenantId?: string,
+  ): string | null {
+    const preferredKeys = [compositeCameraId, cameraId].filter((value): value is string =>
+      Boolean(value),
+    );
+    if (explicitTenantId) {
+      for (const key of preferredKeys) {
+        const tenantMap = this.registryKeyToTenantCameraId.get(key);
+        if (tenantMap?.has(explicitTenantId)) {
+          return explicitTenantId;
+        }
+      }
+      return null;
+    }
+    for (const key of preferredKeys) {
+      if (this.ambiguousCameraTenantKeys.has(key)) {
+        continue;
+      }
+      const tenantId = this.cameraTenants.get(key);
+      if (tenantId) {
+        return tenantId;
+      }
+    }
+    return null;
+  }
+}

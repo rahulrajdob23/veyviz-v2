@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recordings-service
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: recordings-service
+      app.kubernetes.io/component: recordings
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: recordings-service
+        app.kubernetes.io/component: recordings
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: recordings-internal-tcp
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: recordings
+        veyviz.io/service-pack: recordings
+      annotations:
+        bindings.veyviz.com/profile: recordings-config-secret-bindings
+        config.veyviz.com/configmap-ref: recordings-service-config
+        config.veyviz.com/internal-token-contract-version: v2
+        config.veyviz.com/ref-kind: recordings-config-ref
+        connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+        connectivity.veyviz.com/internal-routes: recordings.list,recordings.get,recordings.signed_url,recordings.delete,recordings.ingest
+        db.veyviz.com/endpoint-refs: recordings-mongodb
+        identity.veyviz.com/service-account-ref: recordings-service
+        identity.veyviz.com/service-account-template: <workload>
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: recordings-service-secret-manager-placeholder
+        secrets.veyviz.com/resource-name-template: projects/<project-id>/secrets/<secret-prefix>-recordings-<name>/versions/<version>
+        storage.veyviz.com/gcs-placeholder-ref: recordings-gcs
+        storage.veyviz.com/metadata-authority: managed-mongodb
+        storage.veyviz.com/object-payload-authority: gcs
+        storage.veyviz.com/signed-url-ref: recordings-signed-url-policy
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-recordings-service@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: recordings-service
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: recordings-service
+          image: recordings-service:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: recordings-service-config
+          env:
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+          ports:
+            - name: tcp
+              containerPort: 7001
+          readinessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: internal-http-pki-placeholder
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: recordings-service-secret-manager-placeholder

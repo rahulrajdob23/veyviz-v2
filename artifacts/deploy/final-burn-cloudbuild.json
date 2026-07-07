@@ -1,0 +1,925 @@
+{
+  "artifacts": {
+    "images": [
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-processor:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/device-identity-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/lpr-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/legal-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-bridge:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/live-transcoder:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mqtt-bridge:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/signaling:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service:final-burn-20260704T190547Z",
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web:final-burn-20260704T190547Z"
+    ]
+  },
+  "createTime": "2026-07-04T19:06:24.963143666Z",
+  "finishTime": "2026-07-04T19:40:53.445727Z",
+  "id": "f821ffa1-e24b-4629-8850-7d764f3c7e0a",
+  "images": [
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-processor:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/device-identity-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/lpr-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/legal-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-bridge:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/live-transcoder:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mqtt-bridge:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/signaling:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service:final-burn-20260704T190547Z",
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web:final-burn-20260704T190547Z"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/f821ffa1-e24b-4629-8850-7d764f3c7e0a?project=700179369210",
+  "logsBucket": "gs://700179369210.cloudbuild-logs.googleusercontent.com",
+  "name": "projects/700179369210/locations/asia-south1/builds/f821ffa1-e24b-4629-8850-7d764f3c7e0a",
+  "options": {
+    "logging": "LEGACY",
+    "pool": {},
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "projectId": "vevyiz-tenants",
+  "queueTtl": "3600s",
+  "results": {
+    "buildStepImages": [
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e"
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "alerts-service": {},
+      "analytics-service": {},
+      "api-gateway": {},
+      "cloud-processor": {},
+      "device-identity-service": {},
+      "forensics-service": {},
+      "integration-dispatcher": {},
+      "keycloak": {},
+      "legal-service": {},
+      "live-transcoder": {},
+      "lpr-service": {},
+      "mqtt-bridge": {},
+      "operations-ledger-service": {},
+      "policy-audit-service": {},
+      "recordings-service": {},
+      "redis-publisher-bridge": {},
+      "reports-service": {},
+      "runtime-config-controller": {},
+      "signaling": {},
+      "topology-service": {},
+      "watchlist-service": {},
+      "web": {}
+    },
+    "images": [
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/alerts-service/versions/sha256:630d2a28ed105335c07671d387cc0ccf0f11f716299868040cf7312231828244",
+        "digest": "sha256:630d2a28ed105335c07671d387cc0ccf0f11f716299868040cf7312231828244",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:37:30.056815846Z",
+          "startTime": "2026-07-04T19:37:21.175064804Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/analytics-service/versions/sha256:67b18f883394791ec0309daf2013dd5302d10827a3d90d8c75937709d7b91c48",
+        "digest": "sha256:67b18f883394791ec0309daf2013dd5302d10827a3d90d8c75937709d7b91c48",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:37:37.695452479Z",
+          "startTime": "2026-07-04T19:37:30.057217663Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/api-gateway/versions/sha256:683fe4d9553d7ca74ca61773f3d08e92f73173849dda8b0c398dfb1008d3354d",
+        "digest": "sha256:683fe4d9553d7ca74ca61773f3d08e92f73173849dda8b0c398dfb1008d3354d",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:37:50.545152608Z",
+          "startTime": "2026-07-04T19:37:37.695541091Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/cloud-processor/versions/sha256:0ddcac5e811c042fecf8604b21c26b769e53cb8c60017a8f86bb661be341b54b",
+        "digest": "sha256:0ddcac5e811c042fecf8604b21c26b769e53cb8c60017a8f86bb661be341b54b",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-processor:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:38:51.043489093Z",
+          "startTime": "2026-07-04T19:37:50.545258255Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/device-identity-service/versions/sha256:0f449424ebac3138dd66bd652807706058f9dd39684ff617ba8b690a96863a6e",
+        "digest": "sha256:0f449424ebac3138dd66bd652807706058f9dd39684ff617ba8b690a96863a6e",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/device-identity-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:38:57.603107514Z",
+          "startTime": "2026-07-04T19:38:51.043573961Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/forensics-service/versions/sha256:c03288ed0e2a84abe8ff3dfd23a413e46e3bdc7ac3298268b13da0efef1d1d12",
+        "digest": "sha256:c03288ed0e2a84abe8ff3dfd23a413e46e3bdc7ac3298268b13da0efef1d1d12",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:39:03.626062643Z",
+          "startTime": "2026-07-04T19:38:57.603198185Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/integration-dispatcher/versions/sha256:386d677f065201e530e82024f32230a6b24d3e9c8d5f009c792a7d569085fc73",
+        "digest": "sha256:386d677f065201e530e82024f32230a6b24d3e9c8d5f009c792a7d569085fc73",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:39:08.484327792Z",
+          "startTime": "2026-07-04T19:39:03.626148768Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/keycloak/versions/sha256:46187a88ac9f632f66681c7ded510e1416e4044a2c0377097560c81b683374eb",
+        "digest": "sha256:46187a88ac9f632f66681c7ded510e1416e4044a2c0377097560c81b683374eb",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:39:11.186046318Z",
+          "startTime": "2026-07-04T19:39:08.484416523Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/lpr-service/versions/sha256:bc2fc3fd89857e63bdbbbcdb745631c073db4abca03f90609bfcc93a75ac480e",
+        "digest": "sha256:bc2fc3fd89857e63bdbbbcdb745631c073db4abca03f90609bfcc93a75ac480e",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/lpr-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:39:18.680715275Z",
+          "startTime": "2026-07-04T19:39:11.186141801Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/legal-service/versions/sha256:b32872132fa59c508183682d92c4199c51922ca33479dee162f8f58ffe203a99",
+        "digest": "sha256:b32872132fa59c508183682d92c4199c51922ca33479dee162f8f58ffe203a99",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/legal-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:39:25.611493265Z",
+          "startTime": "2026-07-04T19:39:18.680808123Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/policy-audit-service/versions/sha256:0c85fde0b56b51aff041999ddb3e07288fbc40158e8ac8006d271ba2f560853e",
+        "digest": "sha256:0c85fde0b56b51aff041999ddb3e07288fbc40158e8ac8006d271ba2f560853e",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:39:32.691929144Z",
+          "startTime": "2026-07-04T19:39:25.611583104Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/redis-publisher-bridge/versions/sha256:3fbb878eb8ef0b09d6412801daf22d9a662ee10e2e1b9ba16ad643dc7c35d08d",
+        "digest": "sha256:3fbb878eb8ef0b09d6412801daf22d9a662ee10e2e1b9ba16ad643dc7c35d08d",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-bridge:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:39:38.928752195Z",
+          "startTime": "2026-07-04T19:39:32.692023587Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/live-transcoder/versions/sha256:7a121aa858d96853fa353dbf624ff36e086f548daadd8c8fcdd43e2e80be1b0a",
+        "digest": "sha256:7a121aa858d96853fa353dbf624ff36e086f548daadd8c8fcdd43e2e80be1b0a",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/live-transcoder:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:39:50.147093351Z",
+          "startTime": "2026-07-04T19:39:38.928840451Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/mqtt-bridge/versions/sha256:c590f6427872488fa8e7184834eba1c5c24c47ac003c61a384b2243f2ab7779d",
+        "digest": "sha256:c590f6427872488fa8e7184834eba1c5c24c47ac003c61a384b2243f2ab7779d",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mqtt-bridge:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:39:53.996448286Z",
+          "startTime": "2026-07-04T19:39:50.147196046Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/operations-ledger-service/versions/sha256:5255566766f0e71056cd633cfe4644a42fd4bc05bb904e0feab04440259ddda7",
+        "digest": "sha256:5255566766f0e71056cd633cfe4644a42fd4bc05bb904e0feab04440259ddda7",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:40:00.865524485Z",
+          "startTime": "2026-07-04T19:39:53.996665382Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/recordings-service/versions/sha256:2eb17cf14eb2edf6a0004260cd2cf25bd5327585fc178ac77187db44d05eb69b",
+        "digest": "sha256:2eb17cf14eb2edf6a0004260cd2cf25bd5327585fc178ac77187db44d05eb69b",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:40:07.853557298Z",
+          "startTime": "2026-07-04T19:40:00.865630058Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/reports-service/versions/sha256:0d34d2d8e17d291e29ea5e044426960ce9e58885672ac7186788b9cc7aabceca",
+        "digest": "sha256:0d34d2d8e17d291e29ea5e044426960ce9e58885672ac7186788b9cc7aabceca",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:40:17.415928713Z",
+          "startTime": "2026-07-04T19:40:07.853644046Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/runtime-config-controller/versions/sha256:c853106d5079f86a3a1ae77fd5f43f873aef53b1304327a831f59fe00003601d",
+        "digest": "sha256:c853106d5079f86a3a1ae77fd5f43f873aef53b1304327a831f59fe00003601d",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:40:22.804075980Z",
+          "startTime": "2026-07-04T19:40:17.416015465Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/signaling/versions/sha256:77bd573e881d81546bb57ba9ddc887b88fb2af2d42c260d7b055c7a0cf248d7c",
+        "digest": "sha256:77bd573e881d81546bb57ba9ddc887b88fb2af2d42c260d7b055c7a0cf248d7c",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/signaling:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:40:26.911588936Z",
+          "startTime": "2026-07-04T19:40:22.804160783Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/topology-service/versions/sha256:2b95c358f94a353210dd86f68001fc987a265eb53d209ade478af4ad83089fbc",
+        "digest": "sha256:2b95c358f94a353210dd86f68001fc987a265eb53d209ade478af4ad83089fbc",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:40:33.355908583Z",
+          "startTime": "2026-07-04T19:40:26.911681961Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/watchlist-service/versions/sha256:39c2492619d49bb8d428edc54c697031291f57992f07bffd9875a8097a0909d1",
+        "digest": "sha256:39c2492619d49bb8d428edc54c697031291f57992f07bffd9875a8097a0909d1",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:40:37.380454899Z",
+          "startTime": "2026-07-04T19:40:33.355990237Z"
+        }
+      },
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/web/versions/sha256:6ebe3834e759147b3c581ed3c3d1b7b2715fbe8816a3a9c3fb4d769e472e0c46",
+        "digest": "sha256:6ebe3834e759147b3c581ed3c3d1b7b2715fbe8816a3a9c3fb4d769e472e0c46",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web:final-burn-20260704T190547Z",
+        "pushTiming": {
+          "endTime": "2026-07-04T19:40:43.343767216Z",
+          "startTime": "2026-07-04T19:40:37.380540331Z"
+        }
+      }
+    ]
+  },
+  "serviceAccount": "projects/vevyiz-tenants/serviceAccounts/700179369210-compute@developer.gserviceaccount.com",
+  "source": {
+    "storageSource": {
+      "bucket": "vevyiz-tenants_cloudbuild",
+      "generation": "1783191984099314",
+      "object": "source/1783191948.344468-95847849a5ab4a49bc0f8145d63df207.tgz"
+    }
+  },
+  "sourceProvenance": {
+    "fileHashes": {
+      "gs://vevyiz-tenants_cloudbuild/source/1783191948.344468-95847849a5ab4a49bc0f8145d63df207.tgz#1783191984099314": {
+        "fileHash": [
+          {
+            "type": "MD5",
+            "value": "wU77xZ3qI2-waNSaUOjq_A=="
+          },
+          {
+            "type": "SHA256",
+            "value": "5O587xPUqrU2arE9vsbAAMdIysnI2ngEaRo_48nGAic="
+          }
+        ]
+      }
+    },
+    "resolvedStorageSource": {
+      "bucket": "vevyiz-tenants_cloudbuild",
+      "generation": "1783191984099314",
+      "object": "source/1783191948.344468-95847849a5ab4a49bc0f8145d63df207.tgz"
+    }
+  },
+  "startTime": "2026-07-04T19:06:27.390365691Z",
+  "status": "SUCCESS",
+  "steps": [
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/alerts/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "alerts-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:06:36.471878639Z",
+        "startTime": "2026-07-04T19:06:36.466374449Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:08:18.246177862Z",
+        "startTime": "2026-07-04T19:06:36.466374449Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/analytics/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "analytics-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:08:18.247935136Z",
+        "startTime": "2026-07-04T19:08:18.246289107Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:09:43.030668181Z",
+        "startTime": "2026-07-04T19:08:18.246289107Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/api-gateway/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "api-gateway",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:09:43.032278341Z",
+        "startTime": "2026-07-04T19:09:43.030794484Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:11:23.218713022Z",
+        "startTime": "2026-07-04T19:09:43.030794484Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/cloud-processor/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-processor:final-burn-20260704T190547Z",
+        "services/cloud-processor"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "cloud-processor",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:11:23.220217879Z",
+        "startTime": "2026-07-04T19:11:23.218878544Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:17:27.121395161Z",
+        "startTime": "2026-07-04T19:11:23.218878544Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/device-identity/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/device-identity-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "device-identity-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:17:27.123395606Z",
+        "startTime": "2026-07-04T19:17:27.121623247Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:18:12.674094746Z",
+        "startTime": "2026-07-04T19:17:27.121623247Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/forensics/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "forensics-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:18:12.675800185Z",
+        "startTime": "2026-07-04T19:18:12.674281492Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:19:15.992124984Z",
+        "startTime": "2026-07-04T19:18:12.674281492Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/integration-dispatcher/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "integration-dispatcher",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:19:15.993990496Z",
+        "startTime": "2026-07-04T19:19:15.992269897Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:19:34.638811342Z",
+        "startTime": "2026-07-04T19:19:15.992269897Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "--build-arg",
+        "KEYCLOAK_BASE_IMAGE=quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4",
+        "-f",
+        "docker/keycloak/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "keycloak",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:19:34.640495284Z",
+        "startTime": "2026-07-04T19:19:34.639006804Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:19:48.170681697Z",
+        "startTime": "2026-07-04T19:19:34.639006804Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/lpr/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/lpr-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "lpr-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:19:48.172150615Z",
+        "startTime": "2026-07-04T19:19:48.170820265Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:20:54.309691334Z",
+        "startTime": "2026-07-04T19:19:48.170820265Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/legal/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/legal-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "legal-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:20:54.311272356Z",
+        "startTime": "2026-07-04T19:20:54.309885914Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:21:37.158214102Z",
+        "startTime": "2026-07-04T19:20:54.309885914Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/policy-audit/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "policy-audit-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:21:37.159959600Z",
+        "startTime": "2026-07-04T19:21:37.158363145Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:22:34.473737797Z",
+        "startTime": "2026-07-04T19:21:37.158363145Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/redis-publisher-bridge/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-bridge:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "redis-publisher-bridge",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:22:34.475482275Z",
+        "startTime": "2026-07-04T19:22:34.473930499Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:23:27.897347969Z",
+        "startTime": "2026-07-04T19:22:34.473930499Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/live-transcoder/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/live-transcoder:final-burn-20260704T190547Z",
+        "services/live-transcoder"
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "live-transcoder",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:23:27.899376900Z",
+        "startTime": "2026-07-04T19:23:27.897519174Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:24:16.629645241Z",
+        "startTime": "2026-07-04T19:23:27.897519174Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/mqtt-bridge/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mqtt-bridge:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "mqtt-bridge",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:24:16.631316809Z",
+        "startTime": "2026-07-04T19:24:16.629803936Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:25:01.956111372Z",
+        "startTime": "2026-07-04T19:24:16.629803936Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/operations-ledger/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "operations-ledger-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:25:01.958341869Z",
+        "startTime": "2026-07-04T19:25:01.956459644Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:25:50.480065748Z",
+        "startTime": "2026-07-04T19:25:01.956459644Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/recordings/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "recordings-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:25:50.481669719Z",
+        "startTime": "2026-07-04T19:25:50.480219264Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:27:08.125387396Z",
+        "startTime": "2026-07-04T19:25:50.480219264Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/reports/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "reports-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:27:08.127000572Z",
+        "startTime": "2026-07-04T19:27:08.125547860Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:28:37.419245594Z",
+        "startTime": "2026-07-04T19:27:08.125547860Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/runtime-config-controller/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "runtime-config-controller",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:28:37.421167931Z",
+        "startTime": "2026-07-04T19:28:37.419433180Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:29:11.048449019Z",
+        "startTime": "2026-07-04T19:28:37.419433180Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/signaling/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/signaling:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "signaling",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:29:11.051178531Z",
+        "startTime": "2026-07-04T19:29:11.048779441Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:29:49.177371340Z",
+        "startTime": "2026-07-04T19:29:11.048779441Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/topology/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "topology-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:29:49.179208464Z",
+        "startTime": "2026-07-04T19:29:49.177674493Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:31:15.586557015Z",
+        "startTime": "2026-07-04T19:29:49.177674493Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/watchlist/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "watchlist-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:31:15.588359722Z",
+        "startTime": "2026-07-04T19:31:15.586723151Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:32:21.301425137Z",
+        "startTime": "2026-07-04T19:31:15.586723151Z"
+      }
+    },
+    {
+      "args": [
+        "build",
+        "-f",
+        "apps/web/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web:final-burn-20260704T190547Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "web",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-04T19:32:21.303439607Z",
+        "startTime": "2026-07-04T19:32:21.301755227Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-04T19:37:20.380215657Z",
+        "startTime": "2026-07-04T19:32:21.301755227Z"
+      }
+    }
+  ],
+  "substitutions": {
+    "_REGISTRY": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz",
+    "_TAG": "final-burn-20260704T190547Z"
+  },
+  "timeout": "3600s",
+  "timing": {
+    "BUILD": {
+      "endTime": "2026-07-04T19:37:21.174865738Z",
+      "startTime": "2026-07-04T19:06:35.678774525Z"
+    },
+    "FETCHSOURCE": {
+      "endTime": "2026-07-04T19:06:35.678622642Z",
+      "startTime": "2026-07-04T19:06:29.033697844Z"
+    },
+    "PUSH": {
+      "endTime": "2026-07-04T19:40:43.345065561Z",
+      "startTime": "2026-07-04T19:37:21.174988361Z"
+    },
+    "STORAGE_SOURCE": {
+      "endTime": "2026-07-04T19:06:35.678622642Z",
+      "startTime": "2026-07-04T19:06:29.033697844Z"
+    }
+  }
+}

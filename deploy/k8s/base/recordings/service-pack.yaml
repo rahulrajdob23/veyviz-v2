@@ -1,0 +1,146 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: recordings
+  labels:
+    app.kubernetes.io/name: recordings
+    app.kubernetes.io/component: service-pack
+spec:
+  id: recordings
+  version: v1
+  capabilityPackRefs:
+    - recordings
+  services:
+    - name: recordings-service
+      kind: Deployment
+      serviceAccountRef: recordings-service
+      securitySurface: recordings-internal-tcp
+      secretDeliveryRefs:
+        - recordings-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      routeSurfaces:
+        internal:
+          - recordings.list
+          - recordings.get
+          - recordings.signed_url
+          - recordings.delete
+          - recordings.ingest
+      ports:
+        - name: tcp
+          port: 7001
+  routeConsumers:
+    - name: api-gateway-core
+      source: platform-core
+      routeGroup: recordings
+      humanBrowserRoutes:
+        - /api/recordings
+        - /api/recordings/:id
+        - /api/recordings/:id/signed-url
+      machineMediaIngestRoutes:
+        - /api/media/recordings
+      humanAuthSurface: keycloak-oidc
+      machineAuthSurface: service-client-recordings-ingest
+      serviceClientPurpose: recordings_ingest
+      machineIngressSeparatedFromBrowser: true
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: api-gateway-core
+      source: platform-core
+      bindingRef: api-gateway-core
+      bindingKind: service
+      state: route-consumer
+    - id: keycloak-oidc
+      source: platform-core
+      bindingRef: keycloak
+      bindingKind: service
+      state: service-reference
+    - id: recordings-mongodb
+      source: environment-profile
+      bindingRef: recordings-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: recordings-gcs
+      source: environment-profile
+      bindingRef: recordings-gcs
+      bindingKind: object-store-placeholder
+      state: external-reference
+    - id: recordings-signed-url-policy
+      source: environment-profile
+      bindingRef: recordings-signed-url-policy
+      bindingKind: signed-url-config-placeholder
+      state: external-reference
+  deployBindingRefs:
+    configSecretBindingProfile: recordings-config-secret-bindings
+    mongoMetadataBindingProfile: recordings-mongo-metadata-placeholders
+    objectStoreBindingProfile: recordings-gcs-object-store-placeholders
+    signedUrlBindingProfile: recordings-signed-url-placeholders
+    configRefs:
+      - recordings-service-config
+    serviceAccounts:
+      - recordings-service
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      secretProviderClasses:
+        - recordings-service-secret-manager-placeholder
+    dbEndpointPlaceholders:
+      - recordings-mongodb
+    objectStorePlaceholders:
+      - recordings-gcs
+    signedUrlPlaceholders:
+      - recordings-signed-url-policy
+  tenantDedicatedResources:
+    - service-account
+    - non-secret-config
+    - network-policy
+    - secret-delivery-reference
+    - connectivity-route-intent
+    - object-store-prefix-binding
+    - mongodb-endpoint-binding
+    - signed-url-policy-binding
+  foundationRefs:
+    - namespaces
+    - common-metadata
+  securityRefs:
+    workloadIdentity:
+      - recordings-service
+    secretDelivery:
+      - recordings-service-secret-manager-placeholder
+    istioSurfaces:
+      - recordings-internal-tcp
+  connectivityRefs:
+    modes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    ingressSurfaces:
+      - public-https
+      - private-machine-media
+      - internal-control-plane
+  validationChecks:
+    - service-pack-owned-by-enabled-recordings
+    - services-render-with-recordings-labels
+    - shared-api-gateway-recordings-route-group-documented
+    - browser-and-machine-routes-documented-separately
+    - recordings-service-not-publicly-exposed
+    - no-inline-secrets
+    - workload-identity-service-account-present
+    - secret-delivery-placeholder-present
+    - mongodb-endpoint-placeholder-present
+    - gcs-object-store-placeholder-present
+    - signed-url-config-placeholder-present
+    - ingress-deferred-to-connectivity-layer
+  guardrails:
+    implementationState: placeholder-only
+    productionReady: false
+    realSecretValuesInGitAllowed: false
+    realBucketNamesInBaseAllowed: false
+    browserIngressSeparateFromMachineIngest: true

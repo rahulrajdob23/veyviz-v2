@@ -1,0 +1,416 @@
+{
+  "schemaVersion": "veyviz.providerCanaries.finalProof.v1",
+  "generatedAtUtc": "2026-07-04T09:20:57Z",
+  "agent": "Agent 9: Provider Canaries",
+  "branch": "codex/fpc-provider-canaries",
+  "baseUpdatedFrom": "origin/codex/fpc-final-integration",
+  "approvedEnvironment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com",
+    "webhookBaseUrl": "https://kgfaiservices.veyviz.com"
+  },
+  "providerResult": "BLOCKED",
+  "providerCanariesPassed": false,
+  "smtpCanaryPassed": false,
+  "twilioCanaryPassed": false,
+  "webhookCanaryPassed": false,
+  "forensicsProcessorCanaryPassed": false,
+  "reportDeliveryCanaryPassed": false,
+  "alertEmailCanaryPassed": false,
+  "watchlistWebhookCanaryPassed": false,
+  "topologyWebhookCanaryPassed": false,
+  "redactionConfirmation": {
+    "noSecretValuesPrinted": true,
+    "noSecretPayloadsRead": true,
+    "secretManagerMetadataOnly": true,
+    "providerLiveArtifactsRedactCredentials": true,
+    "noBearerTokensInArtifacts": true,
+    "noRecipientRawListsInArtifacts": true
+  },
+  "forbiddenMutationConfirmation": {
+    "noSecretManagerMutation": true,
+    "noTerraformApply": true,
+    "noHelmUpgrade": true,
+    "noCloudBuild": true,
+    "noKubectlMutation": true,
+    "noRuntimeConfigMutation": true,
+    "noLiveDatabaseMutation": true,
+    "noProviderConfigMutation": true,
+    "noForbiddenProjectTargeted": true,
+    "ambientGcloudProjectReliedOn": false
+  },
+  "sourceLocations": [
+    {
+      "id": "approved project and namespace",
+      "file": "deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json",
+      "lines": [71, 108]
+    },
+    {
+      "id": "smtp and twilio secret refs",
+      "file": "deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json",
+      "lines": [142, 143, 228, 229]
+    },
+    {
+      "id": "reports smtp secret refs",
+      "file": "deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json",
+      "lines": [205, 206, 482, 483]
+    },
+    {
+      "id": "forensics processor token secret refs",
+      "file": "deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json",
+      "lines": [162, 274]
+    },
+    {
+      "id": "approved helm overlay provider and webhook values",
+      "file": "deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+      "lines": [433, 434, 439, 465, 466, 467, 472, 473, 475, 476, 477, 478, 479, 480, 481]
+    },
+    {
+      "id": "forensics processor helm template wiring",
+      "file": "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+      "lines": [1048, 1049, 1073, 1075, 11359, 11360]
+    },
+    {
+      "id": "provider live canary required inputs",
+      "file": "tools/quality/vendor-provider-live-canary.mjs",
+      "lines": [133, 134, 135, 136, 137, 140, 145, 147, 149, 150, 151]
+    },
+    {
+      "id": "smtp auth canary required inputs",
+      "file": "tools/quality/vendor-provider-smtp-auth-check.mjs",
+      "lines": [80, 81, 82, 92, 93, 98, 100, 101]
+    },
+    {
+      "id": "webhook canary signing secret input",
+      "file": "tools/quality/vendor-webhook-live-canary.mjs",
+      "lines": [11, 102, 107]
+    },
+    {
+      "id": "strict live evidence env names",
+      "file": "tools/quality/vendor-integration-live-safe-check.mjs",
+      "lines": [66, 71, 76, 81, 86, 91, 96, 101, 682, 715, 722, 761]
+    },
+    {
+      "id": "delivery receipt and status source support",
+      "file": "libs/shared/src/domain/delivery-outbox.ts",
+      "lines": [10, 14, 67, 148, 163, 164]
+    },
+    {
+      "id": "alerts delivery provider message/status persistence",
+      "file": "services/alerts/src/services/delivery-outbox.service.ts",
+      "lines": [220, 225, 226, 264, 293]
+    },
+    {
+      "id": "reports delivery provider message/status persistence",
+      "file": "services/reports/src/services/delivery-outbox.service.ts",
+      "lines": [207, 212, 213, 251, 278]
+    },
+    {
+      "id": "report SMTP provider id extraction",
+      "file": "services/reports/src/services/reports.service.ts",
+      "lines": [2831, 2837]
+    }
+  ],
+  "secretManagerMetadata": {
+    "project": "vevyiz-tenants",
+    "payloadsAccessed": false,
+    "secrets": [
+      {
+        "secret": "vevyiz-tenants-premium-cell-alerts-smtp-password",
+        "metadataFound": true,
+        "enabledVersions": 1,
+        "latestEnabledVersion": "projects/700179369210/secrets/vevyiz-tenants-premium-cell-alerts-smtp-password/versions/2",
+        "createTime": "2026-06-20T02:44:13.549734Z"
+      },
+      {
+        "secret": "vevyiz-tenants-premium-cell-alerts-twilio-auth-token",
+        "metadataFound": true,
+        "enabledVersions": 1,
+        "latestEnabledVersion": "projects/700179369210/secrets/vevyiz-tenants-premium-cell-alerts-twilio-auth-token/versions/2",
+        "createTime": "2026-06-20T02:44:49.714216Z"
+      },
+      {
+        "secret": "vevyiz-tenants-premium-cell-reports-smtp-user",
+        "metadataFound": true,
+        "enabledVersions": 1,
+        "latestEnabledVersion": "projects/700179369210/secrets/vevyiz-tenants-premium-cell-reports-smtp-user/versions/2",
+        "createTime": "2026-06-20T02:44:43.881287Z"
+      },
+      {
+        "secret": "vevyiz-tenants-premium-cell-reports-smtp-pass",
+        "metadataFound": true,
+        "enabledVersions": 1,
+        "latestEnabledVersion": "projects/700179369210/secrets/vevyiz-tenants-premium-cell-reports-smtp-pass/versions/2",
+        "createTime": "2026-06-20T02:44:37.316546Z"
+      },
+      {
+        "secret": "vevyiz-tenants-premium-cell-forensics-processor-bearer-token",
+        "metadataFound": true,
+        "enabledVersions": 1,
+        "latestEnabledVersion": "projects/700179369210/secrets/vevyiz-tenants-premium-cell-forensics-processor-bearer-token/versions/1",
+        "createTime": "2026-06-20T02:44:15.068197Z"
+      }
+    ]
+  },
+  "inputPresence": {
+    "allValuesRedacted": true,
+    "presentInputNames": [],
+    "missingInputNames": [
+      "VEYVIZ_PROVIDER_CANARY_USERNAME",
+      "VEYVIZ_PROVIDER_CANARY_PASSWORD",
+      "VEYVIZ_PROVIDER_CANARY_CERT_FILE",
+      "VEYVIZ_PROVIDER_CANARY_KEY_FILE",
+      "VEYVIZ_PROVIDER_CANARY_CAMERA_ID",
+      "VEYVIZ_PROVIDER_CANARY_FLOOR_ID",
+      "VEYVIZ_PROVIDER_CANARY_ZONE_ID",
+      "VEYVIZ_PROVIDER_CANARY_ALERT_EMAIL_RECIPIENTS",
+      "VEYVIZ_PROVIDER_CANARY_ALERT_WHATSAPP_RECIPIENTS",
+      "VEYVIZ_PROVIDER_CANARY_REPORT_EMAIL_RECIPIENTS",
+      "SMTP_HOST",
+      "VEYVIZ_REPORTS_SMTP_HOST",
+      "SMTP_USER_FILE",
+      "VEYVIZ_REPORTS_SMTP_USER",
+      "SMTP_PASS_FILE",
+      "VEYVIZ_REPORTS_SMTP_PASS",
+      "VEYVIZ_REPORTS_SMTP_PASSWORD",
+      "VEYVIZ_VENDOR_WEBHOOK_SIGNING_SECRET",
+      "VEYVIZ_TOPOLOGY_WEBHOOK_MODE",
+      "VEYVIZ_TOPOLOGY_WEBHOOK_ENDPOINT_DECISION_EVIDENCE",
+      "VEYVIZ_WATCHLIST_WEBHOOK_CANARY_EVIDENCE",
+      "VEYVIZ_TOPOLOGY_WEBHOOK_CANARY_EVIDENCE",
+      "FORENSICS_PROCESSOR_ENABLED",
+      "FORENSICS_PROCESSOR_BASE_URL",
+      "FORENSICS_ALLOWED_PROCESSOR_BASE_URLS",
+      "FORENSICS_ALLOWED_SOURCE_HOSTS",
+      "FORENSICS_CALLBACK_CLIENT_ID",
+      "FORENSICS_PROCESSOR_BEARER_TOKEN_FILE",
+      "VEYVIZ_FORENSICS_PROCESSOR_CANARY_EVIDENCE",
+      "VEYVIZ_ALERT_EMAIL_CANARY_EVIDENCE",
+      "VEYVIZ_ALERT_WHATSAPP_CANARY_EVIDENCE",
+      "VEYVIZ_REPORT_EMAIL_CANARY_EVIDENCE",
+      "VEYVIZ_REPORTS_SMTP_AUTH_PREFLIGHT_EVIDENCE"
+    ]
+  },
+  "canaryResults": [
+    {
+      "id": "smtp",
+      "passed": false,
+      "status": "blocked_before_smtp_verify",
+      "safeEvidence": "Secret Manager metadata exists for reports SMTP user/pass and live-safe confirmed report SMTP file envs are mounted, but the local SMTP auth canary process has no approved host/user/pass env or file inputs.",
+      "providerMessageIdsOrRequestIds": [],
+      "missingInputs": [
+        "SMTP_HOST or VEYVIZ_REPORTS_SMTP_HOST",
+        "SMTP_USER_FILE or VEYVIZ_REPORTS_SMTP_USER",
+        "SMTP_PASS_FILE or VEYVIZ_REPORTS_SMTP_PASS or VEYVIZ_REPORTS_SMTP_PASSWORD",
+        "VEYVIZ_REPORTS_SMTP_AUTH_PREFLIGHT_EVIDENCE"
+      ]
+    },
+    {
+      "id": "twilio",
+      "passed": false,
+      "status": "blocked_before_live_send",
+      "safeEvidence": "Secret Manager metadata exists for the Twilio auth token and live-safe confirmed Twilio is enabled with the expected WhatsApp sender, but no approved recipient or provider live canary credentials are present.",
+      "providerMessageIdsOrRequestIds": [],
+      "missingInputs": [
+        "VEYVIZ_PROVIDER_CANARY_USERNAME",
+        "VEYVIZ_PROVIDER_CANARY_PASSWORD",
+        "VEYVIZ_PROVIDER_CANARY_CERT_FILE",
+        "VEYVIZ_PROVIDER_CANARY_KEY_FILE",
+        "VEYVIZ_PROVIDER_CANARY_CAMERA_ID",
+        "VEYVIZ_PROVIDER_CANARY_FLOOR_ID",
+        "VEYVIZ_PROVIDER_CANARY_ZONE_ID",
+        "VEYVIZ_PROVIDER_CANARY_ALERT_WHATSAPP_RECIPIENTS",
+        "VEYVIZ_ALERT_WHATSAPP_CANARY_EVIDENCE"
+      ]
+    },
+    {
+      "id": "webhooks",
+      "passed": false,
+      "status": "blocked_before_external_call",
+      "safeEvidence": "Mock receiver canary passed and live-safe confirmed watchlist/topology allowlists point to https://kgfaiservices.veyviz.com, but the live canary cannot sign requests without the operator-provided signing secret.",
+      "providerMessageIdsOrRequestIds": [],
+      "missingInputs": [
+        "VEYVIZ_VENDOR_WEBHOOK_SIGNING_SECRET",
+        "VEYVIZ_TOPOLOGY_WEBHOOK_ENDPOINT_DECISION_EVIDENCE",
+        "VEYVIZ_WATCHLIST_WEBHOOK_CANARY_EVIDENCE",
+        "VEYVIZ_TOPOLOGY_WEBHOOK_CANARY_EVIDENCE when VEYVIZ_TOPOLOGY_WEBHOOK_MODE=push"
+      ]
+    },
+    {
+      "id": "forensicsProcessor",
+      "passed": false,
+      "status": "blocked_runtime_processor_disabled",
+      "safeEvidence": "Forensics mock contract passed and Secret Manager metadata exists for the bearer token, but strict live-safe reports FORENSICS_PROCESSOR_ENABLED is false and no real processor/callback evidence exists.",
+      "providerMessageIdsOrRequestIds": [],
+      "missingInputs": [
+        "FORENSICS_PROCESSOR_ENABLED=true in deployed runtime",
+        "FORENSICS_PROCESSOR_BASE_URL real HTTPS endpoint",
+        "FORENSICS_ALLOWED_PROCESSOR_BASE_URLS including FORENSICS_PROCESSOR_BASE_URL exactly",
+        "FORENSICS_ALLOWED_SOURCE_HOSTS",
+        "FORENSICS_CALLBACK_CLIENT_ID for a real registered service-client",
+        "FORENSICS_PROCESSOR_BEARER_TOKEN_FILE or Secret-backed FORENSICS_PROCESSOR_BEARER_TOKEN source when enabled",
+        "VEYVIZ_FORENSICS_PROCESSOR_CANARY_EVIDENCE"
+      ]
+    },
+    {
+      "id": "deliveryReceiptsAndStatus",
+      "passed": false,
+      "status": "source_supported_live_provider_receipts_missing",
+      "safeEvidence": "Source and tests prove providerMessageId/status persistence for alerts and reports, but no live SMTP/Twilio provider message id, Twilio SID, report delivery receipt, or receiver request id was captured.",
+      "providerMessageIdsOrRequestIds": [],
+      "missingInputs": [
+        "A passing report SMTP auth preflight artifact",
+        "A provider live canary artifact for the same runId",
+        "VEYVIZ_ALERT_EMAIL_CANARY_EVIDENCE",
+        "VEYVIZ_ALERT_WHATSAPP_CANARY_EVIDENCE",
+        "VEYVIZ_REPORT_EMAIL_CANARY_EVIDENCE"
+      ]
+    }
+  ],
+  "commandsRun": [
+    {
+      "command": "git fetch origin codex/fpc-final-integration",
+      "exitCode": 0,
+      "result": "passed"
+    },
+    {
+      "command": "git merge --no-edit origin/codex/fpc-final-integration",
+      "exitCode": 0,
+      "result": "passed_fast_forward_to_49113f14"
+    },
+    {
+      "command": "gcloud projects describe vevyiz-tenants --format=json",
+      "exitCode": 0,
+      "result": "passed_metadata_only"
+    },
+    {
+      "command": "gcloud secrets describe vevyiz-tenants-premium-cell-alerts-smtp-password --project=vevyiz-tenants --format=json(name,createTime,replication)",
+      "exitCode": 0,
+      "result": "passed_metadata_only"
+    },
+    {
+      "command": "gcloud secrets describe vevyiz-tenants-premium-cell-alerts-twilio-auth-token --project=vevyiz-tenants --format=json(name,createTime,replication)",
+      "exitCode": 0,
+      "result": "passed_metadata_only"
+    },
+    {
+      "command": "gcloud secrets describe vevyiz-tenants-premium-cell-reports-smtp-user --project=vevyiz-tenants --format=json(name,createTime,replication)",
+      "exitCode": 0,
+      "result": "passed_metadata_only"
+    },
+    {
+      "command": "gcloud secrets describe vevyiz-tenants-premium-cell-reports-smtp-pass --project=vevyiz-tenants --format=json(name,createTime,replication)",
+      "exitCode": 0,
+      "result": "passed_metadata_only"
+    },
+    {
+      "command": "gcloud secrets describe vevyiz-tenants-premium-cell-forensics-processor-bearer-token --project=vevyiz-tenants --format=json(name,createTime,replication)",
+      "exitCode": 0,
+      "result": "passed_metadata_only"
+    },
+    {
+      "command": "gcloud secrets versions list <five approved provider secret refs> --project=vevyiz-tenants --filter=state=enabled --format=json(name,state,createTime)",
+      "exitCode": 0,
+      "result": "passed_metadata_only_enabled_versions_found"
+    },
+    {
+      "command": "node tools/quality/vendor-provider-mock-canary.mjs --json",
+      "exitCode": 0,
+      "result": "passed"
+    },
+    {
+      "command": "node tools/quality/vendor-webhook-delivery-mock-canary.mjs --json",
+      "exitCode": 0,
+      "result": "passed"
+    },
+    {
+      "command": "node tools/quality/forensics-processor-mock-canary.mjs --json",
+      "exitCode": 0,
+      "result": "passed"
+    },
+    {
+      "command": "node tools/quality/vendor-provider-live-canary.mjs --run-id provider-canary-blocked-proof --output-dir artifacts/provider-canaries/provider-live-blocked-proof",
+      "exitCode": 1,
+      "result": "blocked_before_login_or_send_missing_inputs"
+    },
+    {
+      "command": "node tools/quality/vendor-provider-smtp-auth-check.mjs --json",
+      "exitCode": 1,
+      "result": "blocked_before_smtp_verify_missing_config"
+    },
+    {
+      "command": "node tools/quality/vendor-webhook-live-canary.mjs --json --tenant-id kgf-studio --watchlist-webhook-url https://kgfaiservices.veyviz.com/api/watchlist/webhook --topology-webhook-url https://kgfaiservices.veyviz.com/api/topology/webhook --topology-mode push --allowlist-base-url https://kgfaiservices.veyviz.com",
+      "exitCode": 1,
+      "result": "blocked_before_external_call_missing_signing_secret"
+    },
+    {
+      "command": "node tools/quality/vendor-integration-live-safe-check.mjs --project vevyiz-tenants --namespace vevyiz-tenants --release vevyiz-tenants --json",
+      "exitCode": 0,
+      "result": "passed_live_safe_read_only"
+    },
+    {
+      "command": "node tools/quality/vendor-integration-live-safe-check.mjs --project vevyiz-tenants --namespace vevyiz-tenants --release vevyiz-tenants --require-live-canaries --json",
+      "exitCode": 1,
+      "result": "failed_strict_missing_evidence_and_forensics_disabled"
+    },
+    {
+      "command": "node --test tools/quality/vendor-provider-mock-canary.test.mjs tools/quality/vendor-provider-live-canary.test.mjs tools/quality/vendor-provider-smtp-auth-check.test.mjs tools/quality/vendor-webhook-delivery-mock-canary.test.mjs tools/quality/vendor-webhook-live-canary.test.mjs tools/quality/forensics-processor-mock-canary.test.mjs tools/quality/vendor-integration-live-safe-check.test.mjs tools/quality/production-vendor-readiness-plan.test.mjs",
+      "exitCode": 0,
+      "result": "passed_60_of_60"
+    },
+    {
+      "command": "node node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/bin/tsc -p libs/shared/tsconfig.build.json",
+      "exitCode": 0,
+      "result": "passed"
+    },
+    {
+      "command": "node node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/bin/tsc -p libs/contracts/tsconfig.build.json",
+      "exitCode": 0,
+      "result": "passed"
+    },
+    {
+      "command": "node node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/bin/tsc -p libs/data-authority/tsconfig.build.json",
+      "exitCode": 0,
+      "result": "passed"
+    },
+    {
+      "command": "node node_modules/jest/bin/jest.js src/services/delivery-outbox.service.spec.ts --runInBand",
+      "workdir": "services/alerts",
+      "exitCode": 0,
+      "result": "passed_8_of_8"
+    },
+    {
+      "command": "node node_modules/jest/bin/jest.js src/services/reports.service.spec.ts --runInBand",
+      "workdir": "services/reports",
+      "exitCode": 0,
+      "result": "passed_19_of_19"
+    }
+  ],
+  "nonReliedOnCommandFailures": [
+    {
+      "command": "gcloud secrets list --project=vevyiz-tenants --filter=<OR expression> --format=json(name,replication,createTime,labels)",
+      "exitCode": 1,
+      "reason": "filter syntax error; replaced with individual metadata/version commands"
+    },
+    {
+      "command": "pnpm --filter @veyviz/alerts exec jest src/services/delivery-outbox.service.spec.ts --runInBand",
+      "exitCode": 1,
+      "reason": "pnpm attempted non-interactive install and hit ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY"
+    },
+    {
+      "command": "pnpm --filter @veyviz/reports exec jest src/services/reports.service.spec.ts --runInBand",
+      "exitCode": 1,
+      "reason": "pnpm attempted non-interactive install and hit ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY"
+    },
+    {
+      "command": "node node_modules/jest/bin/jest.js <delivery specs before local library build>",
+      "exitCode": 1,
+      "reason": "local dist entrypoints for workspace libraries were missing; tsc library builds fixed this and reruns passed"
+    }
+  ],
+  "blockersArtifact": "artifacts/provider-canaries/provider-canaries.BLOCKED.json",
+  "proofDoc": "docs/product-readiness/provider-canaries-final-proof.md"
+}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "veyviz.sharedViewerTenantSelectionUat.v1",
+  "generatedAtUtc": "2026-07-04T20:09:59.894Z",
+  "branch": "codex/fpc-final-go-live-blocker-burn",
+  "head": "08e373d9e4802eca8f0c8290a01bbbe9a31d7f2a",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com"
+  },
+  "result": "PARTIAL",
+  "discovery": {
+    "result": "PASS",
+    "directApi": {
+      "capturedAtUtc": "2026-07-04T20:00:29.600Z",
+      "target": "https://app.veyviz.com/api/auth/discovery",
+      "method": "POST",
+      "status": 200,
+      "ok": true,
+      "body": "{\"status\":\"multiple\",\"tenants\":[{\"realm\":\"kgf-studio\",\"displayName\":\"Full Screen Cinemas\"},{\"realm\":\"pukalakkatt-builders\",\"displayName\":\"Pukalakkatt Builders\"}]}"
+    },
+    "playwright": {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/web exec playwright test tests/e2e/live-shared-viewer-tenant-selection.spec.ts --project=chromium -g \"workspace discovery\"",
+      "exitCode": 0,
+      "result": "passed"
+    }
+  },
+  "sessionBootstrap": {
+    "result": "BLOCKED",
+    "evidence": "Earlier full spec run reached Keycloak login-action and timed out after submit; no loadable non-chat secret source was available for a fresh passworded rerun after the discovery interaction fix.",
+    "failedCommandArtifact": "artifacts/product-proof/shared-viewer-tenant-selection-uat.log"
+  },
+  "sourceFile": "apps/web/tests/e2e/live-shared-viewer-tenant-selection.spec.ts",
+  "secretHandling": {
+    "passwordPrinted": false,
+    "passwordCommitted": false,
+    "rawSecretArtifacts": false
+  }
+}

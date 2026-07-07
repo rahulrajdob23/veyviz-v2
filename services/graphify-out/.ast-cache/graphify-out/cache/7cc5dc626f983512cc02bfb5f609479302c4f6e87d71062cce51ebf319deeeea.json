@@ -1,0 +1,388 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_features_service_ts",
+      "label": "features.service.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "features_service_featuresservice",
+      "label": "FeaturesService",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L15"
+    },
+    {
+      "id": "features_service_featuresservice_onmoduleinit",
+      "label": ".onModuleInit()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L22"
+    },
+    {
+      "id": "features_service_featuresservice_onmoduledestroy",
+      "label": ".onModuleDestroy()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L37"
+    },
+    {
+      "id": "features_service_featuresservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L41"
+    },
+    {
+      "id": "features_service_featuresservice_create",
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L48"
+    },
+    {
+      "id": "features_service_featuresservice_delete",
+      "label": ".delete()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L69"
+    },
+    {
+      "id": "features_service_featuresservice_key",
+      "label": ".key()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L77"
+    },
+    {
+      "id": "features_service_featuresservice_parsefeature",
+      "label": ".parseFeature()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L82"
+    },
+    {
+      "id": "features_service_featuresservice_tostring",
+      "label": ".toString()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L94"
+    },
+    {
+      "id": "features_service_featuresservice_requireredis",
+      "label": ".requireRedis()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L98"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_features_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_features_service_ts",
+      "target": "ioredis",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_features_service_ts",
+      "target": "node_crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_features_service_ts",
+      "target": "topology_src_domains_runtime_domain",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_features_service_ts",
+      "target": "features_service_featuresservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_onmoduleinit",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_onmoduledestroy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_create",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_delete",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L69",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_key",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L77",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_parsefeature",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L82",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_tostring",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L94",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_requireredis",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L98",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_list",
+      "target": "features_service_featuresservice_requireredis",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L42",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_list",
+      "target": "features_service_featuresservice_key",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L42",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_create",
+      "target": "features_service_featuresservice_tostring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L49",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_create",
+      "target": "features_service_featuresservice_requireredis",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L65",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_create",
+      "target": "features_service_featuresservice_key",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L65",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_delete",
+      "target": "features_service_featuresservice_requireredis",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L70",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_delete",
+      "target": "features_service_featuresservice_key",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L70",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "features_service_featuresservice_onmoduleinit",
+      "callee": "isAlertsDomainEnabled",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_onmoduleinit",
+      "callee": "log",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_onmoduleinit",
+      "callee": "connect",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_onmoduleinit",
+      "callee": "log",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_onmoduleinit",
+      "callee": "error",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L32"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_onmoduledestroy",
+      "callee": "quit",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_list",
+      "callee": "hgetall",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_list",
+      "callee": "values",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L43"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_list",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L45"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_list",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L45"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_create",
+      "callee": "randomUUID",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_create",
+      "callee": "toISOString",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_create",
+      "callee": "hset",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_create",
+      "callee": "stringify",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_delete",
+      "callee": "hdel",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_key",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_parsefeature",
+      "callee": "parse",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L84"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_tostring",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_tostring",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\features.service.ts",
+      "source_location": "L95"
+    }
+  ]
+}

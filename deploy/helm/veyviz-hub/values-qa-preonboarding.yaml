@@ -1,0 +1,396 @@
+tenant:
+  id: veyviz-qa
+  displayName: Veyviz QA Pre-Onboarding
+  isolationTier: premium-cell
+  createNamespace: false
+  namespace: veyviz-qa
+  domains:
+    hub: app.veyviz.com
+  resourceIsolation:
+    namespaceMode: tenant-dedicated
+    redisMode: tenant-dedicated
+    postgresMode: tenant-dedicated
+    mongoMode: tenant-dedicated-database
+    objectStorageMode: tenant-dedicated-bucket
+    servicePackMode: tenant-dedicated
+
+runtimeBundle:
+  profile: default
+  sourceOverlay: deploy/k8s/overlays/env/prod
+
+runtimeConfig:
+  statusConfigMap:
+    enabled: false
+
+publicAppIngress:
+  enabled: true
+  name: app-veyviz-com
+  domain: app.veyviz.com
+  staticIpName: app-veyviz-com-ip
+  managedCertificateName: app-veyviz-com
+  frontendConfigName: app-veyviz-com
+  redirectToHttps: true
+
+runtime:
+  apiRateLimitLimit: '12000'
+  forensicsRunMigrations: true
+  webAuthSessionRateLimitLimit: '12000'
+  webBffRateLimitLimit: '12000'
+
+autoscaling:
+  hpa:
+    enabled: true
+    defaults:
+      cpuAverageUtilization: 70
+      memoryAverageUtilization: 80
+      scaleUpStabilizationWindowSeconds: 30
+      scaleDownStabilizationWindowSeconds: 300
+    workloads:
+      web:
+        minReplicas: 1
+        maxReplicas: 10
+      api-gateway-core:
+        minReplicas: 1
+        maxReplicas: 6
+      topology-service:
+        minReplicas: 1
+        maxReplicas: 8
+      analytics-service:
+        minReplicas: 1
+        maxReplicas: 6
+      lpr-service:
+        minReplicas: 1
+        maxReplicas: 6
+  keda:
+    enabled: false
+    blocker: no-durable-backlog-metric-exposed-for-qa-preonboarding
+    workloads:
+      integration-dispatcher:
+        enabled: false
+        blocker: no-durable-pending-integration-outbox-metric-exposed
+      operations-ledger-service:
+        enabled: false
+        blocker: no-durable-ledger-outbox-backlog-metric-exposed
+      alerts-service:
+        enabled: false
+        blocker: no-durable-alerts-outbox-backlog-metric-exposed
+      lpr-service:
+        enabled: false
+        blocker: lpr-backlog-metric-exposed-keda-query-backend-not-enabled
+      forensics-service:
+        enabled: false
+        blocker: no-durable-forensics-dispatch-backlog-metric-exposed
+
+mongodb:
+  nodeSelector:
+    cloud.google.com/machine-family: n2
+  readinessProbe:
+    timeoutSeconds: 15
+    failureThreshold: 6
+  livenessProbe:
+    timeoutSeconds: 15
+    failureThreshold: 6
+  resources:
+    requests:
+      cpu: 50m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  userReconcile:
+    enabled: true
+    users:
+      - name: analytics
+        secretName: qa-analytics-mongo-auth
+        databaseKey: MONGO_DB
+        usernameKey: MONGO_USER
+        passwordKey: MONGO_PASSWORD
+      - name: lpr
+        secretName: qa-lpr-mongo-auth
+        databaseKey: MONGO_DB
+        usernameKey: MONGO_USER
+        passwordKey: MONGO_PASSWORD
+
+workloadResources:
+  web:
+    requests:
+      cpu: 150m
+      memory: 384Mi
+    limits:
+      cpu: 1500m
+      memory: 1Gi
+  topologyService:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  analyticsService:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  apiGatewayCore:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  clamav:
+    requests:
+      cpu: 50m
+      memory: 768Mi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  keycloak:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  liveTranscoder:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  vernemq:
+    requests:
+      cpu: 50m
+      memory: 384Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+
+lprService:
+  mongoDb: veyviz_lpr
+  syntheticDispatcherProofEnabled: 'false'
+  syntheticReadModelRebuildProofEnabled: 'false'
+  workflowDispatcherProofEnabled: 'false'
+  workflowReplayFailedProofEnabled: 'false'
+  readModelRebuildProofEnabled: 'false'
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+externalSecrets:
+  externalSecretSync:
+    enabled: false
+  clusterSecretStore:
+    enabled: false
+  gkeSecretSync:
+    rbac:
+      enabled: true
+      serviceAccountName: secrets-store-csi-driver-gke
+      serviceAccountNamespace: kube-system
+    keycloakRuntime:
+      enabled: true
+      serviceAccountName: keycloak
+    webRuntime:
+      enabled: true
+      serviceAccountName: web
+    integrationDispatcherRuntime:
+      enabled: true
+      serviceAccountName: integration-dispatcher
+
+images:
+  alerts-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts
+    digest: sha256:2f53e5700da69237d61796211f19fb4ff481fccb3be3ec6ccb1e82934368b288
+  analytics-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/analytics
+    digest: sha256:1b8ed5309a05bed33617183ca96525e36d8997036f912381b265733b2fc93b50
+  api-gateway:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway
+    digest: sha256:11cdbb75548ed3d68779a187fba26a2433e55f5b9e78b5e2f2f5055c7789a9a5
+  device-identity-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/device-identity-service
+    digest: sha256:d97eafa575c8b178fc94ca4b54499f48256cfd14fb6597808edb389c5e5cbc1a
+  forensics-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/forensics-service
+    digest: sha256:a31885b2a573a12a6625bf475f6d62e60f9ed445e997aba9f6f22f9b4c1e9732
+  integration-dispatcher:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/integration-dispatcher
+    digest: sha256:0345f53688d5c7c7929243687f8b8e82645db148b289e8a77f1f763fdbb212ee
+  keycloak:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/keycloak
+    digest: sha256:6080c98d1afdc8f1c53358827a1e3ddf69d360e886b4fb21f09ecfd46945055e
+  lpr-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/lpr-service
+    digest: sha256:26dc70e9c1e0738d86674adb1c1238589d343e51b9ceb0505dea144024a1dc48
+  live-transcoder:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/live-transcoder
+    digest: sha256:b73925bf2d2cce142e96d571c9b40009a8f7e0121228ab97483d1ba9bba414ff
+  mqtt-bridge:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/mqtt-bridge
+    digest: sha256:9e49b4a8b53ea6a8dfc8d038d650a38162af2399ce27dad590f88f637d4e189e
+  operations-ledger-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/operations-ledger-service
+    digest: sha256:5923f117445a75da8017cc16d1d904248a6cade90ff75b79c17ddd185225b5bd
+  recordings-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/recordings
+    digest: sha256:e6160a95f0a45b564c3442986f06e2264b938841128b63405c434a12e7fbdaf3
+  reports-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/reports
+    digest: sha256:041c533ce24160edc3c6b747ea85a75045b7eae9c8a253343d61c7ba9233a776
+  runtime-config-controller:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/runtime-config-controller
+    digest: sha256:15048211ed3a77c506122641890ce80d7025337fb593494802bbdbe92cbfde2f
+  signaling:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/signaling
+    digest: sha256:7284e856e9818c105985fd82ac8088d6bcaf028df4dabde62a50d589e4383f21
+  topology-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/topology-service
+    digest: sha256:3fcff7ca4b3a5ba07417979fbfad1196073861ed2100b0d3b4a6a4b2a262f5f9
+  watchlist-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/watchlist
+    digest: sha256:283b5b303dff3f3b641fb5b21e99bf69a4a6bc5b4c2434f96c05ff6ae9b903c6
+  web:
+    repository: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/web
+    digest: sha256:493a685da4571b39ccb1a50574489f923a2c97f239af2714372092e3f23eb20d
+
+runtimePlaceholders:
+  secret-prefix: veyviz-qa-premium-cell
+  project-id: veyviz-qa
+  gcs-project-id: veyviz-qa
+  env: qa
+  cell-or-tier: premium-cell
+  version: latest
+  namespace: veyviz-qa
+  browser-origin-list: https://app.veyviz.com
+  public-https-browser-origins-overlay: https://app.veyviz.com
+  hub-domain-overlay: app.veyviz.com
+  tenant-realm-overlay: qa-tenant-a
+  watchlist-service-tls-enabled: 'false'
+  keycloak-allowed-tenants-overlay: qa-tenant-a,qa-tenant-b
+  neg-api-alerts-name: veyviz-qa-ingest-api-gateway-alerts
+  neg-api-core-name: veyviz-qa-ingest-api-gateway-core
+  neg-keycloak-name: veyviz-qa-keycloak
+  neg-web-name: veyviz-qa-web
+  alerts-gcs-bucket: veyviz-qa-alerts
+  recordings-gcs-bucket: veyviz-qa-recordings
+  reports-gcs-bucket: veyviz-qa-reports
+  watchlist-gcs-bucket: veyviz-qa-watchlist
+  keycloak-cloudsql-connection-name: veyviz-qa:asia-south1:veyviz-veyviz-qa-keycloak-pg
+  keycloak-postgres-host: 127.0.0.1
+  keycloak-postgres-port: '5432'
+  keycloak-postgres-database: keycloak
+  keycloak-postgres-ssl-mode: disable
+  forensics-cloudsql-connection-name: veyviz-qa:asia-south1:veyviz-veyviz-qa-forensics-pg
+  forensics-cloudsql-private-ip: 10.207.0.7
+  forensics-cloudsql-postgres-host-or-proxy: 10.207.0.7
+  forensics-cloudsql-postgres-port: '5432'
+  topology-sync-outbox-non-transactional-fallback: 'false'
+  phase12k-proof-tenant-id: qa-tenant-a
+  alerts-synthetic-dispatcher-proof-enabled: 'true'
+  alerts-workflow-dispatcher-proof-enabled: 'true'
+  alerts-workflow-replay-failed-proof-enabled: 'true'
+  analytics-dashboard-projection-rebuild-proof-enabled: 'true'
+
+tenantCatalog:
+  tenants:
+    - realm: qa-tenant-a
+      displayName: QA Tenant A
+      discovery:
+        emails:
+          - tenant-a-read-only-user@veyviz.com
+        emailDomains: []
+      report:
+        siteName: QA Tenant A Site
+        siteLocation: Pre-onboarding QA
+        preparedFor: QA Tenant A Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: true
+        forensics: true
+        siteTopology: true
+        iam: true
+        settings: true
+    - realm: qa-tenant-b
+      displayName: QA Tenant B
+      discovery:
+        emails:
+          - tenant-b-read-only-user@veyviz.com
+        emailDomains: []
+      report:
+        siteName: QA Tenant B Site
+        siteLocation: Pre-onboarding QA
+        preparedFor: QA Tenant B Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: true
+        forensics: true
+        siteTopology: true
+        iam: true
+        settings: true
+
+keycloakBootstrap:
+  adminUsername: tenant-a-admin@veyviz.com
+  viewerUsername: tenant-a-read-only-user@veyviz.com
+  lnprDeniedUsername: tenant-a-lnpr-denied@veyviz.com
+  extraRealms:
+    - realm: qa-tenant-b
+      displayName: QA Tenant B
+      adminUsername: tenant-b-admin@veyviz.com
+      viewerUsername: tenant-b-read-only-user@veyviz.com
+      lnprDeniedUsername: tenant-b-lnpr-denied@veyviz.com
+
+machineIngress:
+  tailscale:
+    enabled: false
+
+mediaProofPublisher:
+  enabled: false
+
+workloadIdentity:
+  deriveGoogleServiceAccounts:
+    - alerts-service
+    - analytics-service
+    - api-gateway-alerts
+    - api-gateway-core
+    - cloud-processor
+    - device-identity-service
+    - forensics-service
+    - integration-dispatcher
+    - keycloak
+    - lpr-service
+    - live-transcoder
+    - mediamtx
+    - mqtt-bridge
+    - operations-ledger-service
+    - recordings-service
+    - reports-service
+    - runtime-config-controller
+    - signaling
+    - topology-service
+    - turn
+    - vernemq
+    - watchlist-service
+    - web
+  googleServiceAccounts:
+    alerts-service: veyviz-qa-alerts-service@veyviz-qa.iam.gserviceaccount.com
+    reports-service: veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com

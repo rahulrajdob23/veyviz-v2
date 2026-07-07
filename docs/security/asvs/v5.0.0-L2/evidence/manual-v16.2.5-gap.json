@@ -1,0 +1,6 @@
+{
+  "control_id": "V16.2.5",
+  "status": "FAIL",
+  "captured_at_utc": "2026-03-23T00:00:00Z",
+  "gap": "Sensitive audit-context redaction proof was pending at initial evidence seed time."
+}

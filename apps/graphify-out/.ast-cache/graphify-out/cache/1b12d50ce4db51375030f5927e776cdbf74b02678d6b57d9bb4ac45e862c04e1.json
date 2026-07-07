@@ -1,0 +1,55 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_reports_operationalreport_tsx",
+      "label": "OperationalReport.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\reports\\OperationalReport.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "operationalreport_getalerttotal",
+      "label": "getAlertTotal()",
+      "file_type": "code",
+      "source_file": "web\\components\\reports\\OperationalReport.tsx",
+      "source_location": "L63"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_reports_operationalreport_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\reports\\OperationalReport.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_reports_operationalreport_tsx",
+      "target": "lucide_react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\reports\\OperationalReport.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_reports_operationalreport_tsx",
+      "target": "operationalreport_getalerttotal",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\reports\\OperationalReport.tsx",
+      "source_location": "L63",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "operationalreport_getalerttotal",
+      "callee": "reduce",
+      "source_file": "web\\components\\reports\\OperationalReport.tsx",
+      "source_location": "L68"
+    }
+  ]
+}

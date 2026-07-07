@@ -1,0 +1,134 @@
+{
+  "phase": "3K-S-PLAN",
+  "capturedAt": "2026-06-05T01:00:00.000Z",
+  "projectId": "veyviz-qa",
+  "projectNumber": "283484529137",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "activeAccountObserved": "quadbridgeltd@gmail.com",
+  "activeProjectObserved": "veyviz-qa",
+  "planOnly": true,
+  "clusterCreationApprovedByThisPhase": false,
+  "futureCluster": {
+    "name": "veyviz-qa-gke-asia-south1",
+    "mode": "autopilot",
+    "region": "asia-south1",
+    "releaseChannel": "regular",
+    "network": "veyviz-qa-vpc",
+    "subnetwork": "veyviz-qa-gke-subnet",
+    "nodeServiceAccount": "veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com",
+    "clusterSecondaryRangeName": "veyviz-qa-gke-pods",
+    "servicesSecondaryRangeName": "veyviz-qa-gke-services"
+  },
+  "futureClusterCommand": "NOT EXECUTED: gcloud container clusters create-auto veyviz-qa-gke-asia-south1 --region=asia-south1 --project=veyviz-qa --release-channel=regular --network=veyviz-qa-vpc --subnetwork=veyviz-qa-gke-subnet --service-account=veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com --cluster-secondary-range-name=veyviz-qa-gke-pods --services-secondary-range-name=veyviz-qa-gke-services",
+  "gcloudHelpSecondaryRangeFlagCheck": {
+    "command": "gcloud container clusters create-auto --help",
+    "clusterSecondaryRangeNameFlagPresent": true,
+    "servicesSecondaryRangeNameFlagPresent": true,
+    "serviceAccountFlagPresent": true,
+    "networkFlagPresent": true,
+    "subnetworkFlagPresent": true,
+    "releaseChannelFlagPresent": true,
+    "regionFlagPresent": true,
+    "clusterSecondaryRangeWithSubnetworkWarningObserved": true,
+    "warningSummary": "Help output says the cluster secondary range flag cannot be used with the subnetwork option.",
+    "requiresExplicitCommandReviewBeforePhase3KT": true
+  },
+  "readinessGate": [
+    {
+      "name": "Artifact Registry",
+      "status": "ready",
+      "evidence": "Repository projects/veyviz-qa/locations/asia-south1/repositories/veyviz-qa exists."
+    },
+    {
+      "name": "node service account",
+      "status": "ready",
+      "evidence": "veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com exists."
+    },
+    {
+      "name": "node IAM",
+      "status": "ready",
+      "evidence": "Project node role and repository image-pull role exist for the node service account."
+    },
+    {
+      "name": "VPC",
+      "status": "ready",
+      "evidence": "veyviz-qa-vpc exists as a custom-mode VPC."
+    },
+    {
+      "name": "subnet",
+      "status": "ready",
+      "evidence": "veyviz-qa-gke-subnet exists in asia-south1 with primary range 10.50.0.0/20."
+    },
+    {
+      "name": "pod secondary range",
+      "status": "ready",
+      "evidence": "Secondary range veyviz-qa-gke-pods exists with 10.52.0.0/16."
+    },
+    {
+      "name": "service secondary range",
+      "status": "ready",
+      "evidence": "Secondary range veyviz-qa-gke-services exists with 10.53.0.0/20."
+    },
+    {
+      "name": "reports DB secret values",
+      "status": "blocked/deferred",
+      "evidence": "Secret metadata exists, but operator-supplied versions are not created in this phase."
+    },
+    {
+      "name": "reports and api-gateway images",
+      "status": "blocked/deferred",
+      "evidence": "Image build/push remains a later approved phase."
+    },
+    {
+      "name": "namespace/KSA/WI",
+      "status": "blocked/deferred",
+      "evidence": "No cluster credentials exist and Kubernetes identity mutation is deferred."
+    }
+  ],
+  "remainingBeforeRuntimeValidation": [
+    "operator adds reports DB secret versions",
+    "reports and api-gateway images are built and pushed",
+    "GKE cluster is created in a later approved phase",
+    "cluster credentials are fetched only after context safety gate",
+    "namespace/KSA/WI bindings are applied after cluster creation",
+    "reports DB opt-in overlay is applied only during approved validation window",
+    "manual validation evidence is captured"
+  ],
+  "abortConditions": [
+    "wrong active gcloud account",
+    "wrong active project",
+    "GKE node service account missing",
+    "GKE node IAM missing",
+    "network or subnet missing",
+    "secondary range missing",
+    "default Compute Engine service account selected",
+    "unexpected broad admin grant",
+    "unexpected Secret Manager grant on node service account",
+    "unexpected Artifact Registry Writer grant on node service account",
+    "kubectl context used before QA context exists",
+    "unapproved deployment attempt",
+    "cluster creation command syntax conflicts with gcloud help output"
+  ],
+  "costNotes": [
+    "Creating the GKE Autopilot cluster in a later phase can incur ongoing cost.",
+    "No workload should be deployed until image, secret, namespace/KSA/WI, and reports DB validation prerequisites are ready.",
+    "Delete/teardown decision must be explicit if QA cluster is no longer needed."
+  ],
+  "gkeClusterCount": 0,
+  "gkeClustersCreated": false,
+  "clusterCredentialsFetched": false,
+  "kubernetesResourcesCreated": false,
+  "deploymentPerformed": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "externalContractsChanged": false,
+  "tenantSemanticsChanged": false,
+  "natsOrServiceMeshAdded": false,
+  "notExecutedMutationExamples": [
+    "NOT EXECUTED: gcloud container clusters get-credentials veyviz-qa-gke-asia-south1 --region=asia-south1 --project=veyviz-qa",
+    "NOT EXECUTED: kubectl apply",
+    "NOT EXECUTED: helm upgrade",
+    "NOT EXECUTED: terraform apply"
+  ],
+  "kubectlCurrentContextObserved": "gke_surveillance-demo-490508_asia-south1_veyviz-gke-prod-asia-south1"
+}

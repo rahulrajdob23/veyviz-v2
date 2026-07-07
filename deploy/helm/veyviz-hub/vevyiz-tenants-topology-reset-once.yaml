@@ -1,0 +1,4 @@
+# Include this file for exactly one recovery Helm upgrade after a failed
+# pre-onboarding day-one topology bootstrap. Do not include it in normal deploys.
+topologyMongoReset:
+  enabled: true

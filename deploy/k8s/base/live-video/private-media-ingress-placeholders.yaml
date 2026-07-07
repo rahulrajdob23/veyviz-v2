@@ -1,0 +1,72 @@
+apiVersion: veyviz.io/v1alpha1
+kind: PrivateMediaIngressBindingProfile
+metadata:
+  name: live-video-private-media-ingress-placeholders
+  labels:
+    app.kubernetes.io/name: live-video
+    app.kubernetes.io/component: private-media-ingress
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  implementationState: placeholder-only
+  surfaceRef: private-machine-media
+  exposure: private
+  defaultConnectivityMode: tailscale
+  routeIntents:
+    - name: connector-signaling
+      protocol: https-websocket
+      serviceRef: signaling
+      servicePort: 5000
+      auth: device-certificate-or-short-lived-signaling-ticket
+      publicByDefault: false
+    - name: connector-rtsp-publish
+      protocol: rtsp-tcp
+      serviceRef: mediamtx
+      servicePort: 8554
+      auth: short-lived-publish-ticket-plus-device-identity
+      publicByDefault: false
+    - name: machine-rtsp-read
+      protocol: rtsp-tcp
+      serviceRef: mediamtx
+      servicePort: 8554
+      auth: short-lived-read-ticket
+      publicByDefault: false
+    - name: connector-mqtts
+      protocol: mqtt-tls
+      serviceRef: vernemq
+      servicePort: 8883
+      auth: device-certificate-plus-runtime-acl
+      publicByDefault: false
+  connectivityModeBehavior:
+    tailscale:
+      exposure: private-access-gateway
+      tailnetAclRequired: true
+      realAuthKeysInBaseAllowed: false
+    customer-vpn:
+      exposure: private-vpn-or-interconnect
+      customerLanRoutingReviewedRequired: true
+      sharedTierCustomerLanRoutingAllowed: false
+    dual:
+      exposure: primary-private-path
+      fallbackExposure: secondary-private-path
+      activeActivePublishAssumed: false
+    public-mtls:
+      exposure: https-machine-control-only
+      rawRtspAllowed: false
+      rawMqttAllowed: false
+  deniedPublicExposure:
+    rawRtspPublish: true
+    rawMqtt: true
+    redis: true
+    databases: true
+    internalServicePorts: true
+  guardrails:
+    publicBrowserIngressSeparate: true
+    publicRtspPublishDefault: false
+    publicMqttDefault: false
+    connectorLocalPullPreferred: true
+    directCloudToDvrPullSharedTierAllowed: false
+    directCloudToDvrPullPremiumRequiresReview: true

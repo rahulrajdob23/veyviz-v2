@@ -1,0 +1,82 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: reports
+  labels:
+    app.kubernetes.io/name: reports
+    app.kubernetes.io/component: capability-pack
+spec:
+  id: reports
+  version: v1
+  menuIds:
+    - reports
+    - reports.template
+    - settings.reports
+  routes:
+    humanBrowser:
+      - /reports
+      - /reports/template
+      - /api/reports/run
+      - /api/reports/summary
+      - /api/reports/upload
+      - /api/reports/template-data
+      - /api/reports/template-html
+      - /api/reports/recipients
+      - /web-api/reports/run
+      - /web-api/reports/summary
+      - /web-api/reports/template-data
+      - /web-api/reports/template-html
+      - /web-api/reports/recipients
+  permissions:
+    human:
+      - report.jobs.execute
+      - report.summary.read
+      - report.uploads.write
+      - report.template_data.read
+      - report.recipients.read
+      - report.recipients.configure
+    machine: []
+  authSurface:
+    human:
+      provider: keycloak
+      realmRef: tenant-profile
+      separateFromMachine: true
+      surfaces:
+        - browser-reports-page
+        - browser-report-template-preview
+        - browser-report-recipient-settings
+    machine:
+      provider: none
+      state: not-modeled-for-phase-1
+      separateFromHuman: true
+  servicePackRefs:
+    - reports
+  connectivityModes:
+    - tailscale
+    - customer-vpn
+    - dual
+    - public-mtls
+  connectivitySurfaces:
+    - public-https
+    - internal-control-plane
+  securitySurfaces:
+    - human-oidc
+    - internal-service-token
+    - workload-identity
+    - secret-manager-delivery
+    - selective-istio-opt-in
+    - smtp-secret-delivery
+    - optional-llm-secret-delivery
+    - clamav-upload-scan
+  validationChecks:
+    - reports-servicepack-present
+    - reports-menu-derived-from-capability
+    - reports-browser-routes-bound-to-human-auth
+    - reports-service-internal-only
+    - reports-mongodb-settings-placeholder-present
+    - reports-gcs-object-store-placeholder-present
+    - reports-smtp-placeholder-present-without-real-credentials
+    - reports-optional-llm-disabled-by-default
+    - reports-clamav-dependency-placeholder-present
+    - reports-singleton-until-distributed-lock
+    - redis-not-durable-authority-for-reports

@@ -1,0 +1,193 @@
+{
+  "phase": "8L",
+  "objective": "load-and-soak-baseline-execution-packet",
+  "liveMutationPerformed": false,
+  "productionMutationPerformed": false,
+  "dbMutationPerformed": false,
+  "fixtureSeedingPerformed": false,
+  "writeHttpMethodsUsed": false,
+  "executionStatus": "blocked",
+  "executionBlocker": "approved QA web/auth/load target unavailable",
+  "approvedQaWebOrApiTargetAvailable": false,
+  "approvedReadOnlyAuthAvailable": false,
+  "loadBaselineExecuted": false,
+  "soakBaselineExecuted": false,
+  "soakLoopUsesFullBoundedDuration": true,
+  "defaultDurationBreakRemoved": true,
+  "testMode": "non-mutating-read-only",
+  "loadToolingCreated": true,
+  "loadCommand": "pnpm --filter @veyviz/web exec playwright test tests/e2e/product-readiness/load-soak-baseline.spec.ts --project=chromium",
+  "maxConcurrencyPlanned": 5,
+  "maxDurationSecondsPlanned": 300,
+  "targetFeatureCoverage": [
+    "dashboard",
+    "alerts",
+    "recordings",
+    "analytics",
+    "lpr",
+    "drawing-calibration",
+    "access-control",
+    "site-topology",
+    "settings",
+    "watchlist",
+    "forensics",
+    "reports",
+    "live-video",
+    "external-ai-service-client-ingest"
+  ],
+  "featureLoadCases": [
+    {
+      "feature": "dashboard",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "alerts",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "recordings",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "analytics",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "lpr",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "drawing-calibration",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "access-control",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "site-topology",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "settings",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "watchlist",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "forensics",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "reports",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "live-video",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    },
+    {
+      "feature": "external-ai-service-client-ingest",
+      "readOnlyRoutePlanned": true,
+      "readOnlyApiPlanned": true,
+      "writePathUsed": false,
+      "executionStatus": "blocked",
+      "blocker": "approved QA web/auth/load target unavailable"
+    }
+  ],
+  "metricsPlanned": [
+    "request_count",
+    "success_count",
+    "failure_count",
+    "p50_latency_ms",
+    "p95_latency_ms",
+    "max_latency_ms",
+    "http_5xx_count",
+    "http_4xx_count",
+    "timeout_count"
+  ],
+  "acceptanceThresholdsPlanned": {
+    "http5xxRateMaxPercent": 1,
+    "timeoutRateMaxPercent": 1,
+    "p95LatencyMaxMs": 2000,
+    "durationSeconds": 300
+  },
+  "rawResponseBodiesCommitted": false,
+  "rawLogsCommitted": false,
+  "secretValuesDecoded": false,
+  "secretValuesPrinted": false,
+  "tenantPayloadsPersisted": false,
+  "tenantSemanticsChanged": false,
+  "tenantAuthorizationChanged": false,
+  "externalContractsChanged": false,
+  "productionReady": false,
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-8l-load-soak-baseline-execution-packet.test.mjs",
+    "node tools/architecture/check-phase-8l-load-soak-baseline-execution-packet.mjs",
+    "node --test tools/architecture/check-phase-8k-tenant-negative-auth-regression-packet.test.mjs",
+    "node tools/architecture/check-phase-8k-tenant-negative-auth-regression-packet.mjs",
+    "node --test tools/architecture/check-phase-8j-product-wide-non-mutating-e2e-readiness.test.mjs",
+    "node tools/architecture/check-phase-8j-product-wide-non-mutating-e2e-readiness.mjs",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "pnpm run contracts:guardrails",
+    "node tools/security/secret-hygiene-check.mjs",
+    "node tools/security/docker-build-context-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ]
+}

@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: reports-service
+  annotations:
+    connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+    connectivity.veyviz.com/internal-routes: reports.run,reports.summary,reports.upload,reports.template_data,reports.template_html,reports.recipients
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: reports-service
+    app.kubernetes.io/component: reports
+  ports:
+    - name: tcp
+      port: 7001
+      targetPort: tcp

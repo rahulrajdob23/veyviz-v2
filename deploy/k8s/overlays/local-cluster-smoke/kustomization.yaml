@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../foundation/local-smoke
+  - ../runtime-config-controller/local-smoke
+  - ../platform-core/local-smoke
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/environment: local
+      gitops.veyviz.com/scope: local-cluster-smoke
+      veyviz.io/local-smoke: "true"
+commonAnnotations:
+  veyviz.io/gitops-entrypoint: local-cluster-smoke
+  veyviz.io/local-smoke: "true"

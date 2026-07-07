@@ -1,0 +1,419 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_live_live_grid_tsx",
+      "label": "live-grid.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "live_grid_isforbiddenerrormessage",
+      "label": "isForbiddenErrorMessage()",
+      "file_type": "code",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L44"
+    },
+    {
+      "id": "live_grid_togglesite",
+      "label": "toggleSite()",
+      "file_type": "code",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L59"
+    },
+    {
+      "id": "live_grid_handler",
+      "label": "handler()",
+      "file_type": "code",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L314"
+    },
+    {
+      "id": "live_grid_notifyptz",
+      "label": "notifyPtz()",
+      "file_type": "code",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L606"
+    },
+    {
+      "id": "live_grid_handleclose",
+      "label": "handleClose()",
+      "file_type": "code",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L620"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "react_virtual",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "use_mock_data",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "live_grid",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "camera_card",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "use_resize_observer",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "dialog",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "webrtcplayer",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "ptzpad",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "button",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "badge",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "status_dot",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "use_toast",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "label",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "select",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "access_denied_state",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "access_control",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "use_effective_access",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "utils",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "lucide_react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "live_grid_isforbiddenerrormessage",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "live_grid_togglesite",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L59",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "live_grid_handler",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L314",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "live_grid_notifyptz",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L606",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_live_live_grid_tsx",
+      "target": "live_grid_handleclose",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L620",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "live_grid_isforbiddenerrormessage",
+      "callee": "test",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L46"
+    },
+    {
+      "caller_nid": "live_grid_isforbiddenerrormessage",
+      "callee": "test",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L46"
+    },
+    {
+      "caller_nid": "live_grid_togglesite",
+      "callee": "setCollapsedSites",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "closest",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L317"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "preventDefault",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L331"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "goToIndex",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L332"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "preventDefault",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L335"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "goToIndex",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L336"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "preventDefault",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L339"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "goToIndex",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L340"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "preventDefault",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L343"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "goToIndex",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L344"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "preventDefault",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L347"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "setFullscreenCamera",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L348"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "preventDefault",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L351"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "setCameraQuality",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L353"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "preventDefault",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L357"
+    },
+    {
+      "caller_nid": "live_grid_handler",
+      "callee": "setCameraQuality",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L359"
+    },
+    {
+      "caller_nid": "live_grid_notifyptz",
+      "callee": "toast",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L607"
+    },
+    {
+      "caller_nid": "live_grid_handleclose",
+      "callee": "onClose",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L621"
+    },
+    {
+      "caller_nid": "live_grid_handleclose",
+      "callee": "setExpandedPanel",
+      "source_file": "web\\components\\live\\live-grid.tsx",
+      "source_location": "L622"
+    }
+  ]
+}

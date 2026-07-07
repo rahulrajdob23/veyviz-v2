@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: veyviz-local-runtime-config
+resources:
+  - namespace.yaml
+  - ../../../base/runtime-config
+  - ../../../base/runtime-config-controller
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/environment: local
+      gitops.veyviz.com/scope: runtime-config-controller-local-smoke
+      veyviz.io/local-smoke: "true"
+commonAnnotations:
+  veyviz.io/gitops-entrypoint: runtime-config-controller-local-smoke
+  veyviz.io/local-smoke: "true"
+patches:
+  - target:
+      kind: ServiceAccount
+      name: runtime-config-controller
+    path: service-account-patch.yaml
+  - target:
+      kind: Deployment
+      name: runtime-config-controller
+    path: deployment-patch.yaml
+images:
+  - name: runtime-config-controller
+    newName: registry.k8s.io/e2e-test-images/agnhost
+    newTag: "2.53"

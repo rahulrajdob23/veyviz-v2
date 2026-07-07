@@ -1,0 +1,452 @@
+{
+	email {$ACME_EMAIL}
+	auto_https disable_redirects
+}
+
+# Explicit HTTP behavior:
+# - User-facing browser routes may redirect to HTTPS.
+# - Machine/API endpoints must not transparently redirect from HTTP.
+http://{$APP_HOST} {
+	@smuggling_te_cl {
+		header Transfer-Encoding *
+		header Content-Length *
+	}
+	respond @smuggling_te_cl "Bad Request" 400
+
+	@machine_endpoints path /api* /web-api* /ws* /connector-api* /connector-bootstrap* /ingest-api* /ingest-bootstrap* /signaling* /whep* /keycloak* /logs*
+	handle @machine_endpoints {
+		respond "HTTPS required for machine endpoints; transparent redirects are disabled." 400
+	}
+
+	@browser_navigation method GET HEAD
+	handle @browser_navigation {
+		redir https://{$APP_HOST}{uri} 308
+	}
+
+	handle {
+		respond "HTTPS required" 400
+	}
+}
+
+http://{$KEYCLOAK_ADMIN_PUBLIC_HOST:idp-admin.localtest.me} {
+	@smuggling_te_cl {
+		header Transfer-Encoding *
+		header Content-Length *
+	}
+	respond @smuggling_te_cl "Bad Request" 400
+
+	@admin_allowed remote_ip {$KEYCLOAK_ADMIN_ALLOWED_IPS:127.0.0.1/32 ::1/128}
+	@browser_navigation method GET HEAD
+
+	handle @admin_allowed {
+		handle @browser_navigation {
+			redir https://{$KEYCLOAK_ADMIN_PUBLIC_HOST}{uri} 308
+		}
+
+		handle {
+			respond "HTTPS required" 400
+		}
+	}
+
+	handle {
+		respond "Forbidden" 403
+	}
+}
+
+{$APP_HOST} {
+	tls {
+		{$CADDY_TLS_ISSUER_DIRECTIVE}
+		protocols tls1.2 tls1.3
+		ciphers TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+		client_auth {
+			mode verify_if_given
+			trust_pool file /run/device-ca/client-ca-bundle.crt
+		}
+	}
+
+	log {
+		output stdout
+		format json
+		level INFO
+	}
+
+	# SEC-05: Global HTTP Security Headers
+	header {
+		# Enforce HTTPS for 1 year, include subdomains
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		# Prevent MIME-sniffing attacks
+		X-Content-Type-Options "nosniff"
+		# Only send full referrer for same-origin, just the origin for cross-origin
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Restrict access to sensitive browser APIs
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Remove the web server fingerprint
+		-Server
+	}
+
+	route {
+		@trace method TRACE
+		handle @trace {
+			respond "TRACE disabled" 405
+		}
+
+		# Mitigate HTTP request smuggling by rejecting TE+CL ambiguity.
+		@smuggling_te_cl {
+			header Transfer-Encoding *
+			header Content-Length *
+		}
+		handle @smuggling_te_cl {
+			respond "Bad Request" 400
+		}
+
+		@app_keycloak_admin_console path /keycloak/admin* /keycloak/admin/*
+		handle @app_keycloak_admin_console {
+			respond "Forbidden" 403
+		}
+
+		@keycloak_oidc_authorize path_regexp keycloak_oidc_authorize ^/keycloak/realms/[^/]+/protocol/openid-connect/auth$
+		handle @keycloak_oidc_authorize {
+			reverse_proxy https://keycloak:8443 {
+				header_up -Cookie
+				header_down Content-Security-Policy "frame-ancestors 'self' https://{$KEYCLOAK_ADMIN_PUBLIC_HOST:idp-admin.localtest.me}"
+				header_down -X-Frame-Options
+				transport http {
+					tls_server_name keycloak
+					tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					versions 1.1
+				}
+			}
+		}
+
+		handle /keycloak* {
+			reverse_proxy https://keycloak:8443 {
+				header_down Content-Security-Policy "frame-ancestors 'self' https://{$KEYCLOAK_ADMIN_PUBLIC_HOST:idp-admin.localtest.me}"
+				header_down -X-Frame-Options
+				transport http {
+					tls_server_name keycloak
+					tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					versions 1.1
+				}
+			}
+		}
+
+		handle {
+			header {
+				Content-Security-Policy "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-src 'self'; manifest-src 'self'"
+				X-Frame-Options "DENY"
+			}
+
+			@compress {
+				not path /api/dashboard/events*
+			}
+			encode @compress zstd gzip
+
+			# Direct edge WHEP access is disabled.
+			# Browser clients must use /web-api/live/whep with short-lived stream tokens.
+			handle /whep* {
+				respond "Use authenticated /web-api/live/whep proxy" 403
+			}
+
+			# Signaling WebSocket path for browser clients.
+			# Auth is enforced by signaling ticket validation on upgrade.
+			handle /signaling* {
+				reverse_proxy https://signaling:5443 {
+					transport http {
+						tls_server_name signaling
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			# Authenticated external Loki access.
+			# External clients use: https://{$APP_HOST}/logs/loki/api/v1/...
+			# Logs are exposed through edge auth, while Loki is isolated on the observability network.
+			@loki path /logs /logs/*
+			handle @loki {
+				basic_auth {
+					{$LOKI_BASIC_AUTH_USER} {$LOKI_BASIC_AUTH_HASH}
+				}
+				uri strip_prefix /logs
+				reverse_proxy https://loki:3100 {
+					transport http {
+						tls_server_name loki
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /api/auth {
+				reverse_proxy https://web:3443 {
+					header_up Host {host}
+					header_up X-Forwarded-Host {host}
+					header_up X-Forwarded-Proto {scheme}
+					transport http {
+						tls_server_name web
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /api/auth/* {
+				reverse_proxy https://web:3443 {
+					header_up Host {host}
+					header_up X-Forwarded-Host {host}
+					header_up X-Forwarded-Proto {scheme}
+					transport http {
+						tls_server_name web
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /api/health* {
+				reverse_proxy https://api-gateway-core:3443 {
+					transport http {
+						tls_server_name api-gateway-core
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /api/healthz* {
+				reverse_proxy https://api-gateway-core:3443 {
+					transport http {
+						tls_server_name api-gateway-core
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /api/legal/public/current* {
+				reverse_proxy https://api-gateway-core:3443 {
+					transport http {
+						tls_server_name api-gateway-core
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /connector-bootstrap/* {
+				uri strip_prefix /connector-bootstrap
+				reverse_proxy https://api-gateway-core:3443 {
+					transport http {
+						tls_server_name api-gateway-core
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /connector-api/* {
+				uri strip_prefix /connector-api
+				reverse_proxy https://api-gateway-core:3443 {
+					header_up -x-device-id
+					header_up -x-service-client-id
+					header_up -x-client-cert-tenant
+					header_up -x-client-cert-pem
+					header_up -x-machine-ingress-kind
+					header_up x-client-cert-verified "SUCCESS"
+					header_up x-client-cert-fingerprint "{tls_client_fingerprint}"
+					header_up x-client-cert-subject "{tls_client_subject}"
+					header_up x-client-cert-der-base64 "{tls_client_certificate_der_base64}"
+					transport http {
+						tls_server_name api-gateway-core
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /ingest-bootstrap/* {
+				uri strip_prefix /ingest-bootstrap
+				reverse_proxy https://api-gateway-core:3443 {
+					transport http {
+						tls_server_name api-gateway-core
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /ingest-api/api/media/alerts* {
+				uri strip_prefix /ingest-api
+				reverse_proxy https://api-gateway-alerts:3443 {
+					header_up -x-device-id
+					header_up -x-service-client-id
+					header_up -x-client-cert-tenant
+					header_up -x-client-cert-pem
+					header_up x-machine-ingress-kind "service-client"
+					header_up x-client-cert-verified "SUCCESS"
+					header_up x-client-cert-fingerprint "{tls_client_fingerprint}"
+					header_up x-client-cert-subject "{tls_client_subject}"
+					header_up x-client-cert-der-base64 "{tls_client_certificate_der_base64}"
+					transport http {
+						tls_server_name api-gateway-alerts
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /ingest-api/api/media/recordings* {
+				uri strip_prefix /ingest-api
+				reverse_proxy https://api-gateway-alerts:3443 {
+					header_up -x-device-id
+					header_up -x-service-client-id
+					header_up -x-client-cert-tenant
+					header_up -x-client-cert-pem
+					header_up x-machine-ingress-kind "service-client"
+					header_up x-client-cert-verified "SUCCESS"
+					header_up x-client-cert-fingerprint "{tls_client_fingerprint}"
+					header_up x-client-cert-subject "{tls_client_subject}"
+					header_up x-client-cert-der-base64 "{tls_client_certificate_der_base64}"
+					transport http {
+						tls_server_name api-gateway-alerts
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /ingest-api/* {
+				uri strip_prefix /ingest-api
+				reverse_proxy https://api-gateway-core:3443 {
+					header_up -x-device-id
+					header_up -x-service-client-id
+					header_up -x-client-cert-tenant
+					header_up -x-client-cert-pem
+					header_up x-machine-ingress-kind "service-client"
+					header_up x-client-cert-verified "SUCCESS"
+					header_up x-client-cert-fingerprint "{tls_client_fingerprint}"
+					header_up x-client-cert-subject "{tls_client_subject}"
+					header_up x-client-cert-der-base64 "{tls_client_certificate_der_base64}"
+					transport http {
+						tls_server_name api-gateway-core
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			# Strict Mode B:
+			# Protected product APIs are not exposed on edge /api/*.
+			# Browser/admin must use /web-api/* (BFF).
+			handle /api/* {
+				respond "Unrouted API path" 404
+			}
+
+			handle /ws/alerts* {
+				reverse_proxy https://api-gateway-core:3443 {
+					transport http {
+						tls_server_name api-gateway-core
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /ws/sd* {
+				reverse_proxy https://mqtt-bridge-tls:4443 {
+					transport http {
+						tls_server_name mqtt-bridge
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle /ws/state* {
+				reverse_proxy https://mqtt-bridge-tls:4443 {
+					transport http {
+						tls_server_name mqtt-bridge
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+
+			handle {
+				reverse_proxy https://web:3443 {
+					header_up Host {host}
+					header_up X-Forwarded-Host {host}
+					header_up X-Forwarded-Proto {scheme}
+					transport http {
+						tls_server_name web
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
+				}
+			}
+		}
+	}
+}
+
+{$KEYCLOAK_ADMIN_PUBLIC_HOST:idp-admin.localtest.me} {
+	tls {
+		{$CADDY_TLS_ISSUER_DIRECTIVE}
+		protocols tls1.2 tls1.3
+		ciphers TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+	}
+
+	log {
+		output stdout
+		format json
+		level INFO
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	@admin_allowed remote_ip {$KEYCLOAK_ADMIN_ALLOWED_IPS:127.0.0.1/32 ::1/128}
+	handle @admin_allowed {
+		@trace method TRACE
+		handle @trace {
+			respond "TRACE disabled" 405
+		}
+
+		@smuggling_te_cl {
+			header Transfer-Encoding *
+			header Content-Length *
+		}
+		handle @smuggling_te_cl {
+			respond "Bad Request" 400
+		}
+
+		# The bare admin host must land on the admin console instead of a blank
+		# page so operators can type the hostname directly.
+		@admin_root path /
+		redir @admin_root /keycloak/admin/master/console/ 308
+
+		@admin_console_entry path /keycloak/admin/master/console /keycloak/admin/master/console/
+		basic_auth @admin_console_entry {
+			{$KEYCLOAK_ADMIN_BASIC_AUTH_USER} {$KEYCLOAK_ADMIN_BASIC_AUTH_HASH}
+		}
+
+		handle /keycloak/admin* {
+			reverse_proxy https://keycloak:8443 {
+				header_down Content-Security-Policy "frame-ancestors 'self'"
+				header_down -X-Frame-Options
+				transport http {
+					tls_server_name keycloak
+					tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					versions 1.1
+				}
+			}
+		}
+
+		handle /keycloak* {
+			reverse_proxy https://keycloak:8443 {
+				header_down Content-Security-Policy "frame-ancestors 'self'"
+				header_down -X-Frame-Options
+				transport http {
+					tls_server_name keycloak
+					tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					versions 1.1
+				}
+			}
+		}
+
+		handle {
+			respond "Not Found" 404
+		}
+	}
+
+	handle {
+		respond "Forbidden" 403
+	}
+}

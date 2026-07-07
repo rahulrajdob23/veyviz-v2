@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - secret-manager-delivery-profile.yaml
+  - secret-provider-class-placeholders.yaml
+  - external-secret-placeholders.yaml
+labels:
+  - pairs:
+      security.veyviz.com/surface: secret-delivery

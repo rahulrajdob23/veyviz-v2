@@ -1,0 +1,128 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_web_api_locale_ts",
+      "label": "locale.ts",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "locale_resolverequestlocale",
+      "label": "resolveRequestLocale()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "locale_withlocaleheaders",
+      "label": "withLocaleHeaders()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L25"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_web_api_locale_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_locale_ts",
+      "target": "i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_locale_ts",
+      "target": "locale_resolverequestlocale",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_locale_ts",
+      "target": "locale_withlocaleheaders",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "locale_withlocaleheaders",
+      "target": "locale_resolverequestlocale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L27",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "locale_resolverequestlocale",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "locale_resolverequestlocale",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "locale_resolverequestlocale",
+      "callee": "isLocale",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "locale_resolverequestlocale",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L17"
+    },
+    {
+      "caller_nid": "locale_resolverequestlocale",
+      "callee": "isLocale",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L18"
+    },
+    {
+      "caller_nid": "locale_resolverequestlocale",
+      "callee": "parseAcceptLanguage",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L22"
+    },
+    {
+      "caller_nid": "locale_resolverequestlocale",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L22"
+    },
+    {
+      "caller_nid": "locale_withlocaleheaders",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "locale_withlocaleheaders",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\locale.ts",
+      "source_location": "L30"
+    }
+  ]
+}

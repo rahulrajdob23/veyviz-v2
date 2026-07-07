@@ -1,0 +1,197 @@
+import 'reflect-metadata';
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import {
+  API_GATEWAY_INTERNAL_COMMANDS,
+  CRITICAL_API_GATEWAY_COMMANDS,
+  INTERNAL_COMMANDS,
+  parseApiGatewayCommandPayload,
+} from '../../../../libs/contracts/src';
+import { AlertsController } from '../api/alerts/alerts.controller';
+import { AnalyticsController } from '../api/analytics/analytics.controller';
+import { LprController } from '../api/lpr/lpr.controller';
+import { OperationsLedgerController } from '../api/operations-ledger/operations-ledger.controller';
+import { ReportsController } from '../api/reports/reports.controller';
+
+describe('API Gateway internal command contracts', () => {
+  it('keeps critical gateway commands named and covered by the generated catalog', () => {
+    expect(CRITICAL_API_GATEWAY_COMMANDS).toEqual(
+      expect.arrayContaining([
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprEvents,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprStats,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessions,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSession,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSummary,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.list,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.upsert,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.delete,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprRecognitionsIngest,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessionsVisitorLog,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessionsDecision,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessionsAuthorityFlag,
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessionsRebuild,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.lnprEvents,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.lnprStats,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.visitSessions,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.visitSession,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.visitSummary,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.vehiclePolicies.list,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.vehiclePolicies.upsert,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.vehiclePolicies.delete,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.purposes.list,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.purposes.replace,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.recognitionsIngest,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.visitorLog,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.decision,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.authorityFlag,
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.rebuild,
+        API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision,
+        API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.events,
+        API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview,
+        API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart,
+        API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet,
+        API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest,
+        API_GATEWAY_INTERNAL_COMMANDS.reports.run,
+        API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment,
+        API_GATEWAY_INTERNAL_COMMANDS.alerts.create,
+        API_GATEWAY_INTERNAL_COMMANDS.alerts.notify,
+      ]),
+    );
+
+    expect(INTERNAL_COMMANDS).toEqual(
+      expect.arrayContaining([...CRITICAL_API_GATEWAY_COMMANDS]),
+    );
+  });
+
+  it('validates high-risk command payload envelopes before RPC dispatch', () => {
+    expect(
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches,
+        {
+          tenantId: 'tenant-a',
+          query: {
+            cameraId: 'cam-1',
+            allowedCameraIds: ['cam-1'],
+          },
+          internalToken: 'token',
+        },
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        query: expect.objectContaining({ cameraId: 'cam-1' }),
+      }),
+    );
+
+    expect(() =>
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.upsert,
+        {
+          tenantId: 'tenant-a',
+          body: 'not-an-object',
+        },
+      ),
+    ).toThrow();
+    expect(() =>
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest,
+        {
+          tenantId: 'tenant-a',
+          body: {
+            searchId: 'search-1',
+            taskId: 'task-1',
+            status: 'unknown',
+          },
+        },
+      ),
+    ).toThrow();
+    expect(() =>
+      parseApiGatewayCommandPayload(API_GATEWAY_INTERNAL_COMMANDS.reports.run, {
+        tenantId: 'tenant-a',
+        recipients: ['not-an-email'],
+      }),
+    ).toThrow();
+    expect(() =>
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.vehiclePolicies.upsert,
+        {
+          tenantId: 'tenant-a',
+          body: 'not-an-object',
+        },
+      ),
+    ).toThrow();
+    expect(() =>
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.authorityFlag,
+        {
+          tenantId: 'tenant-a',
+          id: '',
+          body: {},
+          allowedCameraIds: [''],
+        },
+      ),
+    ).toThrow();
+  });
+});
+
+describe('API Gateway public route stability for command-backed surfaces', () => {
+  const route = (target: object) => Reflect.getMetadata(PATH_METADATA, target);
+  const method = (target: unknown) =>
+    Reflect.getMetadata(METHOD_METADATA, target as object);
+
+  it('keeps analytics, LPR, Operations Ledger, reports, and alerts routes unchanged', () => {
+    expect(route(AnalyticsController)).toBe('api/analytics');
+    expect(route(AnalyticsController.prototype.getQueueBreaches)).toBe(
+      'queue-breaches',
+    );
+    expect(route(AnalyticsController.prototype.getLnprEvents)).toBe(
+      'lnpr-events',
+    );
+    expect(route(AnalyticsController.prototype.getLnprStats)).toBe(
+      'lnpr-stats',
+    );
+    expect(route(AnalyticsController.prototype.getLprVisitSessions)).toBe(
+      'lpr-visit-sessions',
+    );
+    expect(route(AnalyticsController.prototype.getLprVisitSession)).toBe(
+      'lpr-visit-sessions/:id',
+    );
+    expect(route(AnalyticsController.prototype.getLprVisitSummary)).toBe(
+      'lpr-visit-summary',
+    );
+
+    expect(route(LprController)).toBe('api/lpr');
+    expect(route(LprController.prototype.createVehiclePolicy)).toBe(
+      'vehicle-policies',
+    );
+    expect(route(LprController.prototype.updateVehiclePolicy)).toBe(
+      'vehicle-policies/:id',
+    );
+    expect(route(LprController.prototype.deleteVehiclePolicy)).toBe(
+      'vehicle-policies/:id',
+    );
+    expect(route(LprController.prototype.recordVisitDecision)).toBe(
+      'visit-sessions/:id/decision',
+    );
+    expect(route(LprController.prototype.flagToAuthorities)).toBe(
+      'visit-sessions/:id/authority-flag',
+    );
+
+    expect(route(OperationsLedgerController)).toBe('api/operations-ledger');
+    expect(route(OperationsLedgerController.prototype.listEvents)).toBe(
+      'events',
+    );
+    expect(route(OperationsLedgerController.prototype.decideException)).toBe(
+      'exceptions/:id/decision',
+    );
+
+    expect(route(ReportsController)).toBe('api/reports');
+    expect(route(ReportsController.prototype.runNow)).toBe('/run');
+    expect(route(ReportsController.prototype.upload)).toBe('/upload');
+
+    expect(route(AlertsController)).toBe('api/alerts');
+    expect(route(AlertsController.prototype.create)).toBe('/');
+    expect(method(AlertsController.prototype.create)).toBe(RequestMethod.POST);
+  });
+});

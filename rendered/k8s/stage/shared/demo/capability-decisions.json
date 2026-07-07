@@ -1,0 +1,119 @@
+{
+  "apiVersion": "veyviz.io/rendered/v1alpha1",
+  "kind": "TenantCapabilityDecisions",
+  "metadata": {
+    "annotations": {
+      "veyviz.io/generated-from": "TenantDeploymentProfile",
+      "veyviz.io/generator": "tools/k8s/render-tenant-deployment-output.mjs",
+      "veyviz.io/source-profile": "deploy/k8s/profiles/tenants/demo-shared.yaml"
+    },
+    "labels": {
+      "app.kubernetes.io/part-of": "veyviz-hub",
+      "gitops.veyviz.com/cell": "shared",
+      "gitops.veyviz.com/environment": "stage",
+      "gitops.veyviz.com/isolation-tier": "shared",
+      "gitops.veyviz.com/profile": "demo-shared",
+      "gitops.veyviz.com/scope": "tenant-rendered",
+      "gitops.veyviz.com/tenant": "demo"
+    },
+    "name": "demo-shared-capability-decisions"
+  },
+  "spec": {
+    "capabilities": [
+      {
+        "authSurface": "human-and-machine",
+        "connectivityModes": ["tailscale", "customer-vpn", "dual", "public-mtls"],
+        "decision": "enabled",
+        "deniedSurfaces": [],
+        "id": "platform-core",
+        "menuIds": ["appShell", "health"],
+        "permissions": ["iam.permissions.read"],
+        "routes": ["/login", "/api/healthz"],
+        "servicePackRefs": ["platform-core"],
+        "state": "enabled",
+        "validationChecks": ["platform-core-service-pack-present", "auth-boundaries-separated"],
+        "version": "v1"
+      },
+      {
+        "authSurface": "human",
+        "connectivityModes": ["tailscale", "customer-vpn", "dual", "public-mtls"],
+        "decision": "enabled",
+        "deniedSurfaces": [],
+        "id": "dashboard",
+        "menuIds": ["dashboard"],
+        "permissions": ["dashboard.snapshots.read", "dashboard.events.read"],
+        "routes": ["/"],
+        "servicePackRefs": ["dashboard"],
+        "state": "enabled",
+        "validationChecks": ["dashboard-service-pack-present", "dashboard-menu-capability-backed"],
+        "version": "v1"
+      },
+      {
+        "authSurface": "human-and-machine",
+        "connectivityModes": ["tailscale", "customer-vpn", "dual", "public-mtls"],
+        "decision": "enabled",
+        "deniedSurfaces": [],
+        "id": "alerts",
+        "menuIds": ["alerts"],
+        "permissions": ["alerts.alerts.read", "alerts.alerts.write"],
+        "routes": ["/alerts"],
+        "servicePackRefs": ["alerts"],
+        "state": "enabled",
+        "validationChecks": ["alerts-service-pack-present"],
+        "version": "v1"
+      },
+      {
+        "authSurface": "human",
+        "connectivityModes": ["tailscale", "customer-vpn", "dual", "public-mtls"],
+        "decision": "enabled",
+        "deniedSurfaces": [],
+        "id": "analytics",
+        "menuIds": ["analytics"],
+        "permissions": ["analytics.kpis.read", "analytics.history.read"],
+        "routes": ["/analytics"],
+        "servicePackRefs": ["analytics"],
+        "state": "enabled",
+        "validationChecks": ["analytics-service-pack-present"],
+        "version": "v1"
+      },
+      {
+        "authSurface": "human-and-machine",
+        "connectivityModes": ["tailscale", "customer-vpn", "dual", "public-mtls"],
+        "decision": "disabled",
+        "deniedSurfaces": [
+          "menu",
+          "routes",
+          "api",
+          "tenant-iam-seed",
+          "jobs",
+          "machine-credentials"
+        ],
+        "id": "forensics",
+        "menuIds": ["forensics"],
+        "permissions": ["forensics.searches.read", "forensics.searches.execute"],
+        "routes": ["/forensics"],
+        "servicePackRefs": ["forensics"],
+        "state": "disabled",
+        "validationChecks": ["forensics-service-pack-present"],
+        "version": "v1"
+      }
+    ],
+    "connectivity": { "ingressClass": "gke", "mode": "tailscale" },
+    "disabledCapabilityIds": ["forensics"],
+    "enabledCapabilityIds": ["platform-core", "dashboard", "alerts", "analytics"],
+    "environmentProfile": {
+      "clusterRef": "gke-stage-asia-south1-placeholder",
+      "name": "stage",
+      "platform": "gke-standard-regional",
+      "region": "asia-south1"
+    },
+    "isolation": { "cellRef": "shared", "namespace": "veyviz-stage-shared", "tier": "shared" },
+    "tenant": {
+      "displayName": "Demo",
+      "hosts": ["demo.stage.example"],
+      "id": "demo",
+      "keycloakRealm": "demo",
+      "profileName": "demo-shared"
+    }
+  }
+}

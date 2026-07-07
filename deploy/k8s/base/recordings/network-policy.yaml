@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: recordings-ingress-boundary
+  labels:
+    app.kubernetes.io/name: recordings
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: recordings
+    veyviz.io/service-pack: recordings
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/public-https-surface: public-https-via-api-gateway-core
+    connectivity.veyviz.com/private-machine-media-surface: private-machine-media-via-api-gateway-core-or-external-ingest-overlay
+    connectivity.veyviz.com/human-browser-routes: /api/recordings,/api/recordings/:id,/api/recordings/:id/signed-url
+    connectivity.veyviz.com/machine-routes: /api/media/recordings
+    connectivity.veyviz.com/browser-and-machine-separated: 'true'
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: recordings
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 7001

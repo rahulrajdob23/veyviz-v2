@@ -1,0 +1,136 @@
+tenant:
+  id: premium-shared
+  displayName: Veyviz Premium Shared
+  isolationTier: shared
+  namespace: veyviz-prod-shared
+  resourceIsolation:
+    namespaceMode: shared
+    redisMode: shared
+    postgresMode: shared
+    mongoMode: shared-database
+    objectStorageMode: shared-prefix
+    servicePackMode: shared-reference
+
+runtimePlaceholders:
+  cell-or-tier: shared
+  phase12k-proof-tenant-id: lulu-mall
+  tenant-realm-overlay: lulu-mall
+  keycloak-allowed-tenants-overlay: lulu-mall,oberon-mall,full-screen-cinemas
+
+tenantCatalog:
+  tenants:
+    - realm: lulu-mall
+      displayName: Lulu Mall
+      discovery:
+        emails:
+          - admin-lulu@veyviz.com
+          - viewer-lulu@veyviz.com
+          - lnpr-denied-lulu@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Lulu Mall
+        siteLocation: Kochi, India
+        preparedFor: Lulu Mall Operations
+        siteScope: entire-mall
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: false
+        forensics: true
+        siteTopology: true
+        iam: true
+        settings: true
+      services:
+        operationsLedger:
+          enabled: false
+          enabledSiteIds: []
+          rulePacks: []
+          identityEnabled: false
+          reportsEnabled: false
+    - realm: oberon-mall
+      displayName: Oberon Mall
+      discovery:
+        emails:
+          - admin-oberon@veyviz.com
+          - viewer-oberon@veyviz.com
+          - lnpr-denied-oberon@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Oberon Mall
+        siteLocation: Kochi, India
+        preparedFor: Oberon Mall Operations
+        siteScope: entire-mall
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: false
+        forensics: true
+        siteTopology: true
+        iam: true
+        settings: true
+      services:
+        operationsLedger:
+          enabled: false
+          enabledSiteIds: []
+          rulePacks: []
+          identityEnabled: false
+          reportsEnabled: false
+    - realm: full-screen-cinemas
+      displayName: Full Screen Cinemas
+      discovery:
+        emails:
+          - admin-fullscreen@veyviz.com
+          - viewer-fullscreen@veyviz.com
+          - lnpr-denied-fullscreen@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Full Screen Cinemas
+        siteLocation: Mumbai, India
+        preparedFor: Full Screen Cinemas Operations
+        siteScope: entire-mall
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: false
+        forensics: true
+        siteTopology: true
+        iam: true
+        settings: true
+      services:
+        operationsLedger:
+          enabled: false
+          enabledSiteIds: []
+          rulePacks: []
+          identityEnabled: false
+          reportsEnabled: false
+
+keycloakBootstrap:
+  extraRealms:
+    - realm: oberon-mall
+      displayName: Oberon Mall
+      adminUsername: admin-oberon@veyviz.com
+      viewerUsername: viewer-oberon@veyviz.com
+      lnprDeniedUsername: lnpr-denied-oberon@veyviz.com
+    - realm: full-screen-cinemas
+      displayName: Full Screen Cinemas
+      adminUsername: admin-fullscreen@veyviz.com
+      viewerUsername: viewer-fullscreen@veyviz.com
+      lnprDeniedUsername: lnpr-denied-fullscreen@veyviz.com
+
+dayOneTopologyBootstrap:
+  enabled: false

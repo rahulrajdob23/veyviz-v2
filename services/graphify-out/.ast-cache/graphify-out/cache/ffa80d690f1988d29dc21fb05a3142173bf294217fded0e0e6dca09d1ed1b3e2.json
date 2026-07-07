@@ -1,0 +1,158 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_cli_backfill_alert_taxonomy_ts",
+      "label": "backfill-alert-taxonomy.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "backfill_alert_taxonomy_main",
+      "label": "main()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L12"
+    },
+    {
+      "id": "backfill_alert_taxonomy_parseargs",
+      "label": "parseArgs()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L30"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_cli_backfill_alert_taxonomy_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_cli_backfill_alert_taxonomy_ts",
+      "target": "core",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_cli_backfill_alert_taxonomy_ts",
+      "target": "alerts_src_modules_alerts_core_module",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_cli_backfill_alert_taxonomy_ts",
+      "target": "alerts_src_services_alert_taxonomy_maintenance_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_cli_backfill_alert_taxonomy_ts",
+      "target": "backfill_alert_taxonomy_main",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_cli_backfill_alert_taxonomy_ts",
+      "target": "backfill_alert_taxonomy_parseargs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "backfill_alert_taxonomy_main",
+      "target": "backfill_alert_taxonomy_parseargs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "backfill_alert_taxonomy_main",
+      "callee": "slice",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L14"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_main",
+      "callee": "createApplicationContext",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_main",
+      "callee": "get",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_main",
+      "callee": "backfillTenant",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L22"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_main",
+      "callee": "backfillAllTenants",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_main",
+      "callee": "log",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_main",
+      "callee": "stringify",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_main",
+      "callee": "close",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L26"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_parseargs",
+      "callee": "trim",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L36"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_parseargs",
+      "callee": "split",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "backfill_alert_taxonomy_parseargs",
+      "callee": "trim",
+      "source_file": "alerts\\src\\cli\\backfill-alert-taxonomy.ts",
+      "source_location": "L50"
+    }
+  ]
+}

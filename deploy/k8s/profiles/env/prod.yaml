@@ -1,0 +1,53 @@
+apiVersion: veyviz.io/v1alpha1
+kind: EnvironmentProfile
+metadata:
+  name: prod
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+spec:
+  environment: prod
+  platform: gke-standard-regional
+  gcp:
+    projectId: veyviz-prod-placeholder
+    region: asia-south1
+    clusterRef: veyviz-gke-prod-asia-south1
+  ingress:
+    defaultClass: gke
+    allowedClasses:
+      - gke
+      - istio-selective
+    domainSuffix: veyviz.com
+    globalExternalIps:
+      browserAdmin: 34.98.80.50
+      machineIngest: 35.201.126.219
+  secrets:
+    provider: secret-manager
+    projectId: veyviz-prod-placeholder
+    prefix: veyviz-prod
+  identity:
+    workloadIdentity: true
+  state:
+    mongoRef: secret-manager/veyviz-prod-mongo-uri
+    redisRef: secret-manager/veyviz-prod-redis-uri
+    keycloakPostgresRef: cloudsql/veyviz-prod-keycloak
+    forensicsPostgresRef: cloudsql/veyviz-prod-forensics
+  runtimeConfigController:
+    defaultMode: shadow
+  policy:
+    allowMocks: false
+    requireImmutableImages: true
+    requireArgoApproval: true
+    denyInlineSecrets: true
+    denyRedisDurableAuthority: true
+    requireRestoreDrillEvidence: true
+    requireDedicatedClusterApproval: true
+    allowedConnectivityModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    allowedIsolationTiers:
+      - shared
+      - premium-cell
+      - dedicated-cluster

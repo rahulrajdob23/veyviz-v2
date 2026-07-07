@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "veyviz.opsProofFinalOwnerAdjusted.v1",
+  "generatedAtUtc": "2026-07-04T20:09:59.894Z",
+  "branch": "codex/fpc-final-go-live-blocker-burn",
+  "head": "08e373d9e4802eca8f0c8290a01bbbe9a31d7f2a",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com"
+  },
+  "result": "NO_GO",
+  "ownerAdjustments": {
+    "forensicsLiveProcessorExcluded": true,
+    "restoreTargetApprovalTokenProvided": true,
+    "restoreTargetExecuted": false,
+    "reasonRestoreNotExecuted": "No disposable restore target specification or Terraform restore plan was available in repo/approved environment during this burn."
+  },
+  "passed": [
+    "runtime convergence",
+    "runtime SLO/security",
+    "tenant isolation gates",
+    "Cloud SQL backup metadata from existing ops proof",
+    "forensics disabled-state proof"
+  ],
+  "blocked": [
+    "full restore drill execution/readback",
+    "rollback rehearsal execution",
+    "audit tamper drill execution",
+    "signed URL negative live expiry proof",
+    "provider delivery evidence",
+    "ingest host availability"
+  ],
+  "evidence": {
+    "priorOps": "artifacts/ops-proof/ops-proof-final.json",
+    "currentRuntime": "artifacts/product-readiness/current-runtime-state.json",
+    "forensicsDisabled": "artifacts/product-readiness/forensics-disabled-production-proof.json"
+  }
+}

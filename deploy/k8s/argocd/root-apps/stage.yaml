@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: veyviz-stage-root
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    veyviz.io/gitops-entrypoint: env-stage
+    veyviz.io/scaffold: "true"
+spec:
+  project: veyviz-stage
+  sources:
+    - repoURL: https://git.example.invalid/veyviz/veyviz-hub.git
+      targetRevision: HEAD
+      path: deploy/k8s/overlays/env/stage
+    - repoURL: https://git.example.invalid/veyviz/veyviz-hub.git
+      targetRevision: HEAD
+      path: rendered/k8s/stage
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: veyviz-stage-platform
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

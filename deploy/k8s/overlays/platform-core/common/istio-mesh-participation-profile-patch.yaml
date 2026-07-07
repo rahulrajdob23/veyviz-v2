@@ -1,0 +1,30 @@
+- op: replace
+  path: /spec/enabledSurfaces
+  value:
+    - name: public-https-control-plane-ingress
+      activation: when-adr-005-or-overlay-selects-istio-ingress
+      controls:
+        - gateway-tls-policy
+        - route-policy
+        - telemetry
+    - name: public-mtls-machine-auth-ingress
+      activation: tenant-connectivity-mode-public-mtls
+      controls:
+        - machine-client-certificate-boundary
+        - separate-policy-from-human-oidc
+    - name: platform-core-internal-http-control-plane
+      activation: after-smoke-tests-pass
+      workloads:
+        - web
+        - api-gateway-core
+        - topology-service
+      controls:
+        - sidecar-injection
+        - workload-level-peer-authentication
+        - authorization-policy
+    - name: keycloak-http
+      activation: after-login-token-jwks-admin-health-smoke-pass
+      controls:
+        - sidecar-injection
+        - telemetry
+        - narrowly-scoped-authorization-policy

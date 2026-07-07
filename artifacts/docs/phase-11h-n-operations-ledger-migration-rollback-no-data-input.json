@@ -1,0 +1,17 @@
+{
+  "phase": "11H-N",
+  "serviceId": "operations-ledger",
+  "mode": "mock-no-data-non-destructive",
+  "sourceCollections": [
+    { "name": "operation_events", "rowCount": 0 },
+    { "name": "operation_audit_entries", "rowCount": 0 },
+    { "name": "operation_outbox", "rowCount": 0 }
+  ],
+  "targetCollections": [
+    { "name": "operation_events", "rowCount": 0 },
+    { "name": "operation_audit_entries", "rowCount": 0 },
+    { "name": "operation_outbox", "rowCount": 0 }
+  ],
+  "rollbackOwner": "Stream B platform data owner",
+  "recoveryOwner": "Stream B platform data owner"
+}

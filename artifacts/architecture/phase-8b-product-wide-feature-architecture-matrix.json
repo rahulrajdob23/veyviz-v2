@@ -1,0 +1,761 @@
+{
+  "phase": "8B",
+  "objective": "product-wide-feature-architecture-and-production-readiness-matrix",
+  "liveMutationPerformed": false,
+  "features": [
+    {
+      "feature": "dashboard",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/dashboard/page.tsx",
+        "apps/web/components/dashboard/hub-dashboard.tsx",
+        "apps/web/app/web-api/dashboard/events/route.ts"
+      ],
+      "apiGatewayRoutes": ["GET api/dashboard/snapshot", "GET api/dashboard/history"],
+      "owningServices": ["api-gateway", "topology"],
+      "internalCommands": ["dashboard.snapshot", "dashboard.history", "dashboard.events"],
+      "dbOwnership": {
+        "owner": "topology",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": ["dashboard realtime events are carried through gateway/topology realtime Redis wiring when enabled"],
+      "natsDependencies": [],
+      "externalContracts": [],
+      "tenantAuthorizationPath": "gateway user context and topology internal token path; feature-specific tenant-negative proof not found",
+      "healthReadinessStatus": "partial - api-gateway and topology health/readiness exist, but dashboard deep dependency readiness is not separately proven",
+      "qaRuntimeStatus": "partial - Phase 8A observed api-gateway and topology-service ready; dashboard-specific QA proof not found",
+      "e2eCoverage": "present: dashboard-focused load/e2e references exist through apps/web tests and dashboard workspace unit tests",
+      "architectureRisk": "medium",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Add dashboard-specific tenant authorization regression proof.",
+        "Add dashboard-specific readiness and runtime evidence before promotion."
+      ]
+    },
+    {
+      "feature": "alerts",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/alerts/page.tsx",
+        "apps/web/components/alerts-stream-connector.tsx",
+        "apps/web/app/web-api/alert-types/route.ts",
+        "apps/web/app/web-api/alert-types/[id]/route.ts",
+        "apps/web/app/web-api/alert-types/[...path]/route.ts"
+      ],
+      "apiGatewayRoutes": [
+        "GET api/alerts",
+        "GET api/alerts/taxonomy",
+        "GET api/alerts/stats",
+        "POST api/alerts",
+        "GET/POST/PATCH/DELETE api/alert-types"
+      ],
+      "owningServices": ["api-gateway", "alerts"],
+      "internalCommands": [
+        "alerts.create",
+        "alerts.list",
+        "alerts.stats",
+        "alerts.notify",
+        "alerts.ingest",
+        "alert-types.list",
+        "alert-types.create",
+        "alert-types.update",
+        "alert-types.delete",
+        "alert-types.load-defaults",
+        "alert-types.backfill"
+      ],
+      "dbOwnership": {
+        "owner": "alerts",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": [
+        "alerts realtime fanout",
+        "watchlist cache inside alerts service"
+      ],
+      "natsDependencies": [],
+      "externalContracts": ["media alert ingest via api/media/alerts"],
+      "tenantAuthorizationPath": "gateway user context plus alerts internal command payload tenant scoping; media ingest also uses internal/service-client guard",
+      "healthReadinessStatus": "partial - alerts health/readiness exists and Phase 8A observed alerts-service ready",
+      "qaRuntimeStatus": "partial - Phase 8A observed alerts-service ready; product-wide alert regression proof remains required",
+      "e2eCoverage": "present: apps/web/tests/e2e/alerts-tags.spec.ts plus alert taxonomy and stream coverage references",
+      "architectureRisk": "medium",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Prove alert tenant-negative coverage across list, create, stats, taxonomy, and media ingest.",
+        "Prove realtime Redis alert fanout readiness under production candidate configuration."
+      ]
+    },
+    {
+      "feature": "recordings",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/recordings/page.tsx",
+        "apps/web/app/web-api/live/hd-leases/route.ts",
+        "apps/web/components/forensics/forensics-workspace.tsx"
+      ],
+      "apiGatewayRoutes": [
+        "GET api/recordings",
+        "GET api/recordings/:id/signed-url",
+        "DELETE api/recordings/:id",
+        "POST api/media/recordings"
+      ],
+      "owningServices": ["api-gateway", "recordings"],
+      "internalCommands": [
+        "recordings.list",
+        "recordings.get",
+        "recordings.signed_url",
+        "recordings.delete",
+        "recordings.ingest"
+      ],
+      "dbOwnership": {
+        "owner": "recordings",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": true
+      },
+      "redisDependencies": [],
+      "natsDependencies": [],
+      "externalContracts": ["media recording ingest via api/media/recordings"],
+      "tenantAuthorizationPath": "gateway user context for library operations; media ingest protected by internal/service-client media ingest guard",
+      "healthReadinessStatus": "partial - recordings health/readiness exists and Phase 8C restored QA deployment readiness; product proof remains incomplete",
+      "qaRuntimeStatus": "ready - Phase 8C restored recordings-service to 1/1 in veyviz-qa after the Phase 8A blocker",
+      "e2eCoverage": "present: apps/web/tests/e2e/prod-device-live-matrix.spec.ts and recordings-focused load scenario references",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Re-run recordings readiness, media ingest, signed URL, delete, tenant-negative, and storage proof after the Phase 8C QA runtime fix.",
+        "Keep recordings DB opt-in evidence current before promotion."
+      ]
+    },
+    {
+      "feature": "analytics",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/analytics/page.tsx",
+        "apps/web/components/analytics/camera-analytics-panel.tsx",
+        "apps/web/store/analytics.ts"
+      ],
+      "apiGatewayRoutes": [
+        "GET api/analytics/perimeters",
+        "GET api/analytics/history",
+        "GET api/analytics/kpis",
+        "GET api/analytics/global-kpis",
+        "GET api/analytics/tree-grid",
+        "GET api/analytics/trends",
+        "GET api/analytics/floor-traffic",
+        "GET api/analytics/infrastructure",
+        "GET api/analytics/leaderboards",
+        "GET api/analytics/hot-cold-zones",
+        "GET api/analytics/conversion",
+        "GET api/analytics/directory",
+        "DELETE api/analytics/perimeters/:id",
+        "POST api/analytics/reset/:cameraId"
+      ],
+      "owningServices": ["api-gateway", "analytics"],
+      "internalCommands": [
+        "analytics.perimeters",
+        "analytics.history",
+        "analytics.kpis",
+        "analytics.global_kpis",
+        "analytics.tree_grid",
+        "analytics.unit_history",
+        "analytics.trends",
+        "analytics.floor_traffic",
+        "analytics.infrastructure",
+        "analytics.leaderboards",
+        "analytics.hot_cold_zones",
+        "analytics.conversion",
+        "analytics.directory",
+        "analytics.delete_perimeter",
+        "analytics.reset_camera"
+      ],
+      "dbOwnership": {
+        "owner": "analytics",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": ["analytics realtime websocket Redis wiring when enabled"],
+      "natsDependencies": [],
+      "externalContracts": [],
+      "tenantAuthorizationPath": "gateway user context forwarded to analytics internal commands; feature-specific tenant-negative proof not found",
+      "healthReadinessStatus": "unknown - analytics health/readiness controller was not found in the Phase 8B source probe",
+      "qaRuntimeStatus": "unknown - analytics service was not listed in Phase 8A ready deployments",
+      "e2eCoverage": "present: analytics and auth analytics focus scenario references exist",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Add or prove analytics health/readiness.",
+        "Prove analytics tenant-negative authorization and runtime readiness."
+      ]
+    },
+    {
+      "feature": "lpr",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/lnpr/page.tsx",
+        "apps/web/lib/lnpr.ts",
+        "apps/web/hooks/use-lnpr.ts",
+        "apps/web/tests/e2e/prod-lpr.spec.ts",
+        "apps/web/tests/e2e/prod-lnpr-ingest.spec.ts"
+      ],
+      "apiGatewayRoutes": [
+        "POST api/lpr/recognitions",
+        "GET/POST/PUT/DELETE api/lpr/vehicle-policies",
+        "GET/PUT api/lpr/purposes",
+        "POST api/lpr/visit-sessions/rebuild",
+        "POST api/lpr/visit-sessions/:id/visitor-log",
+        "POST api/lpr/visit-sessions/:id/authority-flag",
+        "GET api/analytics/lnpr-events",
+        "GET api/analytics/lnpr-stats",
+        "GET api/analytics/lpr-visit-sessions",
+        "GET api/analytics/lpr-visit-summary"
+      ],
+      "owningServices": ["api-gateway", "analytics"],
+      "internalCommands": [
+        "analytics.lpr_recognitions.ingest",
+        "analytics.lpr_vehicle_policies.list",
+        "analytics.lpr_vehicle_policies.upsert",
+        "analytics.lpr_vehicle_policies.delete",
+        "analytics.lpr_purposes.list",
+        "analytics.lpr_purposes.replace",
+        "analytics.lpr_visit_sessions.rebuild",
+        "analytics.lpr_visit_sessions.visitor_log",
+        "analytics.lpr_visit_sessions.authority_flag",
+        "analytics.lnpr_events",
+        "analytics.lnpr_stats",
+        "analytics.lpr_visit_sessions",
+        "analytics.lpr_visit_session",
+        "analytics.lpr_visit_summary"
+      ],
+      "dbOwnership": {
+        "owner": "analytics",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": ["analytics realtime websocket Redis wiring when enabled"],
+      "natsDependencies": [],
+      "externalContracts": ["LNPR/LPR recognition ingest contract"],
+      "tenantAuthorizationPath": "gateway analytics route authorization with tenant context forwarded to analytics commands; external recognition ingest proof remains required",
+      "healthReadinessStatus": "unknown - analytics health/readiness controller was not found in the Phase 8B source probe",
+      "qaRuntimeStatus": "unknown - analytics service was not listed in Phase 8A ready deployments",
+      "e2eCoverage": "present: prod-lpr, prod-lnpr-ingest, live-lnpr, inventory-lnpr-settings, and lnpr tests",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Prove LPR/LNPR ingest tenant authorization and replay/idempotency boundaries.",
+        "Prove analytics service readiness for LPR data paths."
+      ]
+    },
+    {
+      "feature": "drawing-calibration",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/admin/tools/drawing/page.tsx",
+        "apps/web/components/drawing/VideoCanvasOverlay.tsx",
+        "apps/web/components/drawing/FeatureManager.tsx",
+        "apps/web/lib/calibration/camera-calibration-client.ts",
+        "apps/web/app/web-api/topology/cameras/[registryId]/calibration/route.ts",
+        "apps/web/app/web-api/topology/cameras/[registryId]/calibration-frame/route.ts",
+        "apps/web/app/web-api/topology/cameras/[registryId]/ai-rule-criteria/route.ts"
+      ],
+      "apiGatewayRoutes": [
+        "GET/PUT/DELETE api/topology/cameras/:registryId/calibration",
+        "POST api/topology/cameras/:registryId/calibration/publish",
+        "GET/POST api/topology/cameras/:registryId/calibration-frame",
+        "GET api/topology/cameras/:registryId/calibration-frame/image",
+        "POST/GET api/topology/calibration-readiness",
+        "GET/POST api/topology/cameras/:registryId/ai-rule-criteria",
+        "POST api/topology/ai-rule-measurements"
+      ],
+      "owningServices": ["api-gateway", "topology", "analytics"],
+      "internalCommands": [
+        "camera-calibration.get",
+        "camera-calibration.draft.save",
+        "camera-calibration.publish",
+        "camera-calibration.delete",
+        "camera-calibration-frame.create",
+        "camera-calibration-frame.get",
+        "camera-calibration-frame.image",
+        "camera-calibration-readiness.ingest",
+        "camera-calibration-readiness.get",
+        "ai-rule-criteria.list",
+        "ai-rule-criteria.activate",
+        "ai-rule-criteria.active-for-calibration",
+        "ai-rule-measurements.validate",
+        "analytics.ai_rule_measurements.ingest"
+      ],
+      "dbOwnership": {
+        "owner": "topology",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": [],
+      "natsDependencies": [],
+      "externalContracts": ["AI rule measurement ingest"],
+      "tenantAuthorizationPath": "gateway topology route authorization and internal token path; AI measurement ingest has separate validation path",
+      "healthReadinessStatus": "partial - topology health/readiness exists; analytics measurement ingest readiness is unknown",
+      "qaRuntimeStatus": "partial - Phase 8A observed topology-service ready; analytics service was not listed ready",
+      "e2eCoverage": "present: drawing-ai-rules and prod-ai-rule-measurements-ingest tests",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Prove calibration frame/image storage readiness and tenant isolation.",
+        "Prove AI rule measurement ingest readiness across topology and analytics."
+      ]
+    },
+    {
+      "feature": "access-control",
+      "frontendSurfaces": [
+        "apps/web/lib/access-control.ts",
+        "apps/web/hooks/use-effective-access.ts",
+        "apps/web/components/providers/effective-access-provider.tsx",
+        "apps/web/components/settings/iam-manager.tsx",
+        "apps/web/tests/e2e/access-scope-product-matrix.spec.ts"
+      ],
+      "apiGatewayRoutes": [
+        "GET api/iam/me",
+        "GET/POST/PUT/DELETE api/iam/roles",
+        "GET/POST/DELETE api/iam/permissions",
+        "GET/POST/DELETE api/iam/bindings",
+        "GET/POST api/iam/revocations",
+        "GET api/iam/audit"
+      ],
+      "owningServices": ["api-gateway", "topology"],
+      "internalCommands": [
+        "iam.permissions.list",
+        "iam.permissions.upsert",
+        "iam.permissions.delete",
+        "iam.permissions.resolve",
+        "iam.permissions.resolve_any_scope",
+        "iam.permissions.resolve_allowed_in_any_scope",
+        "iam.allowed_cameras.resolve",
+        "iam.roles.list",
+        "iam.roles.upsert",
+        "iam.roles.seed-built-in",
+        "iam.roles.delete",
+        "iam.roles.migrate-legacy-permissions",
+        "iam.bindings.list",
+        "iam.bindings.upsert",
+        "iam.bindings.delete",
+        "iam.audit.list",
+        "iam.audit.record",
+        "iam.revocations.create",
+        "iam.revocations.check",
+        "iam.revocations.list"
+      ],
+      "dbOwnership": {
+        "owner": "topology",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": ["gateway effective-access cache and optional rate-limit Redis path"],
+      "natsDependencies": [],
+      "externalContracts": [],
+      "tenantAuthorizationPath": "central gateway permission resolver calls topology IAM commands before protected routes",
+      "healthReadinessStatus": "partial - topology and gateway health/readiness exist; IAM deep readiness is not separately proven",
+      "qaRuntimeStatus": "partial - Phase 8A observed api-gateway and topology-service ready; access-control regression proof remains required",
+      "e2eCoverage": "present: access-scope-product-matrix and access-control unit tests",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Run tenant-negative and permission regression tests for every product feature.",
+        "Prove revocation and audit paths in QA before promotion."
+      ]
+    },
+    {
+      "feature": "site-topology",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/settings/page.tsx",
+        "apps/web/app/web-api/topology/*",
+        "apps/web/app/web-api/service-clients/*",
+        "apps/web/tests/e2e/service-client-onboarding.spec.ts"
+      ],
+      "apiGatewayRoutes": [
+        "GET/POST/PUT/DELETE api/sites",
+        "GET/POST/PUT/DELETE api/zones",
+        "GET/POST/PUT/DELETE api/polygons",
+        "GET/POST/DELETE/PATCH api/cameras",
+        "GET api/topology/snapshot",
+        "GET api/topology/changes",
+        "GET/POST/PUT/DELETE api/device",
+        "GET/POST/PUT api/service-clients"
+      ],
+      "owningServices": ["api-gateway", "topology"],
+      "internalCommands": [
+        "sites.list",
+        "sites.upsert",
+        "sites.delete",
+        "zones.list",
+        "zones.upsert",
+        "zones.delete",
+        "polygons.list",
+        "polygons.replace",
+        "polygons.upsert",
+        "polygons.delete",
+        "cameras.list",
+        "cameras.registry",
+        "cameras.upsert",
+        "cameras.delete",
+        "cameras.stream-policy.set",
+        "topology.sync.snapshot",
+        "topology.sync.changes",
+        "device.enroll",
+        "device.list",
+        "device.get",
+        "device.mappings.get",
+        "device.mappings.replace",
+        "device.mappings.add-agents",
+        "device.mappings.add-cameras",
+        "device.mappings.remove-agent",
+        "device.mappings.remove-camera",
+        "device.mappings.resolve",
+        "device.mappings.violations",
+        "device.mappings.conflicts"
+      ],
+      "dbOwnership": {
+        "owner": "topology",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": [
+        "topology realtime websocket Redis wiring when enabled",
+        "redis publisher access catalog for external publishers"
+      ],
+      "natsDependencies": [],
+      "externalContracts": [
+        "device enrollment and mTLS contracts",
+        "service-client topology sync"
+      ],
+      "tenantAuthorizationPath": "gateway authorization and topology tenant-scoped internal command payloads",
+      "healthReadinessStatus": "partial - topology health/readiness exists and Phase 8A observed topology-service ready",
+      "qaRuntimeStatus": "partial - topology-service ready in Phase 8A; topology sync and device contract runtime proof remains required",
+      "e2eCoverage": "present: service-client onboarding, device live matrix, and topology-related tests",
+      "architectureRisk": "medium",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Prove topology sync, device mapping, and service-client tenant isolation in QA.",
+        "Prove Redis publisher handoff does not expose credential-bearing material in committed artifacts."
+      ]
+    },
+    {
+      "feature": "settings",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/settings/page.tsx",
+        "apps/web/components/settings/iam-manager.tsx",
+        "apps/web/app/[locale]/setup/service-clients/page.tsx",
+        "apps/web/app/[locale]/setup/service-clients/[clientId]/page.tsx",
+        "apps/web/app/[locale]/reports/template/page.tsx"
+      ],
+      "apiGatewayRoutes": [
+        "GET/PUT api/reports/recipients",
+        "GET/POST api/reports/template-data",
+        "GET/POST api/reports/template-html",
+        "GET/POST/PUT api/service-clients",
+        "GET/POST/DELETE api/iam/*",
+        "GET/POST/PUT/DELETE api/features"
+      ],
+      "owningServices": ["api-gateway", "topology", "reports"],
+      "internalCommands": [
+        "report-settings.getEmails",
+        "report-settings.setEmails",
+        "service-client.registry.list",
+        "service-client.registry.get",
+        "service-client.registry.create",
+        "service-client.registry.update",
+        "service-client.certificates.list",
+        "service-client.certificate.revoke-active",
+        "service-client.bootstrap-token.issue",
+        "service-client.bootstrap-cert",
+        "service-client.rotate-cert",
+        "features.list",
+        "features.create",
+        "features.delete"
+      ],
+      "dbOwnership": {
+        "owner": "topology and reports",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": true
+      },
+      "redisDependencies": ["optional gateway rate-limit Redis path"],
+      "natsDependencies": ["reports NATS pilot retained for reports events; not production approved"],
+      "externalContracts": ["service-client certificate and sync contracts"],
+      "tenantAuthorizationPath": "gateway authorization plus topology IAM/service-client commands and reports settings commands",
+      "healthReadinessStatus": "partial - topology and reports health/readiness exist; settings is a composite feature",
+      "qaRuntimeStatus": "partial - Phase 8A observed api-gateway, topology-service, and reports-service ready; composite settings proof remains required",
+      "e2eCoverage": "present: inventory-lnpr-settings, service-client-onboarding, report-template, and access-scope tests",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Prove settings changes cannot cross tenant or scope boundaries.",
+        "Prove reports settings, service-client setup, IAM, and feature toggles under production candidate runtime."
+      ]
+    },
+    {
+      "feature": "watchlist",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/watchlist/page.tsx",
+        "apps/web/components/watchlist/watchlist-workspace.tsx",
+        "apps/web/components/forensics/forensics-workspace.tsx",
+        "apps/web/app/web-api/service-clients/[clientId]/watchlist-sync/route.ts"
+      ],
+      "apiGatewayRoutes": [
+        "GET/POST/PATCH/DELETE api/watchlist",
+        "GET/PUT api/watchlist/alert-policy",
+        "GET api/watchlist/snapshot",
+        "GET api/watchlist/changes",
+        "GET/PUT api/service-clients/:clientId/watchlist-sync"
+      ],
+      "owningServices": ["api-gateway", "watchlist", "alerts"],
+      "internalCommands": [
+        "watchlist.list",
+        "watchlist.get",
+        "watchlist.create",
+        "watchlist.update",
+        "watchlist.delete",
+        "watchlist.snapshot",
+        "watchlist.changes",
+        "watchlist.sync-config.get",
+        "watchlist.sync-config.upsert",
+        "watchlist.ingest_alert_match",
+        "watchlist.policy.upsert"
+      ],
+      "dbOwnership": {
+        "owner": "watchlist",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": ["alerts service watchlist cache"],
+      "natsDependencies": [],
+      "externalContracts": ["service-client watchlist sync"],
+      "tenantAuthorizationPath": "gateway user authorization and service-client sync path; watchlist service internal auth guards tenant-scoped commands",
+      "healthReadinessStatus": "unknown - watchlist health/readiness controller was not found in the Phase 8B source probe",
+      "qaRuntimeStatus": "unknown - watchlist service was not listed in Phase 8A ready deployments",
+      "e2eCoverage": "present: watchlist and forensics tests reference watchlist workflows",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Add or prove watchlist health/readiness.",
+        "Prove service-client watchlist sync tenant authorization and alert-match ingestion boundaries."
+      ]
+    },
+    {
+      "feature": "forensics",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/forensics/page.tsx",
+        "apps/web/components/forensics/forensics-workspace.tsx",
+        "apps/web/tests/e2e/prod-forensics.spec.ts"
+      ],
+      "apiGatewayRoutes": [
+        "POST api/forensics/searches",
+        "GET api/forensics/searches/:id",
+        "POST api/forensics/webhook",
+        "POST api/forensics/callbacks/search-results"
+      ],
+      "owningServices": ["api-gateway", "forensics"],
+      "internalCommands": [
+        "forensics.searches.start",
+        "forensics.searches.get",
+        "forensics.callbacks.ingest"
+      ],
+      "dbOwnership": {
+        "owner": "forensics",
+        "sharedMongoUsed": false,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": ["forensics realtime/polling client path uses gateway websocket ticketing when enabled"],
+      "natsDependencies": [],
+      "externalContracts": ["forensics callback/webhook contract", "processor adapter contract"],
+      "tenantAuthorizationPath": "gateway user authorization for searches and client-principal guard for callback paths",
+      "healthReadinessStatus": "unknown - forensics health/readiness controller was not found in the Phase 8B source probe",
+      "qaRuntimeStatus": "unknown - forensics service was not listed in Phase 8A ready deployments",
+      "e2eCoverage": "present: forensics and prod-forensics tests",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Prove forensics database readiness and migration status.",
+        "Prove callback authentication, tenant isolation, and processor contract behavior in QA."
+      ]
+    },
+    {
+      "feature": "reports",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/reports/page.tsx",
+        "apps/web/app/[locale]/reports/template/page.tsx",
+        "apps/web/components/reports/OperationalReport.tsx",
+        "apps/web/components/reports/ReportTemplate.tsx",
+        "apps/web/app/web-api/reports/run/route.ts",
+        "apps/web/app/web-api/reports/summary/route.ts",
+        "apps/web/app/web-api/reports/template-data/route.ts",
+        "apps/web/app/web-api/reports/template-html/route.ts",
+        "apps/web/app/web-api/reports/recipients/route.ts"
+      ],
+      "apiGatewayRoutes": [
+        "POST api/reports/run",
+        "POST api/reports/summary",
+        "POST api/reports/upload",
+        "GET/POST api/reports/template-data",
+        "GET/POST api/reports/template-html",
+        "GET/PUT api/reports/recipients"
+      ],
+      "owningServices": ["api-gateway", "reports"],
+      "internalCommands": [
+        "reports.run",
+        "reports.summary",
+        "reports.upload",
+        "reports.template_data",
+        "reports.template_html",
+        "reports.store_pdf",
+        "reports.send_attachment",
+        "report-settings.getEmails",
+        "report-settings.setEmails"
+      ],
+      "dbOwnership": {
+        "owner": "reports",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": true
+      },
+      "redisDependencies": [],
+      "natsDependencies": ["QA Core NATS reports pilot retained; production expansion not approved"],
+      "externalContracts": [],
+      "tenantAuthorizationPath": "gateway user authorization and reports internal auth with tenant context",
+      "healthReadinessStatus": "partial - reports health/readiness exists and Phase 8A observed reports-service ready",
+      "qaRuntimeStatus": "partial - reports-service ready in Phase 8A; report-specific production evidence remains required",
+      "e2eCoverage": "present: report-template tests and report run unit coverage",
+      "architectureRisk": "medium",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Prove reports DB opt-in and report generation paths under production candidate runtime.",
+        "Keep NATS report pilot non-expansion boundary explicit until separately approved."
+      ]
+    },
+    {
+      "feature": "live-video",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/live/page.tsx",
+        "apps/web/components/live/live-grid.tsx",
+        "apps/web/components/live/sd-playback-surface.tsx",
+        "apps/web/app/web-api/live/*",
+        "apps/web/app/api/live/credentials/route.ts"
+      ],
+      "apiGatewayRoutes": [
+        "GET api/live/cameras",
+        "GET api/live/stream-access",
+        "GET api/live/rtsp-access",
+        "POST api/live/hd",
+        "POST/PATCH/DELETE api/live/hd-leases",
+        "POST/PATCH/DELETE api/live/sd-h264-leases",
+        "GET api/live/hd-status",
+        "POST api/live/ptz",
+        "POST api/live/state/upsert",
+        "POST api/internal/live-transcoder/ready-sources",
+        "POST api/internal/live-transcoder/publish-ticket",
+        "POST api/internal/live-transcoder/read-ticket"
+      ],
+      "owningServices": ["api-gateway", "topology", "signaling", "live-transcoder"],
+      "internalCommands": ["live.cameras", "live.hd", "live_state.upsert"],
+      "dbOwnership": {
+        "owner": "topology",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": false
+      },
+      "redisDependencies": [
+        "gateway live HD lease store",
+        "gateway live SD transcode lease store",
+        "gateway websocket ticket store",
+        "topology realtime Redis wiring when enabled"
+      ],
+      "natsDependencies": [],
+      "externalContracts": ["RTSP/WHEP live streaming contracts", "live transcoder internal readiness and ticket contract"],
+      "tenantAuthorizationPath": "gateway live route authorization plus allowed-camera resolution and internal live-transcoder guard paths",
+      "healthReadinessStatus": "partial - topology and gateway health/readiness exist; signaling/live-transcoder readiness is not fully proven in Phase 8A",
+      "qaRuntimeStatus": "partial - api-gateway and topology-service ready in Phase 8A; live-video end-to-end runtime proof remains required",
+      "e2eCoverage": "present: live, live-lnpr, and prod-device-live-matrix tests",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Prove live Redis lease stores, stream tickets, and RTSP/WHEP paths under production candidate runtime.",
+        "Prove allowed-camera authorization and live transcoder readiness."
+      ]
+    },
+    {
+      "feature": "external-ai-service-client-ingest",
+      "frontendSurfaces": [
+        "apps/web/app/[locale]/setup/service-clients/page.tsx",
+        "apps/web/components/service-clients/service-client-ops.tsx",
+        "apps/web/app/web-api/service-clients/*",
+        "apps/web/tests/e2e/prod-ai-rule-measurements-ingest.spec.ts",
+        "apps/web/tests/e2e/prod-lnpr-ingest.spec.ts"
+      ],
+      "apiGatewayRoutes": [
+        "POST api/media/recordings",
+        "POST api/media/alerts",
+        "POST api/lpr/recognitions",
+        "POST api/topology/ai-rule-measurements",
+        "POST api/heartbeats/ingest",
+        "GET/PUT api/integrations/:clientId/:domain",
+        "GET/POST/PUT api/service-clients",
+        "GET/POST/PUT api/service-clients/:clientId/watchlist-sync",
+        "GET/PUT api/service-clients/:clientId/topology-sync",
+        "GET/POST api/redis-publishers"
+      ],
+      "owningServices": [
+        "api-gateway",
+        "topology",
+        "watchlist",
+        "recordings",
+        "alerts",
+        "analytics"
+      ],
+      "internalCommands": [
+        "recordings.ingest",
+        "alerts.ingest",
+        "analytics.lpr_recognitions.ingest",
+        "analytics.ai_rule_measurements.ingest",
+        "agents.heartbeats.ingest",
+        "integration.subscription.get",
+        "integration.subscription.upsert",
+        "service-client.registry.list",
+        "service-client.registry.get",
+        "service-client.registry.create",
+        "service-client.registry.update",
+        "watchlist.sync-config.get",
+        "watchlist.sync-config.upsert",
+        "topology.sync.snapshot",
+        "topology.sync.changes",
+        "redis-publisher-access.list",
+        "redis-publisher-access.create",
+        "redis-publisher-access.get",
+        "redis-publisher-access.handoff"
+      ],
+      "dbOwnership": {
+        "owner": "topology with downstream feature owners",
+        "sharedMongoUsed": true,
+        "serviceDbOptIn": true
+      },
+      "redisDependencies": [
+        "external Redis publisher access catalog",
+        "gateway rate-limit Redis path when configured",
+        "service-specific realtime Redis paths where enabled"
+      ],
+      "natsDependencies": ["reports NATS pilot must remain non-expansion unless separately approved"],
+      "externalContracts": [
+        "external AI/service-client ingest docs",
+        "service-client mTLS/certificate contracts",
+        "Redis publisher handoff contract",
+        "media ingest contracts",
+        "AI rule measurement and LPR/LNPR ingest contracts"
+      ],
+      "tenantAuthorizationPath": "service-client principal guard, media ingest guard, mTLS certificate status, and topology IAM/service-client registry paths",
+      "healthReadinessStatus": "mixed - several downstream services have readiness, but analytics, watchlist, forensics, live-transcoder, and full external ingest readiness are not proven",
+      "qaRuntimeStatus": "partial - Phase 8C restored recordings-service readiness; external ingest downstream readiness remains unproven",
+      "e2eCoverage": "present: service-client-onboarding, prod-ai-rule-measurements-ingest, prod-lnpr-ingest, prod-device-live-matrix, and watchlist tests",
+      "architectureRisk": "high",
+      "productionReadiness": "not-ready",
+      "requiredRemediation": [
+        "Prove external AI and service-client contract non-regression before promotion.",
+        "Prove service-client identity, mTLS, tenant context, criteria hashes, and scoped resource identifiers through every ingest boundary.",
+        "Prove recordings media ingest and storage behavior after the Phase 8C QA runtime fix before accepting product-wide external ingest readiness."
+      ]
+    }
+  ],
+  "allRequiredFeaturesCovered": true,
+  "apiGatewayChokePointIncluded": true,
+  "alertsChokePointIncluded": true,
+  "recordingsRuntimeBlockerIncluded": true,
+  "recordingsRuntimeBlockerStatus": "phase-8a-blocker-resolved-by-phase-8c-qa-runtime-fix; product-readiness-remains-not-ready",
+  "productionReady": false
+}

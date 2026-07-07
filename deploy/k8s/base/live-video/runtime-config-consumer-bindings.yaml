@@ -1,0 +1,59 @@
+apiVersion: veyviz.io/v1alpha1
+kind: RuntimeConfigConsumerProfile
+metadata:
+  name: live-video-runtime-config-consumers
+  labels:
+    app.kubernetes.io/name: live-video
+    app.kubernetes.io/component: runtime-config-consumers
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/adr/ADR-003-runtime-config-controller-replacement.md
+spec:
+  implementationState: placeholder-only
+  sourceControllerRef: runtime-config-controller
+  requestConfigMapRef: runtime-config-request
+  statusConfigMapRef: runtime-config-status
+  generatedConfigMaps:
+    - name: runtime-config-mqtt-acl
+      target: acl
+      consumerKind: StatefulSet
+      consumerName: vernemq
+      key: vmq.acl
+      mountPath: /vernemq/etc/runtime-config
+      mountMode: full-directory
+      subPathAllowed: false
+      rolloutBehavior: no-forced-rollout
+      ownedAnnotation: runtime.veyviz.com/expected-acl-hash
+    - name: runtime-config-live-transcoder-cameras
+      target: transcoder
+      consumerKind: Deployment
+      consumerName: live-transcoder
+      key: live-transcoder-cameras.json
+      mountPath: /run/runtime-config
+      mountMode: full-directory
+      subPathAllowed: false
+      rolloutBehavior: hot-read-or-poll
+      ownedAnnotation: runtime.veyviz.com/expected-transcoder-manifest-hash
+    - name: runtime-config-processor-cameras
+      target: processor
+      consumerKind: Deployment
+      consumerName: cloud-processor
+      optional: true
+      key: processor-cameras.json
+      mountPath: /run/runtime-config
+      mountMode: full-directory
+      subPathAllowed: false
+      rolloutBehavior: pod-template-hash-rollout-when-enabled
+      ownedAnnotation: runtime.veyviz.com/processor-manifest-hash
+  staticConfig:
+    - name: mediamtx
+      runtimeConfigControllerManaged: false
+      reason: MediaMTX static config remains manifest-owned in phase 1
+  guardrails:
+    dockerSockAllowed: false
+    dockerodeAllowed: false
+    controllerGeneratedHostFilesAllowed: false
+    controllerRestartApisAllowed: false
+    mediamtxConfigRewriteByControllerAllowed: false

@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: alerts-service
+  annotations:
+    connectivity.veyviz.com/public-https-routes: none
+    connectivity.veyviz.com/internal-routes: alerts.create,alerts.ingest,alerts.list,alerts.stats
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: alerts-service
+    app.kubernetes.io/component: alerts
+  ports:
+    - name: tcp
+      port: 7001
+      targetPort: tcp

@@ -1,0 +1,218 @@
+{{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "lnpr")) "true" }}
+{{- $resources := .Values.lprService.resources | default dict -}}
+{{- $requests := $resources.requests | default dict -}}
+{{- $limits := $resources.limits | default dict -}}
+{{- $hpaWorkloads := .Values.autoscaling.hpa.workloads | default dict -}}
+{{- $lprHpa := get $hpaWorkloads "lpr-service" | default dict -}}
+{{- $lprHpaEnabled := true -}}
+{{- if hasKey $lprHpa "enabled" }}{{- $lprHpaEnabled = $lprHpa.enabled -}}{{- end -}}
+{{- $lprReplicasOwnedByHpa := and (.Values.autoscaling.hpa.enabled | default false) (ne (toString $lprHpaEnabled) "false") -}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lpr-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: analytics
+    app.kubernetes.io/name: lpr-service
+    veyviz.io/capability-pack: analytics
+    veyviz.io/service-pack: analytics
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "lpr-service") }}'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lpr-service-config
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: analytics
+    app.kubernetes.io/name: lpr-service
+data:
+  HOST: "0.0.0.0"
+  PORT: "3000"
+  LPR_HOST: "0.0.0.0"
+  LPR_PORT: "7001"
+  LPR_DATABASE_ISOLATION_MODE: "logical-db-per-service"
+  LPR_DATABASE_CLUSTER_REF: "tenant-cell-mongodb"
+  LPR_MONGO_DB: {{ .Values.lprService.mongoDb | default "veyviz_lpr" | quote }}
+  MONGO_DB: {{ .Values.lprService.mongoDb | default "veyviz_lpr" | quote }}
+  PHASE12K_PROOF_TENANT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "phase12k-proof-tenant-id") | quote }}
+  LPR_SYNTHETIC_DISPATCHER_PROOF_ENABLED: {{ .Values.lprService.syntheticDispatcherProofEnabled | default "false" | quote }}
+  LPR_SYNTHETIC_READ_MODEL_REBUILD_PROOF_ENABLED: {{ .Values.lprService.syntheticReadModelRebuildProofEnabled | default "false" | quote }}
+  LPR_WORKFLOW_DISPATCHER_PROOF_ENABLED: {{ .Values.lprService.workflowDispatcherProofEnabled | default "false" | quote }}
+  LPR_WORKFLOW_REPLAY_FAILED_PROOF_ENABLED: {{ .Values.lprService.workflowReplayFailedProofEnabled | default "false" | quote }}
+  LPR_READ_MODEL_REBUILD_PROOF_ENABLED: {{ .Values.lprService.readModelRebuildProofEnabled | default "false" | quote }}
+  OPERATIONS_LEDGER_SERVICE_HOST: operations-ledger-service
+  OPERATIONS_LEDGER_SERVICE_PORT: "7001"
+  OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: "7001"
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
+  INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
+  INTERNAL_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "internal-service-tls-enabled") | quote }}
+  NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lpr-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: analytics
+    app.kubernetes.io/name: lpr-service
+    veyviz.io/capability-pack: analytics
+    veyviz.io/service-pack: analytics
+spec:
+{{- if not $lprReplicasOwnedByHpa }}
+  replicas: {{ .Values.lprService.replicas | default 1 }}
+{{- end }}
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: analytics
+      app.kubernetes.io/name: lpr-service
+      app.kubernetes.io/part-of: veyviz-hub
+  template:
+    metadata:
+      annotations:
+        config.veyviz.com/configmap-ref: lpr-service-config
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: lpr-service-secret-manager-placeholder
+        checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        checksum.veyviz.com/lpr-service-config: '{{ toJson .Values.lprService | sha256sum }}'
+      labels:
+        app.kubernetes.io/component: analytics
+        app.kubernetes.io/name: lpr-service
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: analytics
+        veyviz.io/service-pack: analytics
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: lpr-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: lpr-service
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "lpr-service" "default" "lpr-service:phase-12k") | quote }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LPR_MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+          envFrom:
+            - configMapRef:
+                name: lpr-service-config
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+            - name: tcp
+              containerPort: 7001
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: {{ $requests.cpu | default "100m" | quote }}
+              memory: {{ $requests.memory | default "256Mi" | quote }}
+            limits:
+              cpu: {{ $limits.cpu | default "1" | quote }}
+              memory: {{ $limits.memory | default "768Mi" | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: {{ .Values.internalHttpPki.secretName | quote }}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: lpr-service-secret-manager-placeholder
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lpr-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: analytics
+    app.kubernetes.io/name: lpr-service
+    veyviz.io/capability-pack: analytics
+    veyviz.io/service-pack: analytics
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: analytics
+    app.kubernetes.io/name: lpr-service
+    app.kubernetes.io/part-of: veyviz-hub
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP
+    - name: tcp
+      port: 7001
+      targetPort: tcp
+      protocol: TCP
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: lpr-service-secret-manager-placeholder
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: analytics
+    app.kubernetes.io/name: lpr-service
+    veyviz.io/capability-pack: analytics
+    veyviz.io/service-pack: analytics
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/provider: google-secret-manager
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-lpr-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MONGO_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "INTERNAL_SERVICE_TOKEN"
+{{- end }}

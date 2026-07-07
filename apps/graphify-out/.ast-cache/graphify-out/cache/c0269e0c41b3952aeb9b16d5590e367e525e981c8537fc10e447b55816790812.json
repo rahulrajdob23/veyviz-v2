@@ -1,0 +1,55 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_ui_toaster_tsx",
+      "label": "toaster.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\ui\\toaster.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "toaster_toaster",
+      "label": "Toaster()",
+      "file_type": "code",
+      "source_file": "web\\components\\ui\\toaster.tsx",
+      "source_location": "L10"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_ui_toaster_tsx",
+      "target": "toast",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\ui\\toaster.tsx",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_ui_toaster_tsx",
+      "target": "use_toast",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\ui\\toaster.tsx",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_ui_toaster_tsx",
+      "target": "toaster_toaster",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\ui\\toaster.tsx",
+      "source_location": "L10",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "toaster_toaster",
+      "callee": "useToast",
+      "source_file": "web\\components\\ui\\toaster.tsx",
+      "source_location": "L11"
+    }
+  ]
+}

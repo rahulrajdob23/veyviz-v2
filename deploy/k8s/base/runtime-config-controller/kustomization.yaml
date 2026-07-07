@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - rbac.yaml
+  - configmaps.yaml
+  - deployment.yaml
+labels:
+  - includeSelectors: true
+    pairs:
+      app.kubernetes.io/name: runtime-config-controller
+      app.kubernetes.io/component: runtime-config
+      app.kubernetes.io/part-of: veyviz-hub
+      runtime.veyviz.com/phase: phase-1
+commonAnnotations:
+  veyviz.io/source-doc: docs/adr/ADR-003-runtime-config-controller-replacement.md

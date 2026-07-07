@@ -1,0 +1,71 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { I18nJsonLoader, I18nModule } from 'nestjs-i18n';
+import { DEFAULT_LOCALE } from '@veyviz/shared';
+import { ApiDomainModule } from './api-domain.module';
+import { GatewayHealthModule } from './health/gateway-health.module';
+import { OidcGuard } from './auth/oidc.guard';
+import { LegalAcceptanceGuard } from './auth/legal-acceptance.guard';
+import { RolesGuard } from './auth/roles.guard';
+import { PermissionsGuard } from './auth/permissions.guard';
+import { PermissionsResolverService } from './auth/permissions-resolver.service';
+import { MtlsCertificateStatusService } from './auth/mtls-certificate-status.service';
+import { SecurityAuditInterceptor } from './common/security-audit.interceptor';
+import { ProblemDetailsFilter } from './common/problem.filter';
+import { RequestLanguageResolver } from './i18n/request-language.resolver';
+import { JwtAssertionVerifierService } from './security/jwt-assertion-verifier.service';
+
+function resolveI18nPath() {
+  const candidates = [
+    join(__dirname, 'i18n'),
+    join(process.cwd(), 'services/api-gateway/src/i18n'),
+    join(process.cwd(), 'src/i18n'),
+  ];
+
+  return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0];
+}
+
+@Module({
+  imports: [
+    I18nModule.forRoot({
+      fallbackLanguage: DEFAULT_LOCALE,
+      loader: I18nJsonLoader,
+      loaderOptions: {
+        path: resolveI18nPath(),
+        watch: false,
+      },
+      resolvers: [RequestLanguageResolver],
+    }),
+    GatewayHealthModule,
+    ApiDomainModule,
+  ],
+  providers: [
+    PermissionsResolverService,
+    MtlsCertificateStatusService,
+    JwtAssertionVerifierService,
+    ProblemDetailsFilter,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: SecurityAuditInterceptor,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: OidcGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: LegalAcceptanceGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: PermissionsGuard,
+    },
+  ],
+})
+export class AppModule {}

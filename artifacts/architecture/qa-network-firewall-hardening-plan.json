@@ -1,0 +1,108 @@
+{
+  "phase": "3K-H-PLAN",
+  "capturedAt": "2026-06-05T05:35:00.000+05:30",
+  "projectId": "veyviz-qa",
+  "projectNumber": "283484529137",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "activeAccount": "quadbridgeltd@gmail.com",
+  "activeProjectBeforeSet": "veyviz-qa",
+  "activeProjectAfterSet": "veyviz-qa",
+  "planOnly": true,
+  "resourcesCreated": false,
+  "networkResourcesChanged": false,
+  "firewallRulesChanged": false,
+  "gkeClustersCreated": false,
+  "deploymentPerformed": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "currentNetwork": {
+    "name": "default",
+    "mode": "auto",
+    "routingMode": "REGIONAL",
+    "autoCreateSubnetworks": true,
+    "networkFirewallPolicyEnforcementOrder": "AFTER_CLASSIC_FIREWALL"
+  },
+  "observedBroadFirewallRules": [
+    "default-allow-icmp",
+    "default-allow-rdp",
+    "default-allow-ssh",
+    "default-allow-internal"
+  ],
+  "currentFirewallRules": [
+    {
+      "name": "default-allow-icmp",
+      "direction": "INGRESS",
+      "sourceRanges": ["0.0.0.0/0"],
+      "allowed": ["icmp"],
+      "priority": 65534
+    },
+    {
+      "name": "default-allow-internal",
+      "direction": "INGRESS",
+      "sourceRanges": ["10.128.0.0/9"],
+      "allowed": ["tcp:0-65535", "udp:0-65535", "icmp"],
+      "priority": 65534
+    },
+    {
+      "name": "default-allow-rdp",
+      "direction": "INGRESS",
+      "sourceRanges": ["0.0.0.0/0"],
+      "allowed": ["tcp:3389"],
+      "priority": 65534
+    },
+    {
+      "name": "default-allow-ssh",
+      "direction": "INGRESS",
+      "sourceRanges": ["0.0.0.0/0"],
+      "allowed": ["tcp:22"],
+      "priority": 65534
+    }
+  ],
+  "currentReservedAddresses": [],
+  "currentGkeClusters": [],
+  "currentKubectlContext": "gke_surveillance-demo-490508_asia-south1_veyviz-gke-prod-asia-south1",
+  "currentRoutesSummary": {
+    "defaultInternetRoutePresent": true,
+    "localDefaultSubnetRoutesObserved": true,
+    "routeNetwork": "default"
+  },
+  "recommendedNetworkStrategy": "dedicated-custom-mode-qa-vpc-before-production-like-validation",
+  "recommendedTarget": {
+    "networkName": "veyviz-qa-vpc",
+    "mode": "custom",
+    "region": "asia-south1",
+    "subnetName": "veyviz-qa-gke-subnet",
+    "primarySubnetCidr": "to be assigned after collision check",
+    "podsSecondaryCidr": "to be assigned after collision check",
+    "servicesSecondaryCidr": "to be assigned after collision check",
+    "publicSshRdp": "not allowed",
+    "publicLoadBalancer": "not before ingress plan approval",
+    "workloadPosture": "private workload posture preferred where practical"
+  },
+  "temporaryDefaultVpcUseAllowed": "only-for-explicit-nonproduction-smoke-with-no-public-app-exposure",
+  "temporaryDefaultVpcGuardrails": [
+    "operator approval required",
+    "isolated render or smoke work only",
+    "no production-like QA validation",
+    "no long-lived cluster",
+    "no external AI ingress",
+    "no reliance on broad SSH or RDP rules"
+  ],
+  "futureNotExecuted": [
+    "NOT EXECUTED: gcloud compute networks create dedicated custom-mode QA VPC",
+    "NOT EXECUTED: gcloud compute networks subnets create QA subnet in asia-south1",
+    "NOT EXECUTED: create pod and service secondary ranges",
+    "NOT EXECUTED: remove or ignore broad default firewall rules",
+    "NOT EXECUTED: gcloud compute firewall-rules create narrow firewall rules",
+    "NOT EXECUTED: gcloud compute firewall-rules delete broad default firewall rules",
+    "NOT EXECUTED: gcloud compute addresses create reserved address",
+    "NOT EXECUTED: gcloud compute routers create Cloud NAT/router if required",
+    "NOT EXECUTED: gcloud container clusters create QA GKE cluster",
+    "NOT EXECUTED: kubectl apply",
+    "NOT EXECUTED: helm upgrade",
+    "NOT EXECUTED: terraform apply"
+  ],
+  "externalContractsChanged": false,
+  "tenantSemanticsChanged": false,
+  "natsOrServiceMeshAdded": false
+}

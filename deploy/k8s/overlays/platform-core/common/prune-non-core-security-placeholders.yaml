@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: alerts-service
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: recordings-service
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: watchlist-service
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: reports-service
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: analytics-service
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: forensics-service
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mqtt-bridge
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: signaling
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: turn
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cloud-processor
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: live-transcoder
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: integration-dispatcher
+$patch: delete
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: secret-delivery-controller
+$patch: delete
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: media-runtime-secret-sync-placeholder
+$patch: delete

@@ -1,0 +1,288 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "label": "watchlist-person-editor-sheet.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "watchlist_person_editor_sheet_riskleveltone",
+      "label": "riskLevelTone()",
+      "file_type": "code",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L50"
+    },
+    {
+      "id": "watchlist_person_editor_sheet_handlefiles",
+      "label": "handleFiles()",
+      "file_type": "code",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L119"
+    },
+    {
+      "id": "watchlist_person_editor_sheet_handlesubmit",
+      "label": "handleSubmit()",
+      "file_type": "code",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L156"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "badge",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "button",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "sheet",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "input",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "label",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "select",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "switch",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "textarea",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "watchlist_utils",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "watchlist_person_editor_sheet_riskleveltone",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "watchlist_person_editor_sheet_handlefiles",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L119",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_watchlist_watchlist_person_editor_sheet_tsx",
+      "target": "watchlist_person_editor_sheet_handlesubmit",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L156",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlefiles",
+      "callee": "setUploading",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L123"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlefiles",
+      "callee": "setUploadError",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L124"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlefiles",
+      "callee": "all",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L126"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlefiles",
+      "callee": "map",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L127"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlefiles",
+      "callee": "from",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L127"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlefiles",
+      "callee": "setNewFaces",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlefiles",
+      "callee": "setUploadError",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L142"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlefiles",
+      "callee": "setUploading",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L144"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "preventDefault",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L157"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "trim",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L158"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "parseFloat",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L163"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "isFinite",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L164"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "min",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L165"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "max",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L165"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "filter",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L167"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "map",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L167"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "split",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L167"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "map",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "filter",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "onSubmit",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "watchlist_person_editor_sheet_handlesubmit",
+      "callee": "trim",
+      "source_file": "web\\components\\watchlist\\watchlist-person-editor-sheet.tsx",
+      "source_location": "L178"
+    }
+  ]
+}

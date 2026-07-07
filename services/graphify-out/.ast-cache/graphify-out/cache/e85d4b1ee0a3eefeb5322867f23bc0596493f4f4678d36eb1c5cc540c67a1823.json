@@ -1,0 +1,92 @@
+{
+  "nodes": [
+    {
+      "id": "watchlist_src_http_rpc_exception_filter_ts",
+      "label": "http-rpc-exception.filter.ts",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "http_rpc_exception_filter_httprpcexceptionfilter",
+      "label": "HttpRpcExceptionFilter",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L6"
+    },
+    {
+      "id": "http_rpc_exception_filter_httprpcexceptionfilter_catch",
+      "label": ".catch()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L7"
+    }
+  ],
+  "edges": [
+    {
+      "source": "watchlist_src_http_rpc_exception_filter_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_http_rpc_exception_filter_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_http_rpc_exception_filter_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_http_rpc_exception_filter_ts",
+      "target": "http_rpc_exception_filter_httprpcexceptionfilter",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "http_rpc_exception_filter_httprpcexceptionfilter",
+      "target": "http_rpc_exception_filter_httprpcexceptionfilter_catch",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "http_rpc_exception_filter_httprpcexceptionfilter_catch",
+      "callee": "getStatus",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L9"
+    },
+    {
+      "caller_nid": "http_rpc_exception_filter_httprpcexceptionfilter_catch",
+      "callee": "getResponse",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L10"
+    },
+    {
+      "caller_nid": "http_rpc_exception_filter_httprpcexceptionfilter_catch",
+      "callee": "throwError",
+      "source_file": "watchlist\\src\\http-rpc-exception.filter.ts",
+      "source_location": "L24"
+    }
+  ]
+}

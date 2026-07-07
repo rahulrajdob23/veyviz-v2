@@ -1,0 +1,447 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "label": "analytics.controller.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller",
+      "label": "AnalyticsController",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L22"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_listperimeters",
+      "label": ".listPerimeters()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L27"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_gethistory",
+      "label": ".getHistory()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L48"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getkpis",
+      "label": ".getKpis()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L71"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getglobalkpis",
+      "label": ".getGlobalKpis()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L83"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_gettreegrid",
+      "label": ".getTreeGrid()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L100"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getunithistory",
+      "label": ".getUnitHistory()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L117"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_gettrends",
+      "label": ".getTrends()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L138"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getfloortraffic",
+      "label": ".getFloorTraffic()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L159"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getinfrastructure",
+      "label": ".getInfrastructure()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L170"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getleaderboards",
+      "label": ".getLeaderboards()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L187"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_gethotcoldzones",
+      "label": ".getHotColdZones()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L204"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getconversion",
+      "label": ".getConversion()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L221"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getdirectory",
+      "label": ".getDirectory()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L242"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getlnprevents",
+      "label": ".getLnprEvents()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L259"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getlnprstats",
+      "label": ".getLnprStats()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L284"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getlprvisitsessions",
+      "label": ".getLprVisitSessions()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L305"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getlprvisitsession",
+      "label": ".getLprVisitSession()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L332"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_getlprvisitsummary",
+      "label": ".getLprVisitSummary()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L344"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_deleteperimeter",
+      "label": ".deletePerimeter()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L366"
+    },
+    {
+      "id": "analytics_controller_analyticscontroller_resetcamera",
+      "label": ".resetCamera()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L384"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "swagger",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "api_gateway_src_auth_tenant_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "api_gateway_src_auth_roles_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "api_gateway_src_auth_permissions_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "api_gateway_src_api_analytics_analytics_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_analytics_analytics_controller_ts",
+      "target": "analytics_controller_analyticscontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_listperimeters",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_gethistory",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getkpis",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L71",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getglobalkpis",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L83",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_gettreegrid",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L100",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getunithistory",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L117",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_gettrends",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L138",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getfloortraffic",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L159",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getinfrastructure",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L170",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getleaderboards",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L187",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_gethotcoldzones",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L204",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getconversion",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L221",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getdirectory",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L242",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getlnprevents",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L259",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getlnprstats",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L284",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getlprvisitsessions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L305",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getlprvisitsession",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L332",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_getlprvisitsummary",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L344",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_deleteperimeter",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L366",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_controller_analyticscontroller",
+      "target": "analytics_controller_analyticscontroller_resetcamera",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\analytics\\analytics.controller.ts",
+      "source_location": "L384",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

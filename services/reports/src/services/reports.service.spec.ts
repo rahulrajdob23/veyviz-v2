@@ -1,0 +1,1061 @@
+import {
+  DEFAULT_REPORT_FIXTURE_DOCS,
+  FIXED_FROM,
+  FIXED_NOW,
+  createReportsServiceFixture,
+} from './__fixtures__/reports-service.fixture';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import nodemailer from 'nodemailer';
+
+const WINDOW_MS = 60 * 60 * 1000;
+
+type TestLogger = {
+  log: jest.Mock;
+  warn: jest.Mock;
+  error: jest.Mock;
+};
+
+type ReportsServiceTestAccess = {
+  logger: TestLogger;
+  renderBrandedPdf: (...args: unknown[]) => Promise<{ pdfBuffer: Buffer; filename: string }>;
+  storePdf: (...args: unknown[]) => Promise<string>;
+  sendEmail: (...args: unknown[]) => Promise<void>;
+  buildChart: (
+    title: string,
+    config: Record<string, unknown>,
+  ) => Promise<{ title: string; buffer: Buffer }>;
+  sendAttachmentOnlyEmail: (
+    filename: string,
+    buffer: Buffer,
+    site: string,
+    recipients: string[],
+    localeInput?: unknown,
+    executionContext?: unknown,
+  ) => Promise<void>;
+  deliveryOutbox?: {
+    enqueueAndSend: jest.Mock;
+  };
+  reportSettings: {
+    getSettings: jest.Mock;
+  };
+};
+
+function reportsTestAccess(service: unknown): ReportsServiceTestAccess {
+  return service as ReportsServiceTestAccess;
+}
+
+function testLogger(): TestLogger {
+  return {
+    log: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+  };
+}
+
+async function withEnv<T>(updates: Record<string, string | undefined>, fn: () => Promise<T>) {
+  const previous = new Map<string, string | undefined>();
+  for (const [key, value] of Object.entries(updates)) {
+    previous.set(key, process.env[key]);
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
+
+  try {
+    return await fn();
+  } finally {
+    for (const [key, value] of previous.entries()) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
+}
+
+describe('ReportsService regression coverage', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('builds canonical report data from the selected site and previous window metrics', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const { service, reportSummaryLlm } = createReportsServiceFixture();
+
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+    expect(data.meta).toMatchObject({
+      reportId: 'RPT-tenant1-20260325T120000-000',
+      siteName: 'site-a',
+      generatedAt: new Date(FIXED_NOW).toISOString(),
+      dateFrom: new Date(FIXED_FROM).toISOString(),
+    });
+    expect(data.meta.window).toEqual(expect.any(String));
+    expect(data.meta.window.length).toBeGreaterThan(0);
+    expect(data.kpis).toMatchObject({
+      totalOccupancy: 12,
+      peakOccupancy: 12,
+      peakTime: '11:10',
+      cameraHealth: 50,
+      cameraTotal: 2,
+      cameraOffline: 1,
+      totalEntries: 12,
+      floorsMonitored: 1,
+      activeZones: 2,
+    });
+    expect(data.timeAnalysis.hourly).toEqual([{ time: '11:00', count: 12 }]);
+    expect(data.timeAnalysis.segments[0]).toMatchObject({
+      avgOccupancy: 12,
+      trend: '+100%',
+    });
+    expect(data.floorPerformance).toEqual([
+      expect.objectContaining({
+        floor: 'Floor A',
+        totalCount: 12,
+        peakCount: 12,
+        peakPeriod: '11:10',
+        segments: { morning: 12, afternoon: 0, evening: 0 },
+        topZone: 'A Zone',
+        lowZone: 'A Zone',
+        alertCount: 1,
+      }),
+    ]);
+    expect(data.alerts).toEqual({
+      total: 1,
+      byCategory: [{ category: 'operational', count: 1 }],
+      byType: [{ type: 'motion', count: 1 }],
+      byZone: [{ zone: 'A Zone', floor: 'Floor A', count: 1 }],
+      byFloor: [{ floor: 'Floor A', count: 1 }],
+    });
+    expect(data.analytics.footfall).toEqual(
+      expect.objectContaining({
+        totalIn: 12,
+        totalOut: 5,
+        netTally: 7,
+        peakHour: '11:00',
+        entries: [
+          expect.objectContaining({
+            location: 'A Footfall',
+            cameraId: 'cam-a-1',
+            totalIn: 12,
+            totalOut: 5,
+            netTally: 7,
+            busiestHour: '11:00',
+          }),
+        ],
+      }),
+    );
+    expect(data.analytics.perimeters).toEqual([
+      expect.objectContaining({
+        zone: 'A Zone',
+        cameraId: 'cam-a-1',
+        avgOccupancy: 14,
+        maxOccupancy: 14,
+      }),
+    ]);
+    expect(data.analytics.hotColdZones?.hot[0]).toMatchObject({
+      name: 'A Zone',
+      flow: 14,
+    });
+    expect(data.analytics.leaderboards?.byVolume[0]).toMatchObject({
+      name: 'A Footfall',
+      entries: 12,
+    });
+    expect(data.analytics.leaderboards?.byDensity[0]).toMatchObject({
+      name: 'A Zone',
+      count: 14,
+    });
+    expect(data.analytics.systemUptimePct).toBe(50);
+    expect(data.analytics.offlineCameras).toEqual([
+      expect.objectContaining({
+        cameraId: 'cam-a-1',
+        location: 'A Cam 1',
+        lastHeartbeat: '2026-03-25 11:55:00',
+      }),
+    ]);
+    expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        locale: 'en',
+        facts: expect.objectContaining({
+          siteName: 'site-a',
+          kpis: expect.objectContaining({
+            totalEntries: 12,
+            totalOccupancy: 12,
+            peakOccupancy: 12,
+            cameraHealth: 50,
+            cameraOffline: 1,
+            floorsMonitored: 1,
+            activeZones: 2,
+          }),
+          alerts: expect.objectContaining({
+            total: 1,
+            byCategory: [{ category: 'operational', count: 1 }],
+            byType: [{ type: 'motion', count: 1 }],
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('uses tenant-specific report identity from the premium shared catalog', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+
+    await withEnv(
+      {
+        REPORT_TENANT_CATALOG_JSON: JSON.stringify({
+          'tenant-1': {
+            siteName: 'Full Screen Cinemas',
+            siteLocation: 'Mumbai, India',
+            preparedFor: 'Full Screen Cinemas Operations',
+          },
+        }),
+        REPORT_SITE_NAME: 'Wrong Global Name',
+        REPORT_SITE_LOCATION: 'Wrong Global Location',
+        REPORT_PREPARED_FOR: 'Wrong Global Recipient',
+      },
+      async () => {
+        const { service } = createReportsServiceFixture();
+
+        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+        expect(data.meta).toMatchObject({
+          siteName: 'Full Screen Cinemas',
+          siteLocation: 'Mumbai, India',
+          preparedFor: 'Full Screen Cinemas Operations',
+        });
+      },
+    );
+  });
+
+  it('falls back to legacy report identity envs when tenant catalog does not include the tenant', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+
+    await withEnv(
+      {
+        REPORT_TENANT_CATALOG_JSON: JSON.stringify({
+          'tenant-2': { siteName: 'Oberon Mall' },
+        }),
+        REPORT_SITE_NAME: 'Legacy Mall',
+        REPORT_SITE_LOCATION: 'Legacy City',
+        REPORT_PREPARED_FOR: 'Legacy Operations',
+      },
+      async () => {
+        const { service } = createReportsServiceFixture();
+
+        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+        expect(data.meta).toMatchObject({
+          siteName: 'Legacy Mall',
+          siteLocation: 'Legacy City',
+          preparedFor: 'Legacy Operations',
+        });
+      },
+    );
+  });
+
+  it('ignores malformed tenant report catalog values without failing report generation', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+
+    await withEnv(
+      {
+        REPORT_TENANT_CATALOG_JSON: '{"tenant-1":',
+        REPORT_SITE_NAME: undefined,
+        REPORT_SITE_LOCATION: undefined,
+        REPORT_PREPARED_FOR: undefined,
+      },
+      async () => {
+        const { service } = createReportsServiceFixture();
+        const serviceAccess = reportsTestAccess(service);
+        serviceAccess.logger = testLogger();
+
+        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+        expect(data.meta.siteName).toBe('site-a');
+        expect(data.meta.preparedFor).toBe('Mall Stakeholders');
+        expect(serviceAccess.logger.warn).toHaveBeenCalledWith(
+          expect.stringContaining('REPORT_TENANT_CATALOG_JSON is invalid JSON'),
+        );
+      },
+    );
+  });
+
+  it('does not coerce alerts with missing categories into operational report totals', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const invalidAlert = {
+      tenantId: 'tenant-1',
+      cameraId: 'cam-a-1',
+      agentId: 'floor-a',
+      siteId: 'site-a',
+      floorId: 'floor-a',
+      floorName: 'Floor A',
+      zoneId: 'zone-a-2',
+      zoneName: 'A Zone 2',
+      type: 'custom_type',
+      severity: 'medium',
+      message: 'Unassigned alert',
+      ts: FIXED_FROM + 20 * 60 * 1000,
+    };
+    const { service, reportSummaryLlm } = createReportsServiceFixture({
+      alertDocs: [...DEFAULT_REPORT_FIXTURE_DOCS.alertDocs, invalidAlert],
+    });
+
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+    expect(data.alerts.total).toBe(2);
+    expect(data.alerts.byCategory).toEqual([{ category: 'operational', count: 1 }]);
+    expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        facts: expect.objectContaining({
+          alerts: expect.objectContaining({
+            total: 2,
+            byCategory: [{ category: 'operational', count: 1 }],
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('aggregates queue breach alert provenance into report data without crossing tenants', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const queueAlert = {
+      tenantId: 'tenant-1',
+      cameraId: 'cam-a-1',
+      agentId: 'floor-a',
+      siteId: 'site-a',
+      floorId: 'floor-a',
+      floorName: 'Floor A',
+      zoneId: 'zone-a',
+      zoneName: 'A Zone',
+      category: 'operational',
+      type: 'ai_rule_queue_threshold',
+      severity: 'high',
+      message: 'Queue breach',
+      ts: FIXED_FROM + 30 * 60 * 1000,
+      alertTags: ['Queue breach', 'Lobby'],
+      payload: {
+        aiRule: {
+          eventId: 'evt-queue-1',
+          intent: 'queue_zone',
+          ruleId: 'rule_queue_1',
+          ruleName: 'Lobby queue breach',
+          geometryId: 'cal_poly_queue_1',
+          calibrationVersion: 12,
+          criteriaHash: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+          criteriaSummary: 'queueDepth >= 10',
+          metrics: {
+            queueDepth: 12,
+            occupancy: 18,
+            subjectCount: 12,
+          },
+        },
+      },
+    };
+    const otherTenantQueueAlert = {
+      ...queueAlert,
+      tenantId: 'tenant-2',
+      cameraId: 'cam-a-1',
+      ts: FIXED_FROM + 35 * 60 * 1000,
+      payload: {
+        aiRule: {
+          ...queueAlert.payload.aiRule,
+          eventId: 'evt-other-tenant',
+          ruleId: 'rule_other_tenant',
+        },
+      },
+    };
+    const { service, reportSummaryLlm } = createReportsServiceFixture({
+      alertDocs: [...DEFAULT_REPORT_FIXTURE_DOCS.alertDocs, queueAlert, otherTenantQueueAlert],
+    });
+
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+    expect(data.alerts.total).toBe(2);
+    expect(data.alerts.queueBreaches).toEqual([
+      {
+        alertType: 'ai_rule_queue_threshold',
+        category: 'operational',
+        severity: 'high',
+        cameraId: 'cam-a-1',
+        zoneName: 'A Zone',
+        occurredAt: new Date(queueAlert.ts).toISOString(),
+        ruleId: 'rule_queue_1',
+        ruleName: 'Lobby queue breach',
+        intent: 'queue_zone',
+        geometryId: 'cal_poly_queue_1',
+        calibrationVersion: 12,
+        criteriaHash: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        criteriaSummary: 'queueDepth >= 10',
+        queueDepth: 12,
+        occupancy: 18,
+        subjectCount: 12,
+      },
+    ]);
+    expect(JSON.stringify(data.alerts.queueBreaches)).not.toContain('rule_other_tenant');
+    expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        facts: expect.objectContaining({
+          alerts: expect.objectContaining({
+            queueBreaches: [
+              expect.objectContaining({
+                ruleId: 'rule_queue_1',
+                intent: 'queue_zone',
+                queueDepth: 12,
+              }),
+            ],
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('uses the llm summary text when the client returns localized content', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const { service, reportSummaryLlm } = createReportsServiceFixture({
+      summaryText: 'localized summary text for the current site',
+    });
+
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1', {
+      locale: 'ar',
+    });
+
+    expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+      expect.objectContaining({ locale: 'ar' }),
+    );
+    expect(data.summary.text).toBe('localized summary text for the current site');
+  });
+
+  it('returns exact site-scoped aggregate totals for reporting windows', async () => {
+    const { service, recordings, agents } = createReportsServiceFixture();
+
+    const summary = await service.aggregate(FIXED_FROM, FIXED_NOW, 'site-a', 'tenant-1');
+
+    expect(summary).toMatchObject({
+      mallCapacity: 10,
+      recordings: 1,
+      site: 'site-a',
+      window: { from: FIXED_FROM, to: FIXED_NOW },
+    });
+    expect(summary.occupancy).toEqual([
+      {
+        _id: {
+          floorId: 'floor-a',
+          hour: '2026-03-25T11:00:00Z',
+        },
+        avg: 12,
+        peak: 12,
+      },
+    ]);
+    expect(summary.alerts).toEqual([
+      {
+        _id: { category: 'operational', severity: 'high' },
+        count: 1,
+      },
+    ]);
+    expect(summary.uptime).toEqual([
+      { _id: 'online', count: 1 },
+      { _id: 'offline', count: 1 },
+    ]);
+    expect(summary.recordings).toBe(1);
+
+    const recordingMatch = recordings.model.aggregate.mock.calls[0][0][0].$match;
+    expect(recordingMatch).toMatchObject({
+      tenantId: 'tenant-1',
+      cameraId: { $in: ['cam-a-1'] },
+    });
+
+    const agentFilter = agents.model.find.mock.calls[0][0];
+    expect(agentFilter).toMatchObject({ tenantId: 'tenant-1', siteId: 'site-a' });
+  });
+
+  it('reuses one execution context for a run without recomputing the time window', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+
+    try {
+      const { service, reportSummaryLlm } = createReportsServiceFixture({
+        summaryText: null,
+      });
+      const serviceAccess = reportsTestAccess(service);
+      serviceAccess.logger = testLogger();
+      const renderBrandedPdfSpy = jest
+        .spyOn(serviceAccess, 'renderBrandedPdf')
+        .mockResolvedValue({ pdfBuffer: Buffer.from('pdf'), filename: 'Veyviz_Report_test.pdf' });
+      const storePdfSpy = jest
+        .spyOn(serviceAccess, 'storePdf')
+        .mockResolvedValue('https://files/report.pdf');
+      const sendEmailSpy = jest.spyOn(serviceAccess, 'sendEmail').mockResolvedValue(undefined);
+
+      const result = await service.run(WINDOW_MS, 'site-a', true, 'tenant-1', ['ops@example.com']);
+
+      const expectedWindow = {
+        from: FIXED_NOW - WINDOW_MS,
+        to: FIXED_NOW,
+      };
+      const expectedWindowIso = {
+        from: new Date(FIXED_NOW - WINDOW_MS).toISOString(),
+        to: new Date(FIXED_NOW).toISOString(),
+      };
+      const expectedReportId = `RPT-tenant1-${new Date(FIXED_NOW)
+        .toISOString()
+        .replace(/[-:]/g, '')
+        .replace(/\..+$/, '')}-${String(FIXED_NOW % 1000).padStart(3, '0')}`;
+
+      expect(result).toEqual({
+        filename: 'Veyviz_Report_test.pdf',
+        link: 'https://files/report.pdf',
+        window: expectedWindow,
+        site: 'site-a',
+      });
+
+      expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+        expect.objectContaining({
+          context: expect.objectContaining({
+            reportRunId: expectedReportId,
+            tenantId: 'tenant-1',
+            site: 'site-a',
+            from: expectedWindowIso.from,
+            to: expectedWindowIso.to,
+            generatedAt: expectedWindowIso.to,
+          }),
+        }),
+      );
+
+      expect(renderBrandedPdfSpy).toHaveBeenCalledWith(
+        expect.any(Object),
+        undefined,
+        expect.objectContaining({
+          reportRunId: expectedReportId,
+          from: expectedWindowIso.from,
+          to: expectedWindowIso.to,
+        }),
+      );
+      expect(sendEmailSpy).toHaveBeenCalledWith(
+        expect.any(Object),
+        'https://files/report.pdf',
+        'Veyviz_Report_test.pdf',
+        expect.any(Buffer),
+        ['ops@example.com'],
+        expect.objectContaining({
+          reportRunId: expectedReportId,
+          from: expectedWindowIso.from,
+          to: expectedWindowIso.to,
+        }),
+      );
+      expect(storePdfSpy).toHaveBeenCalledWith(
+        Buffer.from('pdf'),
+        'Veyviz_Report_test.pdf',
+        'tenant-1',
+      );
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('drops the synthetic avgDwellTime placeholder from customer-facing KPI data', async () => {
+    const { service } = createReportsServiceFixture();
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+    expect(data.kpis.avgDwellTime).toBeUndefined();
+  });
+
+  it('attaches source-backed evidence for important report claims', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const { service } = createReportsServiceFixture();
+
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+    expect(data.evidence).toMatchObject({
+      schemaVersion: 'veyviz.reportEvidence.v1',
+      coverage: {
+        unavailable: 0,
+      },
+    });
+    expect(data.evidence?.sources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'E-001',
+          label: 'Camera health snapshot',
+          kind: 'aggregate',
+          tenantId: 'tenant-1',
+          site: 'site-a',
+          recordCount: 2,
+        }),
+        expect.objectContaining({
+          id: 'E-002',
+          label: 'Alert aggregate',
+          kind: 'aggregate',
+          recordCount: 1,
+        }),
+        expect.objectContaining({
+          id: 'E-003',
+          label: 'Footfall aggregate',
+          kind: 'aggregate',
+          recordCount: 1,
+        }),
+      ]),
+    );
+    expect(data.evidence?.claims).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'C-001',
+          text: '1 of 2 cameras were offline at report end.',
+          type: 'metric',
+          evidenceIds: ['E-001'],
+          status: 'supported',
+        }),
+        expect.objectContaining({
+          id: 'C-002',
+          text: '1 alert event was recorded in the selected window.',
+          evidenceIds: ['E-002'],
+          status: 'supported',
+        }),
+        expect.objectContaining({
+          id: 'C-003',
+          text: '12 entries were recorded in the selected window.',
+          evidenceIds: ['E-003'],
+          status: 'supported',
+        }),
+      ]),
+    );
+    expect(JSON.stringify(data.evidence)).not.toMatch(/signed|token|secret|password|bearer/i);
+  });
+
+  it('renders enterprise HTML from the canonical report payload', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const { service } = createReportsServiceFixture();
+    jest
+      .spyOn(reportsTestAccess(service), 'buildChart')
+      .mockImplementation(async (title: string) => ({
+        title,
+        buffer: Buffer.from(`${title}-chart`),
+      }));
+
+    const html = await service.buildTemplateHtml(WINDOW_MS, 'site-a', 'tenant-1');
+
+    expect(html).toContain('<!doctype html>');
+    expect(html).toContain('Methodology & Caveats');
+    expect(html).toContain('Evidence Appendix');
+    expect(html).toContain('E-001');
+    expect(html).toContain('Traffic &amp; Occupancy');
+    expect(html).toContain('Alerts, Anomalies &amp; Infrastructure');
+    expect(html).toContain('data:image/png;base64,');
+    expect(html).not.toContain('~45 min (est)');
+  });
+
+  it('does not fall back to global email recipients when an empty recipient list is explicit', async () => {
+    const originalEnv = {
+      REPORT_EMAIL_ENABLED: process.env.REPORT_EMAIL_ENABLED,
+      SMTP_HOST: process.env.SMTP_HOST,
+      SMTP_USER: process.env.SMTP_USER,
+      SMTP_PASS: process.env.SMTP_PASS,
+      SMTP_FROM: process.env.SMTP_FROM,
+      REPORT_EMAIL_TO: process.env.REPORT_EMAIL_TO,
+    };
+    process.env.REPORT_EMAIL_ENABLED = 'true';
+    process.env.SMTP_HOST = 'smtp.example.com';
+    process.env.SMTP_USER = 'smtp-user';
+    process.env.SMTP_PASS = 'smtp-pass';
+    process.env.SMTP_FROM = 'reports@example.com';
+    process.env.REPORT_EMAIL_TO = 'fallback@example.com';
+
+    try {
+      const { service } = createReportsServiceFixture();
+      const serviceAccess = reportsTestAccess(service);
+      serviceAccess.logger = testLogger();
+
+      const sendMail = jest.fn(async () => undefined);
+      jest.spyOn(nodemailer, 'createTransport').mockReturnValue({
+        sendMail,
+      } as unknown as ReturnType<typeof nodemailer.createTransport>);
+
+      await serviceAccess.sendAttachmentOnlyEmail(
+        'Veyviz_Report_test.pdf',
+        Buffer.from('%PDF-1.4'),
+        'site-a',
+        [],
+      );
+
+      expect(sendMail).not.toHaveBeenCalled();
+    } finally {
+      process.env.REPORT_EMAIL_ENABLED = originalEnv.REPORT_EMAIL_ENABLED;
+      process.env.SMTP_HOST = originalEnv.SMTP_HOST;
+      process.env.SMTP_USER = originalEnv.SMTP_USER;
+      process.env.SMTP_PASS = originalEnv.SMTP_PASS;
+      process.env.SMTP_FROM = originalEnv.SMTP_FROM;
+      process.env.REPORT_EMAIL_TO = originalEnv.REPORT_EMAIL_TO;
+    }
+  });
+
+  it('loads report SMTP credentials from mounted secret files', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'reports-smtp-'));
+    const userFile = join(dir, 'user');
+    const passFile = join(dir, 'pass');
+    writeFileSync(userFile, 'smtp-user-from-file');
+    writeFileSync(passFile, 'smtp-pass-from-file');
+
+    try {
+      await withEnv(
+        {
+          REPORT_EMAIL_ENABLED: 'true',
+          SMTP_HOST: 'smtp.example.com',
+          SMTP_USER: undefined,
+          SMTP_PASS: undefined,
+          SMTP_USER_FILE: userFile,
+          SMTP_PASS_FILE: passFile,
+          SMTP_FROM: 'reports@example.com',
+          REPORT_EMAIL_TO: 'fallback@example.com',
+        },
+        async () => {
+          const { service } = createReportsServiceFixture();
+          const serviceAccess = reportsTestAccess(service);
+          serviceAccess.logger = testLogger();
+
+          const sendMail = jest.fn(async () => undefined);
+          jest.spyOn(nodemailer, 'createTransport').mockReturnValue({
+            sendMail,
+          } as unknown as ReturnType<typeof nodemailer.createTransport>);
+
+          await serviceAccess.sendAttachmentOnlyEmail(
+            'Veyviz_Report_test.pdf',
+            Buffer.from('%PDF-1.4'),
+            'site-a',
+            ['ops@example.com'],
+          );
+
+          expect(nodemailer.createTransport).toHaveBeenCalledWith(
+            expect.objectContaining({
+              auth: {
+                user: 'smtp-user-from-file',
+                pass: 'smtp-pass-from-file',
+              },
+            }),
+          );
+          expect(sendMail).toHaveBeenCalledTimes(1);
+        },
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('enqueues report PDF artifact delivery through the durable delivery outbox per recipient', async () => {
+    await withEnv(
+      {
+        REPORT_EMAIL_ENABLED: 'true',
+        SMTP_HOST: 'smtp.example.com',
+        SMTP_USER: 'smtp-user',
+        SMTP_PASS: 'smtp-pass',
+        SMTP_FROM: 'reports@example.com',
+        REPORT_EMAIL_TO: undefined,
+      },
+      async () => {
+        const { service } = createReportsServiceFixture();
+        const serviceAccess = reportsTestAccess(service);
+        const deliveryOutbox = {
+          enqueueAndSend: jest.fn(async () => ({
+            status: 'sent',
+            providerMessageId: 'smtp-report-1',
+          })),
+        };
+        serviceAccess.deliveryOutbox = deliveryOutbox;
+
+        const sendMail = jest.fn(async () => ({ messageId: 'direct-send' }));
+        jest.spyOn(nodemailer, 'createTransport').mockReturnValue({
+          sendMail,
+        } as unknown as ReturnType<typeof nodemailer.createTransport>);
+
+        await serviceAccess.sendAttachmentOnlyEmail(
+          'Veyviz_Report_RPT-1.pdf',
+          Buffer.from('%PDF-1.4'),
+          'site-a',
+          ['ops@example.com'],
+          undefined,
+          {
+            reportRunId: 'RPT-1',
+            tenantId: 'tenant-1',
+            site: 'site-a',
+            locale: 'en',
+            timezone: 'UTC',
+            from: '2026-07-04T07:00:00.000Z',
+            to: '2026-07-04T08:00:00.000Z',
+            generatedAt: '2026-07-04T08:00:00.000Z',
+          },
+        );
+
+        expect(deliveryOutbox.enqueueAndSend).toHaveBeenCalledWith(
+          expect.objectContaining({
+            tenantId: 'tenant-1',
+            sourceDomain: 'reports',
+            sourceId: 'RPT-1',
+            recipient: 'ops@example.com',
+            channel: 'email',
+            provider: 'smtp',
+            idempotencyKey: 'tenant-1:reports:RPT-1:email:ops@example.com',
+            payload: expect.objectContaining({
+              reportArtifact: expect.objectContaining({
+                filename: 'Veyviz_Report_RPT-1.pdf',
+                contentType: 'application/pdf',
+              }),
+              attachments: [
+                expect.objectContaining({
+                  filename: 'Veyviz_Report_RPT-1.pdf',
+                  contentBase64: Buffer.from('%PDF-1.4').toString('base64'),
+                  contentType: 'application/pdf',
+                }),
+              ],
+            }),
+          }),
+          expect.objectContaining({
+            channel: 'email',
+            provider: 'smtp',
+          }),
+        );
+        expect(sendMail).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  it('links a stored generated report PDF artifact to its durable delivery job', async () => {
+    await withEnv(
+      {
+        REPORT_EMAIL_ENABLED: 'true',
+        SMTP_HOST: 'smtp.example.com',
+        SMTP_USER: 'smtp-user',
+        SMTP_PASS: 'smtp-pass',
+        SMTP_FROM: 'reports@example.com',
+        REPORT_EMAIL_TO: undefined,
+      },
+      async () => {
+        const { service } = createReportsServiceFixture();
+        const serviceAccess = reportsTestAccess(service);
+        serviceAccess.logger = testLogger();
+        serviceAccess.deliveryOutbox = {
+          enqueueAndSend: jest.fn(async () => ({
+            status: 'sent',
+            providerMessageId: 'smtp-report-1',
+          })),
+        };
+
+        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+        await serviceAccess.sendEmail(
+          data,
+          'https://storage.example.com/reports/Veyviz_Report_RPT-1.pdf',
+          'Veyviz_Report_RPT-1.pdf',
+          Buffer.from('%PDF-1.4'),
+          ['ops@example.com'],
+          {
+            reportRunId: 'RPT-1',
+            tenantId: 'tenant-1',
+            site: 'site-a',
+            locale: 'en',
+            timezone: 'UTC',
+            from: '2026-07-04T07:00:00.000Z',
+            to: '2026-07-04T08:00:00.000Z',
+            generatedAt: '2026-07-04T08:00:00.000Z',
+          },
+        );
+
+        expect(serviceAccess.deliveryOutbox.enqueueAndSend).toHaveBeenCalledWith(
+          expect.objectContaining({
+            tenantId: 'tenant-1',
+            sourceDomain: 'reports',
+            sourceId: 'RPT-1',
+            payload: expect.objectContaining({
+              reportArtifact: {
+                filename: 'Veyviz_Report_RPT-1.pdf',
+                url: 'https://storage.example.com/reports/Veyviz_Report_RPT-1.pdf',
+                contentType: 'application/pdf',
+              },
+            }),
+          }),
+          expect.objectContaining({
+            channel: 'email',
+            provider: 'smtp',
+          }),
+        );
+      },
+    );
+  });
+
+  it('runs the async report delivery flow from PDF generation to durable SMTP attempt', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    await withEnv(
+      {
+        REPORT_EMAIL_ENABLED: 'true',
+        SMTP_HOST: 'smtp.example.com',
+        SMTP_USER: 'smtp-user',
+        SMTP_PASS: 'smtp-pass',
+        SMTP_FROM: 'reports@example.com',
+        REPORT_EMAIL_TO: undefined,
+      },
+      async () => {
+        const { service } = createReportsServiceFixture();
+        const serviceAccess = reportsTestAccess(service);
+        serviceAccess.logger = testLogger();
+        const deliveryOutbox = {
+          enqueueAndSend: jest.fn(async () => ({
+            status: 'sent',
+            providerMessageId: 'smtp-report-1',
+          })),
+        };
+        serviceAccess.deliveryOutbox = deliveryOutbox;
+        const renderBrandedPdfSpy = jest
+          .spyOn(serviceAccess, 'renderBrandedPdf')
+          .mockResolvedValue({
+            pdfBuffer: Buffer.from('%PDF-1.4'),
+            filename: 'Veyviz_Report_RPT-tenant1.pdf',
+          });
+        const storePdfSpy = jest
+          .spyOn(serviceAccess, 'storePdf')
+          .mockResolvedValue('https://storage.example.com/reports/Veyviz_Report_RPT-tenant1.pdf');
+
+        const result = await service.run(WINDOW_MS, 'site-a', true, 'tenant-1', [
+          'ops@example.com',
+        ]);
+
+        expect(result).toMatchObject({
+          filename: 'Veyviz_Report_RPT-tenant1.pdf',
+          link: 'https://storage.example.com/reports/Veyviz_Report_RPT-tenant1.pdf',
+        });
+        expect(renderBrandedPdfSpy).toHaveBeenCalled();
+        expect(storePdfSpy).toHaveBeenCalledWith(
+          Buffer.from('%PDF-1.4'),
+          'Veyviz_Report_RPT-tenant1.pdf',
+          'tenant-1',
+        );
+        expect(deliveryOutbox.enqueueAndSend).toHaveBeenCalledWith(
+          expect.objectContaining({
+            tenantId: 'tenant-1',
+            sourceDomain: 'reports',
+            recipient: 'ops@example.com',
+            provider: 'smtp',
+            payload: expect.objectContaining({
+              reportArtifact: {
+                filename: 'Veyviz_Report_RPT-tenant1.pdf',
+                url: 'https://storage.example.com/reports/Veyviz_Report_RPT-tenant1.pdf',
+                contentType: 'application/pdf',
+              },
+            }),
+          }),
+          expect.objectContaining({
+            channel: 'email',
+            provider: 'smtp',
+          }),
+        );
+        expect(storePdfSpy.mock.invocationCallOrder[0]).toBeLessThan(
+          deliveryOutbox.enqueueAndSend.mock.invocationCallOrder[0],
+        );
+      },
+    );
+  });
+
+  it('emits tenant-safe report delivery failure metrics when SMTP send fails', async () => {
+    await withEnv(
+      {
+        REPORT_EMAIL_ENABLED: 'true',
+        SMTP_HOST: 'smtp.example.com',
+        SMTP_USER: 'smtp-user',
+        SMTP_PASS: 'smtp-pass',
+        SMTP_FROM: 'reports@example.com',
+        REPORT_EMAIL_TO: undefined,
+      },
+      async () => {
+        const { service } = createReportsServiceFixture();
+        const serviceAccess = reportsTestAccess(service);
+        serviceAccess.logger = testLogger();
+        jest.spyOn(nodemailer, 'createTransport').mockReturnValue({
+          sendMail: jest.fn(async () => {
+            throw new Error('smtp password for ops@example.com failed');
+          }),
+        } as unknown as ReturnType<typeof nodemailer.createTransport>);
+
+        await expect(
+          serviceAccess.sendAttachmentOnlyEmail(
+            'Veyviz_Report_test.pdf',
+            Buffer.from('%PDF-1.4'),
+            'site-a',
+            ['ops@example.com'],
+            undefined,
+            {
+              reportRunId: 'RPT tenant 1',
+              tenantId: 'tenant-1',
+            },
+          ),
+        ).rejects.toThrow('smtp password');
+
+        const warnings = serviceAccess.logger.warn.mock.calls.flat().join('\n');
+        expect(warnings).toContain('report_delivery_failures_total');
+        expect(warnings).toContain('"flow":"attachment_only"');
+        expect(warnings).toContain('"recipientCount":1');
+        expect(warnings).toContain('"correlationId":"RPT_tenant_1"');
+        expect(warnings).not.toContain('ops@example.com');
+        expect(warnings).not.toContain('tenant-1');
+        expect(warnings).not.toContain('smtp password');
+      },
+    );
+  });
+
+  it('honors stored scheduling, locale, and delivery settings for scheduled runs', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const { service, agents } = createReportsServiceFixture();
+    (agents.model as unknown as { distinct: jest.Mock }).distinct = jest.fn(() => ({
+      exec: jest.fn(async () => ['tenant-1']),
+    }));
+    const serviceAccess = reportsTestAccess(service);
+    serviceAccess.logger = testLogger();
+    serviceAccess.reportSettings = {
+      getSettings: jest.fn(async () => ({
+        emails: ['ops@example.com'],
+        delivery: {
+          email: {
+            enabled: true,
+            recipients: ['ops@example.com'],
+            useConfiguredRecipients: true,
+          },
+        },
+        locale: 'ar',
+        timezone: 'Asia/Calcutta',
+        schedule: {
+          enabled: true,
+          cron: '* * * * *',
+          timezone: 'Asia/Calcutta',
+        },
+      })),
+    };
+
+    const runSpy = jest.spyOn(service, 'run').mockResolvedValue({
+      filename: 'scheduled.pdf',
+      link: null,
+      window: { from: FIXED_FROM, to: FIXED_NOW },
+      site: 'all',
+    });
+
+    await withEnv(
+      {
+        REPORT_TENANT_CATALOG_JSON: JSON.stringify({
+          'tenant-1': { siteScope: 'tenant-one-site' },
+        }),
+      },
+      async () => {
+        await service.runScheduled();
+      },
+    );
+
+    expect(runSpy).toHaveBeenCalledWith(
+      24 * 60 * 60 * 1000,
+      'tenant-one-site',
+      true,
+      'tenant-1',
+      ['ops@example.com'],
+      {
+        locale: 'ar',
+        timezone: 'Asia/Calcutta',
+      },
+    );
+  });
+});

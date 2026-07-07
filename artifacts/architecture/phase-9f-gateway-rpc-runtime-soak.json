@@ -1,0 +1,250 @@
+{
+  "phase": "9F",
+  "objective": "gateway-rpc-runtime-soak",
+  "createdAt": "2026-06-09T08:55:54.886Z",
+  "gatewayRpcRuntimeSoakExecuted": true,
+  "gatewayHealthLive": "pass",
+  "gatewayHealthReady": "pass",
+  "gatewayHealthDeep": "warn",
+  "alertTypesRouteAuthenticated": false,
+  "alertTypesRouteAuthBlocker": "No operator auth credentials were available or used in the read-only scope; unauthenticated route presence returned 401.",
+  "timeoutPolicyObserved": true,
+  "publicUrlChanged": false,
+  "tenantSemanticsChanged": false,
+  "productionReady": false,
+  "scope": {
+    "readOnly": true,
+    "sourceMutation": false,
+    "deploymentMutation": false,
+    "deploymentRestarted": false,
+    "publicIngressChanged": false,
+    "tenantBypassUsed": false,
+    "authShortcutUsed": false
+  },
+  "environment": {
+    "projectId": "veyviz-qa",
+    "cluster": "veyviz-qa-gke-asia-south1",
+    "region": "asia-south1",
+    "namespace": "veyviz-qa",
+    "deployment": "api-gateway",
+    "service": "api-gateway",
+    "serviceExposure": "ClusterIP",
+    "publicBaseUrl": "https://hub.veyviz.com",
+    "portForward": "127.0.0.1:39001 -> svc/api-gateway:3001"
+  },
+  "runtimeState": {
+    "deploymentReadyReplicas": "1/1",
+    "observedImage": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway@sha256:b2af1c7459b6c0a6a818fcd92b6abf102511295dd591ef7f15e135d88b03af95",
+    "serviceType": "ClusterIP"
+  },
+  "soak": {
+    "rounds": 10,
+    "delayMsBetweenRounds": 500,
+    "startedAt": "2026-06-09T08:55:48.000Z",
+    "finishedAt": "2026-06-09T08:55:54.886Z",
+    "readOnly": true,
+    "routeSet": [
+      "/health/live",
+      "/health/ready",
+      "/health/deep",
+      "/api/alert-types"
+    ],
+    "summary": {
+      "/health/live": {
+        "count": 10,
+        "statuses": [
+          200
+        ],
+        "bodyStatuses": [
+          "pass"
+        ],
+        "minDurationMs": 45,
+        "maxDurationMs": 187
+      },
+      "/health/ready": {
+        "count": 10,
+        "statuses": [
+          200
+        ],
+        "bodyStatuses": [
+          "pass"
+        ],
+        "minDurationMs": 45,
+        "maxDurationMs": 142
+      },
+      "/health/deep": {
+        "count": 10,
+        "statuses": [
+          200
+        ],
+        "bodyStatuses": [
+          "warn"
+        ],
+        "minDurationMs": 45,
+        "maxDurationMs": 57
+      },
+      "/api/alert-types": {
+        "count": 10,
+        "statuses": [
+          401
+        ],
+        "bodyStatuses": [
+          401
+        ],
+        "minDurationMs": 44,
+        "maxDurationMs": 69
+      }
+    }
+  },
+  "health": {
+    "live": {
+      "path": "/health/live",
+      "passed": true,
+      "statusCode": 200,
+      "bodyStatus": "pass",
+      "samples": [
+        { "round": 1, "statusCode": 200, "bodyStatus": "pass", "durationMs": 187 },
+        { "round": 2, "statusCode": 200, "bodyStatus": "pass", "durationMs": 51 },
+        { "round": 3, "statusCode": 200, "bodyStatus": "pass", "durationMs": 49 },
+        { "round": 4, "statusCode": 200, "bodyStatus": "pass", "durationMs": 48 },
+        { "round": 5, "statusCode": 200, "bodyStatus": "pass", "durationMs": 49 },
+        { "round": 6, "statusCode": 200, "bodyStatus": "pass", "durationMs": 45 },
+        { "round": 7, "statusCode": 200, "bodyStatus": "pass", "durationMs": 47 },
+        { "round": 8, "statusCode": 200, "bodyStatus": "pass", "durationMs": 46 },
+        { "round": 9, "statusCode": 200, "bodyStatus": "pass", "durationMs": 54 },
+        { "round": 10, "statusCode": 200, "bodyStatus": "pass", "durationMs": 49 }
+      ]
+    },
+    "ready": {
+      "path": "/health/ready",
+      "passed": true,
+      "statusCode": 200,
+      "bodyStatus": "pass",
+      "samples": [
+        { "round": 1, "statusCode": 200, "bodyStatus": "pass", "durationMs": 142 },
+        { "round": 2, "statusCode": 200, "bodyStatus": "pass", "durationMs": 48 },
+        { "round": 3, "statusCode": 200, "bodyStatus": "pass", "durationMs": 47 },
+        { "round": 4, "statusCode": 200, "bodyStatus": "pass", "durationMs": 47 },
+        { "round": 5, "statusCode": 200, "bodyStatus": "pass", "durationMs": 46 },
+        { "round": 6, "statusCode": 200, "bodyStatus": "pass", "durationMs": 46 },
+        { "round": 7, "statusCode": 200, "bodyStatus": "pass", "durationMs": 46 },
+        { "round": 8, "statusCode": 200, "bodyStatus": "pass", "durationMs": 47 },
+        { "round": 9, "statusCode": 200, "bodyStatus": "pass", "durationMs": 45 },
+        { "round": 10, "statusCode": 200, "bodyStatus": "pass", "durationMs": 48 }
+      ]
+    },
+    "deep": {
+      "path": "/health/deep",
+      "passed": true,
+      "statusCode": 200,
+      "bodyStatus": "warn",
+      "warning": "api-gateway.downstream.reports.deep reports-deep-check-not-implemented",
+      "samples": [
+        { "round": 1, "statusCode": 200, "bodyStatus": "warn", "durationMs": 52 },
+        { "round": 2, "statusCode": 200, "bodyStatus": "warn", "durationMs": 49 },
+        { "round": 3, "statusCode": 200, "bodyStatus": "warn", "durationMs": 49 },
+        { "round": 4, "statusCode": 200, "bodyStatus": "warn", "durationMs": 48 },
+        { "round": 5, "statusCode": 200, "bodyStatus": "warn", "durationMs": 48 },
+        { "round": 6, "statusCode": 200, "bodyStatus": "warn", "durationMs": 45 },
+        { "round": 7, "statusCode": 200, "bodyStatus": "warn", "durationMs": 49 },
+        { "round": 8, "statusCode": 200, "bodyStatus": "warn", "durationMs": 48 },
+        { "round": 9, "statusCode": 200, "bodyStatus": "warn", "durationMs": 47 },
+        { "round": 10, "statusCode": 200, "bodyStatus": "warn", "durationMs": 46 }
+      ]
+    }
+  },
+  "alertTypesRoute": {
+    "path": "/api/alert-types",
+    "probeType": "unauthenticated",
+    "statusCode": 401,
+    "presentBehindAuth": true,
+    "tenantBypassUsed": false,
+    "authShortcutUsed": false,
+    "problemTitle": "problem.title.unauthorized",
+    "problemDetail": "errors.missingAuthorizationToken",
+    "samples": [
+      { "round": 1, "statusCode": 401, "bodyStatus": 401, "durationMs": 69 },
+      { "round": 2, "statusCode": 401, "bodyStatus": 401, "durationMs": 52 },
+      { "round": 3, "statusCode": 401, "bodyStatus": 401, "durationMs": 48 },
+      { "round": 4, "statusCode": 401, "bodyStatus": 401, "durationMs": 45 },
+      { "round": 5, "statusCode": 401, "bodyStatus": 401, "durationMs": 49 },
+      { "round": 6, "statusCode": 401, "bodyStatus": 401, "durationMs": 45 },
+      { "round": 7, "statusCode": 401, "bodyStatus": 401, "durationMs": 46 },
+      { "round": 8, "statusCode": 401, "bodyStatus": 401, "durationMs": 44 },
+      { "round": 9, "statusCode": 401, "bodyStatus": 401, "durationMs": 55 },
+      { "round": 10, "statusCode": 401, "bodyStatus": 401, "durationMs": 45 }
+    ]
+  },
+  "publicEdgePresence": {
+    "healthz": {
+      "url": "https://hub.veyviz.com/api/healthz",
+      "statusCode": 200,
+      "body": "{\"ok\":true}"
+    },
+    "alertTypes": {
+      "url": "https://hub.veyviz.com/api/alert-types",
+      "statusCode": 401,
+      "problemTitle": "problem.title.unauthorized",
+      "problemDetail": "errors.missingAuthorizationToken"
+    }
+  },
+  "timeoutPolicyEvidence": {
+    "sourceFile": "services/api-gateway/src/services/alert-types.service.ts",
+    "fragments": [
+      "timeoutPolicy: this.timeoutPolicy()",
+      "private timeoutPolicy(): RpcTimeoutPolicy",
+      "budgetName: 'api-gateway.alert-types'"
+    ],
+    "runtimeInference": "The live alert-types route exercised the deployed image that includes the Phase 9D/9E alert-types internal RPC adapter; source evidence shows the route uses the shared RPC timeout policy."
+  },
+  "validations": {
+    "phase9fCheckerTest": {
+      "passed": true,
+      "command": "node --test tools/architecture/check-phase-9f-gateway-rpc-runtime-soak.test.mjs"
+    },
+    "phase9fChecker": {
+      "passed": true,
+      "command": "node tools/architecture/check-phase-9f-gateway-rpc-runtime-soak.mjs"
+    },
+    "contractsCheck": {
+      "passed": true,
+      "command": "pnpm run contracts:check"
+    },
+    "contractsTest": {
+      "passed": true,
+      "command": "pnpm run contracts:test"
+    },
+    "secretHygiene": {
+      "passed": true,
+      "command": "node tools/security/secret-hygiene-check.mjs"
+    },
+    "diffCheck": {
+      "passed": true,
+      "command": "git diff --check"
+    },
+    "cachedDiffCheck": {
+      "passed": true,
+      "command": "git diff --cached --check"
+    }
+  },
+  "commandsRun": [
+    "kubectl config current-context",
+    "kubectl -n veyviz-qa get svc api-gateway -o wide",
+    "kubectl -n veyviz-qa get deploy api-gateway -o jsonpath=\"{.status.readyReplicas}/{.status.replicas} {.spec.template.spec.containers[0].image}\"",
+    "kubectl -n veyviz-qa port-forward svc/api-gateway 39001:3001 --address 127.0.0.1",
+    "node read-only soak script against /health/live, /health/ready, /health/deep, and /api/alert-types",
+    "node public edge presence script against https://hub.veyviz.com/api/healthz and /api/alert-types",
+    "node --test tools/architecture/check-phase-9f-gateway-rpc-runtime-soak.test.mjs",
+    "node tools/architecture/check-phase-9f-gateway-rpc-runtime-soak.mjs",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "residualRisks": [
+    "Authenticated alert-types behavior was not exercised because no operator auth credentials were available or used in this read-only scope.",
+    "Gateway deep health remains warn because reports deep health is intentionally not implemented; live and ready health stayed pass across the soak.",
+    "This Phase 9F packet is evidence-only and keeps productionReady false."
+  ]
+}

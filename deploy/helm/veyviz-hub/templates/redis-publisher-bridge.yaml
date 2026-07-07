@@ -1,0 +1,232 @@
+{{- if .Values.redisPublisherBridge.enabled }}
+{{- $resources := .Values.redisPublisherBridge.resources | default dict -}}
+{{- $requests := $resources.requests | default dict -}}
+{{- $limits := $resources.limits | default dict -}}
+{{- $runtimeRegistry := .Values.redisPublisherBridge.runtimeRegistry | default dict -}}
+{{- $runtimeRegistryEnabled := true -}}
+{{- if hasKey $runtimeRegistry "enabled" -}}
+{{- $runtimeRegistryEnabled = $runtimeRegistry.enabled -}}
+{{- end -}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis-publisher-bridge
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: integration
+    app.kubernetes.io/name: redis-publisher-bridge
+    veyviz.io/service-pack: platform-core
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "redis-publisher-bridge") }}'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-publisher-bridge-config
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: integration
+    app.kubernetes.io/name: redis-publisher-bridge
+data:
+  REDIS_PUBLISHER_REGISTRATIONS_JSON: {{ toJson (.Values.redisPublisherBridge.publishers | default list) | quote }}
+  REDIS_PUBLISHER_BRIDGE_BLOCK_MS: {{ .Values.redisPublisherBridge.blockMs | default 5000 | quote }}
+  REDIS_PUBLISHER_BRIDGE_COUNT: {{ .Values.redisPublisherBridge.count | default 50 | quote }}
+  REDIS_PUBLISHER_RUNTIME_REGISTRY_ENABLED: {{ $runtimeRegistryEnabled | quote }}
+  REDIS_PUBLISHER_REGISTRY_REFRESH_MS: {{ ($runtimeRegistry.refreshMs | default 60000) | quote }}
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: "7001"
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: redis-publisher-bridge-secret-manager-placeholder
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: integration
+    app.kubernetes.io/name: redis-publisher-bridge
+    veyviz.io/service-pack: platform-core
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/provider: google-secret-manager
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-redis-publisher-gateway-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_PUBLISHER_GATEWAY_URL"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-topology-redis-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_INTERNAL_URL"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-analytics-redis-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_ANALYTICS_URL"
+      {{- if not $runtimeRegistryEnabled }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-redis-publisher-acl-fragment/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_PUBLISHER_ACL_FRAGMENT"
+      {{- end }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "INTERNAL_SERVICE_TOKEN"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-publisher-bridge
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: integration
+    app.kubernetes.io/name: redis-publisher-bridge
+    veyviz.io/service-pack: platform-core
+spec:
+  replicas: {{ .Values.redisPublisherBridge.replicas | default 1 }}
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: integration
+      app.kubernetes.io/name: redis-publisher-bridge
+      app.kubernetes.io/part-of: veyviz-hub
+  template:
+    metadata:
+      annotations:
+        config.veyviz.com/configmap-ref: redis-publisher-bridge-config
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: redis-publisher-bridge-secret-manager-placeholder
+        checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        checksum.veyviz.com/redis-publisher-bridge-config: '{{ toJson .Values.redisPublisherBridge | sha256sum }}'
+        checksum.veyviz.com/spc-redis-publisher-bridge: '{{ toJson (dict "project" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id")) "secretPrefix" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix")) "version" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "version")) "runtimeRegistryEnabled" $runtimeRegistryEnabled "analyticsRedis" "analytics-redis-url") | sha256sum }}'
+      labels:
+        app.kubernetes.io/component: integration
+        app.kubernetes.io/name: redis-publisher-bridge
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        security.veyviz.com/wif: required
+        veyviz.io/service-pack: platform-core
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: redis-publisher-bridge
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis-publisher-bridge
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "redis-publisher-bridge" "default" "redis-publisher-bridge:phase-redis-bridge") | quote }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: REDIS_PUBLISHER_GATEWAY_URL_FILE
+              value: /run/secrets/veyviz/REDIS_PUBLISHER_GATEWAY_URL
+            - name: REDIS_INTERNAL_URL_FILE
+              value: /run/secrets/veyviz/REDIS_INTERNAL_URL
+            - name: REDIS_ANALYTICS_URL_FILE
+              value: /run/secrets/veyviz/REDIS_ANALYTICS_URL
+            - name: REDIS_PUBLISHER_DEAD_LETTER_URL_FILE
+              value: /run/secrets/veyviz/REDIS_INTERNAL_URL
+            {{- if not $runtimeRegistryEnabled }}
+            - name: REDIS_PUBLISHER_ACL_FRAGMENT_FILE
+              value: /run/secrets/veyviz/REDIS_PUBLISHER_ACL_FRAGMENT
+            {{- end }}
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          envFrom:
+            - configMapRef:
+                name: redis-publisher-bridge-config
+          resources:
+            requests:
+              cpu: {{ $requests.cpu | default "50m" | quote }}
+              memory: {{ $requests.memory | default "128Mi" | quote }}
+            limits:
+              cpu: {{ $limits.cpu | default "500m" | quote }}
+              memory: {{ $limits.memory | default "512Mi" | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: {{ .Values.internalHttpPki.secretName | quote }}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: redis-publisher-bridge-secret-manager-placeholder
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-publisher-bridge-boundary
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: integration
+    app.kubernetes.io/name: redis-publisher-bridge
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: integration
+      app.kubernetes.io/name: redis-publisher-bridge
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: node-local-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+      ports:
+        - protocol: TCP
+          port: 7001
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-publisher-gateway
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - ipBlock:
+            cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-redis-host") }}/32
+      ports:
+        - protocol: TCP
+          port: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-redis-port") }}
+    - to:
+        - ipBlock:
+            cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-redis-host") }}/32
+      ports:
+        - protocol: TCP
+          port: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-redis-port") }}
+{{- end }}

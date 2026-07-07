@@ -1,0 +1,48 @@
+# Placeholder only. Valid for planning validation only.
+schemaVersion: phase3-operator-inputs/v1alpha1
+environment:
+  environmentName: <ENVIRONMENT_NAME>
+  tenantProfile: <TENANT_PROFILE>
+gcp:
+  projectId: <GCP_PROJECT_ID>
+  region: <GCP_REGION>
+gke:
+  clusterName: <GKE_CLUSTER_NAME>
+artifactRegistry:
+  location: <ARTIFACT_REGISTRY_LOCATION>
+  repository: <ARTIFACT_REGISTRY_REPOSITORY>
+imageRelease:
+  tagPolicy: <IMAGE_TAG_POLICY>
+  signingMode: <SIGNING_MODE>
+  sbomMode: <SBOM_MODE>
+  provenanceMode: <PROVENANCE_MODE>
+dns:
+  managedZone: <DNS_MANAGED_ZONE>
+  appHostname: <APP_HOSTNAME>
+  idpHostname: <IDP_HOSTNAME>
+  machineIngressHostname: <MACHINE_INGRESS_HOSTNAME>
+secretManager:
+  secretPathConvention: <SECRET_MANAGER_PATH_CONVENTION>
+wif:
+  gsaNamingConvention: <WIF_GSA_NAMING_CONVENTION>
+dataPlane:
+  cloudSql:
+    keycloakInstance: <CLOUD_SQL_KEYCLOAK_INSTANCE>
+    forensicsInstance: <CLOUD_SQL_FORENSICS_INSTANCE>
+  mongo:
+    provider: <MONGO_PROVIDER>
+    uriSource: <MONGO_URI_SOURCE>
+  redis:
+    instance: <REDIS_INSTANCE>
+  gcs:
+    alertsBucket: <GCS_ALERTS_BUCKET>
+    watchlistBucket: <GCS_WATCHLIST_BUCKET>
+    recordingsBucket: <GCS_RECORDINGS_BUCKET>
+    reportsBucket: <GCS_REPORTS_BUCKET>
+    forensicsBucket: <GCS_FORENSICS_BUCKET>
+    veleroBucket: <GCS_VELERO_BUCKET>
+ingress:
+  certManagerIssuerMode: <CERT_MANAGER_ISSUER_MODE>
+  gatewayMode: <INGRESS_GATEWAY_MODE>
+media:
+  turnEdgeMode: <TURN_EDGE_MODE>

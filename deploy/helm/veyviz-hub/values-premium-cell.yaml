@@ -1,0 +1,96 @@
+tenant:
+  isolationTier: premium-cell
+  namespace: veyviz-prod
+  resourceIsolation:
+    namespaceMode: tenant-dedicated
+    redisMode: tenant-dedicated
+    postgresMode: tenant-dedicated
+    mongoMode: tenant-dedicated-database
+    objectStorageMode: tenant-dedicated-bucket
+    servicePackMode: tenant-dedicated
+
+runtimePlaceholders:
+  cell-or-tier: premium-cell
+  phase12k-proof-tenant-id: veyviz-prod
+  keycloak-allowed-tenants-overlay: veyviz-prod,veyviz-prod-b
+  media-proof-publisher-enabled: 'true'
+
+tenantCatalog:
+  tenants:
+    - realm: veyviz-prod
+      displayName: Veyviz Production
+      discovery:
+        emails:
+          - admin@veyviz.com
+          - viewer@veyviz.com
+          - lnpr-denied@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Veyviz Production Site
+        siteLocation: Mumbai, India
+        preparedFor: Veyviz Operations
+        siteScope: entire-mall
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: false
+        forensics: true
+        siteTopology: true
+        iam: true
+        settings: true
+      services:
+        operationsLedger:
+          enabled: false
+          enabledSiteIds: []
+          rulePacks: []
+          identityEnabled: false
+          reportsEnabled: false
+    - realm: veyviz-prod-b
+      displayName: Veyviz Production B
+      discovery:
+        emails:
+          - admin-b@veyviz.com
+          - viewer-b@veyviz.com
+          - lnpr-denied-b@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Veyviz Production B Site
+        siteLocation: Mumbai, India
+        preparedFor: Veyviz Production B Operations
+        siteScope: entire-mall
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: false
+        forensics: true
+        siteTopology: true
+        iam: true
+        settings: true
+      services:
+        operationsLedger:
+          enabled: false
+          enabledSiteIds: []
+          rulePacks: []
+          identityEnabled: false
+          reportsEnabled: false
+
+keycloakBootstrap:
+  extraRealms:
+    - realm: veyviz-prod-b
+      displayName: Veyviz Production B
+      adminUsername: admin-b@veyviz.com
+      viewerUsername: viewer-b@veyviz.com
+      lnprDeniedUsername: lnpr-denied-b@veyviz.com
+
+mediaProofPublisher:
+  enabled: true

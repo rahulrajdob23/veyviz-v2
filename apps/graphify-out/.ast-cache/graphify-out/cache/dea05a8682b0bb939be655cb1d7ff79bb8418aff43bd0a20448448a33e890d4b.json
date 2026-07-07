@@ -1,0 +1,115 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_expirycountdown_tsx",
+      "label": "ExpiryCountdown.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "expirycountdown_expirycountdown",
+      "label": "ExpiryCountdown()",
+      "file_type": "code",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L12"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_expirycountdown_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_expirycountdown_tsx",
+      "target": "utils",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_expirycountdown_tsx",
+      "target": "expirycountdown_expirycountdown",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L12",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "useState",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "max",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "now",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "useRef",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L14"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "useEffect",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "floor",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L37"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "padStart",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "toString",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "floor",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "padStart",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "expirycountdown_expirycountdown",
+      "callee": "toString",
+      "source_file": "web\\components\\ExpiryCountdown.tsx",
+      "source_location": "L41"
+    }
+  ]
+}

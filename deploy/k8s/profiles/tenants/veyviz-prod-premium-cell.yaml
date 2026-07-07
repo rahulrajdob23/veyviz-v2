@@ -1,0 +1,219 @@
+apiVersion: veyviz.io/v1alpha1
+kind: TenantDeploymentProfile
+metadata:
+  name: veyviz-prod-premium-cell
+  labels:
+    isolationTier: premium-cell
+    environmentProfile: prod
+  annotations:
+    veyviz.io/source-doc: docs/k8s-tenant-deployment-profile.md
+    veyviz.io/production-contract: day-one-product-parity
+spec:
+  tenant:
+    id: veyviz-prod
+    displayName: Veyviz Production
+    keycloakRealm: veyviz-prod
+    hosts:
+      - hub.veyviz.com
+    adminHosts:
+      - idp-admin.veyviz.com
+    machineHosts:
+      - ingest.veyviz.com
+  environmentProfile:
+    name: prod
+    platform: gke-standard-regional
+    region: asia-south1
+    clusterRef: veyviz-gke-prod-asia-south1
+  isolation:
+    tier: premium-cell
+    cellRef: premium-cell
+    namespace: veyviz-prod
+  connectivity:
+    mode: public-mtls
+    ingressClass: gke
+    staticExternalIpRefs:
+      browserAdmin: 34.98.80.50
+      machineIngest: 35.201.126.219
+  security:
+    workloadIdentity: true
+    secretManager: true
+    humanAuthRealmRef: keycloak/veyviz-prod
+    machineAuthIssuerRef: service-client/veyviz-prod
+    machineAuthCaSecretRef: secret-manager/veyviz-prod-premium-cell-topology-service-client-ca-cert
+  visibleModules:
+    - dashboard
+    - live
+    - devices
+    - inventory
+    - service-clients
+    - alerts
+    - recordings
+    - analytics
+    - lnpr
+    - watchlist
+    - forensics
+    - reports
+    - iam
+    - session-security
+    - operations-ledger
+    - integrations
+    - settings
+  capabilityPacks:
+    - id: platform-core
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - platform-core
+    - id: admin-iam
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - admin-iam
+    - id: dashboard
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - dashboard
+    - id: site-topology
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - site-topology
+    - id: live-video
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - live-video
+    - id: recordings
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - recordings
+    - id: alerts
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - alerts
+    - id: analytics
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - analytics
+    - id: lnpr
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - lnpr
+    - id: watchlist
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - watchlist
+    - id: forensics
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - forensics
+    - id: reports
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - reports
+    - id: integrations
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - integrations
+  servicePacks:
+    - id: platform-core
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - platform-core
+    - id: admin-iam
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - admin-iam
+    - id: dashboard
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - dashboard
+    - id: site-topology
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - site-topology
+    - id: live-video
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - live-video
+    - id: recordings
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - recordings
+    - id: alerts
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - alerts
+    - id: analytics
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - analytics
+    - id: lnpr
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - lnpr
+    - id: watchlist
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - watchlist
+    - id: forensics
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - forensics
+    - id: reports
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - reports
+    - id: integrations
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - integrations
+  machineIngest:
+    runtimeOwner: api-gateway
+    externalIngestScaffoldDeploymentsAllowed: false
+    edgeContractRef: production-edge-contract/veyviz-prod-asia-global-edge
+  menuProjection:
+    source: capabilityPacks
+    independentConfigAllowed: false
+  validation:
+    denyUnknownCapabilityPacks: true
+    denyUnknownServicePacks: true
+    denyIndependentMenuProjection: true
+    denyServicePackWithoutCapabilityPack: true
+    denyMenuProjectionWithoutCapabilityPack: true
+    denyVisibleModuleWithoutCapabilityPack: true

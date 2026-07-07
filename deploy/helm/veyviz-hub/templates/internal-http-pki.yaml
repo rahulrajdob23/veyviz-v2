@@ -1,0 +1,87 @@
+{{- if .Values.internalHttpPki.enabled }}
+{{- $secretName := .Values.internalHttpPki.secretName -}}
+{{- $redisPublisherGatewayTailnet := .Values.redisPublisherGateway.tailscale | default dict -}}
+{{- $redisPublisherGatewayTailnetHostname := $redisPublisherGatewayTailnet.hostname | default "" | toString | trim -}}
+{{- $redisPublisherGatewayTailnetDomain := $redisPublisherGatewayTailnet.tailnetDomain | default "" | toString | trim | trimSuffix "." -}}
+{{- $redisPublisherGatewayTailnetHost := "" -}}
+{{- if and ($redisPublisherGatewayTailnet.enabled | default false) $redisPublisherGatewayTailnetHostname $redisPublisherGatewayTailnetDomain -}}
+{{- $redisPublisherGatewayTailnetHost = printf "%s.%s" $redisPublisherGatewayTailnetHostname $redisPublisherGatewayTailnetDomain -}}
+{{- else if and ($redisPublisherGatewayTailnet.enabled | default false) $redisPublisherGatewayTailnetHostname -}}
+{{- $redisPublisherGatewayTailnetHost = $redisPublisherGatewayTailnetHostname -}}
+{{- end -}}
+{{- $rotation := .Values.internalHttpPki.rotation | default dict -}}
+{{- $rotationEnabled := $rotation.enabled | default false -}}
+{{- $rotationNonce := $rotation.nonce | default "" | toString | trim -}}
+{{- if and $rotationEnabled (not $rotationNonce) -}}
+{{- fail "internalHttpPki.rotation.nonce is required when internalHttpPki.rotation.enabled=true" -}}
+{{- end -}}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace $secretName -}}
+{{- if and $existing (not $rotationEnabled) }}
+{{- if .Values.redisPublisherGateway.enabled }}
+{{- if not (hasKey $existing.data "internal-http-ca.crt") }}
+{{- fail (printf "existing internalHttpPki secret %s is missing %s; rotate or recreate the approved internal HTTP PKI material before enabling redisPublisherGateway" $secretName "internal-http-ca.crt") }}
+{{- end }}
+{{- if not (hasKey $existing.data "node-extra-ca-bundle.crt") }}
+{{- fail (printf "existing internalHttpPki secret %s is missing %s; rotate or recreate the approved internal HTTP PKI material before enabling redisPublisherGateway" $secretName "node-extra-ca-bundle.crt") }}
+{{- end }}
+{{- if not (hasKey $existing.data "redis-publisher-gateway.crt") }}
+{{- fail (printf "existing internalHttpPki secret %s is missing %s; rotate or recreate the approved internal HTTP PKI material before enabling redisPublisherGateway" $secretName "redis-publisher-gateway.crt") }}
+{{- end }}
+{{- if not (hasKey $existing.data "redis-publisher-gateway.key") }}
+{{- fail (printf "existing internalHttpPki secret %s is missing %s; rotate or recreate the approved internal HTTP PKI material before enabling redisPublisherGateway" $secretName "redis-publisher-gateway.key") }}
+{{- end }}
+{{- if $redisPublisherGatewayTailnetHost }}
+{{- if not (hasKey $existing.data "redis-publisher-gateway-tailnet-host") }}
+{{- fail (printf "existing internalHttpPki secret %s is missing redis-publisher-gateway-tailnet-host=%s; rotate or recreate the approved internal HTTP PKI material so redis-publisher-gateway.crt includes the Tailnet DNS SAN before enabling redisPublisherGateway" $secretName $redisPublisherGatewayTailnetHost) }}
+{{- end }}
+{{- if ne (index $existing.data "redis-publisher-gateway-tailnet-host") ($redisPublisherGatewayTailnetHost | b64enc) }}
+{{- fail (printf "existing internalHttpPki secret %s was prepared for a different Redis Tailnet host; expected %s. Rotate or recreate the approved internal HTTP PKI material before enabling redisPublisherGateway" $secretName $redisPublisherGatewayTailnetHost) }}
+{{- end }}
+{{- end }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+{{- if $rotationEnabled }}
+  annotations:
+    veyviz.io/internal-http-pki-rotation-mode: "helm"
+    veyviz.io/internal-http-pki-rotation-nonce: {{ $rotationNonce | quote }}
+{{- end }}
+type: Opaque
+data:
+{{- range $key, $value := $existing.data }}
+  {{ $key }}: {{ $value | quote }}
+{{- end }}
+{{- else }}
+{{- $days := int .Values.internalHttpPki.validityDays -}}
+{{- $ca := genCA (printf "%s-internal-http-ca" .Release.Name) $days -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName }}
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+type: Opaque
+data:
+  internal-http-ca.crt: {{ $ca.Cert | b64enc | quote }}
+  node-extra-ca-bundle.crt: {{ $ca.Cert | b64enc | quote }}
+{{- if $redisPublisherGatewayTailnetHost }}
+  redis-publisher-gateway-tailnet-host: {{ $redisPublisherGatewayTailnetHost | b64enc | quote }}
+{{- end }}
+{{- range $service := .Values.internalHttpPki.services }}
+{{- $dns := list $service (printf "%s.%s" $service $.Release.Namespace) (printf "%s.%s.svc" $service $.Release.Namespace) (printf "%s.%s.svc.cluster.local" $service $.Release.Namespace) -}}
+{{- if and (eq $service "redis-publisher-gateway") $redisPublisherGatewayTailnetHostname -}}
+{{- $dns = append $dns $redisPublisherGatewayTailnetHostname -}}
+{{- if and $redisPublisherGatewayTailnetHost (ne $redisPublisherGatewayTailnetHost $redisPublisherGatewayTailnetHostname) -}}
+{{- $dns = append $dns $redisPublisherGatewayTailnetHost -}}
+{{- end -}}
+{{- end -}}
+{{- $cert := genSignedCert $service nil $dns $days $ca }}
+  {{ $service }}.crt: {{ $cert.Cert | b64enc | quote }}
+  {{ $service }}.key: {{ $cert.Key | b64enc | quote }}
+{{- end }}
+{{- end }}
+{{- end }}

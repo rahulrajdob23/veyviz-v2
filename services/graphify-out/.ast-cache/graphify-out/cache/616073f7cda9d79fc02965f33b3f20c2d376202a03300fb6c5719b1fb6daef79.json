@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_config_tenant_menu_config_spec_ts",
+      "label": "tenant-menu-config.spec.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\config\\tenant-menu-config.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_config_tenant_menu_config_spec_ts",
+      "target": "api_gateway_src_config_tenant_menu_config",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\config\\tenant-menu-config.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

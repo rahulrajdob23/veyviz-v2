@@ -1,0 +1,55 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_ws_realtime_ws_service_spec_ts",
+      "label": "realtime-ws.service.spec.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\realtime-ws.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "realtime_ws_service_spec_createclient",
+      "label": "createClient()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\realtime-ws.service.spec.ts",
+      "source_location": "L133"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_ws_realtime_ws_service_spec_ts",
+      "target": "ws",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\realtime-ws.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_realtime_ws_service_spec_ts",
+      "target": "api_gateway_src_ws_realtime_ws_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\realtime-ws.service.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_realtime_ws_service_spec_ts",
+      "target": "realtime_ws_service_spec_createclient",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\realtime-ws.service.spec.ts",
+      "source_location": "L133",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "realtime_ws_service_spec_createclient",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\ws\\realtime-ws.service.spec.ts",
+      "source_location": "L138"
+    }
+  ]
+}

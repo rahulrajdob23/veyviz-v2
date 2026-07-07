@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import test from 'node:test';
+
+import yaml from 'js-yaml';
+
+import { validateSupplyChainSigningConfig } from './validate-supply-chain-signing-config.mjs';
+
+async function checkedInFixture() {
+  return {
+    cloudBuildConfig: yaml.load(await fs.readFile('cloudbuild.sign-image.yaml', 'utf8')),
+    foundationMain: await fs.readFile('deploy/terraform/modules/gke-foundation/main.tf', 'utf8'),
+    foundationVariables: await fs.readFile(
+      'deploy/terraform/modules/gke-foundation/variables.tf',
+      'utf8',
+    ),
+    foundationOutputs: await fs.readFile(
+      'deploy/terraform/modules/gke-foundation/outputs.tf',
+      'utf8',
+    ),
+    prodMain: await fs.readFile('deploy/terraform/envs/prod/main.tf', 'utf8'),
+    prodVariables: await fs.readFile('deploy/terraform/envs/prod/variables.tf', 'utf8'),
+    prodTfvars: await fs.readFile(
+      'deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json',
+      'utf8',
+    ),
+    provenanceGenerator: await fs.readFile(
+      'tools/deploy/generate-release-provenance-predicate.mjs',
+      'utf8',
+    ),
+    packageJson: JSON.parse(await fs.readFile('package.json', 'utf8')),
+  };
+}
+
+test('checked-in supply-chain signing lane is Terraform and Cloud Build reproducible', async () => {
+  const result = validateSupplyChainSigningConfig(await checkedInFixture());
+
+  assert.equal(result.valid, true, result.issues.join('\n'));
+});
+
+test('supply-chain signing validator rejects non-KMS signing configs', async () => {
+  const fixture = await checkedInFixture();
+  fixture.cloudBuildConfig.substitutions._KMS_KEY_REF = 'env://local-cosign-key';
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /gcpkms/);
+});
+
+test('supply-chain signing validator rejects missing Terraform KMS resources', async () => {
+  const fixture = await checkedInFixture();
+  fixture.foundationMain = fixture.foundationMain.replace(/google_kms_crypto_key/g, 'missing_kms');
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /google_kms_crypto_key/);
+});
+
+test('supply-chain signing validator rejects missing Cloud Build KMS viewer grant', async () => {
+  const fixture = await checkedInFixture();
+  fixture.foundationMain = fixture.foundationMain
+    .replace(
+      /resource "google_kms_crypto_key_iam_member" "release_signing_cloud_build_viewer" \{[\s\S]*?\n\}/u,
+      '',
+    )
+    .replace(/roles\/cloudkms\.viewer/u, 'roles/cloudkms.missingViewer');
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /cloudkms\.viewer/);
+});
+
+test('supply-chain signing validator rejects unpinned Cloud Build signing identity', async () => {
+  const fixture = await checkedInFixture();
+  fixture.prodTfvars = fixture.prodTfvars.replace(
+    /\n  "cloud_build_signing_service_account_email": "[^"]+",/u,
+    '',
+  );
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /Cloud Build signing service account/);
+});
+
+test('supply-chain signing validator rejects missing writable cosign home', async () => {
+  const fixture = await checkedInFixture();
+  fixture.cloudBuildConfig.steps = fixture.cloudBuildConfig.steps.map((step) =>
+    step.id === 'cosign-verify' ? { ...step, env: [] } : step,
+  );
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /HOME=\/tmp/);
+});
+
+test('supply-chain signing validator rejects missing Cloud Build Docker auth', async () => {
+  const fixture = await checkedInFixture();
+  fixture.cloudBuildConfig.steps = fixture.cloudBuildConfig.steps.map((step) =>
+    step.id === 'cosign-sign' ? { ...step, env: ['HOME=/tmp'] } : step,
+  );
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /Docker auth/);
+});
+
+test('supply-chain signing validator rejects missing provenance generation', async () => {
+  const fixture = await checkedInFixture();
+  fixture.cloudBuildConfig.steps = fixture.cloudBuildConfig.steps.filter(
+    (step) => step.id !== 'generate-provenance-predicate',
+  );
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /provenance predicate/);
+});

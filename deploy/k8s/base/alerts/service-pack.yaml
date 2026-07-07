@@ -1,0 +1,142 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: alerts
+  labels:
+    app.kubernetes.io/name: alerts
+    app.kubernetes.io/component: service-pack
+spec:
+  id: alerts
+  version: v1
+  capabilityPackRefs:
+    - alerts
+  services:
+    - name: api-gateway-alerts
+      kind: Deployment
+      serviceAccountRef: api-gateway-alerts
+      securitySurface: alerts-browser-and-machine-http
+      secretDeliveryRefs:
+        - api-gateway-alerts-secret-manager-placeholder
+      connectivitySurfaces:
+        - public-https
+        - private-machine-media
+      routeSurfaces:
+        humanBrowser:
+          - /api/alerts
+          - /api/alert-types
+        machine:
+          - /api/media/alerts
+      ports:
+        - name: http
+          port: 3001
+    - name: alerts-service
+      kind: Deployment
+      serviceAccountRef: alerts-service
+      securitySurface: alerts-internal-tcp
+      secretDeliveryRefs:
+        - alerts-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      routeSurfaces:
+        internal:
+          - alerts.create
+          - alerts.ingest
+          - alerts.list
+          - alerts.stats
+      ports:
+        - name: tcp
+          port: 7001
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: keycloak-oidc
+      source: platform-core
+      bindingRef: keycloak
+      bindingKind: service
+      state: service-reference
+    - id: topology-service
+      source: platform-core
+      bindingRef: topology-service
+      bindingKind: service
+      state: service-reference
+    - id: alerts-mongodb
+      source: environment-profile
+      bindingRef: alerts-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: alerts-redis
+      source: environment-profile
+      bindingRef: alerts-redis
+      bindingKind: redis-endpoint-placeholder
+      state: transient-external-reference
+      durableAuthority: false
+    - id: alerts-gcs
+      source: environment-profile
+      bindingRef: alerts-gcs
+      bindingKind: object-store-placeholder
+      state: external-reference
+  deployBindingRefs:
+    configSecretBindingProfile: alerts-config-secret-bindings
+    configRefs:
+      - api-gateway-alerts-config
+      - alerts-service-config
+    serviceAccounts:
+      - api-gateway-alerts
+      - alerts-service
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      secretProviderClasses:
+        - api-gateway-alerts-secret-manager-placeholder
+        - alerts-service-secret-manager-placeholder
+    dbEndpointPlaceholders:
+      - alerts-mongodb
+      - alerts-redis
+    objectStorePlaceholders:
+      - alerts-gcs
+  tenantDedicatedResources:
+    - service-account
+    - non-secret-config
+    - network-policy
+    - secret-delivery-reference
+    - connectivity-route-intent
+    - object-store-prefix-binding
+  foundationRefs:
+    - namespaces
+    - common-metadata
+  securityRefs:
+    workloadIdentity:
+      - api-gateway-alerts
+      - alerts-service
+    secretDelivery:
+      - api-gateway-alerts-secret-manager-placeholder
+      - alerts-service-secret-manager-placeholder
+    istioSurfaces:
+      - alerts-browser-and-machine-http
+      - alerts-internal-tcp
+  connectivityRefs:
+    modes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    ingressSurfaces:
+      - public-https
+      - private-machine-media
+  validationChecks:
+    - service-pack-owned-by-enabled-alerts
+    - services-render-with-alerts-labels
+    - browser-and-machine-routes-documented-separately
+    - alerts-service-not-publicly-exposed
+    - no-inline-secrets
+    - workload-identity-service-accounts-present
+    - secret-delivery-placeholders-present
+    - mongodb-endpoint-placeholder-present
+    - redis-endpoint-placeholder-present-and-non-durable
+    - gcs-object-store-placeholder-present
+    - ingress-deferred-to-connectivity-layer

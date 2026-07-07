@@ -1,0 +1,35 @@
+﻿{{- if .Values.terraformEdgeServices.enabled }}
+{{- $root := . -}}
+{{- $services := list
+  (dict "name" "api-gateway-alerts-terraform-edge" "appName" "api-gateway-alerts" "component" "alerts" "port" 3001 "targetPort" 3001 "negPlaceholder" "neg-api-alerts-name")
+  (dict "name" "api-gateway-core-terraform-edge" "appName" "api-gateway-core" "component" "platform-core" "port" 3001 "targetPort" 3001 "negPlaceholder" "neg-api-core-name")
+  (dict "name" "keycloak-terraform-edge" "appName" "keycloak" "component" "phase-8jk-z-auth-bootstrap" "port" 8080 "targetPort" 8080 "negPlaceholder" "neg-keycloak-name")
+  (dict "name" "mqtt-bridge-terraform-edge" "appName" "mqtt-bridge" "component" "live-video" "port" 4000 "targetPort" 4000 "negPlaceholder" "neg-mqtt-bridge-name")
+  (dict "name" "signaling-terraform-edge" "appName" "signaling" "component" "live-video" "port" 5000 "targetPort" 5000 "negPlaceholder" "neg-signaling-name")
+  (dict "name" "web-terraform-edge" "appName" "web" "component" "phase-8jk-y-auth-bootstrap" "port" 3000 "targetPort" 3000 "negPlaceholder" "neg-web-name")
+}}
+{{- range $svc := $services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $svc.name }}
+  labels:
+    {{- include "veyviz-hub.commonLabels" $root | nindent 4 }}
+    app.kubernetes.io/component: terraform-edge
+    app.kubernetes.io/name: {{ $svc.name }}
+    connectivity.veyviz.com/edge-service-for: {{ $svc.appName }}
+  annotations:
+    cloud.google.com/neg: {{ printf "{\"exposed_ports\":{\"%d\":{\"name\":\"%s\"}}}" (int $svc.port) (include "veyviz-hub.runtimeValue" (dict "root" $root "name" $svc.negPlaceholder)) | quote }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: {{ $svc.component }}
+    app.kubernetes.io/name: {{ $svc.appName }}
+  ports:
+    - name: edge
+      port: {{ $svc.port }}
+      protocol: TCP
+      targetPort: {{ $svc.targetPort }}
+{{- end }}
+{{- end }}

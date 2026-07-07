@@ -1,0 +1,117 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-ingress-boundary
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/public-https-surface: public-https-via-api-gateway-core
+    connectivity.veyviz.com/private-machine-media-surface: private-machine-media-via-api-gateway-core
+    connectivity.veyviz.com/human-browser-routes: /api/forensics/searches,/api/forensics/searches/:id
+    connectivity.veyviz.com/machine-routes: /api/forensics/webhook,/api/forensics/callbacks/search-results
+    storage.veyviz.com/authority: cloud-sql-postgresql
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: forensics
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 7001
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-processor-egress-placeholder
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/egress-surface: processor-egress-placeholder
+    connectivity.veyviz.com/real-hosts-in-base: 'false'
+    connectivity.veyviz.com/real-ip-blocks-in-base: 'false'
+    processor.veyviz.com/allowlist-ref: forensics-approved-processor-base-urls
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: forensics
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              egress.veyviz.com/surface: processor-egress-placeholder
+      ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-cloudsql-egress-placeholder
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/egress-surface: cloudsql-postgres-placeholder
+    connectivity.veyviz.com/real-hosts-in-base: 'false'
+    connectivity.veyviz.com/real-ip-blocks-in-base: 'false'
+    storage.veyviz.com/authority: cloud-sql-postgresql
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: forensics
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <forensics-cloudsql-private-ip>/32
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-migrate-cloudsql-egress
+  labels:
+    app.kubernetes.io/name: forensics-migrate
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics-migrate
+  annotations:
+    connectivity.veyviz.com/egress-surface: cloudsql-postgres-private-ip
+    connectivity.veyviz.com/real-ip-blocks-in-base: 'false'
+    storage.veyviz.com/authority: cloud-sql-postgresql
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: forensics-migrate
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <forensics-cloudsql-private-ip>/32
+      ports:
+        - protocol: TCP
+          port: 5432

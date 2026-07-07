@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: recordings-service-config
+  annotations:
+    bindings.veyviz.com/profile: recordings-config-secret-bindings
+    config.veyviz.com/overlay-fill: managed-mongodb-and-gcs
+    db.veyviz.com/endpoint-refs: recordings-mongodb
+    storage.veyviz.com/object-store-refs: recordings-gcs
+    storage.veyviz.com/signed-url-ref: recordings-signed-url-policy
+data:
+  CONFIG_PROFILE: recordings
+  RECORDINGS_HOST: '0.0.0.0'
+  RECORDINGS_PORT: '7001'
+  RECORDINGS_SERVICE_TLS_ENABLED: <recordings-service-tls-enabled>
+  INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
+  INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
+  NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+  MONGO_ENDPOINT_REF: recordings-mongodb
+  MONGO_HOST: <recordings-mongodb-host>
+  MONGO_PORT: <recordings-mongodb-port>
+  MONGO_DB: <recordings-mongodb-database>
+  MONGO_DATABASE: <recordings-mongodb-database>
+  MONGO_TLS_MODE: <recordings-mongodb-tls-mode>
+  PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
+  RECORDINGS_METADATA_AUTHORITY: managed-mongodb
+  RECORDINGS_OBJECT_POINTER_AUTHORITY: managed-mongodb
+  RECORDINGS_MEDIA_OBJECT_AUTHORITY: gcs
+  RECORDINGS_SIGNED_URL_AUTHORITY: gcs-signed-url
+  GCS_PROJECT_ID: <gcs-project-id>
+  GCS_RECORDINGS_BUCKET: <recordings-gcs-bucket>
+  GCS_RECORDINGS_PREFIX: <tenant-or-cell-recordings-prefix>
+  GCS_PUBLIC_BASE_URL: <gcs-public-base-url>
+  GCS_PUBLIC_READ: 'false'
+  SIGNED_URL_TTL_SECONDS: '300'
+  SIGNED_URL_CACHE_TTL_SECONDS: '30'
+  GCS_SIGNED_URL_TTL_SEC: '300'
+  SIGNED_URL_POLICY_REF: recordings-signed-url-policy
+  SIGNED_URL_MODE: gcs-signed-url
+  SECRET_MOUNT_PATH: /run/secrets/veyviz
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'

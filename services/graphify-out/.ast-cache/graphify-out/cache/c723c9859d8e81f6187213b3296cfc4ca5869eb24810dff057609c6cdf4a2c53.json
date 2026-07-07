@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "label": "dashboard.controller.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "dashboard_controller_dashboardcontroller",
+      "label": "DashboardController",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L12"
+    },
+    {
+      "id": "dashboard_controller_dashboardcontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L13"
+    },
+    {
+      "id": "dashboard_controller_dashboardcontroller_snapshot",
+      "label": ".snapshot()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L18"
+    },
+    {
+      "id": "dashboard_controller_dashboardcontroller_history",
+      "label": ".history()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L29"
+    },
+    {
+      "id": "dashboard_controller_dashboardcontroller_events",
+      "label": ".events()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L40"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "target": "swagger",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "target": "api_gateway_src_api_dashboard_dashboard_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "target": "api_gateway_src_auth_tenant_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "target": "api_gateway_src_auth_roles_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "target": "api_gateway_src_auth_permissions_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_dashboard_dashboard_controller_ts",
+      "target": "dashboard_controller_dashboardcontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "dashboard_controller_dashboardcontroller",
+      "target": "dashboard_controller_dashboardcontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "dashboard_controller_dashboardcontroller",
+      "target": "dashboard_controller_dashboardcontroller_snapshot",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "dashboard_controller_dashboardcontroller",
+      "target": "dashboard_controller_dashboardcontroller_history",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "dashboard_controller_dashboardcontroller",
+      "target": "dashboard_controller_dashboardcontroller_events",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "dashboard_controller_dashboardcontroller_snapshot",
+      "callee": "getSnapshot",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "dashboard_controller_dashboardcontroller_history",
+      "callee": "getHistory",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "dashboard_controller_dashboardcontroller_events",
+      "callee": "snapshotStream",
+      "source_file": "api-gateway\\src\\api\\dashboard\\dashboard.controller.ts",
+      "source_location": "L45"
+    }
+  ]
+}

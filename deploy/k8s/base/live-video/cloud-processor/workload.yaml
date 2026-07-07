@@ -1,0 +1,154 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-processor-config
+  annotations:
+    bindings.veyviz.com/profile: live-video-config-secret-bindings
+    runtime.veyviz.com/generated-configmap-ref: runtime-config-processor-cameras
+    runtime.veyviz.com/generated-config-key: processor-cameras.json
+    connectivity.veyviz.com/internal-media-only: 'true'
+    connectivity.veyviz.com/raw-mqtt-public: 'false'
+    connectivity.veyviz.com/raw-rtsp-public: 'false'
+data:
+  CONFIG_PROFILE: live-video
+  PROCESSOR_CAMERAS_FILE: /run/runtime-config/processor-cameras.json
+  MEDIA_MTX_RTSP_BASE: rtsp://mediamtx:8554
+  RTSP_TRANSPORT: tcp
+  MQTT_URL: mqtts://vernemq:8884
+  MQTT_USERNAME: veyviz-processor
+  MQTT_TLS_ENABLED: 'true'
+  MQTT_MTLS_REQUIRED: 'true'
+  MQTT_TLS_CA_CERT_FILE: /run/secrets/veyviz/live-video/DEVICE_CA_CERT
+  MQTT_TLS_CLIENT_CERT_FILE: /run/secrets/veyviz/live-video/MQTT_CLIENT_CERT
+  MQTT_TLS_CLIENT_KEY_FILE: /run/secrets/veyviz/live-video/MQTT_CLIENT_KEY
+  MQTT_TLS_INSECURE_SKIP_VERIFY: 'false'
+  PROCESSOR_SD_RTSP_PATH_TEMPLATE: tenants/{tenantId}/agents/{agentId}/{cameraId}/sd
+  PROCESSOR_SD_FRAME_TOPIC_TEMPLATE: tenants/{tenantId}/agents/{agentId}/cameras/{cameraId}/sd/frame
+  PROCESSOR_STATE_TOPIC_TEMPLATE: tenants/{tenantId}/agents/{agentId}/cameras/{cameraId}/proc/state
+  PROCESSOR_SD_JPEG_FPS: '1'
+  PROCESSOR_SD_JPEG_QUALITY: '80'
+  PROCESSOR_SD_MAX_WIDTH: '426'
+  PROCESSOR_SD_MAX_HEIGHT: '240'
+  PROCESSOR_STATE_INTERVAL_SEC: '5'
+  PROCESSOR_RTSP_RETRY_BACKOFF: '3'
+  PROCESSOR_AI_ENDPOINT: <optional-ai-endpoint-overlay>
+  PROCESSOR_AI_TIMEOUT_MS: '2000'
+  PROCESSOR_AI_FPS: '1'
+  RUNTIME_CONFIG_SOURCE: runtime-config-controller
+  SECRET_MOUNT_PATH: /run/secrets/veyviz/live-video
+  SECRETS_DELIVERY_MODE: csi-file-mount-and-secret-sync-placeholder
+  WORKLOAD_IDENTITY_REQUIRED: 'true'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-processor
+  labels:
+    runtime.veyviz.com/runtime-config-target: processor
+  annotations:
+    runtime.veyviz.com/generated-configmap-ref: runtime-config-processor-cameras
+    connectivity.veyviz.com/optional: 'true'
+    connectivity.veyviz.com/raw-mqtt-public: 'false'
+    connectivity.veyviz.com/raw-rtsp-public: 'false'
+spec:
+  replicas: 0
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloud-processor
+      app.kubernetes.io/component: live-video
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cloud-processor
+        app.kubernetes.io/component: live-video
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: optional-internal-media-worker
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: live-video
+        veyviz.io/service-pack: live-video
+      annotations:
+        bindings.veyviz.com/profile: live-video-config-secret-bindings
+        config.veyviz.com/configmap-ref: cloud-processor-config
+        connectivity.veyviz.com/internal-media-only: mediamtx-rtsp-read-and-vernemq-publish
+        connectivity.veyviz.com/public-https-control-plane: none
+        connectivity.veyviz.com/raw-mqtt-public: 'false'
+        connectivity.veyviz.com/raw-rtsp-public: 'false'
+        runtime.veyviz.com/generated-configmap-ref: runtime-config-processor-cameras
+        runtime.veyviz.com/generated-config-key: processor-cameras.json
+        runtime.veyviz.com/processor-manifest-hash: sha256:pending
+        runtime.veyviz.com/subpath-mount-allowed: 'false'
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz/live-video
+        secrets.veyviz.com/placeholder-ref: live-video-secret-manager-placeholder
+        secrets.veyviz.com/internal-token-source: api-internal-service-token-v1
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-cloud-processor@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: cloud-processor
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cloud-processor
+          image: cloud-processor:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: cloud-processor-config
+          env:
+            - name: MQTT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: live-video-runtime-secrets
+                  key: MQTT_PASSWORD
+                  optional: true
+            - name: PROCESSOR_AI_BEARER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: live-video-runtime-secrets
+                  key: PROCESSOR_AI_BEARER_TOKEN
+                  optional: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: runtime-config-processor-cameras
+              mountPath: /run/runtime-config
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz/live-video
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: runtime-config-processor-cameras
+          configMap:
+            name: runtime-config-processor-cameras
+            items:
+              - key: processor-cameras.json
+                path: processor-cameras.json
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: live-video-secret-manager-placeholder

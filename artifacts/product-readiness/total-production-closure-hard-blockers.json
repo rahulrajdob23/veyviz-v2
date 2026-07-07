@@ -1,0 +1,71 @@
+{
+  "timestamp": "2026-07-07T10:05:47.3817271Z",
+  "branch": "codex/product-readiness-integration",
+  "finalDecision": "NO_GO",
+  "completedThisPass": [
+    "recordings media proxy BFF routing fix",
+    "alerts media proxy route retained on alerts upstream",
+    "sd_h264 live RTSP browser BFF variant enabled",
+    "focused web route tests passed",
+    "read-only media pod resource snapshot captured"
+  ],
+  "mediaPodResourceSnapshot": [
+    {
+      "pod": "mediamtx",
+      "cpu": "17m",
+      "memory": "14Mi"
+    },
+    {
+      "pod": "live-transcoder",
+      "cpu": "4m",
+      "memory": "24Mi"
+    },
+    {
+      "pod": "signaling",
+      "cpu": "1m",
+      "memory": "41Mi"
+    },
+    {
+      "pod": "turn",
+      "cpu": "1m",
+      "memory": "22Mi"
+    },
+    {
+      "pod": "mqtt-bridge",
+      "cpu": "4m",
+      "memory": "46Mi"
+    },
+    {
+      "pod": "cloud-processor",
+      "status": "0/0 scaled to zero",
+      "note": "not active in current media processing proof"
+    }
+  ],
+  "hardBlockers": [
+    {
+      "id": "LIVE_BROWSER_MEDIA_PLAYBACK",
+      "status": "BLOCKED_PENDING_DEPLOY_AND_AUTH_BROWSER_RETEST"
+    },
+    {
+      "id": "RPI_EDGE_RCA",
+      "status": "BLOCKED_PENDING_RELIABLE_EDGE_TELEMETRY"
+    },
+    {
+      "id": "WEBHOOK_RECEIVER",
+      "status": "PAUSED_BY_OWNER_DECISION"
+    },
+    {
+      "id": "OPS_RESTORE_BACKUP",
+      "status": "BLOCKED_PENDING_APPROVED_RUNTIME_PROOF_PATH"
+    },
+    {
+      "id": "POLICY_AUDIT_HASH_CHAIN",
+      "status": "PENDING_OWNER_DECISION_EXECUTION_FOR_RESET_EXCLUSION_OR_BACKFILL"
+    },
+    {
+      "id": "FULL_PRODUCTION_GO",
+      "status": "NO_GO_UNTIL_DEPLOYED_CURRENT_PATH_KGF_AND_PUKALAKKATT_PROOF_PASSES"
+    }
+  ],
+  "forbiddenActionsUsed": []
+}

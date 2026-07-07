@@ -1,0 +1,57 @@
+services:
+  caddy:
+    depends_on:
+      - web
+      - web-tls
+      - api-gateway-core
+      - api-gateway-core-tls
+      - api-gateway-alerts
+      - api-gateway-alerts-tls
+      - keycloak
+      - internal-http-pki-init
+
+  web:
+    depends_on:
+      - api-gateway-core
+      - api-gateway-alerts
+      - keycloak
+      - internal-http-pki-init
+
+  api-gateway-core:
+    environment:
+      API_HOST: 0.0.0.0
+      API_GATEWAY_ROUTE_GROUPS: core,topology
+      ENABLE_GATEWAY_ALERTS_WS: 'false'
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      topology-service:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    ports:
+      - '3001:3001'
+
+  api-gateway-alerts:
+    environment:
+      API_HOST: 0.0.0.0
+      API_GATEWAY_ROUTE_GROUPS: alerts
+    ports:
+      - '3002:3001'
+
+  topology-service:
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      mqtt-pki-init:
+        condition: service_completed_successfully
+    ports:
+      - '${TOPOLOGY_HOST_PORT:-7001}:7001'

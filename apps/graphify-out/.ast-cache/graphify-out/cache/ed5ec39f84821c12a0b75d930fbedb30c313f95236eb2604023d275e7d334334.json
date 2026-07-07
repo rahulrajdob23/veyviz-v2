@@ -1,0 +1,50 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_web_api_live_whep_path_route_spec_ts",
+      "label": "route.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\live\\whep\\[...path]\\route.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_web_api_live_whep_path_route_spec_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\live\\whep\\[...path]\\route.spec.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_live_whep_path_route_spec_ts",
+      "target": "web_app_web_api_live_whep_path_route",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\live\\whep\\[...path]\\route.spec.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_live_whep_path_route_spec_ts",
+      "target": "request_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\live\\whep\\[...path]\\route.spec.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_live_whep_path_route_spec_ts",
+      "target": "stream_token",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\live\\whep\\[...path]\\route.spec.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "veyviz.deploy.blocked.v1",
+  "capturedAtUtc": "2026-07-04T10:16:22.625Z",
+  "status": "blocked",
+  "blockedProof": "cloudbuild-terraform-helm-production-deployment",
+  "finalDecisionImpact": "NO_GO",
+  "approvedEnvironment": {
+    "projectId": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "cluster": "vevyiz-tenants-gke-asia-south1",
+    "region": "asia-south1",
+    "registry": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz"
+  },
+  "blockers": [
+    {
+      "id": "terraform-plan-secret-version-replacement",
+      "severity": "apply-blocking",
+      "resources": [
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-smtp-password\"]",
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-twilio-auth-token\"]",
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-pass\"]",
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-user\"]"
+      ],
+      "requiredResolution": "Approve provider credential rotation or adopt/import/preserve existing secret versions so Terraform plan is clean."
+    },
+    {
+      "id": "external-support-images-not-digest-pinned",
+      "severity": "release-blocking",
+      "resources": [
+        "docker.io/library/haproxy:2.9-alpine",
+        "clamav/clamav:stable",
+        "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.18.3",
+        "bluenviron/mediamtx:1.15.5",
+        "coturn/coturn:4.5.2",
+        "mongo:7",
+        "vernemq/vernemq:1.13.0",
+        "registry.k8s.io/kubectl:v1.30.0"
+      ],
+      "requiredResolution": "Mirror or pin every support image by approved Artifact Registry digest and rerun Helm digest validation."
+    },
+    {
+      "id": "no-helm-upgrade-or-runtime-convergence",
+      "severity": "proof-blocking",
+      "requiredResolution": "After Terraform and digest blockers clear, run Helm upgrade/install with digest-pinned values and capture rollout/convergence proof."
+    },
+    {
+      "id": "no-rollback-rehearsal",
+      "severity": "proof-blocking",
+      "requiredResolution": "Run approved Helm/Terraform rollback proof after a controlled deployment window."
+    },
+    {
+      "id": "supply-chain-hardening-incomplete",
+      "severity": "hardening-blocking",
+      "requiredResolution": "Enable/record vulnerability scanning, SBOM, and signing evidence for release images.",
+      "details": [
+        "Artifact Registry vulnerability scanning is disabled because containerscanning.googleapis.com is not enabled.",
+        "No SBOM evidence was observed in Cloud Build metadata.",
+        "No image signing evidence was observed in Cloud Build metadata."
+      ]
+    }
+  ],
+  "guardrails": {
+    "localDockerBuild": false,
+    "localDockerPush": false,
+    "terraformApply": false,
+    "helmUpgradeOrInstall": false,
+    "kubectlApplyEditPatchDelete": false,
+    "manualGcpConsoleEdit": false,
+    "manualSecretManagerEdit": false,
+    "secretValuesPrinted": false,
+    "directDbMutation": false,
+    "forbiddenProjectUsed": false
+  }
+}

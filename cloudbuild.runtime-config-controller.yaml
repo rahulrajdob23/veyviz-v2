@@ -1,0 +1,23 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: runtime-config-controller
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/runtime-config-controller/Dockerfile',
+        '-t',
+        '${_REGISTRY}/runtime-config-controller:${_TAG}',
+        '.',
+      ]
+
+images:
+  - ${_REGISTRY}/runtime-config-controller:${_TAG}

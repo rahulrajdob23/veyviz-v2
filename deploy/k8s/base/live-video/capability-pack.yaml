@@ -1,0 +1,85 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: live-video
+  labels:
+    app.kubernetes.io/name: live-video
+    app.kubernetes.io/component: capability-pack
+spec:
+  id: live-video
+  version: v1
+  menuIds:
+    - live
+    - cameras.live
+  routes:
+    humanBrowser:
+      - /live
+      - /api/live
+      - /api/live/signaling
+      - /api/live/ice
+      - /web-api/live
+      - /ws/live
+    machine:
+      - /machine/live/publish-ticket
+      - /machine/live/read-ticket
+      - /machine/live/state
+  permissions:
+    human:
+      - live.video.view
+      - live.video.control
+      - live.video.ptz.request
+    machine:
+      - live.media.publish
+      - live.media.read
+      - live.mqtt.publish
+      - live.mqtt.subscribe
+  authSurface:
+    human:
+      provider: keycloak
+      realmRef: tenant-profile
+      separateFromMachine: true
+      surfaces:
+        - browser-live-view
+        - browser-signaling
+        - browser-live-state-websocket
+    machine:
+      provider: device-certificate-plus-short-lived-ticket
+      requestedPurpose: live_media_connector
+      state: placeholder-only
+      separateFromHuman: true
+      allowedIngressKinds:
+        - private-machine-media
+      publicMtlsAllowedForHttpsControlOnly: true
+      rawRtspPublicDefault: false
+      rawMqttPublicDefault: false
+  servicePackRefs:
+    - live-video
+  connectivityModes:
+    - tailscale
+    - customer-vpn
+    - dual
+    - public-mtls
+  connectivitySurfaces:
+    - public-https
+    - private-machine-media
+    - turn-edge
+    - internal-control-plane
+  securitySurfaces:
+    - human-oidc
+    - device-certificate
+    - short-lived-rtsp-ticket
+    - mqtt-mtls-acl
+    - workload-identity
+    - secret-manager-delivery
+    - selective-istio-opt-in
+  validationChecks:
+    - live-video-servicepack-present
+    - live-video-menu-derived-from-capability
+    - signaling-browser-routes-bound-to-human-auth
+    - connector-media-routes-bound-to-machine-auth
+    - private-machine-media-surface-present
+    - runtime-config-acl-consumer-present
+    - runtime-config-transcoder-consumer-present
+    - raw-rtsp-publish-not-public-by-default
+    - raw-mqtt-not-public-by-default
+    - turn-not-on-public-https-gateway

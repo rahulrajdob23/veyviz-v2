@@ -1,0 +1,133 @@
+{
+  "nodes": [
+    {
+      "id": "recordings_src_services_recordings_service_spec_ts",
+      "label": "recordings.service.spec.ts",
+      "file_type": "code",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "recordings_service_spec_makeservice",
+      "label": "makeService()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L5"
+    }
+  ],
+  "edges": [
+    {
+      "source": "recordings_src_services_recordings_service_spec_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_services_recordings_service_spec_ts",
+      "target": "recordings_src_services_recordings_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_services_recordings_service_spec_ts",
+      "target": "recordings_service_spec_makeservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "mockResolvedValue",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L6"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "fn",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L6"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "mockReturnValue",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L8"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "fn",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L8"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "mockResolvedValue",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L11"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "fn",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L11"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "fn",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L14"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "mockImplementation",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "fn",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "mockReturnValue",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "fn",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "fn",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L17"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "fn",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L18"
+    },
+    {
+      "caller_nid": "recordings_service_spec_makeservice",
+      "callee": "fn",
+      "source_file": "recordings\\src\\services\\recordings.service.spec.ts",
+      "source_location": "L21"
+    }
+  ]
+}

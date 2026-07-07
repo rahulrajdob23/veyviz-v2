@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_domains_alerts_alert_types_tenant_contract_spec_ts",
+      "label": "alert-types-tenant.contract.spec.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_domains_alerts_alert_types_tenant_contract_spec_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_domains_alerts_alert_types_tenant_contract_spec_ts",
+      "target": "alerts_src_domains_alerts_alerts_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

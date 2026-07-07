@@ -1,0 +1,207 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_agents_agents_controller_ts",
+      "label": "agents.controller.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "agents_controller_agentscontroller",
+      "label": "AgentsController",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L28"
+    },
+    {
+      "id": "agents_controller_agentscontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L29"
+    },
+    {
+      "id": "agents_controller_agentscontroller_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L34"
+    },
+    {
+      "id": "agents_controller_agentscontroller_remove",
+      "label": ".remove()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L47"
+    },
+    {
+      "id": "agents_controller_agentscontroller_register",
+      "label": ".register()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L54"
+    },
+    {
+      "id": "agents_controller_agentscontroller_healthagents",
+      "label": ".healthAgents()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L65"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "swagger",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "api_gateway_src_common_zod_pipe",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "api_gateway_src_dto_common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "api_gateway_src_api_agents_agents_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "api_gateway_src_auth_tenant_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "api_gateway_src_auth_roles_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "api_gateway_src_auth_permissions_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_agents_agents_controller_ts",
+      "target": "agents_controller_agentscontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L28",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_controller_agentscontroller",
+      "target": "agents_controller_agentscontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_controller_agentscontroller",
+      "target": "agents_controller_agentscontroller_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_controller_agentscontroller",
+      "target": "agents_controller_agentscontroller_remove",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L47",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_controller_agentscontroller",
+      "target": "agents_controller_agentscontroller_register",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L54",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_controller_agentscontroller",
+      "target": "agents_controller_agentscontroller_healthagents",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L65",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "agents_controller_agentscontroller_healthagents",
+      "callee": "health",
+      "source_file": "api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "source_location": "L69"
+    }
+  ]
+}

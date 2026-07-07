@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_i18n_ar_report_ts",
+      "label": "report.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\i18n\\ar\\report.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [],
+  "raw_calls": []
+}

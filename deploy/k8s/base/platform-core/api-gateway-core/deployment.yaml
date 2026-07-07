@@ -1,0 +1,146 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway-core
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway-core
+      app.kubernetes.io/component: platform-core
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api-gateway-core
+        app.kubernetes.io/component: platform-core
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: control-plane-http
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: platform-core
+        veyviz.io/service-pack: platform-core
+      annotations:
+        bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        config.veyviz.com/configmap-ref: api-gateway-core-config
+        config.veyviz.com/oidc-verifier-config-version: v2
+        config.veyviz.com/realtime-ws-config-version: v1
+        config.veyviz.com/ref-kind: platform-core-config-ref
+        config.veyviz.com/route-groups-config-version: v2
+        connectivity.veyviz.com/private-machine-media-routes: connector-machine-control
+        connectivity.veyviz.com/public-https-routes: browser-api,browser-websocket,connector-bootstrap
+        db.veyviz.com/direct-endpoint-refs: none
+        identity.veyviz.com/service-account-ref: api-gateway-core
+        identity.veyviz.com/service-account-template: <workload>
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: api-gateway-core-secret-manager-placeholder
+        secrets.veyviz.com/resource-name-template: projects/<project-id>/secrets/<secret-prefix>-api-<name>/versions/<version>
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-api-gateway-core@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: api-gateway-core
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api-gateway-core
+          image: api-gateway:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: api-gateway-core-config
+          env:
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: METRICS_INTERNAL_TOKEN_FILE
+              value: /run/secrets/veyviz/METRICS_INTERNAL_TOKEN
+            - name: JWT_SIGNING_PRIVATE_KEY_FILE
+              value: /run/secrets/veyviz/JWT_SIGNING_PRIVATE_KEY
+            - name: WS_TICKET_SECRET_FILE
+              value: /run/secrets/veyviz/WS_TICKET_SECRET
+            - name: INGEST_EDGE_PROOF_FILE
+              value: /run/secrets/veyviz/INGEST_EDGE_PROOF
+            - name: RTSP_PUBLISH_JWT_PRIVATE_KEY_FILE
+              value: /run/secrets/veyviz/RTSP_PUBLISH_JWT_PRIVATE_KEY
+            - name: RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM_FILE
+              value: /run/secrets/veyviz/RTSP_PUBLISH_JWT_PRIVATE_KEY
+            - name: MEDIA_MTX_VIEWER_PASSWORD_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: REDIS_URL_FILE
+              value: /run/secrets/veyviz/REDIS_URL
+            - name: FORENSICS_SERVICE_JWT_SECRET_FILE
+              value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRET
+            - name: FORENSICS_SERVICE_JWT_SECRETS_FILE
+              value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRETS
+            - name: KEYCLOAK_ADMIN
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN_PASSWORD
+          ports:
+            - name: http
+              containerPort: 3001
+          startupProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - if [ "${DEVICE_MTLS_ENFORCE:-false}" = "true" ]; then test -s "$INGEST_EDGE_PROOF_FILE"; fi
+            initialDelaySeconds: 1
+            periodSeconds: 5
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: internal-http-pki-placeholder
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: api-gateway-core-secret-manager-placeholder

@@ -1,0 +1,328 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_web_api_alert_types_path_route_ts",
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "route_ensureauthenticated",
+      "label": "ensureAuthenticated()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L16"
+    },
+    {
+      "id": "route_forward",
+      "label": "forward()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L24"
+    },
+    {
+      "id": "route_get",
+      "label": "GET()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L89"
+    },
+    {
+      "id": "route_post",
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L93"
+    },
+    {
+      "id": "route_put",
+      "label": "PUT()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L97"
+    },
+    {
+      "id": "route_patch",
+      "label": "PATCH()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L101"
+    },
+    {
+      "id": "route_delete",
+      "label": "DELETE()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L105"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "request_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "locale",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "request_guards",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "upstream_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "route_ensureauthenticated",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "route_forward",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "route_get",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L89",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "route_post",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L93",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "route_put",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L97",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "route_patch",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L101",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_path_route_ts",
+      "target": "route_delete",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L105",
+      "weight": 1.0
+    },
+    {
+      "source": "route_forward",
+      "target": "route_ensureauthenticated",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "route_forward",
+      "target": "route_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "route_get",
+      "target": "route_forward",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "route_post",
+      "target": "route_forward",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L94",
+      "weight": 1.0
+    },
+    {
+      "source": "route_put",
+      "target": "route_forward",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L98",
+      "weight": 1.0
+    },
+    {
+      "source": "route_patch",
+      "target": "route_forward",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "route_delete",
+      "target": "route_forward",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L106",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "route_ensureauthenticated",
+      "callee": "requireRequestAuth",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L17"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "hasForbiddenQueryParams",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L26"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "guardMutationRequest",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "join",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L43"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L55"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "arrayBuffer",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "route_forward",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\alert-types\\[...path]\\route.ts",
+      "source_location": "L81"
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+# Phase 12K-R Runtime Outbox/Read-Model Proof
+
+Phase 12K-R advances the outbox and CQRS/read-model runtime track beyond source-only scaffolds without claiming production readiness.
+
+## Result
+
+- `localRuntimeProofPassed=true`
+- `statusClass=blocked`
+- `liveRuntimeProofPassed=false`
+- `sourceOnlyScaffoldClosure=false`
+- `jetstreamRequiredNow=false`
+- `jetstreamImplemented=false`
+- `lprWritePayloadScrubProofPassed=true`
+- `readOnlyDispatcherHealthEndpointSourceAdded=true`
+- `readOnlyProjectionHealthEndpointSourceAdded=true`
+- `liveReadOnlyHealthEndpointProofPassed=true`
+- `alertsSyntheticDispatcherProofCommandSourceAdded=true`
+- `alertsDispatchReplayProofScriptPassed=true`
+- `alertsSyntheticDispatcherProofLiveRunPassed=true`
+- `alertsSyntheticDispatcherProofLiveStatus=pass`
+- `alertsSyntheticDispatcherProofLiveCommand=alerts.workflow.dispatcher.synthetic-proof`
+- `alertsSyntheticDispatcherProofImageDigest=sha256:8e4c35e984f646f140485b02412b4335715ea565e58bfad27354d261ccc0428e`
+- `lprSyntheticDispatcherProofCommandSourceAdded=true`
+- `lprDispatchReplayProofScriptPassed=true`
+- `lprSyntheticDispatcherProofLocalTestPassed=true`
+- `lprSyntheticDispatcherProofLiveRunPassed=true`
+- `lprSyntheticDispatcherProofLiveStatus=pass`
+- `lprSyntheticDispatcherProofLiveCommand=lpr.workflow.dispatcher.synthetic-proof`
+- `lprSyntheticDispatcherProofImageDigest=sha256:ebcca313fda18257b5800331fb8a7f5ffe2b71899bef9bb6d1b6c7e59c1b9d70`
+- `lprSyntheticDispatcherProofEnvGate=LPR_SYNTHETIC_DISPATCHER_PROOF_ENABLED`
+- `lprSyntheticReadModelRebuildProofCommandSourceAdded=true`
+- `lprSyntheticReadModelRebuildProofLocalTestPassed=true`
+- `lprSyntheticReadModelRebuildProofLiveRunPassed=true`
+- `lprSyntheticReadModelRebuildProofLiveCommand=lpr.read-model.rebuild.synthetic-proof`
+- `lprSyntheticReadModelRebuildProofImageDigest=sha256:ebcca313fda18257b5800331fb8a7f5ffe2b71899bef9bb6d1b6c7e59c1b9d70`
+- `dashboardDurableProjectionStoreImplemented=true`
+- `dashboardProjectionRebuildProofScriptPassed=true`
+- `syntheticProofCleanupSourceAdded=true`
+- `syntheticProofCleanupLiveRunPassed=false`
+- `syntheticExternalAiIngestRuntimeProofPassed=true`
+- `phase12IPublicMtlsIngestRuntimeProofCarriedForward=true`
+- `nonMutatingLiveCapabilityProbeAdded=true`
+- `deployedDispatcherCapability=live-read-only-health-pass`
+- `deployedReadModelCapability=live-read-only-health-pass`
+- `helmSourceBackported=true`
+- `helmRenderProofPassed=true`
+- `helmAppliedProofPassed=false`
+- `mongoTopologySyncTransactionRequired=true`
+- `mongoStandaloneFallbackAllowedInProductionCandidate=false`
+- `productionCandidateOutboxFallbackDisabled=true`
+- `runtimeOutboxAdoptionComplete=false`
+- `runtimeReadModelProjectionComplete=false`
+- `productionReady=false`
+- `productArchitectureReworkFullyComplete=false`
+
+No tenant shortcut, auth bypass, secret print, customer data mutation, or JetStream enablement is claimed. A direct QA image rollout was performed for `alerts-service` and `lpr-service`; the QA Helm source now pins the same immutable image digests and Helm render proof passes, but Helm install/upgrade apply convergence remains unproven before this proof is durable.
+
+Production-candidate Helm values keep `TOPOLOGY_SYNC_OUTBOX_NON_TRANSACTIONAL_FALLBACK=false`; final architecture requires MongoDB transaction-capable topology sync or primary idempotent outbox writes, not standalone Mongo fallback.
+
+## Local Runtime Proof Added
+
+- Alerts already had tenant-scoped append, bounded claim, mark-published, mark-failed, and replay-failed state transitions for `alerts_workflow_outbox`.
+- Alerts now also exposes `alerts.workflow.dispatcher.run-once` and `alerts.workflow.replay-failed` as explicit QA-gated runtime proof commands that operate on bounded non-synthetic outbox rows and return hashes/counts only.
+- Deterministic local proof scripts cover alerts dispatch replay, LPR dispatch replay, and dashboard projection rebuild without live secrets or tenant payload output.
+- Alerts synthetic dispatcher proof is source/local-test proven and passed in the live QA alerts-service runtime through the gated `alerts.workflow.dispatcher.synthetic-proof` command.
+- LPR now has matching bounded claim, mark-published, mark-failed, and replay-failed state transitions for `lpr_workflow_outbox`.
+- LPR visit-summary read-model projection remains locally proven through `LprReadService.getLprVisitSummary`, which derives the read model from Mongo query results and upserts `lpr_read_model_projections`.
+- LPR native write commands continue to append tenant-scoped workflow events without storing the internal service token.
+- LPR native write payloads recursively scrub token-like fields before outbox persistence.
+- LPR now exposes `lpr.workflow.dispatcher.synthetic-proof` as an explicit QA-gated proof command in source/local tests.
+- LPR now also exposes `lpr.workflow.dispatcher.run-once`, `lpr.workflow.replay-failed`, and `lpr.read-model.rebuild` as explicit QA-gated runtime proof commands over bounded non-synthetic outbox/projection source rows.
+- LPR now also exposes `lpr.read-model.rebuild.synthetic-proof` as an explicit QA-gated command that upserts one synthetic metadata-only projection and returned `pass` in live QA. Version was `upserted=1;matched=0;modified=0;projection=8d28df015b113fd6`; the projection id is a hash fragment and no tenant payload, token, cookie, storage state, or secret value is recorded.
+- Alerts exposes `alerts.workflow.dispatcher.health` as a source-level, read-only dispatcher health command that reports aggregate Mongo count metadata only.
+- Alerts exposes `alerts.workflow.dispatcher.synthetic-proof` as an explicit QA-gated proof command that creates, claims, and marks published one synthetic metadata-only outbox event. It returned `pass` in live QA with version `created=1;claimed=1;published=1;event=8562d0b8dff0c459`; the event id is a hash fragment and no tenant payload, token, cookie, storage state, or secret value is recorded.
+- LPR exposes `lpr.workflow.dispatcher.synthetic-proof` as an explicit QA-gated proof command that creates, claims, and marks published one synthetic metadata-only outbox event. It returned `pass` in live QA with version `created=1;claimed=1;published=1;event=01138c0a0db40192`; the event id is a hash fragment and no tenant payload, token, cookie, storage state, or secret value is recorded.
+- LPR exposes `/health/workflow` and `lpr.workflow.runtime.health` as source-level, read-only outbox/projection health endpoints that report aggregate Mongo count metadata only.
+- Analytics-core now owns `dashboard_read_model_projections` as a durable tenant-scoped projection store.
+- Analytics exposes `analytics.dashboard-projection.rebuild` as an explicit QA-gated dashboard projection runtime rebuild proof command over `dashboard_read_model_projections`.
+- `tools/architecture/phase-12k-dashboard-projection-rebuild-proof.mjs` proves idempotent tenant/projection-key upsert, source-cursor advance, and tenant isolation locally without printing projection payloads.
+- Synthetic proof source now deletes its own metadata-only proof rows/projections after the claim-publish or rebuild assertion for alerts, LPR, and dashboard projections. This cleanup behavior is source/test proven locally but has not been rerun in live QA, so `syntheticProofCleanupLiveRunPassed=false`.
+
+Read-only dispatcher/projection health endpoints now pass in the live `veyviz-qa` runtime:
+
+- `alerts.workflow.dispatcher.health` returned `pass` through `alerts-service:7001` with aggregate Mongo count metadata only.
+- `GET /health/workflow` returned HTTP `200` / `pass` through `lpr-service:3000` with aggregate outbox and projection count metadata only.
+- Both responses reported `tenantDataExposed=false`, `tenantAuthorizationBypassed=false`, and no secret/token/cookie/storage-state material.
+
+This proves deployed read-only aggregate health availability plus live alerts and LPR synthetic claim/publish paths. It does not prove non-synthetic downstream business delivery, operational replay, or read-model rebuild execution.
+Synthetic external AI ingest is accounted for as a separate real service-client event path, not as a substitute for 12K dispatcher/rebuild proof.
+12I public mTLS ingest app-path proof is now carried forward as runtime-proven. It is no longer a 12K blocker.
+
+## Non-Mutating Live Capability Probe
+
+- Added `tools/architecture/phase-12k-live-runtime-capability-probe.mjs`.
+- The live capability probe uses only `kubectl get` and prints sanitized metadata only.
+- It does not print env values, secret names, tokens, cookies, or database connection material.
+- It can show whether `alerts-service` and `lpr-service` deployments are observable/ready and whether the LPR service remains private `ClusterIP`.
+- The original non-mutating probe intentionally recorded `blocked-no-non-mutating-proof-surface` because Kubernetes metadata could not prove claim/publish or projection rebuild execution.
+- The follow-up direct QA rollout queried the new read-only endpoints and records `live-read-only-health-pass`, still without claiming write-path dispatch/replay/rebuild completion.
+
+## Exact Blockers
+
+1. Alerts synthetic dispatcher proof passed in the live QA alerts-service runtime using a metadata-only event, but real downstream business dispatcher delivery remains pending.
+2. No live alerts business dispatcher rollout proof has claimed non-synthetic `alerts_workflow_outbox` rows and marked downstream publication in a deployed runtime.
+3. LPR synthetic dispatcher proof passed in the live QA lpr-service runtime using a metadata-only event, but real downstream business dispatcher delivery remains pending.
+4. No live LPR business dispatcher rollout proof has claimed non-synthetic `lpr_workflow_outbox` rows and marked downstream publication in a deployed runtime.
+5. No approved live operational replay run has moved failed outbox rows back to pending and re-dispatched them without tenant shortcuts.
+6. LPR visit-summary projection and a gated synthetic read-model rebuild proof passed against live QA with a metadata-only synthetic projection, but no non-synthetic deployed rebuild worker or approved business replay run has rebuilt `lpr_read_model_projections` end to end.
+7. Dashboard durable projection store exists in analytics-core and local rebuild proof passes, but deployed dashboard projection rebuild/replay has not run against live Mongo.
+8. Read-only dispatcher/projection health endpoints pass in live QA runtime, but only prove aggregate metadata availability and not write-path dispatch/replay/rebuild completion.
+9. 12I public mTLS ingest app-path proof is carried forward as runtime-proven; 12K still must prove its own dispatch/replay/projection path.
+10. Alerts-service synthetic proof image was rolled out by direct `kubectl set image` and `kubectl set env` for this pre-onboarding proof; QA Helm source now carries the immutable alerts digest and LPR digest, but Helm install/upgrade apply convergence remains required before this proof is durable.
+11. Non-mutating Kubernetes metadata plus read-only endpoint queries can show deployed service/read-model metadata availability, but cannot prove `lpr_read_model_projections` rebuild without a live DB write or approved rebuild run.
+12. QA Helm source now contains the alerts and LPR immutable digests, and Helm render proof now passes for the pre-onboarding overlay, but Helm install/upgrade apply convergence proof is still pending.
+13. Synthetic proof cleanup is source/test proven after this pass, but the cleanup-enabled image has not been rolled out and rerun in live QA.
+
+## Validation
+
+- `node --test tools/architecture/phase-12k-live-runtime-capability-probe.test.mjs`
+- `node tools/architecture/phase-12k-live-runtime-capability-probe.mjs --namespace veyviz-qa --output artifacts/architecture/phase-12k-live-runtime-capability-probe.json`
+- `node tools/architecture/phase-12k-alerts-dispatch-replay-proof.mjs`
+- `node tools/architecture/phase-12k-lpr-dispatch-replay-proof.mjs`
+- `node tools/architecture/phase-12k-dashboard-projection-rebuild-proof.mjs`
+- `pnpm --filter @veyviz/alerts run test -- alerts-health.controller.spec.ts alerts-outbox.store.spec.ts --runInBand`
+- `pnpm --filter @veyviz/lpr run test -- lpr-health.controller.spec.ts lpr-workflow.store.spec.ts --runInBand`
+- `pnpm --filter @veyviz/alerts run test -- alerts-outbox.store.spec.ts alert-idempotency.spec.ts --runInBand`
+- `pnpm --filter @veyviz/lpr run test -- lpr-workflow.store.spec.ts lpr-read.service.spec.ts lpr-write.controller.spec.ts lpr-outbox.service.spec.ts --runInBand`
+- `pnpm --filter @veyviz/analytics run test -- dashboard-projection.store.spec.ts --runInBand`
+- `pnpm --filter @veyviz/alerts run build`
+- `pnpm --filter @veyviz/lpr run build`
+- `pnpm --filter @veyviz/analytics run build`
+- `docker build -f services/alerts/Dockerfile -t asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts:wave4-12k-f4a690d .`
+- `docker push asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts:wave4-12k-f4a690d`
+- `kubectl -n veyviz-qa set image deployment/alerts-service alerts-service=asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts@sha256:abe3fa21f4a12cad6233df2da8d5420909168b449b5ecaa777524f7715c1ba74`
+- `kubectl -n veyviz-qa rollout status deployment/alerts-service --timeout=300s`
+- `docker build -f services/alerts/Dockerfile -t asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts:phase12k-synthetic-proof-20260612 .`
+- `docker push asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts:phase12k-synthetic-proof-20260612`
+- `kubectl -n veyviz-qa set image deployment/alerts-service alerts-service=asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts@sha256:8e4c35e984f646f140485b02412b4335715ea565e58bfad27354d261ccc0428e`
+- `kubectl -n veyviz-qa set env deployment/alerts-service ALERTS_SYNTHETIC_DISPATCHER_PROOF_ENABLED=true`
+- `kubectl -n veyviz-qa rollout status deployment/alerts-service --timeout=300s`
+- `PHASE12K_TCP_COMMAND=alerts.workflow.dispatcher.synthetic-proof node tmp/phase12k-query-health.cjs`
+- `docker build -f services/lpr/Dockerfile -t asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/lpr-service:phase12k-lpr-synthetic-proof-20260612 .`
+- `docker push asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/lpr-service:phase12k-lpr-synthetic-proof-20260612`
+- `kubectl -n veyviz-qa set image deployment/lpr-service lpr-service=asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/lpr-service@sha256:ebcca313fda18257b5800331fb8a7f5ffe2b71899bef9bb6d1b6c7e59c1b9d70`
+- `kubectl -n veyviz-qa set env deployment/lpr-service LPR_SYNTHETIC_DISPATCHER_PROOF_ENABLED=true`
+- `kubectl -n veyviz-qa set env deployment/lpr-service LPR_SYNTHETIC_READ_MODEL_REBUILD_PROOF_ENABLED=true`
+- `kubectl -n veyviz-qa rollout status deployment/lpr-service --timeout=300s`
+- `PHASE12K_REQUIRE_ROOT=services/lpr PHASE12K_TCP_PORT=17002 PHASE12K_TCP_COMMAND=lpr.workflow.dispatcher.synthetic-proof PHASE12K_HTTP_URL=http://127.0.0.1:13002/health/workflow node tmp/phase12k-query-health.cjs`
+- `PHASE12K_REQUIRE_ROOT=services/lpr PHASE12K_TCP_PORT=17002 PHASE12K_TCP_COMMAND=lpr.read-model.rebuild.synthetic-proof PHASE12K_HTTP_URL=http://127.0.0.1:13002/health/workflow node tmp/phase12k-query-health.cjs`
+- `node --test tools/architecture/check-phase-12k-r-runtime-outbox-readmodel-proof.test.mjs`
+- `node tools/architecture/check-phase-12k-r-runtime-outbox-readmodel-proof.mjs`
+- `node tools/architecture/check-phase-12k-workflow-readmodel-eventing-execution.mjs`
+- `helm template veyviz-qa deploy/helm/veyviz-hub -n veyviz-qa -f deploy/helm/veyviz-hub/values-qa-preonboarding.yaml --show-only templates/runtime-bundle.yaml`
+- Helm render proof passed for the QA pre-onboarding overlay; Helm install/upgrade apply convergence was not claimed, so `helmAppliedProofPassed=false`.
+- `node tools/security/secret-hygiene-check.mjs`
+- `git diff --check`
+- `git diff --cached --check`

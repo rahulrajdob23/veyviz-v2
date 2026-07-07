@@ -1,0 +1,717 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_read_models_forensics_read_model_ts",
+      "label": "forensics-read-model.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "forensics_read_model_buildforensicsresultreadmodel",
+      "label": "buildForensicsResultReadModel()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L38"
+    },
+    {
+      "id": "forensics_read_model_buildforensicstaskreadmodel",
+      "label": "buildForensicsTaskReadModel()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L57"
+    },
+    {
+      "id": "forensics_read_model_buildforensicssearchreadmodel",
+      "label": "buildForensicsSearchReadModel()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L97"
+    },
+    {
+      "id": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "label": "buildForensicsCallbackHistorySummary()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L142"
+    },
+    {
+      "id": "forensics_read_model_buildforensicstasksummary",
+      "label": "buildForensicsTaskSummary()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L178"
+    },
+    {
+      "id": "forensics_read_model_buildforensicssearchsummary",
+      "label": "buildForensicsSearchSummary()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L211"
+    },
+    {
+      "id": "forensics_read_model_buildforensicspublicstatus",
+      "label": "buildForensicsPublicStatus()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L253"
+    },
+    {
+      "id": "forensics_read_model_buildforensicstasklistvisibility",
+      "label": "buildForensicsTaskListVisibility()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L276"
+    },
+    {
+      "id": "forensics_read_model_derivetruthfulstatus",
+      "label": "deriveTruthfulStatus()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L307"
+    },
+    {
+      "id": "forensics_read_model_collectcallbackhistoryitems",
+      "label": "collectCallbackHistoryItems()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L317"
+    },
+    {
+      "id": "forensics_read_model_deriveevidencerefsfromresult",
+      "label": "deriveEvidenceRefsFromResult()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L321"
+    },
+    {
+      "id": "forensics_read_model_derivesourcesnapshotfromresult",
+      "label": "deriveSourceSnapshotFromResult()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L367"
+    },
+    {
+      "id": "forensics_read_model_derivesourcesnapshotfromtask",
+      "label": "deriveSourceSnapshotFromTask()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L390"
+    },
+    {
+      "id": "forensics_read_model_normalizeevidencerefs",
+      "label": "normalizeEvidenceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L404"
+    },
+    {
+      "id": "forensics_read_model_normalizefacerefs",
+      "label": "normalizeFaceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L420"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_src_orchestrator_forensics_state_machine",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_src_services_forensics_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_buildforensicsresultreadmodel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_buildforensicstaskreadmodel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L57",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_buildforensicssearchreadmodel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L97",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L142",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_buildforensicstasksummary",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L178",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_buildforensicssearchsummary",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L211",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_buildforensicspublicstatus",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L253",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_buildforensicstasklistvisibility",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L276",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_derivetruthfulstatus",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L307",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_collectcallbackhistoryitems",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L317",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_deriveevidencerefsfromresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L321",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_derivesourcesnapshotfromresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L367",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_derivesourcesnapshotfromtask",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L390",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_normalizeevidencerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L404",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_read_models_forensics_read_model_ts",
+      "target": "forensics_read_model_normalizefacerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L420",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicsresultreadmodel",
+      "target": "forensics_read_model_normalizeevidencerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicsresultreadmodel",
+      "target": "forensics_read_model_deriveevidencerefsfromresult",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L43",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicsresultreadmodel",
+      "target": "forensics_read_model_normalizefacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicsresultreadmodel",
+      "target": "forensics_read_model_derivesourcesnapshotfromresult",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L52",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicstaskreadmodel",
+      "target": "forensics_read_model_normalizeevidencerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicstaskreadmodel",
+      "target": "forensics_read_model_normalizefacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L67",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicstaskreadmodel",
+      "target": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L71",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicstaskreadmodel",
+      "target": "forensics_read_model_buildforensicstasksummary",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L76",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicstaskreadmodel",
+      "target": "forensics_read_model_derivetruthfulstatus",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L77",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicstaskreadmodel",
+      "target": "forensics_read_model_buildforensicspublicstatus",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L78",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicstaskreadmodel",
+      "target": "forensics_read_model_derivesourcesnapshotfromtask",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L93",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicssearchreadmodel",
+      "target": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L106",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicssearchreadmodel",
+      "target": "forensics_read_model_collectcallbackhistoryitems",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L107",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicssearchreadmodel",
+      "target": "forensics_read_model_normalizeevidencerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L110",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicssearchreadmodel",
+      "target": "forensics_read_model_normalizefacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L115",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicssearchreadmodel",
+      "target": "forensics_read_model_buildforensicssearchsummary",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L120",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicssearchreadmodel",
+      "target": "forensics_read_model_derivetruthfulstatus",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L122",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicssearchreadmodel",
+      "target": "forensics_read_model_buildforensicspublicstatus",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L123",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_buildforensicssearchreadmodel",
+      "target": "forensics_read_model_buildforensicstasklistvisibility",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L124",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_read_model_derivesourcesnapshotfromtask",
+      "target": "forensics_read_model_derivesourcesnapshotfromresult",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L401",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "forensics_read_model_buildforensicsresultreadmodel",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstaskreadmodel",
+      "callee": "map",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstaskreadmodel",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstaskreadmodel",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstaskreadmodel",
+      "callee": "normalizeInternalTaskStatus",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstaskreadmodel",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstaskreadmodel",
+      "callee": "mapInternalTaskStatusToPublicStatus",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L84"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchreadmodel",
+      "callee": "map",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchreadmodel",
+      "callee": "map",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L101"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchreadmodel",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchreadmodel",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L113"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchreadmodel",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchreadmodel",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchreadmodel",
+      "callee": "derivePublicSearchStatus",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L121"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchreadmodel",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L126"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "callee": "isArray",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "callee": "map",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L151"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "callee": "some",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L160"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "callee": "some",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L163"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicscallbackhistorysummary",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L167"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstasksummary",
+      "callee": "normalizeInternalTaskStatus",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L185"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstasksummary",
+      "callee": "isFailureInternalTaskStatus",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L190"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstasksummary",
+      "callee": "mapInternalTaskStatusToPublicStatus",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L193"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstasksummary",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L195"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchsummary",
+      "callee": "deriveSearchAggregateOutcome",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L219"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchsummary",
+      "callee": "filter",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L220"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchsummary",
+      "callee": "filter",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L221"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchsummary",
+      "callee": "filter",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L222"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchsummary",
+      "callee": "filter",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L223"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchsummary",
+      "callee": "filter",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L224"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicssearchsummary",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L236"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicspublicstatus",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L258"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstasklistvisibility",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L294"
+    },
+    {
+      "caller_nid": "forensics_read_model_buildforensicstasklistvisibility",
+      "callee": "Boolean",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L302"
+    },
+    {
+      "caller_nid": "forensics_read_model_derivetruthfulstatus",
+      "callee": "parse",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L314"
+    },
+    {
+      "caller_nid": "forensics_read_model_collectcallbackhistoryitems",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L318"
+    },
+    {
+      "caller_nid": "forensics_read_model_deriveevidencerefsfromresult",
+      "callee": "push",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L326"
+    },
+    {
+      "caller_nid": "forensics_read_model_deriveevidencerefsfromresult",
+      "callee": "push",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L339"
+    },
+    {
+      "caller_nid": "forensics_read_model_deriveevidencerefsfromresult",
+      "callee": "push",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L352"
+    },
+    {
+      "caller_nid": "forensics_read_model_normalizeevidencerefs",
+      "callee": "filter",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L408"
+    },
+    {
+      "caller_nid": "forensics_read_model_normalizeevidencerefs",
+      "callee": "map",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L408"
+    },
+    {
+      "caller_nid": "forensics_read_model_normalizefacerefs",
+      "callee": "filter",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L422"
+    },
+    {
+      "caller_nid": "forensics_read_model_normalizefacerefs",
+      "callee": "map",
+      "source_file": "forensics\\src\\read-models\\forensics-read-model.ts",
+      "source_location": "L422"
+    }
+  ]
+}

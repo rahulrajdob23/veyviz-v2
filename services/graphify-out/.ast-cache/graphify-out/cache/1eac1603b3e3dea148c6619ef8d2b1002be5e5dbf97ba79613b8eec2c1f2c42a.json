@@ -1,0 +1,1074 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_services_processor_adapter_service_ts",
+      "label": "processor-adapter.service.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "processor_adapter_service_forensicsprocessoradapterservice",
+      "label": "ForensicsProcessorAdapterService",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L34"
+    },
+    {
+      "id": "processor_adapter_service_forensicsprocessoradapterservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L44"
+    },
+    {
+      "id": "processor_adapter_service_forensicsprocessoradapterservice_buildcallbackurl",
+      "label": ".buildCallbackUrl()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L81"
+    },
+    {
+      "id": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "label": ".submitSearchTask()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L88"
+    },
+    {
+      "id": "processor_adapter_service_assertapprovedsourceurl",
+      "label": "assertApprovedSourceUrl()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L137"
+    },
+    {
+      "id": "processor_adapter_service_assertrecordingsourceurl",
+      "label": "assertRecordingSourceUrl()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L144"
+    },
+    {
+      "id": "processor_adapter_service_assertallowedsourceurl",
+      "label": "assertAllowedSourceUrl()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L151"
+    },
+    {
+      "id": "processor_adapter_service_aggregatetaskresults",
+      "label": "aggregateTaskResults()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L190"
+    },
+    {
+      "id": "processor_adapter_service_aggregatetaskstatuses",
+      "label": "aggregateTaskStatuses()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L194"
+    },
+    {
+      "id": "processor_adapter_service_buildheaders",
+      "label": "buildHeaders()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L200"
+    },
+    {
+      "id": "processor_adapter_service_fetchwithtimeoutandretry",
+      "label": "fetchWithTimeoutAndRetry()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L210"
+    },
+    {
+      "id": "processor_adapter_service_assertallowedoutboundurl",
+      "label": "assertAllowedOutboundUrl()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L250"
+    },
+    {
+      "id": "processor_adapter_service_resolveprocessorbaseurl",
+      "label": "resolveProcessorBaseUrl()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L280"
+    },
+    {
+      "id": "processor_adapter_service_resolvecallbackbaseurl",
+      "label": "resolveCallbackBaseUrl()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L319"
+    },
+    {
+      "id": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "label": "assertSafeProcessorBaseUrl()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L331"
+    },
+    {
+      "id": "processor_adapter_service_normalizeurl",
+      "label": "normalizeUrl()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L372"
+    },
+    {
+      "id": "processor_adapter_service_normalizehost",
+      "label": "normalizeHost()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L383"
+    },
+    {
+      "id": "processor_adapter_service_validateallowedsourcehost",
+      "label": "validateAllowedSourceHost()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L387"
+    },
+    {
+      "id": "processor_adapter_service_readdelimitedenv",
+      "label": "readDelimitedEnv()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L403"
+    },
+    {
+      "id": "processor_adapter_service_readpositiveint",
+      "label": "readPositiveInt()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L410"
+    },
+    {
+      "id": "processor_adapter_service_readbooleanenv",
+      "label": "readBooleanEnv()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L418"
+    },
+    {
+      "id": "processor_adapter_service_isprivatehost",
+      "label": "isPrivateHost()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L432"
+    },
+    {
+      "id": "processor_adapter_service_isprivateipliteral",
+      "label": "isPrivateIpLiteral()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L438"
+    },
+    {
+      "id": "processor_adapter_service_parsemaybejson",
+      "label": "parseMaybeJson()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L459"
+    },
+    {
+      "id": "processor_adapter_service_readresponsetext",
+      "label": "readResponseText()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L471"
+    },
+    {
+      "id": "processor_adapter_service_readjobid",
+      "label": "readJobId()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L480"
+    },
+    {
+      "id": "processor_adapter_service_wait",
+      "label": "wait()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L496"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "node_net",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "forensics_src_services_forensics_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "forensics_src_services_forensics_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_forensicsprocessoradapterservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice",
+      "target": "processor_adapter_service_forensicsprocessoradapterservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice",
+      "target": "processor_adapter_service_forensicsprocessoradapterservice_buildcallbackurl",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L81",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice",
+      "target": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L88",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_assertapprovedsourceurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L137",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_assertrecordingsourceurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L144",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_assertallowedsourceurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L151",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_aggregatetaskresults",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L190",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_aggregatetaskstatuses",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L194",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_buildheaders",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L200",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_fetchwithtimeoutandretry",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L210",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_assertallowedoutboundurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L250",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_resolveprocessorbaseurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L280",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_resolvecallbackbaseurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L319",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L331",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_normalizeurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L372",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_normalizehost",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L383",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_validateallowedsourcehost",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L387",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_readdelimitedenv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L403",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_readpositiveint",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L410",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_readbooleanenv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L418",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_isprivatehost",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L432",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_isprivateipliteral",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L438",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_parsemaybejson",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L459",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_readresponsetext",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L471",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_readjobid",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L480",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_processor_adapter_service_ts",
+      "target": "processor_adapter_service_wait",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L496",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_constructor",
+      "target": "processor_adapter_service_readdelimitedenv",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_constructor",
+      "target": "processor_adapter_service_readbooleanenv",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L51",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_constructor",
+      "target": "processor_adapter_service_resolveprocessorbaseurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L59",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_constructor",
+      "target": "processor_adapter_service_resolvecallbackbaseurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L68",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_constructor",
+      "target": "processor_adapter_service_readpositiveint",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L71",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "target": "processor_adapter_service_assertapprovedsourceurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "target": "processor_adapter_service_assertrecordingsourceurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L92",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "target": "processor_adapter_service_fetchwithtimeoutandretry",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L95",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "target": "processor_adapter_service_buildheaders",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L99",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "target": "processor_adapter_service_readresponsetext",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L121",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "target": "processor_adapter_service_parsemaybejson",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L127",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "target": "processor_adapter_service_readjobid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L128",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_assertapprovedsourceurl",
+      "target": "processor_adapter_service_assertallowedsourceurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L141",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_assertrecordingsourceurl",
+      "target": "processor_adapter_service_assertallowedsourceurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L148",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_assertallowedsourceurl",
+      "target": "processor_adapter_service_isprivatehost",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L176",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_fetchwithtimeoutandretry",
+      "target": "processor_adapter_service_assertallowedoutboundurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L219",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_fetchwithtimeoutandretry",
+      "target": "processor_adapter_service_wait",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L232",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_resolveprocessorbaseurl",
+      "target": "processor_adapter_service_normalizeurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L292",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_resolveprocessorbaseurl",
+      "target": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L293",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_resolvecallbackbaseurl",
+      "target": "processor_adapter_service_normalizeurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L324",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "target": "processor_adapter_service_isprivatehost",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L344",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "target": "processor_adapter_service_isprivateipliteral",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L344",
+      "weight": 1.0
+    },
+    {
+      "source": "processor_adapter_service_validateallowedsourcehost",
+      "target": "processor_adapter_service_isprivatehost",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L397",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "processor_adapter_service_forensicsprocessoradapterservice_constructor",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L45"
+    },
+    {
+      "caller_nid": "processor_adapter_service_forensicsprocessoradapterservice_buildcallbackurl",
+      "callee": "toString",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L82"
+    },
+    {
+      "caller_nid": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "callee": "toString",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "processor_adapter_service_forensicsprocessoradapterservice_submitsearchtask",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertallowedsourceurl",
+      "callee": "toLowerCase",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L169"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertallowedsourceurl",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L169"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertallowedsourceurl",
+      "callee": "endsWith",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L170"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertallowedsourceurl",
+      "callee": "isIP",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertallowedsourceurl",
+      "callee": "some",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L180"
+    },
+    {
+      "caller_nid": "processor_adapter_service_aggregatetaskresults",
+      "callee": "flattenForensicsResults",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L191"
+    },
+    {
+      "caller_nid": "processor_adapter_service_aggregatetaskstatuses",
+      "callee": "aggregateForensicsStatus",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L197"
+    },
+    {
+      "caller_nid": "processor_adapter_service_aggregatetaskstatuses",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L197"
+    },
+    {
+      "caller_nid": "processor_adapter_service_fetchwithtimeoutandretry",
+      "callee": "setTimeout",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L224"
+    },
+    {
+      "caller_nid": "processor_adapter_service_fetchwithtimeoutandretry",
+      "callee": "fetch",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L226"
+    },
+    {
+      "caller_nid": "processor_adapter_service_fetchwithtimeoutandretry",
+      "callee": "clearTimeout",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L243"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertallowedoutboundurl",
+      "callee": "replace",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L263"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertallowedoutboundurl",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L264"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertallowedoutboundurl",
+      "callee": "some",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L269"
+    },
+    {
+      "caller_nid": "processor_adapter_service_resolveprocessorbaseurl",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L288"
+    },
+    {
+      "caller_nid": "processor_adapter_service_resolveprocessorbaseurl",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L302"
+    },
+    {
+      "caller_nid": "processor_adapter_service_resolveprocessorbaseurl",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L304"
+    },
+    {
+      "caller_nid": "processor_adapter_service_resolveprocessorbaseurl",
+      "callee": "forEach",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L307"
+    },
+    {
+      "caller_nid": "processor_adapter_service_resolveprocessorbaseurl",
+      "callee": "includes",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L311"
+    },
+    {
+      "caller_nid": "processor_adapter_service_resolvecallbackbaseurl",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L320"
+    },
+    {
+      "caller_nid": "processor_adapter_service_resolvecallbackbaseurl",
+      "callee": "startsWith",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L325"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "callee": "toLowerCase",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L340"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L340"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "callee": "endsWith",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L341"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "callee": "isIP",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L347"
+    },
+    {
+      "caller_nid": "processor_adapter_service_assertsafeprocessorbaseurl",
+      "callee": "isIP",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L353"
+    },
+    {
+      "caller_nid": "processor_adapter_service_normalizeurl",
+      "callee": "replace",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L379"
+    },
+    {
+      "caller_nid": "processor_adapter_service_normalizeurl",
+      "callee": "replace",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L380"
+    },
+    {
+      "caller_nid": "processor_adapter_service_normalizeurl",
+      "callee": "toString",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L380"
+    },
+    {
+      "caller_nid": "processor_adapter_service_normalizehost",
+      "callee": "toLowerCase",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L384"
+    },
+    {
+      "caller_nid": "processor_adapter_service_normalizehost",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L384"
+    },
+    {
+      "caller_nid": "processor_adapter_service_validateallowedsourcehost",
+      "callee": "endsWith",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L391"
+    },
+    {
+      "caller_nid": "processor_adapter_service_validateallowedsourcehost",
+      "callee": "isIP",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L394"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readdelimitedenv",
+      "callee": "filter",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L404"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readdelimitedenv",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L404"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readdelimitedenv",
+      "callee": "split",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L404"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readpositiveint",
+      "callee": "Number",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L411"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readpositiveint",
+      "callee": "isFinite",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L412"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readpositiveint",
+      "callee": "floor",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L415"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readbooleanenv",
+      "callee": "toLowerCase",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L422"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readbooleanenv",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L422"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readbooleanenv",
+      "callee": "includes",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L423"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readbooleanenv",
+      "callee": "includes",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L426"
+    },
+    {
+      "caller_nid": "processor_adapter_service_isprivatehost",
+      "callee": "endsWith",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L434"
+    },
+    {
+      "caller_nid": "processor_adapter_service_isprivatehost",
+      "callee": "endsWith",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L434"
+    },
+    {
+      "caller_nid": "processor_adapter_service_isprivateipliteral",
+      "callee": "isIP",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L439"
+    },
+    {
+      "caller_nid": "processor_adapter_service_isprivateipliteral",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L441"
+    },
+    {
+      "caller_nid": "processor_adapter_service_isprivateipliteral",
+      "callee": "split",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L441"
+    },
+    {
+      "caller_nid": "processor_adapter_service_isprivateipliteral",
+      "callee": "some",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L442"
+    },
+    {
+      "caller_nid": "processor_adapter_service_isprivateipliteral",
+      "callee": "toLowerCase",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L453"
+    },
+    {
+      "caller_nid": "processor_adapter_service_isprivateipliteral",
+      "callee": "startsWith",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L454"
+    },
+    {
+      "caller_nid": "processor_adapter_service_isprivateipliteral",
+      "callee": "startsWith",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L454"
+    },
+    {
+      "caller_nid": "processor_adapter_service_parsemaybejson",
+      "callee": "get",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L460"
+    },
+    {
+      "caller_nid": "processor_adapter_service_parsemaybejson",
+      "callee": "includes",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L461"
+    },
+    {
+      "caller_nid": "processor_adapter_service_parsemaybejson",
+      "callee": "toLowerCase",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L461"
+    },
+    {
+      "caller_nid": "processor_adapter_service_parsemaybejson",
+      "callee": "json",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L465"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readresponsetext",
+      "callee": "text",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L473"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readresponsetext",
+      "callee": "slice",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L474"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readresponsetext",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L474"
+    },
+    {
+      "caller_nid": "processor_adapter_service_readjobid",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.ts",
+      "source_location": "L493"
+    }
+  ]
+}

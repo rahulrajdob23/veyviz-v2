@@ -1,0 +1,156 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_auth_permissions_guard_spec_ts",
+      "label": "permissions.guard.spec.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "permissions_guard_spec_createhttpcontext",
+      "label": "createHttpContext()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "permissions_guard_spec_baseuser",
+      "label": "baseUser()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "permissions_guard_spec_createguard",
+      "label": "createGuard()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L56"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_auth_permissions_guard_spec_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_permissions_guard_spec_ts",
+      "target": "core",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_permissions_guard_spec_ts",
+      "target": "api_gateway_src_auth_permissions_guard",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_permissions_guard_spec_ts",
+      "target": "api_gateway_src_auth_permissions_resolver_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_permissions_guard_spec_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_permissions_guard_spec_ts",
+      "target": "permissions_guard_spec_createhttpcontext",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_permissions_guard_spec_ts",
+      "target": "permissions_guard_spec_baseuser",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_permissions_guard_spec_ts",
+      "target": "permissions_guard_spec_createguard",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L56",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "permissions_guard_spec_createguard",
+      "callee": "mockReturnValue",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "permissions_guard_spec_createguard",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "permissions_guard_spec_createguard",
+      "callee": "mockResolvedValue",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "permissions_guard_spec_createguard",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "permissions_guard_spec_createguard",
+      "callee": "mockResolvedValue",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "permissions_guard_spec_createguard",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "permissions_guard_spec_createguard",
+      "callee": "mockResolvedValue",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "permissions_guard_spec_createguard",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\auth\\permissions.guard.spec.ts",
+      "source_location": "L63"
+    }
+  ]
+}

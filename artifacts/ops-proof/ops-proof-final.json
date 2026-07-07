@@ -1,0 +1,353 @@
+{
+  "schemaVersion": "veyviz.opsProofFinal.v1",
+  "artifactId": "ops-proof-final-20260704-agent11",
+  "createdAt": "2026-07-04T10:55:00+05:30",
+  "agent": "Agent 11 Ops Proof",
+  "branch": "codex/fpc-ops-proof",
+  "baseMerged": "origin/codex/fpc-final-integration",
+  "environment": {
+    "approvedEnvironment": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "gcpProject": "vevyiz-tenants",
+    "projectFlagsUsedForGcloud": true,
+    "ambientGcloudProjectIgnored": true,
+    "forbiddenProject": "surveillance-demo-490508",
+    "forbiddenProjectUsed": false
+  },
+  "opsResult": "NO_GO",
+  "observabilityProven": false,
+  "dbOwnershipAndRestoreProven": false,
+  "rollbackProven": false,
+  "ledgerDurableTransportProven": false,
+  "nativeLprOpsProven": false,
+  "forensicsLiveProcessorProven": false,
+  "proofLevels": {
+    "observability": "source_and_cluster_metadata_partial_live_runtime_blocked",
+    "dbOwnershipAndRestore": "source_and_backup_metadata_partial_restore_blocked",
+    "rollback": "history_and_validation_partial_execution_blocked",
+    "ledgerDurableTransport": "source_and_in_memory_replay_only_live_replay_blocked",
+    "nativeLprOps": "source_only_live_backfill_parity_rollback_blocked",
+    "forensicsLiveProcessor": "mock_canary_only_live_processor_disabled"
+  },
+  "noForbiddenMutationConfirmation": {
+    "deployed": false,
+    "terraformApplyExecuted": false,
+    "helmUpgradeOrInstallExecuted": false,
+    "helmRollbackExecuted": false,
+    "kubectlMutationExecuted": false,
+    "directDbMutationExecuted": false,
+    "dbMigrationApplyExecuted": false,
+    "restoreExecuted": false,
+    "providerLiveSendExecuted": false,
+    "secretValuesReadOrPrinted": false,
+    "dockerBuildOrPushExecuted": false,
+    "forbiddenEnvironmentUsed": false
+  },
+  "sourceAndDryRunProofs": [
+    {
+      "id": "backup-restore-validation-packet",
+      "status": "passed_validator",
+      "evidence": [
+        "artifacts/architecture/phase-8m-backup-restore-dr-validation-packet.json",
+        "docs/architecture/phase-8m-backup-restore-dr-validation-packet.md"
+      ],
+      "productionClosure": false,
+      "reasonProductionClosureFalse": "The packet is explicitly blocked because approved disposable backup/restore target is unavailable."
+    },
+    {
+      "id": "preonboarding-backup-restore-execution",
+      "status": "passed_validator",
+      "evidence": [
+        "artifacts/architecture/phase-8m-x-preonboarding-backup-restore-dr-execution.json"
+      ],
+      "productionClosure": false,
+      "reasonProductionClosureFalse": "Evidence is pre-onboarding/QA scoped and not a full vevyiz-tenants production restore proof."
+    },
+    {
+      "id": "db-ownership-source-readiness",
+      "status": "passed",
+      "evidence": [
+        "docs/product-readiness/db-ownership-final-proof.md",
+        "artifacts/ops-proof/db-ownership-proof.json",
+        "artifacts/ops-proof/db-ownership.BLOCKED.json"
+      ],
+      "productionClosure": false,
+      "reasonProductionClosureFalse": "Terraform secret-version replacement, migration apply, and full restore remain blocked."
+    },
+    {
+      "id": "ledger-in-memory-dispatch-replay",
+      "status": "passed",
+      "evidence": [
+        "node tools/architecture/phase-12k-lpr-dispatch-replay-proof.mjs",
+        "node tools/architecture/phase-12k-alerts-dispatch-replay-proof.mjs",
+        "artifacts/ops-proof/ledger-runtime-source-proof.json"
+      ],
+      "productionClosure": false,
+      "reasonProductionClosureFalse": "Live Operations Ledger replay/backfill against vevyiz-tenants was not approved or run."
+    },
+    {
+      "id": "native-lpr-source-proof",
+      "status": "passed",
+      "evidence": [
+        "tools/quality/native-lpr-cutover-source-proof.mjs",
+        "artifacts/product-proof/native-lpr-cutover-source-proof.json",
+        "artifacts/product-proof/native-lpr-cutover.BLOCKED.json"
+      ],
+      "productionClosure": false,
+      "reasonProductionClosureFalse": "Live deployment, backfill dry-run, parity, tenant isolation, and rollback proof remain blocked."
+    },
+    {
+      "id": "forensics-processor-mock-canary",
+      "status": "passed",
+      "evidence": [
+        "tools/quality/forensics-processor-mock-canary.mjs",
+        "tools/quality/forensics-processor-mock-canary.test.mjs"
+      ],
+      "productionClosure": false,
+      "reasonProductionClosureFalse": "Live processor is disabled/placeholder and no callback canary was run."
+    }
+  ],
+  "readOnlyEnvironmentEvidence": {
+    "project": {
+      "command": "gcloud projects describe vevyiz-tenants --project=vevyiz-tenants --format=\"json(projectId,lifecycleState,name,projectNumber)\"",
+      "projectId": "vevyiz-tenants",
+      "lifecycleState": "ACTIVE",
+      "projectNumber": "700179369210"
+    },
+    "gke": {
+      "command": "gcloud container clusters describe vevyiz-tenants-gke-asia-south1 --region=asia-south1 --project=vevyiz-tenants --format=\"json(name,location,status,releaseChannel,loggingConfig,monitoringConfig)\"",
+      "cluster": "vevyiz-tenants-gke-asia-south1",
+      "location": "asia-south1",
+      "status": "RUNNING",
+      "managedPrometheusEnabled": true,
+      "workloadLoggingEnabled": true
+    },
+    "cloudSql": {
+      "commands": [
+        "gcloud sql instances list --project=vevyiz-tenants --format=\"json(name,region,databaseVersion,state,settings.backupConfiguration.enabled,settings.backupConfiguration.pointInTimeRecoveryEnabled,settings.deletionProtectionEnabled,settings.availabilityType)\"",
+        "gcloud sql backups list --instance=vevyiz-vevyiz-tenants-keycloak-pg --project=vevyiz-tenants --limit=5 --sort-by=\"~startTime\" --format=\"json(id,status,type,startTime,endTime,windowStartTime)\"",
+        "gcloud sql instances describe vevyiz-vevyiz-tenants-keycloak-pg --project=vevyiz-tenants --format=\"json(name,settings.backupConfiguration.enabled,settings.backupConfiguration.pointInTimeRecoveryEnabled,settings.backupConfiguration.transactionLogRetentionDays,settings.backupConfiguration.backupRetentionSettings.retainedBackups,settings.backupConfiguration.startTime,settings.deletionProtectionEnabled,deletionProtectionEnabled)\""
+      ],
+      "instance": "vevyiz-vevyiz-tenants-keycloak-pg",
+      "databaseVersion": "POSTGRES_16",
+      "state": "RUNNABLE",
+      "automatedBackupsEnabled": true,
+      "pointInTimeRecoveryEnabled": true,
+      "retainedBackups": 7,
+      "transactionLogRetentionDays": 7,
+      "latestObservedSuccessfulBackupWindowStart": "2026-07-03T19:00:00Z",
+      "deletionProtectionEnabled": false,
+      "deletionProtectionTerraformIntent": true
+    },
+    "artifactRegistry": {
+      "command": "gcloud artifacts repositories describe veyviz --location=asia-south1 --project=vevyiz-tenants --format=\"json(name,format,mode,cleanupPolicies,dockerConfig)\"",
+      "repository": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz",
+      "format": "DOCKER",
+      "mode": "STANDARD_REPOSITORY"
+    },
+    "secretMetadataOnly": {
+      "payloadsRead": false,
+      "enabledVersionObservedFor": [
+        "vevyiz-tenants-premium-cell-forensics-processor-bearer-token",
+        "vevyiz-tenants-premium-cell-alerts-smtp-password",
+        "vevyiz-tenants-premium-cell-alerts-twilio-auth-token",
+        "vevyiz-tenants-premium-cell-reports-smtp-pass",
+        "vevyiz-tenants-premium-cell-reports-smtp-user"
+      ]
+    },
+    "gcsBuckets": {
+      "command": "gcloud storage buckets list --project=vevyiz-tenants --format=\"json(name,location,uniformBucketLevelAccess.enabled,versioning.enabled)\"",
+      "tenantBucketsObserved": [
+        "vevyiz-tenants-alerts",
+        "vevyiz-tenants-forensics",
+        "vevyiz-tenants-recordings",
+        "vevyiz-tenants-reports",
+        "vevyiz-tenants-watchlist"
+      ],
+      "objectRestoreReadbackRun": false,
+      "signedUrlExpiryNegativeRun": false
+    }
+  },
+  "commandsRun": [
+    {
+      "command": "git fetch origin codex/fpc-final-integration",
+      "status": "passed"
+    },
+    {
+      "command": "git merge --no-edit origin/codex/fpc-final-integration",
+      "status": "passed",
+      "result": "fast-forward"
+    },
+    {
+      "command": "node --test tools/architecture/check-phase-8m-backup-restore-dr-validation-packet.test.mjs",
+      "status": "passed",
+      "testsPassed": 7
+    },
+    {
+      "command": "node tools/architecture/check-phase-8m-backup-restore-dr-validation-packet.mjs",
+      "status": "passed"
+    },
+    {
+      "command": "node --test tools/architecture/check-phase-8m-x-preonboarding-backup-restore-dr-execution.test.mjs",
+      "status": "passed",
+      "testsPassed": 9
+    },
+    {
+      "command": "node tools/architecture/check-phase-8m-x-preonboarding-backup-restore-dr-execution.mjs",
+      "status": "passed"
+    },
+    {
+      "command": "node tools/architecture/phase-12k-lpr-dispatch-replay-proof.mjs",
+      "status": "passed"
+    },
+    {
+      "command": "node tools/architecture/phase-12k-alerts-dispatch-replay-proof.mjs",
+      "status": "passed"
+    },
+    {
+      "command": "node --test tools/architecture/check-production-db-ownership-readiness.test.mjs",
+      "status": "passed",
+      "testsPassed": 4
+    },
+    {
+      "command": "node tools/architecture/check-production-db-ownership-readiness.mjs",
+      "status": "passed"
+    },
+    {
+      "command": "node --test tools/architecture/check-phase-11h-n-operations-ledger-migration-rollback-proof-harness.test.mjs",
+      "status": "failed",
+      "exitCode": 1,
+      "reason": "Legacy validator expects outboxImplemented: false while current merged source has outboxImplemented: true."
+    },
+    {
+      "command": "node tools/architecture/check-phase-11h-n-operations-ledger-migration-rollback-proof-harness.mjs",
+      "status": "failed",
+      "exitCode": 1,
+      "reason": "Legacy validator expects services/operations-ledger/src/migration-rollback-proof.ts to include outboxImplemented: false."
+    },
+    {
+      "command": "node --test tools/architecture/check-phase-11h-t-operations-ledger-rollback-rehearsal.test.mjs",
+      "status": "passed",
+      "testsPassed": 4,
+      "acceptedAsProductionProof": false,
+      "reasonNotAcceptedAsProductionProof": "Evidence is for veyviz-qa and not vevyiz-tenants."
+    },
+    {
+      "command": "node tools/architecture/check-phase-11h-t-operations-ledger-rollback-rehearsal.mjs",
+      "status": "passed",
+      "acceptedAsProductionProof": false,
+      "reasonNotAcceptedAsProductionProof": "Evidence is for veyviz-qa and not vevyiz-tenants."
+    },
+    {
+      "command": "node --test tools/quality/native-lpr-cutover-source-proof.test.mjs",
+      "status": "passed",
+      "testsPassed": 1
+    },
+    {
+      "command": "node tools/quality/native-lpr-cutover-source-proof.mjs",
+      "status": "passed"
+    },
+    {
+      "command": "node --test tools/quality/forensics-processor-mock-canary.test.mjs",
+      "status": "passed",
+      "testsPassed": 5
+    },
+    {
+      "command": "node tools/quality/forensics-processor-mock-canary.mjs --json",
+      "status": "passed"
+    },
+    {
+      "command": "node tools/security/check-tenant-isolation-worklist.mjs",
+      "status": "passed"
+    },
+    {
+      "command": "node tools/security/audit-live-tenant-isolation.mjs --self-test",
+      "status": "passed"
+    },
+    {
+      "command": "node tools/security/plan-tenant-isolation-cleanup.mjs --self-test",
+      "status": "passed"
+    },
+    {
+      "command": "node tools/security/check-tenant-isolation-source.mjs",
+      "status": "failed",
+      "exitCode": 1
+    },
+    {
+      "command": "node tools/security/audit-tenant-isolation-boundary.mjs",
+      "status": "failed",
+      "exitCode": 1
+    },
+    {
+      "command": "gcloud projects describe vevyiz-tenants --project=vevyiz-tenants --format=\"json(projectId,lifecycleState,name,projectNumber)\"",
+      "status": "passed"
+    },
+    {
+      "command": "gcloud sql instances list --project=vevyiz-tenants --format=\"json(name,region,databaseVersion,state,settings.backupConfiguration.enabled,settings.backupConfiguration.pointInTimeRecoveryEnabled,settings.deletionProtectionEnabled,settings.availabilityType)\"",
+      "status": "passed"
+    },
+    {
+      "command": "gcloud sql backups list --instance=vevyiz-vevyiz-tenants-keycloak-pg --project=vevyiz-tenants --limit=5 --sort-by=\"~startTime\" --format=\"json(id,status,type,startTime,endTime,windowStartTime)\"",
+      "status": "passed"
+    },
+    {
+      "command": "gcloud sql instances describe vevyiz-vevyiz-tenants-keycloak-pg --project=vevyiz-tenants --format=\"json(name,settings.backupConfiguration.enabled,settings.backupConfiguration.pointInTimeRecoveryEnabled,settings.backupConfiguration.transactionLogRetentionDays,settings.backupConfiguration.backupRetentionSettings.retainedBackups,settings.backupConfiguration.startTime,settings.deletionProtectionEnabled,deletionProtectionEnabled)\"",
+      "status": "passed"
+    },
+    {
+      "command": "gcloud container clusters describe vevyiz-tenants-gke-asia-south1 --region=asia-south1 --project=vevyiz-tenants --format=\"json(name,location,status,releaseChannel,loggingConfig,monitoringConfig)\"",
+      "status": "passed"
+    },
+    {
+      "command": "gcloud artifacts repositories describe veyviz --location=asia-south1 --project=vevyiz-tenants --format=\"json(name,format,mode,cleanupPolicies,dockerConfig)\"",
+      "status": "passed"
+    },
+    {
+      "command": "gcloud secrets versions list <approved-secret-name> --project=vevyiz-tenants --format=\"json(name,state,createTime,destroyTime)\"",
+      "status": "passed",
+      "count": 5,
+      "payloadsRead": false
+    },
+    {
+      "command": "gcloud storage buckets list --project=vevyiz-tenants --format=\"json(name,location,uniformBucketLevelAccess.enabled,versioning.enabled)\"",
+      "status": "passed"
+    },
+    {
+      "command": "gcloud storage buckets describe gs://vevyiz-tenants-alerts --format=\"json(name,location,versioning.enabled,softDeletePolicy.retentionDurationSeconds,iamConfiguration.publicAccessPrevention,iamConfiguration.uniformBucketLevelAccess.enabled,lifecycle.rule)\"",
+      "status": "passed"
+    },
+    {
+      "command": "node -e \"JSON.parse(...)\" for ops-proof-final.json and ops-proof.BLOCKED.json with required boolean checks",
+      "status": "passed"
+    },
+    {
+      "command": "rg required proof booleans and NO_GO markers in final doc/artifacts",
+      "status": "passed"
+    },
+    {
+      "command": "rg wrong ambient project spelling in final doc/artifacts",
+      "status": "passed_no_matches",
+      "reason": "Confirmed the wrong project spelling from ambient gcloud config is absent from new final proof files."
+    },
+    {
+      "command": "rg secret-looking fragments in final doc/artifacts",
+      "status": "passed_no_matches"
+    },
+    {
+      "command": "git diff --check",
+      "status": "passed"
+    }
+  ],
+  "artifactReferences": {
+    "finalDoc": "docs/product-readiness/ops-proof-final.md",
+    "blockedArtifact": "artifacts/ops-proof/ops-proof.BLOCKED.json",
+    "existingLiveOpsProof": "artifacts/ops-proof/live-ops-proof.json",
+    "existingLiveOpsBlocked": "artifacts/ops-proof/live-ops-proof.BLOCKED.json",
+    "finalIntegrationNoGo": "artifacts/product-readiness/final-production-closure-go-no-go.json"
+  },
+  "closureDecision": {
+    "status": "blocked",
+    "finalDecisionImpact": "NO_GO",
+    "reason": "Ops proof cannot close because required live restore, rollback, DB ownership, observability, ledger replay/backfill, native LPR, tenant isolation, and forensics processor proofs are blocked or source-only."
+  }
+}

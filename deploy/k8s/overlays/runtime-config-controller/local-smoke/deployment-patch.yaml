@@ -1,0 +1,33 @@
+- op: add
+  path: /spec/template/metadata/labels/veyviz.io~1local-smoke
+  value: "true"
+- op: add
+  path: /spec/template/metadata/annotations
+  value:
+    veyviz.io/local-smoke: "true"
+- op: add
+  path: /spec/template/spec/containers/0/args
+  value:
+    - netexec
+    - --http-port=4012
+- op: replace
+  path: /spec/template/spec/containers/0/env
+  value:
+    - name: CONFIG_PROFILE
+      value: local-smoke
+- op: replace
+  path: /spec/template/spec/containers/0/readinessProbe
+  value:
+    httpGet:
+      path: /
+      port: health
+    initialDelaySeconds: 2
+    periodSeconds: 5
+- op: replace
+  path: /spec/template/spec/containers/0/livenessProbe
+  value:
+    httpGet:
+      path: /
+      port: health
+    initialDelaySeconds: 5
+    periodSeconds: 10

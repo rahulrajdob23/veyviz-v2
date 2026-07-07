@@ -1,0 +1,3856 @@
+{
+  "nodes": [
+    {
+      "id": "analytics_src_services_analytics_queries_service_ts",
+      "label": "analytics-queries.service.ts",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "analytics_queries_service_isstale",
+      "label": "isStale()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "analytics_queries_service_escaperegexp",
+      "label": "escapeRegExp()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice",
+      "label": "AnalyticsQueriesService",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L31"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L32"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_listperimeters",
+      "label": ".listPerimeters()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L53"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "label": ".getHistory()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L69"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "label": ".getKpis()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L94"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "label": ".getGlobalKpis()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L187"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "label": ".getTreeGrid()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L318"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "label": ".getUnitHistory()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L403"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "label": ".getTrends()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L555"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getfloortraffic",
+      "label": ".getFloorTraffic()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L683"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "label": ".getInfrastructure()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L716"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "label": ".getLeaderboards()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L826"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "label": ".getHotColdZones()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L917"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "label": ".getConversion()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1036"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "label": ".getDirectory()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1113"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "label": ".getLnprEvents()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1305"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getlnprstats",
+      "label": ".getLnprStats()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1370"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "label": ".getLprVisitSessions()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1463"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getlprvisitsession",
+      "label": ".getLprVisitSession()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1518"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_getlprvisitsummary",
+      "label": ".getLprVisitSummary()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1535"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "label": ".listLprVehiclePolicies()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1608"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "label": ".upsertLprVehiclePolicy()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1636"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_deletelprvehiclepolicy",
+      "label": ".deleteLprVehiclePolicy()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1698"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_listlprpurposes",
+      "label": ".listLprPurposes()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1709"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_replacelprpurposes",
+      "label": ".replaceLprPurposes()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1719"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "label": ".appendLprVisitorLog()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1736"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "label": ".flagLprVisitToAuthorities()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1781"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_deleteperimeter",
+      "label": ".deletePerimeter()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1829"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_resetcamera",
+      "label": ".resetCamera()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1852"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_emptylnprstats",
+      "label": ".emptyLnprStats()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1864"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_buildlnprcamerafilter",
+      "label": ".buildLnprCameraFilter()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1878"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "label": ".buildAllowedCameraFilter()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1895"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_limittoallowedcameraids",
+      "label": ".limitToAllowedCameraIds()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1909"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_expandcameraids",
+      "label": ".expandCameraIds()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1921"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_normalizeplatetext",
+      "label": ".normalizePlateText()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1940"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_serializepurpose",
+      "label": ".serializePurpose()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1944"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "label": ".serializePolicy()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1953"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "label": ".serializeVisitSession()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2006"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_resolvepolicytogglestate",
+      "label": ".resolvePolicyToggleState()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2217"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_policystatefromlegacymode",
+      "label": ".policyStateFromLegacyMode()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2253"
+    },
+    {
+      "id": "analytics_queries_service_analyticsqueriesservice_derivelegacypolicymode",
+      "label": ".deriveLegacyPolicyMode()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2266"
+    }
+  ],
+  "edges": [
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "node_crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_models_perimeter_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_models_perimeter_event_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_models_alert_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_models_agent_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_models_camera_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_models_lnpr_event_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_models_lpr_purpose_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_models_lpr_vehicle_policy_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_models_lpr_visit_session_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_services_analytics_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_src_utils_normalize",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_queries_service_isstale",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_queries_service_escaperegexp",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_services_analytics_queries_service_ts",
+      "target": "analytics_queries_service_analyticsqueriesservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L31",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_listperimeters",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L69",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L94",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L187",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L318",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L403",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L555",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getfloortraffic",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L683",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L716",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L826",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L917",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1036",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1113",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1305",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getlnprstats",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1370",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1463",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getlprvisitsession",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1518",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_getlprvisitsummary",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1535",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1608",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1636",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_deletelprvehiclepolicy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1698",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_listlprpurposes",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1709",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_replacelprpurposes",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1719",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1736",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1781",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_deleteperimeter",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1829",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_resetcamera",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1852",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_emptylnprstats",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1864",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildlnprcamerafilter",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1878",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1895",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_limittoallowedcameraids",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1909",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_expandcameraids",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1921",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_normalizeplatetext",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1940",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_serializepurpose",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1944",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1953",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2006",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_resolvepolicytogglestate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2217",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_policystatefromlegacymode",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2253",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice",
+      "target": "analytics_queries_service_analyticsqueriesservice_derivelegacypolicymode",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2266",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_listperimeters",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L64",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L78",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L97",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L190",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "target": "analytics_queries_service_isstale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L222",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L321",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L442",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "target": "analytics_queries_service_analyticsqueriesservice_limittoallowedcameraids",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L470",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L596",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getfloortraffic",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L692",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L719",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L829",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L927",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1076",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1116",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildlnprcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1316",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getlnprstats",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildlnprcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1377",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getlnprstats",
+      "target": "analytics_queries_service_analyticsqueriesservice_emptylnprstats",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1379",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildlnprcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1475",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "target": "analytics_queries_service_analyticsqueriesservice_normalizeplatetext",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1491",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "target": "analytics_queries_service_escaperegexp",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1494",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getlprvisitsession",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1526",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getlprvisitsession",
+      "target": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1532",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_getlprvisitsummary",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildlnprcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1542",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "target": "analytics_queries_service_analyticsqueriesservice_normalizeplatetext",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1620",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "target": "analytics_queries_service_analyticsqueriesservice_normalizeplatetext",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1644",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "target": "analytics_queries_service_analyticsqueriesservice_resolvepolicytogglestate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1653",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "target": "analytics_queries_service_analyticsqueriesservice_derivelegacypolicymode",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1654",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "target": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1695",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_replacelprpurposes",
+      "target": "analytics_queries_service_analyticsqueriesservice_listlprpurposes",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1733",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1745",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "target": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1778",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1790",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "target": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1826",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_deleteperimeter",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1835",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_resetcamera",
+      "target": "analytics_queries_service_analyticsqueriesservice_limittoallowedcameraids",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1855",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_buildlnprcamerafilter",
+      "target": "analytics_queries_service_analyticsqueriesservice_limittoallowedcameraids",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1883",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_buildlnprcamerafilter",
+      "target": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1892",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "target": "analytics_queries_service_analyticsqueriesservice_limittoallowedcameraids",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1896",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_limittoallowedcameraids",
+      "target": "analytics_queries_service_analyticsqueriesservice_expandcameraids",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1913",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "target": "analytics_queries_service_analyticsqueriesservice_derivelegacypolicymode",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1965",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_queries_service_analyticsqueriesservice_resolvepolicytogglestate",
+      "target": "analytics_queries_service_analyticsqueriesservice_policystatefromlegacymode",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2234",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "analytics_queries_service_isstale",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "analytics_queries_service_escaperegexp",
+      "callee": "replace",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listperimeters",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listperimeters",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L66"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listperimeters",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L66"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L82"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "callee": "min",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "callee": "limit",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethistory",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L109"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "callee": "distinct",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L124"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L125"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L129"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L130"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getkpis",
+      "callee": "round",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L190"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L193"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L214"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L214"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L214"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L233"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L236"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L246"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L247"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L247"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L247"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L251"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "all",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L253"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L255"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L260"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "round",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L277"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "setHours",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L281"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "getTime",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L284"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L287"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L293"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getglobalkpis",
+      "callee": "toLocaleString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L301"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L321"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L323"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L323"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "has",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L331"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "set",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L331"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "push",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L332"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "get",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L332"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L335"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "from",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L335"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettreegrid",
+      "callee": "entries",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L335"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "toLowerCase",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L415"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "setDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L418"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "getDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L418"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "setDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L425"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "getDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L425"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "setHours",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L432"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "getTime",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L440"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L442"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L445"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "indexOf",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L449"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "add",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L451"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "slice",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L451"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L454"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L454"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "findOne",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L454"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "add",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L462"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "add",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L463"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L465"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "from",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L465"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L466"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L466"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L466"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L477"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L483"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "findOne",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L483"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L491"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L491"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L491"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L500"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L506"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L522"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "setDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L531"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "getDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L531"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L533"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "getTime",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L534"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getunithistory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L544"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "setDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L571"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "getDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L571"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "setDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L579"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "getDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L579"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "setHours",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L585"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "getTime",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L592"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L596"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L609"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L610"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L610"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L610"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L614"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "all",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L625"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L626"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L637"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L651"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L652"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L663"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "has",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L665"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L665"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "push",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L666"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gettrends",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L675"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getfloortraffic",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L686"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L719"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "distinct",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L722"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L723"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L726"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L726"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L726"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "set",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L728"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "distinct",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L733"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L738"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "round",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L744"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L752"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L763"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L778"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L796"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L796"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L808"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getinfrastructure",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L808"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L829"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L832"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L832"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "limit",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L832"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L832"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L832"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L838"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L844"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L844"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "limit",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L844"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L844"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L844"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L850"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L856"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L856"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "limit",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L856"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L856"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L856"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L865"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L865"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L865"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L869"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L884"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L884"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L884"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L888"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L888"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L888"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L897"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L898"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "max",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L899"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L901"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "min",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L902"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "max",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L902"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "getUTCHours",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L902"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "round",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L905"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "push",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L906"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L908"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L909"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getleaderboards",
+      "callee": "slice",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L909"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L927"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L929"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L929"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L929"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "reduce",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L938"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L942"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "round",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L947"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "round",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L948"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "all",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1005"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "buildPeakData",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1006"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "buildPeakData",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1007"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "toLocaleString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1014"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_gethotcoldzones",
+      "callee": "toLocaleString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1024"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "toLowerCase",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1049"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "setDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1052"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "getDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1052"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "setDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1060"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "getDate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1060"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "setHours",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1067"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "getTime",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1075"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "all",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1079"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1080"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1085"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1094"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1095"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1096"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "from",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1096"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "keys",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1096"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "keys",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1096"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getconversion",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1099"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1116"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1119"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1119"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1119"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "set",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1121"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1124"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1124"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1127"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1127"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1132"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "min",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1133"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "max",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1133"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "getUTCHours",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1133"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1135"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1157"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1157"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "setHours",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1162"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1165"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1169"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "getTime",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1170"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "has",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1185"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "set",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1185"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1189"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1202"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1202"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1213"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1214"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1215"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1215"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1215"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1223"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1229"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1233"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1236"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1236"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "set",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1237"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "add",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1238"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "all",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1241"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1242"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1253"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "from",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1257"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1267"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "get",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1271"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "reduce",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1272"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "set",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1276"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1280"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getdirectory",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1288"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "max",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1314"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1314"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "min",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1315"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "max",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1315"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1315"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1329"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1332"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1333"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "countDocuments",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1336"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1337"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "limit",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1337"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "skip",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1337"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1337"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1337"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprevents",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1345"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprstats",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1383"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprstats",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1386"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprstats",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1387"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlnprstats",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1390"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "max",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1473"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1473"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "min",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1474"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "max",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1474"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1474"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1484"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1487"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1488"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1490"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "countDocuments",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1500"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1501"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "limit",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1501"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "skip",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1501"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1501"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1501"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsessions",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1509"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsession",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1528"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsession",
+      "callee": "findOne",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1528"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsummary",
+      "callee": "assign",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1554"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsummary",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1557"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsummary",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1558"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_getlprvisitsummary",
+      "callee": "aggregate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1561"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "callee": "includes",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1613"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1619"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1623"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1627"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1627"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1627"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprvehiclepolicies",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1632"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "toUpperCase",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1640"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1640"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1640"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1645"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1646"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "findOne",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1646"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1665"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1666"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "toLowerCase",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1673"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1673"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1674"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "parse",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1675"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1675"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1680"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_upsertlprvehiclepolicy",
+      "callee": "findOneAndUpdate",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1680"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_deletelprvehiclepolicy",
+      "callee": "findOneAndDelete",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1699"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprpurposes",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1710"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprpurposes",
+      "callee": "sort",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1710"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprpurposes",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1710"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_listlprpurposes",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1715"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_replacelprpurposes",
+      "callee": "deleteMany",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1720"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_replacelprpurposes",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1721"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_replacelprpurposes",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1721"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_replacelprpurposes",
+      "callee": "insertMany",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1731"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1747"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "findOne",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1747"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1753"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1754"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1755"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1756"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1758"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1759"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1760"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1761"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1762"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1763"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1764"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1766"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "updateOne",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1769"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1774"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_appendlprvisitorlog",
+      "callee": "findById",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1774"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1792"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "findOne",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1792"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "randomUUID",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1798"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1800"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1801"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1802"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1804"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1805"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "updateOne",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1808"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "notifyLprAuthorityFlag",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1813"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1822"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_flaglprvisittoauthorities",
+      "callee": "findById",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1822"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_deleteperimeter",
+      "callee": "isArray",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1830"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_deleteperimeter",
+      "callee": "lean",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1831"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_deleteperimeter",
+      "callee": "select",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1831"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_deleteperimeter",
+      "callee": "findOne",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1831"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_resetcamera",
+      "callee": "isArray",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1853"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_resetcamera",
+      "callee": "has",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1857"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_resetcamera",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1857"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_buildlnprcamerafilter",
+      "callee": "isArray",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1884"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_buildallowedcamerafilter",
+      "callee": "isArray",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1900"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_limittoallowedcameraids",
+      "callee": "isArray",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1914"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_limittoallowedcameraids",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1918"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_expandcameraids",
+      "callee": "isArray",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1922"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_expandcameraids",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1927"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_expandcameraids",
+      "callee": "add",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1931"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_expandcameraids",
+      "callee": "normalizeId",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1932"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_expandcameraids",
+      "callee": "add",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1934"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_normalizeplatetext",
+      "callee": "replace",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1941"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_normalizeplatetext",
+      "callee": "toUpperCase",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1941"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_normalizeplatetext",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1941"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepurpose",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1946"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepurpose",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1947"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepurpose",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1949"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1962"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1963"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1964"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1975"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1979"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1982"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "isFinite",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1984"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1985"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1988"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1990"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1993"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1995"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L1999"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializepolicy",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2001"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "isArray",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2014"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "filter",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2015"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2015"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2037"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "find",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2038"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2039"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2040"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2043"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2047"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2048"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2049"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2050"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2051"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2053"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2054"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2055"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2057"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2058"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2058"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "now",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2058"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "isFinite",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2059"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2060"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "isFinite",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2062"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2063"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "isFinite",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2066"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "round",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2067"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "isFinite",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2070"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2071"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "isFinite",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2074"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2077"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2078"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2079"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2084"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2088"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2090"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "isFinite",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2094"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2095"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "Number",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2097"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2098"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2100"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2104"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2108"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2112"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2116"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "String",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2129"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "isArray",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2142"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2143"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "isArray",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2187"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "map",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2188"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2204"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2206"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2210"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_serializevisitsession",
+      "callee": "toISOString",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2212"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_resolvepolicytogglestate",
+      "callee": "toLowerCase",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2227"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_resolvepolicytogglestate",
+      "callee": "trim",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2227"
+    },
+    {
+      "caller_nid": "analytics_queries_service_analyticsqueriesservice_resolvepolicytogglestate",
+      "callee": "includes",
+      "source_file": "analytics\\src\\services\\analytics-queries.service.ts",
+      "source_location": "L2228"
+    }
+  ]
+}

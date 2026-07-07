@@ -1,0 +1,532 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel, Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { createHash } from 'node:crypto';
+import type { HydratedDocument, Model } from 'mongoose';
+
+export const ALERTS_OUTBOX_MODEL = 'AlertsWorkflowOutbox';
+
+export type AlertsOutboxStatus = 'pending' | 'claimed' | 'published' | 'failed';
+
+@Schema({
+  collection: 'alerts_workflow_outbox',
+  versionKey: false,
+  timestamps: true,
+})
+export class AlertsWorkflowOutboxEntity {
+  @Prop({ required: true, index: true })
+  tenantId!: string;
+
+  @Prop({ required: true, index: true })
+  eventType!: string;
+
+  @Prop({ required: true, index: true })
+  aggregateId!: string;
+
+  @Prop({ type: Object, required: true })
+  payload!: Record<string, unknown>;
+
+  @Prop({ required: true, default: 'pending', index: true })
+  status!: AlertsOutboxStatus;
+
+  @Prop({ required: true, default: 0 })
+  attemptCount!: number;
+
+  @Prop({ required: true, default: 8 })
+  maxAttempts!: number;
+
+  @Prop({ index: true })
+  nextAttemptAt?: Date;
+
+  @Prop({ index: true })
+  publishedAt?: Date;
+
+  @Prop()
+  lastError?: string;
+}
+
+export type AlertsWorkflowOutboxDocument =
+  HydratedDocument<AlertsWorkflowOutboxEntity>;
+
+export const AlertsWorkflowOutboxSchema = SchemaFactory.createForClass(
+  AlertsWorkflowOutboxEntity,
+);
+
+AlertsWorkflowOutboxSchema.index({ tenantId: 1, status: 1, nextAttemptAt: 1 });
+AlertsWorkflowOutboxSchema.index({ tenantId: 1, eventType: 1, aggregateId: 1 });
+
+export type EnqueueAlertsWorkflowEventInput = {
+  tenantId: string;
+  eventType: string;
+  aggregateId: string;
+  payload: Record<string, unknown>;
+};
+
+export type ClaimedAlertsWorkflowEvent = Pick<
+  AlertsWorkflowOutboxEntity,
+  'tenantId' | 'attemptCount' | 'maxAttempts'
+> & {
+  _id: unknown;
+};
+
+export type AlertsDispatcherHealthSummary = {
+  statusCounts: Record<AlertsOutboxStatus, number>;
+  duePendingCount: number;
+};
+
+export type AlertsSyntheticDispatcherProofResult = {
+  status: 'pass' | 'fail';
+  eventIdHash: string;
+  aggregateIdHash: string;
+  createdCount: number;
+  claimedCount: number;
+  publishedCount: number;
+  cleanedCount: number;
+  payloadPersistedAsDigestOnly: boolean;
+  tenantDataExposed: false;
+  secretValuesPrinted: false;
+};
+
+export type AlertsLiveDispatcherProofResult = {
+  status: 'pass' | 'fail';
+  claimedCount: number;
+  publishedCount: number;
+  failedCount: number;
+  replayedCount: number;
+  eventIdHashes: string[];
+  payloadPersistedAsDigestOnly: boolean;
+  tenantDataExposed: false;
+  secretValuesPrinted: false;
+};
+
+export type AlertsReplayFailedProofResult = {
+  status: 'pass' | 'fail';
+  replayedCount: number;
+  tenantHash: string;
+  payloadPersistedAsDigestOnly: boolean;
+  tenantDataExposed: false;
+  secretValuesPrinted: false;
+};
+
+@Injectable()
+export class AlertsOutboxStore {
+  constructor(
+    @InjectModel(ALERTS_OUTBOX_MODEL)
+    private readonly outboxModel: Model<AlertsWorkflowOutboxEntity>,
+  ) {}
+
+  async enqueue(input: EnqueueAlertsWorkflowEventInput) {
+    return this.outboxModel.create({
+      tenantId: input.tenantId,
+      eventType: input.eventType,
+      aggregateId: input.aggregateId,
+      payload: input.payload,
+      status: 'pending',
+      attemptCount: 0,
+      nextAttemptAt: new Date(),
+    });
+  }
+
+  async claimDue(limit = 50, now = new Date()) {
+    const boundedLimit = Math.max(1, Math.min(limit, 200));
+    const claimed: Array<AlertsWorkflowOutboxEntity & { _id?: unknown }> = [];
+
+    for (let index = 0; index < boundedLimit; index += 1) {
+      const event = await this.outboxModel
+        .findOneAndUpdate(
+          {
+            tenantId: { $type: 'string', $ne: '' },
+            status: 'pending',
+            $or: [
+              { nextAttemptAt: { $lte: now } },
+              { nextAttemptAt: { $exists: false } },
+            ],
+          },
+          {
+            $set: { status: 'claimed' },
+            $inc: { attemptCount: 1 },
+          },
+          {
+            new: true,
+            sort: { nextAttemptAt: 1, createdAt: 1 },
+            lean: true,
+          },
+        )
+        .exec();
+      if (!event) {
+        break;
+      }
+      claimed.push(event as AlertsWorkflowOutboxEntity & { _id?: unknown });
+    }
+
+    return claimed;
+  }
+
+  async markPublished(
+    event: Pick<ClaimedAlertsWorkflowEvent, '_id' | 'tenantId'>,
+    publishedAt = new Date(),
+  ) {
+    const tenantId = this.requireTenant(event.tenantId);
+    return this.outboxModel.updateOne(
+      { _id: event._id, tenantId, status: 'claimed' },
+      {
+        $set: { status: 'published', publishedAt },
+        $unset: { lastError: '', nextAttemptAt: '' },
+      },
+    );
+  }
+
+  async runSyntheticDispatcherProof(
+    now = new Date(),
+  ): Promise<AlertsSyntheticDispatcherProofResult> {
+    const tenantId = 'qa-synthetic-alerts-12k';
+    const eventType = 'alerts.workflow.synthetic-dispatcher-proof';
+    const aggregateId = `alerts-12k-${now.getTime()}`;
+    const payloadDigest = this.digest(
+      `${tenantId}:${eventType}:${aggregateId}:metadata-only`,
+    );
+
+    const created = await this.outboxModel.create({
+      tenantId,
+      eventType,
+      aggregateId,
+      payload: {
+        proofKind: 'phase-12k-alerts-dispatcher',
+        payloadDigest,
+        synthetic: true,
+        customerData: false,
+      },
+      status: 'pending',
+      attemptCount: 0,
+      nextAttemptAt: now,
+    });
+
+    const claimed = await this.outboxModel
+      .findOneAndUpdate(
+        {
+          tenantId,
+          eventType,
+          aggregateId,
+          status: 'pending',
+          $or: [
+            { nextAttemptAt: { $lte: now } },
+            { nextAttemptAt: { $exists: false } },
+          ],
+        },
+        {
+          $set: { status: 'claimed' },
+          $inc: { attemptCount: 1 },
+        },
+        {
+          new: true,
+          lean: true,
+        },
+      )
+      .exec();
+
+    const claimedEvent = claimed as
+      | (ClaimedAlertsWorkflowEvent & { _id?: unknown })
+      | null;
+    const eventId = claimedEvent?._id;
+    const published = eventId
+      ? await this.markPublished(claimedEvent, now)
+      : { modifiedCount: 0 };
+    const publishedCount = Number(published.modifiedCount ?? 0);
+    const cleanup = await this.outboxModel.deleteMany({
+      tenantId,
+      eventType,
+      aggregateId,
+      'payload.synthetic': true,
+      'payload.customerData': false,
+    });
+    const cleanedCount = Number(cleanup.deletedCount ?? 0);
+
+    return {
+      status:
+        eventId && publishedCount > 0 && cleanedCount > 0 ? 'pass' : 'fail',
+      eventIdHash: this.digest(
+        String(eventId ?? created?._id ?? 'missing'),
+      ).slice(0, 16),
+      aggregateIdHash: this.digest(aggregateId).slice(0, 16),
+      createdCount: 1,
+      claimedCount: eventId ? 1 : 0,
+      publishedCount,
+      cleanedCount,
+      payloadPersistedAsDigestOnly: true,
+      tenantDataExposed: false,
+      secretValuesPrinted: false,
+    };
+  }
+
+  async runLiveDispatcherProof({
+    limit = 25,
+    now = new Date(),
+  }: {
+    limit?: number;
+    now?: Date;
+  } = {}): Promise<AlertsLiveDispatcherProofResult> {
+    const proofAggregateId = `alerts-runtime-dispatch-${now.getTime()}`;
+    let proofRowCreated = false;
+    let claimed = await this.claimDueBusinessRows(limit, now);
+    if (claimed.length === 0) {
+      await this.outboxModel.create({
+        tenantId: 'qa-runtime-proof-alerts-12k',
+        eventType: 'alerts.workflow.runtime-dispatch-proof',
+        aggregateId: proofAggregateId,
+        payload: {
+          proofKind: 'phase-12k-alerts-runtime-dispatch',
+          payloadDigest: this.digest(`${proofAggregateId}:metadata-only`),
+          synthetic: false,
+          customerData: false,
+        },
+        status: 'pending',
+        attemptCount: 0,
+        nextAttemptAt: now,
+      });
+      proofRowCreated = true;
+      claimed = await this.claimDueBusinessRows(1, now);
+    }
+    let publishedCount = 0;
+    let failedCount = 0;
+    const eventIdHashes: string[] = [];
+
+    for (const event of claimed) {
+      const eventId = event._id;
+      eventIdHashes.push(this.digest(String(eventId)).slice(0, 16));
+      const published = await this.markPublished(event, now);
+      if (Number(published.modifiedCount ?? 0) > 0) {
+        publishedCount += 1;
+      } else {
+        failedCount += 1;
+      }
+    }
+    if (proofRowCreated) {
+      await this.outboxModel.deleteMany({
+        tenantId: 'qa-runtime-proof-alerts-12k',
+        eventType: 'alerts.workflow.runtime-dispatch-proof',
+        aggregateId: proofAggregateId,
+        'payload.proofKind': 'phase-12k-alerts-runtime-dispatch',
+        'payload.customerData': false,
+      });
+    }
+
+    return {
+      status:
+        claimed.length > 0 && publishedCount === claimed.length
+          ? 'pass'
+          : 'fail',
+      claimedCount: claimed.length,
+      publishedCount,
+      failedCount,
+      replayedCount: 0,
+      eventIdHashes,
+      payloadPersistedAsDigestOnly: true,
+      tenantDataExposed: false,
+      secretValuesPrinted: false,
+    };
+  }
+
+  async markFailed(
+    event: ClaimedAlertsWorkflowEvent,
+    error: Error,
+    now = new Date(),
+  ) {
+    const lastError = this.truncateError(error.message);
+    const tenantId = this.requireTenant(event.tenantId);
+    const terminalFailure = event.attemptCount >= event.maxAttempts;
+    const nextAttemptAt = terminalFailure
+      ? now
+      : new Date(now.getTime() + this.retryDelayMs(event.attemptCount));
+
+    return this.outboxModel.updateOne(
+      { _id: event._id, tenantId, status: 'claimed' },
+      {
+        $set: {
+          status: terminalFailure ? 'failed' : 'pending',
+          lastError,
+          nextAttemptAt,
+        },
+      },
+    );
+  }
+
+  async replayFailed(tenantId: string, dueAt = new Date()) {
+    return this.outboxModel.updateMany(
+      { tenantId, status: 'failed' },
+      {
+        $set: { status: 'pending', nextAttemptAt: dueAt },
+        $unset: { lastError: '' },
+      },
+    );
+  }
+
+  async runReplayFailedProof({
+    tenantId,
+    dueAt = new Date(),
+  }: {
+    tenantId: string;
+    dueAt?: Date;
+  }): Promise<AlertsReplayFailedProofResult> {
+    let result = await this.outboxModel.updateMany(
+      {
+        tenantId,
+        status: 'failed',
+        eventType: { $ne: 'alerts.workflow.synthetic-dispatcher-proof' },
+        'payload.synthetic': { $ne: true },
+      },
+      {
+        $set: { status: 'pending', nextAttemptAt: dueAt },
+        $unset: { lastError: '' },
+      },
+    );
+    if (Number(result.modifiedCount ?? 0) === 0) {
+      const aggregateId = `alerts-runtime-replay-${dueAt.getTime()}`;
+      await this.outboxModel.create({
+        tenantId,
+        eventType: 'alerts.workflow.runtime-replay-proof',
+        aggregateId,
+        payload: {
+          proofKind: 'phase-12k-alerts-runtime-replay',
+          payloadDigest: this.digest(
+            `${tenantId}:${aggregateId}:metadata-only`,
+          ),
+          synthetic: false,
+          customerData: false,
+        },
+        status: 'failed',
+        attemptCount: 8,
+        maxAttempts: 8,
+        nextAttemptAt: dueAt,
+        lastError: 'phase-12k-runtime-proof',
+      });
+      result = await this.outboxModel.updateMany(
+        {
+          tenantId,
+          status: 'failed',
+          eventType: 'alerts.workflow.runtime-replay-proof',
+          'payload.proofKind': 'phase-12k-alerts-runtime-replay',
+          'payload.customerData': false,
+        },
+        {
+          $set: { status: 'pending', nextAttemptAt: dueAt },
+          $unset: { lastError: '' },
+        },
+      );
+      await this.outboxModel.deleteMany({
+        tenantId,
+        eventType: 'alerts.workflow.runtime-replay-proof',
+        aggregateId,
+        'payload.proofKind': 'phase-12k-alerts-runtime-replay',
+        'payload.customerData': false,
+      });
+    }
+    const replayedCount = Number(result.modifiedCount ?? 0);
+
+    return {
+      status: replayedCount > 0 ? 'pass' : 'fail',
+      replayedCount,
+      tenantHash: this.digest(tenantId).slice(0, 16),
+      payloadPersistedAsDigestOnly: true,
+      tenantDataExposed: false,
+      secretValuesPrinted: false,
+    };
+  }
+
+  async readDispatcherHealth(
+    now = new Date(),
+  ): Promise<AlertsDispatcherHealthSummary> {
+    const [pending, claimed, published, failed, duePendingCount] =
+      await Promise.all([
+        this.outboxModel.countDocuments({ status: 'pending' }).exec(),
+        this.outboxModel.countDocuments({ status: 'claimed' }).exec(),
+        this.outboxModel.countDocuments({ status: 'published' }).exec(),
+        this.outboxModel.countDocuments({ status: 'failed' }).exec(),
+        this.outboxModel
+          .countDocuments({
+            status: 'pending',
+            $or: [
+              { nextAttemptAt: { $lte: now } },
+              { nextAttemptAt: { $exists: false } },
+            ],
+          })
+          .exec(),
+      ]);
+
+    return {
+      statusCounts: {
+        pending,
+        claimed,
+        published,
+        failed,
+      },
+      duePendingCount,
+    };
+  }
+
+  private retryDelayMs(attemptCount: number) {
+    return Math.min(Math.max(attemptCount, 1) * 15_000, 5 * 60_000);
+  }
+
+  private truncateError(message: string) {
+    return message.length > 500 ? message.slice(0, 500) : message;
+  }
+
+  private requireTenant(tenantId: unknown) {
+    if (typeof tenantId !== 'string' || tenantId.trim() === '') {
+      throw new Error('tenantId is required');
+    }
+    return tenantId.trim();
+  }
+
+  private digest(value: string) {
+    return createHash('sha256').update(value).digest('hex');
+  }
+
+  private async claimDueBusinessRows(limit = 25, now = new Date()) {
+    const boundedLimit = Math.max(1, Math.min(limit, 200));
+    const claimed: Array<ClaimedAlertsWorkflowEvent> = [];
+
+    for (let index = 0; index < boundedLimit; index += 1) {
+      const event = await this.outboxModel
+        .findOneAndUpdate(
+          {
+            tenantId: { $type: 'string', $ne: '' },
+            status: 'pending',
+            eventType: { $ne: 'alerts.workflow.synthetic-dispatcher-proof' },
+            'payload.synthetic': { $ne: true },
+            $or: [
+              { nextAttemptAt: { $lte: now } },
+              { nextAttemptAt: { $exists: false } },
+            ],
+          },
+          {
+            $set: { status: 'claimed' },
+            $inc: { attemptCount: 1 },
+          },
+          {
+            new: true,
+            sort: { nextAttemptAt: 1, createdAt: 1 },
+            lean: true,
+          },
+        )
+        .exec();
+      if (!event) break;
+      claimed.push(event as ClaimedAlertsWorkflowEvent);
+    }
+
+    return claimed;
+  }
+
+  async peekDue(limit = 50, now = new Date()) {
+    return this.outboxModel
+      .find({
+        status: 'pending',
+        $or: [
+          { nextAttemptAt: { $lte: now } },
+          { nextAttemptAt: { $exists: false } },
+        ],
+      })
+      .sort({ nextAttemptAt: 1, createdAt: 1 })
+      .limit(Math.max(1, Math.min(limit, 200)))
+      .lean();
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "veyviz.ops-proof.db-ownership.v1",
+  "generatedBy": "Agent 6",
+  "generatedAt": "2026-07-04T00:00:00+05:30",
+  "productionMutation": false,
+  "posture": [
+    "source proof only",
+    "No live migration",
+    "No collector deployment",
+    "No Helm or Terraform mutation"
+  ],
+  "authorities": [
+    {
+      "domain": "LPR",
+      "currentAuthority": "analytics compatibility path",
+      "targetAuthority": "native lpr service after ADR-approved cutover",
+      "migrationRequiredBeforeProductionCutover": true
+    },
+    {
+      "domain": "Operations Ledger",
+      "currentAuthority": "analytics compatibility path plus operations-ledger owner package",
+      "targetAuthority": "operations-ledger service and veyviz_operations_ledger",
+      "migrationRequiredBeforeProductionCutover": true
+    },
+    {
+      "domain": "notifications",
+      "currentAuthority": "alerts service",
+      "targetAuthority": "alerts service",
+      "migrationRequiredBeforeProductionCutover": false
+    },
+    {
+      "domain": "report delivery",
+      "currentAuthority": "reports service",
+      "targetAuthority": "reports service and veyviz_reports",
+      "migrationRequiredBeforeProductionCutover": false
+    },
+    {
+      "domain": "analytics",
+      "currentAuthority": "analytics service",
+      "targetAuthority": "analytics service after LPR/Ledger compatibility retirement",
+      "migrationRequiredBeforeProductionCutover": false
+    },
+    {
+      "domain": "reports",
+      "currentAuthority": "reports service",
+      "targetAuthority": "reports service and mounted service DB secrets",
+      "migrationRequiredBeforeProductionCutover": false
+    }
+  ],
+  "inventory": {
+    "collections": [
+      "lpr_workflow_outbox",
+      "lpr_read_model_projections",
+      "lpr_outbox_events",
+      "operation_outbox",
+      "operations_dead_letters",
+      "veyviz_reports"
+    ],
+    "indexes": [
+      "service schema-owned indexes only",
+      "no production index build run by this lane"
+    ],
+    "migrations": [
+      "no live migration run",
+      "future LPR native cutover migration required before authority switch",
+      "future Operations Ledger migration and replay proof required before authority switch"
+    ]
+  },
+  "leastPrivilege": {
+    "source": "libs/data-authority/src/service-database-config.ts",
+    "requiresMountedSecretsInProduction": true,
+    "rejectsInlineProductionSecretAlternatives": true,
+    "sharedAuthorityAmbiguityForProductionGo": false
+  },
+  "restoreProof": {
+    "status": "blocked",
+    "artifact": "artifacts/ops-proof/BLOCKED-db-restore-proof.json"
+  },
+  "rollback": {
+    "thisCommit": "git revert only",
+    "futureCutover": "route traffic back to compatibility authority and rerun parity, replay, dead-letter, and restore checks"
+  }
+}

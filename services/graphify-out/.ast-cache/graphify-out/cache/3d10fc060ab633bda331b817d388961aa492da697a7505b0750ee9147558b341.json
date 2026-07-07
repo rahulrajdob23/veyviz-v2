@@ -1,0 +1,554 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_domains_alerts_alerts_service_ts",
+      "label": "alerts.service.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice",
+      "label": "AlertsDomainService",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L81"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L82"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_create",
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L88"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L97"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_stats",
+      "label": ".stats()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L122"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_notify",
+      "label": ".notify()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L136"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_alertsingest",
+      "label": ".alertsIngest()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L141"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_listalerttypes",
+      "label": ".listAlertTypes()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L186"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_createalerttype",
+      "label": ".createAlertType()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L192"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_updatealerttype",
+      "label": ".updateAlertType()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L201"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_deletealerttype",
+      "label": ".deleteAlertType()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L213"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_loadalerttypedefaults",
+      "label": ".loadAlertTypeDefaults()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L222"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_backfillalerttaxonomy",
+      "label": ".backfillAlertTaxonomy()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L228"
+    },
+    {
+      "id": "alerts_service_alertsdomainservice_requiretenant",
+      "label": ".requireTenant()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L238"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_domains_alerts_alerts_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_domains_alerts_alerts_service_ts",
+      "target": "alerts_src_app_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_domains_alerts_alerts_service_ts",
+      "target": "alerts_src_dto_media_dto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_domains_alerts_alerts_service_ts",
+      "target": "alerts_src_services_alert_types_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_domains_alerts_alerts_service_ts",
+      "target": "alerts_src_services_alert_taxonomy_maintenance_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_domains_alerts_alerts_service_ts",
+      "target": "alerts_src_domains_internal_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_domains_alerts_alerts_service_ts",
+      "target": "alerts_src_utils_storage",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_domains_alerts_alerts_service_ts",
+      "target": "alerts_service_alertsdomainservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L81",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L82",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_create",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L88",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L97",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_stats",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L122",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_notify",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L136",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_alertsingest",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L141",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_listalerttypes",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L186",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_createalerttype",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L192",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_updatealerttype",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L201",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_deletealerttype",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L213",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_loadalerttypedefaults",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L222",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_backfillalerttaxonomy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L228",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L238",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_create",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_list",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L99",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_stats",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L124",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_alertsingest",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L143",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_alertsingest",
+      "target": "alerts_service_alertsdomainservice_create",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L159",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_listalerttypes",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L188",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_listalerttypes",
+      "target": "alerts_service_alertsdomainservice_list",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L189",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_createalerttype",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L194",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_createalerttype",
+      "target": "alerts_service_alertsdomainservice_create",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L198",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_updatealerttype",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L203",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_deletealerttype",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L215",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsdomainservice_loadalerttypedefaults",
+      "target": "alerts_service_alertsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L224",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_create",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_list",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L98"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_list",
+      "callee": "Number",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L103"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_list",
+      "callee": "Number",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L104"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_list",
+      "callee": "isArray",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L114"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_stats",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L123"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_stats",
+      "callee": "isArray",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L130"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_notify",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L137"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_notify",
+      "callee": "handleAlert",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L138"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_alertsingest",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L142"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_alertsingest",
+      "callee": "sanitizeObjectKey",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L150"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_alertsingest",
+      "callee": "sanitizeObjectKey",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L153"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_listalerttypes",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L187"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_createalerttype",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L193"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_updatealerttype",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L202"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_updatealerttype",
+      "callee": "update",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L210"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_deletealerttype",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L214"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_deletealerttype",
+      "callee": "delete",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L219"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_loadalerttypedefaults",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L223"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_loadalerttypedefaults",
+      "callee": "loadDefaults",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L225"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_backfillalerttaxonomy",
+      "callee": "requireInternalServiceToken",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L229"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_backfillalerttaxonomy",
+      "callee": "trim",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L231"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_backfillalerttaxonomy",
+      "callee": "backfillTenant",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L233"
+    },
+    {
+      "caller_nid": "alerts_service_alertsdomainservice_backfillalerttaxonomy",
+      "callee": "backfillAllTenants",
+      "source_file": "alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "source_location": "L235"
+    }
+  ]
+}

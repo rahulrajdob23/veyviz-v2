@@ -1,0 +1,120 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_modules_alerts_core_module_ts",
+      "label": "alerts-core.module.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "alerts_core_module_alertscoremodule",
+      "label": "AlertsCoreModule",
+      "file_type": "code",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L25"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_src_app_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_src_notification_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_src_modules_shared_domain_imports",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_src_domains_alerts_alerts_controller",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_src_domains_alerts_alerts_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_src_services_storage_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_src_services_alert_types_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_src_services_alert_taxonomy_maintenance_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_src_services_watchlist_events_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_modules_alerts_core_module_ts",
+      "target": "alerts_core_module_alertscoremodule",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\modules\\alerts-core.module.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

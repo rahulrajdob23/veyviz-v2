@@ -1,0 +1,108 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_redis_ts",
+      "label": "redis.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "redis_createredisclient",
+      "label": "createRedisClient()",
+      "file_type": "code",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L10"
+    },
+    {
+      "id": "redis_shouldrefreshclient",
+      "label": "shouldRefreshClient()",
+      "file_type": "code",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L41"
+    },
+    {
+      "id": "redis_getredis",
+      "label": "getRedis()",
+      "file_type": "code",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L45"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_redis_ts",
+      "target": "ioredis",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_redis_ts",
+      "target": "redis_createredisclient",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_redis_ts",
+      "target": "redis_shouldrefreshclient",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_redis_ts",
+      "target": "redis_getredis",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "redis_getredis",
+      "target": "redis_shouldrefreshclient",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L46",
+      "weight": 1.0
+    },
+    {
+      "source": "redis_getredis",
+      "target": "redis_createredisclient",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L47",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "redis_createredisclient",
+      "callee": "has",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "redis_createredisclient",
+      "callee": "on",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "redis_createredisclient",
+      "callee": "add",
+      "source_file": "web\\lib\\redis.ts",
+      "source_location": "L35"
+    }
+  ]
+}

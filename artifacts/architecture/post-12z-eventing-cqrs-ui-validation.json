@@ -1,0 +1,350 @@
+{
+  "phase": "post-12z-stream3",
+  "objective": "saga-outbox-cqrs-product-visible-validation",
+  "capturedAt": "2026-06-13T00:00:00.000+05:30",
+  "sourceBranch": "codex/post12z-stream3-eventing-cqrs-ui",
+  "baseRef": "origin/codex/full-architecture-integration",
+  "baseCommit": "4cd6a3e5a86134e15eecba55d22d771e2226d55c",
+  "statusClass": "product-visible-validation-map",
+  "productVisibleValidationMapped": true,
+  "newLiveMutationPerformed": false,
+  "newSecretsOrTenantPayloadsCaptured": false,
+  "productionReadyCarriedForwardFrom12Z": true,
+  "productArchitectureReworkCompleteCarriedForwardFrom12Z": true,
+  "evidenceCarriedForward": [
+    "artifacts/architecture/phase-12z-final-architecture-gate.json",
+    "artifacts/architecture/phase-12m-final-regression.json",
+    "artifacts/architecture/phase-12k-workflow-readmodel-eventing-execution.json",
+    "artifacts/architecture/phase-12i-ai-service-client-mtls-validation.json",
+    "artifacts/architecture/phase-12r-legal-opsledger-migration-rollback-proof.json",
+    "artifacts/architecture/phase-12o-admin-superadmin-rbac-readiness.json",
+    "artifacts/architecture/phase-11i-analytics-dashboard-read-model-ownership.json",
+    "artifacts/architecture/phase-12j-r2-runtime-config-active-consumer-proof.json"
+  ],
+  "safety": {
+    "secretValuesPrinted": false,
+    "tokensPrinted": false,
+    "cookiesPrinted": false,
+    "storageStatesCommitted": false,
+    "privateKeysCommitted": false,
+    "rawTenantPayloadsPrintedOrCommitted": false,
+    "tenantSemanticShortcutAdded": false,
+    "authDisabled": false
+  },
+  "validationPaths": [
+    {
+      "id": "alerts-outbox-replay-visible-alert",
+      "path": "Alerts outbox/replay -> alert visible",
+      "serviceOwner": "alerts-service",
+      "trigger": {
+        "operatorOrHarness": "Create an alert through the tenant-scoped API or replay a failed alert outbox row.",
+        "publicProductEntry": "POST /web-api/alerts, then GET /web-api/alerts or /en/alerts",
+        "internalCommand": "alerts.workflow.replay-failed"
+      },
+      "outboxOrMechanism": {
+        "kind": "db-backed-outbox",
+        "store": "alerts_workflow_outbox",
+        "eventTypes": [
+          "alerts.alert.created"
+        ],
+        "sourceFiles": [
+          "services/alerts/src/app.service.ts",
+          "services/alerts/src/workflow/alerts-outbox.store.ts",
+          "services/api-gateway/src/api/alerts/alerts.controller.ts",
+          "apps/web/app/[locale]/alerts/page.tsx"
+        ]
+      },
+      "replayCommand": "kubectl -n veyviz-qa exec deploy/alerts-service -- node -e <invoke alerts.workflow.replay-failed metadata-only proof>",
+      "uiOrApiResult": {
+        "api": "GET /web-api/alerts returns the replayed or newly-created alert for the authenticated tenant.",
+        "ui": "/en/alerts renders the alert row and details sheet, including severity/category/summary/snapshot when present.",
+        "visibleSelectors": [
+          "data-testid=alert-row-<alert-id>",
+          "Alerts page banner",
+          "Alert details sheet"
+        ]
+      },
+      "tenantIsolation": {
+        "tenantScopedWrite": true,
+        "tenantScopedRead": true,
+        "permissions": [
+          "alerts.alerts.write",
+          "alerts.alerts.read"
+        ],
+        "negativeProofRequired": "Tenant B must not see Tenant A alert id or outbox aggregate after replay.",
+        "rawTenantPayloadsAllowedInEvidence": false
+      },
+      "existingProof": {
+        "runtimeOutboxReplayProofPassed": true,
+        "syntheticReplayProofLiveRunPassed": true,
+        "phase12KField": "alertsSyntheticReplayProofLiveRunPassed",
+        "productVisibleProofStatus": "route-and-ui-mapped; execute with sanitized synthetic alert id for fresh product-visible proof"
+      }
+    },
+    {
+      "id": "lpr-outbox-replay-visible-read-model",
+      "path": "LPR outbox/replay -> LPR/read-model visible",
+      "serviceOwner": "lpr-service with analytics-service read APIs",
+      "trigger": {
+        "operatorOrHarness": "Post a tenant-scoped LPR recognition or replay failed LPR workflow rows, then rebuild the visit read model.",
+        "publicProductEntry": "POST /web-api/lpr/recognitions, POST /web-api/lpr/visit-sessions/rebuild, then /en/lnpr",
+        "internalCommands": [
+          "lpr.workflow.replay-failed",
+          "lpr.read-model.rebuild"
+        ]
+      },
+      "outboxOrMechanism": {
+        "kind": "db-backed-outbox-plus-cqrs-projection",
+        "outboxStore": "lpr_workflow_outbox",
+        "projectionStore": "lpr_read_model_projections",
+        "eventTypes": [
+          "lpr.recognitions.ingest",
+          "lpr.visit.session.closed"
+        ],
+        "sourceFiles": [
+          "services/lpr/src/workflow/lpr-workflow.store.ts",
+          "services/lpr/src/domains/lpr-read.service.ts",
+          "services/lpr/src/domains/lpr-write.controller.ts",
+          "services/api-gateway/src/api/lpr/lpr.controller.ts",
+          "apps/web/app/[locale]/lnpr/page.tsx"
+        ]
+      },
+      "replayCommand": "kubectl -n veyviz-qa exec deploy/lpr-service -- node -e <invoke lpr.workflow.replay-failed and lpr.read-model.rebuild metadata-only proofs>",
+      "uiOrApiResult": {
+        "api": "GET /web-api/analytics/lnpr-events and LPR visit-session routes return the projected visit/recognition for the authenticated tenant.",
+        "ui": "/en/lnpr renders the visit ledger, inspector, policy status, snapshots, and AI-rule context when present.",
+        "visibleSelectors": [
+          "LNPR visit ledger row",
+          "Visit inspector sheet",
+          "Plate text / visit status / policy status"
+        ]
+      },
+      "tenantIsolation": {
+        "tenantScopedWrite": true,
+        "tenantScopedRead": true,
+        "permissions": [
+          "lpr.policies.read",
+          "lpr.settings.configure",
+          "analytics.lnpr.read"
+        ],
+        "negativeProofRequired": "Tenant B read APIs and LNPR UI must not show Tenant A recognition, visit session, projection id, or plate token.",
+        "rawTenantPayloadsAllowedInEvidence": false
+      },
+      "existingProof": {
+        "runtimeOutboxReplayProofPassed": true,
+        "runtimeProjectionRebuildProofPassed": true,
+        "phase12KFields": [
+          "lprSyntheticReplayProofLiveRunPassed",
+          "lprSyntheticProjectionRebuildProofLiveRunPassed"
+        ],
+        "phase12IField": "syntheticExternalAiHarnessLprReadModelMaterialized",
+        "productVisibleProofStatus": "runtime and UI visibility carried forward from 12I/12K; use synthetic non-customer plate token only"
+      }
+    },
+    {
+      "id": "dashboard-cqrs-projection-visible-dashboard",
+      "path": "Dashboard CQRS projection -> dashboard visible",
+      "serviceOwner": "analytics-core",
+      "trigger": {
+        "operatorOrHarness": "Rebuild the dashboard projection after source data changes.",
+        "publicProductEntry": "GET /web-api/dashboard/snapshot, GET /web-api/dashboard/history, SSE /web-api/dashboard/events, then /en/dashboard or /en",
+        "internalCommand": "analytics.dashboard-projection.rebuild"
+      },
+      "outboxOrMechanism": {
+        "kind": "cqrs-read-model-projection",
+        "projectionStore": "dashboard_read_model_projections",
+        "sourceFiles": [
+          "services/analytics/src/services/dashboard-projection.store.ts",
+          "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+          "services/api-gateway/src/api/dashboard/dashboard.controller.ts",
+          "services/api-gateway/src/api/dashboard/dashboard.service.ts",
+          "apps/web/components/dashboard/hub-dashboard.tsx"
+        ]
+      },
+      "replayCommand": "kubectl -n veyviz-qa exec deploy/analytics-service -- node -e <invoke analytics.dashboard-projection.rebuild metadata-only proof>",
+      "uiOrApiResult": {
+        "api": "GET /web-api/dashboard/snapshot and /web-api/dashboard/history return JSON for Tenant A and Tenant B independently.",
+        "ui": "The dashboard route renders the updated snapshot/history cards for the authenticated tenant.",
+        "existingTenantSmoke": [
+          "phase-11i tenant A /web-api/dashboard/snapshot 200",
+          "phase-11i tenant A /web-api/dashboard/history 200",
+          "phase-11i tenant B /web-api/dashboard/snapshot 200",
+          "phase-11i tenant B /web-api/dashboard/history 200"
+        ]
+      },
+      "tenantIsolation": {
+        "tenantScopedRead": true,
+        "permissions": [
+          "dashboard.snapshots.read",
+          "dashboard.history.read",
+          "dashboard.events.read"
+        ],
+        "negativeProofRequired": "Tenant B dashboard snapshot/history must not include Tenant A source cursor or projected counts.",
+        "rawTenantPayloadsAllowedInEvidence": false
+      },
+      "existingProof": {
+        "phase11ILiveDashboardReadSmokeStatus": "pass",
+        "phase12KDashboardRuntimeProjectionRebuildProofPassed": true,
+        "productVisibleProofStatus": "API-visible tenant smoke passed; UI route mapping documented for follow-up screenshot proof"
+      }
+    },
+    {
+      "id": "operations-ledger-replay-recovery-visible-ledger",
+      "path": "Operations-ledger replay/recovery -> ledger visible",
+      "serviceOwner": "operations-ledger-service with api-gateway operations-ledger routes",
+      "trigger": {
+        "operatorOrHarness": "Run approved non-destructive rollback/recovery proof or replay operations-ledger outbox rows.",
+        "publicProductEntry": "GET /web-api/operations-ledger/events, /exceptions, /evidence-health, then /en/operations-ledger",
+        "internalOrProofCommands": [
+          "node tools/architecture/check-phase-11h-q-operations-ledger-outbox-runtime-proof.mjs",
+          "node tools/architecture/check-phase-11h-u-operations-ledger-data-recovery-rehearsal.mjs"
+        ]
+      },
+      "outboxOrMechanism": {
+        "kind": "owner-service-private-db-plus-outbox-recovery",
+        "stores": [
+          "operation_events",
+          "operation_audit_entries",
+          "operation_outbox"
+        ],
+        "sourceFiles": [
+          "services/operations-ledger/src/outbox/operations-ledger-outbox.store.ts",
+          "services/operations-ledger/src/migration-rollback-proof.ts",
+          "services/api-gateway/src/api/operations-ledger/operations-ledger.controller.ts",
+          "apps/web/lib/operations-ledger.ts",
+          "apps/web/components/operations-ledger/operations-ledger-workspace.tsx",
+          "apps/web/app/[locale]/operations-ledger/page.tsx"
+        ]
+      },
+      "replayCommand": "node tools/architecture/check-phase-11h-q-operations-ledger-outbox-runtime-proof.mjs",
+      "uiOrApiResult": {
+        "api": "GET /web-api/operations-ledger/events or /exceptions returns the recovered/replayed ledger event for the authenticated tenant.",
+        "ui": "/en/operations-ledger renders the event/exception row, evidence health, review status, and decision state."
+      },
+      "tenantIsolation": {
+        "tenantScopedRead": true,
+        "permissions": [
+          "operations.ledger.read",
+          "operations.events.review",
+          "operations.rules.read"
+        ],
+        "negativeProofRequired": "Cross-tenant user must not receive the recovered operation event, exception, or evidence-health row.",
+        "rawTenantPayloadsAllowedInEvidence": false
+      },
+      "existingProof": {
+        "phase12RRollbackRehearsed": true,
+        "phase12RDataRecoveryRehearsed": true,
+        "phase12ROutboxRuntimeReplayProofPresent": true,
+        "productVisibleProofStatus": "recovery and routes mapped; use sanitized synthetic event for fresh UI proof"
+      }
+    },
+    {
+      "id": "legal-admin-audit-visible",
+      "path": "Legal/admin audit -> audit visible",
+      "serviceOwner": "legal-service and policy-audit-service",
+      "trigger": {
+        "operatorOrHarness": "Accept required legal documents or record an admin audit action, then read the tenant-scoped audit list.",
+        "publicProductEntry": "POST /web-api/legal/accept, GET /web-api/legal/admin/acceptances, /en/legal/admin",
+        "policyAuditCommands": [
+          "policy-audit.record",
+          "policy-audit.list",
+          "iam.audit.record",
+          "iam.audit.list"
+        ]
+      },
+      "outboxOrMechanism": {
+        "kind": "direct-owner-audit-persistence-no-outbox-required",
+        "stores": [
+          "legal_acceptances",
+          "policy_audit_entries"
+        ],
+        "sourceFiles": [
+          "services/legal/src/legal-command.controller.ts",
+          "services/legal/src/legal.service.ts",
+          "services/policy-audit/src/policy-audit.controller.ts",
+          "services/policy-audit/src/policy-audit-runtime.service.ts",
+          "services/api-gateway/src/api/legal/legal.controller.ts",
+          "apps/web/components/legal/legal-acceptance-audit.tsx",
+          "apps/web/app/[locale]/legal/admin/page.tsx"
+        ]
+      },
+      "replayCommand": "No saga replay command required for legal acceptance audit; policy-audit readback proof uses policy-audit.record then policy-audit.list with hash-chain metadata.",
+      "uiOrApiResult": {
+        "api": "GET /web-api/legal/admin/acceptances returns the tenant-scoped legal acceptance audit list.",
+        "ui": "/en/legal/admin renders acceptance audit rows; admin audit proof observes policy-audit hash-chain entry metadata."
+      },
+      "tenantIsolation": {
+        "tenantScopedWrite": true,
+        "tenantScopedRead": true,
+        "permissions": [
+          "legal.acceptances.read",
+          "iam.audit.read"
+        ],
+        "negativeProofRequired": "Tenant B admin audit list must not expose Tenant A acceptance or admin proof entry.",
+        "rawTenantPayloadsAllowedInEvidence": false
+      },
+      "existingProof": {
+        "phase12OAdminAuditTrailProofPassed": true,
+        "phase12RLegalRollbackAndRecoveryProofPassed": true,
+        "productVisibleProofStatus": "admin audit and legal audit routes mapped; legal UI proof should capture row counts/status only"
+      }
+    },
+    {
+      "id": "runtime-config-device-identity-status-visible",
+      "path": "Runtime-config/device-identity events -> status visible",
+      "serviceOwner": "runtime-config-controller and device-identity-service",
+      "trigger": {
+        "operatorOrHarness": "Enroll or map a device, issue/revoke certificate or bootstrap package, and reconcile runtime config for active consumers.",
+        "publicProductEntry": "GET /web-api/device, /web-api/device/:deviceId/mappings, /web-api/device/mappings/violations, then /en/devices",
+        "runtimeConfigProofCommand": "powershell -File tools/k8s/run-runtime-config-controller-live-validation.ps1 -Namespace veyviz-runtime-config-r2-proof -Apply -Cleanup"
+      },
+      "outboxOrMechanism": {
+        "kind": "device-identity-owner-state-plus-runtime-config-status-configmap",
+        "storesOrArtifacts": [
+          "device identity private DB",
+          "runtime-config-request ConfigMap",
+          "runtime-config-status ConfigMap",
+          "generated runtime target ConfigMaps"
+        ],
+        "sourceFiles": [
+          "services/device-identity/src/health/device-identity-health.controller.ts",
+          "services/runtime-config-controller/src/controller.ts",
+          "services/runtime-config-controller/src/status.ts",
+          "services/api-gateway/src/api/device/device.controller.ts",
+          "apps/web/app/[locale]/devices/page.tsx"
+        ]
+      },
+      "replayCommand": "Runtime-config replay/recovery is reconcile-driven: rerun the controller live-validation or restart the controller against the same request ConfigMap; device identity lifecycle is read through /web-api/device status rows.",
+      "uiOrApiResult": {
+        "api": "GET /web-api/device returns enrolled devices with status, site/camera mapping, lastSeen, MQTT identity, and certificate actions; mapping violations API returns status/audit rows.",
+        "ui": "/en/devices renders Enrolled Devices, Ownership Mapping, Mapping Resolve, Violation Audit, and Last API Response status panels."
+      },
+      "tenantIsolation": {
+        "tenantScopedWrite": true,
+        "tenantScopedRead": true,
+        "permissions": [
+          "topology.device_identity.configure",
+          "topology.device_certificates.read",
+          "topology.device_certificates.configure"
+        ],
+        "negativeProofRequired": "A tenant-scoped admin must not list or resolve devices, mappings, certificates, or violations from another tenant.",
+        "rawTenantPayloadsAllowedInEvidence": false
+      },
+      "existingProof": {
+        "phase12JR2RuntimeConfigActiveConsumerProofPassed": true,
+        "phase12IDeviceAndServiceClientLifecycleProofPassed": true,
+        "productVisibleProofStatus": "device status UI is source-mapped; runtime-config active-consumer proof is carried forward from disposable namespace and final gate"
+      }
+    }
+  ],
+  "commandsRecommendedForFreshProductVisibleRun": [
+    "Run the existing 12K runtime proof commands for alerts, LPR, and dashboard against synthetic non-customer identifiers only.",
+    "Run /web-api route checks with authenticated Tenant A and Tenant B sessions without committing storage state.",
+    "Capture UI assertions for /en/alerts, /en/lnpr, /en or /en/dashboard, /en/operations-ledger, /en/legal/admin, and /en/devices using sanitized selectors and row-count/status-only evidence.",
+    "Run node tools/security/secret-hygiene-check.mjs before committing evidence."
+  ],
+  "residualGaps": [
+    "This artifact maps product-visible validation and carries forward 12Z production-gate evidence, but it does not execute new live browser sessions or mutate live tenant data in this stream.",
+    "Fresh product-visible proof should use synthetic non-customer IDs and record only status codes, row counts, hash fragments, and screenshots with no tokens/cookies/storage state/raw tenant payloads."
+  ]
+}

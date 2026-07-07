@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingest-bootstrap
+  annotations:
+    connectivity.veyviz.com/machine-ingress-route: /ingest-bootstrap
+    connectivity.veyviz.com/public-browser-ingress: 'false'
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ingest-bootstrap
+    app.kubernetes.io/component: external-ingest
+  ports:
+    - name: http
+      port: 3101
+      targetPort: http

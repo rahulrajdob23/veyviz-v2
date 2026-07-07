@@ -1,0 +1,15 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: lpr-service
+    env: ['DOCKER_BUILDKIT=1']
+    args: ['build', '-f', 'services/lpr/Dockerfile', '-t', '${_REGISTRY}/lpr-service:${_TAG}', '.']
+
+images:
+  - ${_REGISTRY}/lpr-service:${_TAG}

@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+  annotations:
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    config.veyviz.com/overlay-fill: public-api-and-identity-urls
+    db.veyviz.com/direct-endpoint-refs: none
+data:
+  CONFIG_PROFILE: platform-core
+  HOSTNAME: '0.0.0.0'
+  PORT: '3000'
+  NODE_ENV: production
+  NEXTAUTH_URL: https://<hub-domain-overlay>
+  NEXT_PUBLIC_APP_URL: https://<hub-domain-overlay>
+  APP_BASE_URL: https://<hub-domain-overlay>
+  NEXT_BUILD_STANDALONE: 'true'
+  NEXT_PUBLIC_API_BASE: /api
+  NEXT_PUBLIC_KEYCLOAK_BASE_URL: /keycloak
+  NEXT_PUBLIC_KEYCLOAK_REALM: <tenant-realm-overlay>
+  NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: hub-web
+  NEXT_PUBLIC_DEFAULT_TENANT: <tenant-realm-overlay>
+  KEYCLOAK_ALLOWED_TENANTS: <keycloak-allowed-tenants-overlay>
+  RATE_LIMIT_TRUSTED_PROXY_HOPS: <rate-limit-trusted-proxy-hops>
+  VV_TENANT_MENU_CONFIG_JSON: <tenant-menu-config-json>
+  WEB_AUTH_RATE_LIMIT_ENABLED: <web-auth-rate-limit-enabled>
+  WEB_AUTH_RATE_LIMIT_LIMIT: <web-auth-rate-limit-limit>
+  WEB_AUTH_RATE_LIMIT_WINDOW_MS: <web-auth-rate-limit-window-ms>
+  WEB_AUTH_SESSION_RATE_LIMIT_ENABLED: <web-auth-session-rate-limit-enabled>
+  WEB_AUTH_SESSION_RATE_LIMIT_LIMIT: <web-auth-session-rate-limit-limit>
+  WEB_AUTH_SESSION_RATE_LIMIT_WINDOW_MS: <web-auth-session-rate-limit-window-ms>
+  WEB_BFF_RATE_LIMIT_ENABLED: <web-bff-rate-limit-enabled>
+  WEB_BFF_RATE_LIMIT_LIMIT: <web-bff-rate-limit-limit>
+  WEB_BFF_RATE_LIMIT_WINDOW_MS: <web-bff-rate-limit-window-ms>
+  TENANT_DISCOVERY_CONFIG_JSON: <tenant-discovery-config-json>
+  TENANT_WORKSPACE_CATALOG_JSON: <tenant-workspace-catalog-json>
+  TENANT_DISCOVERY_KEYCLOAK_LOOKUP_ENABLED: 'true'
+  NEXT_PUBLIC_ALERTS_WS: /ws/alerts
+  NEXT_PUBLIC_OCCUPANCY_WS: /ws/alerts
+  NEXT_PUBLIC_LNPR_WS: /ws/alerts
+  NEXT_PUBLIC_FORENSICS_WS: /ws/alerts
+  NEXT_PUBLIC_IDLE_TIMEOUT_MINUTES: '30'
+  NEXT_PUBLIC_SD_WS_BASE: /
+  TURN_USER: <turn-user-overlay>
+  TURN_EXTERNAL_IP: <turn-external-ip-overlay-only>
+  KEYCLOAK_DEFAULT_TENANT: <tenant-realm-overlay>
+  KEYCLOAK_REALM: <tenant-realm-overlay>
+  KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
+  KEYCLOAK_PUBLIC_BASE_URL: https://<hub-domain-overlay>/keycloak
+  KEYCLOAK_CLIENT_ID_WEB: hub-web
+  KEYCLOAK_SCOPE: openid profile email
+  API_BASE_CORE: http://api-gateway-core:3001
+  API_BASE_INTERNAL: http://api-gateway-core:3001
+  API_BASE_ALERTS: http://api-gateway-alerts:3001
+  API_BASE_TOPOLOGY: http://api-gateway-core:3001
+  API_BASE_REPORTS: http://api-gateway-core:3001
+  SECRET_MOUNT_PATH: /run/secrets/veyviz
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'
+  AUTH_REDIS_ENDPOINT_REF: redis-auth
+  AUTH_REDIS_ROLE: current-auth-session-ttl-state
+  AUTH_IDLE_TIMEOUT_SECONDS: '1800'
+  AUTH_ABSOLUTE_SESSION_MAX_SECONDS: '28800'
+  AUTH_SESSION_TTL_SECONDS: '28800'
+  AUTH_SESSION_JWT_UPDATE_AGE_SECONDS: '300'
+  AUTH_SESSION_LAST_SEEN_WRITE_INTERVAL_SECONDS: '60'
+  SESSION_HISTORY_AUTHORITY: managed-mongodb-policy-audit

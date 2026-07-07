@@ -1,0 +1,50 @@
+apiVersion: deploy.veyviz.io/v1alpha1
+kind: ProductDeploymentConfig
+metadata:
+  name: veyviz-prod
+spec:
+  environment: prod
+  region: asia-south1
+  tenant:
+    id: veyviz-prod
+    displayName: Veyviz Production
+    isolationTier: premium-cell
+    domains:
+      hub: hub.veyviz.com
+      admin: idp-admin.veyviz.com
+      ingest: ingest.veyviz.com
+  resourceIsolation:
+    namespaceMode: tenant-dedicated
+    redisMode: tenant-dedicated
+    postgresMode: tenant-dedicated
+    mongoMode: tenant-dedicated-database
+    objectStorageMode: tenant-dedicated-bucket
+    servicePackMode: tenant-dedicated
+  capabilities:
+    dashboard: true
+    live: true
+    devices: true
+    inventory: true
+    serviceClients: true
+    alerts: true
+    recordings: true
+    analytics: true
+    lnpr: true
+    watchlist: true
+    forensics: true
+    reports: true
+    iam: true
+    sessionSecurity: true
+    operationsLedger: true
+    integrations: true
+    settings: true
+  terraform:
+    rootModule: deploy/terraform/envs/prod
+    varFile: deploy/config/tenants/veyviz-prod.premium-cell.tfvars.json
+  helm:
+    chart: deploy/helm/veyviz-hub
+    releaseName: veyviz-prod
+    namespace: veyviz-prod
+    valuesFiles:
+      - deploy/helm/veyviz-hub/values.yaml
+      - deploy/helm/veyviz-hub/values-premium-cell.yaml

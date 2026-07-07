@@ -1,0 +1,325 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import type { RequestUser } from '../../auth/types';
+import { Roles } from '../../auth/roles.decorator';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import { Tenant } from '../../auth/tenant.decorator';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
+import { LprAuthorityRoutingService } from './lpr-authority-routing.service';
+import {
+  observeLprIngestLag,
+  observeLprSessionizationLag,
+} from '../../common/production-observability';
+import {
+  LprAuthorityFlagInput,
+  LprAuthorityFlagSchema,
+  LprRecognitionIngestInput,
+  LprRecognitionIngestSchema,
+  LprVisitSessionRebuildInput,
+  LprVisitSessionRebuildSchema,
+  LprVisitDecisionCreateInput,
+  LprVisitDecisionCreateSchema,
+  LprPurposeReplaceInput,
+  LprPurposeReplaceSchema,
+  LprVisitSessionsQuery,
+  LprVisitSessionsQuerySchema,
+  LprVisitSummaryQuery,
+  LprVisitSummaryQuerySchema,
+  LprVehiclePolicyBody,
+  LprVehiclePolicyBodySchema,
+  LprVehiclePolicyQuery,
+  LprVehiclePolicyQuerySchema,
+  LprVehiclePolicyUpdate,
+  LprVehiclePolicyUpdateSchema,
+  LprVisitorLogCreateInput,
+  LprVisitorLogCreateSchema,
+} from '../../dto/lpr.dto';
+
+@ApiTags('lpr')
+@Controller('api/lpr')
+export class LprController {
+  constructor(
+    private readonly lprAuthorityRouting: LprAuthorityRoutingService,
+  ) {}
+
+  @Post('recognitions')
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  ingestRecognition(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(LprRecognitionIngestSchema))
+    body: LprRecognitionIngestInput,
+  ) {
+    observeLprIngestLag(body.timestamp);
+    return this.lprAuthorityRouting.ingestLprRecognition(
+      tenantId,
+      body as unknown as Record<string, unknown>,
+    );
+  }
+
+  @Get('lnpr-events')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  getLnprEvents(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(LprVisitSessionsQuerySchema))
+    query: LprVisitSessionsQuery,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.lprAuthorityRouting.getLnprEvents(
+      tenantId,
+      stringifyLprQuery(query),
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('lnpr-stats')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  getLnprStats(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(LprVisitSummaryQuerySchema))
+    query: LprVisitSummaryQuery,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.lprAuthorityRouting.getLnprStats(
+      tenantId,
+      stringifyLprQuery(query),
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('visit-sessions')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  getVisitSessions(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(LprVisitSessionsQuerySchema))
+    query: LprVisitSessionsQuery,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.lprAuthorityRouting.getLprVisitSessions(
+      tenantId,
+      stringifyLprQuery(query),
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('visit-summary')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  getVisitSummary(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(LprVisitSummaryQuerySchema))
+    query: LprVisitSummaryQuery,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.lprAuthorityRouting.getLprVisitSummary(
+      tenantId,
+      stringifyLprQuery(query),
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('visit-sessions/:id')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  getVisitSession(
+    @Tenant() tenantId: string,
+    @Param('id') id: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.lprAuthorityRouting.getLprVisitSession(
+      tenantId,
+      id,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('vehicle-policies')
+  @Roles('admin', 'viewer')
+  @RequirePermission('lpr.policies.read')
+  listVehiclePolicies(
+    @Tenant() tenantId: string,
+    @Query(new ZodValidationPipe(LprVehiclePolicyQuerySchema))
+    query: LprVehiclePolicyQuery,
+  ) {
+    return this.lprAuthorityRouting.listLprVehiclePolicies(tenantId, query);
+  }
+
+  @Post('vehicle-policies')
+  @Roles('admin')
+  @RequirePermission('lpr.policies.write')
+  createVehiclePolicy(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(LprVehiclePolicyBodySchema))
+    body: LprVehiclePolicyBody,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.lprAuthorityRouting.upsertLprVehiclePolicy(tenantId, {
+      ...body,
+      actorId: req.user?.sub,
+      actorDisplayName: req.user?.email ?? req.user?.sub,
+    });
+  }
+
+  @Put('vehicle-policies/:id')
+  @Roles('admin')
+  @RequirePermission('lpr.policies.write')
+  updateVehiclePolicy(
+    @Tenant() tenantId: string,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(LprVehiclePolicyUpdateSchema))
+    body: LprVehiclePolicyUpdate,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.lprAuthorityRouting.upsertLprVehiclePolicy(tenantId, {
+      ...body,
+      id,
+      actorId: req.user?.sub,
+      actorDisplayName: req.user?.email ?? req.user?.sub,
+    });
+  }
+
+  @Delete('vehicle-policies/:id')
+  @Roles('admin')
+  @RequirePermission('lpr.policies.write')
+  deleteVehiclePolicy(@Tenant() tenantId: string, @Param('id') id: string) {
+    return this.lprAuthorityRouting.deleteLprVehiclePolicy(tenantId, id);
+  }
+
+  @Get('purposes')
+  @Roles('admin', 'viewer')
+  @RequirePermission('lpr.purposes.read')
+  listPurposes(@Tenant() tenantId: string) {
+    return this.lprAuthorityRouting.listLprPurposes(tenantId);
+  }
+
+  @Put('purposes')
+  @Roles('admin')
+  @RequirePermission('lpr.purposes.write')
+  replacePurposes(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(LprPurposeReplaceSchema))
+    body: LprPurposeReplaceInput,
+  ) {
+    return this.lprAuthorityRouting.replaceLprPurposes(tenantId, body.items);
+  }
+
+  @Post('visit-sessions/rebuild')
+  @Roles('admin')
+  @RequirePermission('lpr.settings.configure')
+  rebuildVisitSessions(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(LprVisitSessionRebuildSchema))
+    body: LprVisitSessionRebuildInput,
+  ) {
+    observeLprSessionizationLag(body.toTs ?? body.fromTs);
+    return this.lprAuthorityRouting.rebuildLprVisitSessions(
+      tenantId,
+      body as unknown as Record<string, unknown>,
+    );
+  }
+
+  @Post('visit-sessions/:id/visitor-log')
+  @Roles('admin', 'viewer')
+  @RequirePermission('lpr.visits.annotate')
+  appendVisitorLog(
+    @Tenant() tenantId: string,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(LprVisitorLogCreateSchema))
+    body: LprVisitorLogCreateInput,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.lprAuthorityRouting.appendLprVisitorLog(
+      tenantId,
+      id,
+      {
+        ...body,
+        actorId: req.user?.sub,
+        actorDisplayName: req.user?.email ?? req.user?.sub,
+      },
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Post('visit-sessions/:id/authority-flag')
+  @Roles('admin', 'viewer')
+  @RequirePermission('lpr.authorities.notify')
+  flagToAuthorities(
+    @Tenant() tenantId: string,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(LprAuthorityFlagSchema))
+    body: LprAuthorityFlagInput,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.lprAuthorityRouting.flagLprVisitToAuthorities(
+      tenantId,
+      id,
+      {
+        ...body,
+        actorId: req.user?.sub,
+        actorDisplayName: req.user?.email ?? req.user?.sub,
+      },
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Post('visit-sessions/:id/decision')
+  @Roles('admin', 'viewer')
+  @RequirePermission('lpr.visits.annotate')
+  recordVisitDecision(
+    @Tenant() tenantId: string,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(LprVisitDecisionCreateSchema))
+    body: LprVisitDecisionCreateInput,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.lprAuthorityRouting.recordLprVisitDecision(
+      tenantId,
+      id,
+      {
+        ...body,
+        actorId: req.user?.sub,
+        actorDisplayName: req.user?.email ?? req.user?.sub,
+      },
+      req.user,
+      sourceIp,
+    );
+  }
+}
+
+function stringifyLprQuery<T extends Record<string, unknown>>(query: T) {
+  return Object.fromEntries(
+    Object.entries(query)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => [key, String(value)]),
+  );
+}

@@ -1,0 +1,52 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ReportsMongoAuthorityPlaceholderProfile
+metadata:
+  name: reports-report-settings-placeholders
+  labels:
+    app.kubernetes.io/name: reports
+    app.kubernetes.io/component: mongo-authority-placeholder
+    veyviz.io/service-pack: reports
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/adr/ADR-004-storage-strategy-phase-1-vs-phase-2.md
+spec:
+  implementationState: placeholder-only
+  ownerWorkload: reports-service
+  dbEndpointRef: reports-mongodb
+  durableAuthority: managed-mongodb
+  phase1Role: report-settings-source-reads-and-generated-object-pointers
+  endpoint:
+    configMapRef: reports-service-config
+    keys:
+      endpointRef: MONGO_ENDPOINT_REF
+      host: MONGO_HOST
+      port: MONGO_PORT
+      database: MONGO_DB
+      tlsMode: MONGO_TLS_MODE
+  collections:
+    ownedByReports:
+      - report_settings
+    readForReportGeneration:
+      - topology-agents
+      - topology-cameras
+      - alerts
+      - analytics-occupancy-events
+      - analytics-perimeter-events
+      - recordings
+    generatedReportPointers:
+      state: placeholder-required-before-production
+      authority: managed-mongodb
+      note: generated-report-object-pointers-must-not-live-only-in-redis-or-email
+  sourceReads:
+    authority: managed-mongodb
+    redisAsSourceOfTruthAllowed: false
+    crossServiceReadModel: phase-1-existing-mongo-oriented-source-reads
+  backupRestore:
+    requiredBeforeProduction: true
+    restoreCheck: sample-report-settings-and-generated-report-pointer-readback
+  guardrails:
+    redisDurableAuthorityAllowed: false
+    reportSettingsStoredInConfigMapAllowed: false
+    reportPointersStoredOnlyInGcsAllowed: false
+    realHostsInBaseAllowed: false
+    publicEndpointAllowed: false

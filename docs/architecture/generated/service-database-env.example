@@ -1,0 +1,112 @@
+# Generated service database environment reference.
+# Reference-only: not loaded into runtime and not safe to copy into production as-is.
+# Runtime DB wiring remains unchanged until an approved runtime cutover phase.
+# Tenant authorization remains required even with logical database isolation.
+
+# Global defaults
+VEYVIZ_DATABASE_ISOLATION_MODE=logical-db-per-service
+ALLOW_SHARED_DEV_DATABASE=false
+
+# alerts (mongodb)
+ALERTS_DATABASE_ISOLATION_MODE=logical-db-per-service
+ALERTS_DATABASE_CLUSTER_REF=shared-managed-mongodb
+ALERTS_MONGO_URI_FILE=/var/run/secrets/veyviz/db/alerts-mongo-uri
+ALERTS_MONGO_DB="veyviz_alerts"
+ALERTS_MONGO_USER=veyviz_alerts_app
+ALERTS_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/alerts-mongo-password
+
+# analytics (mongodb)
+ANALYTICS_DATABASE_ISOLATION_MODE=logical-db-per-service
+ANALYTICS_DATABASE_CLUSTER_REF=shared-managed-mongodb
+ANALYTICS_MONGO_URI_FILE=/var/run/secrets/veyviz/db/analytics-mongo-uri
+ANALYTICS_MONGO_DB="veyviz_analytics"
+ANALYTICS_MONGO_USER=veyviz_analytics_app
+ANALYTICS_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/analytics-mongo-password
+
+# lpr (mongodb)
+LPR_DATABASE_ISOLATION_MODE=logical-db-per-service
+LPR_DATABASE_CLUSTER_REF=shared-managed-mongodb
+LPR_MONGO_URI_FILE=/var/run/secrets/veyviz/db/lpr-mongo-uri
+LPR_MONGO_DB="veyviz_lpr"
+LPR_MONGO_USER=veyviz_lpr_app
+LPR_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/lpr-mongo-password
+
+# operations-ledger (mongodb)
+OPERATIONS_LEDGER_DATABASE_ISOLATION_MODE=logical-db-per-service
+OPERATIONS_LEDGER_DATABASE_CLUSTER_REF=shared-managed-mongodb
+OPERATIONS_LEDGER_MONGO_URI_FILE=/var/run/secrets/veyviz/db/operations-ledger-mongo-uri
+OPERATIONS_LEDGER_MONGO_DB="veyviz_operations_ledger"
+OPERATIONS_LEDGER_MONGO_USER=veyviz_operations_ledger_app
+OPERATIONS_LEDGER_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/operations-ledger-mongo-password
+
+# topology (mongodb)
+TOPOLOGY_DATABASE_ISOLATION_MODE=logical-db-per-service
+TOPOLOGY_DATABASE_CLUSTER_REF=shared-managed-mongodb
+TOPOLOGY_MONGO_URI_FILE=/var/run/secrets/veyviz/db/topology-mongo-uri
+TOPOLOGY_MONGO_DB="veyviz_topology"
+TOPOLOGY_MONGO_USER=veyviz_topology_app
+TOPOLOGY_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/topology-mongo-password
+
+# device-identity (postgresql)
+DEVICE_IDENTITY_DATABASE_ISOLATION_MODE=logical-db-per-service
+DEVICE_IDENTITY_DATABASE_CLUSTER_REF=shared-managed-postgresql
+DEVICE_IDENTITY_DB_URL_FILE=/var/run/secrets/veyviz/db/device-identity-db-url
+DEVICE_IDENTITY_DB_NAME=veyviz_device_identity
+DEVICE_IDENTITY_DB_USER=veyviz_device_identity_app
+DEVICE_IDENTITY_DB_PASSWORD_FILE=/var/run/secrets/veyviz/db/device-identity-db-password
+
+# runtime-config (mongodb)
+RUNTIME_CONFIG_DATABASE_ISOLATION_MODE=logical-db-per-service
+RUNTIME_CONFIG_DATABASE_CLUSTER_REF=shared-managed-mongodb
+RUNTIME_CONFIG_MONGO_URI_FILE=/var/run/secrets/veyviz/db/runtime-config-mongo-uri
+RUNTIME_CONFIG_MONGO_DB="veyviz_runtime_config"
+RUNTIME_CONFIG_MONGO_USER=veyviz_runtime_config_app
+RUNTIME_CONFIG_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/runtime-config-mongo-password
+
+# watchlist (mongodb)
+WATCHLIST_DATABASE_ISOLATION_MODE=logical-db-per-service
+WATCHLIST_DATABASE_CLUSTER_REF=shared-managed-mongodb
+WATCHLIST_MONGO_URI_FILE=/var/run/secrets/veyviz/db/watchlist-mongo-uri
+WATCHLIST_MONGO_DB="veyviz_watchlist"
+WATCHLIST_MONGO_USER=veyviz_watchlist_app
+WATCHLIST_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/watchlist-mongo-password
+
+# recordings (mongodb)
+RECORDINGS_DATABASE_ISOLATION_MODE=logical-db-per-service
+RECORDINGS_DATABASE_CLUSTER_REF=shared-managed-mongodb
+RECORDINGS_MONGO_URI_FILE=/var/run/secrets/veyviz/db/recordings-mongo-uri
+RECORDINGS_MONGO_DB="veyviz_recordings"
+RECORDINGS_MONGO_USER=veyviz_recordings_app
+RECORDINGS_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/recordings-mongo-password
+
+# reports (mongodb)
+REPORTS_DATABASE_ISOLATION_MODE=logical-db-per-service
+REPORTS_DATABASE_CLUSTER_REF=shared-managed-mongodb
+REPORTS_MONGO_URI_FILE=/var/run/secrets/veyviz/db/reports-mongo-uri
+REPORTS_MONGO_DB="veyviz_reports"
+REPORTS_MONGO_USER=veyviz_reports_app
+REPORTS_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/reports-mongo-password
+
+# forensics (postgresql)
+FORENSICS_DATABASE_ISOLATION_MODE=logical-db-per-service
+FORENSICS_DATABASE_CLUSTER_REF=forensics-postgresql
+FORENSICS_DB_URL_FILE=/var/run/secrets/veyviz/db/forensics-db-url
+FORENSICS_DB_NAME=forensics
+FORENSICS_DB_USER=forensics
+FORENSICS_DB_PASSWORD_FILE=/var/run/secrets/veyviz/db/forensics-db-password
+
+# legal (postgresql)
+LEGAL_DATABASE_ISOLATION_MODE=logical-db-per-service
+LEGAL_DATABASE_CLUSTER_REF=shared-managed-postgresql
+LEGAL_DB_URL_FILE=/var/run/secrets/veyviz/db/legal-db-url
+LEGAL_DB_NAME=veyviz_legal
+LEGAL_DB_USER=veyviz_legal_app
+LEGAL_DB_PASSWORD_FILE=/var/run/secrets/veyviz/db/legal-db-password
+
+# policy-audit (postgresql)
+POLICY_AUDIT_DATABASE_ISOLATION_MODE=logical-db-per-service
+POLICY_AUDIT_DATABASE_CLUSTER_REF=shared-managed-postgresql
+POLICY_AUDIT_DB_URL_FILE=/var/run/secrets/veyviz/db/policy-audit-db-url
+POLICY_AUDIT_DB_NAME=veyviz_policy_audit
+POLICY_AUDIT_DB_USER=veyviz_policy_audit_app
+POLICY_AUDIT_DB_PASSWORD_FILE=/var/run/secrets/veyviz/db/policy-audit-db-password

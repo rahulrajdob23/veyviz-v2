@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-config
+  annotations:
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    config.veyviz.com/overlay-fill: keycloak-postgres-endpoint
+    db.veyviz.com/endpoint-refs: keycloak-postgres
+data:
+  CONFIG_PROFILE: platform-core
+  KC_DB: postgres
+  KC_DB_URL: jdbc:postgresql://<keycloak-postgres-host>:<keycloak-postgres-port>/<keycloak-postgres-database>
+  KC_HTTP_ENABLED: 'true'
+  KC_HTTP_PORT: '8080'
+  KC_HTTP_RELATIVE_PATH: /keycloak
+  KC_HOSTNAME: <hub-domain-overlay>
+  KC_HOSTNAME_ADMIN: <keycloak-admin-host-overlay>
+  KC_HOSTNAME_STRICT: 'false'
+  KC_PROXY_HEADERS: xforwarded
+  KC_HEALTH_ENABLED: 'true'
+  KC_SPI_THEME_CACHE_THEMES: 'true'
+  KC_SPI_THEME_CACHE_TEMPLATES: 'true'
+  CLOUD_SQL_CONNECTION_NAME_REF: <keycloak-cloudsql-connection-name>
+  DB_ENDPOINT_REF: keycloak-postgres
+  DB_ENDPOINT_HOST: <keycloak-postgres-host>
+  DB_ENDPOINT_PORT: <keycloak-postgres-port>
+  DB_NAME: <keycloak-postgres-database>
+  DB_SSL_MODE: <keycloak-postgres-ssl-mode>
+  PHASE1_DURABLE_AUTHORITY: cloud-sql-postgresql
+  REDIS_DURABLE_AUTHORITY: 'false'
+  SECRETS_DELIVERY_MODE: external-secret-sync
+  WORKLOAD_IDENTITY_REQUIRED: 'true'

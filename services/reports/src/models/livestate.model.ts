@@ -1,0 +1,30 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument } from 'mongoose';
+
+@Schema({ collection: 'live_states', versionKey: false })
+export class LiveStateEntity {
+  @Prop({ required: true })
+  cameraId!: string;
+
+  @Prop({ required: true, index: true })
+  tenantId!: string;
+
+  @Prop({ required: true })
+  status!: 'online' | 'degraded' | 'offline';
+
+  @Prop({ default: 0 })
+  fps!: number;
+
+  @Prop({ default: 0 })
+  alertsInLastMin!: number;
+
+  @Prop({ default: 0, index: true })
+  updatedAt!: number;
+}
+
+export type LiveStateDocument = HydratedDocument<LiveStateEntity>;
+
+export const LiveStateSchema = SchemaFactory.createForClass(LiveStateEntity);
+
+LiveStateSchema.index({ tenantId: 1, status: 1 });
+LiveStateSchema.index({ tenantId: 1, cameraId: 1 }, { unique: true });

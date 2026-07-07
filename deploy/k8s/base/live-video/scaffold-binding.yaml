@@ -1,0 +1,122 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePackScaffoldBinding
+metadata:
+  name: live-video
+  labels:
+    app.kubernetes.io/name: live-video
+    app.kubernetes.io/component: scaffold-binding
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+spec:
+  servicePackRef: live-video
+  capabilityPackRefs:
+    - live-video
+  foundation:
+    namespaceRole: tenant-or-shared-cell-workload
+    namespaceTemplate: veyviz-<env>-<cell-or-tier>
+    baseNamespaceRefs:
+      - veyviz-shared
+    requiredSurfaces:
+      - namespaces
+      - common-metadata
+  deployBindings:
+    bindingProfileRef: live-video-config-secret-bindings
+    runtimeConfigConsumerProfileRef: live-video-runtime-config-consumers
+    privateMediaIngressProfileRef: live-video-private-media-ingress-placeholders
+    turnEdgeProfileRef: live-video-turn-edge-placeholders
+    configRefs:
+      - workload: signaling
+        configMapRef: signaling-config
+        routeSurface: public-https-control-plane
+      - workload: mqtt-bridge
+        configMapRef: mqtt-bridge-config
+        routeSurface: public-https-control-plane
+      - workload: vernemq
+        configMapRef: vernemq-config
+        runtimeConfigRef: runtime-config-mqtt-acl
+      - workload: mediamtx
+        configMapRef: mediamtx-config
+        routeSurface: private-machine-media
+      - workload: turn
+        configMapRef: turn-config
+        routeSurface: turn-edge
+      - workload: live-transcoder
+        configMapRef: live-transcoder-config
+        runtimeConfigRef: runtime-config-live-transcoder-cameras
+      - workload: cloud-processor
+        configMapRef: cloud-processor-config
+        runtimeConfigRef: runtime-config-processor-cameras
+        optional: true
+    overlayFillPoints:
+      - image tags or digests
+      - namespace
+      - workload identity google service account annotations
+      - Secret Manager resource names and versions
+      - public HTTPS route bindings for browser signaling and websocket paths
+      - private machine media route bindings for RTSP and MQTT
+      - TURN listener address and relay port plan
+      - generated runtime ConfigMap hash annotations
+      - tenant capability state and placement
+  connectivity:
+    modeSource: TenantDeploymentProfile.spec.connectivity.mode
+    publicHttps:
+      surfaceRef: public-https
+      browserRouteIntents:
+        - signaling-ice
+        - signaling-offer
+        - signaling-events-websocket
+        - mqtt-bridge-sd-websocket
+        - mqtt-bridge-state-websocket
+      mediaPublishAllowed: false
+      rawMqttAllowed: false
+      turnTrafficAllowed: false
+    privateMachineMedia:
+      surfaceRef: private-machine-media
+      routeIntents:
+        - connector-rtsp-publish-to-mediamtx
+        - connector-mqtts-to-vernemq
+        - connector-signaling-websocket
+      publicByDefault: false
+      customerLanRoutingSharedTierAllowed: false
+    turn:
+      surfaceRef: turn-edge
+      routeIntents:
+        - browser-turn-udp
+        - browser-turn-tls
+      separateFromPublicHttpsGateway: true
+    deniedPublicExposure:
+      - mediamtx-rtsp
+      - vernemq-mqtts
+      - redis
+      - databases
+      - internal-service-ports
+  runtimeConfig:
+    source: runtime-config-controller
+    generatedConfigMaps:
+      - name: runtime-config-mqtt-acl
+        target: acl
+        consumer: vernemq
+      - name: runtime-config-live-transcoder-cameras
+        target: transcoder
+        consumer: live-transcoder
+      - name: runtime-config-processor-cameras
+        target: processor
+        consumer: cloud-processor
+        optional: true
+    mediaMtxStaticConfigControllerManaged: false
+  overlayReadiness:
+    envOverlayPatches:
+      - image-tags-or-digests
+      - namespace
+      - workload-identity-gsa-annotation
+      - secret-manager-resource-names
+      - route-hostname-bindings
+      - turn-edge-addressing
+    tenantOverlayPatches:
+      - capability-pack-state
+      - service-pack-state-and-placement
+      - private-media-route-bindings
+      - tenant-runtime-config-generation

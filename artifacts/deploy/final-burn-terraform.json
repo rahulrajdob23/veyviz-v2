@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "veyviz.finalBurnTerraform.v1",
+  "generatedAtUtc": "2026-07-04T20:09:59.894Z",
+  "branch": "codex/fpc-final-go-live-blocker-burn",
+  "head": "08e373d9e4802eca8f0c8290a01bbbe9a31d7f2a",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com"
+  },
+  "executed": false,
+  "result": "NOT_REQUIRED",
+  "reason": "No Terraform source change or infrastructure apply was needed for the code/config fixes deployed by Cloud Build and Helm.",
+  "guardrails": {
+    "noTerraformApply": true
+  }
+}

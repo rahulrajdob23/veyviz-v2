@@ -1,0 +1,23 @@
+{
+  "_instructions": {
+    "acceptedEvidence": "Use ticket IDs, vendor log URLs, provider message IDs, or short callback references only.",
+    "forbiddenEvidence": "Do not paste tokens, private keys, bearer headers, SMTP credentials, Twilio auth tokens, raw JSON payloads, full certificate PEM blocks, or screenshots containing secrets.",
+    "topologyMode": "Set VEYVIZ_TOPOLOGY_WEBHOOK_MODE=push when topology webhooks are used. Set VEYVIZ_TOPOLOGY_WEBHOOK_MODE=no-push only when the vendor has confirmed snapshot/delta pull instead of topology webhooks.",
+    "serviceClientBootstrap": "Record a ticket ID or vendor log reference proving service-client bootstrap succeeded and the issued certificate has a tenant-scoped SAN, for example urn:veyviz:service-client:kgf-studio:<clientId>.",
+    "wrongTenantDenied": "Record a ticket ID or vendor log reference proving the same service-client cannot access another tenant; wrong-tenant requests must be denied.",
+    "blankMeaning": "Blank values mean missing evidence. Placeholders such as TBD, TODO, pending, or <vendor log URL> fail strict readiness."
+  },
+  "liveCanaryEvidence": {
+    "vendorKgfContract": "",
+    "serviceClientBootstrap": "",
+    "wrongTenantDenied": "",
+    "topologyEndpointDecision": "",
+    "watchlistWebhook": "",
+    "topologyWebhook": "",
+    "alertEmail": "",
+    "alertWhatsApp": "",
+    "reportSmtpAuth": "",
+    "reportEmail": "",
+    "forensicsProcessor": ""
+  }
+}

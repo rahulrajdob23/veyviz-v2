@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: watchlist-ingress-boundary
+  labels:
+    app.kubernetes.io/name: watchlist
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: watchlist
+    veyviz.io/service-pack: watchlist
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/public-https-surface: public-https-via-api-gateway-core
+    connectivity.veyviz.com/private-machine-media-surface: private-machine-media-via-api-gateway-core
+    connectivity.veyviz.com/human-browser-routes: /api/watchlist,/api/watchlist/alert-policy
+    connectivity.veyviz.com/machine-routes: /api/watchlist/snapshot,/api/watchlist/changes
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: watchlist
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 7001

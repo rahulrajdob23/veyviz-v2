@@ -1,0 +1,1883 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_iam_iam_service_ts",
+      "label": "iam.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "iam_service_iamservice",
+      "label": "IamService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L50"
+    },
+    {
+      "id": "iam_service_iamservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L53"
+    },
+    {
+      "id": "iam_service_iamservice_withinternaltoken",
+      "label": ".withInternalToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L60"
+    },
+    {
+      "id": "iam_service_iamservice_extractrpcerrormessage",
+      "label": ".extractRpcErrorMessage()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "id": "iam_service_iamservice_extractrpcstatuscode",
+      "label": ".extractRpcStatusCode()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L117"
+    },
+    {
+      "id": "iam_service_iamservice_maprpcerror",
+      "label": ".mapRpcError()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L131"
+    },
+    {
+      "id": "iam_service_iamservice_sendtopology",
+      "label": ".sendTopology()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L160"
+    },
+    {
+      "id": "iam_service_iamservice_getcataloggovernancetenant",
+      "label": ".getCatalogGovernanceTenant()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L171"
+    },
+    {
+      "id": "iam_service_iamservice_catalogmutationenabled",
+      "label": ".catalogMutationEnabled()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L178"
+    },
+    {
+      "id": "iam_service_iamservice_assertcatalogmutationallowed",
+      "label": ".assertCatalogMutationAllowed()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L182"
+    },
+    {
+      "id": "iam_service_iamservice_listroles",
+      "label": ".listRoles()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L201"
+    },
+    {
+      "id": "iam_service_iamservice_upsertrole",
+      "label": ".upsertRole()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L208"
+    },
+    {
+      "id": "iam_service_iamservice_deleterole",
+      "label": ".deleteRole()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L247"
+    },
+    {
+      "id": "iam_service_iamservice_migratelegacyrolepermissions",
+      "label": ".migrateLegacyRolePermissions()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L256"
+    },
+    {
+      "id": "iam_service_iamservice_seedbuiltinroles",
+      "label": ".seedBuiltInRoles()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L264"
+    },
+    {
+      "id": "iam_service_iamservice_listpermissions",
+      "label": ".listPermissions()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L277"
+    },
+    {
+      "id": "iam_service_iamservice_upsertpermission",
+      "label": ".upsertPermission()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L284"
+    },
+    {
+      "id": "iam_service_iamservice_deletepermission",
+      "label": ".deletePermission()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L298"
+    },
+    {
+      "id": "iam_service_iamservice_listbindings",
+      "label": ".listBindings()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L329"
+    },
+    {
+      "id": "iam_service_iamservice_upsertbinding",
+      "label": ".upsertBinding()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L336"
+    },
+    {
+      "id": "iam_service_iamservice_deletebinding",
+      "label": ".deleteBinding()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L351"
+    },
+    {
+      "id": "iam_service_iamservice_listrevocations",
+      "label": ".listRevocations()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L360"
+    },
+    {
+      "id": "iam_service_iamservice_createrevocation",
+      "label": ".createRevocation()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L367"
+    },
+    {
+      "id": "iam_service_iamservice_listaudit",
+      "label": ".listAudit()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L380"
+    },
+    {
+      "id": "iam_service_iamservice_listuserprincipals",
+      "label": ".listUserPrincipals()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L390"
+    },
+    {
+      "id": "iam_service_iamservice_resolveuserdisplayname",
+      "label": ".resolveUserDisplayName()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L486"
+    },
+    {
+      "id": "iam_service_iamservice_listusersessions",
+      "label": ".listUserSessions()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L520"
+    },
+    {
+      "id": "iam_service_iamservice_logoutownsessions",
+      "label": ".logoutOwnSessions()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L596"
+    },
+    {
+      "id": "iam_service_iamservice_logoutusersessions",
+      "label": ".logoutUserSessions()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L648"
+    },
+    {
+      "id": "iam_service_iamservice_logoutallsessions",
+      "label": ".logoutAllSessions()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L693"
+    },
+    {
+      "id": "iam_service_iamservice_disableuser",
+      "label": ".disableUser()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L738"
+    },
+    {
+      "id": "iam_service_iamservice_deleteuser",
+      "label": ".deleteUser()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L803"
+    },
+    {
+      "id": "iam_service_iamservice_getkeycloakadminconfig",
+      "label": ".getKeycloakAdminConfig()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L849"
+    },
+    {
+      "id": "iam_service_iamservice_selectuserdisplayname",
+      "label": ".selectUserDisplayName()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L880"
+    },
+    {
+      "id": "iam_service_iamservice_readstring",
+      "label": ".readString()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L922"
+    },
+    {
+      "id": "iam_service_iamservice_deletesessionbyid",
+      "label": ".deleteSessionById()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L926"
+    },
+    {
+      "id": "iam_service_iamservice_fetchuserrepresentation",
+      "label": ".fetchUserRepresentation()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L971"
+    },
+    {
+      "id": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "label": ".getKeycloakAdminAccessToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1002"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_iam_iam_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_iam_iam_service_ts",
+      "target": "api_gateway_src_common_internal_tcp_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_iam_iam_service_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_iam_iam_service_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_iam_iam_service_ts",
+      "target": "api_gateway_src_common_internal_fetch",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_iam_iam_service_ts",
+      "target": "api_gateway_src_common_outbound_target_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_iam_iam_service_ts",
+      "target": "iam_service_iamservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L60",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_extractrpcerrormessage",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L73",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_extractrpcstatuscode",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L117",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_maprpcerror",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L131",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L160",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_getcataloggovernancetenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L171",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_catalogmutationenabled",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L178",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_assertcatalogmutationallowed",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L182",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listroles",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L201",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_upsertrole",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L208",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_deleterole",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L247",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_migratelegacyrolepermissions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L256",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_seedbuiltinroles",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L264",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listpermissions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L277",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_upsertpermission",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L284",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_deletepermission",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L298",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listbindings",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L329",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_upsertbinding",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L336",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_deletebinding",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L351",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listrevocations",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L360",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_createrevocation",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L367",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listaudit",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L380",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listuserprincipals",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L390",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_resolveuserdisplayname",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L486",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listusersessions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L520",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_logoutownsessions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L596",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_logoutusersessions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L648",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_logoutallsessions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L693",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_disableuser",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L738",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_deleteuser",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L803",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_getkeycloakadminconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L849",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_selectuserdisplayname",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L880",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_readstring",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L922",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_deletesessionbyid",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L926",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_fetchuserrepresentation",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L971",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1002",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_maprpcerror",
+      "target": "iam_service_iamservice_extractrpcstatuscode",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L132",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_maprpcerror",
+      "target": "iam_service_iamservice_extractrpcerrormessage",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L133",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_sendtopology",
+      "target": "iam_service_iamservice_maprpcerror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L167",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_assertcatalogmutationallowed",
+      "target": "iam_service_iamservice_catalogmutationenabled",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L185",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_assertcatalogmutationallowed",
+      "target": "iam_service_iamservice_getcataloggovernancetenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L190",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listroles",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L202",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listroles",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L205",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertrole",
+      "target": "iam_service_iamservice_listpermissions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L220",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertrole",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L238",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertrole",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L244",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deleterole",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L248",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deleterole",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L253",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_migratelegacyrolepermissions",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L257",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_migratelegacyrolepermissions",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L261",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_seedbuiltinroles",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L269",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_seedbuiltinroles",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L274",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listpermissions",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L278",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listpermissions",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L281",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_iamservice_assertcatalogmutationallowed",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L289",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L290",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L295",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deletepermission",
+      "target": "iam_service_iamservice_assertcatalogmutationallowed",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L303",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deletepermission",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L304",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listbindings",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L330",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listbindings",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L333",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertbinding",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L342",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertbinding",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L348",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deletebinding",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L352",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deletebinding",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L357",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listrevocations",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L361",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listrevocations",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L364",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_createrevocation",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L372",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_createrevocation",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L377",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listaudit",
+      "target": "iam_service_iamservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L381",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listaudit",
+      "target": "iam_service_iamservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L387",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listuserprincipals",
+      "target": "iam_service_iamservice_getkeycloakadminconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L395",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listuserprincipals",
+      "target": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L405",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveuserdisplayname",
+      "target": "iam_service_iamservice_selectuserdisplayname",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L491",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveuserdisplayname",
+      "target": "iam_service_iamservice_getkeycloakadminconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L501",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveuserdisplayname",
+      "target": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L507",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveuserdisplayname",
+      "target": "iam_service_iamservice_fetchuserrepresentation",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L508",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listusersessions",
+      "target": "iam_service_iamservice_getkeycloakadminconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L521",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_listusersessions",
+      "target": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L531",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_logoutownsessions",
+      "target": "iam_service_iamservice_logoutusersessions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L603",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_logoutownsessions",
+      "target": "iam_service_iamservice_listusersessions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L615",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_logoutownsessions",
+      "target": "iam_service_iamservice_deletesessionbyid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L637",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_logoutusersessions",
+      "target": "iam_service_iamservice_getkeycloakadminconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L649",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_logoutusersessions",
+      "target": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L659",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_logoutallsessions",
+      "target": "iam_service_iamservice_getkeycloakadminconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L694",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_logoutallsessions",
+      "target": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L704",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_disableuser",
+      "target": "iam_service_iamservice_getkeycloakadminconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L739",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_disableuser",
+      "target": "iam_service_iamservice_logoutusersessions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L749",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_disableuser",
+      "target": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L750",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_disableuser",
+      "target": "iam_service_iamservice_fetchuserrepresentation",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L751",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deleteuser",
+      "target": "iam_service_iamservice_getkeycloakadminconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L804",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deleteuser",
+      "target": "iam_service_iamservice_logoutusersessions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L814",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deleteuser",
+      "target": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L815",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_selectuserdisplayname",
+      "target": "iam_service_iamservice_readstring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L890",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deletesessionbyid",
+      "target": "iam_service_iamservice_getkeycloakadminconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L927",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deletesessionbyid",
+      "target": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L937",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "iam_service_iamservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_withinternaltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L88"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L98"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L99"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L99"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L99"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_extractrpcerrormessage",
+      "callee": "stringify",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_maprpcerror",
+      "callee": "test",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_sendtopology",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L165"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_sendtopology",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L165"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getcataloggovernancetenant",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getcataloggovernancetenant",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_assertcatalogmutationallowed",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L183"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_assertcatalogmutationallowed",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L183"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_assertcatalogmutationallowed",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L184"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L214"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L215"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L215"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L224"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L224"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L228"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L233"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "await this.sendTopology",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L309"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L392"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "max",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L393"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "min",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L393"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "floor",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L393"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L408"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L408"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "set",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L410"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "set",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L411"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "String",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L411"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L412"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "set",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L413"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L413"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L416"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "toString",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L417"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "json",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L440"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L448"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L448"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L449"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L450"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listuserprincipals",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L467"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveuserdisplayname",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L496"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listusersessions",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L532"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listusersessions",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L533"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listusersessions",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L533"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listusersessions",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L533"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listusersessions",
+      "callee": "json",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L556"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listusersessions",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L564"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listusersessions",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L565"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listusersessions",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L565"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutownsessions",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L606"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutownsessions",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L616"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutownsessions",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L622"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutownsessions",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L622"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutusersessions",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L660"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutusersessions",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L661"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutusersessions",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L661"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutusersessions",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L661"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutallsessions",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L705"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutallsessions",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L706"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_logoutallsessions",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L706"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_disableuser",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L765"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_disableuser",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L766"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_disableuser",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L766"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_disableuser",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L766"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_disableuser",
+      "callee": "stringify",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L777"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleteuser",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L816"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleteuser",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L817"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleteuser",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L817"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleteuser",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L817"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminconfig",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L850"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminconfig",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L855"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminconfig",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L856"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminconfig",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L857"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminconfig",
+      "callee": "resolveAllowlistedBaseUrl",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L863"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminconfig",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L875"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminconfig",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L876"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_selectuserdisplayname",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L918"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_selectuserdisplayname",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L918"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_selectuserdisplayname",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L918"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_readstring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L923"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_readstring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L923"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletesessionbyid",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L938"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletesessionbyid",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L939"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletesessionbyid",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L939"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletesessionbyid",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L939"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_fetchuserrepresentation",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L977"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_fetchuserrepresentation",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L978"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_fetchuserrepresentation",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L978"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_fetchuserrepresentation",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L978"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_fetchuserrepresentation",
+      "callee": "json",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L999"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1003"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "callee": "encodeURIComponent",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1003"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1013"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "callee": "toString",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1022"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "callee": "json",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1031"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getkeycloakadminaccesstoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\iam\\iam.service.ts",
+      "source_location": "L1034"
+    }
+  ]
+}

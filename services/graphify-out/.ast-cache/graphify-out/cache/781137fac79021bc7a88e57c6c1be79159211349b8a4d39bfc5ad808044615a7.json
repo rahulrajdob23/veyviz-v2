@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_persistence_forensics_dispatch_types_ts",
+      "label": "forensics-dispatch.types.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-dispatch.types.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_persistence_forensics_dispatch_types_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-dispatch.types.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_dispatch_types_ts",
+      "target": "forensics_src_services_forensics_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-dispatch.types.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

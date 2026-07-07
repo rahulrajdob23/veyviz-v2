@@ -1,0 +1,296 @@
+{
+  "nodes": [
+    {
+      "id": "recordings_src_domains_recordings_recordings_service_ts",
+      "label": "recordings.service.ts",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "recordings_service_recordingsdomainservice",
+      "label": "RecordingsDomainService",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L39"
+    },
+    {
+      "id": "recordings_service_recordingsdomainservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L40"
+    },
+    {
+      "id": "recordings_service_recordingsdomainservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L42"
+    },
+    {
+      "id": "recordings_service_recordingsdomainservice_signedurl",
+      "label": ".signedUrl()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L59"
+    },
+    {
+      "id": "recordings_service_recordingsdomainservice_get",
+      "label": ".get()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "id": "recordings_service_recordingsdomainservice_delete",
+      "label": ".delete()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "id": "recordings_service_recordingsdomainservice_ingest",
+      "label": ".ingest()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L99"
+    },
+    {
+      "id": "recordings_service_recordingsdomainservice_requiretenant",
+      "label": ".requireTenant()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L108"
+    }
+  ],
+  "edges": [
+    {
+      "source": "recordings_src_domains_recordings_recordings_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_domains_recordings_recordings_service_ts",
+      "target": "recordings_src_dto_media_dto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_domains_recordings_recordings_service_ts",
+      "target": "recordings_src_services_recordings_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_domains_recordings_recordings_service_ts",
+      "target": "recordings_src_domains_internal_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_domains_recordings_recordings_service_ts",
+      "target": "recordings_service_recordingsdomainservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L39",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice",
+      "target": "recordings_service_recordingsdomainservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice",
+      "target": "recordings_service_recordingsdomainservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L42",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice",
+      "target": "recordings_service_recordingsdomainservice_signedurl",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L59",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice",
+      "target": "recordings_service_recordingsdomainservice_get",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L73",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice",
+      "target": "recordings_service_recordingsdomainservice_delete",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L86",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice",
+      "target": "recordings_service_recordingsdomainservice_ingest",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L99",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice",
+      "target": "recordings_service_recordingsdomainservice_requiretenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L108",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice_list",
+      "target": "recordings_service_recordingsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice_signedurl",
+      "target": "recordings_service_recordingsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L61",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice_get",
+      "target": "recordings_service_recordingsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L75",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice_delete",
+      "target": "recordings_service_recordingsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L88",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_service_recordingsdomainservice_ingest",
+      "target": "recordings_service_recordingsdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L101",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_list",
+      "callee": "requireInternalServiceToken",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L43"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_list",
+      "callee": "Number",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_list",
+      "callee": "Number",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_list",
+      "callee": "isArray",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_signedurl",
+      "callee": "requireInternalServiceToken",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_signedurl",
+      "callee": "getSignedUrl",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_signedurl",
+      "callee": "isArray",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_get",
+      "callee": "requireInternalServiceToken",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L74"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_get",
+      "callee": "isArray",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L82"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_delete",
+      "callee": "requireInternalServiceToken",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_delete",
+      "callee": "isArray",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "recordings_service_recordingsdomainservice_ingest",
+      "callee": "requireInternalServiceToken",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "source_location": "L100"
+    }
+  ]
+}

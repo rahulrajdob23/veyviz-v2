@@ -1,0 +1,441 @@
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ReportSettingsService,
+  normalizeReportRecipientEmails,
+  type ReportSettingsInput,
+} from '../../services/report-settings.service';
+import { ReportsService } from '../../services/reports.service';
+import {
+  clamAvConfigFromEnv,
+  scanBufferWithClamAv,
+  validateUploadDataUrl,
+} from '../../services/upload-security';
+import { createReportI18n } from '../../i18n/report-i18n';
+import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
+import { createReportRunId, type ReportRunContext } from '@veyviz/shared';
+import { createReportsNatsTenantContextFromAuthenticatedTenant } from '../../events/reports-nats-publisher';
+
+type LocaleMessage = {
+  locale?: string;
+  timezone?: string;
+  preferredLanguage?: string;
+  language?: string;
+  user?: {
+    locale?: string;
+    preferredLanguage?: string;
+    language?: string;
+  };
+  tenant?: {
+    locale?: string;
+    preferredLanguage?: string;
+    language?: string;
+    defaultLocale?: string;
+    defaultLanguage?: string;
+  };
+};
+
+type ReportSettingsMessage = InternalMessage & {
+  emails?: string[];
+  locale?: string;
+  timezone?: string;
+  schedule?: {
+    enabled?: boolean;
+    cron?: string;
+    timezone?: string;
+  };
+  templateMetadata?: Record<string, unknown>;
+  delivery?: {
+    email?: {
+      enabled?: boolean;
+      recipients?: string[];
+      useConfiguredRecipients?: boolean;
+    };
+  };
+};
+
+type ReportDeliveryMessage = {
+  email?: {
+    enabled?: boolean;
+    recipients?: string[];
+    useConfiguredRecipients?: boolean;
+  };
+};
+
+type ReportRunContextMessage = {
+  source?: string;
+  trigger?: string;
+  reason?: string;
+  requestedBy?: string;
+};
+
+type ReportsRunMessage = InternalMessage & {
+  windowMs?: number;
+  site?: string;
+  email?: boolean;
+  recipients?: string[];
+  delivery?: ReportDeliveryMessage;
+  context?: ReportRunContextMessage;
+} & LocaleMessage;
+
+type ReportsTemplateMessage = InternalMessage & {
+  windowMs?: number;
+  site?: string;
+} & LocaleMessage;
+
+type ReportStoreMessage = InternalMessage & {
+  filename: string;
+  pdfBase64: string;
+} & LocaleMessage;
+
+type ReportUploadMessage = InternalMessage & {
+  filename?: string;
+  pdfBase64: string;
+  site?: string;
+  email?: boolean;
+  recipients?: string[];
+  delivery?: ReportDeliveryMessage;
+  context?: ReportRunContextMessage;
+} & LocaleMessage;
+
+type PdfUploadPayload = {
+  filename?: string;
+  pdfBase64: string;
+};
+
+@Injectable()
+export class ReportsDomainService {
+  constructor(
+    private readonly reportSettings: ReportSettingsService,
+    private readonly reports: ReportsService,
+  ) {}
+
+  private buildExecutionContext(
+    payload: LocaleMessage & { tenantId: string; windowMs: number; site: string },
+  ) {
+    const now = Date.now();
+    const generatedAt = new Date(now).toISOString();
+    const locale = createReportI18n(payload).locale;
+    const timezone =
+      typeof payload.timezone === 'string' && payload.timezone.trim()
+        ? payload.timezone.trim()
+        : Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    return {
+      reportRunId: createReportRunId(payload.tenantId, now),
+      tenantId: payload.tenantId,
+      site: payload.site,
+      locale,
+      timezone,
+      from: new Date(now - payload.windowMs).toISOString(),
+      to: generatedAt,
+      generatedAt,
+      user: payload.user,
+      tenant: payload.tenant,
+    } satisfies ReportRunContext;
+  }
+
+  private async decodeUploadedPdf(payload: PdfUploadPayload, fallbackFilename: string) {
+    const filename = payload.filename ?? fallbackFilename;
+    const normalizedBase64 = payload.pdfBase64.replace(/\s+/g, '');
+
+    try {
+      const validated = validateUploadDataUrl(
+        `data:application/pdf;base64,${normalizedBase64}`,
+        filename,
+        { allowedTypes: ['application/pdf'] },
+      );
+      await scanBufferWithClamAv(validated.buffer, filename, clamAvConfigFromEnv(process.env));
+      return { buffer: validated.buffer, filename };
+    } catch (error) {
+      const message = (error as Error).message;
+      if (/Malware detected/i.test(message)) {
+        throw new ForbiddenException('Uploaded report was rejected by malware scanning');
+      }
+      if (
+        /Invalid upload data URL|Unsupported upload content type|Upload content type mismatch|Upload filename extension mismatch|Upload payload is empty/i.test(
+          message,
+        )
+      ) {
+        throw new BadRequestException('Uploaded report must be a valid PDF document');
+      }
+      throw error;
+    }
+  }
+
+  async reportSettingsGet(payload: ReportSettingsMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.reportSettings.getSettings(tenantId);
+  }
+
+  async reportSettingsSet(payload: ReportSettingsMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const settings = this.requireSettingsInput(payload);
+    return this.reportSettings.setSettings(tenantId, settings);
+  }
+
+  async summary(payload: ReportsTemplateMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const windowMs =
+      payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
+    const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
+    const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
+    const from = Date.parse(context.from);
+    const to = Date.parse(context.to);
+    const [summary, templateData] = await Promise.all([
+      this.reports.aggregate(from, to, site, tenantId),
+      this.reports.buildTemplateData(windowMs, site, tenantId, payload, context),
+    ]);
+    const i18n = createReportI18n(context);
+
+    return {
+      summary,
+      window: { from, to },
+      site: context.site,
+      display: {
+        locale: i18n.locale,
+        direction: i18n.direction,
+        status: templateData.summary.status,
+        text: templateData.summary.text,
+      },
+    };
+  }
+
+  async templateData(payload: ReportsTemplateMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const windowMs =
+      payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
+    const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
+    const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
+    const data = await this.reports.buildTemplateData(windowMs, site, tenantId, payload, context);
+    return { data };
+  }
+
+  async templateHtml(payload: ReportsTemplateMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const windowMs =
+      payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
+    const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
+    const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
+    const html = await this.reports.buildTemplateHtml(windowMs, site, tenantId, payload, context);
+    return { html };
+  }
+
+  async run(payload: ReportsRunMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const windowMs =
+      payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
+    const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
+    const sendEmail =
+      payload.delivery?.email?.enabled ??
+      payload.email ??
+      /^true/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false');
+    const recipients = sendEmail ? await this.resolveRecipients(tenantId, payload) : undefined;
+    const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
+    return this.reports.run(
+      windowMs,
+      site,
+      sendEmail,
+      tenantId,
+      recipients,
+      payload,
+      context,
+      createReportsNatsTenantContextFromAuthenticatedTenant(tenantId),
+    );
+  }
+
+  async upload(payload: ReportUploadMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.pdfBase64 || typeof payload.pdfBase64 !== 'string') {
+      throw new BadRequestException('pdfBase64 is required');
+    }
+    const filename =
+      payload.filename ?? `report-${new Date().toISOString().slice(0, 10)}-${Date.now()}.pdf`;
+    const { buffer } = await this.decodeUploadedPdf(payload, filename);
+    const sendEmail =
+      payload.delivery?.email?.enabled ??
+      payload.email ??
+      /^true/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false');
+    const link = await this.reports.storePdf(buffer, filename, tenantId);
+    if (sendEmail) {
+      const recipients = await this.resolveRecipients(tenantId, payload);
+      await this.reports.sendAttachmentOnlyEmail(
+        filename,
+        buffer,
+        payload.site,
+        recipients,
+        payload,
+      );
+    }
+    return { ok: true, filename, link };
+  }
+
+  async storePdf(payload: ReportStoreMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.pdfBase64 || typeof payload.pdfBase64 !== 'string') {
+      throw new BadRequestException('pdfBase64 is required');
+    }
+    if (!payload.filename || typeof payload.filename !== 'string' || !payload.filename.trim()) {
+      throw new BadRequestException('filename is required');
+    }
+    const { buffer } = await this.decodeUploadedPdf(payload, payload.filename);
+    const link = await this.reports.storePdf(buffer, payload.filename, tenantId);
+    return { ok: true, filename: payload.filename, link };
+  }
+
+  async sendAttachment(payload: ReportUploadMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.pdfBase64 || typeof payload.pdfBase64 !== 'string') {
+      throw new BadRequestException('pdfBase64 is required');
+    }
+    const filename =
+      payload.filename ?? `report-${new Date().toISOString().slice(0, 10)}-${Date.now()}.pdf`;
+    const { buffer } = await this.decodeUploadedPdf(payload, filename);
+    const sendEmail =
+      payload.delivery?.email?.enabled ??
+      payload.email ??
+      /^true/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false');
+    if (!sendEmail) {
+      return { ok: false, skipped: true };
+    }
+    const recipients = await this.resolveRecipients(tenantId, payload);
+    await this.reports.sendAttachmentOnlyEmail(filename, buffer, payload.site, recipients, payload);
+    return { ok: true, filename };
+  }
+
+  private requireTenant(payload: InternalMessage): string {
+    const tenantId = payload?.tenantId?.trim();
+    if (!tenantId) {
+      throw new BadRequestException('tenantId is required');
+    }
+    return tenantId;
+  }
+
+  private async resolveRecipients(
+    tenantId: string,
+    payload:
+      | Pick<ReportsRunMessage, 'recipients' | 'delivery'>
+      | Pick<ReportUploadMessage, 'recipients' | 'delivery'>,
+  ) {
+    const deliveryRecipients = normalizeReportRecipientEmails(payload.delivery?.email?.recipients);
+    const explicitRecipients = deliveryRecipients.length
+      ? deliveryRecipients
+      : normalizeReportRecipientEmails(payload.recipients);
+    if (explicitRecipients.length > 0) {
+      const configuredRecipients = normalizeReportRecipientEmails(
+        await this.reportSettings.getEmails(tenantId),
+      );
+      const configuredRecipientSet = new Set(configuredRecipients);
+      const unauthorizedRecipients = explicitRecipients.filter(
+        (recipient) => !configuredRecipientSet.has(recipient),
+      );
+      if (unauthorizedRecipients.length > 0) {
+        throw new ForbiddenException(
+          'Ad hoc report recipients must already be configured for this tenant',
+        );
+      }
+      return explicitRecipients;
+    }
+
+    if (payload.delivery?.email?.useConfiguredRecipients === false) {
+      return null;
+    }
+
+    const configuredRecipients = await this.reportSettings.getEmails(tenantId);
+    return configuredRecipients.length > 0 ? configuredRecipients : [];
+  }
+
+  private requireSettingsInput(payload: ReportSettingsMessage): ReportSettingsInput {
+    const hasEmails = payload.emails !== undefined;
+    const hasDelivery = payload.delivery !== undefined;
+    const hasLocale = payload.locale !== undefined;
+    const hasTimezone = payload.timezone !== undefined;
+    const hasSchedule = payload.schedule !== undefined;
+    const hasTemplateMetadata = payload.templateMetadata !== undefined;
+    if (!hasEmails && !hasDelivery) {
+      return { emails: [] };
+    }
+
+    if (
+      hasEmails &&
+      (!Array.isArray(payload.emails) ||
+        !payload.emails.every((value) => typeof value === 'string'))
+    ) {
+      throw new BadRequestException('emails must be an array of strings');
+    }
+
+    const deliveryRecipients = payload.delivery?.email?.recipients;
+    if (
+      deliveryRecipients !== undefined &&
+      (!Array.isArray(deliveryRecipients) ||
+        !deliveryRecipients.every((value) => typeof value === 'string'))
+    ) {
+      throw new BadRequestException('delivery.email.recipients must be an array of strings');
+    }
+
+    const deliveryEnabled = payload.delivery?.email?.enabled;
+    if (deliveryEnabled !== undefined && typeof deliveryEnabled !== 'boolean') {
+      throw new BadRequestException('delivery.email.enabled must be a boolean');
+    }
+
+    const useConfiguredRecipients = payload.delivery?.email?.useConfiguredRecipients;
+    if (useConfiguredRecipients !== undefined && typeof useConfiguredRecipients !== 'boolean') {
+      throw new BadRequestException('delivery.email.useConfiguredRecipients must be a boolean');
+    }
+
+    if (hasLocale && typeof payload.locale !== 'string') {
+      throw new BadRequestException('locale must be a string');
+    }
+
+    if (hasTimezone && typeof payload.timezone !== 'string') {
+      throw new BadRequestException('timezone must be a string');
+    }
+
+    if (hasSchedule) {
+      if (
+        !payload.schedule ||
+        typeof payload.schedule !== 'object' ||
+        Array.isArray(payload.schedule)
+      ) {
+        throw new BadRequestException('schedule must be an object');
+      }
+      if (payload.schedule.enabled !== undefined && typeof payload.schedule.enabled !== 'boolean') {
+        throw new BadRequestException('schedule.enabled must be a boolean');
+      }
+      if (payload.schedule.cron !== undefined && typeof payload.schedule.cron !== 'string') {
+        throw new BadRequestException('schedule.cron must be a string');
+      }
+      if (
+        payload.schedule.timezone !== undefined &&
+        typeof payload.schedule.timezone !== 'string'
+      ) {
+        throw new BadRequestException('schedule.timezone must be a string');
+      }
+    }
+
+    if (
+      hasTemplateMetadata &&
+      (!payload.templateMetadata ||
+        typeof payload.templateMetadata !== 'object' ||
+        Array.isArray(payload.templateMetadata))
+    ) {
+      throw new BadRequestException('templateMetadata must be an object');
+    }
+
+    return {
+      emails: payload.emails,
+      locale: payload.locale,
+      timezone: payload.timezone,
+      schedule: payload.schedule,
+      templateMetadata: payload.templateMetadata,
+      delivery: payload.delivery,
+    };
+  }
+}

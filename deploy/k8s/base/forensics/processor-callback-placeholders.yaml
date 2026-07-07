@@ -1,0 +1,55 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ForensicsProcessorCallbackProfile
+metadata:
+  name: forensics-processor-callback-placeholders
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: processor-binding
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    processor.veyviz.com/real-hosts-in-base: 'false'
+    processor.veyviz.com/real-credentials-in-base: 'false'
+spec:
+  implementationState: placeholder-only
+  processorDispatch:
+    endpointRef: forensics-processor-endpoint
+    configMapRef: forensics-service-config
+    baseUrlKey: FORENSICS_PROCESSOR_BASE_URL
+    allowedBaseUrlsKey: FORENSICS_ALLOWED_PROCESSOR_BASE_URLS
+    enforceAllowlistKey: FORENSICS_ENFORCE_ALLOWED_PROCESSOR_BASE_URLS
+    defaultEnforceAllowlist: true
+    allowInternalHttpKey: FORENSICS_ALLOW_INTERNAL_HTTP_PROCESSOR_URLS
+    timeoutMsKey: FORENSICS_PROCESSOR_TIMEOUT_MS
+    retriesKey: FORENSICS_PROCESSOR_RETRIES
+    bearerTokenSecretRef:
+      providerPlaceholderRef: forensics-service-secret-manager-placeholder
+      syncedSecretPlaceholderRef: forensics-service-secrets-placeholder
+      key: FORENSICS_PROCESSOR_BEARER_TOKEN
+      optional: true
+    realBaseUrlsInBaseAllowed: false
+    realCredentialsInBaseAllowed: false
+  callbackIngress:
+    routeRef: forensics-processor-callback
+    publicRoutePlaceholder: /ingest-api/api/forensics/callbacks/search-results
+    serviceRoutePlaceholder: /api/forensics/callbacks/search-results
+    callbackBaseUrlKey: FORENSICS_PROCESSOR_CALLBACK_BASE_URL
+    callbackClientIdKey: FORENSICS_CALLBACK_CLIENT_ID
+    authSurface: service-client-forensics-callback
+    requiredPermission: forensics.callbacks.write
+    routeConsumer: api-gateway-core
+    realCallbackHostInBaseAllowed: false
+  egressPolicy:
+    networkPolicyRef: forensics-processor-egress-placeholder
+    hostnamesResolvedByOverlay: true
+    realHostsInBaseAllowed: false
+    realIpBlocksInBaseAllowed: false
+    defaultPorts:
+      - name: https
+        port: 443
+  guardrails:
+    processorUrlsRequireAllowlist: true
+    credentialsMustComeFromSecretManager: true
+    callbacksMustUseMachineAuth: true
+    humanAuthCannotSatisfyCallbackRoute: true
+    redisDurableAuthorityAllowed: false

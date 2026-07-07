@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: veyviz-premium-cell-platform-core
+  labels:
+    app.kubernetes.io/name: veyviz-premium-cell-platform-core
+    platform.veyviz.com/namespace-role: premium-cell-workload
+    gitops.veyviz.com/cell: premium-cell
+    gitops.veyviz.com/isolation-tier: premium-cell
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+  annotations:
+    veyviz.io/scaffold: "true"
+    foundation.veyviz.com/intent: platform-core-premium-cell-workload-placement

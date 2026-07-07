@@ -1,0 +1,2362 @@
+#!/usr/bin/env node
+import childProcess from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import yaml from 'js-yaml';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..', '..');
+const DEFAULT_CHART = 'deploy/helm/veyviz-hub';
+const DEFAULT_RELEASE = 'veyviz-prod';
+
+const RUNTIME_KINDS = new Set(['Deployment', 'StatefulSet', 'Job']);
+const PLACEHOLDER_PATTERN = /<[A-Za-z][A-Za-z0-9_.:/-]*>/g;
+
+export function parseArgs(argv) {
+  const args = {
+    chart: DEFAULT_CHART,
+    release: DEFAULT_RELEASE,
+    values: [],
+    requireDigests: false,
+    rejectPlaceholders: false,
+    errors: [],
+  };
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const value = argv[index];
+    if (value === '--chart') {
+      args.chart = argv[index + 1] ?? '';
+      index += 1;
+      continue;
+    }
+    if (value === '--release') {
+      args.release = argv[index + 1] ?? '';
+      index += 1;
+      continue;
+    }
+    if (value === '--values' || value === '-f') {
+      args.values.push(argv[index + 1] ?? '');
+      index += 1;
+      continue;
+    }
+    if (value === '--require-digests') {
+      args.requireDigests = true;
+      continue;
+    }
+    if (value === '--reject-placeholders') {
+      args.rejectPlaceholders = true;
+      continue;
+    }
+
+    args.errors.push(`unknown argument ${value}`);
+  }
+
+  if (!args.chart) {
+    args.errors.push('--chart is required');
+  }
+  if (!args.release) {
+    args.errors.push('--release is required');
+  }
+  if (args.values.some((entry) => !entry)) {
+    args.errors.push('--values requires a file path');
+  }
+
+  return args;
+}
+
+export function analyzeRenderedManifests(
+  text,
+  { requireDigests = false, rejectPlaceholders = false } = {},
+) {
+  const issues = [];
+  const placeholders = collectUnresolvedPlaceholders(text);
+  if (rejectPlaceholders && placeholders.length > 0) {
+    issues.push(`runtime manifests contain unresolved placeholders: ${placeholders.join(', ')}`);
+  }
+
+  const documents = yaml
+    .loadAll(text)
+    .filter((document) => document && typeof document === 'object');
+
+  const counts = countKinds(documents);
+  const runtimeCount = [...RUNTIME_KINDS].reduce((sum, kind) => sum + (counts.get(kind) ?? 0), 0);
+
+  if (runtimeCount === 0) {
+    issues.push('Helm chart renders no Deployment, StatefulSet, or Job resources');
+  }
+
+  const externalIngestWorkloads = documents.filter(
+    (document) =>
+      document?.kind === 'Deployment' &&
+      ['ingest-api', 'ingest-bootstrap'].includes(document?.metadata?.name),
+  );
+  if (externalIngestWorkloads.length > 0) {
+    issues.push('Helm chart renders deferred external-ingest scaffold Deployments');
+  }
+
+  const routeGroupIssues = validateApiGatewayRouteGroups(documents);
+  issues.push(...routeGroupIssues);
+
+  const internalTokenIssues = validateInternalServiceTokenContract(documents);
+  issues.push(...internalTokenIssues);
+
+  const forensicsJwtIssues = validateForensicsJwtContract(documents);
+  issues.push(...forensicsJwtIssues);
+
+  const serviceDiscoveryIssues = validateServiceDiscoveryContracts(documents);
+  issues.push(...serviceDiscoveryIssues);
+
+  const autoscalingIssues = validateAutoscalingContracts(documents);
+  issues.push(...autoscalingIssues);
+
+  const operationsLedgerOwnerIssues = validateOperationsLedgerOwnerContracts(documents);
+  issues.push(...operationsLedgerOwnerIssues);
+
+  const topologyConfigIssues = validateTopologyConfigContracts(documents);
+  issues.push(...topologyConfigIssues);
+
+  const topologyDeviceCaIssues = validateTopologyDeviceCaContracts(documents);
+  issues.push(...topologyDeviceCaIssues);
+
+  const networkPolicyIssues = validateNetworkPolicyContracts(documents);
+  issues.push(...networkPolicyIssues);
+
+  const machineIngressIssues = validateMachineIngressContracts(documents);
+  issues.push(...machineIngressIssues);
+
+  const liveStreamPolicyIssues = validateLiveStreamPolicyContracts(documents);
+  issues.push(...liveStreamPolicyIssues);
+
+  const turnRelayIssues = validateTurnRelayContracts(documents);
+  issues.push(...turnRelayIssues);
+
+  const liveTranscoderCapacityIssues = validateLiveTranscoderCapacityContracts(documents);
+  issues.push(...liveTranscoderCapacityIssues);
+
+  const mqttBridgeKeycloakIssues = validateMqttBridgeKeycloakClientCredentialsContracts(documents);
+  issues.push(...mqttBridgeKeycloakIssues);
+
+  const mediaMtxIssues = validateMediaMtxContracts(documents);
+  issues.push(...mediaMtxIssues);
+
+  const mediaProofIssues = validateMediaProofPublisherContracts(documents);
+  issues.push(...mediaProofIssues);
+
+  const apiGatewayTenantIssues = validateApiGatewayTenantContracts(documents);
+  issues.push(...apiGatewayTenantIssues);
+
+  const webTenantIssues = validateWebTenantContracts(documents);
+  issues.push(...webTenantIssues);
+
+  const tenantCatalogIssues = validateTenantCatalogRuntimeContracts(documents);
+  issues.push(...tenantCatalogIssues);
+
+  const webLiveIssues = validateWebLiveCredentialsContracts(documents);
+  issues.push(...webLiveIssues);
+
+  const secretProviderClassChecksumIssues = validateSecretProviderClassChecksumContracts(documents);
+  issues.push(...secretProviderClassChecksumIssues);
+
+  const ingestProofRuntimeIssues = validateIngestProofRuntimeContracts(documents);
+  issues.push(...ingestProofRuntimeIssues);
+
+  const images = collectImages(documents);
+  if (requireDigests) {
+    const nonDigestImages = images.filter((image) => !image.includes('@sha256:'));
+    if (nonDigestImages.length > 0) {
+      issues.push(
+        `production digest mode requires @sha256 images; non-digest images: ${nonDigestImages.join(', ')}`,
+      );
+    }
+  }
+
+  const scaffoldImages = images.filter((image) => image.includes('phase-1-scaffold'));
+  if (requireDigests && scaffoldImages.length > 0) {
+    issues.push(`production digest mode rejects scaffold images: ${scaffoldImages.join(', ')}`);
+  }
+
+  return {
+    valid: issues.length === 0,
+    issues,
+    counts: Object.fromEntries([...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
+    images,
+    placeholders,
+  };
+}
+
+function validateIngestProofRuntimeContracts(documents) {
+  const issues = [];
+  const deployments = new Map(
+    documents
+      .filter(
+        (document) =>
+          document?.kind === 'Deployment' && typeof document?.metadata?.name === 'string',
+      )
+      .map((document) => [document.metadata.name, document]),
+  );
+  const configMaps = new Map(
+    documents
+      .filter(
+        (document) =>
+          document?.kind === 'ConfigMap' && typeof document?.metadata?.name === 'string',
+      )
+      .map((document) => [document.metadata.name, document]),
+  );
+
+  for (const [deploymentName, configName] of [
+    ['api-gateway-core', 'api-gateway-core-config'],
+    ['api-gateway-alerts', 'api-gateway-alerts-config'],
+  ]) {
+    const deployment = deployments.get(deploymentName);
+    const configMap = configMaps.get(configName);
+    if (!deployment || configMap?.data?.DEVICE_MTLS_ENFORCE !== 'true') {
+      continue;
+    }
+
+    const containers = deployment?.spec?.template?.spec?.containers;
+    const container = Array.isArray(containers)
+      ? containers.find((entry) => entry?.name === deploymentName)
+      : undefined;
+    if (!containerHasEnv(container, 'INGEST_EDGE_PROOF_FILE')) {
+      issues.push(
+        `${deploymentName} must set INGEST_EDGE_PROOF_FILE when DEVICE_MTLS_ENFORCE=true`,
+      );
+      continue;
+    }
+
+    const startupCommand = container?.startupProbe?.exec?.command;
+    const startupText = Array.isArray(startupCommand) ? startupCommand.join(' ') : '';
+    if (!startupText.includes('INGEST_EDGE_PROOF_FILE') || !startupText.includes('test -s')) {
+      issues.push(
+        `${deploymentName} must gate startup on INGEST_EDGE_PROOF_FILE when DEVICE_MTLS_ENFORCE=true`,
+      );
+    }
+  }
+
+  return issues;
+}
+
+function containerHasEnv(container, name) {
+  return (
+    Array.isArray(container?.env) &&
+    container.env.some((entry) => entry?.name === name && typeof entry?.value === 'string')
+  );
+}
+
+function validateSecretProviderClassChecksumContracts(documents) {
+  const issues = [];
+  const requiredWorkloads = new Set(['api-gateway-core', 'api-gateway-alerts']);
+  const secretProviderClasses = new Set(
+    documents
+      .filter(
+        (document) =>
+          document?.kind === 'SecretProviderClass' && typeof document?.metadata?.name === 'string',
+      )
+      .map((document) => document.metadata.name),
+  );
+
+  for (const document of documents) {
+    if (!RUNTIME_KINDS.has(document?.kind)) {
+      continue;
+    }
+
+    const workloadName = String(document?.metadata?.name ?? '').trim() || '<unknown>';
+    if (!requiredWorkloads.has(workloadName)) {
+      continue;
+    }
+    const annotations = document?.spec?.template?.metadata?.annotations ?? {};
+    const volumes = Array.isArray(document?.spec?.template?.spec?.volumes)
+      ? document.spec.template.spec.volumes
+      : [];
+    for (const volume of volumes) {
+      const driver = volume?.csi?.driver;
+      const secretProviderClass = volume?.csi?.volumeAttributes?.secretProviderClass;
+      if (
+        driver !== 'secrets-store-gke.csi.k8s.io' ||
+        typeof secretProviderClass !== 'string' ||
+        !secretProviderClass.trim() ||
+        !secretProviderClasses.has(secretProviderClass.trim())
+      ) {
+        continue;
+      }
+
+      const annotation = secretProviderClassChecksumAnnotation(secretProviderClass.trim());
+      if (!annotations[annotation]) {
+        issues.push(
+          `${workloadName} must include ${annotation} so CSI SecretProviderClass changes roll pods`,
+        );
+      }
+    }
+  }
+
+  return issues;
+}
+
+function secretProviderClassChecksumAnnotation(name) {
+  const suffix = `secretproviderclass-${name.replace(/[^A-Za-z0-9_.-]/g, '-')}`;
+  if (suffix.length <= 63) {
+    return `checksum.veyviz.com/${suffix}`;
+  }
+  const digest = crypto.createHash('sha256').update(name).digest('hex').slice(0, 12);
+  return `checksum.veyviz.com/${suffix.slice(0, 50)}-${digest}`;
+}
+
+function validateAutoscalingContracts(documents) {
+  const issues = [];
+  const hpas = documents.filter((document) => document?.kind === 'HorizontalPodAutoscaler');
+  const vpas = documents.filter((document) => document?.kind === 'VerticalPodAutoscaler');
+  const hpaTargets = new Map();
+  const statefulMediaTargets = new Set(['mediamtx', 'mongodb', 'vernemq']);
+
+  for (const hpa of hpas) {
+    const hpaName = String(hpa?.metadata?.name ?? '').trim();
+    const targetName = String(hpa?.spec?.scaleTargetRef?.name ?? '').trim();
+    if (!targetName) {
+      issues.push(
+        `HorizontalPodAutoscaler ${hpaName || '<unknown>'} must define scaleTargetRef.name`,
+      );
+      continue;
+    }
+    hpaTargets.set(targetName, hpaName || `${targetName}-hpa`);
+    if (statefulMediaTargets.has(targetName)) {
+      issues.push(
+        `HorizontalPodAutoscaler ${hpaName || '<unknown>'} must not target ${targetName}; this workload keeps connection/session state and needs an explicit sharding or clustering design before horizontal scaling`,
+      );
+    }
+  }
+
+  for (const vpa of vpas) {
+    const vpaName = String(vpa?.metadata?.name ?? '').trim();
+    const targetName = String(vpa?.spec?.targetRef?.name ?? '').trim();
+    if (!targetName) {
+      issues.push(`VerticalPodAutoscaler ${vpaName || '<unknown>'} must define targetRef.name`);
+      continue;
+    }
+    const updateMode = String(vpa?.spec?.updatePolicy?.updateMode ?? 'Auto').trim();
+    if (hpaTargets.has(targetName) && updateMode !== 'Off') {
+      issues.push(
+        `VerticalPodAutoscaler ${vpaName || '<unknown>'} targets ${targetName} with updateMode=${updateMode}, but ${hpaTargets.get(targetName)} also scales that workload on CPU/memory; use updateMode=Off for recommendations or remove the HPA`,
+      );
+    }
+  }
+
+  return issues;
+}
+
+function validateTopologyConfigContracts(documents) {
+  const issues = [];
+  const topologyConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'topology-service-config',
+  );
+  if (!topologyConfig) {
+    return issues;
+  }
+
+  const mongoDatabase = String(topologyConfig?.data?.MONGO_DATABASE ?? '').trim();
+  const mongoDb = String(topologyConfig?.data?.MONGO_DB ?? '').trim();
+  if (!mongoDb) {
+    issues.push(
+      'topology-service-config must define MONGO_DB because topology-service and bootstrap code read MONGO_DB, not only MONGO_DATABASE',
+    );
+    return issues;
+  }
+  if (mongoDatabase && mongoDb !== mongoDatabase) {
+    issues.push('topology-service-config MONGO_DB must match MONGO_DATABASE');
+  }
+
+  return issues;
+}
+
+function validateTopologyDeviceCaContracts(documents) {
+  const issues = [];
+  const topologyDeployment = documents.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'topology-service',
+  );
+  const topologySecrets = documents.find(
+    (document) =>
+      document?.kind === 'SecretProviderClass' &&
+      document?.metadata?.name === 'topology-service-secret-manager-placeholder',
+  );
+
+  if (!topologyDeployment && !topologySecrets) {
+    return issues;
+  }
+
+  const topologyContainer = findContainer(topologyDeployment, 'topology-service');
+  if (!containerHasExplicitEnv(topologyContainer, 'DEVICE_CA_CERT_PATH')) {
+    issues.push(
+      'topology-service Deployment must set DEVICE_CA_CERT_PATH so connector certs use the Terraform-owned device CA',
+    );
+  }
+  if (!containerHasExplicitEnv(topologyContainer, 'DEVICE_CA_KEY_PATH')) {
+    issues.push(
+      'topology-service Deployment must set DEVICE_CA_KEY_PATH so connector certs use the Terraform-owned device CA',
+    );
+  }
+
+  const secretsText = String(topologySecrets?.spec?.parameters?.secrets ?? '');
+  if (
+    !secretsText.includes('-live-video-device-ca-cert/versions') ||
+    !secretsText.includes('path: "DEVICE_CA_CERT"')
+  ) {
+    issues.push(
+      'topology-service SecretProviderClass must mount live-video-device-ca-cert as DEVICE_CA_CERT',
+    );
+  }
+  if (
+    !secretsText.includes('-live-video-device-ca-private-key/versions') ||
+    !secretsText.includes('path: "DEVICE_CA_PRIVATE_KEY"')
+  ) {
+    issues.push(
+      'topology-service SecretProviderClass must mount live-video-device-ca-private-key as DEVICE_CA_PRIVATE_KEY',
+    );
+  }
+
+  return issues;
+}
+
+function validateWebTenantContracts(documents) {
+  const issues = [];
+  const webConfig = documents.find(
+    (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'web-config',
+  );
+  if (!webConfig) {
+    return issues;
+  }
+
+  const allowedTenants = parseCsv(webConfig?.data?.KEYCLOAK_ALLOWED_TENANTS);
+  const defaultTenant = String(webConfig?.data?.NEXT_PUBLIC_DEFAULT_TENANT ?? '').trim();
+  if (defaultTenant && !allowedTenants.includes(defaultTenant)) {
+    issues.push(
+      `web-config KEYCLOAK_ALLOWED_TENANTS must include NEXT_PUBLIC_DEFAULT_TENANT ${defaultTenant}`,
+    );
+  }
+
+  const bootstrapRealms = collectKeycloakBootstrapRealms(documents);
+  if (bootstrapRealms.length === 0) {
+    return issues;
+  }
+
+  if (allowedTenants.length === 0) {
+    issues.push(
+      `web-config KEYCLOAK_ALLOWED_TENANTS must include bootstrap realms: ${bootstrapRealms.join(', ')}`,
+    );
+    return issues;
+  }
+
+  const missingRealms = bootstrapRealms.filter((realm) => !allowedTenants.includes(realm));
+  if (missingRealms.length > 0) {
+    issues.push(
+      `web-config KEYCLOAK_ALLOWED_TENANTS is missing bootstrap realms: ${missingRealms.join(', ')}`,
+    );
+  }
+
+  return issues;
+}
+
+function validateApiGatewayTenantContracts(documents) {
+  const issues = [];
+  const bootstrapRealms = collectKeycloakBootstrapRealms(documents);
+  if (bootstrapRealms.length === 0) {
+    return issues;
+  }
+
+  for (const configName of [
+    'api-gateway-core-config',
+    'api-gateway-alerts-config',
+    'signaling-config',
+  ]) {
+    const gatewayConfig = documents.find(
+      (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === configName,
+    );
+    if (!gatewayConfig) {
+      continue;
+    }
+
+    const allowedTenants = parseCsv(gatewayConfig?.data?.KEYCLOAK_ALLOWED_TENANTS);
+    const defaultRealm = String(gatewayConfig?.data?.KEYCLOAK_REALM ?? '').trim();
+    if (defaultRealm && allowedTenants.length > 0 && !allowedTenants.includes(defaultRealm)) {
+      issues.push(
+        `${configName} KEYCLOAK_ALLOWED_TENANTS must include KEYCLOAK_REALM ${defaultRealm}`,
+      );
+    }
+    if (allowedTenants.length === 0) {
+      issues.push(
+        `${configName} KEYCLOAK_ALLOWED_TENANTS must include bootstrap realms: ${bootstrapRealms.join(', ')}`,
+      );
+      continue;
+    }
+
+    const missingRealms = bootstrapRealms.filter((realm) => !allowedTenants.includes(realm));
+    if (missingRealms.length > 0) {
+      issues.push(
+        `${configName} KEYCLOAK_ALLOWED_TENANTS is missing bootstrap realms: ${missingRealms.join(', ')}`,
+      );
+    }
+  }
+
+  return issues;
+}
+
+function collectKeycloakBootstrapRealms(documents) {
+  return [
+    ...new Set(
+      documents
+        .filter(
+          (document) =>
+            document?.kind === 'Job' &&
+            String(document?.metadata?.name ?? '').startsWith('keycloak-prod-bootstrap'),
+        )
+        .map((job) => {
+          const containers = job?.spec?.template?.spec?.containers;
+          const container = Array.isArray(containers) ? containers[0] : undefined;
+          return readEnvValue(container, 'KEYCLOAK_REALM');
+        })
+        .filter(Boolean),
+    ),
+  ].sort();
+}
+
+function validateTenantCatalogRuntimeContracts(documents) {
+  const issues = [];
+  const webConfig = documents.find(
+    (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'web-config',
+  );
+  const analyticsConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'analytics-service-config',
+  );
+  const reportsConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'reports-service-config',
+  );
+  const topologyConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'topology-service-config',
+  );
+
+  const allowedTenants = parseCsv(webConfig?.data?.KEYCLOAK_ALLOWED_TENANTS);
+  const menuConfig = parseJsonObject(webConfig?.data?.VV_TENANT_MENU_CONFIG_JSON, {
+    label: 'web-config VV_TENANT_MENU_CONFIG_JSON',
+    issues,
+  });
+  const discoveryConfig = parseJsonObject(webConfig?.data?.TENANT_DISCOVERY_CONFIG_JSON, {
+    label: 'web-config TENANT_DISCOVERY_CONFIG_JSON',
+    issues,
+  });
+  const operationsConfig = parseJsonObject(
+    analyticsConfig?.data?.OPERATIONS_LEDGER_TENANT_CONFIG_JSON,
+    {
+      label: 'analytics-service-config OPERATIONS_LEDGER_TENANT_CONFIG_JSON',
+      issues,
+    },
+  );
+  const reportCatalog = parseJsonObject(reportsConfig?.data?.REPORT_TENANT_CATALOG_JSON, {
+    label: 'reports-service-config REPORT_TENANT_CATALOG_JSON',
+    issues,
+  });
+  const workspaceCatalog = parseJsonObject(webConfig?.data?.TENANT_WORKSPACE_CATALOG_JSON, {
+    label: 'web-config TENANT_WORKSPACE_CATALOG_JSON',
+    issues,
+  });
+  const topologyWorkspaceCatalog = parseJsonObject(
+    topologyConfig?.data?.TENANT_WORKSPACE_CATALOG_JSON,
+    {
+      label: 'topology-service-config TENANT_WORKSPACE_CATALOG_JSON',
+      issues,
+    },
+  );
+  const servicePackCapabilities = parseServicePackCapabilities(documents, issues);
+
+  validateTenantDiscoveryConfig(discoveryConfig, allowedTenants, issues);
+  validateTenantWorkspaceCatalog(workspaceCatalog, allowedTenants, issues);
+  validateTopologyTenantWorkspaceCatalogParity(
+    workspaceCatalog,
+    topologyWorkspaceCatalog,
+    allowedTenants,
+    issues,
+  );
+
+  for (const tenant of allowedTenants) {
+    const reportEntry = reportCatalog?.[tenant];
+    if (reportCatalog && (!reportEntry || typeof reportEntry !== 'object')) {
+      issues.push(`reports-service-config REPORT_TENANT_CATALOG_JSON is missing tenant ${tenant}`);
+    } else if (reportEntry && typeof reportEntry === 'object') {
+      for (const key of ['siteName', 'preparedFor']) {
+        if (!String(reportEntry[key] ?? '').trim()) {
+          issues.push(
+            `reports-service-config REPORT_TENANT_CATALOG_JSON tenant ${tenant} is missing ${key}`,
+          );
+        }
+      }
+    }
+
+    const menuEntry =
+      menuConfig?.[tenant]?.topLevel?.operationsLedger ??
+      menuConfig?.default?.topLevel?.operationsLedger;
+    const operationsEntry = operationsConfig?.[tenant]?.enabled;
+    if (
+      typeof menuEntry === 'boolean' &&
+      typeof operationsEntry === 'boolean' &&
+      menuEntry !== operationsEntry
+    ) {
+      issues.push(
+        `tenant ${tenant} operationsLedger menu visibility (${menuEntry}) must match backend enabled gate (${operationsEntry})`,
+      );
+    }
+  }
+
+  if (servicePackCapabilities) {
+    const capabilityKeys = Object.keys(servicePackCapabilities).filter((key) =>
+      allowedTenants.some((tenant) => {
+        const tenantTopLevel = menuConfig?.[tenant]?.topLevel;
+        const defaultTopLevel = menuConfig?.default?.topLevel;
+        return tenantTopLevel?.[key] !== undefined || defaultTopLevel?.[key] !== undefined;
+      }),
+    );
+    for (const key of capabilityKeys) {
+      const expectedEnabled = allowedTenants.some((tenant) => {
+        const tenantValue = menuConfig?.[tenant]?.topLevel?.[key];
+        const defaultValue = menuConfig?.default?.topLevel?.[key];
+        return tenantValue ?? defaultValue ?? true;
+      });
+      if (Boolean(servicePackCapabilities[key]) !== expectedEnabled) {
+        issues.push(
+          `service-pack capabilities ${key} (${Boolean(servicePackCapabilities[key])}) must match tenant menu effective visibility (${expectedEnabled})`,
+        );
+      }
+    }
+  }
+
+  for (const job of documents.filter(
+    (document) =>
+      document?.kind === 'Job' &&
+      String(document?.metadata?.name ?? '').startsWith('keycloak-prod-bootstrap'),
+  )) {
+    const containers = job?.spec?.template?.spec?.containers;
+    const container = Array.isArray(containers) ? containers[0] : undefined;
+    const realm = readEnvValue(container, 'KEYCLOAK_REALM');
+    const displayName = readEnvValue(container, 'KEYCLOAK_REALM_DISPLAY_NAME');
+    if (realm && !displayName) {
+      issues.push(`Keycloak bootstrap realm ${realm} must define KEYCLOAK_REALM_DISPLAY_NAME`);
+    }
+    if (
+      realm &&
+      !containerHasSecretEnv(
+        container,
+        'KEYCLOAK_CLIENT_SECRET_BRIDGE',
+        'keycloak-runtime-secrets',
+        'KEYCLOAK_CLIENT_SECRET_BRIDGE',
+      )
+    ) {
+      issues.push(
+        `Keycloak bootstrap realm ${realm} must receive KEYCLOAK_CLIENT_SECRET_BRIDGE so hub-bridge service-account credentials are provisioned`,
+      );
+    }
+  }
+
+  return issues;
+}
+
+function validateTenantWorkspaceCatalog(workspaceCatalog, allowedTenants, issues) {
+  if (allowedTenants.length === 0) {
+    return;
+  }
+
+  for (const tenant of allowedTenants) {
+    const entry = workspaceCatalog?.[tenant];
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      issues.push(`web-config TENANT_WORKSPACE_CATALOG_JSON is missing tenant ${tenant}`);
+      continue;
+    }
+    const displayName = String(entry.displayName ?? '').trim();
+    if (!displayName) {
+      issues.push(
+        `web-config TENANT_WORKSPACE_CATALOG_JSON tenant ${tenant} is missing displayName`,
+      );
+    }
+    if ('siteName' in entry && typeof entry.siteName !== 'string') {
+      issues.push(
+        `web-config TENANT_WORKSPACE_CATALOG_JSON tenant ${tenant} siteName must be a string`,
+      );
+    }
+  }
+}
+
+function validateTopologyTenantWorkspaceCatalogParity(
+  workspaceCatalog,
+  topologyWorkspaceCatalog,
+  allowedTenants,
+  issues,
+) {
+  if (allowedTenants.length === 0) {
+    return;
+  }
+
+  if (!workspaceCatalog || !topologyWorkspaceCatalog) {
+    issues.push('topology-service-config TENANT_WORKSPACE_CATALOG_JSON must match web-config');
+    return;
+  }
+
+  if (stableJsonStringify(workspaceCatalog) !== stableJsonStringify(topologyWorkspaceCatalog)) {
+    issues.push('topology-service-config TENANT_WORKSPACE_CATALOG_JSON must match web-config');
+  }
+}
+
+function validateTenantDiscoveryConfig(discoveryConfig, allowedTenants, issues) {
+  if (!discoveryConfig) {
+    return;
+  }
+  if (!Array.isArray(discoveryConfig.tenants)) {
+    issues.push('web-config TENANT_DISCOVERY_CONFIG_JSON tenants must be an array');
+    return;
+  }
+
+  const discoveryRealms = new Set();
+  for (const [index, tenant] of discoveryConfig.tenants.entries()) {
+    if (!tenant || typeof tenant !== 'object' || Array.isArray(tenant)) {
+      issues.push(`web-config TENANT_DISCOVERY_CONFIG_JSON tenants[${index}] must be an object`);
+      continue;
+    }
+    const realm = String(tenant.realm ?? '').trim();
+    const displayName = String(tenant.displayName ?? '').trim();
+    if (!/^[A-Za-z0-9._-]+$/.test(realm)) {
+      issues.push(`web-config TENANT_DISCOVERY_CONFIG_JSON tenants[${index}] has unsafe realm`);
+      continue;
+    }
+    if (!displayName) {
+      issues.push(`web-config TENANT_DISCOVERY_CONFIG_JSON tenant ${realm} is missing displayName`);
+    }
+    if (allowedTenants.length > 0 && !allowedTenants.includes(realm)) {
+      issues.push(
+        `web-config TENANT_DISCOVERY_CONFIG_JSON tenant ${realm} is not in KEYCLOAK_ALLOWED_TENANTS`,
+      );
+    }
+    for (const key of ['emails', 'emailDomains']) {
+      const values = tenant[key];
+      if (!Array.isArray(values)) {
+        issues.push(
+          `web-config TENANT_DISCOVERY_CONFIG_JSON tenant ${realm} ${key} must be an array`,
+        );
+        continue;
+      }
+      if (values.some((value) => typeof value !== 'string' || !value.trim())) {
+        issues.push(
+          `web-config TENANT_DISCOVERY_CONFIG_JSON tenant ${realm} ${key} must contain non-empty strings`,
+        );
+      }
+    }
+    discoveryRealms.add(realm);
+  }
+
+  const missing = allowedTenants.filter((tenant) => !discoveryRealms.has(tenant));
+  if (missing.length > 0) {
+    issues.push(
+      `web-config TENANT_DISCOVERY_CONFIG_JSON is missing allowed tenants: ${missing.join(', ')}`,
+    );
+  }
+}
+
+function stableJsonStringify(value) {
+  if (Array.isArray(value)) {
+    return `[${value.map((entry) => stableJsonStringify(entry)).join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableJsonStringify(value[key])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function parseServicePackCapabilities(documents, issues) {
+  const servicePackConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' &&
+      String(document?.metadata?.name ?? '').endsWith('-service-packs'),
+  );
+  const raw = servicePackConfig?.data?.['capabilities.yaml'];
+  if (!raw) {
+    return null;
+  }
+  try {
+    const parsed = yaml.load(String(raw));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      issues.push('service-pack capabilities.yaml must be a YAML object');
+      return null;
+    }
+    return parsed;
+  } catch (error) {
+    issues.push(`service-pack capabilities.yaml must be valid YAML: ${error.message}`);
+    return null;
+  }
+}
+
+function parseJsonObject(value, { label, issues }) {
+  const raw = String(value ?? '').trim();
+  if (!raw) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      issues.push(`${label} must be a JSON object`);
+      return null;
+    }
+    return parsed;
+  } catch (error) {
+    issues.push(`${label} must be valid JSON: ${error.message}`);
+    return null;
+  }
+}
+
+function readEnvValue(container, name) {
+  const entries = Array.isArray(container?.env) ? container.env : [];
+  const match = entries.find((entry) => entry?.name === name);
+  return typeof match?.value === 'string' ? match.value.trim() : '';
+}
+
+function parseCsv(value) {
+  return [
+    ...new Set(
+      String(value ?? '')
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+function validateNetworkPolicyContracts(documents) {
+  const issues = [];
+  const platformCorePolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'platform-core-ingress-boundary',
+  );
+
+  if (
+    platformCorePolicy &&
+    !allowsIngressFromPodOnPort(platformCorePolicy, 'api-gateway-alerts', 7001)
+  ) {
+    issues.push(
+      'platform-core-ingress-boundary must allow api-gateway-alerts to reach topology-service on TCP 7001 for IAM/scope resolution',
+    );
+  }
+
+  if (
+    platformCorePolicy &&
+    !allowsIngressFromPodOnPort(platformCorePolicy, 'analytics-service', 7001)
+  ) {
+    issues.push(
+      'platform-core-ingress-boundary must allow analytics-service to reach topology-service on TCP 7001 for LNPR topology hydration',
+    );
+  }
+
+  if (
+    platformCorePolicy &&
+    !allowsIngressFromPodOnPort(platformCorePolicy, 'alerts-service', 7001)
+  ) {
+    issues.push(
+      'platform-core-ingress-boundary must allow alerts-service to reach topology-service on TCP 7001 for AI rule alert camera fallback',
+    );
+  }
+
+  if (
+    platformCorePolicy &&
+    !allowsIngressFromPodOnPort(platformCorePolicy, 'redis-publisher-bridge', 7001)
+  ) {
+    issues.push(
+      'platform-core-ingress-boundary must allow redis-publisher-bridge to reach topology-service on TCP 7001 for publisher registry resolution',
+    );
+  }
+
+  const alertsPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' && document?.metadata?.name === 'alerts-ingress-boundary',
+  );
+
+  if (alertsPolicy && !allowsIngressFromPodOnPort(alertsPolicy, 'analytics-service', 7001)) {
+    issues.push(
+      'alerts-ingress-boundary must allow analytics-service to reach alerts-service on TCP 7001 for AI rule threshold alert fanout',
+    );
+  }
+
+  const analyticsPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'analytics-ingress-boundary',
+  );
+
+  if (
+    analyticsPolicy &&
+    !allowsIngressFromPodOnPort(analyticsPolicy, 'operations-ledger-service', 7001)
+  ) {
+    issues.push(
+      'analytics-ingress-boundary must allow operations-ledger-service to reach analytics-service on TCP 7001 for operations-ledger compatibility reads',
+    );
+  }
+
+  const clamavPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'clamav-upload-scan-ingress-boundary',
+  );
+  const hasClamav = documents.some(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'clamav',
+  );
+  if (
+    hasClamav &&
+    serviceConfigUsesClamAv(documents, 'watchlist-service-config') &&
+    !allowsIngressFromPodOnPort(clamavPolicy, 'watchlist-service', 3310)
+  ) {
+    issues.push(
+      'clamav-upload-scan-ingress-boundary must allow watchlist-service to reach ClamAV on TCP 3310 for watchlist face upload scanning',
+    );
+  }
+  if (
+    hasClamav &&
+    serviceConfigUsesClamAv(documents, 'reports-service-config') &&
+    !allowsIngressFromPodOnPort(clamavPolicy, 'reports-service', 3310)
+  ) {
+    issues.push(
+      'clamav-upload-scan-ingress-boundary must allow reports-service to reach ClamAV on TCP 3310 for report upload scanning',
+    );
+  }
+
+  if (
+    platformCorePolicy &&
+    !allowsIngressFromPodLabelOnPort(
+      platformCorePolicy,
+      { 'veyviz.io/service-pack': 'live-video' },
+      3001,
+    )
+  ) {
+    issues.push(
+      'platform-core-ingress-boundary must allow live-video pods to reach api-gateway-core on TCP 3001 for MediaMTX auth callbacks and live state updates',
+    );
+  }
+
+  if (
+    hasMqttBridgeKeycloakContract(documents) &&
+    !allowsMqttBridgeToKeycloakTokenEndpoint(documents)
+  ) {
+    issues.push(
+      'network policy must allow only mqtt-bridge to reach keycloak on TCP 8080 for connector heartbeat/live-state service JWT acquisition',
+    );
+  }
+
+  const liveVideoPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'live-video-private-first-boundary',
+  );
+
+  if (liveVideoPolicy && !allowsIngressFromPodOnPort(liveVideoPolicy, 'api-gateway-core', 9997)) {
+    issues.push(
+      'live-video-private-first-boundary must allow api-gateway-core to reach MediaMTX control API on TCP 9997 for live camera readiness',
+    );
+  }
+  if (liveVideoPolicy && !allowsIngressFromPodOnPort(liveVideoPolicy, 'api-gateway-core', 4000)) {
+    issues.push(
+      'live-video-private-first-boundary must allow api-gateway-core to reach mqtt-bridge on TCP 4000 for stream-policy publish',
+    );
+  }
+  if (liveVideoPolicy && !allowsIngressFromPodOnPort(liveVideoPolicy, 'web', 8889)) {
+    issues.push(
+      'live-video-private-first-boundary must allow web to reach MediaMTX WHEP on TCP 8889 for browser playback proxying',
+    );
+  }
+
+  return issues;
+}
+
+function validateMachineIngressContracts(documents) {
+  const issues = [];
+  const apiGatewayCoreConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'api-gateway-core-config',
+  );
+  const exposesConnectorDeviceRoutes =
+    Boolean(apiGatewayCoreConfig?.data?.CONNECTOR_API_BASE) ||
+    Boolean(apiGatewayCoreConfig?.data?.CONNECTOR_BOOTSTRAP_BASE) ||
+    Boolean(apiGatewayCoreConfig?.data?.DEVICE_BOOTSTRAP_CERT_ENDPOINT) ||
+    Boolean(apiGatewayCoreConfig?.data?.MACHINE_INGEST_EDGE_TRUSTED_HEADER_SOURCE);
+  if (apiGatewayCoreConfig && exposesConnectorDeviceRoutes) {
+    const deviceMtlsEnforce = String(
+      apiGatewayCoreConfig?.data?.DEVICE_MTLS_ENFORCE ?? '',
+    ).toLowerCase();
+    if (!['true', '1', 'yes', 'on'].includes(deviceMtlsEnforce)) {
+      issues.push(
+        'api-gateway-core-config must set DEVICE_MTLS_ENFORCE=true so connector device routes use mTLS identity instead of bearer auth',
+      );
+    }
+  }
+
+  const machineIngressService = documents.find(
+    (document) =>
+      document?.kind === 'Service' && document?.metadata?.name === 'machine-ingress-tailnet',
+  );
+
+  const publicRawServices = documents.filter((document) => {
+    if (document?.kind !== 'Service') return false;
+    if (document?.metadata?.name === 'machine-ingress-tailnet') return false;
+    const type = String(document?.spec?.type ?? '').trim();
+    if (!['LoadBalancer', 'NodePort'].includes(type)) return false;
+    return serviceHasPort(document, 8554) || serviceHasPort(document, 8883);
+  });
+  if (publicRawServices.length > 0) {
+    issues.push(
+      `raw RTSP/MQTT must not be exposed by public Services: ${publicRawServices
+        .map((document) => document.metadata?.name)
+        .join(', ')}`,
+    );
+  }
+
+  const rawGateways = documents.filter((document) => {
+    if (!['Gateway'].includes(String(document?.kind ?? ''))) return false;
+    const listeners = Array.isArray(document?.spec?.listeners) ? document.spec.listeners : [];
+    return listeners.some((listener) => [8554, 8883].includes(Number(listener?.port)));
+  });
+  if (rawGateways.length > 0) {
+    issues.push(
+      `raw RTSP/MQTT must not be exposed by public Gateway listeners: ${rawGateways
+        .map((document) => document.metadata?.name)
+        .join(', ')}`,
+    );
+  }
+
+  const liveVideoPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'live-video-private-first-boundary',
+  );
+  if (
+    liveVideoPolicy &&
+    allowsIngressFromNamespaceLabelOnPort(
+      liveVideoPolicy,
+      { 'platform.veyviz.com/namespace-role': 'machine-ingress' },
+      5000,
+    )
+  ) {
+    issues.push(
+      'live-video-private-first-boundary must not allow machine-ingress namespace to reach TCP 5000; machine ingress is raw RTSP/MQTT only',
+    );
+  }
+
+  if (!machineIngressService) {
+    return issues;
+  }
+
+  if (machineIngressService?.metadata?.namespace !== 'veyviz-machine-ingress') {
+    issues.push('machine-ingress-tailnet Service must live in veyviz-machine-ingress namespace');
+  }
+  if (machineIngressService?.spec?.type !== 'LoadBalancer') {
+    issues.push(
+      'machine-ingress-tailnet Service must be type LoadBalancer for Tailscale service exposure',
+    );
+  }
+  if (machineIngressService?.spec?.loadBalancerClass !== 'tailscale') {
+    issues.push('machine-ingress-tailnet Service must set loadBalancerClass: tailscale');
+  }
+  if (machineIngressService?.spec?.allocateLoadBalancerNodePorts !== false) {
+    issues.push('machine-ingress-tailnet Service must set allocateLoadBalancerNodePorts: false');
+  }
+  const rawPorts = servicePorts(machineIngressService).sort((a, b) => a - b);
+  if (rawPorts.join(',') !== '8554,8883') {
+    issues.push('machine-ingress-tailnet Service must expose only TCP 8554 and TCP 8883');
+  }
+  if (
+    machineIngressService?.spec?.selector?.['app.kubernetes.io/name'] !==
+    'machine-ingress-tcp-gateway'
+  ) {
+    issues.push(
+      'machine-ingress-tailnet Service must select only machine-ingress-tcp-gateway pods',
+    );
+  }
+
+  const proxyGroupName =
+    machineIngressService?.metadata?.annotations?.['tailscale.com/proxy-group'];
+  if (proxyGroupName) {
+    const proxyGroup = documents.find(
+      (document) => document?.kind === 'ProxyGroup' && document?.metadata?.name === proxyGroupName,
+    );
+    if (!proxyGroup) {
+      issues.push('machine-ingress-tailnet Service requires a matching Tailscale ProxyGroup');
+    }
+    if (proxyGroup?.metadata?.namespace) {
+      issues.push(
+        'Tailscale ProxyGroup for machine ingress must be cluster-scoped with no namespace',
+      );
+    }
+    if (proxyGroup?.spec?.type !== 'ingress') {
+      issues.push('Tailscale ProxyGroup for machine ingress must set spec.type=ingress');
+    }
+    if (Number(proxyGroup?.spec?.replicas ?? 0) < 2) {
+      issues.push('Tailscale ProxyGroup for machine ingress must run at least 2 replicas');
+    }
+  }
+
+  const gatewayDeployment = documents.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'machine-ingress-tcp-gateway',
+  );
+  if (!gatewayDeployment) {
+    issues.push('machine ingress requires machine-ingress-tcp-gateway Deployment');
+  }
+
+  const boundary = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'machine-ingress-tcp-gateway-boundary',
+  );
+  if (!boundary) {
+    issues.push('machine ingress requires machine-ingress-tcp-gateway-boundary NetworkPolicy');
+  }
+
+  return issues;
+}
+
+function validateLiveStreamPolicyContracts(documents) {
+  const issues = [];
+  const apiGatewayCoreConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'api-gateway-core-config',
+  );
+  if (!apiGatewayCoreConfig) {
+    return issues;
+  }
+
+  const bridgeBase = String(apiGatewayCoreConfig?.data?.MQTT_BRIDGE_INTERNAL_BASE ?? '').trim();
+  if (bridgeBase !== 'http://mqtt-bridge:4000') {
+    issues.push(
+      'api-gateway-core-config must define MQTT_BRIDGE_INTERNAL_BASE=http://mqtt-bridge:4000 for stream-policy publish',
+    );
+  }
+
+  const timeoutMs = Number(
+    apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_PUBLISH_TIMEOUT_MS ?? 0,
+  );
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 100 || timeoutMs > 2000) {
+    issues.push(
+      'api-gateway-core-config CAMERA_STREAM_POLICY_PUBLISH_TIMEOUT_MS must stay between 100 and 2000 so stream-policy writes do not exceed the web BFF timeout',
+    );
+  }
+
+  const retries = Number(apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_PUBLISH_RETRIES ?? 0);
+  if (!Number.isFinite(retries) || retries < 0 || retries > 2) {
+    issues.push(
+      'api-gateway-core-config CAMERA_STREAM_POLICY_PUBLISH_RETRIES must be between 0 and 2 because transient MQTT recovery is handled by background publish retry',
+    );
+  }
+
+  const backgroundRetries = Number(
+    apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_BACKGROUND_RETRIES ?? 0,
+  );
+  if (!Number.isFinite(backgroundRetries) || backgroundRetries < 10) {
+    issues.push(
+      'api-gateway-core-config CAMERA_STREAM_POLICY_BACKGROUND_RETRIES must be at least 10 so transient MQTT bridge recovery is retried after durable stream-policy writes',
+    );
+  }
+
+  const backgroundDelayMs = Number(
+    apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_BACKGROUND_RETRY_DELAY_MS ?? 0,
+  );
+  if (!Number.isFinite(backgroundDelayMs) || backgroundDelayMs < 100 || backgroundDelayMs > 5000) {
+    issues.push(
+      'api-gateway-core-config CAMERA_STREAM_POLICY_BACKGROUND_RETRY_DELAY_MS must stay between 100 and 5000',
+    );
+  }
+
+  const backgroundTimeoutMs = Number(
+    apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_BACKGROUND_TIMEOUT_MS ?? 0,
+  );
+  if (!Number.isFinite(backgroundTimeoutMs) || backgroundTimeoutMs < 3000) {
+    issues.push(
+      'api-gateway-core-config CAMERA_STREAM_POLICY_BACKGROUND_TIMEOUT_MS must be at least 3000 for background stream-policy publish recovery',
+    );
+  }
+
+  return issues;
+}
+
+function validateTurnRelayContracts(documents) {
+  const issues = [];
+  const turnConfig = documents.find(
+    (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'turn-config',
+  );
+  const turnUdp = documents.find(
+    (document) => document?.kind === 'Service' && document?.metadata?.name === 'turn-udp',
+  );
+  const obsoleteTurnUdpRelay = documents.find(
+    (document) => document?.kind === 'Service' && document?.metadata?.name === 'turn-udp-relay',
+  );
+  const relayEgress = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'live-video-turn-edge-public-relay-egress',
+  );
+  const liveIngress = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'live-video-private-first-boundary',
+  );
+
+  if (!turnConfig && !turnUdp && !obsoleteTurnUdpRelay && !relayEgress) {
+    return issues;
+  }
+
+  const turnServerConfig = String(turnConfig?.data?.['turnserver.conf'] ?? '');
+  if (
+    !turnServerConfig.includes('min-port=49152') ||
+    !turnServerConfig.includes('max-port=50175')
+  ) {
+    issues.push('turn-config must keep coturn relay range at 49152-50175');
+  }
+
+  if (
+    !turnUdp ||
+    !serviceHasProtocolPort(turnUdp, 3478, 'UDP') ||
+    !serviceHasProtocolPort(turnUdp, 5349, 'UDP') ||
+    !serviceHasProtocolPort(turnUdp, 49152, 'UDP') ||
+    !serviceHasProtocolPort(turnUdp, 50175, 'UDP')
+  ) {
+    issues.push(
+      'turn-udp LoadBalancer Service must expose TURN UDP 3478/5349 and relay range 49152-50175 on the existing TURN static IP',
+    );
+  }
+
+  if (obsoleteTurnUdpRelay) {
+    issues.push(
+      'turn-udp-relay must not be rendered; relay ports must share the existing turn-udp LoadBalancer to avoid consuming another public IP',
+    );
+  }
+
+  if (!networkPolicyHasIpBlockProtocolAnyPort(relayEgress, 'egress', '0.0.0.0/0', 'UDP')) {
+    issues.push(
+      'live-video-turn-edge-public-relay-egress must allow turn pods to send UDP relay traffic to arbitrary ICE peer destination ports',
+    );
+  }
+
+  if (!networkPolicyHasIpBlockPortRange(liveIngress, 'ingress', '0.0.0.0/0', 49152, 50175, 'UDP')) {
+    issues.push(
+      'live-video-private-first-boundary must allow public UDP relay traffic to turn pods on 49152-50175',
+    );
+  }
+
+  return issues;
+}
+
+function validateMqttBridgeKeycloakClientCredentialsContracts(documents) {
+  const issues = [];
+  const mqttBridgeConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'mqtt-bridge-config',
+  );
+  const mqttBridgeDeployment = documents.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'mqtt-bridge',
+  );
+  if (!mqttBridgeConfig && !mqttBridgeDeployment) {
+    return issues;
+  }
+
+  const keycloakBase = String(mqttBridgeConfig?.data?.KEYCLOAK_BASE_URL ?? '').trim();
+  if (!keycloakBase) {
+    issues.push(
+      'mqtt-bridge-config must define KEYCLOAK_BASE_URL so connector heartbeats/live state can acquire a service JWT',
+    );
+  } else if (keycloakBase !== 'http://keycloak:8080/keycloak') {
+    issues.push(
+      'mqtt-bridge-config must set KEYCLOAK_BASE_URL=http://keycloak:8080/keycloak because the in-cluster Keycloak Service exposes HTTP 8080',
+    );
+  }
+  const keycloakRealm = String(mqttBridgeConfig?.data?.KEYCLOAK_REALM ?? '').trim();
+  if (!keycloakRealm) {
+    issues.push(
+      'mqtt-bridge-config must define KEYCLOAK_REALM so connector heartbeats/live state are scoped to the tenant realm',
+    );
+  }
+  const bridgeClientId = String(mqttBridgeConfig?.data?.BRIDGE_CLIENT_ID ?? '').trim();
+  if (bridgeClientId !== 'hub-bridge') {
+    issues.push(
+      'mqtt-bridge-config must set BRIDGE_CLIENT_ID=hub-bridge to use the provisioned bridge service-account client',
+    );
+  }
+
+  const container = findContainer(mqttBridgeDeployment, 'mqtt-bridge');
+  if (
+    !containerHasSecretEnv(
+      container,
+      'BRIDGE_CLIENT_SECRET',
+      'keycloak-runtime-secrets',
+      'KEYCLOAK_CLIENT_SECRET_BRIDGE',
+    )
+  ) {
+    issues.push(
+      'mqtt-bridge Deployment must load BRIDGE_CLIENT_SECRET from keycloak-runtime-secrets/KEYCLOAK_CLIENT_SECRET_BRIDGE so live state forwarding does not fail at runtime',
+    );
+  }
+
+  return issues;
+}
+
+function validateMediaMtxContracts(documents) {
+  const issues = [];
+  const apiGatewayCoreConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'api-gateway-core-config',
+  );
+  const mediaMtxConfig = documents.find(
+    (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'mediamtx-config',
+  );
+  const mediaMtxDeployment = documents.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'mediamtx',
+  );
+  const turnDeployment = documents.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'turn',
+  );
+  const turnConfig = documents.find(
+    (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'turn-config',
+  );
+  const signalingConfig = documents.find(
+    (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'signaling-config',
+  );
+  const liveVideoSecrets = documents.find(
+    (document) =>
+      document?.kind === 'SecretProviderClass' &&
+      document?.metadata?.name === 'live-video-secret-manager-placeholder',
+  );
+  const mediaMtxWebRtcUdpService = documents.find(
+    (document) =>
+      document?.kind === 'Service' && document?.metadata?.name === 'mediamtx-webrtc-udp',
+  );
+  const liveVideoPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'live-video-private-first-boundary',
+  );
+  if (!mediaMtxConfig) {
+    return issues;
+  }
+
+  const configText = String(mediaMtxConfig?.data?.['mediamtx.yml'] ?? '');
+  const turnConfigText = String(turnConfig?.data?.['turnserver.conf'] ?? '');
+  const turnExternalIp = turnConfigText.match(/^\s*external-ip=([^\s#]+)\s*$/m)?.[1] ?? '';
+  if (!/\bauthMethod:\s*http\b/.test(configText)) {
+    issues.push(
+      'mediamtx-config must set authMethod: http so RTSP/WHEP auth is delegated to API Gateway',
+    );
+  }
+  if (
+    !/\bauthHTTPAddress:\s*http:\/\/api-gateway-core:3001\/api\/internal\/rtsp-auth\/mediamtx\b/.test(
+      configText,
+    )
+  ) {
+    issues.push(
+      'mediamtx-config must send authHTTPAddress to http://api-gateway-core:3001/api/internal/rtsp-auth/mediamtx',
+    );
+  }
+  if (!/authHTTPExclude:[\s\S]*-\s*action:\s*api\b/.test(configText)) {
+    issues.push(
+      'mediamtx-config must include authHTTPExclude with action: api so API Gateway can list MediaMTX paths',
+    );
+  }
+  if (!/\bprotocols:\s*\[\s*tcp\s*\]/.test(configText)) {
+    issues.push(
+      'mediamtx-config must enforce protocols: [tcp] so connector RTSP ingest and private machine reads cannot fall back to UDP',
+    );
+  }
+  if (/\bwebrtc:\s*yes\b/.test(configText)) {
+    if (!/\bwebrtcLocalUDPAddress:\s*['"]{2}\s*/.test(configText)) {
+      issues.push(
+        "mediamtx-config must set webrtcLocalUDPAddress: '' so browser WebRTC media uses the existing TURN edge instead of a public MediaMTX UDP IP",
+      );
+    }
+    if (!/\bwebrtcLocalTCPAddress:\s*['"]{2}\s*/.test(configText)) {
+      issues.push(
+        "mediamtx-config must set webrtcLocalTCPAddress: '' so browser WebRTC media does not advertise private pod TCP candidates",
+      );
+    }
+    if (!/\bwebrtcICEServers2:\s*\[\s*\]/.test(configText)) {
+      issues.push(
+        'mediamtx-config must keep webrtcICEServers2: [] in ConfigMap; TURN auth is injected by env from Secret Manager',
+      );
+    }
+    if (!turnExternalIp) {
+      issues.push(
+        'turn-config must set external-ip so TURN advertises the public relay address, not the pod IP',
+      );
+    }
+    const turnDeploymentText = JSON.stringify(turnDeployment ?? {});
+    if (
+      !/--use-auth-secret\b/.test(turnDeploymentText) ||
+      !/--static-auth-secret\b/.test(turnDeploymentText)
+    ) {
+      issues.push(
+        'turn Deployment must pass coturn --use-auth-secret and --static-auth-secret because MediaMTX uses AUTH_SECRET-generated TURN credentials',
+      );
+    }
+    if (/^\s*denied-peer-ip=10\.0\.0\.0-10\.255\.255\.255\s*$/m.test(turnConfigText)) {
+      issues.push(
+        'turn-config must not deny 10.0.0.0/8 peers because GKE MediaMTX pod candidates are private 10.x addresses behind TURN',
+      );
+    }
+    if (/--user=/.test(turnDeploymentText)) {
+      issues.push(
+        'turn Deployment must not configure a static coturn --user because MediaMTX AUTH_SECRET mode requires REST static-auth-secret validation',
+      );
+    }
+    const containers = mediaMtxDeployment?.spec?.template?.spec?.containers ?? [];
+    const mediaMtxContainer = containers.find((container) => container?.name === 'mediamtx');
+    const env = Array.isArray(mediaMtxContainer?.env) ? mediaMtxContainer.env : [];
+    const turnUrl = env.find((entry) => entry?.name === 'MTX_WEBRTCICESERVERS2_0_URL')?.value;
+    const expectedMediaMtxTurnUrl = turnExternalIp
+      ? `turn:${turnExternalIp}:3478?transport=tcp`
+      : '';
+    if (turnUrl !== expectedMediaMtxTurnUrl) {
+      issues.push(
+        `mediamtx Deployment must configure MTX_WEBRTCICESERVERS2_0_URL as ${expectedMediaMtxTurnUrl || 'turn:<turn external IP>:3478?transport=tcp'} so it does not depend on missing external DNS`,
+      );
+    }
+    const iceTurns = String(signalingConfig?.data?.ICE_TURNS ?? '');
+    if (turnExternalIp && !iceTurns.includes(`turn:${turnExternalIp}:3478?transport=tcp`)) {
+      issues.push(
+        'signaling-config ICE_TURNS must include the public TURN external IP TCP URI for browser fallback without external DNS dependency',
+      );
+    }
+    if (/\bturn\.veyviz\.com\b/.test(`${turnUrl ?? ''} ${iceTurns}`)) {
+      issues.push(
+        'TURN runtime URLs must not reference turn.veyviz.com until that hostname has authoritative DNS',
+      );
+    }
+    const turnUsername = env.find(
+      (entry) => entry?.name === 'MTX_WEBRTCICESERVERS2_0_USERNAME',
+    )?.value;
+    if (turnUsername !== 'AUTH_SECRET') {
+      issues.push(
+        'mediamtx Deployment must use MTX_WEBRTCICESERVERS2_0_USERNAME=AUTH_SECRET for coturn static-auth-secret integration',
+      );
+    }
+    const turnPasswordRef = env.find((entry) => entry?.name === 'MTX_WEBRTCICESERVERS2_0_PASSWORD')
+      ?.valueFrom?.secretKeyRef;
+    if (
+      turnPasswordRef?.name !== 'live-video-runtime-secrets' ||
+      turnPasswordRef?.key !== 'TURN_STATIC_AUTH_SECRET'
+    ) {
+      issues.push(
+        'mediamtx Deployment must read MTX_WEBRTCICESERVERS2_0_PASSWORD from live-video-runtime-secrets/TURN_STATIC_AUTH_SECRET',
+      );
+    }
+    if (
+      turnPasswordRef?.name === 'live-video-runtime-secrets' &&
+      turnPasswordRef?.key === 'TURN_STATIC_AUTH_SECRET' &&
+      !secretProviderSyncsKey(
+        liveVideoSecrets,
+        'live-video-runtime-secrets',
+        'TURN_STATIC_AUTH_SECRET',
+      )
+    ) {
+      issues.push(
+        'live-video SecretProviderClass must sync TURN_STATIC_AUTH_SECRET into live-video-runtime-secrets for MediaMTX TURN auth',
+      );
+    }
+    if (mediaMtxWebRtcUdpService) {
+      issues.push(
+        'mediamtx-webrtc-udp Service must not be rendered in TURN-only browser media mode',
+      );
+    }
+    if (allowsIngressFromIpBlockOnPort(liveVideoPolicy, '0.0.0.0/0', 8000, 'UDP')) {
+      issues.push(
+        'live-video-private-first-boundary must not expose public UDP 8000 in TURN-only browser media mode',
+      );
+    }
+    const requiredPublicTurnPorts = [
+      { port: 3478, protocol: 'TCP' },
+      { port: 3478, protocol: 'UDP' },
+      { port: 5349, protocol: 'TCP' },
+      { port: 5349, protocol: 'UDP' },
+    ];
+    for (const { port, protocol } of requiredPublicTurnPorts) {
+      if (!allowsIngressFromIpBlockOnPort(liveVideoPolicy, '0.0.0.0/0', port, protocol)) {
+        issues.push(
+          `live-video-private-first-boundary must allow public TURN ${protocol} ${port} because turn-tcp/turn-udp are browser ICE LoadBalancers`,
+        );
+      }
+    }
+    if (
+      !allowsIngressFromPodLabelOnProtocolPort(
+        liveVideoPolicy,
+        { 'veyviz.io/service-pack': 'live-video' },
+        3478,
+        'TCP',
+      )
+    ) {
+      issues.push(
+        'live-video-private-first-boundary must allow live-video pods to reach TURN TCP 3478 so MediaMTX can allocate TURN candidates',
+      );
+    }
+  }
+  const internalReadBypass = String(
+    apiGatewayCoreConfig?.data?.MEDIA_MTX_INTERNAL_READ_BYPASS_ENABLED ?? '',
+  )
+    .trim()
+    .toLowerCase();
+  if (['true', '1', 'yes', 'on'].includes(internalReadBypass)) {
+    issues.push(
+      'api-gateway-core-config must not enable MEDIA_MTX_INTERNAL_READ_BYPASS_ENABLED in production; use signed RTSP read tickets instead',
+    );
+  }
+  if (String(apiGatewayCoreConfig?.data?.MEDIA_MTX_INTERNAL_READ_CIDRS ?? '').trim()) {
+    issues.push(
+      'api-gateway-core-config must leave MEDIA_MTX_INTERNAL_READ_CIDRS empty in production; use signed RTSP read tickets instead of pod-CIDR read bypass',
+    );
+  }
+  const staticViewerCredentials = String(
+    apiGatewayCoreConfig?.data?.MEDIA_MTX_STATIC_VIEWER_CREDENTIALS_ENABLED ?? '',
+  )
+    .trim()
+    .toLowerCase();
+  if (['true', '1', 'yes', 'on'].includes(staticViewerCredentials)) {
+    issues.push(
+      'api-gateway-core-config must not enable MEDIA_MTX_STATIC_VIEWER_CREDENTIALS_ENABLED in production; use signed RTSP read tickets instead',
+    );
+  }
+  const annotations = mediaMtxDeployment?.spec?.template?.metadata?.annotations ?? {};
+  if (!annotations['checksum.veyviz.com/configmap-mediamtx-config']) {
+    issues.push(
+      'mediamtx Deployment must include checksum.veyviz.com/configmap-mediamtx-config so Helm rolls pods after MediaMTX config changes',
+    );
+  }
+
+  return issues;
+}
+
+function validateMediaProofPublisherContracts(documents) {
+  const issues = [];
+  const coreConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'api-gateway-core-config',
+  );
+  const proofEnabled =
+    String(coreConfig?.data?.MEDIA_PROOF_PUBLISHER_ENABLED ?? '').trim() === 'true';
+  const configMap = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'media-proof-publisher',
+  );
+  const deployment = documents.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'media-proof-publisher',
+  );
+  if (deployment && !proofEnabled) {
+    issues.push(
+      'media-proof-publisher Deployment requires api-gateway-core-config MEDIA_PROOF_PUBLISHER_ENABLED=true',
+    );
+  }
+  if (!proofEnabled) {
+    return issues;
+  }
+
+  if (!configMap) {
+    issues.push('MEDIA_PROOF_PUBLISHER_ENABLED=true requires media-proof-publisher ConfigMap');
+  }
+  if (!deployment) {
+    issues.push('MEDIA_PROOF_PUBLISHER_ENABLED=true requires media-proof-publisher Deployment');
+    return issues;
+  }
+
+  const podLabels = deployment?.spec?.template?.metadata?.labels ?? {};
+  if (podLabels['veyviz.io/service-pack'] !== 'live-video') {
+    issues.push(
+      'media-proof-publisher must run under the live-video service-pack network boundary',
+    );
+  }
+  if (deployment?.spec?.template?.spec?.serviceAccountName !== 'live-transcoder') {
+    issues.push(
+      'media-proof-publisher must use live-transcoder serviceAccount for the live-video WIF/secret contract',
+    );
+  }
+
+  const container = findContainer(deployment, 'media-proof-publisher');
+  if (!containerHasExplicitEnv(container, 'INTERNAL_SERVICE_TOKEN_FILE')) {
+    issues.push('media-proof-publisher must read INTERNAL_SERVICE_TOKEN from the CSI file mount');
+  }
+  const ticketUrl = containerEnvValue(container, 'MEDIA_PROOF_TICKET_URL');
+  if (ticketUrl !== 'http://api-gateway-core:3001/api/internal/media-proof/publish-tickets') {
+    issues.push(
+      'media-proof-publisher must request publish tickets from api-gateway-core internal media-proof endpoint',
+    );
+  }
+  const variants = containerEnvValue(container, 'MEDIA_PROOF_VARIANTS')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  for (const variant of ['sd', 'hd_source']) {
+    if (!variants.includes(variant)) {
+      issues.push(`media-proof-publisher must publish ${variant} streams for day-one live proof`);
+    }
+  }
+  const volumes = Array.isArray(deployment?.spec?.template?.spec?.volumes)
+    ? deployment.spec.template.spec.volumes
+    : [];
+  const csiVolume = volumes.find((volume) => volume?.name === 'secret-manager-csi');
+  if (
+    csiVolume?.csi?.volumeAttributes?.secretProviderClass !==
+    'live-video-secret-manager-placeholder'
+  ) {
+    issues.push(
+      'media-proof-publisher must mount live-video-secret-manager-placeholder so it receives the shared internal token',
+    );
+  }
+
+  return issues;
+}
+
+function validateWebLiveCredentialsContracts(documents) {
+  const issues = [];
+  const webConfig = documents.find(
+    (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'web-config',
+  );
+  const webDeployment = documents.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'web',
+  );
+  const webSecretSync = documents.find(
+    (document) =>
+      document?.kind === 'ExternalSecret' && document?.metadata?.name === 'web-secret-sync',
+  );
+  const webSecretProviderClasses = documents.filter(
+    (document) =>
+      document?.kind === 'SecretProviderClass' &&
+      ['web-secret-manager-placeholder', 'web-runtime-secret-provider'].includes(
+        document?.metadata?.name,
+      ),
+  );
+
+  if (!webConfig && !webDeployment && !webSecretSync) {
+    return issues;
+  }
+
+  if (!String(webConfig?.data?.TURN_EXTERNAL_IP ?? '').trim()) {
+    issues.push(
+      'web-config must define TURN_EXTERNAL_IP for authenticated live video ICE credentials',
+    );
+  }
+
+  const webContainer = findContainer(webDeployment, 'web');
+  if (
+    !containerHasSecretEnv(
+      webContainer,
+      'TURN_STATIC_AUTH_SECRET',
+      'web-runtime-secrets',
+      'TURN_STATIC_AUTH_SECRET',
+    )
+  ) {
+    issues.push(
+      'web Deployment must inject TURN_STATIC_AUTH_SECRET from web-runtime-secrets for short-lived TURN ICE credentials',
+    );
+  }
+
+  const webSecretSyncsTurnStaticAuth = externalSecretHasKey(
+    webSecretSync,
+    'TURN_STATIC_AUTH_SECRET',
+    'live-video-turn-static-auth-secret',
+  );
+  const webSecretProviderSyncsTurnStaticAuth = webSecretProviderClasses.some(
+    (secretProviderClass) =>
+      secretProviderSyncsKey(
+        secretProviderClass,
+        'web-runtime-secrets',
+        'TURN_STATIC_AUTH_SECRET',
+      ) &&
+      secretProviderParametersInclude(
+        secretProviderClass,
+        'live-video-turn-static-auth-secret',
+        'TURN_STATIC_AUTH_SECRET',
+      ),
+  );
+
+  if (!webSecretSyncsTurnStaticAuth && !webSecretProviderSyncsTurnStaticAuth) {
+    issues.push(
+      'web runtime secret sync must sync TURN_STATIC_AUTH_SECRET from the live-video-turn-static-auth-secret Secret Manager secret',
+    );
+  }
+
+  return issues;
+}
+
+function validateLiveTranscoderCapacityContracts(documents) {
+  const issues = [];
+  const liveTranscoderConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'live-transcoder-config',
+  );
+
+  if (!liveTranscoderConfig) {
+    return issues;
+  }
+
+  const maxWorkers = Number(liveTranscoderConfig?.data?.LIVE_TRANSCODER_MAX_WORKERS ?? 0);
+  const sdH264MaxActiveTranscodes = Number(
+    liveTranscoderConfig?.data?.SD_H264_MAX_ACTIVE_TRANSCODES ?? 0,
+  );
+
+  if (!Number.isFinite(maxWorkers) || maxWorkers < 4) {
+    issues.push(
+      'live-transcoder-config must set LIVE_TRANSCODER_MAX_WORKERS >= 4 so the four-camera live grid can start all demanded SD H264 compatibility streams',
+    );
+  }
+
+  if (!Number.isFinite(sdH264MaxActiveTranscodes) || sdH264MaxActiveTranscodes < 4) {
+    issues.push(
+      'live-transcoder-config must set SD_H264_MAX_ACTIVE_TRANSCODES >= 4 so the four-camera live grid does not strand cameras behind the capacity gate',
+    );
+  }
+
+  return issues;
+}
+
+function validateServiceDiscoveryContracts(documents) {
+  const issues = [];
+  const analyticsDeployment = documents.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'analytics-service',
+  );
+  const analyticsConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'analytics-service-config',
+  );
+  const alertsDeployment = documents.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'alerts-service',
+  );
+  const alertsConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'alerts-service-config',
+  );
+
+  if (analyticsDeployment && analyticsConfig) {
+    const topologyHost = String(analyticsConfig?.data?.TOPOLOGY_SERVICE_HOST ?? '').trim();
+    const topologyPort = String(analyticsConfig?.data?.TOPOLOGY_SERVICE_PORT ?? '').trim();
+    const topologyTls = String(analyticsConfig?.data?.TOPOLOGY_SERVICE_TLS_ENABLED ?? '').trim();
+    const alertsTls = String(analyticsConfig?.data?.ALERTS_SERVICE_TLS_ENABLED ?? '').trim();
+    const analyticsContainer = findContainer(analyticsDeployment, 'analytics-service');
+    if (topologyHost !== 'topology-service') {
+      issues.push(
+        'analytics-service-config must define TOPOLOGY_SERVICE_HOST=topology-service for LNPR topology hydration',
+      );
+    }
+    if (topologyPort !== '7001') {
+      issues.push(
+        'analytics-service-config must define TOPOLOGY_SERVICE_PORT=7001 for LNPR topology hydration',
+      );
+    }
+    if (topologyTls.length === 0) {
+      issues.push(
+        'analytics-service-config must define TOPOLOGY_SERVICE_TLS_ENABLED so analytics does not inherit the wrong global internal TCP TLS mode',
+      );
+    }
+    if (alertsTls.length === 0) {
+      issues.push(
+        'analytics-service-config must define ALERTS_SERVICE_TLS_ENABLED so analytics alert publishing does not inherit the wrong global internal TCP TLS mode',
+      );
+    }
+    const operationsLedgerHost = String(
+      analyticsConfig?.data?.OPERATIONS_LEDGER_SERVICE_HOST ?? '',
+    ).trim();
+    const operationsLedgerPort = String(
+      analyticsConfig?.data?.OPERATIONS_LEDGER_SERVICE_PORT ?? '',
+    ).trim();
+    const operationsLedgerTls = String(
+      analyticsConfig?.data?.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED ?? '',
+    ).trim();
+    if (operationsLedgerHost !== 'operations-ledger-service') {
+      issues.push(
+        'analytics-service-config must define OPERATIONS_LEDGER_SERVICE_HOST=operations-ledger-service for analytics-to-ledger event publishing',
+      );
+    }
+    if (operationsLedgerPort !== '7001') {
+      issues.push(
+        'analytics-service-config must define OPERATIONS_LEDGER_SERVICE_PORT=7001 for analytics-to-ledger event publishing',
+      );
+    }
+    if (operationsLedgerTls.length === 0) {
+      issues.push(
+        'analytics-service-config must define OPERATIONS_LEDGER_SERVICE_TLS_ENABLED so analytics does not inherit the wrong global internal TCP TLS mode',
+      );
+    }
+    if (!containerHasExplicitEnv(analyticsContainer, 'TOPOLOGY_SERVICE_HOST')) {
+      issues.push(
+        'analytics-service must bind explicit env TOPOLOGY_SERVICE_HOST so ConfigMap discovery overrides Kubernetes service env defaults',
+      );
+    }
+    if (!containerHasExplicitEnv(analyticsContainer, 'TOPOLOGY_SERVICE_PORT')) {
+      issues.push(
+        'analytics-service must bind explicit env TOPOLOGY_SERVICE_PORT so ConfigMap discovery overrides Kubernetes service env defaults',
+      );
+    }
+  }
+
+  if (alertsDeployment && alertsConfig) {
+    const topologyHost = String(alertsConfig?.data?.TOPOLOGY_SERVICE_HOST ?? '').trim();
+    const topologyPort = String(alertsConfig?.data?.TOPOLOGY_SERVICE_PORT ?? '').trim();
+    const alertsContainer = findContainer(alertsDeployment, 'alerts-service');
+    if (topologyHost !== 'topology-service') {
+      issues.push(
+        'alerts-service-config must define TOPOLOGY_SERVICE_HOST=topology-service for AI rule alert camera fallback',
+      );
+    }
+    if (topologyPort !== '7001') {
+      issues.push(
+        'alerts-service-config must define TOPOLOGY_SERVICE_PORT=7001 for AI rule alert camera fallback',
+      );
+    }
+    if (!containerHasExplicitEnv(alertsContainer, 'TOPOLOGY_SERVICE_HOST')) {
+      issues.push(
+        'alerts-service must bind explicit env TOPOLOGY_SERVICE_HOST so ConfigMap discovery overrides Kubernetes service env defaults',
+      );
+    }
+    if (!containerHasExplicitEnv(alertsContainer, 'TOPOLOGY_SERVICE_PORT')) {
+      issues.push(
+        'alerts-service must bind explicit env TOPOLOGY_SERVICE_PORT so ConfigMap discovery overrides Kubernetes service env defaults',
+      );
+    }
+  }
+
+  return issues;
+}
+
+function validateOperationsLedgerOwnerContracts(documents) {
+  const issues = [];
+  const gatewayConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'api-gateway-core-config',
+  );
+  const operationsLedgerHost = String(
+    gatewayConfig?.data?.OPERATIONS_LEDGER_SERVICE_HOST ?? '',
+  ).trim();
+  if (!gatewayConfig || operationsLedgerHost !== 'operations-ledger-service') {
+    return issues;
+  }
+
+  const operationsLedgerPort = String(
+    gatewayConfig?.data?.OPERATIONS_LEDGER_SERVICE_PORT ?? '',
+  ).trim();
+  if (operationsLedgerPort !== '7001') {
+    issues.push(
+      'api-gateway-core-config must define OPERATIONS_LEDGER_SERVICE_PORT=7001 for owner-service operations-ledger routing',
+    );
+  }
+
+  const deployment = documents.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'operations-ledger-service',
+  );
+  const service = documents.find(
+    (document) =>
+      document?.kind === 'Service' && document?.metadata?.name === 'operations-ledger-service',
+  );
+  const config = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'operations-ledger-config',
+  );
+
+  if (!deployment) {
+    issues.push(
+      'operations-ledger-service Deployment must render when API Gateway targets OPERATIONS_LEDGER_SERVICE_HOST=operations-ledger-service',
+    );
+  }
+  if (!service) {
+    issues.push(
+      'operations-ledger-service Service must render when API Gateway targets OPERATIONS_LEDGER_SERVICE_HOST=operations-ledger-service',
+    );
+  }
+  if (!config) {
+    issues.push(
+      'operations-ledger-config ConfigMap must render with private DB and analytics compatibility metadata',
+    );
+  }
+
+  const container = findContainer(deployment, 'operations-ledger-service');
+  if (deployment && !container) {
+    issues.push(
+      'operations-ledger-service Deployment must contain operations-ledger-service container',
+    );
+  }
+  if (container && !containerHasExplicitEnv(container, 'MONGO_URI_FILE')) {
+    issues.push(
+      'operations-ledger-service must mount MONGO_URI_FILE from Secret Manager CSI for private DB ownership',
+    );
+  }
+  if (config) {
+    const privateDb = String(config?.data?.OPERATIONS_LEDGER_MONGO_DB ?? '').trim();
+    const analyticsHost = String(config?.data?.ANALYTICS_SERVICE_HOST ?? '').trim();
+    const analyticsPort = String(config?.data?.ANALYTICS_SERVICE_PORT ?? '').trim();
+    if (privateDb !== 'veyviz_operations_ledger') {
+      issues.push(
+        'operations-ledger-config must set OPERATIONS_LEDGER_MONGO_DB=veyviz_operations_ledger',
+      );
+    }
+    if (analyticsHost !== 'analytics-service' || analyticsPort !== '7001') {
+      issues.push(
+        'operations-ledger-config must preserve analytics compatibility forwarding to analytics-service:7001',
+      );
+    }
+  }
+
+  return issues;
+}
+
+function findContainer(deployment, name) {
+  const containers = deployment?.spec?.template?.spec?.containers;
+  if (!Array.isArray(containers)) {
+    return null;
+  }
+  return containers.find((container) => container?.name === name) ?? null;
+}
+
+function containerHasExplicitEnv(container, name) {
+  const env = Array.isArray(container?.env) ? container.env : [];
+  return env.some((entry) => entry?.name === name);
+}
+
+function containerEnvValue(container, name) {
+  const env = Array.isArray(container?.env) ? container.env : [];
+  const entry = env.find((item) => item?.name === name);
+  return String(entry?.value ?? '').trim();
+}
+
+function containerHasSecretEnv(container, name, secretName, secretKey) {
+  const env = Array.isArray(container?.env) ? container.env : [];
+  return env.some(
+    (entry) =>
+      entry?.name === name &&
+      entry?.valueFrom?.secretKeyRef?.name === secretName &&
+      entry?.valueFrom?.secretKeyRef?.key === secretKey,
+  );
+}
+
+function externalSecretHasKey(externalSecret, secretKey, remoteKeyFragment) {
+  const data = Array.isArray(externalSecret?.spec?.data) ? externalSecret.spec.data : [];
+  return data.some(
+    (entry) =>
+      entry?.secretKey === secretKey &&
+      String(entry?.remoteRef?.key ?? '').includes(remoteKeyFragment),
+  );
+}
+
+function secretProviderSyncsKey(secretProviderClass, secretName, key) {
+  const secretObjects = Array.isArray(secretProviderClass?.spec?.secretObjects)
+    ? secretProviderClass.spec.secretObjects
+    : [];
+  return secretObjects.some((object) => {
+    if (object?.secretName !== secretName) return false;
+    const data = Array.isArray(object?.data) ? object.data : [];
+    return data.some((entry) => entry?.objectName === key && entry?.key === key);
+  });
+}
+
+function secretProviderParametersInclude(secretProviderClass, secretNameFragment, path) {
+  const secrets = String(secretProviderClass?.spec?.parameters?.secrets ?? '');
+  return secrets.includes(secretNameFragment) && secrets.includes(`path: "${path}"`);
+}
+
+function allowsIngressFromPodOnPort(policy, podName, port) {
+  return allowsIngressFromPodLabelOnPort(policy, { 'app.kubernetes.io/name': podName }, port);
+}
+
+function hasMqttBridgeKeycloakContract(documents) {
+  return documents.some(
+    (document) =>
+      (document?.kind === 'ConfigMap' && document?.metadata?.name === 'mqtt-bridge-config') ||
+      (document?.kind === 'Deployment' && document?.metadata?.name === 'mqtt-bridge'),
+  );
+}
+
+function serviceConfigUsesClamAv(documents, configMapName) {
+  return documents.some(
+    (document) =>
+      document?.kind === 'ConfigMap' &&
+      document?.metadata?.name === configMapName &&
+      Boolean(String(document?.data?.CLAMAV_HOST ?? '').trim()),
+  );
+}
+
+function allowsMqttBridgeToKeycloakTokenEndpoint(documents) {
+  return documents.some((document) => {
+    if (document?.kind !== 'NetworkPolicy') return false;
+    if (
+      !labelsContain(document?.spec?.podSelector?.matchLabels, {
+        'app.kubernetes.io/name': 'keycloak',
+      })
+    ) {
+      return false;
+    }
+    return allowsIngressFromPodLabelOnPort(
+      document,
+      {
+        'app.kubernetes.io/name': 'mqtt-bridge',
+        'app.kubernetes.io/component': 'live-video',
+      },
+      8080,
+    );
+  });
+}
+
+function servicePorts(service) {
+  const ports = Array.isArray(service?.spec?.ports) ? service.spec.ports : [];
+  return ports.map((entry) => Number(entry?.port)).filter((port) => Number.isFinite(port));
+}
+
+function serviceHasPort(service, port) {
+  return servicePorts(service).includes(port);
+}
+
+function serviceHasProtocolPort(service, port, protocol) {
+  const ports = Array.isArray(service?.spec?.ports) ? service.spec.ports : [];
+  return ports.some(
+    (entry) =>
+      Number(entry?.port) === port &&
+      String(entry?.protocol ?? 'TCP').toUpperCase() === protocol.toUpperCase(),
+  );
+}
+
+function allowsIngressFromIpBlockOnPort(policy, cidr, port, protocol) {
+  const rules = Array.isArray(policy?.spec?.ingress) ? policy.spec.ingress : [];
+  return rules.some((rule) => {
+    const from = Array.isArray(rule?.from) ? rule.from : [];
+    const sourceMatches = from.some((source) => String(source?.ipBlock?.cidr ?? '') === cidr);
+    if (!sourceMatches) return false;
+
+    const ports = Array.isArray(rule?.ports) ? rule.ports : [];
+    return ports.some(
+      (entry) =>
+        Number(entry?.port) === port &&
+        String(entry?.protocol ?? 'TCP').toUpperCase() === protocol.toUpperCase(),
+    );
+  });
+}
+
+function networkPolicyHasIpBlockPortRange(policy, direction, cidr, port, endPort, protocol) {
+  const rules = Array.isArray(policy?.spec?.[direction]) ? policy.spec[direction] : [];
+  const peerKey = direction === 'egress' ? 'to' : 'from';
+  return rules.some((rule) => {
+    const peers = Array.isArray(rule?.[peerKey]) ? rule[peerKey] : [];
+    const peerMatches = peers.some((peer) => String(peer?.ipBlock?.cidr ?? '') === cidr);
+    if (!peerMatches) return false;
+
+    const ports = Array.isArray(rule?.ports) ? rule.ports : [];
+    return ports.some(
+      (entry) =>
+        Number(entry?.port) === port &&
+        Number(entry?.endPort) === endPort &&
+        String(entry?.protocol ?? 'TCP').toUpperCase() === protocol.toUpperCase(),
+    );
+  });
+}
+
+function networkPolicyHasIpBlockProtocolAnyPort(policy, direction, cidr, protocol) {
+  const rules = Array.isArray(policy?.spec?.[direction]) ? policy.spec[direction] : [];
+  const peerKey = direction === 'egress' ? 'to' : 'from';
+  return rules.some((rule) => {
+    const peers = Array.isArray(rule?.[peerKey]) ? rule[peerKey] : [];
+    const peerMatches = peers.some((peer) => String(peer?.ipBlock?.cidr ?? '') === cidr);
+    if (!peerMatches) return false;
+
+    const ports = Array.isArray(rule?.ports) ? rule.ports : [];
+    return ports.some(
+      (entry) =>
+        entry?.port == null &&
+        entry?.endPort == null &&
+        String(entry?.protocol ?? 'TCP').toUpperCase() === protocol.toUpperCase(),
+    );
+  });
+}
+
+function allowsIngressFromPodLabelOnPort(policy, matchLabels, port) {
+  return allowsIngressFromPodLabelOnProtocolPort(policy, matchLabels, port, 'TCP');
+}
+
+function allowsIngressFromPodLabelOnProtocolPort(policy, matchLabels, port, protocol) {
+  const rules = Array.isArray(policy?.spec?.ingress) ? policy.spec.ingress : [];
+  return rules.some((rule) => {
+    const from = Array.isArray(rule?.from) ? rule.from : [];
+    const sourceMatches = from.some((source) =>
+      labelsContain(source?.podSelector?.matchLabels, matchLabels),
+    );
+    if (!sourceMatches) return false;
+
+    const ports = Array.isArray(rule?.ports) ? rule.ports : [];
+    return ports.some(
+      (entry) =>
+        Number(entry?.port) === port &&
+        String(entry?.protocol ?? 'TCP').toUpperCase() === protocol.toUpperCase(),
+    );
+  });
+}
+
+function allowsIngressFromNamespaceLabelOnPort(policy, matchLabels, port) {
+  const rules = Array.isArray(policy?.spec?.ingress) ? policy.spec.ingress : [];
+  return rules.some((rule) => {
+    const from = Array.isArray(rule?.from) ? rule.from : [];
+    const sourceMatches = from.some((source) =>
+      labelsContain(source?.namespaceSelector?.matchLabels, matchLabels),
+    );
+    if (!sourceMatches) return false;
+
+    const ports = Array.isArray(rule?.ports) ? rule.ports : [];
+    return ports.some(
+      (entry) =>
+        Number(entry?.port) === port && String(entry?.protocol ?? 'TCP').toUpperCase() === 'TCP',
+    );
+  });
+}
+
+function labelsContain(actual, expected) {
+  if (!actual || typeof actual !== 'object') {
+    return false;
+  }
+  return Object.entries(expected).every(([key, value]) => actual[key] === value);
+}
+
+function validateApiGatewayRouteGroups(documents) {
+  const issues = [];
+  const coreConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'api-gateway-core-config',
+  );
+
+  if (coreConfig) {
+    const configuredGroups = String(coreConfig?.data?.API_GATEWAY_ROUTE_GROUPS ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    const requiredCoreGroups = [
+      'core',
+      'recordings',
+      'watchlist',
+      'forensics',
+      'reports',
+      'topology',
+      'analytics',
+    ];
+    const missing = requiredCoreGroups.filter(
+      (group) => !configuredGroups.includes(group) && !configuredGroups.includes('all'),
+    );
+    if (missing.length > 0) {
+      issues.push(
+        `api-gateway-core-config API_GATEWAY_ROUTE_GROUPS is missing day-one product routes: ${missing.join(', ')}`,
+      );
+    }
+  }
+
+  return issues;
+}
+
+function validateInternalServiceTokenContract(documents) {
+  const issues = [];
+  const sharedTokenWorkloads = [
+    'api-gateway-core',
+    'api-gateway-alerts',
+    'alerts-service',
+    'analytics-service',
+    'recordings-service',
+    'watchlist-service',
+    'reports-service',
+    'topology-service',
+    'live-video',
+  ];
+
+  for (const workload of sharedTokenWorkloads) {
+    const secretProviderClass = documents.find(
+      (document) =>
+        document?.kind === 'SecretProviderClass' &&
+        document?.metadata?.name === `${workload}-secret-manager-placeholder`,
+    );
+    if (!secretProviderClass) continue;
+
+    const secretsText = String(secretProviderClass?.spec?.parameters?.secrets ?? '');
+    const internalTokenLine = secretsText
+      .split('\n')
+      .find((line) => line.includes('-internal-service-token/versions'));
+    if (!internalTokenLine) {
+      issues.push(`${secretProviderClass.metadata.name} does not mount INTERNAL_SERVICE_TOKEN`);
+      continue;
+    }
+    if (!internalTokenLine.includes('-api-internal-service-token/versions')) {
+      issues.push(
+        `${secretProviderClass.metadata.name} must mount the shared api-internal-service-token for internal RPC auth`,
+      );
+    }
+  }
+
+  return issues;
+}
+
+function validateForensicsJwtContract(documents) {
+  const issues = [];
+  const gatewayConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'api-gateway-core-config',
+  );
+  const forensicsConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'forensics-service-config',
+  );
+  if (!gatewayConfig || !forensicsConfig) {
+    return issues;
+  }
+
+  for (const key of [
+    'FORENSICS_SERVICE_JWT_AUDIENCE',
+    'FORENSICS_SERVICE_JWT_ISSUER',
+    'FORENSICS_SERVICE_JWT_SUBJECT',
+  ]) {
+    const gatewayValue = String(gatewayConfig?.data?.[key] ?? '').trim();
+    const forensicsValue = String(forensicsConfig?.data?.[key] ?? '').trim();
+    if (!gatewayValue) {
+      issues.push(`api-gateway-core-config must define ${key} for forensics internal JWT auth`);
+      continue;
+    }
+    if (forensicsValue && gatewayValue !== forensicsValue) {
+      issues.push(
+        `api-gateway-core-config ${key} must match forensics-service-config ${key} for forensics internal JWT auth`,
+      );
+    }
+  }
+
+  return issues;
+}
+
+function collectUnresolvedPlaceholders(text) {
+  return [...new Set(text.match(PLACEHOLDER_PATTERN) ?? [])].sort();
+}
+
+function countKinds(documents) {
+  const counts = new Map();
+  for (const document of documents) {
+    counts.set(document.kind, (counts.get(document.kind) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function collectImages(value, images = []) {
+  if (!value || typeof value !== 'object') {
+    return images;
+  }
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      collectImages(entry, images);
+    }
+    return images;
+  }
+
+  if (typeof value.image === 'string') {
+    images.push(value.image);
+  }
+
+  for (const entry of Object.values(value)) {
+    collectImages(entry, images);
+  }
+
+  return [...new Set(images)].sort();
+}
+
+function findHelm() {
+  const candidates = [
+    process.env.HELM_BIN,
+    'helm',
+    path.join(
+      process.env.LOCALAPPDATA ?? '',
+      'Microsoft',
+      'WinGet',
+      'Packages',
+      'Helm.Helm_Microsoft.Winget.Source_8wekyb3d8bbwe',
+      'windows-amd64',
+      'helm.exe',
+    ),
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    const probe = childProcess.spawnSync(candidate, ['version', '--short'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      shell: false,
+    });
+    if (probe.status === 0) {
+      return candidate;
+    }
+  }
+
+  throw new Error('helm binary not found; set HELM_BIN or install Helm');
+}
+
+function renderWithHelm(args) {
+  const helm = findHelm();
+  const helmArgs = ['template', args.release, args.chart];
+  for (const valueFile of args.values) {
+    helmArgs.push('-f', valueFile);
+  }
+
+  const result = childProcess.spawnSync(helm, helmArgs, {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    shell: false,
+  });
+
+  if (result.status !== 0) {
+    throw new Error((result.stderr || result.stdout || 'helm template failed').trim());
+  }
+
+  return result.stdout;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.errors.length > 0) {
+    console.error('FAIL helm runtime chart validation');
+    for (const issue of args.errors) {
+      console.error(`- ${issue}`);
+    }
+    process.exitCode = 2;
+    return;
+  }
+
+  const bundlePath = path.resolve(repoRoot, args.chart, 'templates', 'runtime-bundle.yaml');
+  if (!fs.existsSync(bundlePath)) {
+    console.error('FAIL helm runtime chart validation');
+    console.error(`- missing generated runtime bundle at ${path.relative(repoRoot, bundlePath)}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const rendered = renderWithHelm(args);
+  const result = analyzeRenderedManifests(rendered, {
+    rejectPlaceholders: args.rejectPlaceholders,
+    requireDigests: args.requireDigests,
+  });
+
+  if (!result.valid) {
+    console.error('FAIL helm runtime chart validation');
+    for (const issue of result.issues) {
+      console.error(`- ${issue}`);
+    }
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log('OK helm runtime chart validation');
+  console.log(`resources: ${JSON.stringify(result.counts)}`);
+  console.log(`images: ${result.images.length}`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}

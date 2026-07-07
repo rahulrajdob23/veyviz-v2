@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: device-identity-config
+  annotations:
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    config.veyviz.com/overlay-fill: cloud-sql-postgresql-endpoint
+    db.veyviz.com/endpoint-refs: device-identity-postgres
+data:
+  CONFIG_PROFILE: platform-core
+  DEVICE_IDENTITY_HOST: '0.0.0.0'
+  DEVICE_IDENTITY_PORT: '7012'
+  DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  DEVICE_IDENTITY_DB_NAME: <device-identity-postgres-database>
+  DEVICE_IDENTITY_DB_USER: <device-identity-postgres-user>
+  DEVICE_IDENTITY_DB_SSLMODE: <device-identity-postgres-ssl-mode>
+  KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
+  KEYCLOAK_REALM: <tenant-realm-overlay>
+  POSTGRES_ENDPOINT_REF: device-identity-postgres
+  PHASE1_DURABLE_AUTHORITY: cloud-sql-postgresql
+  SECRET_MOUNT_PATH: /run/secrets/veyviz
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'
+  DEVICE_MTLS_BEHAVIOR_CHANGED: 'false'
+  SERVICE_CLIENT_CONTRACT_CHANGED: 'false'

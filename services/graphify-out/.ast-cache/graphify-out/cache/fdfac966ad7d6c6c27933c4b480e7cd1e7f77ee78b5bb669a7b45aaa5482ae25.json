@@ -1,0 +1,118 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_dto_device_dto_ts",
+      "label": "device.dto.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "device_dto_ispemcsr",
+      "label": "isPemCsr()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L3"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_dto_device_dto_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_dto_device_dto_ts",
+      "target": "device_dto_ispemcsr",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "split",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "includes",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "includes",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L32"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "some",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L36"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "slice",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "device_dto_ispemcsr",
+      "callee": "test",
+      "source_file": "api-gateway\\src\\dto\\device.dto.ts",
+      "source_location": "L40"
+    }
+  ]
+}

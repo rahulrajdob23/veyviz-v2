@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    {
+      "id": "web_tests_e2e_smoke_auth_spec_ts",
+      "label": "smoke-auth.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\smoke-auth.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_tests_e2e_smoke_auth_spec_ts",
+      "target": "test",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\smoke-auth.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

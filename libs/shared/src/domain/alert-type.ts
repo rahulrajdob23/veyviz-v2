@@ -1,0 +1,240 @@
+import { z } from 'zod';
+
+import {
+  AlertCategorySchema,
+  AlertThresholdsSchema,
+  AlertTypeSchema,
+  SeveritySchema,
+} from './enums';
+import { IdSchema } from './ids';
+
+export const AlertTypeScopeSchema = z
+  .object({
+    siteIds: z.array(IdSchema).optional(),
+    agentIds: z.array(IdSchema).optional(),
+    floorIds: z.array(z.string()).optional(),
+    zoneIds: z.array(z.string()).optional(),
+    cameraIds: z.array(z.string()).optional(),
+  })
+  .partial();
+
+export const AlertTypeNotificationsSchema = z
+  .object({
+    whatsapp: z.array(z.string()).optional(),
+    email: z.array(z.string().email()).optional(),
+  })
+  .partial()
+  .optional();
+
+const AlertPolicyTimeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm in 24-hour time');
+
+export const AlertPolicyScheduleSchema = z
+  .object({
+    timezone: z.string().trim().min(1).max(64).default('UTC'),
+    windows: z
+      .array(
+        z.object({
+          days: z.array(z.number().int().min(0).max(6)).max(7).optional(),
+          start: AlertPolicyTimeSchema,
+          end: AlertPolicyTimeSchema,
+        }),
+      )
+      .max(32)
+      .optional(),
+  })
+  .partial();
+
+export const AlertTagsSchema = z
+  .array(z.string().trim().min(1).max(48))
+  .max(12)
+  .transform((tags) => Array.from(new Set(tags.map((tag) => tag.trim()).filter(Boolean))));
+
+export const AlertTypeDefinitionSchema = z.object({
+  id: IdSchema.optional(),
+  key: AlertTypeSchema,
+  alertTypeKey: AlertTypeSchema.optional(),
+  label: z.string().min(1),
+  category: AlertCategorySchema,
+  description: z.string().optional(),
+  thresholds: AlertThresholdsSchema.optional(),
+  defaultSeverity: SeveritySchema.default('medium'),
+  isDefault: z.boolean().default(false),
+  scope: AlertTypeScopeSchema.optional(),
+  schedule: AlertPolicyScheduleSchema.optional(),
+  alertTags: AlertTagsSchema.optional(),
+  enabled: z.boolean().default(true),
+  notifications: AlertTypeNotificationsSchema,
+});
+
+export const AlertTaxonomyEntrySchema = AlertTypeDefinitionSchema.pick({
+  key: true,
+  label: true,
+  category: true,
+  enabled: true,
+  isDefault: true,
+});
+
+export type AlertTypeScope = z.infer<typeof AlertTypeScopeSchema>;
+export type AlertTypeNotifications = z.infer<typeof AlertTypeNotificationsSchema>;
+export type AlertPolicySchedule = z.infer<typeof AlertPolicyScheduleSchema>;
+export type AlertTypeDefinition = z.infer<typeof AlertTypeDefinitionSchema>;
+export type AlertTaxonomyEntry = z.infer<typeof AlertTaxonomyEntrySchema>;
+
+export const DEFAULT_ALERT_TYPES: AlertTypeDefinition[] = [
+  {
+    key: 'watchlist_match',
+    label: 'Watchlist match',
+    category: 'suspicious',
+    defaultSeverity: 'high',
+    description: 'Face match with a configured watchlist entry.',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'fight',
+    label: 'Fight detected',
+    category: 'suspicious',
+    defaultSeverity: 'high',
+    description: 'Violence detected by the video analytics pipeline.',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'unattended_baggage',
+    label: 'Unattended baggage',
+    category: 'operational',
+    defaultSeverity: 'medium',
+    description: 'Abandoned bag or parcel detected.',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'crowd_threshold_exceeded',
+    label: 'Crowd threshold exceeded',
+    category: 'operational',
+    description: 'Occupancy exceeded the configured threshold.',
+    thresholds: { low: 0, medium: 50, high: 80 },
+    defaultSeverity: 'medium',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'ai_rule_queue_threshold',
+    label: 'Queue threshold exceeded',
+    category: 'operational',
+    description: 'Queue depth crossed the rule threshold for a camera-assigned AI queue zone.',
+    thresholds: { low: 0, medium: 10, high: 25 },
+    defaultSeverity: 'medium',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'ai_rule_dwell_threshold',
+    label: 'Dwell threshold exceeded',
+    category: 'operational',
+    description:
+      'People or vehicles remained inside a dwell zone beyond the configured AI rule threshold.',
+    thresholds: { low: 0, medium: 60, high: 300 },
+    defaultSeverity: 'medium',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'ai_rule_restricted_presence',
+    label: 'Restricted zone presence',
+    category: 'suspicious',
+    description: 'Presence was detected in a restricted AI rule zone during its active schedule.',
+    thresholds: { low: 0, medium: 1, high: 3 },
+    defaultSeverity: 'high',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'perimeter',
+    label: 'Perimeter breach',
+    category: 'suspicious',
+    defaultSeverity: 'high',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'tamper',
+    label: 'Camera tamper',
+    category: 'operational',
+    defaultSeverity: 'medium',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'intrusion',
+    label: 'Intrusion',
+    category: 'suspicious',
+    defaultSeverity: 'high',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'glass_break',
+    label: 'Glass break',
+    category: 'suspicious',
+    defaultSeverity: 'high',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'fire',
+    label: 'Fire / smoke',
+    category: 'suspicious',
+    defaultSeverity: 'critical',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'escalator',
+    label: 'Escalator anomaly',
+    category: 'operational',
+    thresholds: { low: 0, medium: 25, high: 60 },
+    defaultSeverity: 'medium',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'lnpr_detection',
+    label: 'License plate detected',
+    category: 'operational',
+    defaultSeverity: 'medium',
+    description: 'Vehicle license plate recognized by LNPR AI pipeline.',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'lpr_monitored_vehicle',
+    label: 'Monitored vehicle detected',
+    category: 'operational',
+    defaultSeverity: 'medium',
+    description: 'Vehicle matched a monitored plate policy configured in Hub.',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'lpr_restricted_vehicle',
+    label: 'Restricted vehicle detected',
+    category: 'suspicious',
+    defaultSeverity: 'high',
+    description: 'Vehicle matched a restricted plate policy configured in Hub.',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'lpr_authority_flagged',
+    label: 'Vehicle flagged to authorities',
+    category: 'suspicious',
+    defaultSeverity: 'high',
+    description:
+      'Operator requested authority notification for a vehicle visit from the LPR workflow.',
+    isDefault: true,
+    enabled: true,
+  },
+];

@@ -1,0 +1,77 @@
+{
+  "suite": "vendor-webhook-delivery-mock-canary",
+  "ok": true,
+  "checks": [
+    {
+      "ok": true,
+      "name": "watchlist receiver method",
+      "detail": "Receiver saw POST delivery."
+    },
+    {
+      "ok": true,
+      "name": "watchlist receiver tenant matched",
+      "detail": "Receiver expected tenant kgf-studio."
+    },
+    {
+      "ok": true,
+      "name": "watchlist receiver signature verified",
+      "detail": "Receiver recomputed HMAC over event id, timestamp, and raw body."
+    },
+    {
+      "ok": true,
+      "name": "watchlist receiver domain matched",
+      "detail": "Receiver expected domain watchlist."
+    },
+    {
+      "ok": true,
+      "name": "watchlist receiver replay window present",
+      "detail": "Receiver saw replay-window metadata."
+    },
+    {
+      "ok": true,
+      "name": "receiver secret not leaked",
+      "detail": "Signed delivery did not expose signing secret material."
+    },
+    {
+      "ok": true,
+      "name": "watchlist delivery accepted",
+      "detail": "Receiver accepted delivery."
+    },
+    {
+      "ok": true,
+      "name": "topology receiver method",
+      "detail": "Receiver saw POST delivery."
+    },
+    {
+      "ok": true,
+      "name": "topology receiver tenant matched",
+      "detail": "Receiver expected tenant kgf-studio."
+    },
+    {
+      "ok": true,
+      "name": "topology receiver signature verified",
+      "detail": "Receiver recomputed HMAC over event id, timestamp, and raw body."
+    },
+    {
+      "ok": true,
+      "name": "topology receiver domain matched",
+      "detail": "Receiver expected domain topology."
+    },
+    {
+      "ok": true,
+      "name": "topology receiver replay window present",
+      "detail": "Receiver saw replay-window metadata."
+    },
+    {
+      "ok": true,
+      "name": "receiver secret not leaked",
+      "detail": "Signed delivery did not expose signing secret material."
+    },
+    {
+      "ok": true,
+      "name": "topology delivery accepted",
+      "detail": "Receiver accepted delivery."
+    }
+  ],
+  "failed": []
+}

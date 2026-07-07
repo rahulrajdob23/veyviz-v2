@@ -1,0 +1,134 @@
+{
+  "phase": "8JK",
+  "objective": "qa-web-auth-execution-unblocker",
+  "liveMutationPerformed": false,
+  "productionMutationPerformed": false,
+  "keycloakMutationPerformed": false,
+  "secretMutationPerformed": false,
+  "userCreationPerformed": false,
+  "dbMutationPerformed": false,
+  "appSourceChanged": false,
+  "executionPrepStatus": "blocked",
+  "executionBlocker": "operator QA base URL and tenant A/B read-only auth material unavailable",
+  "qaBaseUrlDetermination": {
+    "status": "operator-input-required",
+    "requiredEnv": "E2E_WEB_BASE_URL",
+    "requirements": [
+      "HTTPS web origin approved by the operator for Phase 8J/8K non-mutating QA execution",
+      "Points to the same environment as the supplied tenant A and tenant B read-only accounts",
+      "Reachable from the workstation running Playwright",
+      "Not production unless the operator explicitly approves production read-only execution"
+    ],
+    "valueCommitted": false
+  },
+  "tenantReadOnlyAccountRequirements": [
+    {
+      "principal": "tenant-a-read-only-user",
+      "tenantLabel": "tenant A",
+      "accountState": "operator-provided-existing-account-required",
+      "requiredProperties": [
+        "existing account; Codex must not create it",
+        "read-only or least-privilege role set",
+        "scoped only to tenant A data",
+        "able to render the Phase 8J read surfaces without write privileges",
+        "credential delivery stays outside git, logs, and committed artifacts"
+      ]
+    },
+    {
+      "principal": "tenant-b-read-only-user",
+      "tenantLabel": "tenant B",
+      "accountState": "operator-provided-existing-account-required",
+      "requiredProperties": [
+        "existing account; Codex must not create it",
+        "read-only or least-privilege role set",
+        "scoped only to tenant B data",
+        "usable as the cross-tenant negative principal for tenant A scoped checks",
+        "credential delivery stays outside git, logs, and committed artifacts"
+      ]
+    }
+  ],
+  "storageStateGeneration": {
+    "status": "operator-action-required",
+    "storageStateDirectory": ".tmp-phase-8jk-auth",
+    "storageStateFiles": [
+      ".tmp-phase-8jk-auth/tenant-a.storage-state.json",
+      ".tmp-phase-8jk-auth/tenant-b.storage-state.json"
+    ],
+    "steps": [
+      {
+        "name": "prepare local ignored storage directory",
+        "command": "New-Item -ItemType Directory -Force .tmp-phase-8jk-auth"
+      },
+      {
+        "name": "set approved QA base URL",
+        "command": "$env:E2E_WEB_BASE_URL='<operator-approved-qa-web-origin>'"
+      },
+      {
+        "name": "generate tenant A storage state interactively",
+        "command": "pnpm --filter @veyviz/web exec playwright codegen --save-storage=.tmp-phase-8jk-auth/tenant-a.storage-state.json $env:E2E_WEB_BASE_URL"
+      },
+      {
+        "name": "generate tenant B storage state interactively",
+        "command": "pnpm --filter @veyviz/web exec playwright codegen --save-storage=.tmp-phase-8jk-auth/tenant-b.storage-state.json $env:E2E_WEB_BASE_URL"
+      },
+      {
+        "name": "set product readiness execution flags",
+        "command": "$env:E2E_PRODUCT_READINESS_RUN='1'; $env:E2E_PRODUCT_READINESS_AUTH_READY='1'; $env:E2E_NON_MUTATING_MODE='1'; $env:E2E_TENANT_A_STORAGE_STATE_READY='1'; $env:E2E_TENANT_B_STORAGE_STATE_READY='1'"
+      },
+      {
+        "name": "point tests at generated storage states",
+        "command": "$env:E2E_TENANT_A_STORAGE_STATE='.tmp-phase-8jk-auth/tenant-a.storage-state.json'; $env:E2E_TENANT_B_STORAGE_STATE='.tmp-phase-8jk-auth/tenant-b.storage-state.json'"
+      },
+      {
+        "name": "run non-mutating Phase 8J/8K web auth suites",
+        "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/product-readiness/product-wide-readiness.spec.ts tests/e2e/product-readiness/tenant-negative-auth-regression.spec.ts --project=chromium"
+      }
+    ],
+    "postRunHandling": [
+      "Do not commit storage-state files.",
+      "Do not print cookies, session material, or credential values.",
+      "Delete .tmp-phase-8jk-auth after evidence has been summarized."
+    ]
+  },
+  "operatorInputChecklist": [
+    {
+      "input": "approved QA web base URL",
+      "required": true,
+      "acceptedForm": "single HTTPS origin for E2E_WEB_BASE_URL",
+      "currentStatus": "missing"
+    },
+    {
+      "input": "tenant A existing read-only account",
+      "required": true,
+      "acceptedForm": "operator-held credentials or pre-generated storage state outside git",
+      "currentStatus": "missing"
+    },
+    {
+      "input": "tenant B existing read-only account",
+      "required": true,
+      "acceptedForm": "operator-held credentials or pre-generated storage state outside git",
+      "currentStatus": "missing"
+    },
+    {
+      "input": "explicit approval if the URL is production",
+      "required": true,
+      "acceptedForm": "operator statement approving read-only production execution",
+      "currentStatus": "missing"
+    }
+  ],
+  "executionReadinessCriteria": [
+    "E2E_WEB_BASE_URL is set to the approved origin",
+    "tenant A and tenant B storage states exist locally and are not tracked",
+    "E2E_PRODUCT_READINESS_RUN is 1",
+    "E2E_PRODUCT_READINESS_AUTH_READY is 1",
+    "E2E_NON_MUTATING_MODE is 1",
+    "E2E_TENANT_A_STORAGE_STATE_READY is 1",
+    "E2E_TENANT_B_STORAGE_STATE_READY is 1",
+    "No user creation, Keycloak mutation, secret mutation, or fixture seeding is performed"
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-8jk-qa-web-auth-execution-unblocker.test.mjs",
+    "node tools/architecture/check-phase-8jk-qa-web-auth-execution-unblocker.mjs",
+    "git diff --check"
+  ]
+}

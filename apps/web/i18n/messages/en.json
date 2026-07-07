@@ -1,0 +1,1011 @@
+{
+  "navigation": {
+    "sections": {
+      "main": "Main navigation",
+      "system": "System"
+    },
+    "items": {
+      "dashboard": {
+        "label": "Dashboard",
+        "description": "System health, occupancy overview and quick actions."
+      },
+      "alerts": {
+        "label": "Alert Notifications",
+        "description": "Detected events, anomalies and incident feed."
+      },
+      "lnpr": {
+        "label": "LPR",
+        "description": "Live plate recognition, visit ledger and operator review."
+      },
+      "watchlist": {
+        "label": "Watchlist",
+        "description": "People of interest, recent sightings and live match policy."
+      },
+      "analytics": {
+        "label": "Analytics",
+        "description": "Occupancy trends, crowd density and reporting."
+      },
+      "live": {
+        "label": "Live Feed",
+        "description": "Real-time camera feeds across all zones."
+      },
+      "recordings": {
+        "label": "Recordings",
+        "description": "Browse and replay recorded footage."
+      },
+      "operationsLedger": {
+        "label": "Operations Ledger",
+        "description": "Operational exceptions, area rules and evidence review."
+      },
+      "forensics": {
+        "label": "Forensics",
+        "description": "Search footage against watchlist subjects and review investigation results."
+      },
+      "inventory": {
+        "label": "Site Topology",
+        "description": "Manage sites, floors, zones and cameras."
+      },
+      "iam": {
+        "label": "Access Control",
+        "description": "Manage permissions, roles and access bindings."
+      },
+      "settings": {
+        "label": "System Settings",
+        "description": "System configuration and preferences."
+      }
+    },
+    "signOut": "Sign out",
+    "brandAlt": "Veyviz"
+  },
+  "common": {
+    "accessDenied": {
+      "goToDashboard": "Go to dashboard"
+    },
+    "menuRouteGate": {
+      "title": "No pages enabled for this tenant",
+      "message": "The tenant \"{tenant}\" does not currently expose any top-level pages for your account.",
+      "returnToLogin": "Return to login"
+    },
+    "timeRange": {
+      "title": "Time range",
+      "from": "From",
+      "to": "To",
+      "lastHours": "Last {count}h",
+      "lastMinutes": "Last {count}m",
+      "hint": "Pick exact dates or use a preset.",
+      "reset": "Reset"
+    },
+    "weekdays": {
+      "monday": "Monday",
+      "mondayShort": "Mon",
+      "tuesday": "Tuesday",
+      "tuesdayShort": "Tue",
+      "wednesday": "Wednesday",
+      "wednesdayShort": "Wed",
+      "thursday": "Thursday",
+      "thursdayShort": "Thu",
+      "friday": "Friday",
+      "fridayShort": "Fri",
+      "saturday": "Saturday",
+      "saturdayShort": "Sat",
+      "sunday": "Sunday",
+      "sundayShort": "Sun"
+    }
+  },
+  "analytics": {
+    "queueBreaches": {
+      "title": "Queue breaches in selected range"
+    }
+  },
+  "drawingTool": {
+    "title": "AI Rules / Camera Calibration",
+    "description": "Define AI rule criteria, publish camera calibration, and track service readiness.",
+    "accessDenied": {
+      "title": "Access Denied",
+      "message": "Your account does not have permission to manage feature drawings."
+    },
+    "tabs": {
+      "drawing": "Drawing",
+      "features": "Features"
+    }
+  },
+  "operationsLedger": {
+    "eyebrow": "Business rule and evidence layer",
+    "title": "Operations Ledger",
+    "subtitle": "Review operational exceptions created from published drawings, camera mappings, AI line crossings, occupancy and context windows.",
+    "actions": {
+      "refresh": "Refresh",
+      "context": "Context setup",
+      "report": "Generate report"
+    },
+    "states": {
+      "loading": "Loading",
+      "unknown": "Unknown",
+      "noDrawing": "No drawing"
+    },
+    "errors": {
+      "load": "Unable to load Operations Ledger data."
+    },
+    "metrics": {
+      "open": "Open exceptions",
+      "evidence": "Evidence issues",
+      "readyRules": "Ready rules"
+    },
+    "events": {
+      "title": "Exception review",
+      "subtitle": "Events become useful only when they map to an area, rule and operating context.",
+      "count": "{count} events",
+      "emptyTitle": "No operational exceptions",
+      "emptyMessage": "When AI events match configured rules, they will appear here for review."
+    },
+    "tabs": {
+      "detail": "Detail",
+      "areas": "Areas",
+      "cameras": "Cameras"
+    },
+    "detail": {
+      "emptyTitle": "Select an exception",
+      "emptyMessage": "Choose an event to inspect the linked area, camera, drawing and evidence health.",
+      "area": "Area",
+      "camera": "Camera",
+      "drawing": "Drawing",
+      "calibration": "Calibration",
+      "evidence": "Evidence health",
+      "limitation": "AI limitation",
+      "resolve": "Mark resolved"
+    },
+    "areas": {
+      "emptyTitle": "No areas mapped",
+      "emptyMessage": "Areas are configured from admin drawings and camera mappings.",
+      "openDrawing": "Open Drawing Tool",
+      "linkedCameras": "Linked cameras",
+      "linkedDrawings": "Linked drawings",
+      "enabledRules": "Enabled rules",
+      "cameraRoles": "Camera roles"
+    },
+    "cameras": {
+      "emptyTitle": "No camera capability audit",
+      "emptyMessage": "Capability rows appear when cameras are assessed for detection, tracking and face eligibility.",
+      "faceEligible": "Face eligible",
+      "faceLimited": "Face limited",
+      "detection": "Detection",
+      "tracking": "Tracking",
+      "faceDetection": "Face detection",
+      "faceRecognition": "Face recognition",
+      "noRecommendation": "No recommendation recorded.",
+      "usedBy": "Used by {count} enabled rules"
+    },
+    "contexts": {
+      "title": "Context setup",
+      "description": "Cash handover, maintenance override, room booking and active shoot windows make alerts operationally meaningful.",
+      "emptyTitle": "No context windows",
+      "emptyMessage": "Add business context before enabling time-sensitive rules."
+    },
+    "report": {
+      "title": "Operations report",
+      "description": "Generate a module-scoped report without opening a separate report tab.",
+      "events": "Report events",
+      "open": "Open exceptions",
+      "weakEvidence": "Weak evidence",
+      "sections": "Sections",
+      "includeOpen": "Open exceptions",
+      "includeEvidence": "Camera evidence issues",
+      "includeResolved": "Resolved exceptions",
+      "loading": "Loading report data..."
+    }
+  },
+  "shell": {
+    "brand": {
+      "title": "HUB OPERATIONS",
+      "subtitle": "Unified Security Intelligence",
+      "label": "Veyviz Hub"
+    },
+    "auth": {
+      "signingInTitle": "Signing you in...",
+      "signingInDescription": "Verifying your session and permissions."
+    },
+    "topBar": {
+      "toggleNavigation": "Toggle navigation",
+      "navigationTitle": "Navigation",
+      "navigationDescription": "Primary navigation panel for the application.",
+      "loadingSites": "Loading sites...",
+      "allSites": "All sites",
+      "registerMe": "Register me",
+      "sitesNeedRegistration": "{count} site(s) need registration",
+      "timezoneLabel": "Asia/Kolkata (IST)",
+      "languageLabel": "Change language",
+      "localeEnglish": "English",
+      "localeArabic": "Arabic",
+      "toggleLightMode": "Switch to light mode",
+      "toggleDarkMode": "Switch to dark mode",
+      "toggleOptions": "Toggle options panel",
+      "optionsTitle": "Options",
+      "optionsDescription": "Context-specific options and controls.",
+      "openProfileMenu": "Open profile menu",
+      "profileFallback": "User",
+      "sessionSecurity": "Session security",
+      "signOut": "Sign out"
+    }
+  },
+  "auth": {
+    "login": {
+      "welcomeTitle": "Welcome back",
+      "welcomeDescription": "Sign in with your corporate credentials to continue.",
+      "discoveryTitle": "Find your workspace",
+      "discoveryDescription": "Enter your work email and we will route you to the right secure sign-in.",
+      "usernameLabel": "Username or Email",
+      "usernamePlaceholder": "name@company.com",
+      "workEmailLabel": "Work email",
+      "rememberEmailLabel": "Remember this email on this device",
+      "rememberEmailHint": "Uncheck before continuing to clear the saved email. Password saving stays in your browser.",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "********",
+      "workspaceLabel": "Secure workspace",
+      "workspaceReady": "Your organization sign-in is ready.",
+      "workspacePending": "Preparing your organization sign-in route...",
+      "workspaceHint": "We route you to the correct identity provider automatically.",
+      "heroDescription": "Command center for real-time security intelligence. Monitor live feeds, collaborate on incidents, and keep every entry point covered.",
+      "tenantMissing": "The tenant could not be resolved for secure sign-in.",
+      "emailInvalid": "Enter a valid work email address.",
+      "workspaceNotFound": "We could not find a workspace for that email.",
+      "chooseWorkspace": "Choose the workspace you want to open.",
+      "tooManyRequests": "Too many sign-in attempts. Try again shortly.",
+      "startFailed": "Secure sign-in could not be started.",
+      "redirecting": "Redirecting...",
+      "continue": "Continue to Secure Sign In",
+      "errorMessages": {
+        "OAuthSignin": "Secure sign-in could not be completed. Please try again.",
+        "OAuthCallback": "Secure sign-in could not be completed. Please try again.",
+        "Callback": "Secure sign-in could not be completed. Please try again.",
+        "keycloak": "Secure sign-in could not be completed. Please try again.",
+        "AccessDenied": "Access was denied by the identity provider.",
+        "SessionExpired": "Your secure session expired. Sign in again to continue.",
+        "SessionError": "Secure session details could not be restored. Sign in again.",
+        "default": "An unexpected sign-in error occurred."
+      },
+      "features": {
+        "situationalAwareness": {
+          "title": "Live Situational Awareness",
+          "description": "Instant occupancy, alerts, and device health in one place."
+        },
+        "trustedAccess": {
+          "title": "Trusted Access",
+          "description": "Role-based controls and MFA requirements to protect assets."
+        },
+        "auditReady": {
+          "title": "Audit Ready",
+          "description": "Built-in activity history for compliance and investigations."
+        }
+      },
+      "branding": "Identity & Access Management"
+    },
+    "register": {
+      "failureTitle": "Sign up failed",
+      "failureDescription": "We couldn't reach the identity provider. Please try again.",
+      "retry": "Retry sign up",
+      "retrying": "Retrying...",
+      "title": "Creating your account",
+      "subtitle": "Redirecting to Veyviz."
+    }
+  },
+  "forensics": {
+    "page": {
+      "title": "Forensics",
+      "description": "Review watchlist subjects, inspect matches, and launch targeted searches from recordings.",
+      "overviewTitle": "Watchlist overview",
+      "watchlistTitle": "Watchlist",
+      "watchlistDescription": "Manage subjects and review their recent match history.",
+      "searchTitle": "Search workspace",
+      "searchDescription": "Launch a targeted search against selected subjects.",
+      "summaryFaces": "Total indexed faces",
+      "summaryActive": "Active entries",
+      "summaryMatches": "Matches in last 24 hours",
+      "addPerson": "Add person",
+      "editPerson": "Edit person",
+      "deletePerson": "Delete person",
+      "personDetails": "Person details",
+      "recentMatches": "Recent matches",
+      "attachments": "Attachments",
+      "addFaceImages": "Upload face images",
+      "selectedPeople": "Selected people",
+      "sourceType": "Search source",
+      "sourceRecording": "Recording ID",
+      "sourceUrl": "Approved URL",
+      "sourceLabel": "Source label",
+      "recordingId": "Recording ID",
+      "approvedUrl": "Approved URL",
+      "contextSite": "Site ID",
+      "contextCamera": "Camera ID",
+      "contextZone": "Zone ID",
+      "contextFrom": "Time from",
+      "contextTo": "Time to",
+      "runSearch": "Run search",
+      "searchPending": "Search in progress",
+      "searchEmpty": "No forensic search results yet.",
+      "resultsTitle": "Results",
+      "resultsRecordingLink": "Open recording",
+      "resultsFrame": "Frame image",
+      "manageHint": "Watchlist management is enabled for this tenant.",
+      "readOnlyHint": "Watchlist management is disabled for this tenant.",
+      "noPeople": "No watchlist subjects are available."
+    },
+    "workspace": {
+      "title": "Forensics",
+      "description": "Multi-person backward search across Veyviz recordings or approved HTTP/HTTPS evidence.",
+      "forensics": "Forensics",
+      "recordingId": "Recording ID",
+      "approvedUrl": "Approved HTTPS URL",
+      "approvedUrlLabel": "Source label",
+      "cameraId": "Camera ID",
+      "zoneId": "Zone ID",
+      "siteId": "Site ID",
+      "personId": "Person ID",
+      "timeFrom": "Time from",
+      "timeTo": "Time to",
+      "stats": {
+        "indexedFaces": "Indexed faces",
+        "activeEntries": "Active entries",
+        "matches24h": "Matches in last 24 hours",
+        "total": "Total",
+        "watchlistSync": "Watchlist sync"
+      },
+      "steps": {
+        "people": "Select People",
+        "source": "Choose Source",
+        "config": "Configure Search",
+        "results": "Results",
+        "inspector": "Evidence"
+      },
+      "status": {
+        "loading": "Loading",
+        "ready": "Ready",
+        "waiting": "Ready",
+        "searching": "Searching",
+        "complete": "Complete",
+        "needsAttention": "Needs attention",
+        "searchRestricted": "Search restricted",
+        "processorDisabled": "Processor disabled"
+      },
+      "actions": {
+        "refreshWatchlist": "Refresh",
+        "openWatchlist": "Watchlist",
+        "openWatchlistManagement": "View in Watchlist",
+        "watchlist": "Watchlist",
+        "backToWatchlist": "Back to Watchlist"
+      },
+      "defaults": {
+        "unknown": "Unknown",
+        "unknownCamera": "Unknown camera",
+        "notAvailable": "Not available",
+        "notProvided": "Not provided",
+        "optional": "Optional",
+        "optionalLabel": "Optional",
+        "required": "Required"
+      },
+      "errors": {
+        "refreshFailed": "Unable to refresh watchlist data.",
+        "searchFailed": "Search failed.",
+        "startFailed": "Unable to start search.",
+        "selectPerson": "Select at least one watchlist person.",
+        "validRecording": "Choose a recording first.",
+        "validApprovedUrl": "Enter an approved HTTPS URL.",
+        "noSearchId": "Search ID is missing.",
+        "emptyStatus": "No search status is available.",
+        "noExternalProcessorJob": "No external processor job was submitted."
+      },
+      "people": {
+        "title": "Selected watchlist people",
+        "step": "1. Select People",
+        "selectedCount": "{count} selected",
+        "addPeople": "Select from watchlist",
+        "filterPlaceholder": "Search watchlist people",
+        "loading": "Loading watchlist people",
+        "noMatches": "No watchlist people match this search.",
+        "removePerson": "Remove person",
+        "selectBeforeSearch": "Select people before running a search."
+      },
+      "setup": {
+        "title": "Source setup",
+        "step": "2. Choose Source + 3. Configure Search",
+        "peopleCount": "{count} person",
+        "runSearch": "Run Backward Search",
+        "searching": "Searching",
+        "searchDisabled": "Search unavailable",
+        "searchRestricted": "You do not have permission to run a forensics search.",
+        "recording": {
+          "title": "Veyviz Recording",
+          "description": "Search stored Veyviz video recordings.",
+          "library": "Recording library",
+          "loading": "Loading recordings",
+          "empty": "No ingested recordings found yet",
+          "ingestFirst": "Ingest a recording first, then select it here to run the same evidence search from the Recordings library.",
+          "select": "Select recording",
+          "selected": "Selected recording",
+          "context": "Selected recording window"
+        },
+        "approvedUrl": {
+          "title": "Approved HTTP/HTTPS Link",
+          "description": "Search from an approved external evidence source.",
+          "label": "Source label",
+          "url": "Approved HTTPS URL",
+          "policy": "Approved source policy",
+          "policyDescription": "Only approved HTTP/HTTPS evidence locations are accepted.",
+          "allowedHosts": "Allowed hosts",
+          "noHosts": "No host allowlist configured"
+        }
+      },
+      "fields": {
+        "cameraId": "Camera ID",
+        "zoneId": "Zone ID",
+        "siteId": "Site ID",
+        "from": "From:",
+        "to": "To:",
+        "source": "Source",
+        "start": "Start",
+        "end": "End",
+        "status": "Status {value}",
+        "submitted": "Submitted {value}",
+        "updated": "Updated {value}",
+        "completed": "Completed {value}",
+        "task": "Task {value}",
+        "job": "Job {value}",
+        "requestId": "Request ID {value}",
+        "requestedBy": "Requested by",
+        "person": "Person {value}",
+        "site": "Site",
+        "zone": "Zone",
+        "audit": "Audit"
+      },
+      "results": {
+        "title": "Search results",
+        "step": "4. Results",
+        "empty": "Run a search to populate the job queue and evidence cards.",
+        "waitingDescription": "Results will appear here automatically.",
+        "waitingForResults": "Waiting for more results...",
+        "searchId": "Search ID {id}",
+        "taskCount": "{count} tasks",
+        "resultCount": "{count} results",
+        "progressSummary": "Search progress",
+        "roster": "Search people",
+        "taskProgress": "Task progress",
+        "completeCount": "{count} complete",
+        "searchingCount": "{count} searching",
+        "waitingCount": "{count} waiting",
+        "needsAttentionCount": "{count} need attention",
+        "searchNeedsAttention": "Search needs attention",
+        "noMatches": "No matches found yet.",
+        "stillRunning": "Search is still running.",
+        "taskNeedsAttention": "This item needs attention.",
+        "openFaceEvidence": "Open face evidence"
+      },
+      "inspector": {
+        "title": "Selected evidence",
+        "step": "5. Evidence",
+        "ready": "Select a result to inspect the evidence.",
+        "runSearch": "Run a search to review evidence.",
+        "selectResult": "Select a result",
+        "noFrame": "No frame image available.",
+        "openFrame": "Open frame",
+        "openRecording": "Open recording",
+        "openSnippet": "Open recording snippet",
+        "searchErrors": "Search issues",
+        "searchErrorItem": "Search issue",
+        "taskContext": "Task context",
+        "selectedIdentities": "Selected identities"
+      }
+    }
+  },
+  "recordings": {
+    "page": {
+      "title": "Recordings",
+      "description": "Browse recorded clips and request short-lived playback links.",
+      "filters": {
+        "site": "Site",
+        "allSites": "All Sites",
+        "floor": "Floor",
+        "allFloors": "All floors",
+        "zone": "Zone",
+        "allZones": "All zones",
+        "camera": "Camera",
+        "allCameras": "All Cameras",
+        "labelContains": "Label contains",
+        "labelPlaceholder": "e.g. motion",
+        "reset": "Reset"
+      },
+      "states": {
+        "loading": "Loading recordings...",
+        "empty": "No recordings found for the selected filters.",
+        "loadError": "Unable to load recordings. Try adjusting your filters."
+      },
+      "drawer": {
+        "deleteTitle": "Delete recording permanently",
+        "deleteConfirmInstruction": "Type {token} to confirm. This removes the clip and associated metadata.",
+        "confirmLabel": "Confirm recording delete",
+        "cancel": "Cancel",
+        "deleting": "Deleting…",
+        "deletePermanently": "Delete permanently",
+        "sendToForensics": "Send to Forensics",
+        "privateClipLink": "Private clip link",
+        "copyPrivateClipLink": "Copy private clip link",
+        "deleteRecording": "Delete recording",
+        "close": "Close"
+      }
+    }
+  },
+  "reports": {
+    "page": {
+      "title": "Reports",
+      "description": "Run operational reports, fetch localized summary data, and open the report template render page.",
+      "windowPlaceholder": "Window minutes (for example, 60)",
+      "sitePlaceholder": "Site (optional)",
+      "sendEmail": "Send email",
+      "run": "Run report",
+      "running": "Running...",
+      "loadSummary": "Load summary",
+      "loadingSummary": "Loading...",
+      "openTemplate": "Open template page",
+      "qaWorkspace": "Report QA workspace",
+      "previewTitle": "Enterprise report preview",
+      "previewDescription": "Review the rendered HTML report before delivery or QA signoff.",
+      "previewControlsTitle": "Preview controls",
+      "previewControlsDescription": "Adjust the report window and site, then refresh the preview.",
+      "print": "Print",
+      "reportWindow": "Report window",
+      "siteLabel": "Site",
+      "fromLabel": "From",
+      "toLabel": "To",
+      "enterpriseHtmlPreview": "Enterprise HTML Preview",
+      "enterpriseReportPreviewTitle": "Enterprise report preview",
+      "refreshPreview": "Refresh preview",
+      "loadingPreview": "Loading preview...",
+      "htmlPreviewDescription": "The iframe below is the exact HTML report renderer used as the visual source of truth.",
+      "reportId": "Report ID",
+      "coverage": "Coverage",
+      "topAlert": "Top Alert",
+      "offlineCameras": "Offline Cameras",
+      "topEntry": "Top Entry",
+      "currentOccupancy": "Current Occupancy",
+      "previewTab": "Preview",
+      "reviewTab": "Review",
+      "reviewDescription": "Inspect the normalized report payload and review the previewable fields.",
+      "reportFacts": "Report facts",
+      "coverageBadge": "{pct}% coverage",
+      "entries": "Entries",
+      "alerts": "Alerts",
+      "cameras": "Cameras",
+      "offline": "Offline",
+      "executiveSummary": "Executive summary",
+      "noExecutiveSummary": "No executive summary is available for this window.",
+      "evidence": "Evidence",
+      "supportedClaims": "{count} supported claims",
+      "evidenceAppendixMissing": "Evidence appendix has not loaded yet.",
+      "backToReports": "Back to reports",
+      "lastRefreshedAt": "Last refreshed at",
+      "lastResponse": "Last response",
+      "emptyResponse": "No request sent yet.",
+      "requestFailed": "Request failed"
+    }
+  },
+  "watchlist": {
+    "workspace": {
+      "title": "Watchlist",
+      "description": "Manage people to recognize in live streams and investigations.",
+      "personId": "Person ID",
+      "accessDenied": {
+        "title": "No watchlist access",
+        "message": "Your account is not allowed to view this watchlist.",
+        "action": "Go back"
+      },
+      "actions": {
+        "refresh": "Refresh",
+        "addPerson": "Add person",
+        "addFirstPerson": "Add first person",
+        "editProfile": "Edit profile",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "openPerson": "Open person",
+        "runForensics": "Run forensics",
+        "viewEvidence": "View evidence",
+        "alertPolicy": "Alert policy"
+      },
+      "stats": {
+        "people": "People",
+        "active": "Active entries",
+        "liveMatches": "Live matches",
+        "highConfidence": "High-confidence matches"
+      },
+      "search": {
+        "placeholder": "Search watchlist people"
+      },
+      "filters": {
+        "all": "All",
+        "active": "Active",
+        "highRisk": "High risk"
+      },
+      "defaults": {
+        "defaultWatchlist": "Default watchlist",
+        "notProvided": "Not provided",
+        "siteNotAvailable": "Site not available"
+      },
+      "risk": {
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "critical": "critical"
+      },
+      "status": {
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "new": "New",
+        "acked": "Acknowledged"
+      },
+      "fields": {
+        "watchlist": "Watchlist",
+        "facePhotos": "Face photos",
+        "threshold": "Threshold",
+        "recentMatches": "Recent matches",
+        "notes": "Notes",
+        "cameraSource": "Camera source",
+        "detected": "Detected",
+        "siteZone": "Site / zone"
+      },
+      "people": {
+        "title": "Watchlist people",
+        "loading": "Loading people",
+        "empty": "No watchlist people yet.",
+        "noMatches": "No people match this search.",
+        "noRecentLiveMatch": "No recent live match",
+        "columns": {
+          "name": "Name",
+          "risk": "Risk",
+          "status": "Status",
+          "lastSeen": "Last seen",
+          "watchlist": "Watchlist"
+        }
+      },
+      "matches": {
+        "title": "Recent matches",
+        "empty": "No recent matches yet.",
+        "face": "Face",
+        "columns": {
+          "person": "Person",
+          "confidence": "Confidence",
+          "type": "Type",
+          "time": "Time"
+        }
+      },
+      "personContext": {
+        "recentLiveMatches": "Recent live matches",
+        "lastSeen": "Last seen",
+        "noNotes": "No notes"
+      },
+      "matchContext": {
+        "match": "Match",
+        "faceMatch": "Face match",
+        "evidenceAlt": "Match evidence",
+        "noSnapshot": "No snapshot available"
+      },
+      "personDetails": {
+        "title": "Person details",
+        "description": "Review profile and watchlist status."
+      },
+      "matchDetails": {
+        "title": "Match details",
+        "description": "Review evidence and match context."
+      },
+      "deleteDialog": {
+        "title": "Delete person",
+        "description": "This removes the person from the watchlist.",
+        "selectedPerson": "Selected person",
+        "deletePerson": "Delete person",
+        "deleting": "Deleting"
+      },
+      "policy": {
+        "title": "Alert policy",
+        "description": "Choose how alerts are sent for watchlist matches.",
+        "enabled": "Enable alerts",
+        "defaultSeverity": "Default severity",
+        "alertTypeKey": "Alert type key",
+        "cameraScope": "Camera scope",
+        "timezone": "Policy timezone",
+        "activeStart": "Active start time",
+        "activeEnd": "Active end time",
+        "activeDays": "Active days",
+        "alertTags": "Alert tags",
+        "alertTagsPlaceholder": "Watchlist, VIP entrance",
+        "cameraScopePlaceholder": "cam-entrance, cam-basement",
+        "timezonePlaceholder": "Asia/Kolkata",
+        "emailRecipients": "Email recipients",
+        "emailPlaceholder": "name@example.com",
+        "whatsappRecipients": "WhatsApp recipients",
+        "whatsappPlaceholder": "+15551234567",
+        "save": "Save policy",
+        "saving": "Saving"
+      },
+      "personPolicy": {
+        "title": "Person alert policy",
+        "description": "Use this only when one person needs different alert behavior than the global watchlist policy.",
+        "usePersonPolicy": "Use person-specific alert policy",
+        "overrideHint": "When off, this person follows the global watchlist policy.",
+        "enabled": "Alerts for this person are enabled",
+        "disabledHint": "Turn this off to suppress this person's alerts while keeping the watchlist profile.",
+        "enablePersonPolicy": "Enable alerts for this person",
+        "alertType": "Policy alert type",
+        "severity": "Policy severity",
+        "severityLow": "Low",
+        "severityMedium": "Medium",
+        "severityHigh": "High",
+        "severityCritical": "Critical",
+        "cameraScope": "Policy camera scope",
+        "cameraScopePlaceholder": "cam-entrance, cam-basement",
+        "timezone": "Policy timezone",
+        "timezonePlaceholder": "Asia/Kolkata",
+        "startTime": "Policy start time",
+        "endTime": "Policy end time",
+        "activeDays": "Policy active days",
+        "alertTags": "Policy alert tags",
+        "alertTagsPlaceholder": "VIP entrance, High risk",
+        "globalFallback": "This person uses the global watchlist fallback policy."
+      },
+      "toasts": {
+        "created": {
+          "title": "Person added",
+          "description": "The watchlist person was added."
+        },
+        "updated": {
+          "title": "Person updated",
+          "description": "The watchlist person was updated."
+        },
+        "deleted": {
+          "title": "Person deleted",
+          "description": "The watchlist person was deleted."
+        },
+        "policySaved": {
+          "title": "Policy saved",
+          "description": "The watchlist alert policy was saved."
+        },
+        "createFailed": {
+          "title": "Could not add person"
+        },
+        "updateFailed": {
+          "title": "Could not update person"
+        },
+        "deleteFailed": {
+          "title": "Could not delete person"
+        },
+        "policyFailed": {
+          "title": "Could not save policy"
+        }
+      },
+      "errors": {
+        "unknown": "Something went wrong. Please try again."
+      }
+    }
+  },
+  "settings": {
+    "redisPublishers": {
+      "actions": {
+        "delete": "Delete",
+        "runCanary": "Run canary"
+      },
+      "dialogs": {
+        "copyHandoff": "Copy handoff",
+        "copyPasswordHandoff": "Copy password handoff",
+        "deleteConfirm": "Delete {publisherId}? Use this only for test or mistaken publishers. If a vendor may already have this credential, revoke it instead so the audit trail remains visible.",
+        "fullHandoffTitle": "Full handoff with password",
+        "handoffNotReady": "This handoff can be copied now, but the Redis publisher path is not ready for vendor use yet: {reason}.",
+        "passwordOnlyHandoffTitle": "Password-only handoff",
+        "runtimeHandoffUnavailable": "Redis URL metadata is not ready in this dialog yet. Keep this one-time password, then use View handoff after the publisher runtime status becomes ready. Reason: {reason}."
+      },
+      "prompts": {
+        "canaryRedisUrl": "Paste the full Redis URL from the one-time handoff for {publisherId}. Veyviz will use it once for a TLS PING and will not store the password."
+      },
+      "runtime": {
+        "fields": {
+          "aclStatus": "ACL status",
+          "deadLetterCount": "Dead-letter count",
+          "gateway": "Gateway",
+          "runtime": "Runtime"
+        },
+        "messages": {
+          "inactive": "Registered, but Redis data plane is not active yet.",
+          "notLoaded": "Runtime status has not been loaded.",
+          "ready": "Gateway, ACL, and bridge are ready for vendor handoff."
+        },
+        "states": {
+          "expired": "Expired",
+          "failed": "Runtime failed",
+          "pending": "Runtime pending",
+          "ready": "Runtime ready",
+          "registeredInactive": "Registered, not active",
+          "revoked": "Revoked",
+          "unknown": "Runtime unknown"
+        },
+        "values": {
+          "notActive": "Not active",
+          "notLoaded": "Not loaded",
+          "notReported": "Not reported",
+          "reachable": "Reachable"
+        }
+      },
+      "toasts": {
+        "canaryBlocked": "Redis canary blocked",
+        "canaryFailed": "Redis canary failed",
+        "canaryPassed": "Redis canary passed",
+        "canaryRunFailed": "Unable to run Redis canary",
+        "canaryRedisUrlRequired": "Redis URL is required for this credential smoke test.",
+        "dataPlaneInactive": "Redis data plane is not active yet",
+        "deleted": "Redis publisher deleted",
+        "deleteFailed": "Unable to delete Redis publisher",
+        "handoffMetadataUnavailable": "Runtime handoff metadata is not ready",
+        "requestFailed": "Request failed"
+      }
+    },
+    "serviceClients": {
+      "actions": {
+        "actions": "Actions",
+        "bootstrap": "Bootstrap",
+        "editMetadata": "Edit metadata",
+        "issueBootstrap": "Issue bootstrap",
+        "issueBootstrapToken": "Issue bootstrap token",
+        "refresh": "Refresh",
+        "register": "Register service-client",
+        "revoke": "Revoke",
+        "revokeActiveCertificate": "Revoke active certificate",
+        "save": "Save",
+        "saving": "Saving...",
+        "testDelivery": "Test delivery"
+      },
+      "common": {
+        "none": "None",
+        "notProvided": "Not provided",
+        "unavailable": "Unavailable"
+      },
+      "delivery": {
+        "description": "Latest delivery status returned by integration subscriptions.",
+        "lastDelivery": "Last delivery: {value}",
+        "noDeliveryRecorded": "No delivery recorded"
+      },
+      "detail": {
+        "backToList": "Back to service clients",
+        "certificateInventory": "Certificate inventory",
+        "certificateInventoryDescription": "Active, revoked, and expired certificates for this service-client.",
+        "descriptionFallback": "Manage this external service-client, credentials, webhooks, and audit history.",
+        "effectiveRuntimePermissions": "Effective runtime permissions",
+        "fallbackTitle": "Service-client detail",
+        "lifecycleSummary": "Lifecycle summary",
+        "noCertificates": "No certificates returned yet.",
+        "noEffectivePermissions": "No effective permissions returned",
+        "noRequestedCapabilities": "No requested capabilities selected",
+        "requestedCapabilities": "Requested capabilities"
+      },
+      "domains": {
+        "forensics": "Forensics",
+        "topology": "Topology",
+        "watchlist": "Watchlist"
+      },
+      "fields": {
+        "adminStatus": "Admin status",
+        "contactEmail": "Contact email",
+        "createdAt": "Created at",
+        "createdBy": "Created by",
+        "description": "Description",
+        "enabled": "Enabled",
+        "environment": "Environment",
+        "lastBootstrapIssued": "Last bootstrap issued",
+        "onboardingState": "Onboarding state",
+        "owner": "Owner",
+        "permissionModel": "Permission model",
+        "updatedAt": "Updated at",
+        "updatedBy": "Updated by",
+        "vendor": "Vendor"
+      },
+      "filters": {
+        "allOnboardings": "All onboardings",
+        "allStatuses": "All statuses",
+        "searchPlaceholder": "Search clients by name or tenant..."
+      },
+      "list": {
+        "description": "Register and manage external AI / service clients that integrate with Veyviz.",
+        "emptyDescription": "Register the first external service-client to start issuing bootstrap tokens and tracking certificates.",
+        "emptyTitle": "No service-clients found yet.",
+        "noFilterMatches": "No service-clients match the current filters.",
+        "title": "Service clients"
+      },
+      "onboarding": {
+        "bootstrapDescription": "Generate the one-time bootstrap bundle.",
+        "bootstrapTitle": "Bootstrap",
+        "capabilitiesDescription": "Select the runtime capabilities the vendor needs.",
+        "capabilitiesTitle": "Capabilities",
+        "description": "Follow these steps to onboard a new service-client and start integration.",
+        "helpDescription": "See the Vendor Integration Guide for details.",
+        "helpTitle": "Need help?",
+        "identityDescription": "Provide basic information about your service-client.",
+        "identityTitle": "Identity",
+        "openGuide": "Open guide",
+        "title": "Onboarding steps",
+        "webhooksDescription": "Configure exact URLs for topology, watchlist, and forensics.",
+        "webhooksTitle": "Webhooks"
+      },
+      "policy": {
+        "allowedBases": "Allowed bases",
+        "allowlistConfigured": "Allowlist configured",
+        "forensicsProcessor": "Forensics processor",
+        "managePolicy": "Manage policy",
+        "noAllowedBase": "No allowed base URL rendered",
+        "title": "Webhook policy"
+      },
+      "states": {
+        "active": "Active",
+        "bootstrapBlocked": "Bootstrap blocked",
+        "bootstrapIssued": "Bootstrap issued",
+        "certificateActive": "Certificate active",
+        "configured": "Configured",
+        "disabled": "Disabled",
+        "enabled": "Enabled",
+        "healthy": "Healthy",
+        "invalidBase": "Invalid base",
+        "needsConfiguration": "Needs configuration",
+        "notConfigured": "Not configured",
+        "notIssuedYet": "Not issued yet",
+        "notOnboarded": "Not onboarded",
+        "notReturned": "Not returned",
+        "notSelected": "Not selected",
+        "ready": "Ready"
+      },
+      "table": {
+        "actions": "Actions",
+        "capabilities": "Capabilities",
+        "certificate": "Certificate",
+        "client": "Client",
+        "endpointCount": "{count, plural, one {# endpoint} other {# endpoints}}",
+        "expires": "Expires {date}",
+        "lastDelivery": "Last delivery",
+        "moreCount": "+{count} more",
+        "noExpiry": "No expiry returned",
+        "registryUpdate": "Registry update",
+        "showingCount": "{count, plural, one {Showing # client} other {Showing # clients}}",
+        "webhooks": "Webhooks"
+      },
+      "tabs": {
+        "audit": "Audit",
+        "credentials": "Credentials",
+        "delivery": "Delivery logs",
+        "overview": "Overview",
+        "webhooks": "Webhooks"
+      },
+      "toasts": {
+        "forensicsSaveFailed": "Unable to save forensics processor",
+        "forensicsSaved": "Forensics processor saved",
+        "requestFailed": "Request failed",
+        "testDeliveryUnavailable": "Test delivery not available yet",
+        "testDeliveryUnavailableDescription": "This screen saves configuration. Live canary proof still uses the vendor gate."
+      },
+      "webhooks": {
+        "allowedBase": "Allowed base",
+        "allowedBaseHint": "Exact URL must be under an allowed base URL.",
+        "clearExistingSecret": "Clear existing secret",
+        "currentSecret": "Current secret",
+        "description": "Configure exact webhook endpoints for this service-client. URLs must sit under the Helm-managed allowed base URL.",
+        "exactWebhookUrl": "Exact webhook URL",
+        "forensicsDescription": "Veyviz sends forensics jobs to the processor and receives results via the read-only callback endpoint.",
+        "forensicsSigningSecretPlaceholder": "env:FORENSICS_PROCESSOR_WEBHOOK_SECRET",
+        "forensicsTitle": "3. Forensics",
+        "processorEndpointUrl": "Processor endpoint URL",
+        "replayWindowHint": "Events within this window may be retried.",
+        "replayWindowMinutes": "Replay window minutes",
+        "signedPayloads": "Webhook payloads are signed with the configured domain signing authority.",
+        "signingSecretHint": "Secret must exist in the tenant namespace. Plaintext secrets are not accepted.",
+        "signingSecretReference": "Signing secret reference",
+        "platformManagedSigning": "Webhook signing is managed by Veyviz platform.",
+        "subscribedEvents": "Subscribed events",
+        "topologyDescription": "Veyviz sends topology changes such as sites, floors, zones, cameras, and drawing rules.",
+        "topologyTitle": "1. Topology sync",
+        "veyvizCallbackEndpoint": "Veyviz callback endpoint (read-only)",
+        "veyvizCallbackHint": "Veyviz receives job status and results on this endpoint.",
+        "watchlistDescription": "Veyviz sends watchlist create, update, and delete events.",
+        "watchlistTitle": "2. Watchlist sync"
+      }
+    }
+  }
+}

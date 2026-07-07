@@ -1,0 +1,109 @@
+{
+  "statusClass": "runtime-proof",
+  "liveProofPassed": true,
+  "terraformBacked": false,
+  "helmBacked": true,
+  "manualDriftRemaining": false,
+  "durableBackportRequired": false,
+  "blocker": "",
+  "liveMutationType": "diagnostic-convergence-step",
+  "phase": "11I",
+  "objective": "analytics-dashboard-read-model-ownership",
+  "dashboardReadModelOwner": "analytics-core",
+  "liveMutationPerformed": true,
+  "gatewayDashboardRoutesTargetAnalytics": true,
+  "analyticsCoreDashboardCommandsRegistered": true,
+  "dashboardReadModelServiceCreated": true,
+  "liveDashboardReadSmokeExecuted": true,
+  "liveDashboardReadSmokeStatus": "pass",
+  "liveRolloutProven": true,
+  "dashboardReadIamBootstrapApplied": true,
+  "dashboardPermissionCatalogSeeded": true,
+  "dashboardReadIamDurableHelmBootstrapReconciled": true,
+  "qaPrimaryViewerBootstrapUsername": "tenant-a-read-only-user@veyviz.com",
+  "qaSecondaryViewerBootstrapUsername": "tenant-b-read-only-user@veyviz.com",
+  "tenantADashboardSmokeStatus": "pass",
+  "tenantBDashboardSmokeStatus": "pass",
+  "liveDashboardReadSmokeBlocker": "",
+  "legalAcceptanceSatisfiedThroughRealApi": true,
+  "apiGatewayTypedResponseObserved": true,
+  "webHtml404Observed": false,
+  "legalPreconditionObserved": false,
+  "oidcMismatchObserved": false,
+  "dashboardLiveSmokeRoutes": [
+    {
+      "tenant": "tenant-a",
+      "route": "/web-api/dashboard/snapshot",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bodyKind": "json"
+    },
+    {
+      "tenant": "tenant-a",
+      "route": "/web-api/dashboard/history",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bodyKind": "json"
+    },
+    {
+      "tenant": "tenant-b",
+      "route": "/web-api/dashboard/snapshot",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bodyKind": "json"
+    },
+    {
+      "tenant": "tenant-b",
+      "route": "/web-api/dashboard/history",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bodyKind": "json"
+    }
+  ],
+  "topologyDashboardSourcePreserved": true,
+  "topologyTrafficSwitched": false,
+  "publicRouteChanged": false,
+  "dbMigrationPerformed": false,
+  "redisStreamChanged": false,
+  "writeEndpointsAdded": false,
+  "tenantAuthPreserved": true,
+  "cqrsReadModelDecision": "dashboard-read-model-owner-established-upstream-topology-source-preserved",
+  "jetstreamDecision": "deferred",
+  "productionReady": false,
+  "gatewayServiceFile": "services/api-gateway/src/api/dashboard/dashboard.service.ts",
+  "analyticsControllerFile": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+  "dashboardCommandContractFile": "services/analytics/src/domains/analytics-core/dashboard-read-model.commands.ts",
+  "dashboardReadModelServiceFile": "services/analytics/src/services/dashboard-read-model.service.ts",
+  "analyticsRuntimeModuleFile": "services/analytics/src/modules/analytics-runtime.module.ts",
+  "dashboardReadModelCommands": [
+    "dashboard.snapshot",
+    "dashboard.history",
+    "dashboard.events"
+  ],
+  "guardrails": [
+    "Gateway dashboard routes target analytics-service, not topology-service.",
+    "Analytics-core owns dashboard snapshot, history, and events command handlers.",
+    "Topology dashboard behavior is preserved as an upstream source dependency for this phase.",
+    "No public HTTP route path was changed.",
+    "No database migration, Redis stream change, or write endpoint was introduced.",
+    "No auth bypass, auth disablement, tenant shortcut, secret value, token, or storage-state artifact was introduced.",
+    "JetStream remains deferred until durable projection replay requirements are proven."
+  ],
+  "validationPlan": [
+    "node --test tools/architecture/check-phase-11i-analytics-dashboard-read-model-ownership.test.mjs",
+    "node tools/architecture/check-phase-11i-analytics-dashboard-read-model-ownership.mjs",
+    "pnpm --filter @veyviz/api-gateway run test -- src/api/dashboard/dashboard.service.spec.ts --runInBand",
+    "pnpm --filter @veyviz/analytics run test -- domains/analytics/analytics.service.spec.ts --runInBand",
+    "pnpm --filter @veyviz/api-gateway run build",
+    "pnpm --filter @veyviz/analytics run build",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check"
+  ],
+  "residualRisks": [
+    "Dashboard read-model traffic still depends on topology-service as the upstream occupancy source.",
+    "Tenant A/B dashboard read permissions were repaired through the live internal IAM bootstrap path and the QA Helm tenant bootstrap overlay now maps the primary and secondary viewer users to the same read-only principals used by the smoke proof.",
+    "A durable dashboard projection store and replay path remain deferred until 12K decides CQRS and JetStream execution needs."
+  ]
+}

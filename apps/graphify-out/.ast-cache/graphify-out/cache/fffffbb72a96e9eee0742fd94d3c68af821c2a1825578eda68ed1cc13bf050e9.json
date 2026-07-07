@@ -1,0 +1,52 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_auth_session_store_spec_ts",
+      "label": "session-store.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "session_store_spec_buildsession",
+      "label": "buildSession()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.spec.ts",
+      "source_location": "L37"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_auth_session_store_spec_ts",
+      "target": "web_lib_auth_session_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.spec.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_spec_ts",
+      "target": "session_store_spec_buildsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.spec.ts",
+      "source_location": "L37",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "session_store_spec_buildsession",
+      "callee": "now",
+      "source_file": "web\\lib\\auth\\session-store.spec.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "session_store_spec_buildsession",
+      "callee": "now",
+      "source_file": "web\\lib\\auth\\session-store.spec.ts",
+      "source_location": "L43"
+    }
+  ]
+}

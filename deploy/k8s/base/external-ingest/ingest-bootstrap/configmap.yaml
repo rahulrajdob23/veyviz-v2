@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ingest-bootstrap-config
+  annotations:
+    bindings.veyviz.com/profile: external-ingest-config-secret-bindings
+    config.veyviz.com/overlay-fill: machine-ingress-and-tenant-profile
+    connectivity.veyviz.com/route-prefix: /ingest-bootstrap
+data:
+  INGEST_BOOTSTRAP_HOST: '0.0.0.0'
+  INGEST_BOOTSTRAP_PORT: '3101'
+  INGEST_BOOTSTRAP_ROUTE_PREFIX: /ingest-bootstrap
+  CONFIG_PROFILE: external-ingest
+  MACHINE_AUTH_SURFACE: service-client-mtls
+  HUMAN_AUTH_ALLOWED: 'false'
+  CLIENT_CERT_REQUIRED: 'true'
+  TENANT_BOUND_CERT_REQUIRED: 'true'
+  SERVICE_CLIENT_CA_BUNDLE_FILE: /run/secrets/veyviz/external-ingest/SERVICE_CLIENT_CA_BUNDLE
+  SECRET_MOUNT_PATH: /run/secrets/veyviz/external-ingest
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'

@@ -1,0 +1,252 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_occupancy_history_util_ts",
+      "label": "occupancy-history.util.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "occupancy_history_util_normalizehistoryid",
+      "label": "normalizeHistoryId()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L12"
+    },
+    {
+      "id": "occupancy_history_util_buckettimestamp",
+      "label": "bucketTimestamp()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L16"
+    },
+    {
+      "id": "occupancy_history_util_appendbucketedsample",
+      "label": "appendBucketedSample()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "occupancy_history_util_builddashboardhistory",
+      "label": "buildDashboardHistory()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L49"
+    },
+    {
+      "id": "occupancy_history_util_getseries",
+      "label": "getSeries()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L154"
+    },
+    {
+      "id": "occupancy_history_util_maptoobject",
+      "label": "mapToObject()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L162"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_occupancy_history_util_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_occupancy_history_util_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_occupancy_history_util_ts",
+      "target": "occupancy_history_util_normalizehistoryid",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_occupancy_history_util_ts",
+      "target": "occupancy_history_util_buckettimestamp",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_occupancy_history_util_ts",
+      "target": "occupancy_history_util_appendbucketedsample",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_occupancy_history_util_ts",
+      "target": "occupancy_history_util_builddashboardhistory",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L49",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_occupancy_history_util_ts",
+      "target": "occupancy_history_util_getseries",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L154",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_occupancy_history_util_ts",
+      "target": "occupancy_history_util_maptoobject",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "occupancy_history_util_appendbucketedsample",
+      "target": "occupancy_history_util_buckettimestamp",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "occupancy_history_util_builddashboardhistory",
+      "target": "occupancy_history_util_maptoobject",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L148",
+      "weight": 1.0
+    },
+    {
+      "source": "occupancy_history_util_getseries",
+      "target": "occupancy_history_util_normalizehistoryid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L155",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "occupancy_history_util_normalizehistoryid",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "occupancy_history_util_normalizehistoryid",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "occupancy_history_util_buckettimestamp",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L17"
+    },
+    {
+      "caller_nid": "occupancy_history_util_buckettimestamp",
+      "callee": "now",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L18"
+    },
+    {
+      "caller_nid": "occupancy_history_util_buckettimestamp",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "occupancy_history_util_buckettimestamp",
+      "callee": "trunc",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "occupancy_history_util_buckettimestamp",
+      "callee": "floor",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "occupancy_history_util_appendbucketedsample",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "occupancy_history_util_appendbucketedsample",
+      "callee": "push",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "occupancy_history_util_appendbucketedsample",
+      "callee": "max",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L43"
+    },
+    {
+      "caller_nid": "occupancy_history_util_appendbucketedsample",
+      "callee": "shift",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L45"
+    },
+    {
+      "caller_nid": "occupancy_history_util_builddashboardhistory",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "occupancy_history_util_getseries",
+      "callee": "has",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L156"
+    },
+    {
+      "caller_nid": "occupancy_history_util_getseries",
+      "callee": "set",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L157"
+    },
+    {
+      "caller_nid": "occupancy_history_util_getseries",
+      "callee": "get",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L159"
+    },
+    {
+      "caller_nid": "occupancy_history_util_maptoobject",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\occupancy-history.util.ts",
+      "source_location": "L166"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "environment": "vevyiz-tenants",
+  "timestamp": "2026-07-06T01:20:00+05:30",
+  "restoreDrillDeferredBecauseNoProductionUserData": true,
+  "restoreDrillRequiredBeforeCustomerData": true,
+  "preProductionAuditRowsExcludedByOwnerDecision": true,
+  "helm": {
+    "release": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "currentRevision": 176,
+    "rollbackHistoryPresent": true,
+    "rollbackCommandDocumented": "helm rollback vevyiz-tenants <revision> -n vevyiz-tenants"
+  },
+  "terraform": {
+    "prodConfigValidated": true,
+    "backendPresent": true,
+    "validationCommand": "terraform -chdir=deploy/terraform/envs/prod validate -no-color"
+  },
+  "cloudSql": {
+    "instance": "vevyiz-vevyiz-tenants-keycloak-pg",
+    "project": "vevyiz-tenants",
+    "backupEnabled": true,
+    "pointInTimeRecoveryEnabled": true,
+    "deletionProtectionEnabled": true,
+    "retainedBackups": 7,
+    "latestListedBackupStatus": "SUCCESSFUL",
+    "latestListedBackupWindowStartTime": "2026-07-04T19:00:00Z"
+  },
+  "mongodb": {
+    "pod": "mongodb-0",
+    "pvc": "data-mongodb-0",
+    "pvcCapacity": "50Gi",
+    "mongodumpAvailable": true,
+    "mongorestoreAvailable": true,
+    "toolVersion": "100.17.0",
+    "scheduledLogicalBackupModeled": false,
+    "mockRestoreCompleted": false,
+    "nextAction": "model a scheduled mongodump-to-GCS job and run mock restore before real customer data onboarding"
+  },
+  "velero": {
+    "installed": false,
+    "requiredForDatabaseRestore": false,
+    "recommendedLaterForClusterObjectRecovery": true,
+    "reasonNotInstalledNow": "no production customer data exists; no-extra-managed-service-cost plan uses native backups first"
+  },
+  "gcs": {
+    "existingProductBucketsObserved": [
+      "vevyiz-tenants-alerts",
+      "vevyiz-tenants-forensics",
+      "vevyiz-tenants-recordings",
+      "vevyiz-tenants-reports",
+      "vevyiz-tenants-watchlist"
+    ],
+    "backupBucketObserved": false,
+    "recommendedBackupTarget": "existing or Terraform-modeled backup bucket with lifecycle expiration"
+  },
+  "finalOpsProofDecision": "PASS_WITH_PRE_CUSTOMER_DATA_CONDITIONS",
+  "blockersBeforeCustomerData": [
+    "MongoDB scheduled logical backup and mock restore proof",
+    "Cloud SQL disposable clone restore proof",
+    "RPO/RTO artifact generated from restore drill"
+  ]
+}

@@ -1,0 +1,930 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_main_ts",
+      "label": "main.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "main_bootstrap",
+      "label": "bootstrap()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "main_getinternalservicetoken",
+      "label": "getInternalServiceToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L316"
+    },
+    {
+      "id": "main_getmetricsinternaltoken",
+      "label": "getMetricsInternalToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L326"
+    },
+    {
+      "id": "main_isweaksecret",
+      "label": "isWeakSecret()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L339"
+    },
+    {
+      "id": "main_parsepositiveinteger",
+      "label": "parsePositiveInteger()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L354"
+    },
+    {
+      "id": "main_extractheader",
+      "label": "extractHeader()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L365"
+    },
+    {
+      "id": "main_normalizeorigin",
+      "label": "normalizeOrigin()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L378"
+    },
+    {
+      "id": "main_isallowedwebsocketorigin",
+      "label": "isAllowedWebSocketOrigin()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L382"
+    },
+    {
+      "id": "main_extractbearertoken",
+      "label": "extractBearerToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L393"
+    },
+    {
+      "id": "main_extractwsprotocoltoken",
+      "label": "extractWsProtocolToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L403"
+    },
+    {
+      "id": "main_extractwsauth",
+      "label": "extractWsAuth()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L415"
+    },
+    {
+      "id": "main_hasquerytoken",
+      "label": "hasQueryToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L435"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "config",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "core",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "swagger",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "nestjs_zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "zod_openapi",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "ws",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "http",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "api_gateway_src_app_module",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "api_gateway_src_common_problem_filter",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "api_gateway_src_ws_realtime_ws_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "api_gateway_src_common_request_tracing_interceptor",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "api_gateway_src_common_metrics",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "api_gateway_src_auth_revocations_resolver_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "api_gateway_src_i18n_app_i18n_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "body_parser",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "api_gateway_src_ws_ws_ticket_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_bootstrap",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_getinternalservicetoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L316",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_getmetricsinternaltoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L326",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_isweaksecret",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L339",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_parsepositiveinteger",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L354",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_extractheader",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L365",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_normalizeorigin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L378",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_isallowedwebsocketorigin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L382",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_extractbearertoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L393",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_extractwsprotocoltoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L403",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_extractwsauth",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L415",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_main_ts",
+      "target": "main_hasquerytoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L435",
+      "weight": 1.0
+    },
+    {
+      "source": "main_bootstrap",
+      "target": "main_getmetricsinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L93",
+      "weight": 1.0
+    },
+    {
+      "source": "main_bootstrap",
+      "target": "main_parsepositiveinteger",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L118",
+      "weight": 1.0
+    },
+    {
+      "source": "main_bootstrap",
+      "target": "main_getinternalservicetoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L122",
+      "weight": 1.0
+    },
+    {
+      "source": "main_getmetricsinternaltoken",
+      "target": "main_isweaksecret",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L331",
+      "weight": 1.0
+    },
+    {
+      "source": "main_isallowedwebsocketorigin",
+      "target": "main_normalizeorigin",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L389",
+      "weight": 1.0
+    },
+    {
+      "source": "main_extractwsauth",
+      "target": "main_extractbearertoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L416",
+      "weight": 1.0
+    },
+    {
+      "source": "main_extractwsauth",
+      "target": "main_extractwsprotocoltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L419",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "create",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "split",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "some",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L44"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "some",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "includes",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "enableCors",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "use",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "json",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "use",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L72"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "urlencoded",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L72"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "get",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L74"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "useGlobalPipes",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "useGlobalFilters",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "get",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "useGlobalInterceptors",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "getInstance",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "getHttpAdapter",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "get",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L94"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "build",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "setVersion",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "setDescription",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "setTitle",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "createDocument",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "setup",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L113"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "get",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L116"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "get",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L130"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "get",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L130"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L131"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "listen",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L136"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L136"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "split",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L136"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "includes",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L143"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "get",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L144"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "getHttpServer",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "on",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L256"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "setServer",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L294"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "get",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L294"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "log",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L296"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "String",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L297"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L297"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "getUrl",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L301"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "log",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L302"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "log",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L304"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "log",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L306"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "log",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L308"
+    },
+    {
+      "caller_nid": "main_bootstrap",
+      "callee": "log",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L311"
+    },
+    {
+      "caller_nid": "main_getinternalservicetoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L317"
+    },
+    {
+      "caller_nid": "main_getmetricsinternaltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L327"
+    },
+    {
+      "caller_nid": "main_isweaksecret",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L340"
+    },
+    {
+      "caller_nid": "main_isweaksecret",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L340"
+    },
+    {
+      "caller_nid": "main_isweaksecret",
+      "callee": "some",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L351"
+    },
+    {
+      "caller_nid": "main_parsepositiveinteger",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L358"
+    },
+    {
+      "caller_nid": "main_parsepositiveinteger",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L358"
+    },
+    {
+      "caller_nid": "main_parsepositiveinteger",
+      "callee": "isInteger",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L359"
+    },
+    {
+      "caller_nid": "main_extractheader",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L368"
+    },
+    {
+      "caller_nid": "main_extractheader",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L369"
+    },
+    {
+      "caller_nid": "main_extractheader",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L374"
+    },
+    {
+      "caller_nid": "main_normalizeorigin",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L379"
+    },
+    {
+      "caller_nid": "main_normalizeorigin",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L379"
+    },
+    {
+      "caller_nid": "main_normalizeorigin",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L379"
+    },
+    {
+      "caller_nid": "main_isallowedwebsocketorigin",
+      "callee": "includes",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L390"
+    },
+    {
+      "caller_nid": "main_extractbearertoken",
+      "callee": "startsWith",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L395"
+    },
+    {
+      "caller_nid": "main_extractbearertoken",
+      "callee": "slice",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L396"
+    },
+    {
+      "caller_nid": "main_extractwsprotocoltoken",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L407"
+    },
+    {
+      "caller_nid": "main_extractwsprotocoltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L412"
+    },
+    {
+      "caller_nid": "main_extractwsprotocoltoken",
+      "callee": "split",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L412"
+    },
+    {
+      "caller_nid": "main_extractwsauth",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L422"
+    },
+    {
+      "caller_nid": "main_extractwsauth",
+      "callee": "startsWith",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L423"
+    },
+    {
+      "caller_nid": "main_extractwsauth",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L423"
+    },
+    {
+      "caller_nid": "main_extractwsauth",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L424"
+    },
+    {
+      "caller_nid": "main_extractwsauth",
+      "callee": "slice",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L424"
+    },
+    {
+      "caller_nid": "main_extractwsauth",
+      "callee": "startsWith",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L427"
+    },
+    {
+      "caller_nid": "main_extractwsauth",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L427"
+    },
+    {
+      "caller_nid": "main_extractwsauth",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L428"
+    },
+    {
+      "caller_nid": "main_extractwsauth",
+      "callee": "slice",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L428"
+    },
+    {
+      "caller_nid": "main_hasquerytoken",
+      "callee": "includes",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L436"
+    },
+    {
+      "caller_nid": "main_hasquerytoken",
+      "callee": "has",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L454"
+    },
+    {
+      "caller_nid": "main_hasquerytoken",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\main.ts",
+      "source_location": "L454"
+    }
+  ]
+}

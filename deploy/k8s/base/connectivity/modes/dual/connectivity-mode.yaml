@@ -1,0 +1,50 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ConnectivityModeProfile
+metadata:
+  name: dual
+  labels:
+    connectivityMode: dual
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  mode: dual
+  implementationState: placeholder-only
+  allowedIsolationTiers:
+    - premium-cell
+  defaultFor: []
+  pathIntent:
+    primaryPathRequired: true
+    fallbackPathRequired: true
+    allowedPaths:
+      - tailscale
+      - customer-vpn
+    privateAccessGatewayRequired: true
+  publicHttps:
+    browserControlPlane: true
+    connectorBootstrapAllowed: true
+    machineMtlsRequired: false
+    rawRtspPublishAllowed: false
+    rawMqttAllowed: false
+  privateIngress:
+    machineControl: true
+    mediaPublish: true
+    mqtt: true
+    redisDirect: false
+  mediaPath:
+    ingest: connector-private-push
+    activeActivePublishAssumed: false
+    duplicatePublisherAllowedByDefault: false
+    directPullAllowedByDefault: false
+    aiRead: private-rtsp-ticket
+    viewerRead: public-whep-with-turn-fallback
+  guardrails:
+    requireRoutePrecedenceRunbook: true
+    requirePublisherOwnershipRunbook: true
+    denySharedTierUse: true
+    denyRedisDirect: true
+  deferredImplementation:
+    - route precedence model
+    - health based path switching
+    - duplicate publisher prevention
+    - tenant rollback steps

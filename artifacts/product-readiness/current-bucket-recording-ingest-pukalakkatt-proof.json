@@ -1,0 +1,71 @@
+{
+  "suite": "external-service-lpr-recording-live-proof",
+  "ok": true,
+  "generatedAt": "2026-07-05T16:33:52.819Z",
+  "tenantId": "pukalakkatt-builders",
+  "ingestBase": "https://ingest.veyviz.com/ingest-api",
+  "runId": "external-service-proof-1783269232602",
+  "selectedCamera": {
+    "id": "pukalakkatt-builders-edappally-cam-01",
+    "cameraId": "cam-01",
+    "agentId": "pukalakkatt-builders-edappally",
+    "zoneId": "pukalakkatt-builders-edappally-entrance"
+  },
+  "checks": [
+    {
+      "id": "topology-snapshot-status",
+      "ok": true,
+      "status": 200,
+      "durationMs": 361,
+      "cameraCount": 1
+    },
+    {
+      "id": "lpr-ingest-clean",
+      "ok": true,
+      "status": 201,
+      "durationMs": 120,
+      "body": {
+        "digest": "abd23f7e7d6036e5c6bc37d5d1db9994bc509b3dbdebb2c5c580bf4929144ed5",
+        "keys": [
+          "accepted",
+          "eventId",
+          "status",
+          "materialized"
+        ],
+        "safeFields": {
+          "accepted": true,
+          "status": "pending",
+          "materialized": {
+            "materialized": true,
+            "sourceEventIdHash": "d89f6a54",
+            "lnprUpserted": 1,
+            "visitSessionUpserted": 1
+          }
+        }
+      },
+      "sourceEventIdOmittedOnPurpose": true
+    },
+    {
+      "id": "recording-ingest-clean",
+      "ok": true,
+      "status": 201,
+      "durationMs": 92,
+      "body": {
+        "digest": "2b45e212d758dbb0c2773e8b2675b3d34b72b5fd040ea1b4a51302d8582122b4",
+        "keys": [
+          "id"
+        ]
+      }
+    }
+  ],
+  "requestSummary": {
+    "lprCameraId": "cam-01",
+    "lprAgentId": "pukalakkatt-builders-edappally",
+    "lprPlateText": "KA05232602",
+    "recordingId": "external-service-proof-1783269232602-recording",
+    "recordingCameraId": "cam-01",
+    "recordingBucket": "vevyiz-tenants-alerts",
+    "recordingObjectKey": "tenants/pukalakkatt-builders/alerts/puk-current-bucket-alert-recording-proof-1783269219965/clip-test.mp4"
+  },
+  "rawSecretMaterialPrinted": false
+}

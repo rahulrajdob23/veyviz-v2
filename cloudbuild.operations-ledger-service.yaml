@@ -1,0 +1,23 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: operations-ledger-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/operations-ledger/Dockerfile',
+        '-t',
+        '${_REGISTRY}/operations-ledger-service:${_TAG}',
+        '.',
+      ]
+
+images:
+  - ${_REGISTRY}/operations-ledger-service:${_TAG}

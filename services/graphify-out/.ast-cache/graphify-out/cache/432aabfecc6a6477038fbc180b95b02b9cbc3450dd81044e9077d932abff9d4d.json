@@ -1,0 +1,227 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_app_module_ts",
+      "label": "app.module.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "app_module_resolvei18npath",
+      "label": "resolveI18nPath()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L18"
+    },
+    {
+      "id": "app_module_appmodule",
+      "label": "AppModule",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L74"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "core",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "throttler",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "node_fs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "node_path",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "nestjs_i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "api_gateway_src_api_domain_module",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "api_gateway_src_auth_oidc_guard",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "api_gateway_src_auth_roles_guard",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "api_gateway_src_auth_permissions_guard",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "api_gateway_src_auth_permissions_resolver_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "api_gateway_src_common_security_audit_interceptor",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "api_gateway_src_common_problem_filter",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "api_gateway_src_i18n_request_language_resolver",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "api_gateway_src_security_jwt_assertion_verifier_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "app_module_resolvei18npath",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_app_module_ts",
+      "target": "app_module_appmodule",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L74",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "app_module_resolvei18npath",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "app_module_resolvei18npath",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "app_module_resolvei18npath",
+      "callee": "cwd",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "app_module_resolvei18npath",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L22"
+    },
+    {
+      "caller_nid": "app_module_resolvei18npath",
+      "callee": "cwd",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L22"
+    },
+    {
+      "caller_nid": "app_module_resolvei18npath",
+      "callee": "find",
+      "source_file": "api-gateway\\src\\app.module.ts",
+      "source_location": "L25"
+    }
+  ]
+}

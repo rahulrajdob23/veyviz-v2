@@ -1,0 +1,91 @@
+/* v20260414b responsive-only login layout fixes */
+@media (max-width: 1180px), (max-height: 820px) {
+  .vv-auth-shell {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    min-height: auto;
+  }
+
+  .vv-auth-hero {
+    padding: 0;
+    order: 2;
+  }
+
+  .vv-auth-panel {
+    order: 1;
+    max-width: min(430px, 100%);
+    justify-self: stretch;
+  }
+
+  .vv-hero-copy,
+  .vv-hero-grid {
+    max-width: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .login-pf-page {
+    padding: 28px 16px;
+  }
+
+  .vv-hero-subbrand {
+    margin-left: 0;
+  }
+
+  .vv-hero-subtitle {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .login-pf-page {
+    padding: 20px 14px;
+  }
+
+  .vv-auth-card {
+    padding: 24px 20px 22px;
+    border-radius: 22px;
+  }
+
+  .vv-hero-subbrand {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .vv-hero-subbrand-primary,
+  .vv-hero-subbrand-secondary {
+    font-size: clamp(1.35rem, 6vw, 1.85rem);
+    letter-spacing: 0.1em;
+  }
+
+  .vv-hero-subtitle {
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+  }
+
+  .vv-hero-copy {
+    margin-bottom: 18px;
+    font-size: 0.96rem;
+  }
+
+  .vv-hero-grid {
+    gap: 10px;
+  }
+
+  .vv-hero-tile {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .vv-hero-tile-icon,
+  .vv-hero-tile h3,
+  .vv-hero-tile p {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .vv-card-footer-brand {
+    gap: 6px;
+  }
+}

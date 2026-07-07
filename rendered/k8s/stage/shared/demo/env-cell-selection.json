@@ -1,0 +1,82 @@
+{
+  "apiVersion": "veyviz.io/rendered/v1alpha1",
+  "kind": "TenantEnvCellSelection",
+  "metadata": {
+    "annotations": {
+      "veyviz.io/generated-from": "TenantDeploymentProfile",
+      "veyviz.io/generator": "tools/k8s/render-tenant-deployment-output.mjs",
+      "veyviz.io/source-profile": "deploy/k8s/profiles/tenants/demo-shared.yaml"
+    },
+    "labels": {
+      "app.kubernetes.io/part-of": "veyviz-hub",
+      "gitops.veyviz.com/cell": "shared",
+      "gitops.veyviz.com/environment": "stage",
+      "gitops.veyviz.com/isolation-tier": "shared",
+      "gitops.veyviz.com/profile": "demo-shared",
+      "gitops.veyviz.com/scope": "tenant-rendered",
+      "gitops.veyviz.com/tenant": "demo"
+    },
+    "name": "demo-shared-env-cell-selection"
+  },
+  "spec": {
+    "cell": {
+      "cellRef": "shared",
+      "connectivityMode": "tailscale",
+      "hosts": ["demo.stage.example"],
+      "ingressClass": "gke",
+      "isolationTier": "shared",
+      "namespace": "veyviz-stage-shared"
+    },
+    "environment": {
+      "gcp": {
+        "clusterRef": "gke-stage-asia-south1-placeholder",
+        "projectId": "veyviz-stage-placeholder",
+        "region": "asia-south1"
+      },
+      "identity": { "workloadIdentity": true },
+      "ingress": {
+        "allowedClasses": ["gke", "istio-selective"],
+        "defaultClass": "gke",
+        "domainSuffix": "stage.example"
+      },
+      "name": "stage",
+      "platform": "gke-standard-regional",
+      "policy": {
+        "allowMocks": false,
+        "allowedConnectivityModes": ["tailscale", "customer-vpn", "dual", "public-mtls"],
+        "allowedIsolationTiers": ["shared", "premium-cell", "dedicated-cluster"],
+        "denyInlineSecrets": true,
+        "denyRedisDurableAuthority": true,
+        "requireArgoApproval": true,
+        "requireImmutableImages": true,
+        "requireRestoreDrillEvidence": true
+      },
+      "runtimeConfigController": { "defaultMode": "shadow" },
+      "secrets": {
+        "prefix": "veyviz-stage",
+        "projectId": "veyviz-stage-placeholder",
+        "provider": "secret-manager"
+      },
+      "state": {
+        "forensicsPostgresRef": "cloudsql/veyviz-stage-forensics",
+        "keycloakPostgresRef": "cloudsql/veyviz-stage-keycloak",
+        "mongoRef": "secret-manager/veyviz-stage-mongo-uri",
+        "redisRef": "secret-manager/veyviz-stage-redis-uri"
+      }
+    },
+    "gitOps": {
+      "appProject": "veyviz-stage",
+      "argoApplicationName": "veyviz-stage-demo-shared",
+      "consumption": "later-argo-application-source",
+      "renderedPath": "rendered/k8s/stage/shared/demo",
+      "tenantOverlayPath": "deploy/k8s/overlays/tenants/demo-shared"
+    },
+    "tenant": {
+      "displayName": "Demo",
+      "hosts": ["demo.stage.example"],
+      "id": "demo",
+      "keycloakRealm": "demo",
+      "profileName": "demo-shared"
+    }
+  }
+}

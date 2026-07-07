@@ -1,0 +1,31 @@
+{
+  "siteId": "full_screen_cinemas",
+  "agentId": "full_screen_cinemas_ground",
+  "cameraId": "Gate-cam-02",
+  "registryId": "full_screen_cinemas_ground-Gate-cam-02",
+  "status": "ready",
+  "calibrationVersion": 1,
+  "topologyCursor": "1842",
+  "streamVariant": "hd_ai",
+  "checkedAt": "2026-04-27T10:40:00.000Z",
+  "errors": [],
+  "warnings": [],
+  "ruleReadiness": [
+    {
+      "ruleId": "rule_queue_main",
+      "geometryId": "cal_poly_queue_main",
+      "intent": "queue_zone",
+      "status": "ready",
+      "criteriaRevisionId": "criteria_queue_main_v1",
+      "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "aiGeometryHash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "supportedMetricKinds": ["queue_depth"],
+      "checkedAt": "2026-04-27T10:40:00.000Z",
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "workerId": "vendor-ai-worker-1",
+  "sourceSystem": "vendor-ai",
+  "modelVersion": "people-v1"
+}

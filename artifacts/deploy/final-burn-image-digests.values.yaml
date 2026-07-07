@@ -1,0 +1,93 @@
+imagePolicy:
+  requireDigestImages: true
+images:
+  alerts-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service
+    digest: sha256:630d2a28ed105335c07671d387cc0ccf0f11f716299868040cf7312231828244
+  analytics-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service
+    digest: sha256:67b18f883394791ec0309daf2013dd5302d10827a3d90d8c75937709d7b91c48
+  api-gateway:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway
+    digest: sha256:16cadcb04f07730a5466a70bcea064c0df8074cf7c8e37d5b2d1a80a0d9d9f20
+  cloud-processor:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-processor
+    digest: sha256:0ddcac5e811c042fecf8604b21c26b769e53cb8c60017a8f86bb661be341b54b
+  device-identity-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/device-identity-service
+    digest: sha256:0f449424ebac3138dd66bd652807706058f9dd39684ff617ba8b690a96863a6e
+  forensics-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service
+    digest: sha256:c03288ed0e2a84abe8ff3dfd23a413e46e3bdc7ac3298268b13da0efef1d1d12
+  integration-dispatcher:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher
+    digest: sha256:386d677f065201e530e82024f32230a6b24d3e9c8d5f009c792a7d569085fc73
+  keycloak:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak
+    digest: sha256:46187a88ac9f632f66681c7ded510e1416e4044a2c0377097560c81b683374eb
+  lpr-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/lpr-service
+    digest: sha256:bc2fc3fd89857e63bdbbbcdb745631c073db4abca03f90609bfcc93a75ac480e
+  legal-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/legal-service
+    digest: sha256:b32872132fa59c508183682d92c4199c51922ca33479dee162f8f58ffe203a99
+  policy-audit-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service
+    digest: sha256:0c85fde0b56b51aff041999ddb3e07288fbc40158e8ac8006d271ba2f560853e
+  live-transcoder:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/live-transcoder
+    digest: sha256:7a121aa858d96853fa353dbf624ff36e086f548daadd8c8fcdd43e2e80be1b0a
+  mqtt-bridge:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mqtt-bridge
+    digest: sha256:c590f6427872488fa8e7184834eba1c5c24c47ac003c61a384b2243f2ab7779d
+  operations-ledger-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service
+    digest: sha256:5255566766f0e71056cd633cfe4644a42fd4bc05bb904e0feab04440259ddda7
+  recordings-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service
+    digest: sha256:2eb17cf14eb2edf6a0004260cd2cf25bd5327585fc178ac77187db44d05eb69b
+  redis-publisher-bridge:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-bridge
+    digest: sha256:3fbb878eb8ef0b09d6412801daf22d9a662ee10e2e1b9ba16ad643dc7c35d08d
+  reports-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service
+    digest: sha256:0d34d2d8e17d291e29ea5e044426960ce9e58885672ac7186788b9cc7aabceca
+  runtime-config-controller:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller
+    digest: sha256:c853106d5079f86a3a1ae77fd5f43f873aef53b1304327a831f59fe00003601d
+  signaling:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/signaling
+    digest: sha256:77bd573e881d81546bb57ba9ddc887b88fb2af2d42c260d7b055c7a0cf248d7c
+  topology-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service
+    digest: sha256:6c3d11b27518ff603440f13cbc6c02474abfba4ad191581930d991bba711a24f
+  watchlist-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service
+    digest: sha256:39c2492619d49bb8d428edc54c697031291f57992f07bffd9875a8097a0909d1
+  web:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web
+    digest: sha256:9f31ea1ad5c7a63340199621a09f9e3ec28dd745bc8591975f2a754944d74e49
+  clamav:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/clamav
+    digest: sha256:0f87fc2fad60468cb68c4d2dd6ef90e693bcb69b183d2f3be0b68e62c5761d93
+  cloud-sql-proxy:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-sql-proxy
+    digest: sha256:e5330e0fafab405549729bacd5cde4beaa83c6cea1715d8fa2a56780b01b74aa
+  coturn:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/coturn
+    digest: sha256:fee4ca8678442b8f788c94ae6d2102596ed59fcbf010afd36d3dc96fa68477bd
+  haproxy:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/haproxy
+    digest: sha256:d283625ce161c9248ec538c51c868a391d1bdca9df6a92f1af152b5a0fc5e8f5
+  kubectl:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/kubectl
+    digest: sha256:afbe3da25cf0164f901f8497a65876a86869e0e216a602ec5b8d3688747fa9e1
+  mediamtx:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mediamtx
+    digest: sha256:af1e5b2f2dff655cef9725f3792b95a2b099ee4e5a3a107b63e776e5380d6561
+  mongodb:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mongodb
+    digest: sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6
+  vernemq:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/vernemq
+    digest: sha256:ffd525d3cee65a40fe35356adb7806babc05d4d9931acfcb0f8f9c564529dfa8

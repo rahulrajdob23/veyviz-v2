@@ -1,0 +1,233 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_services_watchlist_events_service_ts",
+      "label": "watchlist-events.service.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "watchlist_events_service_watchlisteventsservice",
+      "label": "WatchlistEventsService",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L24"
+    },
+    {
+      "id": "watchlist_events_service_watchlisteventsservice_onmoduleinit",
+      "label": ".onModuleInit()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L34"
+    },
+    {
+      "id": "watchlist_events_service_watchlisteventsservice_onmoduledestroy",
+      "label": ".onModuleDestroy()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L45"
+    },
+    {
+      "id": "watchlist_events_service_watchlisteventsservice_ingestalertmatch",
+      "label": ".ingestAlertMatch()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L53"
+    },
+    {
+      "id": "watchlist_events_service_buildinternalservicetlsoptions",
+      "label": "buildInternalServiceTlsOptions()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L87"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_services_watchlist_events_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_watchlist_events_service_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_watchlist_events_service_ts",
+      "target": "node_fs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_watchlist_events_service_ts",
+      "target": "node_tls",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_watchlist_events_service_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_watchlist_events_service_ts",
+      "target": "watchlist_events_service_watchlisteventsservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_events_service_watchlisteventsservice",
+      "target": "watchlist_events_service_watchlisteventsservice_onmoduleinit",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_events_service_watchlisteventsservice",
+      "target": "watchlist_events_service_watchlisteventsservice_onmoduledestroy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_events_service_watchlisteventsservice",
+      "target": "watchlist_events_service_watchlisteventsservice_ingestalertmatch",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_watchlist_events_service_ts",
+      "target": "watchlist_events_service_buildinternalservicetlsoptions",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L87",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_events_service_watchlisteventsservice_onmoduleinit",
+      "target": "watchlist_events_service_buildinternalservicetlsoptions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "watchlist_events_service_watchlisteventsservice_onmoduleinit",
+      "callee": "create",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "watchlist_events_service_watchlisteventsservice_onmoduledestroy",
+      "callee": "close",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "watchlist_events_service_watchlisteventsservice_ingestalertmatch",
+      "callee": "trim",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "watchlist_events_service_watchlisteventsservice_ingestalertmatch",
+      "callee": "error",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "watchlist_events_service_watchlisteventsservice_ingestalertmatch",
+      "callee": "firstValueFrom",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "watchlist_events_service_watchlisteventsservice_ingestalertmatch",
+      "callee": "pipe",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "watchlist_events_service_watchlisteventsservice_ingestalertmatch",
+      "callee": "send",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "watchlist_events_service_watchlisteventsservice_ingestalertmatch",
+      "callee": "timeout",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "watchlist_events_service_watchlisteventsservice_ingestalertmatch",
+      "callee": "warn",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "watchlist_events_service_buildinternalservicetlsoptions",
+      "callee": "toLowerCase",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "watchlist_events_service_buildinternalservicetlsoptions",
+      "callee": "trim",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "watchlist_events_service_buildinternalservicetlsoptions",
+      "callee": "trim",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "watchlist_events_service_buildinternalservicetlsoptions",
+      "callee": "existsSync",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L98"
+    },
+    {
+      "caller_nid": "watchlist_events_service_buildinternalservicetlsoptions",
+      "callee": "readFileSync",
+      "source_file": "alerts\\src\\services\\watchlist-events.service.ts",
+      "source_location": "L108"
+    }
+  ]
+}

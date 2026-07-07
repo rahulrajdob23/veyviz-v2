@@ -1,0 +1,272 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_ws_ws_ticket_service_ts",
+      "label": "ws-ticket.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "ws_ticket_service_wsticketservice",
+      "label": "WsTicketService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L15"
+    },
+    {
+      "id": "ws_ticket_service_wsticketservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L16"
+    },
+    {
+      "id": "ws_ticket_service_wsticketservice_issue",
+      "label": ".issue()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "ws_ticket_service_wsticketservice_assertlnprscopeallowed",
+      "label": ".assertLnprScopeAllowed()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L53"
+    },
+    {
+      "id": "ws_ticket_service_wsticketservice_issuesdticket",
+      "label": ".issueSdTicket()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L88"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_ws_ws_ticket_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_ws_ws_ticket_service_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_ws_ws_ticket_service_ts",
+      "target": "api_gateway_src_auth_permissions_resolver_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_ws_ws_ticket_service_ts",
+      "target": "api_gateway_src_auth_revocations_resolver_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_ws_ws_ticket_service_ts",
+      "target": "api_gateway_src_ws_ws_ticket_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_ws_ws_ticket_service_ts",
+      "target": "api_gateway_src_common_internal_fetch",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_ws_ws_ticket_service_ts",
+      "target": "api_gateway_src_common_outbound_target_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_ws_ws_ticket_service_ts",
+      "target": "ws_ticket_service_wsticketservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_service_wsticketservice",
+      "target": "ws_ticket_service_wsticketservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_service_wsticketservice",
+      "target": "ws_ticket_service_wsticketservice_issue",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_service_wsticketservice",
+      "target": "ws_ticket_service_wsticketservice_assertlnprscopeallowed",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_service_wsticketservice",
+      "target": "ws_ticket_service_wsticketservice_issuesdticket",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L88",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_service_wsticketservice_issue",
+      "target": "ws_ticket_service_wsticketservice_issuesdticket",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_service_wsticketservice_issue",
+      "target": "ws_ticket_service_wsticketservice_assertlnprscopeallowed",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issue",
+      "callee": "isRevoked",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issue",
+      "callee": "issueWsTicket",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_assertlnprscopeallowed",
+      "callee": "from",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_assertlnprscopeallowed",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L59"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_assertlnprscopeallowed",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L59"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_assertlnprscopeallowed",
+      "callee": "some",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_assertlnprscopeallowed",
+      "callee": "all",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_assertlnprscopeallowed",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issuesdticket",
+      "callee": "resolveAllowlistedBaseUrl",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issuesdticket",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issuesdticket",
+      "callee": "fetchWithTimeoutAndRetry",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issuesdticket",
+      "callee": "stringify",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issuesdticket",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L120"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issuesdticket",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L121"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issuesdticket",
+      "callee": "text",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L126"
+    },
+    {
+      "caller_nid": "ws_ticket_service_wsticketservice_issuesdticket",
+      "callee": "parse",
+      "source_file": "api-gateway\\src\\api\\ws\\ws-ticket.service.ts",
+      "source_location": "L133"
+    }
+  ]
+}

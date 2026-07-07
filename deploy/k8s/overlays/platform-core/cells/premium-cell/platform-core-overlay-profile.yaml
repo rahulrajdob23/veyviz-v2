@@ -1,0 +1,70 @@
+apiVersion: veyviz.io/v1alpha1
+kind: PlatformCoreOverlayProfile
+metadata:
+  name: platform-core-premium-cell
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  scope: cell
+  cellProfile:
+    name: premium-cell
+    isolationTier: premium-cell
+    namespaceTemplate: veyviz-<env>-<cell-or-tenant>
+  platformCore:
+    capabilityPackRef: platform-core
+    servicePackRef: platform-core
+    servicePackState: deployed
+    placement: tenant-dedicated
+    workloadRefs:
+      - web
+      - api-gateway-core
+      - topology-service
+      - keycloak
+  foundationRefs:
+    namespaces:
+      - veyviz-premium-cell-platform-core
+      - veyviz-system
+      - veyviz-ingress
+    metadataProfile: foundation-common-metadata
+  securityRefs:
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDeliveryFoundation: external-secrets-secret-manager-foundation
+    istioProfile: phase-1-selective-istio
+  deployBindingRefs:
+    configSecretBindingProfile: platform-core-config-secret-bindings
+    configMaps:
+      - web-config
+      - api-gateway-core-config
+      - topology-service-config
+      - keycloak-config
+    serviceAccounts:
+      - web
+      - api-gateway-core
+      - topology-service
+      - keycloak
+    workloadIdentityProfile: phase-1-gke-wif
+    dbEndpointPlaceholders:
+      - keycloak-postgres
+      - topology-mongodb
+      - topology-redis
+    overlayFillState: placeholder-only
+  connectivityRefs:
+    tierProfile: premium-cell
+    defaultMode: tailscale
+    allowedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    publicHttpsSurfaceRef: public-https
+    privateMachineMediaSurfaceRef: private-machine-media
+  guardrails:
+    placeholderOnly: true
+    dedicatedHttpsStaticIpDeferred: true
+    rawRtspPublicIngressAllowed: false
+    redisDirectAllowed: false
+    realProjectIdsAllowed: false
+    bucketNamesAllowed: false
+    inlineSecretsAllowed: false
+    liveWorkloadIdentityPrincipalsAllowed: false

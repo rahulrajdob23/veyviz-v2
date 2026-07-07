@@ -1,0 +1,125 @@
+{
+  "artifacts": {
+    "images": [
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:alerts-media-list-allowlist-03dc411f-20260705T223100Z"
+    ]
+  },
+  "createTime": "2026-07-05T17:01:06.110275846Z",
+  "finishTime": "2026-07-05T17:03:05.638611Z",
+  "id": "4747bcae-110e-4333-b831-0cf4e148d948",
+  "images": [
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:alerts-media-list-allowlist-03dc411f-20260705T223100Z"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/4747bcae-110e-4333-b831-0cf4e148d948?project=700179369210",
+  "logsBucket": "gs://700179369210.cloudbuild-logs.googleusercontent.com",
+  "name": "projects/700179369210/locations/asia-south1/builds/4747bcae-110e-4333-b831-0cf4e148d948",
+  "options": {
+    "logging": "LEGACY",
+    "pool": {},
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "projectId": "vevyiz-tenants",
+  "queueTtl": "3600s",
+  "results": {
+    "buildStepImages": [
+      "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e"
+    ],
+    "buildStepOutputs": [
+      ""
+    ],
+    "buildStepResults": {
+      "alerts-service": {}
+    },
+    "images": [
+      {
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/alerts-service/versions/sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b",
+        "digest": "sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b",
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:alerts-media-list-allowlist-03dc411f-20260705T223100Z",
+        "pushTiming": {
+          "endTime": "2026-07-05T17:03:04.163285254Z",
+          "startTime": "2026-07-05T17:02:59.841670615Z"
+        }
+      }
+    ]
+  },
+  "serviceAccount": "projects/vevyiz-tenants/serviceAccounts/700179369210-compute@developer.gserviceaccount.com",
+  "source": {
+    "storageSource": {
+      "bucket": "vevyiz-tenants_cloudbuild",
+      "generation": "1783270865275389",
+      "object": "source/1783270842.657043-456da44befa3494595bebf9cb4fba7c1.tgz"
+    }
+  },
+  "sourceProvenance": {
+    "fileHashes": {
+      "gs://vevyiz-tenants_cloudbuild/source/1783270842.657043-456da44befa3494595bebf9cb4fba7c1.tgz#1783270865275389": {
+        "fileHash": [
+          {
+            "type": "MD5",
+            "value": "45m_Rbx2okhdzKRm8cJ4RQ=="
+          },
+          {
+            "type": "SHA256",
+            "value": "j2PcR4lkWmee7VKTaHY6fXrLch1ncV6ZCYGZeXKFDQk="
+          }
+        ]
+      }
+    },
+    "resolvedStorageSource": {
+      "bucket": "vevyiz-tenants_cloudbuild",
+      "generation": "1783270865275389",
+      "object": "source/1783270842.657043-456da44befa3494595bebf9cb4fba7c1.tgz"
+    }
+  },
+  "startTime": "2026-07-05T17:01:10.559805878Z",
+  "status": "SUCCESS",
+  "steps": [
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/alerts/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:alerts-media-list-allowlist-03dc411f-20260705T223100Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "alerts-service",
+      "name": "gcr.io/cloud-builders/docker",
+      "pullTiming": {
+        "endTime": "2026-07-05T17:01:19.463175970Z",
+        "startTime": "2026-07-05T17:01:19.455750464Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-05T17:02:59.822149989Z",
+        "startTime": "2026-07-05T17:01:19.455750464Z"
+      }
+    }
+  ],
+  "substitutions": {
+    "_REGISTRY": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz",
+    "_TAG": "alerts-media-list-allowlist-03dc411f-20260705T223100Z"
+  },
+  "timeout": "3600s",
+  "timing": {
+    "BUILD": {
+      "endTime": "2026-07-05T17:02:59.841592243Z",
+      "startTime": "2026-07-05T17:01:18.835145753Z"
+    },
+    "FETCHSOURCE": {
+      "endTime": "2026-07-05T17:01:18.835061585Z",
+      "startTime": "2026-07-05T17:01:12.274370409Z"
+    },
+    "PUSH": {
+      "endTime": "2026-07-05T17:03:04.163370671Z",
+      "startTime": "2026-07-05T17:02:59.841669323Z"
+    },
+    "STORAGE_SOURCE": {
+      "endTime": "2026-07-05T17:01:18.835061585Z",
+      "startTime": "2026-07-05T17:01:12.274370409Z"
+    }
+  }
+}

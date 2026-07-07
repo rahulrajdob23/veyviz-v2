@@ -1,0 +1,420 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { Tenant } from '../../auth/tenant.decorator';
+import { Roles } from '../../auth/roles.decorator';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import type { RequestUser } from '../../auth/types';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { OperationsLedgerService } from './operations-ledger.service';
+import {
+  OperationsLedgerAreaBody,
+  OperationsLedgerAreaBodySchema,
+  OperationsLedgerCameraCapabilityBody,
+  OperationsLedgerCameraCapabilityBodySchema,
+  OperationsLedgerContextBody,
+  OperationsLedgerContextBodySchema,
+  OperationsLedgerDecisionBody,
+  OperationsLedgerDecisionBodySchema,
+  OperationsLedgerListEventsQuery,
+  OperationsLedgerListEventsQuerySchema,
+  OperationsLedgerReportBody,
+  OperationsLedgerReportBodySchema,
+  OperationsLedgerReviewBody,
+  OperationsLedgerReviewBodySchema,
+  OperationsLedgerRuleInstanceBody,
+  OperationsLedgerRuleInstanceBodySchema,
+  OperationsLedgerScopeQuery,
+  OperationsLedgerScopeQuerySchema,
+} from './operations-ledger.schemas';
+
+@ApiTags('operations-ledger')
+@Controller('api/operations-ledger')
+export class OperationsLedgerController {
+  constructor(private readonly operationsLedger: OperationsLedgerService) {}
+
+  @Get('events')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger.read')
+  listEvents(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerListEventsQuerySchema))
+    query: OperationsLedgerListEventsQuery,
+  ) {
+    return this.operationsLedger.listEvents({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('exceptions')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger.read')
+  listExceptions(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerListEventsQuerySchema))
+    query: OperationsLedgerListEventsQuery,
+  ) {
+    return this.operationsLedger.listExceptions({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('exceptions/:id')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger.read')
+  getException(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Param('id') exceptionId: string,
+  ) {
+    return this.operationsLedger.getException({
+      tenantId,
+      exceptionId,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Post('events/:id/review')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.events.review')
+  reviewEvent(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Param('id') eventId: string,
+    @Body(new ZodValidationPipe(OperationsLedgerReviewBodySchema))
+    body: OperationsLedgerReviewBody,
+  ) {
+    return this.operationsLedger.reviewEvent({
+      tenantId,
+      eventId,
+      body,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Post('exceptions/:id/decision')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.events.review')
+  decideException(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Param('id') exceptionId: string,
+    @Body(new ZodValidationPipe(OperationsLedgerDecisionBodySchema))
+    body: OperationsLedgerDecisionBody,
+  ) {
+    return this.operationsLedger.decideException({
+      tenantId,
+      exceptionId,
+      body,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('areas')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger.read')
+  listAreas(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerScopeQuerySchema))
+    query: OperationsLedgerScopeQuery,
+  ) {
+    return this.operationsLedger.listAreas({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Post('areas')
+  @Roles('admin')
+  @RequirePermission('operations.context.write')
+  upsertArea(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(OperationsLedgerAreaBodySchema))
+    body: OperationsLedgerAreaBody,
+  ) {
+    return this.operationsLedger.upsertArea({
+      tenantId,
+      body,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('rules')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.rules.read')
+  listRules(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerScopeQuerySchema))
+    query: OperationsLedgerScopeQuery,
+  ) {
+    return this.operationsLedger.listRules({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('rule-templates')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.rules.read')
+  listRuleTemplates(@Tenant() tenantId: string) {
+    return this.operationsLedger.listRuleTemplates(tenantId);
+  }
+
+  @Get('rule-instances')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.rules.read')
+  listRuleInstances(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerScopeQuerySchema))
+    query: OperationsLedgerScopeQuery,
+  ) {
+    return this.operationsLedger.listRuleInstances({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Post('rule-instances')
+  @Roles('admin')
+  @RequirePermission('operations.rules.write')
+  createRuleInstance(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(OperationsLedgerRuleInstanceBodySchema))
+    body: OperationsLedgerRuleInstanceBody,
+  ) {
+    return this.operationsLedger.createRuleInstance({
+      tenantId,
+      body,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Put('rule-instances/:id')
+  @Roles('admin')
+  @RequirePermission('operations.rules.write')
+  updateRuleInstance(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Param('id') ruleId: string,
+    @Body(new ZodValidationPipe(OperationsLedgerRuleInstanceBodySchema))
+    body: OperationsLedgerRuleInstanceBody,
+  ) {
+    return this.operationsLedger.updateRuleInstance({
+      tenantId,
+      ruleId,
+      body,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('contexts')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.context.read')
+  listContexts(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerScopeQuerySchema))
+    query: OperationsLedgerScopeQuery,
+  ) {
+    return this.operationsLedger.listContexts({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Post('contexts')
+  @Roles('admin')
+  @RequirePermission('operations.context.write')
+  createContext(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(OperationsLedgerContextBodySchema))
+    body: OperationsLedgerContextBody,
+  ) {
+    return this.operationsLedger.createContext({
+      tenantId,
+      body,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Put('contexts/:id')
+  @Roles('admin')
+  @RequirePermission('operations.context.write')
+  updateContext(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Param('id') contextId: string,
+    @Body(new ZodValidationPipe(OperationsLedgerContextBodySchema))
+    body: OperationsLedgerContextBody,
+  ) {
+    return this.operationsLedger.updateContext({
+      tenantId,
+      contextId,
+      body,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('camera-capabilities')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.camera_capability.read')
+  listCameraCapabilities(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerScopeQuerySchema))
+    query: OperationsLedgerScopeQuery,
+  ) {
+    return this.operationsLedger.listCameraCapabilities({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('evidence-health')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger.read')
+  evidenceHealth(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerScopeQuerySchema))
+    query: OperationsLedgerScopeQuery,
+  ) {
+    return this.operationsLedger.evidenceHealth({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Put('camera-capabilities/:cameraId')
+  @Roles('admin')
+  @RequirePermission('operations.camera_capability.write')
+  updateCameraCapability(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Param('cameraId') cameraId: string,
+    @Body(new ZodValidationPipe(OperationsLedgerCameraCapabilityBodySchema))
+    body: OperationsLedgerCameraCapabilityBody,
+  ) {
+    return this.operationsLedger.updateCameraCapability({
+      tenantId,
+      cameraId,
+      body,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('area-camera-mappings')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.context.read')
+  listAreaCameraMappings(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerScopeQuerySchema))
+    query: OperationsLedgerScopeQuery,
+  ) {
+    return this.operationsLedger.listAreaCameraMappings({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('report-data')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.reports.run')
+  reportData(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerScopeQuerySchema))
+    query: OperationsLedgerScopeQuery,
+  ) {
+    return this.operationsLedger.reportData({
+      tenantId,
+      query,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Post('reports')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.reports.run')
+  createReport(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(OperationsLedgerReportBodySchema))
+    body: OperationsLedgerReportBody,
+  ) {
+    return this.operationsLedger.createReport({
+      tenantId,
+      body,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  @Get('reports/:id')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.reports.run')
+  getReport(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Param('id') reportId: string,
+  ) {
+    return this.operationsLedger.getReport({
+      tenantId,
+      reportId,
+      user: req.user,
+      sourceIp: this.sourceIp(req),
+    });
+  }
+
+  private sourceIp(req: Request) {
+    return req.ip ?? req.socket?.remoteAddress;
+  }
+}

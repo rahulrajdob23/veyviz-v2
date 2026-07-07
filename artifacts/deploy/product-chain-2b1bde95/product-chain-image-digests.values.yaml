@@ -1,0 +1,15 @@
+# Generated for product chain repair deployment from commit 2b1bde95.
+# Built by Cloud Build from a clean git archive snapshot.
+images:
+  web:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web
+    digest: sha256:ef3ed5c960bee48db5dbcb2c5b3e80d70a34c5964a173b0a5aa6e81f7c66f05c
+  api-gateway:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway
+    digest: sha256:b360df4f4c9f257dcd7569753c408033a29b071eb9da6c141e30f191edf3b1ed
+  analytics-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service
+    digest: sha256:875b52bae7f960b38772ffcb590dae7eba0f492e8647c3d0ac0a0fc046c325a3
+  operations-ledger-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service
+    digest: sha256:133e7ffd17ad4c920f8488716ccf05dab8d20a81b271463123dce8b61df49a80

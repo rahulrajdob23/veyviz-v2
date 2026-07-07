@@ -1,0 +1,846 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_drawing_videocanvasoverlay_tsx",
+      "label": "VideoCanvasOverlay.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "videocanvasoverlay_normalizerois",
+      "label": "normalizeRois()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L46"
+    },
+    {
+      "id": "videocanvasoverlay_isrecoverablesaveerror",
+      "label": "isRecoverableSaveError()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L80"
+    },
+    {
+      "id": "videocanvasoverlay_pointinpolygon",
+      "label": "pointInPolygon()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L98"
+    },
+    {
+      "id": "videocanvasoverlay_loadrois",
+      "label": "loadRois()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L189"
+    },
+    {
+      "id": "videocanvasoverlay_handleonline",
+      "label": "handleOnline()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L254"
+    },
+    {
+      "id": "videocanvasoverlay_handlequeuechanged",
+      "label": "handleQueueChanged()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L257"
+    },
+    {
+      "id": "videocanvasoverlay_loop",
+      "label": "loop()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L385"
+    },
+    {
+      "id": "videocanvasoverlay_getnormpos",
+      "label": "getNormPos()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L419"
+    },
+    {
+      "id": "videocanvasoverlay_handlemousedown",
+      "label": "handleMouseDown()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L428"
+    },
+    {
+      "id": "videocanvasoverlay_handlemousemove",
+      "label": "handleMouseMove()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L460"
+    },
+    {
+      "id": "videocanvasoverlay_handlemouseup",
+      "label": "handleMouseUp()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L476"
+    },
+    {
+      "id": "videocanvasoverlay_finishshape",
+      "label": "finishShape()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L480"
+    },
+    {
+      "id": "videocanvasoverlay_handledoubleclick",
+      "label": "handleDoubleClick()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L504"
+    },
+    {
+      "id": "videocanvasoverlay_handlecontextmenu",
+      "label": "handleContextMenu()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L512"
+    },
+    {
+      "id": "videocanvasoverlay_deleteselected",
+      "label": "deleteSelected()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L521"
+    },
+    {
+      "id": "videocanvasoverlay_handlesave",
+      "label": "handleSave()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L614"
+    },
+    {
+      "id": "videocanvasoverlay_handleclear",
+      "label": "handleClear()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L619"
+    },
+    {
+      "id": "videocanvasoverlay_handleundo",
+      "label": "handleUndo()",
+      "file_type": "code",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L632"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "button",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "select",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "input",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "badge",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "use_mock_data",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "webrtcplayer",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "web_components_drawing_featuremanager",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "use_toast",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "events",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "polygons",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "scope",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "lucide_react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L28",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_normalizerois",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L46",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_isrecoverablesaveerror",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L80",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_pointinpolygon",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L98",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_loadrois",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L189",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handleonline",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L254",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handlequeuechanged",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L257",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_loop",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L385",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_getnormpos",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L419",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handlemousedown",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L428",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handlemousemove",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L460",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handlemouseup",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L476",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_finishshape",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L480",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handledoubleclick",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L504",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handlecontextmenu",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L512",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_deleteselected",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L521",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handlesave",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L614",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handleclear",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L619",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_drawing_videocanvasoverlay_tsx",
+      "target": "videocanvasoverlay_handleundo",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L632",
+      "weight": 1.0
+    },
+    {
+      "source": "videocanvasoverlay_loadrois",
+      "target": "videocanvasoverlay_normalizerois",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L215",
+      "weight": 1.0
+    },
+    {
+      "source": "videocanvasoverlay_handlemousedown",
+      "target": "videocanvasoverlay_getnormpos",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L429",
+      "weight": 1.0
+    },
+    {
+      "source": "videocanvasoverlay_handlemousedown",
+      "target": "videocanvasoverlay_pointinpolygon",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L446",
+      "weight": 1.0
+    },
+    {
+      "source": "videocanvasoverlay_handlemousemove",
+      "target": "videocanvasoverlay_getnormpos",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L461",
+      "weight": 1.0
+    },
+    {
+      "source": "videocanvasoverlay_handledoubleclick",
+      "target": "videocanvasoverlay_finishshape",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L506",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "videocanvasoverlay_normalizerois",
+      "callee": "isArray",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_normalizerois",
+      "callee": "map",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_normalizerois",
+      "callee": "filter",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_isrecoverablesaveerror",
+      "callee": "toLowerCase",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_isrecoverablesaveerror",
+      "callee": "includes",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L91"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_isrecoverablesaveerror",
+      "callee": "includes",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_isrecoverablesaveerror",
+      "callee": "includes",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L93"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_isrecoverablesaveerror",
+      "callee": "includes",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L94"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "setLoadingRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L190"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "getPolygonsSnapshot",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L191"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "setRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L193"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "setRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L198"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "setLoadingRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L201"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "refreshQueuedState",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L202"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "fetch",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L208"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "encodeURIComponent",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L208"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "json",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L209"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "setRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L217"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "setPolygonsSnapshot",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L219"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "now",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L225"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "setRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L229"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "warn",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L232"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "setLoadingRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L236"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loadrois",
+      "callee": "refreshQueuedState",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L237"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handleonline",
+      "callee": "then",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L255"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handleonline",
+      "callee": "flushPolygonsQueue",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L255"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlequeuechanged",
+      "callee": "refreshQueuedState",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L260"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loop",
+      "callee": "draw",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L386"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_loop",
+      "callee": "requestAnimationFrame",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L387"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_getnormpos",
+      "callee": "getBoundingClientRect",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L420"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_getnormpos",
+      "callee": "max",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L423"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_getnormpos",
+      "callee": "min",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L423"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_getnormpos",
+      "callee": "max",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L424"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_getnormpos",
+      "callee": "min",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L424"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlemousedown",
+      "callee": "setDragTarget",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L438"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlemousedown",
+      "callee": "setSelectedRoiId",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L439"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlemousedown",
+      "callee": "setSelectedRoiId",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L447"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlemousedown",
+      "callee": "setSelectedRoiId",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L451"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlemousedown",
+      "callee": "setCurrentPoints",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L456"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlemousemove",
+      "callee": "setMousePos",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L462"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlemousemove",
+      "callee": "setRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L465"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlemouseup",
+      "callee": "setDragTarget",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L477"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_finishshape",
+      "callee": "toast",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L482"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_finishshape",
+      "callee": "find",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L490"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_finishshape",
+      "callee": "randomUUID",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L492"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_finishshape",
+      "callee": "setRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L499"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_finishshape",
+      "callee": "setCurrentPoints",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L500"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_finishshape",
+      "callee": "toast",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L501"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlecontextmenu",
+      "callee": "preventDefault",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L513"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlecontextmenu",
+      "callee": "setCurrentPoints",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L515"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlecontextmenu",
+      "callee": "setDrawMode",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L517"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_deleteselected",
+      "callee": "setRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L523"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_deleteselected",
+      "callee": "setSelectedRoiId",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L524"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_deleteselected",
+      "callee": "toast",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L525"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handlesave",
+      "callee": "persistRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L616"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handleclear",
+      "callee": "setRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L620"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handleclear",
+      "callee": "setCurrentPoints",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L621"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handleclear",
+      "callee": "setSelectedRoiId",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L622"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handleclear",
+      "callee": "persistRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L625"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handleclear",
+      "callee": "toast",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L629"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handleundo",
+      "callee": "setCurrentPoints",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L634"
+    },
+    {
+      "caller_nid": "videocanvasoverlay_handleundo",
+      "callee": "setRois",
+      "source_file": "web\\components\\drawing\\VideoCanvasOverlay.tsx",
+      "source_location": "L636"
+    }
+  ]
+}

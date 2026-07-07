@@ -1,0 +1,216 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vernemq-config
+  annotations:
+    bindings.veyviz.com/profile: live-video-config-secret-bindings
+    runtime.veyviz.com/generated-configmap-ref: runtime-config-mqtt-acl
+    runtime.veyviz.com/generated-config-key: vmq.acl
+    connectivity.veyviz.com/private-machine-media: mqtts-only
+    connectivity.veyviz.com/raw-mqtt-public: 'false'
+data:
+  DOCKER_VERNEMQ_ACCEPT_EULA: 'yes'
+  DOCKER_VERNEMQ_ALLOW_ANONYMOUS: 'on'
+  DOCKER_VERNEMQ_PLUGINS__VMQ_PASSWD: 'off'
+  DOCKER_VERNEMQ_PLUGINS__VMQ_ACL: 'on'
+  DOCKER_VERNEMQ_VMQ_ACL__ACL_FILE: /vernemq/etc/runtime-config/vmq.acl
+  DOCKER_VERNEMQ_LISTENER__TCP__DEFAULT: 127.0.0.1:0
+  DOCKER_VERNEMQ_LISTENER__TCP__LOCALHOST: 127.0.0.1:0
+  DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT: 0.0.0.0:8883
+  DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__CAFILE: /run/vernemq-client-ca-bundle/client-ca-bundle.pem
+  DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__CERTFILE: /run/secrets/veyviz/live-video/MQTT_SERVER_CERT
+  DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__KEYFILE: /run/secrets/veyviz/live-video/MQTT_SERVER_KEY
+  DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__REQUIRE_CERTIFICATE: 'on'
+  DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__USE_IDENTITY_AS_USERNAME: 'on'
+  DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL: 0.0.0.0:8884
+  DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__CAFILE: /run/vernemq-client-ca-bundle/client-ca-bundle.pem
+  DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__CERTFILE: /run/secrets/veyviz/live-video/MQTT_SERVER_CERT
+  DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__KEYFILE: /run/secrets/veyviz/live-video/MQTT_SERVER_KEY
+  DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__REQUIRE_CERTIFICATE: 'on'
+  DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__USE_IDENTITY_AS_USERNAME: 'off'
+  DOCKER_VERNEMQ_LISTENER__WS__DEFAULT: 0.0.0.0:9001
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: vernemq
+  labels:
+    runtime.veyviz.com/runtime-config-target: acl
+  annotations:
+    runtime.veyviz.com/expected-acl-hash: sha256:pending
+    runtime.veyviz.com/generated-configmap-ref: runtime-config-mqtt-acl
+    connectivity.veyviz.com/raw-mqtt-public: 'false'
+spec:
+  replicas: 1
+  serviceName: vernemq
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vernemq
+      app.kubernetes.io/component: live-video
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vernemq
+        app.kubernetes.io/component: live-video
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: private-mqtt-mtls
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: live-video
+        veyviz.io/service-pack: live-video
+      annotations:
+        bindings.veyviz.com/profile: live-video-config-secret-bindings
+        config.veyviz.com/configmap-ref: vernemq-config
+        connectivity.veyviz.com/private-machine-media: connector-mqtts
+        connectivity.veyviz.com/public-https-control-plane: none
+        connectivity.veyviz.com/raw-mqtt-public: 'false'
+        runtime.veyviz.com/generated-configmap-ref: runtime-config-mqtt-acl
+        runtime.veyviz.com/generated-config-key: vmq.acl
+        runtime.veyviz.com/subpath-mount-allowed: 'false'
+        config.veyviz.com/mqtt-identity-source: mqtt-username
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz/live-video
+        secrets.veyviz.com/placeholder-ref: live-video-secret-manager-placeholder
+        secrets.veyviz.com/internal-token-source: api-internal-service-token-v1
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-vernemq@<project-id>.iam.gserviceaccount.com
+        checksum.veyviz.com/vernemq-extra-client-ca: '{{ include "veyviz-hub.vernemqExtraClientCaCertificatesJson" . | sha256sum }}'
+        checksum.veyviz.com/mqtt-server-public-url: '{{ include "veyviz-hub.machineIngressMqttPublicUrl" . | sha256sum }}'
+    spec:
+      serviceAccountName: vernemq
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10000
+        runAsGroup: 10000
+        fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: build-client-ca-bundle
+          image: vernemq/vernemq:1.13.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              bundle=/run/vernemq-client-ca-bundle/client-ca-bundle.pem
+              cat /run/secrets/veyviz/live-video/DEVICE_CA_CERT > "$bundle"
+              if [ -d /run/vernemq-extra-client-ca ]; then
+                for ca in /run/vernemq-extra-client-ca/*.crt; do
+                  [ -f "$ca" ] || continue
+                  printf '\n' >> "$bundle"
+                  cat "$ca" >> "$bundle"
+                done
+              fi
+              chmod 0444 "$bundle"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz/live-video
+              readOnly: true
+            - name: vernemq-extra-client-ca
+              mountPath: /run/vernemq-extra-client-ca
+              readOnly: true
+            - name: vernemq-client-ca-bundle
+              mountPath: /run/vernemq-client-ca-bundle
+      containers:
+        - name: vernemq
+          image: vernemq/vernemq:1.13.0
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: vernemq-config
+          ports:
+            - name: mqtts
+              containerPort: 8883
+            - name: mqtts-internal
+              containerPort: 8884
+            - name: mqtt-ws
+              containerPort: 9001
+          readinessProbe:
+            tcpSocket:
+              port: mqtts
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mqtts
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: vernemq-data
+              mountPath: /vernemq/data
+            - name: runtime-config-mqtt-acl
+              mountPath: /vernemq/etc/runtime-config
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz/live-video
+              readOnly: true
+            - name: vernemq-client-ca-bundle
+              mountPath: /run/vernemq-client-ca-bundle
+              readOnly: true
+      volumes:
+        - name: vernemq-data
+          emptyDir: {}
+        - name: vernemq-client-ca-bundle
+          emptyDir: {}
+        - name: vernemq-extra-client-ca
+          configMap:
+            name: vernemq-extra-client-ca
+            optional: true
+        - name: runtime-config-mqtt-acl
+          configMap:
+            name: runtime-config-mqtt-acl
+            items:
+              - key: vmq.acl
+                path: vmq.acl
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: live-video-secret-manager-placeholder
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vernemq
+  annotations:
+    connectivity.veyviz.com/private-machine-media: connector-mqtts
+    connectivity.veyviz.com/public-https-control-plane: none
+    connectivity.veyviz.com/raw-mqtt-public: 'false'
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: vernemq
+    app.kubernetes.io/component: live-video
+  ports:
+    - name: mqtts
+      port: 8883
+      targetPort: mqtts
+    - name: mqtts-internal
+      port: 8884
+      targetPort: mqtts-internal
+    - name: mqtt-ws
+      port: 9001
+      targetPort: mqtt-ws

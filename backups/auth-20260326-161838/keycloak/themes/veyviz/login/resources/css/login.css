@@ -1,0 +1,313 @@
+.login-pf body {
+  min-height: 100vh;
+  background: radial-gradient(1200px 600px at 15% 15%, #1c2d4a 0%, #0b1220 55%, #070a12 100%);
+  color: #e2e8f0;
+  font-family: 'Manrope', 'Montserrat', 'Segoe UI', Arial, sans-serif;
+}
+
+.login-pf-page {
+  padding: 48px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.login-pf .card-pf {
+  background: transparent !important;
+  border: 0;
+  box-shadow: none !important;
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 0;
+  width: 100%;
+}
+
+.login-pf-page-header,
+.login-pf-header,
+#kc-page-title {
+  display: none !important;
+}
+
+#kc-content,
+#kc-content-wrapper {
+  padding: 0 !important;
+}
+
+.vv-auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 40px;
+  align-items: stretch;
+}
+
+.vv-auth-hero {
+  padding: 12px 12px 12px 6px;
+}
+
+.vv-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.vv-hero-brand img {
+  width: 44px;
+  height: 44px;
+}
+
+.vv-brand-logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.vv-brand-mark {
+  width: 44px;
+  height: 44px;
+}
+
+.vv-hero-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.vv-hero-subtitle {
+  font-size: 13px;
+  color: #93a4c6;
+  margin-top: 4px;
+}
+
+.vv-hero-copy {
+  max-width: 460px;
+  font-size: 15px;
+  color: #cbd5f5;
+  line-height: 1.6;
+  margin: 12px 0 24px;
+}
+
+.vv-hero-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.vv-hero-tile {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.vv-hero-tile h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+  color: #f8fafc;
+}
+
+.vv-hero-tile p {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.vv-auth-panel {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 18px;
+}
+
+.vv-auth-card {
+  padding: 28px 28px 24px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 24px 50px rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(10px);
+}
+
+.vv-auth-heading h1 {
+  font-size: 22px;
+  color: #f8fafc;
+  margin: 0 0 6px;
+}
+
+.vv-auth-heading p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.vv-form {
+  display: grid;
+  gap: 14px;
+}
+
+.vv-field label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.vv-field input {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(2, 6, 23, 0.6);
+  color: #e2e8f0;
+}
+
+/* Scoped, high-specificity styles for password toggle to override Keycloak/PatternFly defaults */
+#kc-form-login .vv-password-input {
+  position: relative !important;
+  display: block;
+}
+
+#kc-form-login .vv-password-input input {
+  padding-right: 40px !important;
+}
+
+#kc-form-login .vv-password-toggle {
+  position: absolute !important;
+  right: 12px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 20px !important;
+  height: 20px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #7dd3fc;
+  cursor: pointer;
+  z-index: 10;
+  appearance: none;
+  line-height: normal !important;
+}
+
+#kc-form-login .vv-password-toggle:hover {
+  color: #e2e8f0;
+}
+
+#kc-form-login .vv-password-toggle:focus {
+  outline: none;
+}
+
+/* Reset inner elements to prevent inheritance issues */
+#kc-form-login .vv-password-toggle>span,
+#kc-form-login .vv-password-toggle .vv-eye {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 0 !important;
+}
+
+/* Force SVG sizing */
+#kc-form-login .vv-password-toggle svg {
+  width: 20px !important;
+  height: 20px !important;
+  display: block !important;
+  fill: none;
+}
+
+#kc-form-login .vv-password-toggle .vv-eye-open {
+  display: none !important;
+}
+
+#kc-form-login .vv-password-toggle .vv-eye-closed {
+  display: flex !important;
+}
+
+#kc-form-login .vv-password-toggle.is-visible .vv-eye-open {
+  display: flex !important;
+}
+
+#kc-form-login .vv-password-toggle.is-visible .vv-eye-closed {
+  display: none !important;
+}
+
+.vv-field input:focus {
+  outline: none;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.vv-actions button {
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+  color: #0b1220;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.vv-actions button:hover {
+  filter: brightness(1.05);
+}
+
+.vv-links {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.vv-link {
+  color: #7dd3fc;
+  text-decoration: none;
+}
+
+.vv-link:hover {
+  text-decoration: underline;
+}
+
+.vv-auth-footer {
+  font-size: 11px;
+  color: #64748b;
+  text-align: center;
+}
+
+.vv-captcha {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 980px) {
+  .vv-auth-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .vv-auth-hero {
+    order: 2;
+  }
+
+  .vv-auth-panel {
+    order: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .login-pf-page {
+    padding: 32px 16px;
+  }
+
+  .vv-auth-card {
+    padding: 24px 20px;
+  }
+}

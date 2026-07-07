@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-07-06T06:18:13.603Z",
+  "baseURL": "https://app.veyviz.com",
+  "runId": 1783318683059,
+  "plateText": "AIR683059",
+  "calibrationVersion": 1,
+  "topologyCursor": "e2e-ai-rule-topology-1783318683059",
+  "checks": {
+    "apiQueueMetrics": true,
+    "apiDwellMetrics": true,
+    "apiRestrictedMetrics": true,
+    "apiLprContext": true,
+    "apiQueueBreaches": true,
+    "apiOperationsLedgerEvent": true,
+    "alertsUiQueueSummary": true,
+    "lnprUiAiRuleContext": true
+  }
+}

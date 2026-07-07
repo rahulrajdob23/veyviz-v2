@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_server_upstream_policy_spec_ts",
+      "label": "upstream-policy.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_server_upstream_policy_spec_ts",
+      "target": "web_lib_server_upstream_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

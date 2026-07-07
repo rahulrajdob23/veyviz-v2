@@ -1,0 +1,77 @@
+{
+  "phase": "11D",
+  "objective": "lpr-runtime-package-integration",
+  "owner": "lpr-service",
+  "lprWorkspaceIntegrated": true,
+  "lprBuildPasses": true,
+  "lprTestsPass": true,
+  "runtimeTrafficSwitched": false,
+  "apiGatewayChanged": false,
+  "dbMigrationPerformed": false,
+  "redisStreamChanged": false,
+  "legacyAnalyticsCompatibilityPreserved": true,
+  "jetstreamDecision": "deferred",
+  "cqrsDecision": "deferred",
+  "productionReady": false,
+  "packageFile": "services/lpr/package.json",
+  "mainFile": "services/lpr/src/main.ts",
+  "moduleFile": "services/lpr/src/lpr.module.ts",
+  "healthControllerFile": "services/lpr/src/health/lpr-health.controller.ts",
+  "runtimeReadinessFile": "services/lpr/src/runtime/lpr-runtime-package-readiness.ts",
+  "commandContractFile": "services/lpr/src/contracts/lpr-command-contracts.ts",
+  "runtimePackageTests": [
+    "services/lpr/src/runtime/lpr-runtime-package-readiness.spec.ts",
+    "services/lpr/src/health/lpr-health.controller.spec.ts",
+    "services/lpr/src/contracts/lpr-command-contracts.spec.ts",
+    "tools/architecture/check-phase-11d-lpr-runtime-package-integration.test.mjs"
+  ],
+  "legacyAnalyticsCompatibilityCommands": [
+    "analytics.lnpr_events",
+    "analytics.lnpr_stats",
+    "analytics.lpr_visit_sessions",
+    "analytics.lpr_visit_session",
+    "analytics.lpr_visit_summary",
+    "analytics.lpr_vehicle_policies.list",
+    "analytics.lpr_vehicle_policies.upsert",
+    "analytics.lpr_vehicle_policies.delete",
+    "analytics.lpr_purposes.list",
+    "analytics.lpr_purposes.replace",
+    "analytics.lpr_visit_sessions.visitor_log",
+    "analytics.lpr_visit_sessions.authority_flag",
+    "analytics.lpr_recognitions.ingest",
+    "analytics.lpr_visit_sessions.rebuild"
+  ],
+  "runtimePackageIntegration": [
+    "services/lpr is present in pnpm-workspace.yaml through the services/* workspace glob.",
+    "services/lpr has an existing pnpm-lock.yaml importer entry for @veyviz/lpr.",
+    "services/lpr/package.json exposes build and test scripts for the package.",
+    "services/lpr/src/runtime/lpr-runtime-package-readiness.ts records metadata-only Phase 11D runtime readiness.",
+    "services/lpr/src/health/lpr-health.controller.ts consumes runtime package readiness without registering MessagePattern handlers."
+  ],
+  "guardrails": [
+    "No API Gateway route, adapter, client, module, or controller source was changed.",
+    "No deployment manifest, Helm values, Kubernetes profile, Docker Compose profile, or production config was changed.",
+    "No DB migration, schema authority, collection, seed, or data backfill was introduced.",
+    "No Redis stream, consumer, publisher, ACL, or topic behavior was changed.",
+    "No runtime traffic is switched to the LPR package.",
+    "Legacy analytics.* command compatibility is preserved.",
+    "JetStream and CQRS decisions remain deferred."
+  ],
+  "validationPlan": [
+    "node --test tools/architecture/check-phase-11d-lpr-runtime-package-integration.test.mjs",
+    "node tools/architecture/check-phase-11d-lpr-runtime-package-integration.mjs",
+    "pnpm --filter @veyviz/lpr run build",
+    "pnpm --filter @veyviz/lpr run test -- --runInBand",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "residualRisks": [
+    "LPR runtime traffic remains served through the current analytics compatibility path.",
+    "The LPR runtime package is buildable and testable, but it is not deployed and not production ready.",
+    "A future phase must approve typed gateway compatibility clients, DB authority movement, deployment manifests, and live traffic migration before production use.",
+    "JetStream and CQRS remain deferred until runtime replay, retention, read-model, or durability evidence proves the need."
+  ]
+}

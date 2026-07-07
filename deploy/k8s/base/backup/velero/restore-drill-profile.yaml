@@ -1,0 +1,78 @@
+apiVersion: veyviz.io/v1alpha1
+kind: VeleroRestoreDrillProfile
+metadata:
+  name: phase-1-cluster-recovery
+  labels:
+    backupSurface: velero
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-007-security-platform-wif-secrets-istio-velero.md
+spec:
+  implementationState: placeholder-only
+  veleroAuthority:
+    includes:
+      - namespaces
+      - service-accounts-and-rbac
+      - deployments-statefulsets-daemonsets-jobs-cronjobs
+      - services-gateways-ingress-networkpolicies
+      - hpas-pdbs-non-secret-configmaps
+      - selected-platform-crds-and-custom-resources
+      - selected-non-database-pvcs
+    excludes:
+      - secret-manager-secret-values
+      - synced-kubernetes-secrets
+      - service-account-tokens
+      - service-account-json-keys
+      - cloud-sql-data
+      - managed-mongodb-data
+      - gcs-object-payloads
+      - redis-business-data
+  nativeRestoreAuthorities:
+    cloudSqlKeycloak:
+      validation:
+        - login
+        - token-mint
+        - jwks
+        - admin-console
+        - realm-client-readback
+    cloudSqlForensics:
+      validation:
+        - search
+        - task
+        - callback
+        - result
+        - evidence
+        - dispatch-outbox
+        - audit
+    managedMongo:
+      validation:
+        - tenant-contract
+        - topology
+        - alerts
+        - analytics
+        - watchlist
+        - recordings
+        - reports
+    gcsObjects:
+      validation:
+        - alert-signed-url
+        - watchlist-face-signed-url
+        - recording-signed-url
+        - report-signed-url
+        - forensics-evidence-signed-url
+    redis:
+      restoreMode: recreate-or-failover
+      validation: no-critical-business-data-loss
+    secretManager:
+      restoreMode: version-rollback-or-reissue
+      validation: affected-pods-read-intended-version
+  restoreOrder:
+    - recreate-cluster-node-pools-network-wif-and-secret-manager-iam
+    - apply-gitops-baseline-for-namespaces-controllers-rbac-crds
+    - restore-velero-cluster-objects-and-selected-non-db-pvs
+    - restore-cloud-sql-keycloak-and-forensics-through-native-paths
+    - restore-managed-mongodb-through-provider-path
+    - restore-required-gcs-object-versions
+    - recreate-or-fail-over-redis
+    - roll-secret-manager-versions-forward-or-back
+    - run-runtime-auth-domain-object-and-redis-loss-validation

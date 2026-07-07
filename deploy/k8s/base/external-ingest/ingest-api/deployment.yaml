@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingest-api
+  annotations:
+    images.veyviz.com/build-decision: deferred-no-source-package
+    images.veyviz.com/build-decision-doc: docs/gke-external-ingest-image-decision.md
+    images.veyviz.com/runtime-candidate: api-gateway-machine-ingest-profile-unproven
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ingest-api
+      app.kubernetes.io/component: external-ingest
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ingest-api
+        app.kubernetes.io/component: external-ingest
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: machine-auth-ingest-api
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: external-ingest
+        veyviz.io/service-pack: external-ingest
+      annotations:
+        bindings.veyviz.com/profile: external-ingest-config-secret-bindings
+        config.veyviz.com/configmap-ref: ingest-api-config
+        connectivity.veyviz.com/machine-ingress-routes: /ingest-api
+        connectivity.veyviz.com/public-browser-ingress: 'false'
+        connectivity.veyviz.com/redis-direct: 'false'
+        connectivity.veyviz.com/raw-mqtt-public: 'false'
+        connectivity.veyviz.com/raw-rtsp-public: 'false'
+        identity.veyviz.com/machine-auth: service-client-mtls
+        identity.veyviz.com/human-auth: 'false'
+        identity.veyviz.com/service-account-ref: ingest-api
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz/external-ingest
+        secrets.veyviz.com/placeholder-ref: external-ingest-machine-auth-secret-manager-placeholder
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-ingest-api@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: ingest-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ingest-api
+          image: external-ingest-api:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: ingest-api-config
+          env:
+            - name: INGEST_WEBHOOK_SIGNING_KEY_FILE
+              value: /run/secrets/veyviz/external-ingest/INGEST_WEBHOOK_SIGNING_KEY
+            - name: MACHINE_INGEST_INTERNAL_TOKEN_FILE
+              value: /run/secrets/veyviz/external-ingest/MACHINE_INGEST_INTERNAL_TOKEN
+            - name: SERVICE_CLIENT_CA_BUNDLE_FILE
+              value: /run/secrets/veyviz/external-ingest/SERVICE_CLIENT_CA_BUNDLE
+          ports:
+            - name: http
+              containerPort: 3102
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz/external-ingest
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: external-ingest-machine-auth-secret-manager-placeholder

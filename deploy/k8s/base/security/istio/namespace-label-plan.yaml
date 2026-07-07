@@ -1,0 +1,37 @@
+apiVersion: veyviz.io/v1alpha1
+kind: IstioNamespaceLabelPlan
+metadata:
+  name: phase-1-namespace-labels
+  labels:
+    securitySurface: selective-istio
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-007-security-platform-wif-secrets-istio-velero.md
+spec:
+  implementationState: placeholder-only
+  namespaceDefaults:
+    - namespaceTemplate: veyviz-<env>-<cell-or-tier>
+      labels:
+        istio-injection: disabled
+        mesh.veyviz.com/default: disabled
+      reason: phase-1-opt-in-only
+  optInPatterns:
+    - scope: namespace
+      applyOnlyAfterSmokeTests: true
+      allowedLabels:
+        istio-injection: enabled
+      allowedFor:
+        - dedicated-control-plane-namespace
+        - cell-scoped-control-plane-namespace
+    - scope: pod
+      preferredForMixedNamespaces: true
+      allowedLabels:
+        sidecar.istio.io/inject: "true"
+        mesh.veyviz.com/scope: control-plane-http
+  deniedLabels:
+    - namespaceTemplate: veyviz-<env>-<cell-or-tier>
+      labels:
+        istio-injection: enabled
+      deniedWhen:
+        - namespace-contains-media-broker-or-database-workloads
+        - smoke-tests-not-passed

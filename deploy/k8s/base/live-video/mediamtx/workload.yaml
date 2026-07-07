@@ -1,0 +1,173 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mediamtx-config
+  annotations:
+    bindings.veyviz.com/profile: live-video-config-secret-bindings
+    runtime.veyviz.com/controller-managed: 'false'
+    connectivity.veyviz.com/private-machine-media: rtsp-publish-and-machine-read
+    connectivity.veyviz.com/raw-rtsp-public: 'false'
+    playback.veyviz.com/path-template: 'tenants/{tenantId}/agents/{agentId}/{cameraId}/{variant}'
+    playback.veyviz.com/whep-path-template: 'tenants/{tenantId}/agents/{agentId}/{cameraId}/{variant}/whep'
+    playback.veyviz.com/allowed-variants: sd,hd_hevc,hd_ai
+data:
+  mediamtx.yml: |-
+    api: yes
+    apiAddress: :9997
+    authMethod: http
+    authHTTPAddress: http://api-gateway-core:3001/api/internal/rtsp-auth/mediamtx
+    authHTTPExclude:
+      - action: api
+      - action: metrics
+      - action: pprof
+    rtsp: yes
+    rtspAddress: :8554
+    protocols: [tcp]
+    webrtc: yes
+    webrtcAddress: :8889
+    webrtcLocalUDPAddress: ''
+    webrtcLocalTCPAddress: ''
+    webrtcICEServers2: []
+    webrtcServerCert: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_CERT
+    webrtcServerKey: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_KEY
+    paths:
+      all:
+        source: publisher
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mediamtx
+  annotations:
+    runtime.veyviz.com/controller-managed-config: 'false'
+    connectivity.veyviz.com/raw-rtsp-public: 'false'
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mediamtx
+      app.kubernetes.io/component: live-video
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mediamtx
+        app.kubernetes.io/component: live-video
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: private-rtsp
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: live-video
+        veyviz.io/service-pack: live-video
+      annotations:
+        bindings.veyviz.com/profile: live-video-config-secret-bindings
+        config.veyviz.com/configmap-ref: mediamtx-config
+        connectivity.veyviz.com/private-machine-media: connector-rtsp-publish,machine-rtsp-read
+        connectivity.veyviz.com/public-https-control-plane: whep-only-through-gateway-or-api-proxy
+        connectivity.veyviz.com/raw-rtsp-public: 'false'
+        runtime.veyviz.com/controller-managed-config: 'false'
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz/live-video
+        secrets.veyviz.com/placeholder-ref: live-video-secret-manager-placeholder
+        secrets.veyviz.com/internal-token-source: api-internal-service-token-v1
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-mediamtx@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: mediamtx
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mediamtx
+          image: bluenviron/mediamtx:1.15.5
+          imagePullPolicy: IfNotPresent
+          args:
+            - /etc/mediamtx/mediamtx.yml
+          env:
+            - name: MTX_WEBRTCICESERVERS2_0_URL
+              value: <mediamtx-webrtc-turn-url-overlay>
+            - name: MTX_WEBRTCICESERVERS2_0_USERNAME
+              value: AUTH_SECRET
+            - name: MTX_WEBRTCICESERVERS2_0_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: live-video-runtime-secrets
+                  key: TURN_STATIC_AUTH_SECRET
+          ports:
+            - name: rtsp
+              containerPort: 8554
+            - name: whep
+              containerPort: 8889
+            - name: control-api
+              containerPort: 9997
+          readinessProbe:
+            tcpSocket:
+              port: rtsp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: rtsp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: mediamtx-config
+              mountPath: /etc/mediamtx
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz/live-video
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: mediamtx-config
+          configMap:
+            name: mediamtx-config
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: live-video-secret-manager-placeholder
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mediamtx
+  annotations:
+    connectivity.veyviz.com/private-machine-media: connector-rtsp-publish,machine-rtsp-read
+    connectivity.veyviz.com/public-https-control-plane: whep-only-through-gateway-or-api-proxy
+    connectivity.veyviz.com/raw-rtsp-public: 'false'
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mediamtx
+    app.kubernetes.io/component: live-video
+  ports:
+    - name: rtsp
+      port: 8554
+      targetPort: rtsp
+    - name: whep
+      port: 8889
+      targetPort: whep
+    - name: control-api
+      port: 9997
+      targetPort: control-api

@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "web_playwright_config_ts",
+      "label": "playwright.config.ts",
+      "file_type": "code",
+      "source_file": "web\\playwright.config.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_playwright_config_ts",
+      "target": "test",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\playwright.config.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_playwright_config_ts",
+      "target": "web_playwright_shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\playwright.config.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

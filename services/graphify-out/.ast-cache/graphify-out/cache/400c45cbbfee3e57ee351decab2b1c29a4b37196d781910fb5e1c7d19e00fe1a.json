@@ -1,0 +1,579 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_integration_subscriptions_service_ts",
+      "label": "integration-subscriptions.service.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "label": "IntegrationSubscriptionsService",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L22"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L23"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_get",
+      "label": ".get()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L28"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_getwatchlistconfig",
+      "label": ".getWatchlistConfig()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L40"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_listclientids",
+      "label": ".listClientIds()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L48"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "label": ".upsert()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L61"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_upsertwatchlistconfig",
+      "label": ".upsertWatchlistConfig()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L132"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesubscribedevents",
+      "label": ".normalizeSubscribedEvents()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L141"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesigningsecretref",
+      "label": ".normalizeSigningSecretRef()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L162"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_topublicconfig",
+      "label": ".toPublicConfig()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L189"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_towatchlistconfig",
+      "label": ".toWatchlistConfig()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L210"
+    },
+    {
+      "id": "integration_subscriptions_service_integrationsubscriptionsservice_assertallowedwebhooktarget",
+      "label": ".assertAllowedWebhookTarget()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L226"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_integration_subscriptions_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_integration_subscriptions_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_integration_subscriptions_service_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_integration_subscriptions_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_integration_subscriptions_service_ts",
+      "target": "topology_src_models_integration_subscription_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_integration_subscriptions_service_ts",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_get",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L28",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_getwatchlistconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_listclientids",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L61",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_upsertwatchlistconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L132",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesubscribedevents",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L141",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesigningsecretref",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_topublicconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L189",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_towatchlistconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L210",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_assertallowedwebhooktarget",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L226",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice_get",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_topublicconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice_getwatchlistconfig",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice_getwatchlistconfig",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_towatchlistconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_assertallowedwebhooktarget",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L79",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesigningsecretref",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L82",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesubscribedevents",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_topublicconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L129",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice_upsertwatchlistconfig",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L137",
+      "weight": 1.0
+    },
+    {
+      "source": "integration_subscriptions_service_integrationsubscriptionsservice_upsertwatchlistconfig",
+      "target": "integration_subscriptions_service_integrationsubscriptionsservice_towatchlistconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L138",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_get",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L33"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_get",
+      "callee": "await this.integrationSubscriptionModel\r\n      .findOne({ tenantId, clientId, domain })\r\n      .lean",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L33"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_get",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L33"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_listclientids",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_listclientids",
+      "callee": "distinct",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_listclientids",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L52"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_listclientids",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_listclientids",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "await this.integrationSubscriptionModel\r\n      .findOne({ tenantId, clientId, domain })\r\n      .lean",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "max",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "min",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "trunc",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L101"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "await this.integrationSubscriptionModel\r\n      .findOneAndUpdate(\r\n        { tenantId, clientId, domain },\r\n        {\r\n          $setOnInsert: {\r\n            tenantId,\r\n            clientId,\r\n            domain,\r\n            createdAt: updatedAt,\r\n          },\r\n          $set: {\r\n            enabled,\r\n            webhookUrl,\r\n            signingSecretRef,\r\n            subscribedEvents,\r\n            replayWindowSeconds,\r\n            updatedAt,\r\n          },\r\n        },\r\n        {\r\n          upsert: true,\r\n          new: true,\r\n          setDefaultsOnInsert: true,\r\n        },\r\n      )\r\n      .lean",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L101"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_upsert",
+      "callee": "findOneAndUpdate",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L101"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesubscribedevents",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesubscribedevents",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L149"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesubscribedevents",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L149"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesubscribedevents",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L156"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesubscribedevents",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L157"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesigningsecretref",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L168"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesigningsecretref",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L169"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesigningsecretref",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L175"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesigningsecretref",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L176"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesigningsecretref",
+      "callee": "test",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L181"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_normalizesigningsecretref",
+      "callee": "startsWith",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L181"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_topublicconfig",
+      "callee": "toISOString",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L202"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_topublicconfig",
+      "callee": "toISOString",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L203"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_topublicconfig",
+      "callee": "toISOString",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L205"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_topublicconfig",
+      "callee": "toISOString",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L206"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_assertallowedwebhooktarget",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L244"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_assertallowedwebhooktarget",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L244"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_assertallowedwebhooktarget",
+      "callee": "flatMap",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L244"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_assertallowedwebhooktarget",
+      "callee": "replace",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L253"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_assertallowedwebhooktarget",
+      "callee": "toString",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L253"
+    },
+    {
+      "caller_nid": "integration_subscriptions_service_integrationsubscriptionsservice_assertallowedwebhooktarget",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\integration-subscriptions.service.ts",
+      "source_location": "L254"
+    }
+  ]
+}

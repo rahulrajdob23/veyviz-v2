@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - capability-pack.yaml
+  - service-pack.yaml
+  - config-secret-bindings.yaml
+  - secret-provider-class.yaml
+  - service-client-ca-bindings.yaml
+  - machine-ingress-binding.yaml
+  - service-accounts.yaml
+  - network-policy.yaml
+  - ingest-bootstrap
+  - ingest-api
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/capability-pack: external-ingest
+      veyviz.io/service-pack: external-ingest
+commonAnnotations:
+  veyviz.io/scaffold: 'true'
+  veyviz.io/source-doc: docs/adr/ADR-001-tenant-deployment-profile.md,docs/adr/ADR-002-capability-pack-deployment-model.md,docs/adr/ADR-005-connectivity-and-ingress-model.md

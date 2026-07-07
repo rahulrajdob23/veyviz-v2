@@ -1,0 +1,264 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_modules_topology_module_ts",
+      "label": "topology.module.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "topology_module_topologymodule",
+      "label": "TopologyModule",
+      "file_type": "code",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L57"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_modules_shared_domain_imports",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_domains_topology_topology_controller",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_domains_topology_topology_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_agents_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_cameras_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_sites_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_zones_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_polygons_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_features_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_dashboard_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_live_state_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_occupancy_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_ws_realtime_ws_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_ai_camera_registry_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_iam_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_devices_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_device_ca_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_service_clients_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_service_client_ca_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_policy_audit_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_session_revocations_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_runtime_config_refresh_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_topology_sync_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_topology_sync_outbox_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_src_services_integration_subscriptions_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_modules_topology_module_ts",
+      "target": "topology_module_topologymodule",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\modules\\topology.module.ts",
+      "source_location": "L57",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

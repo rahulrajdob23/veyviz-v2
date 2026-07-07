@@ -1,0 +1,165 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_layout_context_panel_tsx",
+      "label": "context-panel.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "context_panel_contextpanelprovider",
+      "label": "ContextPanelProvider()",
+      "file_type": "code",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L64"
+    },
+    {
+      "id": "context_panel_useregistercontextpanel",
+      "label": "useRegisterContextPanel()",
+      "file_type": "code",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L102"
+    },
+    {
+      "id": "context_panel_usepanelcontent",
+      "label": "usePanelContent()",
+      "file_type": "code",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L131"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_layout_context_panel_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_context_panel_tsx",
+      "target": "next_intl",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L28",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_context_panel_tsx",
+      "target": "lucide_react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_context_panel_tsx",
+      "target": "i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_context_panel_tsx",
+      "target": "utils",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L31",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_context_panel_tsx",
+      "target": "shell_context",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_context_panel_tsx",
+      "target": "context_panel_contextpanelprovider",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L64",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_context_panel_tsx",
+      "target": "context_panel_useregistercontextpanel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_context_panel_tsx",
+      "target": "context_panel_usepanelcontent",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L131",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "context_panel_contextpanelprovider",
+      "callee": "useState",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "context_panel_contextpanelprovider",
+      "callee": "useState",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L66"
+    },
+    {
+      "caller_nid": "context_panel_contextpanelprovider",
+      "callee": "useMemo",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "context_panel_contextpanelprovider",
+      "callee": "useMemo",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "context_panel_useregistercontextpanel",
+      "callee": "useContext",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "context_panel_useregistercontextpanel",
+      "callee": "useEffect",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "context_panel_useregistercontextpanel",
+      "callee": "useEffect",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L121"
+    },
+    {
+      "caller_nid": "context_panel_usepanelcontent",
+      "callee": "useContext",
+      "source_file": "web\\components\\layout\\context-panel.tsx",
+      "source_location": "L132"
+    }
+  ]
+}

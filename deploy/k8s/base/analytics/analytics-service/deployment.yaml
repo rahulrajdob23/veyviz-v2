@@ -1,0 +1,122 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analytics-service
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: analytics-service
+      app.kubernetes.io/component: analytics
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: analytics-service
+        app.kubernetes.io/component: analytics
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: analytics-internal-tcp
+        security.veyviz.com/wif: required
+        veyviz.io/service-pack-slice: analytics-lnpr
+      annotations:
+        bindings.veyviz.com/profile: analytics-config-secret-bindings
+        config.veyviz.com/configmap-ref: analytics-service-config
+        config.veyviz.com/internal-token-contract-version: v2
+        config.veyviz.com/ref-kind: analytics-config-ref
+        connectivity.veyviz.com/public-https-routes: none
+        connectivity.veyviz.com/internal-routes: analytics.perimeters,analytics.history,analytics.kpis,analytics.lnpr
+        db.veyviz.com/endpoint-refs: analytics-mongodb,analytics-redis
+        identity.veyviz.com/service-account-ref: analytics-service
+        identity.veyviz.com/service-account-template: <workload>
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: analytics-service-secret-manager-placeholder
+        secrets.veyviz.com/resource-name-template: projects/<project-id>/secrets/<secret-prefix>-analytics-<name>/versions/<version>
+        storage.veyviz.com/metadata-authority: managed-mongodb
+        storage.veyviz.com/lnpr-authority: managed-mongodb
+        storage.veyviz.com/redis-durable-authority: 'false'
+        storage.veyviz.com/redis-stream-retention: bounded-transient-maxlen-or-trim
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-analytics-service@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: analytics-service
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: analytics-service
+          image: analytics-service:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: analytics-service-config
+          env:
+            - name: TOPOLOGY_SERVICE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: analytics-service-config
+                  key: TOPOLOGY_SERVICE_HOST
+            - name: TOPOLOGY_SERVICE_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: analytics-service-config
+                  key: TOPOLOGY_SERVICE_PORT
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: REDIS_URL_FILE
+              value: /run/secrets/veyviz/REDIS_URL
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          ports:
+            - name: tcp
+              containerPort: 7001
+          readinessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: internal-http-pki-placeholder
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: analytics-service-secret-manager-placeholder

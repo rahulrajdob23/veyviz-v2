@@ -1,0 +1,120 @@
+{
+  "schema": "veyviz.currentPathMediaRolloutFinalProof.v1",
+  "generatedAt": "2026-07-05T17:12:45.000Z",
+  "branch": "codex/product-readiness-integration",
+  "sourceHead": "03dc411f542fcbd42f6ff4b6740c424933e284ec",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "helmRevision": 169,
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com/ingest-api"
+  },
+  "ownerDecision": {
+    "existingPreProductionTestAuditMediaDataMayBeResetOrExcluded": true,
+    "productionReadinessProvenFromFreshCurrentPathDataOnly": true,
+    "mockDataMayBeUsedForVeleroTesting": true
+  },
+  "legacyExternalBucketDependencyRemovedFromActiveModel": true,
+  "activeTerraformExternalBucketBindingsEmpty": true,
+  "freshCurrentPathMediaProofPassed": true,
+  "browserDirectGcsReadUrlExposure": false,
+  "legacyMediaRowsAdvertisedToBrowser": false,
+  "adminBrowserMatrixPassed": true,
+  "sharedViewerPasswordedSessionPassed": false,
+  "sharedViewerBlocker": "Keycloak login did not return to the app within 90 seconds for the supplied shared-viewer credential source.",
+  "runtimeSloSecurityPassed": true,
+  "cloudBuildTerraformHelmDeployed": true,
+  "cloudBuilds": [
+    {
+      "component": "api-gateway",
+      "buildId": "4d353460-d047-43a6-a21c-2044b542722f",
+      "signingBuildId": "74e3f211-836c-43ce-ab56-187175bbb461",
+      "digest": "sha256:c52aaa814a4f6c2601998e1f8682194cfe75cd709d2f0cbe3ee31bbfcca71982",
+      "signedAndAttested": true,
+      "describeArtifact": "artifacts/product-readiness/cloudbuild-api-gateway-media-read-allowlist-20260705.describe.json",
+      "signingDescribeArtifact": "artifacts/product-readiness/cloudbuild-signing-api-gateway-media-read-allowlist-20260705.describe.json"
+    },
+    {
+      "component": "alerts-service",
+      "buildId": "4747bcae-110e-4333-b831-0cf4e148d948",
+      "signingBuildId": "960720f3-7f23-4d7d-8267-414f7a9596fe",
+      "digest": "sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b",
+      "signedAndAttested": true,
+      "describeArtifact": "artifacts/product-readiness/cloudbuild-alerts-service-media-list-allowlist-20260705.describe.json",
+      "signingDescribeArtifact": "artifacts/product-readiness/cloudbuild-signing-alerts-service-media-list-allowlist-20260705.describe.json"
+    }
+  ],
+  "liveImages": {
+    "apiGatewayCore": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway@sha256:c52aaa814a4f6c2601998e1f8682194cfe75cd709d2f0cbe3ee31bbfcca71982",
+    "apiGatewayAlerts": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway@sha256:c52aaa814a4f6c2601998e1f8682194cfe75cd709d2f0cbe3ee31bbfcca71982",
+    "alertsService": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b"
+  },
+  "currentPathProofArtifacts": {
+    "alertSnapshotUploadAndIngest": "artifacts/product-readiness/current-bucket-alert-media-pukalakkatt-proof.json",
+    "alertRecordingUploadAndIngest": "artifacts/product-readiness/current-bucket-alert-recording-media-pukalakkatt-proof.json",
+    "recordingIngest": "artifacts/product-readiness/current-bucket-recording-ingest-pukalakkatt-proof.json",
+    "redisConnectivity": "artifacts/product-readiness/redis-publisher-pukalakkatt-connectivity-live-20260705.json",
+    "redisTenantAcl": "artifacts/product-readiness/redis-publisher-pukalakkatt-single-tenant-live-20260705.json"
+  },
+  "testsRun": [
+    {
+      "command": "node --test tools/deploy/validate-product-deployment-config.test.mjs",
+      "status": "passed",
+      "result": "19/19"
+    },
+    {
+      "command": "terraform plan -var-file=../../../config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json -target=module.tenant_cell.google_storage_bucket_iam_member.external_workload_bucket_access -detailed-exitcode",
+      "status": "passed",
+      "result": "exit 0; no external legacy bucket IAM changes in active model"
+    },
+    {
+      "command": "pnpm --filter @veyviz/api-gateway test -- media.service",
+      "status": "passed",
+      "result": "25/25"
+    },
+    {
+      "command": "pnpm --filter @veyviz/alerts test -- alert-idempotency",
+      "status": "passed",
+      "result": "17/17"
+    },
+    {
+      "command": "helm lint deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+      "status": "passed"
+    },
+    {
+      "command": "helm template vevyiz-tenants deploy/helm/veyviz-hub -n vevyiz-tenants -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+      "status": "passed"
+    },
+    {
+      "command": "helm upgrade vevyiz-tenants deploy/helm/veyviz-hub -n vevyiz-tenants -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml --wait --timeout 10m",
+      "status": "passed",
+      "result": "revision 169 deployed"
+    },
+    {
+      "command": "node tools/quality/runtime-slo-security-check.mjs against https://app.veyviz.com",
+      "status": "passed"
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium --grep 'admin can sign in and traverse'",
+      "status": "passed",
+      "result": "1/1"
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium --grep 'viewer can sign in and traverse'",
+      "status": "blocked",
+      "result": "Keycloak did not return to app after shared-viewer authentication within 90 seconds"
+    }
+  ],
+  "blockers": [
+    "WEBHOOK-WATCHLIST-SIGNATURE",
+    "WEBHOOK-TOPOLOGY-AUTH",
+    "OPS-ADJUSTED-HARDENING",
+    "SHARED-VIEWER-AUTH-SESSION"
+  ],
+  "finalDecision": "NO_GO",
+  "secretsPrinted": false,
+  "secretsCommitted": false,
+  "forbiddenMutationOccurred": false
+}

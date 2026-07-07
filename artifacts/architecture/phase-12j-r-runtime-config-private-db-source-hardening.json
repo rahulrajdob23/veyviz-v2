@@ -1,0 +1,38 @@
+{
+  "statusClass": "durable-source-ready",
+  "liveProofPassed": false,
+  "terraformBacked": true,
+  "helmBacked": true,
+  "manualDriftRemaining": false,
+  "durableBackportRequired": false,
+  "blocker": "Runtime proof carried forward; active target mutation validation remains pending.",
+  "liveMutationType": "durable-desired-state-change-required",
+  "phase": "12J-R",
+  "objective": "runtime-config-private-db-source-hardening",
+  "sourceMutationPerformed": true,
+  "liveMutationPerformed": false,
+  "dbMutationPerformed": false,
+  "runtimeConfigPrivateDbSourceHardened": true,
+  "runtimeConfigMongoUriFilePreferred": true,
+  "runtimeConfigMongoUriPreferred": true,
+  "runtimeConfigMongoDbPreferred": true,
+  "genericMongoFallbackPreserved": true,
+  "defaultPrivateDbTarget": "veyviz_runtime_config",
+  "defaultPrivateDbUriUsesPrivateDb": true,
+  "runtimeConfigLiveDbExecutionCarriedForwardFrom12J": true,
+  "secretValuesPrinted": false,
+  "storageStatesCommitted": false,
+  "rawTenantPayloadsCommitted": false,
+  "tenantSemanticsChanged": false,
+  "productionReady": false,
+  "files": {
+    "topologySource": "services/runtime-config-controller/src/topology-source.ts",
+    "topologySourceTests": "services/runtime-config-controller/test/topology-source.test.mjs"
+  },
+  "validationCommands": [
+    "pnpm --filter @veyviz/runtime-config-controller run test",
+    "node --test tools/architecture/check-phase-12j-r-runtime-config-private-db-source-hardening.test.mjs",
+    "node tools/architecture/check-phase-12j-r-runtime-config-private-db-source-hardening.mjs",
+    "git diff --check"
+  ]
+}

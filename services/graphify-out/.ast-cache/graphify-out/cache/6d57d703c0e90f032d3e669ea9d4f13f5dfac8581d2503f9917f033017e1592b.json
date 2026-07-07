@@ -1,0 +1,268 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_services_report_pdf_ts",
+      "label": "report-pdf.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "report_pdf_comparetext",
+      "label": "compareText()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L31"
+    },
+    {
+      "id": "report_pdf_comparenumberdesc",
+      "label": "compareNumberDesc()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L38"
+    },
+    {
+      "id": "report_pdf_comparenumberasc",
+      "label": "compareNumberAsc()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L42"
+    },
+    {
+      "id": "report_pdf_stablesort",
+      "label": "stableSort()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L46"
+    },
+    {
+      "id": "report_pdf_getreportpdffilename",
+      "label": "getReportPdfFilename()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L56"
+    },
+    {
+      "id": "report_pdf_formatreportnumber",
+      "label": "formatReportNumber()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L60"
+    },
+    {
+      "id": "report_pdf_formatreportpercent",
+      "label": "formatReportPercent()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L72"
+    },
+    {
+      "id": "report_pdf_formatreportdate",
+      "label": "formatReportDate()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L83"
+    },
+    {
+      "id": "report_pdf_stabilizezoneflows",
+      "label": "stabilizeZoneFlows()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L99"
+    },
+    {
+      "id": "report_pdf_stabilizereportpdfdata",
+      "label": "stabilizeReportPdfData()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L115"
+    }
+  ],
+  "edges": [
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "reports_src_i18n_report_i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "reports_src_services_report_contract",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_comparetext",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L31",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_comparenumberdesc",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_comparenumberasc",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L42",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_stablesort",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L46",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_getreportpdffilename",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L56",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_formatreportnumber",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L60",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_formatreportpercent",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L72",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_formatreportdate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L83",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_stabilizezoneflows",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L99",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_ts",
+      "target": "report_pdf_stabilizereportpdfdata",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L115",
+      "weight": 1.0
+    },
+    {
+      "source": "report_pdf_stabilizezoneflows",
+      "target": "report_pdf_stablesort",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L100",
+      "weight": 1.0
+    },
+    {
+      "source": "report_pdf_stabilizereportpdfdata",
+      "target": "report_pdf_stablesort",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L120",
+      "weight": 1.0
+    },
+    {
+      "source": "report_pdf_stabilizereportpdfdata",
+      "target": "report_pdf_stabilizezoneflows",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L184",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "report_pdf_comparetext",
+      "callee": "localeCompare",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L32"
+    },
+    {
+      "caller_nid": "report_pdf_stablesort",
+      "callee": "map",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "report_pdf_stablesort",
+      "callee": "sort",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "report_pdf_stablesort",
+      "callee": "map",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "report_pdf_formatreportnumber",
+      "callee": "isNaN",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "report_pdf_formatreportnumber",
+      "callee": "toLocaleString",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "report_pdf_formatreportpercent",
+      "callee": "format",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "report_pdf_formatreportdate",
+      "callee": "toLocaleDateString",
+      "source_file": "reports\\src\\services\\report-pdf.ts",
+      "source_location": "L89"
+    }
+  ]
+}

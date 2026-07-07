@@ -1,0 +1,280 @@
+{
+  "contract-smoke": {
+    "description": "Single-pass authenticated contract smoke across public bootstrap, session, pages, and read-only APIs.",
+    "exec": "contractSmoke",
+    "requiresAuth": true,
+    "thresholds": {
+      "pages": true,
+      "apis": true,
+      "pageP95Ms": 800,
+      "apiP95Ms": 700,
+      "pageErrorRate": 0.01,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "shared-iterations",
+      "vus": 1,
+      "iterations": 1,
+      "maxDuration": "5m"
+    }
+  },
+  "pages-baseline": {
+    "description": "Five-minute authenticated page-shell baseline with sampled Next.js static assets.",
+    "exec": "authenticatedPageJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "pages": true,
+      "pageP95Ms": 800,
+      "pageErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 30,
+      "duration": "5m",
+      "preAllocatedVUs": 4,
+      "maxVUs": 12
+    }
+  },
+  "api-baseline": {
+    "description": "Ten-minute authenticated read-only API baseline across dashboard, alerts, analytics, inventory, recordings, and live control-plane paths.",
+    "exec": "authenticatedApiJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "apiP95Ms": 700,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 60,
+      "duration": "10m",
+      "preAllocatedVUs": 6,
+      "maxVUs": 18
+    }
+  },
+  "api-step-up": {
+    "description": "Two-step authenticated API ramp from 1.5 req/s to 2 req/s using the baseline read-only API mix.",
+    "exec": "authenticatedApiJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "apiP95Ms": 900,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "ramping-arrival-rate",
+      "timeUnit": "1m",
+      "startRate": 90,
+      "preAllocatedVUs": 8,
+      "maxVUs": 24,
+      "stages": [
+        { "duration": "10m", "target": 90 },
+        { "duration": "10m", "target": 120 },
+        { "duration": "1m", "target": 0 }
+      ]
+    }
+  },
+  "alerts-focus": {
+    "description": "Focused five-minute read profile for alerts list and alerts stats.",
+    "exec": "focusedAlertsJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "apiP95Ms": 700,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 60,
+      "duration": "5m",
+      "preAllocatedVUs": 4,
+      "maxVUs": 12
+    }
+  },
+  "dashboard-focus": {
+    "description": "Focused five-minute read profile for dashboard snapshot and history.",
+    "exec": "focusedDashboardJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "apiP95Ms": 700,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 60,
+      "duration": "5m",
+      "preAllocatedVUs": 4,
+      "maxVUs": 12
+    }
+  },
+  "analytics-focus": {
+    "description": "Focused five-minute read profile for analytics KPIs, infrastructure, global KPIs, and trends.",
+    "exec": "focusedAnalyticsJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "apiP95Ms": 700,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 60,
+      "duration": "5m",
+      "preAllocatedVUs": 4,
+      "maxVUs": 12
+    }
+  },
+  "inventory-focus": {
+    "description": "Focused five-minute read profile for sites, cameras, and zones.",
+    "exec": "focusedInventoryJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "apiP95Ms": 700,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 45,
+      "duration": "5m",
+      "preAllocatedVUs": 4,
+      "maxVUs": 12
+    }
+  },
+  "recordings-focus": {
+    "description": "Focused five-minute read profile for recordings listing only.",
+    "exec": "focusedRecordingsJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "apiP95Ms": 700,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 30,
+      "duration": "5m",
+      "preAllocatedVUs": 3,
+      "maxVUs": 8
+    }
+  },
+  "live-control-focus": {
+    "description": "Focused five-minute read profile for live cameras and live credentials control-plane routes.",
+    "exec": "focusedLiveControlJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "apiP95Ms": 700,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 30,
+      "duration": "5m",
+      "preAllocatedVUs": 3,
+      "maxVUs": 8
+    }
+  },
+  "core-ops-soak": {
+    "description": "One-hour authenticated soak mixing page shells and read-only API traffic at a moderate steady rate.",
+    "exec": "authenticatedCoreOpsJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "pages": true,
+      "apis": true,
+      "pageP95Ms": 900,
+      "apiP95Ms": 800,
+      "pageErrorRate": 0.01,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 72,
+      "duration": "60m",
+      "preAllocatedVUs": 6,
+      "maxVUs": 18
+    }
+  },
+  "high-concurrency-core-ops": {
+    "description": "Concurrent authenticated core-ops pressure profile with short think time for single- or multi-generator runs.",
+    "exec": "highConcurrencyCoreOpsJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "pages": true,
+      "apis": true,
+      "pageP95Ms": 1000,
+      "apiP95Ms": 1000,
+      "pageErrorRate": 0.02,
+      "apiErrorRate": 0.02
+    },
+    "options": {
+      "executor": "constant-vus",
+      "vus": 6,
+      "duration": "10m"
+    }
+  },
+  "inventory-write-cycle": {
+    "description": "Controlled authenticated inventory CRUD cycle with unique IDs, polygon writes, report-recipient restore, and cleanup on every iteration.",
+    "exec": "controlledWriteCycle",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "writes": true,
+      "apiP95Ms": 1200,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "shared-iterations",
+      "vus": 1,
+      "iterations": 3,
+      "maxDuration": "15m"
+    }
+  },
+  "alerts-ws-handshake": {
+    "description": "Authenticated websocket ticket issuance and real alerts WebSocket handshakes.",
+    "exec": "alertsWebSocketJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "ws": true,
+      "apiP95Ms": 700,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 12,
+      "duration": "10m",
+      "preAllocatedVUs": 2,
+      "maxVUs": 4
+    }
+  },
+  "live-signaling": {
+    "description": "Authenticated live signaling and control-plane for stream access, RTSP access, ICE config, HD control, PTZ stop, stream tokens, and WHEP proxy OPTIONS.",
+    "exec": "liveSignalingJourney",
+    "requiresAuth": true,
+    "thresholds": {
+      "apis": true,
+      "apiP95Ms": 900,
+      "apiErrorRate": 0.01
+    },
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1m",
+      "rate": 30,
+      "duration": "10m",
+      "preAllocatedVUs": 3,
+      "maxVUs": 8
+    }
+  }
+}

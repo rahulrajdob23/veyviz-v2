@@ -1,0 +1,107 @@
+{{- if .Values.dayOneTopologyBootstrap.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: day-one-topology-bootstrap-spec
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: topology-bootstrap
+data:
+  seed.json: |
+{{ toJson .Values.dayOneTopologyBootstrap.spec | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: day-one-topology-bootstrap
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: topology-bootstrap
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-weight": "30"
+spec:
+  backoffLimit: {{ .Values.dayOneTopologyBootstrap.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.dayOneTopologyBootstrap.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "veyviz-hub.labels" . | nindent 8 }}
+        app.kubernetes.io/component: topology-bootstrap
+    spec:
+      serviceAccountName: topology-service
+      automountServiceAccountToken: true
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: day-one-topology-bootstrap
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "topology-service" "default" "topology-service:phase-1-scaffold") }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - node
+            - dist/services/topology/src/day-one-topology-bootstrap.main.js
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: DAY_ONE_TOPOLOGY_TENANT_ID
+              value: {{ .Values.dayOneTopologyBootstrap.tenantId | quote }}
+            - name: DAY_ONE_TOPOLOGY_BOOTSTRAP_SPEC_FILE
+              value: /run/bootstrap/seed.json
+            - name: MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: REDIS_URL_FILE
+              value: /run/secrets/veyviz/REDIS_URL
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: SERVICE_CLIENT_CA_CERT_PATH
+              value: /run/secrets/veyviz/SERVICE_CLIENT_CA_CERT
+            - name: SERVICE_CLIENT_CA_KEY_PATH
+              value: /run/secrets/veyviz/SERVICE_CLIENT_CA_PRIVATE_KEY
+            - name: SERVICE_CLIENT_CA_PRIVATE_KEY_FILE
+              value: /run/secrets/veyviz/SERVICE_CLIENT_CA_PRIVATE_KEY
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          envFrom:
+            - configMapRef:
+                name: topology-service-config
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+            - name: bootstrap-spec
+              mountPath: /run/bootstrap
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: {{ .Values.internalHttpPki.secretName | quote }}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: topology-service-secret-manager-placeholder
+        - name: bootstrap-spec
+          configMap:
+            name: day-one-topology-bootstrap-spec
+{{- end }}

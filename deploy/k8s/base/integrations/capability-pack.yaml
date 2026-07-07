@@ -1,0 +1,45 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: integrations
+  labels:
+    app.kubernetes.io/name: integrations
+    app.kubernetes.io/component: capability-pack
+spec:
+  id: integrations
+  version: v1
+  menuIds: []
+  routes:
+    - /web-api/integrations
+  permissions:
+    - integrations.subscriptions.read
+    - integrations.subscriptions.write
+    - integrations.webhooks.deliver
+  authSurface:
+    human:
+      provider: keycloak-oidc
+      adminOnly: true
+    machine:
+      provider: service-client
+      mtlsRequired: true
+      deliverySurface: outbound-webhook
+  servicePackRefs:
+    - integrations
+  connectivityModes:
+    - tailscale
+    - customer-vpn
+    - dual
+    - public-mtls
+  connectivitySurfaces:
+    - internal-control-plane
+    - approved-webhook-egress
+  securitySurfaces:
+    - workload-identity
+    - secret-manager-delivery
+    - network-policy-default-deny-egress
+    - webhook-signing-secret
+  validationChecks:
+    - integrations-service-pack-present
+    - integration-dispatcher-owned-by-enabled-integrations
+    - webhook-egress-default-deny
+    - webhook-signing-secret-ref-present

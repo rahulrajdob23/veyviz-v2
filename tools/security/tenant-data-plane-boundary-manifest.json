@@ -1,0 +1,217 @@
+{
+  "schemaVersion": "veyviz.tenantDataPlaneBoundary.v1",
+  "description": "Tenant-sensitive data-plane surfaces that must prove tenant source, authorization, scoped reads/writes, fanout boundaries, and same/wrong tenant tests before production readiness can be claimed.",
+  "surfaces": [
+    {
+      "id": "browser-api-crud",
+      "owner": "api-gateway-web",
+      "tenantSource": "authenticated browser session tenant",
+      "authentication": "Keycloak/OIDC session",
+      "authorization": "role and permission guards on API Gateway and web BFF routes",
+      "readScope": "query filters must include authenticated tenant or tenant-derived object ownership",
+      "writeScope": "created/updated/deleted records must persist authenticated tenant id",
+      "fanoutScope": "browser responses and websocket subscriptions are scoped to authenticated tenant",
+      "downstreamServices": ["api-gateway", "web", "topology", "alerts", "analytics", "reports"],
+      "requiredTests": [
+        "same-tenant CRUD succeeds for authenticated tenant",
+        "wrong-tenant CRUD is denied or returns not found"
+      ]
+    },
+    {
+      "id": "service-client-mtls-ingest",
+      "owner": "api-gateway",
+      "tenantSource": "service-client mTLS URI SAN urn:veyviz:service-client:<tenantId>:<clientId>",
+      "authentication": "GCP trusted ingest edge plus forwarded verified client certificate headers",
+      "authorization": "service-client capability grants and active certificate status",
+      "readScope": "service-client reads are limited to tenant and capability",
+      "writeScope": "ingest writes use certificate tenant, not caller-provided tenant",
+      "fanoutScope": "events emitted to tenant-scoped services only",
+      "downstreamServices": [
+        "api-gateway",
+        "topology",
+        "watchlist",
+        "alerts",
+        "recordings",
+        "analytics",
+        "lpr"
+      ],
+      "requiredTests": [
+        "same-tenant service-client ingest succeeds with matching capability",
+        "wrong-tenant service-client ingest is denied"
+      ]
+    },
+    {
+      "id": "device-connector-mtls-ingest",
+      "owner": "api-gateway-topology",
+      "tenantSource": "device mTLS URI SAN urn:veyviz:device:<tenantId>:<deviceId>",
+      "authentication": "GCP trusted ingest edge plus forwarded verified device certificate headers",
+      "authorization": "active device certificate, non-revoked device, and device-camera binding",
+      "readScope": "connector receives only its tenant-scoped runtime package and publish tickets",
+      "writeScope": "device health, state, publish-ticket requests, and connector events bind to certificate tenant",
+      "fanoutScope": "live updates and commands are scoped to device tenant",
+      "downstreamServices": ["api-gateway", "topology", "mqtt-bridge", "mediamtx"],
+      "requiredTests": [
+        "same-tenant device publish-ticket succeeds for mapped camera",
+        "wrong-tenant device publish-ticket is denied"
+      ]
+    },
+    {
+      "id": "mqtt-heartbeat-state-control",
+      "owner": "mqtt-bridge",
+      "tenantSource": "tenant-scoped MQTT topic and authenticated device/service identity",
+      "authentication": "VerneMQ ACL plus bridge-side topic validation",
+      "authorization": "device or service-client tenant must match topic tenant and camera/agent mapping",
+      "readScope": "control consumers subscribe only to tenant-qualified topics",
+      "writeScope": "heartbeat/state/control writes require tenant-qualified topics",
+      "fanoutScope": "websocket and command fanout stays inside topic tenant",
+      "downstreamServices": ["mqtt-bridge", "topology", "api-gateway", "web"],
+      "requiredTests": [
+        "same-tenant MQTT heartbeat updates only that tenant",
+        "wrong-tenant MQTT topic or payload is rejected"
+      ]
+    },
+    {
+      "id": "mediamtx-publish-read-auth",
+      "owner": "api-gateway-mediamtx",
+      "tenantSource": "tenant in RTSP path and signed MediaMTX token claims",
+      "authentication": "Hub-issued short-lived publish/read tokens",
+      "authorization": "token claims must match tenant path, agent, camera, variant, and action",
+      "readScope": "read tokens authorize only tenant-qualified camera path",
+      "writeScope": "publish tokens authorize only tenant-qualified camera path",
+      "fanoutScope": "MediaMTX path and viewer sessions include tenant prefix",
+      "downstreamServices": ["api-gateway", "mediamtx", "web", "connector"],
+      "requiredTests": [
+        "same-tenant MediaMTX read token authorizes matching path",
+        "wrong-tenant MediaMTX path is denied"
+      ]
+    },
+    {
+      "id": "redis-external-publisher",
+      "owner": "topology-integrations",
+      "tenantSource": "Redis publisher registration tenant plus tenant-prefixed Redis stream key",
+      "authentication": "Redis ACL username/password over Tailscale/TLS Redis publisher gateway",
+      "authorization": "Redis ACL restricts commands and key pattern to tenant:<tenantId>:*",
+      "readScope": "vendors do not get Redis read access",
+      "writeScope": "vendors may XADD only tenant-prefixed allowed streams for their own tenant",
+      "fanoutScope": "redis-publisher-bridge forwards validated events to internal streams only after tenant match",
+      "downstreamServices": [
+        "redis-publisher-gateway",
+        "redis-publisher-bridge",
+        "analytics",
+        "topology"
+      ],
+      "requiredTests": [
+        "same-tenant Redis publisher XADD is accepted and bridged",
+        "wrong-tenant Redis key is rejected by ACL",
+        "cross-tenant payload mismatch is dead-lettered"
+      ]
+    },
+    {
+      "id": "webhook-callback-delivery",
+      "owner": "integration-dispatcher-forensics",
+      "tenantSource": "subscription tenant, event tenant, and callback service-client tenant",
+      "authentication": "HMAC signed webhooks outbound; mTLS service-client callback inbound",
+      "authorization": "configured subscription or callback capability under same tenant",
+      "readScope": "vendor receives only events for configured tenant subscription",
+      "writeScope": "callbacks write only to callback service-client tenant",
+      "fanoutScope": "delivery headers and body include matching tenant",
+      "downstreamServices": [
+        "integration-dispatcher",
+        "api-gateway",
+        "forensics-service",
+        "watchlist",
+        "topology"
+      ],
+      "requiredTests": [
+        "same-tenant webhook delivery carries matching tenant header/body",
+        "wrong-tenant callback is denied"
+      ]
+    },
+    {
+      "id": "outbox-saga-cqrs-workers",
+      "owner": "service-workers",
+      "tenantSource": "outbox/saga command tenant stored with source event",
+      "authentication": "internal service identity",
+      "authorization": "worker must preserve source tenant through command handling",
+      "readScope": "worker reads queued rows by tenant or tenant-bearing event id",
+      "writeScope": "worker writes projections/read models under source tenant",
+      "fanoutScope": "published follow-up events include source tenant",
+      "downstreamServices": [
+        "lpr",
+        "operations-ledger-service",
+        "policy-audit-service",
+        "reports-service"
+      ],
+      "requiredTests": [
+        "same-tenant outbox command updates matching projection",
+        "wrong-tenant outbox command cannot update another tenant projection"
+      ]
+    },
+    {
+      "id": "mongo-postgres-gcs-persistence",
+      "owner": "data-stores",
+      "tenantSource": "tenant id on documents, relational rows, and object key prefixes",
+      "authentication": "internal service identity and workload identity",
+      "authorization": "service-layer tenant filter and storage prefix validation",
+      "readScope": "queries include tenant filter or tenant-bound object prefix",
+      "writeScope": "writes include tenant id and tenant-bound object prefix",
+      "fanoutScope": "download/report/evidence URLs reference tenant-bound objects only",
+      "downstreamServices": [
+        "mongodb",
+        "postgres",
+        "gcs",
+        "reports-service",
+        "recordings-service",
+        "forensics-service"
+      ],
+      "requiredTests": [
+        "same-tenant persistence read/write succeeds",
+        "wrong-tenant persistence read/write is denied or not found"
+      ]
+    },
+    {
+      "id": "reports-notifications-legal-policy-forensics-ledger-lpr",
+      "owner": "product-domains",
+      "tenantSource": "authenticated user/service tenant or source event tenant",
+      "authentication": "browser session, service-client mTLS, or internal service token",
+      "authorization": "domain permission plus tenant ownership checks",
+      "readScope": "domain reads are filtered by tenant",
+      "writeScope": "domain writes persist tenant and reject cross-tenant object references",
+      "fanoutScope": "notifications, reports, legal decisions, policy audit, forensics, ledger, and LPR outputs stay tenant-scoped",
+      "downstreamServices": [
+        "reports-service",
+        "alerts-service",
+        "legal-service",
+        "policy-audit-service",
+        "forensics-service",
+        "operations-ledger-service",
+        "lpr-service"
+      ],
+      "requiredTests": [
+        "same-tenant domain workflow succeeds",
+        "wrong-tenant domain workflow is denied"
+      ]
+    },
+    {
+      "id": "runtime-config-controller",
+      "owner": "runtime-config",
+      "tenantSource": "Helm tenant values and tenant runtime config request",
+      "authentication": "Kubernetes service account and internal runtime config secret access",
+      "authorization": "controller may write only configured tenant runtime ConfigMaps/Secrets",
+      "readScope": "controller reads only tenant namespace runtime request/config",
+      "writeScope": "controller writes only tenant namespace runtime status/config",
+      "fanoutScope": "runtime config updates apply only to matching tenant namespace",
+      "downstreamServices": [
+        "runtime-config-controller",
+        "web",
+        "api-gateway",
+        "signaling",
+        "mediamtx"
+      ],
+      "requiredTests": [
+        "same-tenant runtime config update renders expected tenant values",
+        "wrong-tenant runtime config update cannot affect another tenant namespace"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_config_dashboard_config_ts",
+      "label": "dashboard.config.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\config\\dashboard.config.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_config_dashboard_config_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\config\\dashboard.config.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_config_dashboard_config_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\config\\dashboard.config.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

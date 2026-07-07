@@ -1,0 +1,22 @@
+runtimePlaceholders:
+  keycloak-allowed-tenants-overlay: veyviz-prod,veyviz-prod-b,veyviz-uat-a,veyviz-uat-b
+
+uatGoldenData:
+  enabled: true
+  runIdPrefix: uat-cost-cell
+  displayNamePrefix: '[UAT-COST-CELL]'
+  userDomain: veyviz.com
+  metadata:
+    source: synthetic-uat
+    managedBy: veyviz-uat-golden-data
+  tenants:
+    - id: veyviz-uat-a
+      label: Tenant A
+      objectIdPrefix: uat_a_
+      sitePrefix: uat-a-site
+    - id: veyviz-uat-b
+      label: Tenant B
+      objectIdPrefix: uat_b_
+      sitePrefix: uat-b-site
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400

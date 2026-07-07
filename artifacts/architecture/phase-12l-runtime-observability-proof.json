@@ -1,0 +1,143 @@
+{
+  "phase": "12L",
+  "statusClass": "runtime-proof",
+  "objective": "runtime-observability-proof-refresh-with-reproducible-blockers",
+  "runtimeProofAdvancedBeyondCatalog": true,
+  "activeClusterContext": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+  "activeNamespace": "veyviz-qa",
+  "projectId": "veyviz-qa",
+  "productionNamespaceAvailable": false,
+  "productionNamespaceProofStatus": "not-required-active-target-is-veyviz-qa-preonboarding",
+  "operationsLedger": {
+    "runtimeContractEndpoint": {
+      "proofPassed": true,
+      "scope": "carried-forward tenant-safe localhost port-forward proof for /observability/runtime-contract with allowlisted marker checks only"
+    },
+    "metricsSourceEndpoint": {
+      "proofPassed": true,
+      "scope": "carried-forward tenant-safe localhost port-forward proof for /observability/metrics with allowlisted metric-name checks only",
+      "metricNamesChecked": [
+        "operations_ledger_observability_contract_source_ready",
+        "operations_ledger_observability_live_proof_passed",
+        "operations_ledger_observability_tenant_safe_attributes_only"
+      ]
+    },
+    "podMonitoringResourcePresent": true,
+    "rulesResourcePresent": true,
+    "managedPrometheusBackendScrape": {
+      "attempted": true,
+      "proofPassed": true,
+      "safeObservation": "Cloud Monitoring Managed Prometheus REST returned one or more vectors for each required operations-ledger source metric",
+      "queryResultCounts": {
+        "operations_ledger_observability_contract_source_ready": 1,
+        "operations_ledger_observability_live_proof_passed": 1,
+        "operations_ledger_observability_tenant_safe_attributes_only": 1
+      }
+    },
+    "alertEvaluation": {
+      "attempted": true,
+      "proofPassed": true,
+      "safeObservation": "Managed Prometheus REST evaluated all operations-ledger alert expressions successfully with zero active alert vectors",
+      "expressionResultCounts": {
+        "OperationsLedgerRuntimeContractMissing": 0,
+        "OperationsLedgerReadyDeepHealthFailing": 0,
+        "OperationsLedgerPrivateDbPingLatencyHigh": 0
+      }
+    },
+    "traceExport": {
+      "attempted": true,
+      "proofPassed": true,
+      "safeObservation": "operations-ledger runtime emitted a tenant-safe Cloud Trace marker accepted by the Cloud Trace backend",
+      "command": "Cloud Trace REST GET /v1/projects/{project}/traces?pageSize=1&filter=+span:operations-ledger-service",
+      "queryStatus": "success",
+      "resultCount": 0,
+      "errorMarker": "",
+      "runtimeMarkerEndpoint": {
+        "attempted": true,
+        "proofPassed": true,
+        "queryStatus": "success",
+        "traceBackendStatus": "accepted",
+        "tenantSafeAttributesOnly": true,
+        "rawTenantPayloadLoggingAllowed": false,
+        "credentialLoggingAllowed": false,
+        "safeObservation": "kubectl exec called /observability/trace-marker inside operations-ledger; response contained only status flags and no token, trace id, tenant payload, or raw log"
+      }
+    },
+    "runtimeLogs": {
+      "attempted": true,
+      "proofPassed": true,
+      "safeObservation": "bounded Cloud Logging query captured operations-ledger timestamp metadata only; raw runtime logs were not read or committed",
+      "command": "gcloud logging read resource.type=\"k8s_container\" AND resource.labels.namespace_name=\"veyviz-qa\" AND labels.\"k8s-pod/app_kubernetes_io/name\"=\"operations-ledger-service\" --limit=5 --freshness=24h --format=value(timestamp)",
+      "queryStatus": "success",
+      "metadataEntryCount": 5,
+      "metadataQueryPassed": true,
+      "errorMarker": ""
+    }
+  },
+  "tenantSafeEvidence": {
+    "noRawLogsCommitted": true,
+    "noTenantPayloadsCommitted": true,
+    "noTokensOrSecretsPrinted": true,
+    "onlyAllowlistedMarkersCaptured": true,
+    "allowlistedMarkers": [
+      "cluster context name",
+      "namespace presence",
+      "PodMonitoring and Rules resource names",
+      "HTTP status for observability endpoints",
+      "Prometheus metric names",
+      "Managed Prometheus REST vector counts",
+      "Cloud Trace marker count",
+      "Cloud Logging timestamp count"
+    ]
+  },
+  "exactBlockers": [],
+  "commandObservations": [
+    {
+      "command": "kubectl config current-context",
+      "status": 0,
+      "stdoutMarker": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+      "stderrMarker": ""
+    },
+    {
+      "command": "gcloud config get-value project",
+      "status": 0,
+      "stdoutMarker": "veyviz-qa",
+      "stderrMarker": "Your active configuration is: [veyviz-qa]"
+    },
+    {
+      "command": "kubectl get ns veyviz-qa veyviz-prod --ignore-not-found -o name",
+      "status": 0,
+      "stdoutMarker": "namespace/veyviz-qa",
+      "stderrMarker": ""
+    },
+    {
+      "command": "kubectl -n veyviz-qa get podmonitoring,rules -l observability.veyviz.com/service-name=operations-ledger-service -o name",
+      "status": 0,
+      "stdoutMarker": "podmonitoring.monitoring.googleapis.com/operations-ledger-service",
+      "stderrMarker": ""
+    },
+    {
+      "command": "gcloud logging read resource.type=\"k8s_container\" AND resource.labels.namespace_name=\"veyviz-qa\" AND labels.\"k8s-pod/app_kubernetes_io/name\"=\"operations-ledger-service\" --limit=5 --freshness=24h --format=value(timestamp)",
+      "status": 0,
+      "stdoutMarker": "2026-06-13T14:06:55.172246917Z",
+      "stderrMarker": ""
+    },
+    {
+      "command": "kubectl -n veyviz-qa exec deployment/operations-ledger-service -- node -e fetch trace marker endpoint",
+      "status": 0,
+      "stdoutMarker": "{\"status\":200,\"traceMarkerWritten\":true,\"traceBackendStatus\":\"accepted\",\"tenantSafeAttributesOnly\":true,\"rawTenantPayloadLoggingBlocked\":true,\"credentialLoggingBlocked\":true}",
+      "stderrMarker": ""
+    }
+  ],
+  "validationCommands": [
+    "kubectl config current-context",
+    "kubectl get ns veyviz-qa veyviz-prod --ignore-not-found",
+    "kubectl -n veyviz-qa get podmonitoring,rules -l observability.veyviz.com/service-name=operations-ledger-service -o name",
+    "Cloud Monitoring Managed Prometheus REST GET /v1/projects/veyviz-qa/location/global/prometheus/api/v1/query for operations-ledger source metrics",
+    "Cloud Monitoring Managed Prometheus REST GET /v1/projects/veyviz-qa/location/global/prometheus/api/v1/query for operations-ledger alert expressions",
+    "kubectl exec operations-ledger-service /observability/trace-marker tenant-safe status-only Cloud Trace marker write",
+    "gcloud logging read operations-ledger-service bounded timestamp metadata only",
+    "node --test tools/architecture/check-phase-12l-runtime-observability-proof.test.mjs",
+    "node tools/architecture/check-phase-12l-runtime-observability-proof.mjs"
+  ]
+}

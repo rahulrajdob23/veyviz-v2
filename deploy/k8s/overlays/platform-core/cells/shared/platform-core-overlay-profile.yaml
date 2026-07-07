@@ -1,0 +1,68 @@
+apiVersion: veyviz.io/v1alpha1
+kind: PlatformCoreOverlayProfile
+metadata:
+  name: platform-core-shared-cell
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  scope: cell
+  cellProfile:
+    name: shared
+    isolationTier: shared
+    namespaceTemplate: veyviz-<env>-shared
+  platformCore:
+    capabilityPackRef: platform-core
+    servicePackRef: platform-core
+    servicePackState: shared-reference
+    placement: shared
+    workloadRefs:
+      - web
+      - api-gateway-core
+      - topology-service
+      - keycloak
+  foundationRefs:
+    namespaces:
+      - veyviz-shared
+      - veyviz-system
+      - veyviz-ingress
+    metadataProfile: foundation-common-metadata
+  securityRefs:
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDeliveryFoundation: external-secrets-secret-manager-foundation
+    istioProfile: phase-1-selective-istio
+  deployBindingRefs:
+    configSecretBindingProfile: platform-core-config-secret-bindings
+    configMaps:
+      - web-config
+      - api-gateway-core-config
+      - topology-service-config
+      - keycloak-config
+    serviceAccounts:
+      - web
+      - api-gateway-core
+      - topology-service
+      - keycloak
+    workloadIdentityProfile: phase-1-gke-wif
+    dbEndpointPlaceholders:
+      - keycloak-postgres
+      - topology-mongodb
+      - topology-redis
+    overlayFillState: placeholder-only
+  connectivityRefs:
+    tierProfile: shared
+    defaultMode: tailscale
+    allowedModes:
+      - tailscale
+      - public-mtls
+    publicHttpsSurfaceRef: public-https
+    privateMachineMediaSurfaceRef: private-machine-media
+  guardrails:
+    placeholderOnly: true
+    customerLanRoutingAllowed: false
+    rawRtspPublicIngressAllowed: false
+    redisDirectAllowed: false
+    realProjectIdsAllowed: false
+    bucketNamesAllowed: false
+    inlineSecretsAllowed: false
+    liveWorkloadIdentityPrincipalsAllowed: false

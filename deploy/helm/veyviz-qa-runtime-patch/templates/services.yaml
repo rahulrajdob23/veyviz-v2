@@ -1,0 +1,31 @@
+{{- range $name, $service := .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/part-of: veyviz-qa-runtime-patch
+  {{- with $service.annotations }}
+  annotations:
+  {{- range $key, $value := . }}
+    {{ $key }}: {{ $value | quote }}
+  {{- end }}
+  {{- end }}
+spec:
+  type: ClusterIP
+  ports:
+  {{- range $port := $service.ports }}
+    - name: {{ $port.name }}
+      port: {{ $port.port }}
+      protocol: TCP
+      targetPort: {{ $port.targetPort }}
+  {{- end }}
+  selector:
+  {{- range $key, $value := $service.selector }}
+    {{ $key }}: {{ $value }}
+  {{- end }}
+{{- end }}

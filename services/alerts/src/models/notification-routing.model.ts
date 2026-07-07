@@ -1,0 +1,31 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument } from 'mongoose';
+
+export type NotificationRoutingRecipient = {
+  id: string;
+  label: string;
+  contact: string;
+  channel: 'email' | 'whatsapp';
+};
+
+@Schema({
+  collection: 'notification_routing',
+  versionKey: false,
+  timestamps: true,
+})
+export class NotificationRoutingEntity {
+  @Prop({ required: true })
+  tenantId!: string;
+
+  @Prop({ type: [Object], default: [] })
+  recipients!: NotificationRoutingRecipient[];
+}
+
+export type NotificationRoutingDocument =
+  HydratedDocument<NotificationRoutingEntity>;
+
+export const NotificationRoutingSchema = SchemaFactory.createForClass(
+  NotificationRoutingEntity,
+);
+
+NotificationRoutingSchema.index({ tenantId: 1 }, { unique: true });

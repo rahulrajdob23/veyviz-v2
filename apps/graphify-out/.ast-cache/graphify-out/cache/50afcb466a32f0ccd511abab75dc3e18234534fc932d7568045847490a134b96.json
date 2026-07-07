@@ -1,0 +1,261 @@
+{
+  "nodes": [
+    {
+      "id": "web_pages_api_auth_nextauth_ts",
+      "label": "[...nextauth].ts",
+      "file_type": "code",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "nextauth_buildstoredauthsession",
+      "label": "buildStoredAuthSession()",
+      "file_type": "code",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "nextauth_idtokenaudiencematchesclient",
+      "label": "idTokenAudienceMatchesClient()",
+      "file_type": "code",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L41"
+    },
+    {
+      "id": "nextauth_resolvetenant",
+      "label": "resolveTenant()",
+      "file_type": "code",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L55"
+    },
+    {
+      "id": "nextauth_resolvelocaleclaim",
+      "label": "resolveLocaleClaim()",
+      "file_type": "code",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L62"
+    },
+    {
+      "id": "nextauth_buildoptions",
+      "label": "buildOptions()",
+      "file_type": "code",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L84"
+    },
+    {
+      "id": "nextauth_auth",
+      "label": "auth()",
+      "file_type": "code",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L274"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "next",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "next_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "keycloak",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "tenant",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "keycloak",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "redirect",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "session_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "nextauth_buildstoredauthsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "nextauth_idtokenaudiencematchesclient",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "nextauth_resolvetenant",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "nextauth_resolvelocaleclaim",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "nextauth_buildoptions",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L84",
+      "weight": 1.0
+    },
+    {
+      "source": "web_pages_api_auth_nextauth_ts",
+      "target": "nextauth_auth",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L274",
+      "weight": 1.0
+    },
+    {
+      "source": "nextauth_buildoptions",
+      "target": "nextauth_resolvetenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L85",
+      "weight": 1.0
+    },
+    {
+      "source": "nextauth_auth",
+      "target": "nextauth_buildoptions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L275",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "nextauth_idtokenaudiencematchesclient",
+      "callee": "trim",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "nextauth_idtokenaudiencematchesclient",
+      "callee": "isArray",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "nextauth_idtokenaudiencematchesclient",
+      "callee": "some",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "nextauth_resolvetenant",
+      "callee": "resolveTenantFromRequestState",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "nextauth_resolvelocaleclaim",
+      "callee": "normalizeLocale",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "nextauth_buildoptions",
+      "callee": "resolveKeycloakConfig",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "nextauth_buildoptions",
+      "callee": "startsWith",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "nextauth_buildoptions",
+      "callee": "log",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "nextauth_buildoptions",
+      "callee": "KeycloakProvider",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L104"
+    },
+    {
+      "caller_nid": "nextauth_auth",
+      "callee": "NextAuth",
+      "source_file": "web\\pages\\api\\auth\\[...nextauth].ts",
+      "source_location": "L275"
+    }
+  ]
+}

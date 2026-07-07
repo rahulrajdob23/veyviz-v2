@@ -1,0 +1,130 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePackScaffoldBinding
+metadata:
+  name: recordings
+  labels:
+    app.kubernetes.io/name: recordings
+    app.kubernetes.io/component: scaffold-binding
+    veyviz.io/capability-pack: recordings
+    veyviz.io/service-pack: recordings
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+spec:
+  servicePackRef: recordings
+  capabilityPackRefs:
+    - recordings
+  foundation:
+    namespaceRole: tenant-or-shared-cell-workload
+    namespaceTemplate: veyviz-<env>-<cell-or-tier>
+    baseNamespaceRefs:
+      - veyviz-shared
+    requiredSurfaces:
+      - namespaces
+      - common-metadata
+  deployBindings:
+    bindingProfileRef: recordings-config-secret-bindings
+    configRefs:
+      - workload: recordings-service
+        configMapRef: recordings-service-config
+        dbEndpointRefs:
+          - recordings-mongodb
+        objectStoreRefs:
+          - recordings-gcs
+        signedUrlRefs:
+          - recordings-signed-url-policy
+    overlayFillPoints:
+      - image tags or digests
+      - namespace
+      - workload identity google service account annotations
+      - Secret Manager resource names and versions
+      - MongoDB endpoint placeholders
+      - GCS bucket and prefix placeholders
+      - signed URL TTL and policy values
+      - non-secret service discovery values
+  security:
+    workloadIdentity:
+      required: true
+      noServiceAccountJsonKeys: true
+      serviceAccounts:
+        - workload: recordings-service
+          serviceAccountRef: recordings-service
+    secretDelivery:
+      sourceOfTruth: google-secret-manager
+      secretValuesInGitOpsAllowed: false
+      refs:
+        - workload: recordings-service
+          delivery: csi-file-mount
+          placeholderRef: recordings-service-secret-manager-placeholder
+    dbEndpoints:
+      sourceOfTruth: environment-or-cell-overlay
+      publicDatabaseHostsAllowed: false
+      refs:
+        - workload: recordings-service
+          endpointRef: recordings-mongodb
+          durableAuthority: managed-mongodb
+          credentialSecretRef: recordings-service-secret-manager-placeholder
+    objectStores:
+      sourceOfTruth: environment-or-cell-overlay
+      refs:
+        - workload: recordings-service
+          objectStoreRef: recordings-gcs
+          durableAuthority: gcs
+          credentialMode: workload-identity
+          bucketValueInBaseAllowed: false
+    istio:
+      defaultInjection: disabled
+      optInOnly: true
+      meshScopes:
+        - workload: recordings-service
+          scope: recordings-internal-tcp
+  connectivity:
+    modeSource: TenantDeploymentProfile.spec.connectivity.mode
+    supportedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    publicHttps:
+      surfaceRef: public-https
+      humanBrowserRouteIntents:
+        - recordings-page-api
+        - recordings-signed-url-api
+        - recordings-delete-api
+      machineRouteIntents:
+        - none-on-browser-host-by-default
+      hostnamesDeferredToOverlays: true
+      staticIpDeferredToOverlays: true
+    privateMachineMedia:
+      surfaceRef: private-machine-media
+      routeIntents:
+        - service-client-recordings-ingest
+      browserHostReuseAllowed: false
+    internalControlPlane:
+      routeIntents:
+        - api-gateway-core-to-recordings-service-tcp
+    deniedPublicExposure:
+      - mongodb
+      - gcs-bucket-listing
+      - recordings-service-tcp
+  storageAuthority:
+    phase1DurableAuthority:
+      metadata: managed-mongodb
+      objectPointers: managed-mongodb
+      mediaObjects: gcs
+      signedUrlPolicy: gcs-signed-url
+      legacyVaultFallback: placeholder-only-disabled-by-default
+  overlayReadiness:
+    envOverlayPatches:
+      - image-tags-or-digests
+      - namespace
+      - workload-identity-gsa-annotation
+      - secret-manager-resource-names
+      - gcs-bucket-and-prefix
+      - mongodb-endpoint
+      - signed-url-ttl
+    tenantOverlayPatches:
+      - capability-pack-state
+      - service-pack-state-and-placement
+      - tenant-runtime-config
+      - tenant-route-bindings

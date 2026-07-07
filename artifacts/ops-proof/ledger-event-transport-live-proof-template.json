@@ -1,0 +1,49 @@
+{
+  "template": "ledger-event-transport-live-proof",
+  "generatedAt": "2026-07-04T00:00:00.000Z",
+  "liveExecutionStatus": "not-run",
+  "reasonNotRun": "This source task explicitly forbids deployment, live DB mutation, and live replay.",
+  "operatorPrerequisites": [
+    "Source branch deployed through the approved release path.",
+    "operations_ledger_outbox_events indexes applied only after explicit operator approval.",
+    "INTERNAL_SERVICE_TOKEN or INTERNAL_SERVICE_TOKEN_FILE available to the replay operator environment.",
+    "Tenant id selected and approved for replay."
+  ],
+  "commandsToCapture": [
+    {
+      "name": "runtime replay smoke",
+      "command": "node tools/operations-ledger/replay-outbox.mjs --tenant <tenantId> --limit 100",
+      "expected": "JSON result with processed, deadLettered, and failed counts; no secret material printed."
+    },
+    {
+      "name": "duplicate replay proof",
+      "command": "node tools/operations-ledger/replay-outbox.mjs --tenant <tenantId> --event-id <alreadyProcessedEventId>",
+      "expected": "No duplicate operations_ledger_events row for the same tenant/idempotencyKey."
+    }
+  ],
+  "evidenceToAttach": [
+    "outbox row before replay with tenantId, eventType, idempotencyKey, and status",
+    "replay command output with counts",
+    "ledger event row after replay with matching tenantId and sourceEventType",
+    "checkpoint row for sourceStreamName and sourceMessageId",
+    "dead-letter row for a malformed or stale calibration test event with redacted sensitive fields",
+    "negative tenant proof showing replay for tenant A does not claim tenant B rows"
+  ],
+  "secretHandling": {
+    "printSecrets": false,
+    "acceptedTokenSources": [
+      "INTERNAL_SERVICE_TOKEN_FILE",
+      "INTERNAL_SERVICE_TOKEN"
+    ],
+    "redactionRequiredFor": [
+      "token",
+      "secret",
+      "credential",
+      "authorization",
+      "cookie",
+      "apiKey",
+      "signed URL",
+      "image bytes"
+    ]
+  }
+}

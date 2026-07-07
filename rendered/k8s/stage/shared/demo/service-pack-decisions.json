@@ -1,0 +1,259 @@
+{
+  "apiVersion": "veyviz.io/rendered/v1alpha1",
+  "kind": "TenantServicePackDecisions",
+  "metadata": {
+    "annotations": {
+      "veyviz.io/generated-from": "TenantDeploymentProfile",
+      "veyviz.io/generator": "tools/k8s/render-tenant-deployment-output.mjs",
+      "veyviz.io/source-profile": "deploy/k8s/profiles/tenants/demo-shared.yaml"
+    },
+    "labels": {
+      "app.kubernetes.io/part-of": "veyviz-hub",
+      "gitops.veyviz.com/cell": "shared",
+      "gitops.veyviz.com/environment": "stage",
+      "gitops.veyviz.com/isolation-tier": "shared",
+      "gitops.veyviz.com/profile": "demo-shared",
+      "gitops.veyviz.com/scope": "tenant-rendered",
+      "gitops.veyviz.com/tenant": "demo"
+    },
+    "name": "demo-shared-service-pack-decisions"
+  },
+  "spec": {
+    "environmentProfile": {
+      "clusterRef": "gke-stage-asia-south1-placeholder",
+      "name": "stage",
+      "platform": "gke-standard-regional",
+      "region": "asia-south1"
+    },
+    "isolation": { "cellRef": "shared", "namespace": "veyviz-stage-shared", "tier": "shared" },
+    "servicePacks": [
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": ["platform-core"],
+        "gitOpsAction": "reference-shared-runtime",
+        "id": "platform-core",
+        "placement": "shared",
+        "renderMode": "shared-runtime-reference",
+        "services": ["web", "api-gateway-core", "topology-service", "keycloak"],
+        "sharedDependencies": ["managed-mongo", "managed-redis", "cloud-sql-keycloak"],
+        "state": "shared-reference",
+        "tenantDedicatedResources": ["keycloak-realm", "tenant-host-routing", "tenant-secret-refs"],
+        "validationChecks": ["workload-identity-enabled", "secret-manager-enabled"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "integrations",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": ["integration-dispatcher"],
+        "sharedDependencies": ["managed-mongo", "managed-redis", "approved-webhook-egress"],
+        "state": "omitted",
+        "tenantDedicatedResources": [
+          "tenant-webhook-egress-allowlist",
+          "tenant-secret-refs",
+          "tenant-network-policy"
+        ],
+        "validationChecks": [
+          "integrations-capability-enabled",
+          "webhook-egress-default-deny",
+          "redis-watchlist-stream-transient-only"
+        ],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": ["dashboard"],
+        "gitOpsAction": "reference-shared-runtime",
+        "id": "dashboard",
+        "placement": "shared",
+        "renderMode": "shared-runtime-reference",
+        "services": [
+          "web",
+          "api-gateway-core",
+          "topology-service",
+          "alerts-service",
+          "analytics-service"
+        ],
+        "sharedDependencies": ["managed-mongo", "managed-redis"],
+        "state": "shared-reference",
+        "tenantDedicatedResources": ["tenant-menu-projection", "tenant-route-guards"],
+        "validationChecks": ["menu-projection-capability-backed"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": ["alerts"],
+        "gitOpsAction": "reference-shared-runtime",
+        "id": "alerts",
+        "placement": "shared",
+        "renderMode": "shared-runtime-reference",
+        "services": ["api-gateway-alerts", "alerts-service"],
+        "sharedDependencies": ["managed-mongo", "managed-redis", "gcs-alerts"],
+        "state": "shared-reference",
+        "tenantDedicatedResources": ["alert-policy-scope", "tenant-alert-stream-scope"],
+        "validationChecks": ["alerts-capability-enabled"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "live-video",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": ["signaling", "mqtt-bridge", "vernemq", "mediamtx", "turn", "live-transcoder"],
+        "sharedDependencies": ["managed-redis"],
+        "state": "omitted",
+        "tenantDedicatedResources": ["media-namespace-policy", "tenant-device-route-scope"],
+        "validationChecks": ["media-plane-connectivity-mode-supported"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "recordings",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": ["recordings-service", "mediamtx"],
+        "sharedDependencies": ["gcs-recordings", "managed-mongo"],
+        "state": "omitted",
+        "tenantDedicatedResources": ["recording-prefix-scope", "recording-retention-policy"],
+        "validationChecks": ["recording-storage-scope-present"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "site-topology",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": ["topology-service", "mqtt-bridge", "vernemq", "mediamtx"],
+        "sharedDependencies": ["managed-mongo", "managed-redis"],
+        "state": "omitted",
+        "tenantDedicatedResources": ["tenant-inventory-scope"],
+        "validationChecks": ["topology-scope-present"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": ["analytics"],
+        "gitOpsAction": "reference-shared-runtime",
+        "id": "analytics",
+        "placement": "shared",
+        "renderMode": "shared-runtime-reference",
+        "services": ["analytics-service"],
+        "sharedDependencies": ["managed-mongo", "managed-redis"],
+        "state": "shared-reference",
+        "tenantDedicatedResources": ["analytics-query-scope"],
+        "validationChecks": ["analytics-redis-not-durable-truth"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "lnpr",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": ["analytics-service", "alerts-service"],
+        "sharedDependencies": ["managed-redis", "managed-mongo"],
+        "state": "omitted",
+        "tenantDedicatedResources": ["lnpr-stream-scope", "lnpr-policy-scope"],
+        "validationChecks": ["lnpr-capability-enabled", "lnpr-machine-auth-separated"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "watchlist",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": ["watchlist-service", "alerts-service"],
+        "sharedDependencies": ["managed-mongo", "gcs-watchlist"],
+        "state": "omitted",
+        "tenantDedicatedResources": ["watchlist-policy-scope"],
+        "validationChecks": ["watchlist-capability-enabled"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "forensics",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": [
+          "forensics-service",
+          "processor-adapter",
+          "watchlist-service",
+          "recordings-service"
+        ],
+        "sharedDependencies": ["cloud-sql-forensics", "gcs-forensics", "managed-mongo"],
+        "state": "omitted",
+        "tenantDedicatedResources": ["forensics-case-scope", "forensics-callback-scope"],
+        "validationChecks": ["forensics-capability-enabled"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "reports",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": ["reports-service", "clamav"],
+        "sharedDependencies": ["gcs-reports", "managed-mongo"],
+        "state": "omitted",
+        "tenantDedicatedResources": ["report-job-scope", "report-upload-scope"],
+        "validationChecks": ["reports-capability-enabled"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "admin-iam",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": ["topology-service", "api-gateway-core", "keycloak"],
+        "sharedDependencies": ["cloud-sql-keycloak", "managed-mongo"],
+        "state": "omitted",
+        "tenantDedicatedResources": ["keycloak-realm", "tenant-iam-bindings"],
+        "validationChecks": ["human-auth-realm-present"],
+        "version": "v1"
+      },
+      {
+        "allowedPlacements": ["shared", "tenant-dedicated"],
+        "capabilityPackRefs": [],
+        "gitOpsAction": "omit",
+        "id": "external-ingest",
+        "placement": "shared",
+        "renderMode": "omitted",
+        "services": [
+          "ingress",
+          "api-gateway-core",
+          "api-gateway-alerts",
+          "service-client-ca-bindings"
+        ],
+        "sharedDependencies": ["secret-manager"],
+        "state": "omitted",
+        "tenantDedicatedResources": ["machine-auth-issuer", "service-client-ca-binding"],
+        "validationChecks": ["machine-auth-route-not-human-auth"],
+        "version": "v1"
+      }
+    ],
+    "tenant": {
+      "displayName": "Demo",
+      "hosts": ["demo.stage.example"],
+      "id": "demo",
+      "keycloakRealm": "demo",
+      "profileName": "demo-shared"
+    }
+  }
+}

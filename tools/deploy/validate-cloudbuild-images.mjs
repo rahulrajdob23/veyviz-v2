@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import yaml from 'js-yaml';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..', '..');
+
+export const EXPECTED_IMAGES = [
+  'alerts-service',
+  'analytics-service',
+  'api-gateway',
+  'cloud-processor',
+  'device-identity-service',
+  'forensics-service',
+  'integration-dispatcher',
+  'keycloak',
+  'lpr-service',
+  'legal-service',
+  'policy-audit-service',
+  'live-transcoder',
+  'mqtt-bridge',
+  'operations-ledger-service',
+  'recordings-service',
+  'redis-publisher-bridge',
+  'reports-service',
+  'runtime-config-controller',
+  'signaling',
+  'topology-service',
+  'watchlist-service',
+  'web',
+];
+
+export function validateCloudBuildImages(config) {
+  const issues = [];
+  const steps = Array.isArray(config.steps) ? config.steps : [];
+  const images = Array.isArray(config.images) ? config.images : [];
+
+  if (config?.options?.requestedVerifyOption !== 'VERIFIED') {
+    issues.push(
+      'Cloud Build provenance verification must use options.requestedVerifyOption=VERIFIED',
+    );
+  }
+
+  if (config?.options?.machineType) {
+    issues.push(
+      'Cloud Build image config must not pin a custom machineType; use the regional default worker to avoid project quota coupling',
+    );
+  }
+
+  const explicitPush = JSON.stringify(steps).match(/\bdocker\s+push\b|["']push["']/i);
+  if (explicitPush) {
+    issues.push(
+      'Cloud Build config must not use explicit docker push steps; use top-level images for provenance',
+    );
+  }
+
+  for (const image of EXPECTED_IMAGES) {
+    if (!steps.some((step) => step.id === image)) {
+      issues.push(`missing build step for ${image}`);
+    }
+    if (!images.some((entry) => entry.includes(`/${image}:`))) {
+      issues.push(`missing top-level images entry for ${image}`);
+    }
+  }
+
+  return {
+    valid: issues.length === 0,
+    issues,
+  };
+}
+
+async function main() {
+  const configPath = path.resolve(repoRoot, process.argv[2] ?? 'cloudbuild.images.yaml');
+  const config = yaml.load(await fs.readFile(configPath, 'utf8'));
+  const result = validateCloudBuildImages(config);
+
+  if (!result.valid) {
+    console.error('FAIL Cloud Build image config validation');
+    for (const issue of result.issues) {
+      console.error(`- ${issue}`);
+    }
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log(`OK Cloud Build image config validation: ${EXPECTED_IMAGES.length} images`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}

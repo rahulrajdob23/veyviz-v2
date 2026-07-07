@@ -1,0 +1,47 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ConnectivityModeProfile
+metadata:
+  name: customer-vpn
+  labels:
+    connectivityMode: customer-vpn
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  mode: customer-vpn
+  implementationState: placeholder-only
+  allowedIsolationTiers:
+    - premium-cell
+  defaultFor: []
+  pathIntent:
+    primaryPath: customer-vpn
+    fallbackPathAllowed: false
+    privateAccessGatewayRequired: true
+  publicHttps:
+    browserControlPlane: true
+    connectorBootstrapAllowed: true
+    machineMtlsRequired: false
+    rawRtspPublishAllowed: false
+    rawMqttAllowed: false
+  privateIngress:
+    machineControl: true
+    mediaPublish: true
+    mqtt: true
+    redisDirect: false
+  mediaPath:
+    ingest: connector-private-push
+    directPullAllowedByDefault: false
+    directPullRequiresRouteReview: true
+    aiRead: private-rtsp-ticket
+    viewerRead: public-whep-with-turn-fallback
+  guardrails:
+    denySharedTierUse: true
+    requireTenantRouteInventory: true
+    requireFirewallAllowlist: true
+    requirePrivateDns: true
+    requireSubnetOverlapReviewForDirectPull: true
+  deferredImplementation:
+    - HA VPN or private handoff implementation
+    - route advertisement inventory
+    - private DNS zone ownership
+    - tunnel health and failover runbook

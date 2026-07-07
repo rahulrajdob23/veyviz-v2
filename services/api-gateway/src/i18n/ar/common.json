@@ -1,0 +1,73 @@
+{
+  "problem": {
+    "title": {
+      "invalidRequestPayload": "بيانات الطلب غير صالحة",
+      "badRequest": "طلب غير صالح",
+      "unauthorized": "غير مصرح",
+      "forbidden": "مرفوض",
+      "notFound": "غير موجود",
+      "conflict": "تعارض",
+      "unprocessableEntity": "تعذر معالجة الكيان",
+      "duplicateResource": "المورد موجود مسبقاً",
+      "databaseError": "خطأ في قاعدة البيانات",
+      "internalServerError": "خطأ داخلي في الخادم",
+      "error": "خطأ"
+    },
+    "detail": {
+      "validationFailed": "فشل التحقق من صحة حقل واحد أو أكثر.",
+      "duplicateResource": "يوجد مورد آخر بالمفتاح الفريد نفسه.",
+      "internalServerError": "حدث خطأ داخلي في الخادم.",
+      "unexpectedError": "حدث خطأ غير متوقع."
+    }
+  },
+  "errors": {
+    "queryTokenParametersNotAllowed": "معلمات الرموز في عنوان الطلب غير مسموح بها.",
+    "missingPath": "المسار مطلوب.",
+    "tenantRequired": "المستأجر مطلوب.",
+    "authenticationServiceUnavailable": "خدمة المصادقة غير متاحة مؤقتاً.",
+    "missingAuthorizationToken": "المصادقة مطلوبة.",
+    "invalidAuthorizationToken": "رمز المصادقة غير صالح.",
+    "oidcEnvironmentNotConfigured": "خدمة المصادقة غير مهيأة.",
+    "tenantClaimRequired": "بيانات المستأجر مطلوبة.",
+    "sessionRevoked": "لم تعد الجلسة صالحة.",
+    "revocationCheckFailed": "تعذر التحقق من حالة الجلسة.",
+    "tenantHostMismatch": "المستأجر لا يطابق المضيف الحالي.",
+    "browserMustUseBff": "يجب إرسال هذا الطلب عبر واجهة الويب الآمنة.",
+    "missingDashboardTicket": "مطلوب تذكرة وصول للوحة المعلومات.",
+    "invalidDashboardTicket": "تذكرة لوحة المعلومات غير صالحة أو منتهية.",
+    "verifiedMtlsHeadersRequired": "مطلوب وجود ترويسات هوية جهاز موثقة.",
+    "internalServiceTokenRequired": "إعدادات الخدمة الداخلية غير مكتملة.",
+    "pdfBase64Required": "مطلوب حمولة PDF.",
+    "metricsAccessDenied": "تم رفض الوصول إلى المقاييس."
+  },
+  "validation": {
+    "required": "هذا الحقل مطلوب.",
+    "invalid": "القيمة غير صالحة.",
+    "invalidEmail": "أدخل بريداً إلكترونياً صالحاً.",
+    "invalidUrl": "أدخل رابطاً صالحاً.",
+    "invalidDateTime": "أدخل تاريخاً ووقتاً صالحين.",
+    "invalidEnum": "اختر قيمة صحيحة.",
+    "tooSmall": {
+      "string": "يجب أن يحتوي على {minimum} أحرف على الأقل.",
+      "number": "يجب ألا يقل عن {minimum}.",
+      "array": "يجب أن يحتوي على {minimum} عنصر/عناصر على الأقل."
+    },
+    "tooBig": {
+      "string": "يجب ألا يزيد على {maximum} حرفاً.",
+      "number": "يجب ألا يزيد على {maximum}.",
+      "array": "يجب ألا يزيد على {maximum} عنصر/عناصر."
+    },
+    "invalidLiteral": "القيمة لا تطابق القيمة المتوقعة.",
+    "invalidUnion": "القيمة لا تطابق أي صيغة مسموح بها.",
+    "invalidDate": "أدخل تاريخاً صالحاً.",
+    "custom": "القيمة غير صالحة.",
+    "unrecognizedKeys": "يحتوي على حقول غير مدعومة.",
+    "timeRangeOrder": "يجب أن تكون `from` أقل من أو تساوي `to`.",
+    "csrPem": "يجب أن يكون طلب الشهادة CSR بصيغة PEM.",
+    "pairedAgentCamera": "يجب إرسال agentId و cameraId معاً.",
+    "sidOrJtiRequired": "مطلوب sid أو jti.",
+    "sessionIdRequired": "sessionId مطلوب عندما تكون mode=session.",
+    "invalidPermissionCombination": "تركيبة الصلاحيات المختارة غير مسموح بها.",
+    "faceDataRequired": "رابط بيانات الوجه مطلوب."
+  }
+}

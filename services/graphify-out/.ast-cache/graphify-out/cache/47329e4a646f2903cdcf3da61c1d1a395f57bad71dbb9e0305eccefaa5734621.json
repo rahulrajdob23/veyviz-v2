@@ -1,0 +1,439 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_policy_audit_service_ts",
+      "label": "policy-audit.service.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "policy_audit_service_policyauditservice",
+      "label": "PolicyAuditService",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L40"
+    },
+    {
+      "id": "policy_audit_service_policyauditservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L43"
+    },
+    {
+      "id": "policy_audit_service_policyauditservice_onmoduleinit",
+      "label": ".onModuleInit()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L48"
+    },
+    {
+      "id": "policy_audit_service_policyauditservice_record",
+      "label": ".record()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L63"
+    },
+    {
+      "id": "policy_audit_service_policyauditservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L133"
+    },
+    {
+      "id": "policy_audit_service_policyauditservice_listbyaction",
+      "label": ".listByAction()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L144"
+    },
+    {
+      "id": "policy_audit_service_policyauditservice_emitstructuredauditlog",
+      "label": ".emitStructuredAuditLog()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L159"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_policy_audit_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_policy_audit_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_policy_audit_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_policy_audit_service_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_policy_audit_service_ts",
+      "target": "topology_src_models_policy_audit_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_policy_audit_service_ts",
+      "target": "policy_audit_service_policyauditservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "policy_audit_service_policyauditservice",
+      "target": "policy_audit_service_policyauditservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L43",
+      "weight": 1.0
+    },
+    {
+      "source": "policy_audit_service_policyauditservice",
+      "target": "policy_audit_service_policyauditservice_onmoduleinit",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "policy_audit_service_policyauditservice",
+      "target": "policy_audit_service_policyauditservice_record",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "policy_audit_service_policyauditservice",
+      "target": "policy_audit_service_policyauditservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L133",
+      "weight": 1.0
+    },
+    {
+      "source": "policy_audit_service_policyauditservice",
+      "target": "policy_audit_service_policyauditservice_listbyaction",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L144",
+      "weight": 1.0
+    },
+    {
+      "source": "policy_audit_service_policyauditservice",
+      "target": "policy_audit_service_policyauditservice_emitstructuredauditlog",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L159",
+      "weight": 1.0
+    },
+    {
+      "source": "policy_audit_service_policyauditservice_record",
+      "target": "policy_audit_service_policyauditservice_emitstructuredauditlog",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L113",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_onmoduleinit",
+      "callee": "createIndex",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_onmoduleinit",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_onmoduleinit",
+      "callee": "warn",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L59"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "floor",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "getTime",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "select",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "stringify",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "toISOString",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L93"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "digest",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "update",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "createHash",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "create",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "toISOString",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L116"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_record",
+      "callee": "toISOString",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_list",
+      "callee": "max",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_list",
+      "callee": "min",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_list",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_list",
+      "callee": "floor",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_list",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_list",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_list",
+      "callee": "limit",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_list",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_list",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "max",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "min",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "floor",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "replace",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L146"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "limit",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_listbyaction",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_emitstructuredauditlog",
+      "callee": "write",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L161"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_emitstructuredauditlog",
+      "callee": "stringify",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L161"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_emitstructuredauditlog",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L163"
+    },
+    {
+      "caller_nid": "policy_audit_service_policyauditservice_emitstructuredauditlog",
+      "callee": "warn",
+      "source_file": "topology\\src\\services\\policy-audit.service.ts",
+      "source_location": "L164"
+    }
+  ]
+}

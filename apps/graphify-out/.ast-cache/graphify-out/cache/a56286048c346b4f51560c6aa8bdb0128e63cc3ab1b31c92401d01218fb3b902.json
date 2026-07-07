@@ -1,0 +1,342 @@
+{
+  "nodes": [
+    {
+      "id": "web_tests_e2e_service_client_onboarding_spec_ts",
+      "label": "service-client-onboarding.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "service_client_onboarding_spec_assertprodcreds",
+      "label": "assertProdCreds()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L19"
+    },
+    {
+      "id": "service_client_onboarding_spec_capabilitycheckbox",
+      "label": "capabilityCheckbox()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L24"
+    },
+    {
+      "id": "service_client_onboarding_spec_unwraprecord",
+      "label": "unwrapRecord()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L28"
+    },
+    {
+      "id": "service_client_onboarding_spec_readsession",
+      "label": "readSession()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L40"
+    },
+    {
+      "id": "service_client_onboarding_spec_signin",
+      "label": "signIn()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L47"
+    },
+    {
+      "id": "service_client_onboarding_spec_apirequest",
+      "label": "apiRequest()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L126"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_tests_e2e_service_client_onboarding_spec_ts",
+      "target": "test",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_service_client_onboarding_spec_ts",
+      "target": "service_client_onboarding_spec_assertprodcreds",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_service_client_onboarding_spec_ts",
+      "target": "service_client_onboarding_spec_capabilitycheckbox",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_service_client_onboarding_spec_ts",
+      "target": "service_client_onboarding_spec_unwraprecord",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L28",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_service_client_onboarding_spec_ts",
+      "target": "service_client_onboarding_spec_readsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_service_client_onboarding_spec_ts",
+      "target": "service_client_onboarding_spec_signin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L47",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_service_client_onboarding_spec_ts",
+      "target": "service_client_onboarding_spec_apirequest",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L126",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "service_client_onboarding_spec_assertprodcreds",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_assertprodcreds",
+      "callee": "expect",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_assertprodcreds",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_assertprodcreds",
+      "callee": "expect",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_capabilitycheckbox",
+      "callee": "locator",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_capabilitycheckbox",
+      "callee": "locator",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_unwraprecord",
+      "callee": "isArray",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_unwraprecord",
+      "callee": "isArray",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L32"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_readsession",
+      "callee": "evaluate",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "first",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "locator",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "first",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "locator",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "goto",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "catch",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "waitForURL",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "fill",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "fill",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "first",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "getByRole",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "catch",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L72"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "isVisible",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L72"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "click",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "click",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "first",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "locator",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "catch",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "waitForURL",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "catch",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "then",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "poll",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "toHaveURL",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "expect",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L111"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_signin",
+      "callee": "poll",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L111"
+    },
+    {
+      "caller_nid": "service_client_onboarding_spec_apirequest",
+      "callee": "evaluate",
+      "source_file": "web\\tests\\e2e\\service-client-onboarding.spec.ts",
+      "source_location": "L132"
+    }
+  ]
+}

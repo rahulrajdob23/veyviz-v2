@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "veyviz.ops-proof.blocked.v1",
+  "generatedBy": "Agent 7",
+  "generatedAt": "2026-07-04T14:20:33+05:30",
+  "approvedEnvironment": "vevyiz-tenants",
+  "status": "blocked",
+  "productionMutation": false,
+  "blockedProof": "DB ownership final production authority",
+  "blockers": [
+    {
+      "id": "terraform-secret-version-replacement",
+      "severity": "approval-required",
+      "reason": "The vevyiz-tenants Terraform plan would replace existing Secret Manager secret versions because secret_data forces replacement.",
+      "resources": [
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-smtp-password\"]",
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-twilio-auth-token\"]",
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-pass\"]",
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-user\"]"
+      ],
+      "safeNextOptions": [
+        "operator approves rotation of these four provider secret versions and dependent canaries are rerun",
+        "operator approves preserving/adopting the existing versions by changing Terraform ownership strategy before apply",
+        "operator supplies an approved import/state/adoption plan that produces a clean plan with no secret_data replacement"
+      ],
+      "forbiddenUntilResolved": [
+        "terraform apply",
+        "manual Secret Manager edits",
+        "printing secret payloads"
+      ]
+    },
+    {
+      "id": "db-migration-index-apply-not-approved",
+      "severity": "approval-required",
+      "reason": "Required delivery/LPR/Ledger indexes must be applied only through approved source migration paths. This lane did not receive approval to mutate live DBs.",
+      "requiredPaths": [
+        "tools/migrations/20260704-notification-report-delivery-outbox-indexes.mjs",
+        "services/analytics/src/migrations/operations-ledger-outbox-indexes.ts",
+        "future approved native LPR migration/replay path"
+      ],
+      "observedAttempt": "Dry plan command for tools/migrations/20260704-notification-report-delivery-outbox-indexes.mjs failed before any DB connection because this worktree lacks installed mongoose dependency.",
+      "forbiddenUntilResolved": [
+        "direct mongo shell mutation",
+        "script --apply without service-owned URI/DB approval",
+        "authority traffic switch before replay/parity evidence"
+      ]
+    },
+    {
+      "id": "full-restore-drill-not-approved-for-all-authorities",
+      "severity": "approval-required",
+      "reason": "Existing restore evidence covers pre-onboarding QA reports/recordings and Operations Ledger synthetic recovery, but not every production DB authority in this cutover lane.",
+      "acceptedPartialEvidence": [
+        "artifacts/architecture/phase-8m-x-preonboarding-backup-restore-dr-execution.json",
+        "artifacts/architecture/phase-11h-u-operations-ledger-data-recovery-rehearsal.json"
+      ],
+      "unblockedBy": [
+        "approved restore target or clone for each service-owned DB",
+        "domain-owner readback validation with counts/hashes only",
+        "rollback decision log and disposable-target cleanup proof"
+      ]
+    }
+  ],
+  "runtimeMutationPerformedByThisLane": false,
+  "terraformApplyPerformed": false,
+  "dbMigrationApplyPerformed": false,
+  "secretPayloadReadOrPrinted": false
+}

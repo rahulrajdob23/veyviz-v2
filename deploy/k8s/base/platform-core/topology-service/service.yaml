@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: topology-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: topology-service
+    app.kubernetes.io/component: platform-core
+  ports:
+    - name: http
+      port: 7001
+      targetPort: http

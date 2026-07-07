@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - capability-pack.yaml
+  - service-pack.yaml
+  - scaffold-binding.yaml
+  - config-secret-bindings.yaml
+  - runtime-config-consumer-bindings.yaml
+  - private-media-ingress-placeholders.yaml
+  - turn-edge-placeholders.yaml
+  - service-accounts.yaml
+  - secret-provider-class-placeholders.yaml
+  - network-policy.yaml
+  - signaling
+  - mqtt-bridge
+  - vernemq
+  - mediamtx
+  - turn
+  - live-transcoder
+  - cloud-processor
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/capability-pack: live-video
+      veyviz.io/service-pack: live-video
+commonAnnotations:
+  veyviz.io/scaffold: 'true'
+  veyviz.io/source-doc: docs/k8s-migration-supervisor-pack.md,docs/adr/ADR-001-tenant-deployment-profile.md,docs/adr/ADR-002-capability-pack-deployment-model.md,docs/adr/ADR-003-runtime-config-controller-replacement.md,docs/adr/ADR-005-connectivity-and-ingress-model.md

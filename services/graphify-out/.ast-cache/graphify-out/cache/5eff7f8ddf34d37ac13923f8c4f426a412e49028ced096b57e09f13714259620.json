@@ -1,0 +1,296 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "label": "cameras.controller.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "cameras_controller_camerascontroller",
+      "label": "CamerasController",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L31"
+    },
+    {
+      "id": "cameras_controller_camerascontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L32"
+    },
+    {
+      "id": "cameras_controller_camerascontroller_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L40"
+    },
+    {
+      "id": "cameras_controller_camerascontroller_registry",
+      "label": ".registry()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L53"
+    },
+    {
+      "id": "cameras_controller_camerascontroller_register",
+      "label": ".register()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L64"
+    },
+    {
+      "id": "cameras_controller_camerascontroller_remove",
+      "label": ".remove()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L99"
+    },
+    {
+      "id": "cameras_controller_camerascontroller_streampolicy",
+      "label": ".streamPolicy()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L106"
+    },
+    {
+      "id": "cameras_controller_camerascontroller_readstringclaim",
+      "label": ".readStringClaim()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L116"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "swagger",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "api_gateway_src_dto_common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "api_gateway_src_common_zod_pipe",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "api_gateway_src_common_request_audit",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "api_gateway_src_api_cameras_cameras_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "api_gateway_src_api_iam_iam_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "api_gateway_src_auth_tenant_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "api_gateway_src_auth_roles_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "api_gateway_src_auth_permissions_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_cameras_cameras_controller_ts",
+      "target": "cameras_controller_camerascontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L31",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_controller_camerascontroller",
+      "target": "cameras_controller_camerascontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_controller_camerascontroller",
+      "target": "cameras_controller_camerascontroller_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_controller_camerascontroller",
+      "target": "cameras_controller_camerascontroller_registry",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_controller_camerascontroller",
+      "target": "cameras_controller_camerascontroller_register",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L64",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_controller_camerascontroller",
+      "target": "cameras_controller_camerascontroller_remove",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L99",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_controller_camerascontroller",
+      "target": "cameras_controller_camerascontroller_streampolicy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L106",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_controller_camerascontroller",
+      "target": "cameras_controller_camerascontroller_readstringclaim",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L116",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_controller_camerascontroller_register",
+      "target": "cameras_controller_camerascontroller_readstringclaim",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L76",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "cameras_controller_camerascontroller_register",
+      "callee": "resolveUserDisplayName",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "cameras_controller_camerascontroller_register",
+      "callee": "getRequestAuditMetadata",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "cameras_controller_camerascontroller_register",
+      "callee": "upsert",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "cameras_controller_camerascontroller_streampolicy",
+      "callee": "setStreamPolicy",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L113"
+    },
+    {
+      "caller_nid": "cameras_controller_camerascontroller_readstringclaim",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L121"
+    },
+    {
+      "caller_nid": "cameras_controller_camerascontroller_readstringclaim",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\cameras\\cameras.controller.ts",
+      "source_location": "L121"
+    }
+  ]
+}

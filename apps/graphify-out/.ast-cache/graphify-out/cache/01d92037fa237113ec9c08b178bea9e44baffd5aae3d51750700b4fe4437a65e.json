@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {
+      "id": "web_test_support_server_only_ts",
+      "label": "server-only.ts",
+      "file_type": "code",
+      "source_file": "web\\test-support\\server-only.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [],
+  "raw_calls": []
+}

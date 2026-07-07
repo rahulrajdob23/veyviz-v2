@@ -1,0 +1,25 @@
+{
+  "projectId": "veyviz-qa",
+  "backend": {
+    "bucket": "veyviz-tfstate-veyviz-qa",
+    "prefix": "preonboarding/premium-cell",
+    "workspace": "default"
+  },
+  "source": "powershell -ExecutionPolicy Bypass -File tools/deploy/run-terraform-veyviz-qa-secret-env.ps1 --% plan -detailed-exitcode -var-file=../../../config/tenants/veyviz-qa.premium-cell.tfvars.json -no-color",
+  "redactedSummary": true,
+  "terraformPlanExitCode": 0,
+  "terraformPlanOutput": "No changes. Your infrastructure matches the configuration.",
+  "resource_changes": [],
+  "summary": {
+    "total": 0,
+    "create": 0,
+    "update": 0,
+    "replace": 0,
+    "destroy": 0,
+    "dangerous": 0,
+    "credentialMaterialCreates": 0
+  },
+  "secretValuesPrinted": false,
+  "privateKeysCommitted": false,
+  "tokensPrinted": false
+}

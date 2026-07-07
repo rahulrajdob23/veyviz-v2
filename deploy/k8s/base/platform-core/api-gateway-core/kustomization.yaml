@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+labels:
+  - includeSelectors: true
+    pairs:
+      app.kubernetes.io/name: api-gateway-core
+      app.kubernetes.io/component: platform-core
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/capability-pack: platform-core
+      veyviz.io/service-pack: platform-core
+commonAnnotations:
+  veyviz.io/scaffold: "true"

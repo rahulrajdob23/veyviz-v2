@@ -1,0 +1,64 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_auth_session_security_spec_ts",
+      "label": "session-security.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-security.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "session_security_spec_buildjwt",
+      "label": "buildJwt()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-security.spec.ts",
+      "source_location": "L6"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_auth_session_security_spec_ts",
+      "target": "web_lib_auth_session_security",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-security.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_security_spec_ts",
+      "target": "session_security_spec_buildjwt",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-security.spec.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "session_security_spec_buildjwt",
+      "callee": "join",
+      "source_file": "web\\lib\\auth\\session-security.spec.ts",
+      "source_location": "L7"
+    },
+    {
+      "caller_nid": "session_security_spec_buildjwt",
+      "callee": "toString",
+      "source_file": "web\\lib\\auth\\session-security.spec.ts",
+      "source_location": "L9"
+    },
+    {
+      "caller_nid": "session_security_spec_buildjwt",
+      "callee": "from",
+      "source_file": "web\\lib\\auth\\session-security.spec.ts",
+      "source_location": "L9"
+    },
+    {
+      "caller_nid": "session_security_spec_buildjwt",
+      "callee": "stringify",
+      "source_file": "web\\lib\\auth\\session-security.spec.ts",
+      "source_location": "L9"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: platform-core
+  labels:
+    app.kubernetes.io/name: platform-core
+    app.kubernetes.io/component: capability-pack
+spec:
+  id: platform-core
+  version: v1
+  menuIds:
+    - dashboard
+    - topology
+    - settings
+  routes:
+    - /
+    - /login
+    - /topology
+    - /settings
+  permissions:
+    - tenant.read
+    - topology.read
+    - iam.read
+  authSurface:
+    human:
+      provider: keycloak
+      realmRef: tenant-profile
+    machine:
+      provider: service-client
+      state: deferred
+  servicePackRefs:
+    - platform-core
+  connectivityModes:
+    - tailscale
+    - customer-vpn
+    - dual
+    - public-mtls
+  connectivitySurfaces:
+    - public-https
+    - private-machine-media
+  securitySurfaces:
+    - human-oidc
+    - service-client-deferred
+    - workload-identity
+    - secret-manager-delivery
+    - selective-istio-opt-in
+  validationChecks:
+    - platform-core-servicepack-present
+    - platform-core-menu-derived-from-capability
+    - platform-core-human-auth-boundary
+    - platform-core-foundation-binding-present
+    - platform-core-security-binding-present
+    - platform-core-connectivity-intent-present

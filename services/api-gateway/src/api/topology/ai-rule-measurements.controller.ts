@@ -1,0 +1,29 @@
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  AiRuleMeasurementEventSchema,
+  type AiRuleMeasurementEvent,
+} from '@veyviz/shared';
+import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
+import { Tenant } from '../../auth/tenant.decorator';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { AiRuleMeasurementsService } from './ai-rule-measurements.service';
+
+@ApiTags('ai-rule-measurements')
+@Controller('api/topology')
+export class AiRuleMeasurementsController {
+  constructor(private readonly measurements: AiRuleMeasurementsService) {}
+
+  @Post('ai-rule-measurements')
+  @ApiOperation({
+    summary: 'Ingest topology-validated AI rule measurement events',
+  })
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  ingest(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(AiRuleMeasurementEventSchema))
+    body: AiRuleMeasurementEvent,
+  ) {
+    return this.measurements.ingest(tenantId, body);
+  }
+}

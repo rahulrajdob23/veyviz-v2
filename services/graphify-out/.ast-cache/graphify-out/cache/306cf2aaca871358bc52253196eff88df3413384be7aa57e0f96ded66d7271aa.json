@@ -1,0 +1,88 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_topology_sync_service_spec_ts",
+      "label": "topology-sync.service.spec.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "topology_sync_service_spec_createsortedleanquery",
+      "label": "createSortedLeanQuery()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L3"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_topology_sync_service_spec_ts",
+      "target": "topology_src_services_topology_sync_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_spec_ts",
+      "target": "topology_sync_service_spec_createsortedleanquery",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "topology_sync_service_spec_createsortedleanquery",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "topology_sync_service_spec_createsortedleanquery",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "topology_sync_service_spec_createsortedleanquery",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L6"
+    },
+    {
+      "caller_nid": "topology_sync_service_spec_createsortedleanquery",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L6"
+    },
+    {
+      "caller_nid": "topology_sync_service_spec_createsortedleanquery",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L9"
+    },
+    {
+      "caller_nid": "topology_sync_service_spec_createsortedleanquery",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L9"
+    },
+    {
+      "caller_nid": "topology_sync_service_spec_createsortedleanquery",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L10"
+    },
+    {
+      "caller_nid": "topology_sync_service_spec_createsortedleanquery",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\topology-sync.service.spec.ts",
+      "source_location": "L10"
+    }
+  ]
+}

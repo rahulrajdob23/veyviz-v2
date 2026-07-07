@@ -1,0 +1,118 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_locale_admin_tools_drawing_page_tsx",
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "page_drawingtoolpage",
+      "label": "DrawingToolPage()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L11"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_locale_admin_tools_drawing_page_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_admin_tools_drawing_page_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_admin_tools_drawing_page_tsx",
+      "target": "next",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_admin_tools_drawing_page_tsx",
+      "target": "tabs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_admin_tools_drawing_page_tsx",
+      "target": "featuremanager",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_admin_tools_drawing_page_tsx",
+      "target": "videocanvasoverlay",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_admin_tools_drawing_page_tsx",
+      "target": "navigation",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_admin_tools_drawing_page_tsx",
+      "target": "page_drawingtoolpage",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L11",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "page_drawingtoolpage",
+      "callee": "useRouter",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "page_drawingtoolpage",
+      "callee": "useSession",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "page_drawingtoolpage",
+      "callee": "includes",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L14"
+    },
+    {
+      "caller_nid": "page_drawingtoolpage",
+      "callee": "useEffect",
+      "source_file": "web\\app\\[locale]\\admin\\tools\\drawing\\page.tsx",
+      "source_location": "L16"
+    }
+  ]
+}

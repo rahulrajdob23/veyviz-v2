@@ -1,0 +1,125 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_web_api_reports_template_html_route_ts",
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "route_ensureauthenticated",
+      "label": "ensureAuthenticated()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L9"
+    },
+    {
+      "id": "route_get",
+      "label": "GET()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L18"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_web_api_reports_template_html_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_template_html_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_template_html_route_ts",
+      "target": "locale",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_template_html_route_ts",
+      "target": "request_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_template_html_route_ts",
+      "target": "upstream_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_template_html_route_ts",
+      "target": "route_ensureauthenticated",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_template_html_route_ts",
+      "target": "route_get",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "route_get",
+      "target": "route_ensureauthenticated",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "route_ensureauthenticated",
+      "callee": "requireRequestAuth",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L10"
+    },
+    {
+      "caller_nid": "route_get",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "route_get",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L26"
+    },
+    {
+      "caller_nid": "route_get",
+      "callee": "text",
+      "source_file": "web\\app\\web-api\\reports\\template-html\\route.ts",
+      "source_location": "L34"
+    }
+  ]
+}

@@ -1,0 +1,1087 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_service_clients_service_clients_service_ts",
+      "label": "service-clients.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice",
+      "label": "ServiceClientsService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_issuebootstraptoken",
+      "label": ".issueBootstrapToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L43"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_listserviceclients",
+      "label": ".listServiceClients()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L75"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_createserviceclient",
+      "label": ".createServiceClient()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L79"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_getserviceclient",
+      "label": ".getServiceClient()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L93"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_updateserviceclient",
+      "label": ".updateServiceClient()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L103"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_listserviceclientcertificates",
+      "label": ".listServiceClientCertificates()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L118"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_revokeserviceclientactivecertificate",
+      "label": ".revokeServiceClientActiveCertificate()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L128"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_bootstrapcert",
+      "label": ".bootstrapCert()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L143"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_rotatecert",
+      "label": ".rotateCert()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L156"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_getwatchlistsyncconfig",
+      "label": ".getWatchlistSyncConfig()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L170"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_updatewatchlistsyncconfig",
+      "label": ".updateWatchlistSyncConfig()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L181"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_gettopologysyncconfig",
+      "label": ".getTopologySyncConfig()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L197"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_updatetopologysyncconfig",
+      "label": ".updateTopologySyncConfig()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L201"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_getintegrationsyncconfig",
+      "label": ".getIntegrationSyncConfig()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L209"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_updateintegrationsyncconfig",
+      "label": ".updateIntegrationSyncConfig()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L224"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "label": ".withInternalToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L241"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_sendtopology",
+      "label": ".sendTopology()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L254"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_sendwatchlist",
+      "label": ".sendWatchlist()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L265"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "label": ".extractRpcErrorMessage()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L276"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_extractrpcstatuscode",
+      "label": ".extractRpcStatusCode()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L297"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "label": ".collectRpcErrorNodes()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L315"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_maprpcerror",
+      "label": ".mapRpcError()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L342"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_resolveingestapibase",
+      "label": ".resolveIngestApiBase()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L372"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_resolveingestbootstrapbase",
+      "label": ".resolveIngestBootstrapBase()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L383"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_resolveingestbase",
+      "label": ".resolveIngestBase()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L394"
+    },
+    {
+      "id": "service_clients_service_serviceclientsservice_assertserviceclientscopedselfrequest",
+      "label": ".assertServiceClientScopedSelfRequest()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L419"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_service_clients_service_clients_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_service_clients_service_clients_service_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_service_clients_service_clients_service_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_service_clients_service_clients_service_ts",
+      "target": "api_gateway_src_common_internal_tcp_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_service_clients_service_clients_service_ts",
+      "target": "service_clients_service_serviceclientsservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_issuebootstraptoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L43",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_listserviceclients",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L75",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_createserviceclient",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L79",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_getserviceclient",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L93",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_updateserviceclient",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L103",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_listserviceclientcertificates",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L118",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_revokeserviceclientactivecertificate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L128",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_bootstrapcert",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L143",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_rotatecert",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L156",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_getwatchlistsyncconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L170",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_updatewatchlistsyncconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L181",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_gettopologysyncconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L197",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_updatetopologysyncconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L201",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_getintegrationsyncconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L209",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_updateintegrationsyncconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L224",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L241",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L254",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_sendwatchlist",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L265",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L276",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_extractrpcstatuscode",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L297",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L315",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_maprpcerror",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L342",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_resolveingestapibase",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L372",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_resolveingestbootstrapbase",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L383",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_resolveingestbase",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L394",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice",
+      "target": "service_clients_service_serviceclientsservice_assertserviceclientscopedselfrequest",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L419",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_issuebootstraptoken",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_issuebootstraptoken",
+      "target": "service_clients_service_serviceclientsservice_resolveingestbootstrapbase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L60",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_issuebootstraptoken",
+      "target": "service_clients_service_serviceclientsservice_resolveingestapibase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L61",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_listserviceclients",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L76",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_listserviceclients",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L76",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_createserviceclient",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L84",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_createserviceclient",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_getserviceclient",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L94",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_getserviceclient",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L96",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_updateserviceclient",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L109",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_updateserviceclient",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L115",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_listserviceclientcertificates",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L119",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_listserviceclientcertificates",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L121",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_revokeserviceclientactivecertificate",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L133",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_revokeserviceclientactivecertificate",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L135",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_bootstrapcert",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L148",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_bootstrapcert",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L153",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_rotatecert",
+      "target": "service_clients_service_serviceclientsservice_assertserviceclientscopedselfrequest",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L161",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_rotatecert",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_rotatecert",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L167",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_getwatchlistsyncconfig",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L171",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_getwatchlistsyncconfig",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L173",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_updatewatchlistsyncconfig",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L186",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_updatewatchlistsyncconfig",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L188",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_gettopologysyncconfig",
+      "target": "service_clients_service_serviceclientsservice_getintegrationsyncconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L198",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_updatetopologysyncconfig",
+      "target": "service_clients_service_serviceclientsservice_updateintegrationsyncconfig",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L206",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_getintegrationsyncconfig",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L214",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_getintegrationsyncconfig",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L216",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_updateintegrationsyncconfig",
+      "target": "service_clients_service_serviceclientsservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L230",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_updateintegrationsyncconfig",
+      "target": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L232",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_sendtopology",
+      "target": "service_clients_service_serviceclientsservice_maprpcerror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L261",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_sendwatchlist",
+      "target": "service_clients_service_serviceclientsservice_maprpcerror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L272",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "target": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L277",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_extractrpcstatuscode",
+      "target": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L298",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_maprpcerror",
+      "target": "service_clients_service_serviceclientsservice_extractrpcstatuscode",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L343",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_maprpcerror",
+      "target": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L344",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_resolveingestapibase",
+      "target": "service_clients_service_serviceclientsservice_resolveingestbase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L373",
+      "weight": 1.0
+    },
+    {
+      "source": "service_clients_service_serviceclientsservice_resolveingestbootstrapbase",
+      "target": "service_clients_service_serviceclientsservice_resolveingestbase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L384",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L36"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_issuebootstraptoken",
+      "callee": "await this.sendTopology",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L53"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_createserviceclient",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_bootstrapcert",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_bootstrapcert",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L146"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_withinternaltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L242"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_sendtopology",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L259"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_sendtopology",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L259"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_sendwatchlist",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L270"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_sendwatchlist",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L270"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L279"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L280"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L282"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L283"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L283"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L283"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L290"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L291"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcstatuscode",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L304"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcstatuscode",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L305"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcstatuscode",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L308"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_extractrpcstatuscode",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L309"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "callee": "shift",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L321"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "callee": "has",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L322"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "callee": "add",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L325"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "callee": "push",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L326"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "callee": "has",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L334"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_collectrpcerrornodes",
+      "callee": "push",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L335"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_maprpcerror",
+      "callee": "test",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L362"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_resolveingestapibase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L375"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_resolveingestapibase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L376"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_resolveingestbootstrapbase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L386"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_resolveingestbootstrapbase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L387"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_resolveingestbase",
+      "callee": "test",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L403"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_resolveingestbase",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L406"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_resolveingestbase",
+      "callee": "startsWith",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L410"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_resolveingestbase",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L416"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_resolveingestbase",
+      "callee": "toString",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L416"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_assertserviceclientscopedselfrequest",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L423"
+    },
+    {
+      "caller_nid": "service_clients_service_serviceclientsservice_assertserviceclientscopedselfrequest",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+      "source_location": "L425"
+    }
+  ]
+}

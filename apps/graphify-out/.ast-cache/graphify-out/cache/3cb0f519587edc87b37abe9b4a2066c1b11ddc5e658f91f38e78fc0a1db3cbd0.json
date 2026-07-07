@@ -1,0 +1,112 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_locale_account_security_page_tsx",
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "page_formattimestamp",
+      "label": "formatTimestamp()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L27"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_locale_account_security_page_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_account_security_page_tsx",
+      "target": "navigation",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_account_security_page_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_account_security_page_tsx",
+      "target": "lucide_react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_account_security_page_tsx",
+      "target": "button",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_account_security_page_tsx",
+      "target": "use_toast",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_account_security_page_tsx",
+      "target": "logout",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_account_security_page_tsx",
+      "target": "page_formattimestamp",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L27",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "page_formattimestamp",
+      "callee": "isNaN",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "page_formattimestamp",
+      "callee": "getTime",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "page_formattimestamp",
+      "callee": "toLocaleString",
+      "source_file": "web\\app\\[locale]\\account\\security\\page.tsx",
+      "source_location": "L31"
+    }
+  ]
+}

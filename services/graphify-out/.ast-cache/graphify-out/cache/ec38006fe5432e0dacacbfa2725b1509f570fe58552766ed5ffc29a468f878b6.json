@@ -1,0 +1,1143 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_service_client_ca_service_ts",
+      "label": "service-client-ca.service.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice",
+      "label": "ServiceClientCaService",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L35"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L38"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "label": ".issueCertificateFromCsr()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L43"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_getauthoritybundle",
+      "label": ".getAuthorityBundle()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L96"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_resolvevaliditydays",
+      "label": ".resolveValidityDays()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L105"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "label": ".normalizePem()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L111"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_parseandvalidatecsr",
+      "label": ".parseAndValidateCsr()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L150"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_readcsrcommonname",
+      "label": ".readCsrCommonName()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L165"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_readcertcommonname",
+      "label": ".readCertCommonName()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L171"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_assertstrongkey",
+      "label": ".assertStrongKey()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L177"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_buildleafextensions",
+      "label": ".buildLeafExtensions()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L188"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "label": ".getOrCreateAuthority()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L214"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "label": ".readAuthorityFromFiles()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L250"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_readauthorityfromenv",
+      "label": ".readAuthorityFromEnv()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L271"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_normalizeenvpem",
+      "label": ".normalizeEnvPem()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L285"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_parseauthority",
+      "label": ".parseAuthority()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L290"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "label": ".generateAuthorityForTenant()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L301"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_randomserialhex",
+      "label": ".randomSerialHex()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L339"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_sha256hex",
+      "label": ".sha256Hex()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L345"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "label": ".sha256FingerprintFromCertificate()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L349"
+    },
+    {
+      "id": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "label": ".sha256FingerprintFromPublicKey()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L354"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_service_client_ca_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_service_client_ca_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_service_client_ca_service_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_service_client_ca_service_ts",
+      "target": "node_fs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_service_client_ca_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_service_client_ca_service_ts",
+      "target": "node_forge",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_service_client_ca_service_ts",
+      "target": "topology_src_models_service_client_certificate_authority_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_service_client_ca_service_ts",
+      "target": "service_client_ca_service_serviceclientcaservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L43",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_getauthoritybundle",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L96",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_resolvevaliditydays",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L105",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L111",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_parseandvalidatecsr",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L150",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_readcsrcommonname",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L165",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_readcertcommonname",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L171",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_assertstrongkey",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L177",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_buildleafextensions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L188",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L214",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L250",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_readauthorityfromenv",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L271",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_normalizeenvpem",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L285",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_parseauthority",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L290",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L301",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_randomserialhex",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L339",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_sha256hex",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L345",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L349",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice",
+      "target": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L354",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_parseandvalidatecsr",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L49",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_readcsrcommonname",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L52",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_resolvevaliditydays",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L60",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_randomserialhex",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_assertstrongkey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L69",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_buildleafextensions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L77",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_readcertcommonname",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L82",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L88",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_sha256hex",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L89",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "target": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_getauthoritybundle",
+      "target": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L97",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_getauthoritybundle",
+      "target": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L101",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "target": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L215",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "target": "service_client_ca_service_serviceclientcaservice_readauthorityfromenv",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L220",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "target": "service_client_ca_service_serviceclientcaservice_parseauthority",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L227",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "target": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L230",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "target": "service_client_ca_service_serviceclientcaservice_normalizeenvpem",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L266",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "target": "service_client_ca_service_serviceclientcaservice_parseauthority",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L268",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_readauthorityfromenv",
+      "target": "service_client_ca_service_serviceclientcaservice_normalizeenvpem",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L274",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_readauthorityfromenv",
+      "target": "service_client_ca_service_serviceclientcaservice_parseauthority",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L282",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_parseauthority",
+      "target": "service_client_ca_service_serviceclientcaservice_readcertcommonname",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L294",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "target": "service_client_ca_service_serviceclientcaservice_randomserialhex",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L305",
+      "weight": 1.0
+    },
+    {
+      "source": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "target": "service_client_ca_service_serviceclientcaservice_readcertcommonname",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L335",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "callee": "getTime",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "callee": "createCertificate",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "callee": "setSubject",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "callee": "setIssuer",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "callee": "setExtensions",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "callee": "sign",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "callee": "create",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_issuecertificatefromcsr",
+      "callee": "certificateToPem",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_resolvevaliditydays",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_resolvevaliditydays",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L107"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_resolvevaliditydays",
+      "callee": "max",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_resolvevaliditydays",
+      "callee": "min",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_resolvevaliditydays",
+      "callee": "trunc",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "replace",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "replace",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "replace",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "split",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "join",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L138"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "slice",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L138"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "test",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L139"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "join",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L142"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizepem",
+      "callee": "slice",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L144"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_parseandvalidatecsr",
+      "callee": "certificationRequestFromPem",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L152"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_parseandvalidatecsr",
+      "callee": "verify",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L153"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readcsrcommonname",
+      "callee": "getField",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L166"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readcsrcommonname",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L167"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readcertcommonname",
+      "callee": "getField",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L172"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readcertcommonname",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_assertstrongkey",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_assertstrongkey",
+      "callee": "bitLength",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_assertstrongkey",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L183"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L225"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L225"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L225"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L231"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "callee": "findOneAndUpdate",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L231"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_getorcreateauthority",
+      "callee": "warn",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L244"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L251"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L252"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "callee": "existsSync",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L261"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "callee": "existsSync",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L261"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "callee": "readFileSync",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L266"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_readauthorityfromfiles",
+      "callee": "readFileSync",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L267"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizeenvpem",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L286"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_normalizeenvpem",
+      "callee": "replace",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L286"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_parseauthority",
+      "callee": "certificateFromPem",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L292"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_parseauthority",
+      "callee": "privateKeyFromPem",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L293"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "generateKeyPair",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L302"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "createCertificate",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L303"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "getTime",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L308"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L310"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "setSubject",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L311"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "setIssuer",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L315"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "setExtensions",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L316"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "sign",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L326"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "create",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L326"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "certificateToPem",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L328"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_generateauthorityfortenant",
+      "callee": "privateKeyToPem",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L329"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_randomserialhex",
+      "callee": "randomBytes",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L340"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_randomserialhex",
+      "callee": "max",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L340"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_randomserialhex",
+      "callee": "replace",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L342"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_randomserialhex",
+      "callee": "toString",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L342"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256hex",
+      "callee": "digest",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L346"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256hex",
+      "callee": "update",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L346"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256hex",
+      "callee": "createHash",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L346"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "callee": "getBytes",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L350"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "callee": "toDer",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L350"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "callee": "certificateToAsn1",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L350"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "callee": "digest",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L351"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "callee": "update",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L351"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "callee": "createHash",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L351"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfromcertificate",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L351"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "callee": "publicKeyToAsn1",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L355"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "callee": "getBytes",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L356"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "callee": "toDer",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L356"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "callee": "digest",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L357"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "callee": "update",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L357"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "callee": "createHash",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L357"
+    },
+    {
+      "caller_nid": "service_client_ca_service_serviceclientcaservice_sha256fingerprintfrompublickey",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\service-client-ca.service.ts",
+      "source_location": "L357"
+    }
+  ]
+}

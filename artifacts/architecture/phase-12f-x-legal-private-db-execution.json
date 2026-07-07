@@ -1,0 +1,91 @@
+{
+  "phase": "12F-X",
+  "objective": "legal-private-db-execution",
+  "capturedAt": "2026-06-09T09:25:00.000Z",
+  "projectId": "veyviz-qa",
+  "namespace": "veyviz-qa",
+  "preOnboardingProductionCandidate": true,
+  "liveMutationPerformed": true,
+  "legalPrivateDbCreated": true,
+  "legalDbTarget": "veyviz_legal",
+  "legalDbUserCreated": true,
+  "legalDbUser": "veyviz_legal_app",
+  "legalServiceUsesPrivateDb": true,
+  "cloudSqlInstance": "veyviz-qa-legal-postgres",
+  "cloudSqlPrivateIpOnly": true,
+  "privateServiceAccessConfigured": true,
+  "serviceNetworkingPeeringConnected": true,
+  "legalKubernetesSecretCreated": true,
+  "legalKubernetesSecretName": "legal-private-db",
+  "temporaryAdminSecretDeleted": true,
+  "leastPrivilegeGrantsApplied": true,
+  "legalDeploymentPatched": true,
+  "legalDeploymentRevision": "4",
+  "legalHealthLive": "pass",
+  "legalHealthReady": "warn",
+  "legalHealthDeep": "warn",
+  "topologyTrafficSwitched": false,
+  "topologyCompatibilityPreserved": true,
+  "legalDataMigrationPerformed": false,
+  "policyAuditBehaviorChanged": false,
+  "apiGatewayRouteSwitched": false,
+  "secretValuesPrinted": false,
+  "secretValuesCommitted": false,
+  "rawTenantPayloadsCommitted": false,
+  "productionReady": false,
+  "liveMutations": [
+    "created Private Service Access range for veyviz-qa-vpc",
+    "connected Service Networking peering",
+    "created private-IP-only Cloud SQL PostgreSQL instance veyviz-qa-legal-postgres",
+    "created database veyviz_legal",
+    "created user veyviz_legal_app",
+    "created Secret Manager secret versions for legal DB references without printing values",
+    "created Kubernetes secret legal-private-db",
+    "applied explicit least-privilege grants",
+    "patched deployment/legal-service with legal private DB env refs",
+    "deleted temporary Kubernetes admin secret legal-private-db-admin-temp"
+  ],
+  "requiredChecks": [
+    {
+      "command": "gcloud sql databases list --instance veyviz-qa-legal-postgres --project veyviz-qa",
+      "status": "passed",
+      "summary": "veyviz_legal exists"
+    },
+    {
+      "command": "gcloud sql users list --instance veyviz-qa-legal-postgres --project veyviz-qa",
+      "status": "passed",
+      "summary": "veyviz_legal_app exists"
+    },
+    {
+      "command": "kubectl -n veyviz-qa get secret legal-private-db legal-private-db-admin-temp --ignore-not-found",
+      "status": "passed",
+      "summary": "legal-private-db exists; temporary admin secret was deleted"
+    },
+    {
+      "command": "kubectl -n veyviz-qa rollout status deployment/legal-service --timeout=300s",
+      "status": "passed"
+    },
+    {
+      "command": "private port-forward legal-service health checks",
+      "status": "passed",
+      "summary": "live=pass, ready=warn, deep=warn"
+    }
+  ],
+  "rollbackCommands": [
+    "kubectl -n veyviz-qa rollout undo deployment/legal-service",
+    "kubectl -n veyviz-qa delete secret legal-private-db --ignore-not-found",
+    "gcloud sql users delete veyviz_legal_app --instance veyviz-qa-legal-postgres --project veyviz-qa",
+    "gcloud sql databases delete veyviz_legal --instance veyviz-qa-legal-postgres --project veyviz-qa"
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-12f-x-legal-private-db-execution.test.mjs",
+    "node tools/architecture/check-phase-12f-x-legal-private-db-execution.mjs",
+    "pnpm --filter @veyviz/legal run build",
+    "pnpm --filter @veyviz/legal run test -- --runInBand",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ]
+}

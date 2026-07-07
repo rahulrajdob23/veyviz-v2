@@ -1,0 +1,78 @@
+{
+  "statusClass": "runtime-proof",
+  "liveProofPassed": true,
+  "terraformBacked": true,
+  "helmBacked": true,
+  "manualDriftRemaining": true,
+  "durableBackportRequired": true,
+  "blocker": "Operations-ledger synthetic data recovery rehearsal passed and cleanup returned the private DB to zero rows, but Helm/Terraform applied-state reconciliation remains pending.",
+  "liveMutationType": "diagnostic-convergence-step",
+  "phase": "11H-U",
+  "objective": "operations-ledger-data-recovery-rehearsal",
+  "createdAt": "2026-06-11T00:00:00.000Z",
+  "liveMutationPerformed": true,
+  "dbMutationPerformed": true,
+  "operationsLedgerDataRecoveryRehearsed": true,
+  "operationsLedgerRecoveryMode": "live-synthetic-data-recovery-proof",
+  "operationsLedgerRecoveryPrivateDb": "veyviz_operations_ledger",
+  "operationsLedgerRecoveryCollection": "operation_events",
+  "operationsLedgerRecoverySyntheticId": "phase-11h-u-data-recovery-proof",
+  "operationsLedgerRecoveryPayloadStoredAsDigestOnly": true,
+  "operationsLedgerRecoveryPayloadDigest": "c2221fd9768400a06b55356d2dc5d9ba9668e65cdc331ee4378c3b1b6b6ee82e",
+  "operationsLedgerRecoveryBaselineSyntheticRows": 0,
+  "operationsLedgerRecoverySyntheticInserted": true,
+  "operationsLedgerRecoverySnapshotCaptured": true,
+  "operationsLedgerRecoveryDeleteVerified": true,
+  "operationsLedgerRecoveryRestored": true,
+  "operationsLedgerRecoveryRestoredDigestVerified": true,
+  "operationsLedgerRecoveryCleanupPerformed": true,
+  "operationsLedgerPostRecoveryInventoryTotalRows": 0,
+  "operationsLedgerPostRecoveryInventoryStatus": "pass-zero-row-cleanup",
+  "operationsLedgerPostRecoveryCollections": [
+    {
+      "name": "operation_events",
+      "rowCount": 0,
+      "digest": "9357c309c65967277e5ac50624b2856b204d0ec7b63755df26dfe30118fd6b67"
+    },
+    {
+      "name": "operation_audit_entries",
+      "rowCount": 0,
+      "digest": "cbd4c7175a068b2a49643e930f7eca494f3fe196250303707b004898ec468bed"
+    },
+    {
+      "name": "operation_outbox",
+      "rowCount": 0,
+      "digest": "acf61b25fddb654a501808a4310b8c72d2e810f6cde7473674b51bd91188babb"
+    }
+  ],
+  "operationsLedgerRollbackRehearsalCarriedForward": true,
+  "operationsLedgerOutboxRuntimeReplayProofCarriedForward": true,
+  "operationsLedgerDataMigrationPerformed": false,
+  "operationsLedgerTrafficSwitchChanged": false,
+  "analyticsCompatibilityPreserved": true,
+  "tenantAuthPreserved": true,
+  "helmAppliedStateReconciled": false,
+  "terraformAppliedStateReconciled": false,
+  "secretValuesPrinted": false,
+  "tokensPrinted": false,
+  "storageStatesCommitted": false,
+  "rawTenantPayloadsRead": false,
+  "rawTenantPayloadsCommitted": false,
+  "dbConnectionStringPrinted": false,
+  "productionReady": false,
+  "remainingBlockers": [
+    "operations-ledger Helm/Terraform applied-state reconciliation remains pending because live proof used direct runtime commands",
+    "operations-ledger traffic switch/data migration closure remains outside this synthetic data recovery proof"
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-11h-u-operations-ledger-data-recovery-rehearsal.test.mjs",
+    "node tools/architecture/check-phase-11h-u-operations-ledger-data-recovery-rehearsal.mjs",
+    "node tools/architecture/check-phase-11h-t-operations-ledger-rollback-rehearsal.mjs",
+    "node tools/architecture/check-phase-11h-q-operations-ledger-outbox-runtime-proof.mjs",
+    "pnpm --filter @veyviz/operations-ledger run test",
+    "pnpm --filter @veyviz/operations-ledger run build",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "statusClass": "source-ready",
+  "liveProofPassed": false,
+  "terraformBacked": false,
+  "helmBacked": false,
+  "manualDriftRemaining": true,
+  "durableBackportRequired": true,
+  "blocker": "Legal live rollout not performed in this source phase.",
+  "liveMutationType": "durable-desired-state-change-required",
+  "phase": "12G-S",
+  "objective": "legal-service-source-traffic-switch",
+  "sourceMutationPerformed": true,
+  "liveMutationPerformed": false,
+  "dbMutationPerformed": false,
+  "legalServiceHandlersImplemented": true,
+  "legalServiceTargetUsedByGatewaySource": true,
+  "legalPrivateDbTargetConfigured": true,
+  "legalPrivateDbTarget": "veyviz_legal",
+  "topologyCompatibilityPreserved": true,
+  "topologyLegalCodeDeleted": false,
+  "legalDataMigrationPerformed": false,
+  "legalLiveRolloutPerformed": false,
+  "policyAuditBehaviorPreserved": true,
+  "tenantAuthPreserved": true,
+  "secretValuesPrinted": false,
+  "storageStatesCommitted": false,
+  "productionReady": false,
+  "files": {
+    "gatewayLegalService": "services/api-gateway/src/api/legal/legal.service.ts",
+    "legalCommandController": "services/legal/src/legal-command.controller.ts",
+    "legalService": "services/legal/src/legal.service.ts",
+    "legalModule": "services/legal/src/legal.module.ts",
+    "legalModels": [
+      "services/legal/src/models/legal-document.model.ts",
+      "services/legal/src/models/legal-acceptance.model.ts"
+    ]
+  },
+  "validationCommands": [
+    "pnpm --filter @veyviz/legal run test -- --runInBand",
+    "pnpm --filter @veyviz/legal run build",
+    "pnpm --filter @veyviz/api-gateway exec jest src/api/legal/legal.service.spec.ts --runInBand",
+    "pnpm --filter @veyviz/api-gateway run build",
+    "node --test tools/architecture/check-phase-12g-s-legal-service-source-traffic-switch.test.mjs",
+    "node tools/architecture/check-phase-12g-s-legal-service-source-traffic-switch.mjs",
+    "git diff --check"
+  ]
+}

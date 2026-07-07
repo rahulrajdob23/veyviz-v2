@@ -1,0 +1,76 @@
+{
+  "nodes": [
+    {
+      "id": "web_hooks_use_idle_logout_ts",
+      "label": "use-idle-logout.ts",
+      "file_type": "code",
+      "source_file": "web\\hooks\\use-idle-logout.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "use_idle_logout_useidlelogout",
+      "label": "useIdleLogout()",
+      "file_type": "code",
+      "source_file": "web\\hooks\\use-idle-logout.ts",
+      "source_location": "L28"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_hooks_use_idle_logout_ts",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\hooks\\use-idle-logout.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "web_hooks_use_idle_logout_ts",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\hooks\\use-idle-logout.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "web_hooks_use_idle_logout_ts",
+      "target": "logout",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\hooks\\use-idle-logout.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "web_hooks_use_idle_logout_ts",
+      "target": "use_idle_logout_useidlelogout",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\hooks\\use-idle-logout.ts",
+      "source_location": "L28",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "use_idle_logout_useidlelogout",
+      "callee": "useSession",
+      "source_file": "web\\hooks\\use-idle-logout.ts",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "use_idle_logout_useidlelogout",
+      "callee": "useRef",
+      "source_file": "web\\hooks\\use-idle-logout.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "use_idle_logout_useidlelogout",
+      "callee": "useEffect",
+      "source_file": "web\\hooks\\use-idle-logout.ts",
+      "source_location": "L32"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "directGcsReadUrlReturnedToUi": false,
+  "browserShowsStorageGoogleapis": false,
+  "legacyRecordingSignedUrlRouteBlockedAtWebBff": true,
+  "legacyRecordingSignedUrlControllerDisabled": true,
+  "mediaProxyRouteImplemented": true,
+  "tenantScopedMediaAccess": true,
+  "wrongTenantDenied": true,
+  "signedUrlRedactionPassed": true,
+  "uploadSignedUrlStillAllowedForVendorUploadOnly": true,
+  "testsPassed": true,
+  "blockers": [],
+  "proofMode": "local focused unit, source, build, and Playwright validation; production deployment not run",
+  "deploymentStatus": "not_run",
+  "liveProductionProof": false,
+  "mediaProxyRoutes": [
+    "/web-api/media/alerts/:alertId/preview",
+    "/web-api/media/alerts/:alertId/download",
+    "/web-api/media/recordings/:recordingId/clip"
+  ],
+  "validation": {
+    "passed": [
+      "pnpm --filter @veyviz/api-gateway test -- src/api/alerts/alerts.service.spec.ts src/api/media/media.service.spec.ts src/common/audit-redaction.spec.ts",
+      "pnpm --filter @veyviz/web exec jest --runTestsByPath \"app/web-api/[...path]/route.spec.ts\"",
+      "pnpm --filter @veyviz/web exec jest --runTestsByPath \"lib/media-proxy-url.spec.ts\" \"lib/alerts-export.spec.ts\"",
+      "node --test tools/security/private-media-proxy-source-check.test.mjs",
+      "pnpm --filter @veyviz/alerts test -- src/domains/alerts/alerts.service.spec.ts src/alert-idempotency.spec.ts",
+      "pnpm --filter @veyviz/recordings test -- src/services/recordings.service.spec.ts",
+      "pnpm --filter @veyviz/api-gateway build",
+      "pnpm --filter @veyviz/alerts build",
+      "pnpm --filter @veyviz/web exec playwright test tests/e2e/recordings-delete-confirmation.spec.ts --project=chromium"
+    ],
+    "notPassedDueExistingRepoIssues": [
+      {
+        "command": "pnpm --filter @veyviz/recordings build",
+        "reason": "Existing package resolution issue: @veyviz/data-authority cannot be resolved."
+      },
+      {
+        "command": "pnpm --filter @veyviz/web exec tsc --noEmit --pretty false",
+        "reason": "Existing unrelated spec/type drift in the web package."
+      }
+    ],
+    "notRun": [
+      {
+        "command": "production deployment / live browser proof",
+        "reason": "Deployment was not requested and no deploy/Helm/Terraform/kubectl action was performed."
+      }
+    ]
+  }
+}

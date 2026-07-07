@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "veyviz.providerCanary.liveProofTemplate.v1",
+  "scope": "notification-report-delivery",
+  "status": "blocked_pending_operator_authorization",
+  "instructions": [
+    "Use only after explicit approval for live SMTP/Twilio sends.",
+    "Do not include provider secrets, bearer tokens, raw SMTP credentials, or raw Twilio auth tokens.",
+    "Attach provider-side message ids and screenshots or console refs as external evidence references only."
+  ],
+  "expectedEvidence": {
+    "alertEmail": {
+      "tenantId": "<tenant-id>",
+      "sourceDomain": "alerts",
+      "channel": "email",
+      "provider": "smtp",
+      "deliveryJobStatus": "sent",
+      "providerMessageId": "<provider-message-id>",
+      "recipientMasked": "<masked-recipient>",
+      "recipientHashPresent": true,
+      "externalEvidenceRef": "<artifact-or-ticket-ref>"
+    },
+    "alertWhatsapp": {
+      "tenantId": "<tenant-id>",
+      "sourceDomain": "alerts",
+      "channel": "whatsapp",
+      "provider": "twilio",
+      "deliveryJobStatus": "sent",
+      "providerMessageId": "<provider-message-id>",
+      "recipientMasked": "<masked-recipient>",
+      "recipientHashPresent": true,
+      "externalEvidenceRef": "<artifact-or-ticket-ref>"
+    },
+    "reportEmail": {
+      "tenantId": "<tenant-id>",
+      "sourceDomain": "reports",
+      "channel": "email",
+      "provider": "smtp",
+      "deliveryJobStatus": "sent",
+      "providerMessageId": "<provider-message-id>",
+      "pdfArtifactRef": "<report-artifact-ref>",
+      "recipientMasked": "<masked-recipient>",
+      "recipientHashPresent": true,
+      "externalEvidenceRef": "<artifact-or-ticket-ref>"
+    }
+  }
+}

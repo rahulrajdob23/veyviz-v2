@@ -1,0 +1,128 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: analytics
+  labels:
+    app.kubernetes.io/name: analytics
+    app.kubernetes.io/component: service-pack
+spec:
+  id: analytics
+  version: v1
+  capabilityPackRefs:
+    - analytics
+  services:
+    - name: analytics-service
+      kind: Deployment
+      serviceAccountRef: analytics-service
+      securitySurface: analytics-internal-tcp
+      secretDeliveryRefs:
+        - analytics-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      routeSurfaces:
+        internal:
+          - analytics.perimeters
+          - analytics.history
+          - analytics.kpis
+          - analytics.directory
+      ports:
+        - name: tcp
+          port: 7001
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: api-gateway-core
+      source: platform-core
+      bindingRef: api-gateway-core
+      bindingKind: service
+      state: service-reference
+    - id: keycloak-oidc
+      source: platform-core
+      bindingRef: keycloak
+      bindingKind: service
+      state: service-reference
+    - id: topology-service
+      source: platform-core
+      bindingRef: topology-service
+      bindingKind: service
+      state: service-reference
+    - id: alerts-service
+      source: alerts
+      bindingRef: alerts-service
+      bindingKind: service
+      state: service-reference
+    - id: analytics-mongodb
+      source: environment-profile
+      bindingRef: analytics-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: analytics-redis
+      source: environment-profile
+      bindingRef: analytics-redis
+      bindingKind: redis-endpoint-placeholder
+      state: transient-external-reference
+      durableAuthority: false
+  deployBindingRefs:
+    configSecretBindingProfile: analytics-config-secret-bindings
+    mongoAuthorityBindingProfile: analytics-mongo-authority-placeholders
+    redisStreamBindingProfile: analytics-redis-stream-placeholders
+    lnprCompatibilityProfile: analytics-lnpr-compatibility-placeholders
+    configRefs:
+      - analytics-service-config
+    serviceAccounts:
+      - analytics-service
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      secretProviderClasses:
+        - analytics-service-secret-manager-placeholder
+    dbEndpointPlaceholders:
+      - analytics-mongodb
+      - analytics-redis
+    streamPlaceholders:
+      - analytics-perimeter
+      - analytics-footfall
+      - analytics-combined-optional
+  tenantDedicatedResources:
+    - service-account
+    - non-secret-config
+    - network-policy
+    - secret-delivery-reference
+    - connectivity-route-intent
+    - mongodb-endpoint-binding
+    - transient-redis-stream-binding
+  foundationRefs:
+    - namespaces
+    - common-metadata
+  securityRefs:
+    workloadIdentity:
+      - analytics-service
+    secretDelivery:
+      - analytics-service-secret-manager-placeholder
+    istioSurfaces:
+      - analytics-internal-tcp
+  connectivityRefs:
+    modes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    ingressSurfaces:
+      - public-https
+      - internal-control-plane
+  validationChecks:
+    - service-pack-owned-by-enabled-analytics
+    - services-render-with-analytics-labels
+    - analytics-service-not-publicly-exposed
+    - no-inline-secrets
+    - workload-identity-service-account-present
+    - secret-delivery-placeholder-present
+    - mongodb-endpoint-placeholder-present
+    - redis-endpoint-placeholder-present-and-non-durable
+    - redis-stream-placeholders-bounded
+    - ingress-deferred-to-connectivity-layer

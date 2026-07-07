@@ -1,0 +1,224 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_media_media_service_ts",
+      "label": "media.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "media_service_mediaservice",
+      "label": "MediaService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L14"
+    },
+    {
+      "id": "media_service_mediaservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L18"
+    },
+    {
+      "id": "media_service_mediaservice_withinternaltoken",
+      "label": ".withInternalToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L48"
+    },
+    {
+      "id": "media_service_mediaservice_ingestrecording",
+      "label": ".ingestRecording()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L62"
+    },
+    {
+      "id": "media_service_mediaservice_ingestalert",
+      "label": ".ingestAlert()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L73"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_media_media_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_media_media_service_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_media_media_service_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_media_media_service_ts",
+      "target": "api_gateway_src_dto_media_dto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_media_media_service_ts",
+      "target": "api_gateway_src_common_internal_tcp_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_media_media_service_ts",
+      "target": "media_service_mediaservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "media_service_mediaservice",
+      "target": "media_service_mediaservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "media_service_mediaservice",
+      "target": "media_service_mediaservice_withinternaltoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "media_service_mediaservice",
+      "target": "media_service_mediaservice_ingestrecording",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "media_service_mediaservice",
+      "target": "media_service_mediaservice_ingestalert",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L73",
+      "weight": 1.0
+    },
+    {
+      "source": "media_service_mediaservice_ingestrecording",
+      "target": "media_service_mediaservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L64",
+      "weight": 1.0
+    },
+    {
+      "source": "media_service_mediaservice_ingestalert",
+      "target": "media_service_mediaservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L74",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "media_service_mediaservice_constructor",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_constructor",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_constructor",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_constructor",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_withinternaltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_ingestrecording",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_ingestrecording",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_ingestalert",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "media_service_mediaservice_ingestalert",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\media\\media.service.ts",
+      "source_location": "L79"
+    }
+  ]
+}

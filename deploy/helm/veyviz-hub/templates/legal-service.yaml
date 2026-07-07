@@ -1,0 +1,199 @@
+{{- if .Values.legalService.enabled }}
+{{- $resources := .Values.legalService.resources | default dict -}}
+{{- $requests := $resources.requests | default dict -}}
+{{- $limits := $resources.limits | default dict -}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: legal-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: legal
+    app.kubernetes.io/name: legal-service
+    veyviz.io/service-pack: platform-core
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "legal-service") }}'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: legal-service-config
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: legal
+    app.kubernetes.io/name: legal-service
+data:
+  LEGAL_HOST: "0.0.0.0"
+  LEGAL_SERVICE_PORT: "7007"
+  LEGAL_PORT: "7007"
+  LEGAL_MONGO_DB: {{ .Values.legalService.mongoDb | default "veyviz_legal" | quote }}
+  MONGO_DB: {{ .Values.legalService.mongoDb | default "veyviz_legal" | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legal-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: legal
+    app.kubernetes.io/name: legal-service
+    veyviz.io/service-pack: platform-core
+spec:
+  replicas: {{ .Values.legalService.replicas | default 1 }}
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: legal
+      app.kubernetes.io/name: legal-service
+      app.kubernetes.io/part-of: veyviz-hub
+  template:
+    metadata:
+      annotations:
+        config.veyviz.com/configmap-ref: legal-service-config
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: legal-service-secret-manager-placeholder
+        checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        checksum.veyviz.com/legal-service-config: '{{ toJson .Values.legalService | sha256sum }}'
+      labels:
+        app.kubernetes.io/component: legal
+        app.kubernetes.io/name: legal-service
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        security.veyviz.com/wif: required
+        veyviz.io/service-pack: platform-core
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: legal-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: legal-service
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "legal-service" "default" "legal-service:phase-12g") | quote }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LEGAL_MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+          envFrom:
+            - configMapRef:
+                name: legal-service-config
+          ports:
+            - name: tcp
+              containerPort: 7007
+              protocol: TCP
+          livenessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: {{ $requests.cpu | default "100m" | quote }}
+              memory: {{ $requests.memory | default "256Mi" | quote }}
+            limits:
+              cpu: {{ $limits.cpu | default "1" | quote }}
+              memory: {{ $limits.memory | default "768Mi" | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: legal-service-secret-manager-placeholder
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: legal-service
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: legal
+    app.kubernetes.io/name: legal-service
+    veyviz.io/service-pack: platform-core
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: legal
+    app.kubernetes.io/name: legal-service
+    app.kubernetes.io/part-of: veyviz-hub
+  ports:
+    - name: tcp
+      port: 7001
+      targetPort: tcp
+      protocol: TCP
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: legal-service-secret-manager-placeholder
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: legal
+    app.kubernetes.io/name: legal-service
+    veyviz.io/service-pack: platform-core
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/provider: google-secret-manager
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-legal-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MONGO_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "INTERNAL_SERVICE_TOKEN"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: legal-service-ingress-boundary
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: legal
+    app.kubernetes.io/name: legal-service
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: legal
+      app.kubernetes.io/name: legal-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-alerts
+      ports:
+        - protocol: TCP
+          port: 7007
+{{- end }}

@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_services_report_run_context_spec_ts",
+      "label": "report-run-context.spec.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-run-context.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "reports_src_services_report_run_context_spec_ts",
+      "target": "reports_src_services_report_run_context",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-run-context.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_run_context_spec_ts",
+      "target": "reports_src_services_report_contract",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-run-context.spec.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

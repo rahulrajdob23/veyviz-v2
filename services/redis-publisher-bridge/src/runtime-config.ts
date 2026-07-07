@@ -1,0 +1,207 @@
+import { REDIS_PUBLISHER_ALLOWED_STREAMS, type RedisPublisherAllowedStream } from '@veyviz/shared';
+import { readFileSync } from 'node:fs';
+import type { RegisteredRedisPublisher } from './redis-publisher-bridge';
+
+export type RedisPublisherBridgeRuntimeConfig = {
+  gatewayUrl: string;
+  internalUrl: string;
+  analyticsUrl: string;
+  deadLetterUrl: string;
+  publishers: RegisteredRedisPublisher[];
+  streams: string[];
+  blockMs: number;
+  count: number;
+  aclFragment?: string;
+  runtimeRegistry: {
+    enabled: boolean;
+    refreshMs: number;
+    topologyHost: string;
+    topologyPort: number;
+    internalToken: string;
+  };
+};
+
+const ALLOWED_STREAMS = new Set<string>(REDIS_PUBLISHER_ALLOWED_STREAMS);
+const DEFAULT_BLOCK_MS = 5000;
+const DEFAULT_COUNT = 50;
+const DEFAULT_REGISTRY_REFRESH_MS = 60000;
+
+type FileReader = (filePath: string) => string;
+
+const defaultReadFile: FileReader = (filePath) => readFileSync(filePath, 'utf8');
+
+function resolveEnvValue(
+  env: Record<string, string | undefined>,
+  key: string,
+  readFile: FileReader,
+): string {
+  const filePath = env[`${key}_FILE`]?.trim();
+  if (filePath) {
+    return readFile(filePath).trim();
+  }
+  return env[key]?.trim() ?? '';
+}
+
+function requireEnv(
+  env: Record<string, string | undefined>,
+  key: string,
+  readFile: FileReader,
+): string {
+  const value = resolveEnvValue(env, key, readFile);
+  if (!value) {
+    throw new Error(`${key} is required`);
+  }
+  return value;
+}
+
+function requireRedissUrl(value: string, key: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error(`${key} must be a valid Redis URL`);
+  }
+  if (parsed.protocol !== 'rediss:') {
+    throw new Error(`${key} must use rediss://`);
+  }
+  return value;
+}
+
+function parsePositiveInteger(value: string | undefined, fallback: number, key: string): number {
+  if (!value?.trim()) {
+    return fallback;
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`${key} must be a positive integer`);
+  }
+  return parsed;
+}
+
+function parseBoolean(value: string | undefined): boolean {
+  const normalized = value?.trim().toLowerCase();
+  return normalized === 'true' || normalized === '1' || normalized === 'yes' || normalized === 'on';
+}
+
+function readString(value: unknown, field: string): string {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`publisher ${field} is required`);
+  }
+  return value.trim();
+}
+
+export function parsePublisherRegistry(value: string): RegisteredRedisPublisher[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch (error) {
+    throw new Error(
+      `REDIS_PUBLISHER_REGISTRATIONS_JSON must be valid JSON: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+
+  if (!Array.isArray(parsed)) {
+    throw new Error('REDIS_PUBLISHER_REGISTRATIONS_JSON must be an array');
+  }
+
+  return parsed.map((entry) => {
+    if (!entry || typeof entry !== 'object') {
+      throw new Error('publisher entry must be an object');
+    }
+    const record = entry as Record<string, unknown>;
+    const allowedStreamsValue = record.allowedStreams;
+    if (!Array.isArray(allowedStreamsValue) || allowedStreamsValue.length === 0) {
+      throw new Error('publisher allowedStreams is required');
+    }
+
+    const allowedStreams = allowedStreamsValue.map((stream) => {
+      const streamName = readString(stream, 'allowedStreams[]');
+      if (!ALLOWED_STREAMS.has(streamName)) {
+        throw new Error(`unsupported stream ${streamName}`);
+      }
+      return streamName as RedisPublisherAllowedStream;
+    });
+
+    const status = readString(record.status, 'status');
+    if (status !== 'active' && status !== 'revoked') {
+      throw new Error(`unsupported publisher status ${status}`);
+    }
+
+    return {
+      publisherId: readString(record.publisherId, 'publisherId'),
+      tenantId: readString(record.tenantId, 'tenantId'),
+      username: readString(record.username, 'username'),
+      status,
+      allowedStreams,
+    };
+  });
+}
+
+export function buildTenantStreamKeys(publishers: RegisteredRedisPublisher[]): string[] {
+  const streams = new Set<string>();
+  for (const publisher of publishers) {
+    if (publisher.status !== 'active') {
+      continue;
+    }
+    for (const stream of publisher.allowedStreams) {
+      streams.add(`tenant:${publisher.tenantId}:${stream}`);
+    }
+  }
+  return [...streams].sort();
+}
+
+export function parseBridgeConfig(
+  env: Record<string, string | undefined> = process.env,
+  readFile: FileReader = defaultReadFile,
+): RedisPublisherBridgeRuntimeConfig {
+  const gatewayUrl = requireRedissUrl(
+    requireEnv(env, 'REDIS_PUBLISHER_GATEWAY_URL', readFile),
+    'REDIS_PUBLISHER_GATEWAY_URL',
+  );
+  const internalUrl = requireEnv(env, 'REDIS_INTERNAL_URL', readFile);
+  const analyticsUrl = requireEnv(env, 'REDIS_ANALYTICS_URL', readFile);
+  const deadLetterUrl =
+    resolveEnvValue(env, 'REDIS_PUBLISHER_DEAD_LETTER_URL', readFile) || internalUrl;
+  const publishers = parsePublisherRegistry(
+    requireEnv(env, 'REDIS_PUBLISHER_REGISTRATIONS_JSON', readFile),
+  );
+  const streams = buildTenantStreamKeys(publishers);
+  const aclFragment = resolveEnvValue(env, 'REDIS_PUBLISHER_ACL_FRAGMENT', readFile);
+  const runtimeRegistryEnabled = parseBoolean(env.REDIS_PUBLISHER_RUNTIME_REGISTRY_ENABLED);
+  const internalToken = runtimeRegistryEnabled
+    ? requireEnv(env, 'INTERNAL_SERVICE_TOKEN', readFile)
+    : resolveEnvValue(env, 'INTERNAL_SERVICE_TOKEN', readFile);
+
+  return {
+    gatewayUrl,
+    internalUrl,
+    analyticsUrl,
+    deadLetterUrl,
+    publishers,
+    streams,
+    blockMs: parsePositiveInteger(
+      env.REDIS_PUBLISHER_BRIDGE_BLOCK_MS,
+      DEFAULT_BLOCK_MS,
+      'REDIS_PUBLISHER_BRIDGE_BLOCK_MS',
+    ),
+    count: parsePositiveInteger(
+      env.REDIS_PUBLISHER_BRIDGE_COUNT,
+      DEFAULT_COUNT,
+      'REDIS_PUBLISHER_BRIDGE_COUNT',
+    ),
+    aclFragment: aclFragment || undefined,
+    runtimeRegistry: {
+      enabled: runtimeRegistryEnabled,
+      refreshMs: parsePositiveInteger(
+        env.REDIS_PUBLISHER_REGISTRY_REFRESH_MS,
+        DEFAULT_REGISTRY_REFRESH_MS,
+        'REDIS_PUBLISHER_REGISTRY_REFRESH_MS',
+      ),
+      topologyHost: env.TOPOLOGY_SERVICE_HOST?.trim() || 'topology-service',
+      topologyPort: parsePositiveInteger(env.TOPOLOGY_SERVICE_PORT, 7001, 'TOPOLOGY_SERVICE_PORT'),
+      internalToken,
+    },
+  };
+}

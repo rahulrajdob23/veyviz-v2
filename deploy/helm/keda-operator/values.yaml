@@ -1,0 +1,6 @@
+keda:
+  replicaCount: 1
+  metricsServer:
+    replicaCount: 1
+  webhooks:
+    replicaCount: 1

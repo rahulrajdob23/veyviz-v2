@@ -1,0 +1,99 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_auth_redirect_ts",
+      "label": "redirect.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "redirect_resolvebaseorigin",
+      "label": "resolveBaseOrigin()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L3"
+    },
+    {
+      "id": "redirect_normalizeinternalredirectpath",
+      "label": "normalizeInternalRedirectPath()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L15"
+    },
+    {
+      "id": "redirect_normalizeredirectforbaseurl",
+      "label": "normalizeRedirectForBaseUrl()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L38"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_auth_redirect_ts",
+      "target": "redirect_resolvebaseorigin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_redirect_ts",
+      "target": "redirect_normalizeinternalredirectpath",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_redirect_ts",
+      "target": "redirect_normalizeredirectforbaseurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "redirect_normalizeredirectforbaseurl",
+      "target": "redirect_normalizeinternalredirectpath",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L43",
+      "weight": 1.0
+    },
+    {
+      "source": "redirect_normalizeredirectforbaseurl",
+      "target": "redirect_resolvebaseorigin",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "redirect_normalizeinternalredirectpath",
+      "callee": "trim",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "redirect_normalizeinternalredirectpath",
+      "callee": "startsWith",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "redirect_normalizeinternalredirectpath",
+      "callee": "startsWith",
+      "source_file": "web\\lib\\auth\\redirect.ts",
+      "source_location": "L29"
+    }
+  ]
+}

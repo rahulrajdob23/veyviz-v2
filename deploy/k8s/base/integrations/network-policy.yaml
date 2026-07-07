@@ -1,0 +1,97 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: integrations-dispatcher-egress-boundary
+  labels:
+    app.kubernetes.io/name: integration-dispatcher
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: integrations
+    veyviz.io/service-pack: integrations
+  annotations:
+    veyviz.io/scaffold: 'true'
+    network.veyviz.com/default-public-webhook-egress: denied
+    network.veyviz.com/overlay-owned-webhook-egress-policy: integration-dispatcher-webhook-egress-policy
+    network.veyviz.com/no-unrestricted-ipblock: 'true'
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: integration-dispatcher
+      veyviz.io/service-pack: integrations
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <cluster-dns-ip>/32
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: <cluster-pod-cidr>
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: node-local-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+      ports:
+        - protocol: TCP
+          port: 27017
+    - to:
+        - ipBlock:
+            cidr: <integration-dispatcher-redis-ip>/32
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: approved-egress
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: approved-webhook-egress
+      ports:
+        - protocol: TCP
+          port: 443

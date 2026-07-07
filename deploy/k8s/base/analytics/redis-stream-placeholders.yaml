@@ -1,0 +1,127 @@
+apiVersion: veyviz.io/v1alpha1
+kind: RedisStreamBindingProfile
+metadata:
+  name: analytics-redis-stream-placeholders
+  labels:
+    app.kubernetes.io/name: analytics
+    app.kubernetes.io/component: redis-stream-bindings
+    veyviz.io/service-pack-slice: analytics-lnpr
+  annotations:
+    veyviz.io/scaffold: 'true'
+    storage.veyviz.com/redis-durable-authority: 'false'
+    storage.veyviz.com/retention-model: bounded-transient-streams
+spec:
+  implementationState: placeholder-only
+  ownerWorkload: analytics-service
+  redisEndpointRef: analytics-redis
+  redisClass: stream-replay
+  redisDurableAuthority: false
+  defaultBound:
+    maxLen: 20000
+    trimEvery: 250
+    enforcement: producer-maxlen-or-consumer-trim-required-before-phase-1-acceptance
+  streams:
+    - name: analytics-perimeter
+      envKey: PERIMETER_STREAM_KEY
+      defaultKey: analytics:perimeter
+      class: stream-replay
+      purpose: perimeter-analytics-ingest-compatibility
+      retention:
+        model: bounded-transient
+        maxLenEnvKey: REDIS_STREAM_MAXLEN
+        trimEveryEnvKey: REDIS_STREAM_TRIM_EVERY
+        required: true
+      durableAuthority:
+        store: managed-mongodb
+        collections:
+          - perimeters
+          - perimeter_events
+      redisLossBehavior: producers-resume-and-accepted-events-remain-in-mongodb
+      duplicateDeliveryBehavior: duplicate-impact-must-stay-bounded-by-consumer-contract
+      redisDurableAuthority: false
+    - name: analytics-footfall
+      envKey: FOOTFALL_STREAM_KEY
+      defaultKey: analytics:footfall
+      class: stream-replay
+      purpose: footfall-delta-ingest-compatibility
+      retention:
+        model: bounded-transient
+        maxLenEnvKey: REDIS_STREAM_MAXLEN
+        trimEveryEnvKey: REDIS_STREAM_TRIM_EVERY
+        required: true
+      durableAuthority:
+        store: managed-mongodb
+        collections:
+          - perimeters
+          - perimeter_events
+      redisLossBehavior: producers-resume-and-accepted-events-remain-in-mongodb
+      duplicateDeliveryBehavior: replay-is-not-durable-truth-footfall-delta-idempotency-required-before-durable-replay
+      redisDurableAuthority: false
+    - name: analytics-combined-optional
+      envKey: ANALYTICS_STREAM_KEY
+      defaultKey: <optional-analytics-combined-stream-key>
+      class: stream-replay
+      optional: true
+      purpose: optional-combined-analytics-stream-compatibility
+      retention:
+        model: bounded-transient
+        maxLenEnvKey: REDIS_STREAM_MAXLEN
+        trimEveryEnvKey: REDIS_STREAM_TRIM_EVERY
+        requiredWhenEnabled: true
+      durableAuthority:
+        store: managed-mongodb
+        collections:
+          - perimeters
+          - perimeter_events
+      redisLossBehavior: optional-stream-can-be-disabled-without-business-data-restore-from-redis
+      redisDurableAuthority: false
+    - name: analytics-lnpr-compatibility
+      envKey: LNPR_STREAM_KEY
+      defaultKey: analytics:lnpr
+      class: stream-replay
+      purpose: legacy-lnpr-telemetry-compatibility
+      compatibilityOnly: true
+      canonicalIngestSurfaceRef: external-ingest-lpr-recognitions-mtls
+      retention:
+        model: bounded-transient
+        maxLenEnvKey: LNPR_STREAM_MAXLEN
+        fallbackMaxLenEnvKey: REDIS_STREAM_MAXLEN
+        trimEveryEnvKey: REDIS_STREAM_TRIM_EVERY
+        required: true
+      durableAuthority:
+        store: managed-mongodb
+        collections:
+          - lnpr_events
+          - lpr_visit_sessions
+          - lpr_vehicle_policies
+          - lpr_purposes
+      redisLossBehavior: accepted-lnpr-history-and-sessions-remain-in-mongodb
+      duplicateDeliveryBehavior: duplicate-handling-owned-by-analytics-consumer-before-durable-replay
+      redisDurableAuthority: false
+  externalPublisherGuardrails:
+    dedicatedRedisWriterAclRequired: true
+    directPublicRedisAllowed: false
+    writerCredentialSource: google-secret-manager-or-managed-redis-acl
+    allowedWriteKeys:
+      - analytics:perimeter
+      - analytics:footfall
+      - analytics:lnpr
+    disallowedWrites:
+      - mongodb-authority-projections
+      - tenant-contract-state
+      - lpr-policy-state
+      - lpr-visit-session-state
+  observabilityPlaceholders:
+    metrics:
+      - redis_stream_length
+      - redis_consumer_lag
+      - redis_trim_count
+      - redis_command_errors
+      - analytics_ingest_accepted_total
+      - analytics_ingest_skipped_total
+      - lnpr_ingest_accepted_total
+      - lnpr_ingest_skipped_total
+  guardrails:
+    redisAsDurableAuthorityAllowed: false
+    unboundedStreamsAllowed: false
+    publicRedisEndpointAllowed: false

@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_dto_watchlist_dto_ts",
+      "label": "watchlist.dto.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\dto\\watchlist.dto.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_dto_watchlist_dto_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\dto\\watchlist.dto.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_dto_watchlist_dto_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\dto\\watchlist.dto.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "recordings_src_dto_recordings_dto_ts",
+      "label": "recordings.dto.ts",
+      "file_type": "code",
+      "source_file": "recordings\\src\\dto\\recordings.dto.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "recordings_src_dto_recordings_dto_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\dto\\recordings.dto.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_dto_recordings_dto_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\dto\\recordings.dto.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

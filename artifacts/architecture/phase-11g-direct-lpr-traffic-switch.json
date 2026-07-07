@@ -1,0 +1,77 @@
+{
+  "phase": "11G",
+  "status": "parked",
+  "title": "Direct LPR traffic switch parked",
+  "objective": "Keep public API Gateway LPR read/list/summary routes on analytics compatibility RPC commands until an approved ADR permits a direct lpr-service traffic switch.",
+  "targetEnvironment": {
+    "projectId": "none",
+    "namespace": "none",
+    "publicBaseUrl": "none",
+    "service": "api-gateway"
+  },
+  "lprTrafficSwitched": false,
+  "apiGatewayRoutesUpdated": false,
+  "lprServiceTargetUsed": false,
+  "lprPrivateDbUsed": false,
+  "legacyAnalyticsCompatibilityPreserved": true,
+  "analyticsLprCodeDeleted": false,
+  "analyticsLprCollectionsDeleted": false,
+  "tenantAuthPreserved": true,
+  "nativeLprHandlersPrivateOnly": true,
+  "canonicalGatewayCommands": [
+    "analytics.lnpr_events",
+    "analytics.lnpr_stats",
+    "analytics.lpr_visit_sessions",
+    "analytics.lpr_visit_session",
+    "analytics.lpr_visit_summary",
+    "analytics.lpr_vehicle_policies.list",
+    "analytics.lpr_purposes.list",
+    "analytics.lpr_recognitions.ingest",
+    "analytics.lpr_visit_sessions.rebuild"
+  ],
+  "forbiddenGatewayCommands": [
+    "lpr.lnpr_events",
+    "lpr.lnpr_stats",
+    "lpr.visit_sessions",
+    "lpr.visit_session",
+    "lpr.visit_summary",
+    "lpr.vehicle_policies.list",
+    "lpr.purposes.list"
+  ],
+  "nativePrivateCommands": [
+    "lpr.lnpr_events",
+    "lpr.lnpr_stats",
+    "lpr.visit_sessions",
+    "lpr.visit_session",
+    "lpr.visit_summary",
+    "lpr.vehicle_policies.list",
+    "lpr.purposes.list"
+  ],
+  "blockers": [],
+  "productionReady": false,
+  "guardrails": {
+    "noApiGatewayTrafficSwitch": true,
+    "noServiceExtraction": true,
+    "noDbMigration": true,
+    "noRedisStreamChange": true,
+    "noPublicRouteRename": true,
+    "nativeMirrorAuthoritative": false,
+    "secretPrinted": false
+  },
+  "validations": [
+    {
+      "name": "checker/test",
+      "status": "pending-rerun",
+      "commands": [
+        "node --test tools/architecture/check-phase-11g-direct-lpr-traffic-switch.test.mjs"
+      ]
+    },
+    {
+      "name": "checker",
+      "status": "pending-rerun",
+      "commands": [
+        "node tools/architecture/check-phase-11g-direct-lpr-traffic-switch.mjs"
+      ]
+    }
+  ]
+}

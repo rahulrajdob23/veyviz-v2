@@ -1,0 +1,19 @@
+{
+  "requirement_id": "V10.5.5",
+  "status": "N/A",
+  "recorded_at_utc": "2026-03-08T00:00:00Z",
+  "operator": "codex",
+  "environment": "repo-review",
+  "component": "oidc-backchannel-logout",
+  "method": "manual code and config review",
+  "steps": [
+    "Reviewed apps/web/lib/logout.ts and confirmed the product uses front-channel logout redirects rather than OIDC back-channel logout.",
+    "Reviewed the checked-in Keycloak client configuration and found no back-channel logout configuration for hub-web."
+  ],
+  "artifacts": [
+    "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+    "apps/web/lib/logout.ts",
+    "keycloak/realm-demo.json"
+  ],
+  "notes": "The product does not implement OIDC back-channel logout, so the back-channel logout token validation requirement is out of scope."
+}

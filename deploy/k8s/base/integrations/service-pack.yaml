@@ -1,0 +1,132 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: integrations
+  labels:
+    app.kubernetes.io/name: integrations
+    app.kubernetes.io/component: service-pack
+spec:
+  id: integrations
+  version: v1
+  capabilityPackRefs:
+    - integrations
+  services:
+    - name: integration-dispatcher
+      kind: Deployment
+      serviceAccountRef: integration-dispatcher
+      securitySurface: outbound-webhook-worker
+      secretDeliveryRefs:
+        - integration-dispatcher-secret-sync-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+        - approved-webhook-egress
+      dataAuthorities:
+        - integration-dispatcher-mongodb
+        - integration-dispatcher-redis
+      ports:
+        - name: http
+          port: 4012
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  placementModels:
+    shared:
+      defaultState: shared-reference
+      enabledOnlyWhenCapabilityPresent: true
+      tenantIsolationAuthority: tenant-scoped-subscriptions-and-app-authz
+      sharedPublicWebhookEgressAllowed: false
+    premium-cell:
+      defaultState: deployed
+      enabledOnlyWhenCapabilityPresent: true
+      privatePathPreferred: true
+      tenantScopedNetworkPolicyRequired: true
+      webhookEgressApprovalRequired: true
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: api-gateway-core
+      source: platform-core
+      bindingRef: api-gateway-core
+      bindingKind: service-ref
+      state: route-owner-for-subscription-admin
+    - id: integration-dispatcher-mongodb
+      source: environment-profile
+      bindingRef: integration-dispatcher-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+      durableAuthority: managed-mongodb
+      collections:
+        - integration_subscriptions
+        - topology_sync_events
+    - id: integration-dispatcher-redis
+      source: environment-profile
+      bindingRef: integration-dispatcher-redis
+      bindingKind: redis-endpoint-placeholder
+      state: transient-external-reference
+      durableAuthority: false
+      streams:
+        - tenant:<tenant-id>:watchlist:change:stream
+    - id: webhook-egress-allowlist
+      source: environment-or-cell-overlay
+      bindingRef: integration-dispatcher-webhook-egress-policy
+      bindingKind: network-policy-or-egress-gateway-placeholder
+      state: required-before-live-webhook-egress
+  deployBindingRefs:
+    configSecretBindingProfile: integrations-config-secret-bindings
+    configRefs:
+      - integration-dispatcher-config
+    serviceAccounts:
+      - integration-dispatcher
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      externalSecrets:
+        - integration-dispatcher-secret-sync-placeholder
+    dbEndpointPlaceholders:
+      - integration-dispatcher-mongodb
+      - integration-dispatcher-redis
+    networkPolicyRefs:
+      - integrations-dispatcher-egress-boundary
+  tenantDedicatedResources:
+    - service-account
+    - non-secret-config
+    - network-policy
+    - secret-delivery-reference
+    - webhook-egress-allowlist
+    - retry-dead-letter-policy
+  foundationRefs:
+    - namespaces
+    - common-metadata
+  securityRefs:
+    workloadIdentity:
+      - integration-dispatcher
+    secretDelivery:
+      - integration-dispatcher-secret-sync-placeholder
+    networkPolicies:
+      - integrations-dispatcher-egress-boundary
+  connectivityRefs:
+    modes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    egressSurfaces:
+      - approved-webhook-egress
+  validationChecks:
+    - service-pack-owned-by-enabled-integrations
+    - integration-dispatcher-not-platform-core
+    - mongo-authority-for-integration-subscriptions-and-topology-events
+    - redis-watchlist-stream-transient-only
+    - webhook-signing-secret-placeholder-present
+    - webhook-egress-default-deny
+    - retry-dead-letter-config-present
+    - no-inline-secrets
+  guardrails:
+    implementationState: placeholder-only
+    productionReady: false
+    realSecretValuesInGitAllowed: false
+    unrestrictedPublicWebhookEgressAllowed: false
+    publicMongoOrRedisAllowed: false
+    redisDurableAuthorityAllowed: false

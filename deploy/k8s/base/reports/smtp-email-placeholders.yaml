@@ -1,0 +1,42 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ReportsEmailDeliveryPlaceholderProfile
+metadata:
+  name: reports-smtp-email-placeholders
+  labels:
+    app.kubernetes.io/name: reports
+    app.kubernetes.io/component: email-delivery-placeholder
+    veyviz.io/service-pack: reports
+  annotations:
+    veyviz.io/scaffold: 'true'
+spec:
+  implementationState: placeholder-only
+  ownerWorkload: reports-service
+  emailDeliveryRef: reports-smtp
+  enabledByDefault: false
+  config:
+    configMapRef: reports-service-config
+    keys:
+      enabled: REPORT_EMAIL_ENABLED
+      fallbackRecipients: REPORT_EMAIL_TO
+      host: SMTP_HOST
+      port: SMTP_PORT
+      secure: SMTP_SECURE
+      from: SMTP_FROM
+  credentials:
+    delivery: csi-file-mount
+    providerPlaceholderRef: reports-service-secret-manager-placeholder
+    files:
+      user:
+        fileName: SMTP_USER
+        fileEnv: SMTP_USER_FILE
+      password:
+        fileName: SMTP_PASS
+        fileEnv: SMTP_PASS_FILE
+  tenantPolicy:
+    configuredRecipientsAuthority: managed-mongodb-report-settings
+    adHocRecipientsMustBePreconfigured: true
+  guardrails:
+    realSmtpHostsInBaseAllowed: false
+    realEmailCredentialsInGitAllowed: false
+    reportEmailEnabledInBaseAllowed: false
+    smtpPasswordInlineEnvAllowed: false

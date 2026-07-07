@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: veyviz-dev-platform-core
+  labels:
+    app.kubernetes.io/name: veyviz-dev-platform-core
+    platform.veyviz.com/namespace-role: platform-core-workload
+    gitops.veyviz.com/environment: dev
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+  annotations:
+    veyviz.io/scaffold: "true"
+    foundation.veyviz.com/intent: platform-core-env-workload-placement

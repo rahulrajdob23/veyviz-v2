@@ -1,0 +1,390 @@
+import { WatchlistService } from './watchlist.service';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+describe('WatchlistService', () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    process.env = {
+      ...originalEnv,
+      GCS_WATCHLIST_BUCKET: 'watchlist-bucket',
+    };
+  });
+
+  afterAll(() => {
+    process.env = originalEnv;
+  });
+
+  it('scopes uploaded face objects by tenant and person', async () => {
+    const storage = {
+      isEnabled: jest.fn().mockReturnValue(true),
+      uploadDataUrl: jest
+        .fn()
+        .mockImplementation(
+          async (
+            _bucket: string,
+            prefix: string,
+            _dataUrl: string,
+            originalName?: string,
+            fallbackName?: string,
+          ) => ({
+            url: 'https://example.test/object',
+            key: `${prefix}/${(originalName ?? fallbackName ?? 'face').replace(
+              /\.[^.]+$/,
+              '',
+            )}.png`,
+          }),
+        ),
+      signObject: jest.fn(),
+    };
+    const store = {
+      createPerson: jest.fn().mockImplementation(async (_tenantId, input) => ({
+        person: {
+          id: input.id,
+          name: input.name,
+          attachments: (input.faces ?? []).map((face: any) => ({
+            id: face.id,
+            url: face.dataUrl,
+            label: face.label,
+            uploadedAt: new Date().toISOString(),
+            meta: {
+              storageKey: face.storageKey,
+            },
+          })),
+        },
+        change: {
+          cursor: '1-0',
+          eventId: 'evt-1',
+          type: 'watchlist.person.upsert',
+          personId: input.id,
+          occurredAt: new Date().toISOString(),
+          person: {
+            id: input.id,
+            name: input.name,
+            attachments: (input.faces ?? []).map((face: any) => ({
+              id: face.id,
+              url: face.dataUrl,
+              label: face.label,
+              uploadedAt: new Date().toISOString(),
+              meta: {
+                storageKey: face.storageKey,
+              },
+            })),
+          },
+        },
+      })),
+      updatePerson: jest.fn().mockImplementation(async (_tenantId, personId, input) => ({
+        person: {
+          id: personId,
+          attachments: (input.facesToAdd ?? []).map((face: any) => ({
+            id: face.id,
+            url: face.dataUrl,
+            label: face.label,
+            uploadedAt: new Date().toISOString(),
+            meta: {
+              storageKey: face.storageKey,
+            },
+          })),
+        },
+        change: {
+          cursor: '2-0',
+          eventId: 'evt-2',
+          type: 'watchlist.person.upsert',
+          personId,
+          occurredAt: new Date().toISOString(),
+          person: {
+            id: personId,
+            attachments: (input.facesToAdd ?? []).map((face: any) => ({
+              id: face.id,
+              url: face.dataUrl,
+              label: face.label,
+              uploadedAt: new Date().toISOString(),
+              meta: {
+                storageKey: face.storageKey,
+              },
+            })),
+          },
+        },
+      })),
+      listPeople: jest.fn(),
+      listMatches: jest.fn(),
+      listSubscribers: jest.fn(),
+      computeSummary: jest.fn(),
+      ingestAlertMatch: jest.fn(),
+      getPerson: jest.fn(),
+      deletePerson: jest.fn(),
+      listSyncConfigs: jest.fn().mockResolvedValue([]),
+      updateSyncLastDeliveredAt: jest.fn(),
+    };
+    const service = new WatchlistService(store as any, storage as any);
+
+    await service.create('tenant-a', {
+      id: 'person-1',
+      name: 'Alice',
+      riskLevel: 'high',
+      faces: [
+        {
+          id: 'face-1',
+          label: 'Alice',
+          dataUrl: 'data:image/png;base64,AAAA',
+        },
+      ],
+    } as any);
+
+    await service.update('tenant-b', 'person-2', {
+      facesToAdd: [
+        {
+          id: 'face-2',
+          label: 'Bob',
+          dataUrl: 'data:image/png;base64,BBBB',
+        },
+      ],
+    } as any);
+
+    expect(storage.uploadDataUrl).toHaveBeenNthCalledWith(
+      1,
+      'watchlist-bucket',
+      'tenant/tenant-a/watchlist/person-1',
+      'data:image/png;base64,AAAA',
+      'Alice',
+      'face-1',
+    );
+    expect(storage.uploadDataUrl).toHaveBeenNthCalledWith(
+      2,
+      'watchlist-bucket',
+      'tenant/tenant-b/watchlist/person-2',
+      'data:image/png;base64,BBBB',
+      'Bob',
+      'face-2',
+    );
+    expect(store.createPerson).toHaveBeenCalledWith(
+      'tenant-a',
+      expect.objectContaining({
+        id: 'person-1',
+        faces: [
+          expect.objectContaining({
+            storageKey: 'tenant/tenant-a/watchlist/person-1/Alice.png',
+            storageBucket: 'watchlist-bucket',
+          }),
+        ],
+      }),
+    );
+    expect(store.updatePerson).toHaveBeenCalledWith(
+      'tenant-b',
+      'person-2',
+      expect.objectContaining({
+        facesToAdd: [
+          expect.objectContaining({
+            storageKey: 'tenant/tenant-b/watchlist/person-2/Bob.png',
+            storageBucket: 'watchlist-bucket',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('strips forged client storage references before persisting watchlist faces', async () => {
+    const storage = {
+      isEnabled: jest.fn().mockReturnValue(true),
+      uploadDataUrl: jest.fn(),
+      signObject: jest.fn(),
+    };
+    const store = {
+      createPerson: jest.fn().mockImplementation(async (_tenantId, input) => ({
+        person: {
+          id: input.id,
+          attachments: [],
+        },
+        change: {
+          cursor: '1-0',
+          eventId: 'evt-1',
+          type: 'watchlist.person.upsert',
+          personId: input.id,
+          occurredAt: new Date().toISOString(),
+        },
+      })),
+    };
+    const service = new WatchlistService(store as any, storage as any);
+
+    await service.create('tenant-a', {
+      id: 'person-1',
+      name: 'Mallory',
+      riskLevel: 'high',
+      faces: [
+        {
+          id: 'face-1',
+          label: 'Forged',
+          dataUrl:
+            'https://storage.googleapis.com/other-bucket/tenant/tenant-b/watchlist/person-9/face.png',
+          storageKey: 'tenant/tenant-b/watchlist/person-9/face.png',
+          storageBucket: 'other-bucket',
+        },
+      ],
+    } as any);
+
+    expect(storage.uploadDataUrl).not.toHaveBeenCalled();
+    expect(store.createPerson).toHaveBeenCalledWith(
+      'tenant-a',
+      expect.objectContaining({
+        faces: [
+          expect.not.objectContaining({
+            storageKey: expect.any(String),
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('signs attachments only when they stay in the configured tenant/person bucket scope', async () => {
+    const storage = {
+      isEnabled: jest.fn().mockReturnValue(true),
+      signObject: jest.fn().mockResolvedValue({ url: 'https://signed.example.test/face' }),
+    };
+    const person = {
+      id: 'person-1',
+      attachments: [
+        {
+          id: 'face-1',
+          url: 'https://storage.googleapis.com/watchlist-bucket/tenant/tenant-a/watchlist/person-1/face.png',
+          uploadedAt: '2026-05-11T00:00:00.000Z',
+          storage: {
+            provider: 'gcs',
+            bucket: 'watchlist-bucket',
+            objectKey: 'tenant/tenant-a/watchlist/person-1/face.png',
+          },
+        },
+      ],
+    };
+    const store = {
+      getPerson: jest.fn().mockResolvedValue(person),
+    };
+    const service = new WatchlistService(store as any, storage as any);
+
+    const result = await service.getById('tenant-a', 'person-1');
+
+    expect(storage.signObject).toHaveBeenCalledWith(
+      'watchlist-bucket',
+      'tenant/tenant-a/watchlist/person-1/face.png',
+    );
+    expect(result.data.attachments[0].url).toBe('https://signed.example.test/face');
+  });
+
+  it('does not sign persisted attachments outside the requested tenant and person scope', async () => {
+    const storage = {
+      isEnabled: jest.fn().mockReturnValue(true),
+      signObject: jest.fn().mockResolvedValue({ url: 'https://signed.example.test/foreign-face' }),
+    };
+    const person = {
+      id: 'person-1',
+      attachments: [
+        {
+          id: 'face-1',
+          url: 'https://storage.googleapis.com/watchlist-bucket/tenant/tenant-b/watchlist/person-9/face.png',
+          uploadedAt: '2026-05-11T00:00:00.000Z',
+          storage: {
+            provider: 'gcs',
+            bucket: 'watchlist-bucket',
+            objectKey: 'tenant/tenant-b/watchlist/person-9/face.png',
+          },
+        },
+      ],
+    };
+    const store = {
+      getPerson: jest.fn().mockResolvedValue(person),
+    };
+    const service = new WatchlistService(store as any, storage as any);
+
+    const result = await service.getById('tenant-a', 'person-1');
+
+    expect(storage.signObject).not.toHaveBeenCalled();
+    expect(result.data.attachments[0].url).toBe('');
+  });
+
+  it('returns created people without attempting inline webhook delivery', async () => {
+    const storage = {
+      isEnabled: jest.fn().mockReturnValue(false),
+    };
+    const person = {
+      id: 'person-1',
+      name: 'Alice',
+      riskLevel: 'high',
+      enabled: true,
+      createdAt: '2026-04-13T00:00:00.000Z',
+      updatedAt: '2026-04-13T00:00:00.000Z',
+      similarityThreshold: 0.45,
+      photoCount: 1,
+      attachments: [],
+    };
+    const store = {
+      createPerson: jest.fn().mockResolvedValue({
+        person,
+        change: {
+          cursor: '1713000000000-0',
+          eventId: 'evt-1',
+          type: 'watchlist.person.upsert',
+          personId: 'person-1',
+          occurredAt: '2026-04-13T00:00:00.000Z',
+          person,
+        },
+      }),
+      updatePerson: jest.fn(),
+      listPeople: jest.fn(),
+      listMatches: jest.fn(),
+      listSubscribers: jest.fn(),
+      computeSummary: jest.fn(),
+      ingestAlertMatch: jest.fn(),
+      getPerson: jest.fn(),
+      deletePerson: jest.fn(),
+      listSyncConfigs: jest.fn().mockResolvedValue([
+        {
+          clientId: 'ac-service-client',
+          enabled: true,
+          webhookUrl: 'https://receiver.example.test/hooks/watchlist',
+          signingSecret: 'receiver-secret-123456',
+          subscribedEvents: ['watchlist.person.upsert'],
+          replayWindowSeconds: 300,
+        },
+      ]),
+      updateSyncLastDeliveredAt: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new WatchlistService(store as any, storage as any);
+
+    await service.create('tenant-a', {
+      id: 'person-1',
+      name: 'Alice',
+      riskLevel: 'high',
+      faces: [
+        {
+          id: 'face-1',
+          label: 'Alice',
+          dataUrl: 'data:image/png;base64,AAAA',
+        },
+      ],
+    } as any);
+
+    expect(store.listSyncConfigs).not.toHaveBeenCalled();
+    expect(store.updateSyncLastDeliveredAt).not.toHaveBeenCalled();
+  });
+
+  it('rejects sync webhook targets that are outside the allowlist', async () => {
+    process.env.WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS = 'https://receiver.example.test';
+
+    const service = new WatchlistService(
+      {
+        getSyncConfig: jest.fn().mockResolvedValue(null),
+      } as any,
+      {
+        isEnabled: jest.fn().mockReturnValue(false),
+      } as any,
+    );
+
+    await expect(
+      service.upsertSyncConfig('tenant-a', 'ac-service-client', {
+        enabled: true,
+        webhookUrl: 'https://evil.example.test/webhook',
+      }),
+    ).rejects.toThrow(/WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS/i);
+
+    delete process.env.WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS;
+  });
+});

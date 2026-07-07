@@ -1,0 +1,543 @@
+'use client';
+
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
+import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import type { ReportData } from '@veyviz/shared';
+import { AccessDeniedState } from '@/components/access-denied-state';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { Link } from '@/i18n/navigation';
+import {
+  REPORT_TEMPLATE_ACCESS,
+  canFetchProtectedFrontendData,
+  hasAccess,
+} from '@/lib/access-control';
+import { buildDashboardReportTemplateRequest } from '@/lib/report-run';
+
+export const dynamic = 'force-dynamic';
+
+type TemplateDataResponse =
+  | {
+      data?: ReportData;
+    }
+  | ReportData;
+
+type TemplateHtmlResponse = {
+  html?: string;
+};
+
+type Filters = {
+  windowMinutes: string;
+  site: string;
+};
+
+function formatNumber(value?: number | null) {
+  if (value === undefined || value === null || Number.isNaN(value)) {
+    return '-';
+  }
+  return value.toLocaleString();
+}
+
+function formatDateTime(value?: string | null) {
+  if (!value) {
+    return '-';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return date.toLocaleString();
+}
+
+function humanizeLabel(value?: string | null) {
+  if (!value) {
+    return null;
+  }
+  const normalized = value.replace(/\s+/g, ' ').trim();
+  if (!normalized) {
+    return null;
+  }
+  return normalized
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .map((part) => (part ? `${part[0].toUpperCase()}${part.slice(1).toLowerCase()}` : part))
+    .join(' ');
+}
+
+function buildSummary(data: ReportData | null) {
+  if (!data) {
+    return null;
+  }
+
+  const coverageChecks = [
+    data.summary.text,
+    data.analytics.hourlyFootfall.length,
+    data.analytics.occupancyCurve.length,
+    data.floorPerformance.length,
+    data.alerts.byType.length,
+    data.analytics.anomalies.length,
+    data.analytics.offlineCameras?.length ?? 0,
+  ];
+  const computedCoveragePct = Math.round(
+    (coverageChecks.filter((value) => Boolean(value)).length / coverageChecks.length) * 100,
+  );
+  const coveragePct =
+    typeof data.dataQuality?.coveragePct === 'number'
+      ? data.dataQuality.coveragePct
+      : computedCoveragePct;
+  const topAlert = [...data.alerts.byCategory].sort((left, right) => right.count - left.count)[0];
+  const topEntry = [...data.analytics.footfall.entries].sort(
+    (left, right) => right.totalIn - left.totalIn,
+  )[0];
+
+  return {
+    coveragePct,
+    topAlert: humanizeLabel(topAlert?.category) ?? '-',
+    topEntry: humanizeLabel(topEntry?.location ?? topEntry?.cameraId) ?? '-',
+    offline: data.kpis.cameraOffline ?? 0,
+  };
+}
+
+function TemplateInner() {
+  const t = useTranslations('reports.page');
+  const { status } = useSession();
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const canPreviewTemplate = hasAccess(access, REPORT_TEMPLATE_ACCESS);
+  const canFetchTemplatePreview = canFetchProtectedFrontendData({
+    status,
+    accessLoading,
+    access,
+    matcher: REPORT_TEMPLATE_ACCESS,
+  });
+  const params = useSearchParams();
+  const headless = useMemo(
+    () => params?.get('headless') === '1' || params?.get('embed') === '1',
+    [params],
+  );
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const [filters, setFilters] = useState<Filters>({ windowMinutes: '60', site: '' });
+  const [data, setData] = useState<ReportData | null>(null);
+  const [html, setHtml] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
+
+  const loadPreview = async (nextFilters = filters) => {
+    if (!canFetchTemplatePreview) {
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const request = buildDashboardReportTemplateRequest({
+        windowMinutes: nextFilters.windowMinutes,
+        site: nextFilters.site,
+      });
+      const dataUrl = new URL('/web-api/reports/template-data', window.location.origin);
+      const htmlUrl = new URL('/web-api/reports/template-html', window.location.origin);
+      if (request.windowMs !== undefined) {
+        dataUrl.searchParams.set('windowMs', String(request.windowMs));
+        htmlUrl.searchParams.set('windowMs', String(request.windowMs));
+      }
+      if (request.site) {
+        dataUrl.searchParams.set('site', request.site);
+        htmlUrl.searchParams.set('site', request.site);
+      }
+
+      const [dataRes, htmlRes] = await Promise.all([
+        fetch(dataUrl.toString(), {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+        }),
+        fetch(htmlUrl.toString(), {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+        }),
+      ]);
+
+      const dataText = await dataRes.text();
+      const htmlText = await htmlRes.text();
+      const dataJson = dataText ? (JSON.parse(dataText) as TemplateDataResponse) : null;
+      const htmlJson = htmlText ? (JSON.parse(htmlText) as TemplateHtmlResponse) : null;
+      const payload =
+        dataJson && (dataJson as ReportData).meta
+          ? (dataJson as ReportData)
+          : dataJson && 'data' in dataJson
+            ? ((dataJson.data as ReportData) ?? null)
+            : null;
+      const nextHtml = typeof htmlJson?.html === 'string' ? htmlJson.html : '';
+
+      if (!dataRes.ok || !payload) {
+        throw new Error(`Template data request failed with status ${dataRes.status}`);
+      }
+      if (!htmlRes.ok || !nextHtml) {
+        throw new Error(`Template HTML request failed with status ${htmlRes.status}`);
+      }
+
+      setData(payload);
+      setHtml(nextHtml);
+      setLastRefreshedAt(new Date().toLocaleString());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('requestFailed'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!canFetchTemplatePreview) {
+      return;
+    }
+    void loadPreview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canFetchTemplatePreview]);
+
+  const summary = buildSummary(data);
+
+  const handlePrint = () => {
+    iframeRef.current?.contentWindow?.print();
+  };
+
+  if (status === 'loading' || accessLoading) {
+    return <div className="text-muted-foreground p-8 text-sm">{t('loadingPreview')}</div>;
+  }
+
+  if (status !== 'authenticated') {
+    return (
+      <AccessDeniedState
+        title="Sign in required"
+        message="Use your Hub session to view report templates."
+        actionLabel="Go to login"
+        actionHref="/login"
+      />
+    );
+  }
+
+  if (!canPreviewTemplate) {
+    return (
+      <AccessDeniedState
+        title="Report template access denied"
+        message="Your account does not have permission to view report template data."
+        actionLabel="Return to reports"
+        actionHref="/reports"
+      />
+    );
+  }
+
+  if (error) {
+    return <div className="p-8 text-red-500">Failed to load report data: {error}</div>;
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-100 px-4 py-6 text-slate-950 md:px-6">
+      {!headless ? (
+        <header className="mx-auto mb-4 flex max-w-[1680px] flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+              {t('qaWorkspace')}
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">
+              {t('previewTitle')}
+            </h1>
+            <p className="mt-1 max-w-3xl text-sm text-slate-600">{t('previewDescription')}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {lastRefreshedAt ? (
+              <span className="hidden text-xs text-slate-500 md:inline">
+                {t('lastRefreshedAt')}: {lastRefreshedAt}
+              </span>
+            ) : null}
+            <Button type="button" variant="outline" asChild>
+              <Link href="/reports">{t('backToReports')}</Link>
+            </Button>
+          </div>
+        </header>
+      ) : null}
+
+      <div className="mx-auto grid max-w-[1680px] gap-4 xl:grid-cols-[280px_minmax(720px,1fr)_320px]">
+        {!headless ? (
+          <aside className="space-y-4">
+            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-950">
+                  {t('previewControlsTitle')}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">{t('previewControlsDescription')}</p>
+              </div>
+              <div className="mt-4 space-y-3">
+                <Input
+                  value={filters.windowMinutes}
+                  onChange={(event) =>
+                    setFilters((current) => ({ ...current, windowMinutes: event.target.value }))
+                  }
+                  placeholder={t('windowPlaceholder')}
+                  className="bg-white"
+                />
+                <Input
+                  value={filters.site}
+                  onChange={(event) =>
+                    setFilters((current) => ({ ...current, site: event.target.value }))
+                  }
+                  placeholder={t('sitePlaceholder')}
+                  className="bg-white"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <Button type="button" onClick={() => void loadPreview()} disabled={loading}>
+                    {loading ? t('loadingPreview') : t('refreshPreview')}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={handlePrint} disabled={!html}>
+                    {t('print')}
+                  </Button>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 className="text-sm font-semibold text-slate-950">{t('reportWindow')}</h2>
+              <dl className="mt-3 space-y-3 text-sm">
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                    {t('siteLabel')}
+                  </dt>
+                  <dd className="mt-1 font-medium text-slate-950">{data?.meta.siteName ?? '-'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                    {t('fromLabel')}
+                  </dt>
+                  <dd className="mt-1 text-slate-700">{formatDateTime(data?.meta.dateFrom)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                    {t('toLabel')}
+                  </dt>
+                  <dd className="mt-1 text-slate-700">
+                    {formatDateTime(data?.meta.dateTo ?? data?.meta.generatedAt)}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </aside>
+        ) : null}
+
+        <main className="min-w-0">
+          <Tabs defaultValue="preview" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-950">
+                  {t('enterpriseHtmlPreview')}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">{t('htmlPreviewDescription')}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <TabsList>
+                  <TabsTrigger value="preview">{t('previewTab')}</TabsTrigger>
+                  <TabsTrigger value="review">{t('reviewTab')}</TabsTrigger>
+                </TabsList>
+                <Button type="button" variant="outline" onClick={handlePrint} disabled={!html}>
+                  {t('print')}
+                </Button>
+              </div>
+            </div>
+
+            <TabsContent value="preview" className="border-0 bg-transparent p-0">
+              <div className="mb-3 grid gap-3 md:grid-cols-4">
+                <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+                  <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
+                    {t('reportId')}
+                  </div>
+                  <div className="mt-1 truncate font-mono text-xs font-semibold text-slate-950">
+                    {data?.meta.reportId ?? '-'}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+                  <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
+                    {t('coverage')}
+                  </div>
+                  <div className="mt-1 text-base font-semibold text-slate-950">
+                    {summary?.coveragePct ?? '-'}%
+                  </div>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+                  <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
+                    {t('topAlert')}
+                  </div>
+                  <div className="mt-1 truncate text-base font-semibold text-slate-950">
+                    {summary?.topAlert ?? '-'}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+                  <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
+                    {t('offlineCameras')}
+                  </div>
+                  <div className="mt-1 text-base font-semibold text-slate-950">
+                    {formatNumber(summary?.offline)}
+                  </div>
+                </div>
+              </div>
+              {html ? (
+                <div className="overflow-hidden rounded-lg border border-slate-300 bg-slate-300 shadow-sm">
+                  <iframe
+                    ref={iframeRef}
+                    title={t('enterpriseReportPreviewTitle')}
+                    srcDoc={html}
+                    sandbox="allow-same-origin allow-modals"
+                    className="h-[calc(100vh-11rem)] min-h-[760px] w-full bg-white"
+                  />
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
+                  {t('loadingPreview')}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="review" className="border-0 bg-transparent p-0">
+              <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-950">{t('reviewTab')}</h2>
+                  <p className="mt-1 text-xs text-slate-500">{t('reviewDescription')}</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-4">
+                  <div className="rounded-lg border border-slate-200 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
+                      {t('coverage')}
+                    </div>
+                    <div className="mt-1 font-semibold text-slate-950">
+                      {summary?.coveragePct ?? '-'}%
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
+                      {t('topAlert')}
+                    </div>
+                    <div className="mt-1 font-semibold text-slate-950">
+                      {summary?.topAlert ?? '-'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
+                      {t('topEntry')}
+                    </div>
+                    <div className="mt-1 font-semibold text-slate-950">
+                      {summary?.topEntry ?? '-'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
+                      {t('currentOccupancy')}
+                    </div>
+                    <div className="mt-1 font-semibold text-slate-950">
+                      {formatNumber(data?.kpis.totalOccupancy)}
+                    </div>
+                  </div>
+                </div>
+
+                <pre className="max-h-[620px] overflow-auto rounded-lg bg-slate-950 p-4 text-xs text-slate-100">
+                  {JSON.stringify(data, null, 2)}
+                </pre>
+              </section>
+            </TabsContent>
+          </Tabs>
+        </main>
+
+        {!headless ? (
+          <aside className="space-y-4">
+            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-950">{t('reportFacts')}</h2>
+                <Badge variant="secondary">
+                  {t('coverageBadge', { pct: summary?.coveragePct ?? '-' })}
+                </Badge>
+              </div>
+              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                    {t('entries')}
+                  </dt>
+                  <dd className="mt-1 font-semibold text-slate-950">
+                    {formatNumber(data?.kpis.totalEntries)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                    {t('alerts')}
+                  </dt>
+                  <dd className="mt-1 font-semibold text-slate-950">
+                    {formatNumber(data?.alerts.total)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                    {t('cameras')}
+                  </dt>
+                  <dd className="mt-1 font-semibold text-slate-950">
+                    {formatNumber(data?.kpis.cameraTotal)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                    {t('offline')}
+                  </dt>
+                  <dd className="mt-1 font-semibold text-slate-950">
+                    {formatNumber(summary?.offline)}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 className="text-sm font-semibold text-slate-950">{t('executiveSummary')}</h2>
+              <p className="mt-3 text-sm leading-6 text-slate-700">
+                {data?.summary.text || t('noExecutiveSummary')}
+              </p>
+            </section>
+
+            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-950">{t('evidence')}</h2>
+                <Badge variant="outline">
+                  {t('supportedClaims', { count: data?.evidence?.coverage.supported ?? 0 })}
+                </Badge>
+              </div>
+              <div className="mt-3 space-y-3">
+                {(data?.evidence?.claims ?? []).slice(0, 4).map((claim) => (
+                  <div key={claim.id} className="rounded-lg border border-slate-200 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs text-slate-500">{claim.id}</span>
+                      <Badge variant={claim.status === 'supported' ? 'default' : 'secondary'}>
+                        {claim.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-2 text-xs leading-5 text-slate-700">{claim.text}</p>
+                  </div>
+                ))}
+                {data?.evidence?.claims?.length ? null : (
+                  <p className="text-sm text-slate-500">{t('evidenceAppendixMissing')}</p>
+                )}
+              </div>
+            </section>
+          </aside>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export default function ReportTemplatePage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-slate-500">Loading preview...</div>}>
+      <TemplateInner />
+    </Suspense>
+  );
+}

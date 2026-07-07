@@ -1,0 +1,491 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base
+  - ../../../profiles/env
+  - turn-edge-loadbalancer.yaml
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/environment: prod
+      gitops.veyviz.com/scope: environment
+      veyviz.io/cost-cell: e2-standard-2
+commonAnnotations:
+  veyviz.io/scaffold: 'true'
+  veyviz.io/gitops-entrypoint: env-cost-cell
+  veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+patches:
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: EnvironmentProfile
+      metadata:
+        name: dev
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: EnvironmentProfile
+      metadata:
+        name: stage
+      $patch: delete
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: ingest-api
+      $patch: delete
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: ingest-bootstrap
+      $patch: delete
+  - target:
+      kind: Deployment
+      name: alerts-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: alerts-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: alerts-service
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 300m
+                    memory: 384Mi
+  - target:
+      kind: Deployment
+      name: analytics-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: analytics-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: analytics-service
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 300m
+                    memory: 384Mi
+  - target:
+      kind: Deployment
+      name: api-gateway-alerts
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: api-gateway-alerts
+      spec:
+        template:
+          spec:
+            containers:
+              - name: api-gateway-alerts
+                resources:
+                  requests:
+                    cpu: 25m
+                    memory: 128Mi
+                  limits:
+                    cpu: 500m
+                    memory: 512Mi
+  - target:
+      kind: Deployment
+      name: api-gateway-core
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: api-gateway-core
+      spec:
+        template:
+          spec:
+            containers:
+              - name: api-gateway-core
+                resources:
+                  requests:
+                    cpu: 25m
+                    memory: 128Mi
+                  limits:
+                    cpu: 500m
+                    memory: 512Mi
+  - target:
+      kind: Deployment
+      name: clamav
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: clamav
+      spec:
+        template:
+          spec:
+            containers:
+              - name: clamav
+                resources:
+                  requests:
+                    cpu: 20m
+                    memory: 512Mi
+                  limits:
+                    cpu: "1"
+                    memory: 2Gi
+  - target:
+      kind: Deployment
+      name: cloud-processor
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: cloud-processor
+      spec:
+        template:
+          spec:
+            containers:
+              - name: cloud-processor
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 96Mi
+                  limits:
+                    cpu: 500m
+                    memory: 768Mi
+  - target:
+      kind: Deployment
+      name: forensics-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: forensics-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: forensics-service
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 300m
+                    memory: 384Mi
+  - target:
+      kind: Deployment
+      name: integration-dispatcher
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: integration-dispatcher
+      spec:
+        template:
+          spec:
+            containers:
+              - name: integration-dispatcher
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 300m
+                    memory: 384Mi
+  - target:
+      kind: Deployment
+      name: keycloak
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: keycloak
+      spec:
+        template:
+          spec:
+            containers:
+              - name: cloud-sql-proxy
+                resources:
+                  requests:
+                    cpu: 25m
+                    memory: 64Mi
+                  limits:
+                    cpu: 200m
+                    memory: 256Mi
+              - name: keycloak
+                startupProbe:
+                  tcpSocket:
+                    port: http
+                  initialDelaySeconds: 30
+                  timeoutSeconds: 5
+                  periodSeconds: 10
+                  failureThreshold: 36
+                livenessProbe:
+                  tcpSocket:
+                    port: http
+                  initialDelaySeconds: 30
+                  timeoutSeconds: 5
+                  periodSeconds: 20
+                  failureThreshold: 6
+                readinessProbe:
+                  tcpSocket:
+                    port: http
+                  initialDelaySeconds: 15
+                  timeoutSeconds: 5
+                  periodSeconds: 10
+                  failureThreshold: 36
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 384Mi
+                  limits:
+                    cpu: "1"
+                    memory: 1Gi
+  - target:
+      kind: Deployment
+      name: live-transcoder
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: live-transcoder
+      spec:
+        template:
+          spec:
+            containers:
+              - name: live-transcoder
+                resources:
+                  requests:
+                    cpu: 25m
+                    memory: 128Mi
+                  limits:
+                    cpu: "2"
+                    memory: 2Gi
+  - target:
+      kind: Deployment
+      name: mediamtx
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: mediamtx
+      spec:
+        template:
+          spec:
+            containers:
+              - name: mediamtx
+                resources:
+                  requests:
+                    cpu: 20m
+                    memory: 64Mi
+                  limits:
+                    cpu: 500m
+                    memory: 512Mi
+  - target:
+      kind: Deployment
+      name: mqtt-bridge
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: mqtt-bridge
+      spec:
+        template:
+          spec:
+            containers:
+              - name: mqtt-bridge
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 300m
+                    memory: 384Mi
+  - target:
+      kind: Deployment
+      name: recordings-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: recordings-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: recordings-service
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 300m
+                    memory: 384Mi
+  - target:
+      kind: Deployment
+      name: reports-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: reports-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: reports-service
+                resources:
+                  requests:
+                    cpu: 25m
+                    memory: 128Mi
+                  limits:
+                    cpu: 750m
+                    memory: 768Mi
+  - target:
+      kind: Deployment
+      name: runtime-config-controller
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: runtime-config-controller
+      spec:
+        template:
+          spec:
+            containers:
+              - name: runtime-config-controller
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 250m
+                    memory: 256Mi
+  - target:
+      kind: Deployment
+      name: signaling
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: signaling
+      spec:
+        template:
+          spec:
+            containers:
+              - name: signaling
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 300m
+                    memory: 384Mi
+  - target:
+      kind: Deployment
+      name: topology-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: topology-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: topology-service
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 300m
+                    memory: 384Mi
+  - target:
+      kind: Deployment
+      name: turn
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: turn
+      spec:
+        template:
+          spec:
+            containers:
+              - name: turn
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 500m
+                    memory: 512Mi
+  - target:
+      kind: Deployment
+      name: watchlist-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: watchlist-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: watchlist-service
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 300m
+                    memory: 384Mi
+  - target:
+      kind: Deployment
+      name: web
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: web
+      spec:
+        template:
+          spec:
+            containers:
+              - name: web
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 128Mi
+                  limits:
+                    cpu: 500m
+                    memory: 512Mi
+  - target:
+      kind: StatefulSet
+      name: vernemq
+    patch: |-
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: vernemq
+      spec:
+        template:
+          spec:
+            containers:
+              - name: vernemq
+                resources:
+                  requests:
+                    cpu: 25m
+                    memory: 128Mi
+                  limits:
+                    cpu: "1"
+                    memory: 1Gi

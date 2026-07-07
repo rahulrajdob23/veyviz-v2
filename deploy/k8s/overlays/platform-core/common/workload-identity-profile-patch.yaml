@@ -1,0 +1,51 @@
+- op: replace
+  path: /spec/workloadGroups
+  value:
+    - name: web
+      kubernetesServiceAccount: web
+      googleAccess:
+        secretManager:
+          scope: web-session-and-oidc-only
+        objectStorage: none
+    - name: api-gateway-core
+      kubernetesServiceAccount: api-gateway-core
+      googleAccess:
+        secretManager:
+          scope: api-keycloak-internal-token-jwt-rtsp-only
+        objectStorage: signed-url-only-if-owned
+    - name: topology-service
+      kubernetesServiceAccount: topology-service
+      googleAccess:
+        secretManager:
+          scope: mongo-redis-device-ca-service-client-ca-connectivity-only
+        objectStorage: none
+    - name: keycloak
+      kubernetesServiceAccount: keycloak
+      googleAccess:
+        cloudSql: keycloak-postgresql-client
+        secretManager:
+          scope: keycloak-admin-db-client-smtp-only
+        objectStorage: none
+- op: add
+  path: /spec/platformCoreBindingRefs
+  value:
+    configSecretBindingProfile: platform-core-config-secret-bindings
+    overlayOwnsGsaAnnotations: true
+    serviceAccounts:
+      - workload: web
+        kubernetesServiceAccount: web
+        googleServiceAccountTemplate: veyviz-<env>-<cell-or-tier>-web@<project-id>.iam.gserviceaccount.com
+      - workload: api-gateway-core
+        kubernetesServiceAccount: api-gateway-core
+        googleServiceAccountTemplate: veyviz-<env>-<cell-or-tier>-api-gateway-core@<project-id>.iam.gserviceaccount.com
+      - workload: topology-service
+        kubernetesServiceAccount: topology-service
+        googleServiceAccountTemplate: veyviz-<env>-<cell-or-tier>-topology-service@<project-id>.iam.gserviceaccount.com
+      - workload: keycloak
+        kubernetesServiceAccount: keycloak
+        googleServiceAccountTemplate: veyviz-<env>-<cell-or-tier>-keycloak@<project-id>.iam.gserviceaccount.com
+        cloudSqlClientRequired: true
+    guardrails:
+      serviceAccountJsonKeysAllowed: false
+      realProjectIdsAllowed: false
+      projectWideSecretAccessorAllowed: false

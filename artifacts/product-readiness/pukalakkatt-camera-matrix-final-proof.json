@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "veyviz.pukalakkattCameraMatrixFinalProof.v1",
+  "generatedAtUtc": "2026-07-05T04:08:52.363Z",
+  "branch": "codex/fpc-final-webhook-matrix-cosign-burn",
+  "head": "1a1b29401839a0ffd9836feb4f69118186019160",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com/ingest-api"
+  },
+  "requested": {
+    "tenant": "pukalakkatt-builders",
+    "floorOrAgent": "pukalakkatt-builders-edappally",
+    "camera": "cam-01",
+    "zone": "Entrance"
+  },
+  "resolved": {
+    "tenant": "pukalakkatt-builders",
+    "agentId": "pukalakkatt-builders-edappally",
+    "agentName": "First floor",
+    "cameraAlias": "cam-01",
+    "canonicalCameraId": "pukalakkatt-builders-edappally-cam-01",
+    "cameraName": "Stairs",
+    "zoneId": "pukalakkatt-builders-edappally-entrance",
+    "zoneName": "Entrance",
+    "deviceId": "test",
+    "deviceAgentBindingCount": 1,
+    "deviceCameraBindingCount": 1,
+    "liveStateCount": 1,
+    "heartbeatObserved": true
+  },
+  "leakageChecks": {
+    "canonicalCameraInOtherTenantCount": 0,
+    "agentInOtherTenantCount": 0,
+    "liveStateCanonicalInOtherTenantCount": 0,
+    "requestedAliasInOtherTenantDifferentScopeCount": 1
+  },
+  "tenantIsolationLiveAudit": {
+    "passed": true,
+    "warnings": [
+      "indian-oil-corp non-operational",
+      "bhive-workspace non-operational"
+    ]
+  },
+  "passed": true
+}

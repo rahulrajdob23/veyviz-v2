@@ -1,0 +1,33 @@
+{
+  "kind": "footfall_data",
+  "tenant_id": "demo",
+  "site_id": "full_screen_cinemas",
+  "agent_id": "full_screen_cinemas_ground",
+  "camera_id": "Gate-cam-02",
+  "zone_id": "full_screen_cinemas_ground-lobby",
+  "zone_name": "Lobby",
+  "registryId": "full_screen_cinemas_ground-Gate-cam-02",
+  "calibrationVersion": 1,
+  "topologyCursor": "1842",
+  "ts": 1770000000000,
+  "data": [
+    {
+      "line_entrance_id": 1,
+      "name": "main_entrance",
+      "in": 3,
+      "out": 0,
+      "is_mall_entry": true,
+      "is_floor_entry": false,
+      "is_stall_entry": false,
+      "is_passage": false,
+      "registryId": "full_screen_cinemas_ground-Gate-cam-02",
+      "calibrationVersion": 1,
+      "topologyCursor": "1842",
+      "lineId": "line_main_entrance",
+      "lineCalibrationId": "line_main_entrance",
+      "ignoreRegionIds": [],
+      "sourceEventId": "ai-footfall-canary-1",
+      "eventId": "ai-footfall-canary-1"
+    }
+  ]
+}

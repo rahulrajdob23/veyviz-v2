@@ -1,0 +1,64 @@
+{
+  "nodes": [
+    {
+      "id": "web_hooks_use_clock_ts",
+      "label": "use-clock.ts",
+      "file_type": "code",
+      "source_file": "web\\hooks\\use-clock.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "use_clock_useclock",
+      "label": "useClock()",
+      "file_type": "code",
+      "source_file": "web\\hooks\\use-clock.ts",
+      "source_location": "L3"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_hooks_use_clock_ts",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\hooks\\use-clock.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_hooks_use_clock_ts",
+      "target": "use_clock_useclock",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\hooks\\use-clock.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "use_clock_useclock",
+      "callee": "useState",
+      "source_file": "web\\hooks\\use-clock.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "use_clock_useclock",
+      "callee": "useEffect",
+      "source_file": "web\\hooks\\use-clock.ts",
+      "source_location": "L6"
+    },
+    {
+      "caller_nid": "use_clock_useclock",
+      "callee": "useMemo",
+      "source_file": "web\\hooks\\use-clock.ts",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "use_clock_useclock",
+      "callee": "toISOString",
+      "source_file": "web\\hooks\\use-clock.ts",
+      "source_location": "L31"
+    }
+  ]
+}

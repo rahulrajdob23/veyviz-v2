@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "veyviz.serviceClientPukCertificateRefresh.v1",
+  "generatedAtUtc": "2026-07-05T12:44:48.681Z",
+  "materialPathRef": ".tmp/puk-bootstrap-1233469352",
+  "subject": "CN=pukalakkattil-test",
+  "issuer": "O=Veyviz\nCN=vevyiz-tenants service-client CA",
+  "serialNumber": "4DBEB8FDD849EAD5E41A931FB596EC76",
+  "validFrom": "Jul  5 07:33:44 2026 GMT",
+  "validTo": "Jul  5 07:33:44 2027 GMT",
+  "subjectAltName": "URI:urn:veyviz:service-client:pukalakkatt-builders:pukalakkattil-test",
+  "hasPukalakkattSan": true,
+  "hasKgfSan": false,
+  "certSha256": "e43ad3228512d2ca820db7485507ca42db56245471600857d716439a1d506183",
+  "rawSecretMaterialPrinted": false
+}

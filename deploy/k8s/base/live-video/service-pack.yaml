@@ -1,0 +1,317 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: live-video
+  labels:
+    app.kubernetes.io/name: live-video
+    app.kubernetes.io/component: service-pack
+spec:
+  id: live-video
+  version: v1
+  capabilityPackRefs:
+    - live-video
+  services:
+    - name: signaling
+      kind: Deployment
+      serviceAccountRef: signaling
+      securitySurface: browser-and-agent-signaling
+      secretDeliveryRefs:
+        - live-video-secret-manager-placeholder
+      connectivitySurfaces:
+        - public-https
+        - private-machine-media
+        - internal-control-plane
+      routeSurfaces:
+        publicHttps:
+          - live.signaling.ice
+          - live.signaling.offer
+          - live.signaling.websocket
+        privateMachineMedia:
+          - connector.signaling.websocket
+      ports:
+        - name: http
+          port: 5000
+    - name: mqtt-bridge
+      kind: Deployment
+      serviceAccountRef: mqtt-bridge
+      securitySurface: browser-live-websocket
+      secretDeliveryRefs:
+        - live-video-secret-manager-placeholder
+      connectivitySurfaces:
+        - public-https
+        - internal-mqtt
+      routeSurfaces:
+        publicHttps:
+          - live.sd.websocket
+          - live.state.websocket
+      ports:
+        - name: http
+          port: 4000
+    - name: vernemq
+      kind: StatefulSet
+      serviceAccountRef: vernemq
+      securitySurface: private-mqtt-mtls
+      runtimeConfigTargets:
+        - acl
+      secretDeliveryRefs:
+        - live-video-secret-manager-placeholder
+      connectivitySurfaces:
+        - private-machine-media
+        - internal-mqtt
+      routeSurfaces:
+        privateMachineMedia:
+          - connector.mqtts
+        publicHttps: []
+      ports:
+        - name: mqtts
+          port: 8883
+        - name: mqtt-ws
+          port: 9001
+    - name: mediamtx
+      kind: Deployment
+      serviceAccountRef: mediamtx
+      securitySurface: private-rtsp-and-whep-broker
+      secretDeliveryRefs:
+        - live-video-secret-manager-placeholder
+      connectivitySurfaces:
+        - private-machine-media
+        - internal-media
+        - public-https-proxied-whep
+      routeSurfaces:
+        privateMachineMedia:
+          - connector.rtsp.publish
+          - machine.rtsp.read
+        publicHttps:
+          - browser.whep.proxied
+      ports:
+        - name: rtsp
+          port: 8554
+        - name: whep
+          port: 8889
+        - name: control-api
+          port: 9997
+    - name: turn
+      kind: Deployment
+      serviceAccountRef: turn
+      securitySurface: turn-edge
+      secretDeliveryRefs:
+        - live-video-secret-manager-placeholder
+      connectivitySurfaces:
+        - turn-edge
+      routeSurfaces:
+        publicHttps: []
+        turnEdge:
+          - browser.turn.udp
+          - browser.turn.tls
+      ports:
+        - name: turn-udp
+          port: 3478
+          protocol: UDP
+        - name: turn-tcp
+          port: 3478
+          protocol: TCP
+        - name: turns-tcp
+          port: 5349
+          protocol: TCP
+    - name: live-transcoder
+      kind: Deployment
+      serviceAccountRef: live-transcoder
+      securitySurface: internal-media-worker
+      runtimeConfigTargets:
+        - transcoder
+      secretDeliveryRefs:
+        - live-video-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-media
+        - internal-control-plane
+      routeSurfaces:
+        internal:
+          - api-gateway-core.live-transcoder
+          - mediamtx.rtsp.read
+          - mediamtx.rtsp.publish
+      ports: []
+    - name: cloud-processor
+      kind: Deployment
+      optional: true
+      defaultReplicas: 0
+      serviceAccountRef: cloud-processor
+      securitySurface: optional-internal-media-worker
+      runtimeConfigTargets:
+        - processor
+      secretDeliveryRefs:
+        - live-video-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-media
+        - internal-mqtt
+      routeSurfaces:
+        internal:
+          - mediamtx.rtsp.read
+          - vernemq.mqtts.publish
+      ports: []
+  routeConsumers:
+    - name: public-https-gateway
+      source: ingress
+      routeGroup: live-video-browser-control
+      browserRoutes:
+        - /api/live/signaling
+        - /api/live/ice
+        - /ws/live
+      humanAuthSurface: keycloak-oidc
+      rawRtspPublishAllowed: false
+      rawMqttAllowed: false
+      turnTrafficAllowedOnHttpsGateway: false
+    - name: private-machine-media
+      source: ingress
+      routeGroup: live-video-private-media
+      machineRoutes:
+        - connector.signaling.websocket
+        - connector.rtsp.publish
+        - connector.mqtts
+      machineAuthSurface: device-certificate-plus-short-lived-ticket
+      publicByDefault: false
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  placementModels:
+    shared:
+      defaultState: shared-reference
+      customerLanRoutingAllowed: false
+      directCloudToDvrPullAllowed: false
+      privateConnectorPushPreferred: true
+    premium-cell:
+      defaultState: deployed
+      customerVpnAllowed: true
+      directCloudToDvrPullRequiresReview: true
+      tenantScopedNetworkPolicyRequired: true
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: api-gateway-core
+      source: platform-core
+      bindingRef: api-gateway-core
+      bindingKind: service
+      state: route-consumer
+    - id: keycloak-oidc
+      source: platform-core
+      bindingRef: keycloak
+      bindingKind: service
+      state: service-reference
+    - id: runtime-config-controller
+      source: runtime-config-controller
+      bindingRef: runtime-config-controller
+      bindingKind: controller
+      state: future-source-of-generated-config
+    - id: runtime-config-mqtt-acl
+      source: runtime-config-controller
+      bindingRef: runtime-config-mqtt-acl
+      bindingKind: generated-configmap
+      state: required-for-vernemq
+    - id: runtime-config-live-transcoder-cameras
+      source: runtime-config-controller
+      bindingRef: runtime-config-live-transcoder-cameras
+      bindingKind: generated-configmap
+      state: required-for-live-transcoder
+    - id: runtime-config-processor-cameras
+      source: runtime-config-controller
+      bindingRef: runtime-config-processor-cameras
+      bindingKind: generated-configmap
+      state: optional-for-cloud-processor
+    - id: secret-manager
+      source: environment-profile
+      bindingRef: live-video-secret-manager-placeholder
+      bindingKind: secret-delivery-placeholder
+      state: external-reference
+  deployBindingRefs:
+    configSecretBindingProfile: live-video-config-secret-bindings
+    runtimeConfigConsumerProfile: live-video-runtime-config-consumers
+    privateMediaIngressProfile: live-video-private-media-ingress-placeholders
+    turnEdgeProfile: live-video-turn-edge-placeholders
+    configRefs:
+      - signaling-config
+      - mqtt-bridge-config
+      - vernemq-config
+      - mediamtx-config
+      - turn-config
+      - live-transcoder-config
+      - cloud-processor-config
+    serviceAccounts:
+      - signaling
+      - mqtt-bridge
+      - vernemq
+      - mediamtx
+      - turn
+      - live-transcoder
+      - cloud-processor
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      secretProviderClasses:
+        - live-video-secret-manager-placeholder
+  tenantDedicatedResources:
+    - service-account
+    - non-secret-config
+    - network-policy
+    - private-media-route-intent
+    - turn-edge-route-intent
+    - generated-runtime-config-consumer
+    - secret-delivery-reference
+  foundationRefs:
+    - namespaces
+    - common-metadata
+  securityRefs:
+    workloadIdentity:
+      - signaling
+      - mqtt-bridge
+      - vernemq
+      - mediamtx
+      - turn
+      - live-transcoder
+      - cloud-processor
+    secretDelivery:
+      - live-video-secret-manager-placeholder
+    istioSurfaces:
+      - signaling-http
+      - mqtt-bridge-http
+      - private-mqtt-mtls
+      - private-rtsp
+      - internal-media-worker
+  connectivityRefs:
+    modes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    ingressSurfaces:
+      - public-https
+      - private-machine-media
+      - turn-edge
+      - internal-control-plane
+  validationChecks:
+    - service-pack-owned-by-enabled-live-video
+    - services-render-with-live-video-labels
+    - browser-and-machine-routes-documented-separately
+    - signaling-only-via-public-https-control-plane-or-private-machine-media
+    - raw-rtsp-publish-not-public
+    - raw-mqtt-not-public
+    - redis-and-databases-not-public
+    - turn-edge-not-on-public-https-gateway
+    - runtime-config-acl-consumer-mounted
+    - runtime-config-transcoder-manifest-mounted
+    - optional-processor-manifest-mounted
+    - no-inline-secrets
+  guardrails:
+    implementationState: placeholder-only
+    productionReady: false
+    realSecretValuesInGitAllowed: false
+    realHostnamesInBaseAllowed: false
+    realPublicIpsInBaseAllowed: false
+    realVpnRoutesInBaseAllowed: false
+    realTailscaleKeysInBaseAllowed: false
+    publicHttpsControlPlaneSeparateFromMedia: true
+    rawRtspPublicExposureAllowedByDefault: false
+    rawMqttPublicExposureAllowedByDefault: false
+    redisPublicExposureAllowed: false
+    databasePublicExposureAllowed: false
+    turnUsesSeparateEdgeSurface: true

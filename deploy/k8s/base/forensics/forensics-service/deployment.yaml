@@ -1,0 +1,130 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forensics-service
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: forensics-service
+      app.kubernetes.io/component: forensics
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: forensics-service
+        app.kubernetes.io/component: forensics
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: forensics-internal-tcp
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: forensics
+        veyviz.io/service-pack: forensics
+      annotations:
+        bindings.veyviz.com/profile: forensics-config-secret-bindings
+        config.veyviz.com/configmap-ref: forensics-service-config
+        config.veyviz.com/ref-kind: forensics-config-ref
+        connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+        connectivity.veyviz.com/internal-routes: forensics.searches.start,forensics.searches.get,forensics.callbacks.ingest
+        connectivity.veyviz.com/processor-egress-ref: forensics-processor-egress-placeholder
+        db.veyviz.com/endpoint-refs: forensics-cloudsql-postgres
+        identity.veyviz.com/service-account-ref: forensics-service
+        identity.veyviz.com/service-account-template: <workload>
+        processor.veyviz.com/allowlist-ref: forensics-approved-processor-base-urls
+        processor.veyviz.com/callback-ref: forensics-processor-callback
+        processor.veyviz.com/source-allowlist-ref: forensics-approved-source-hosts
+        secrets.veyviz.com/delivery: csi-file-mount-and-secret-sync-placeholder
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: forensics-service-secret-manager-placeholder
+        secrets.veyviz.com/resource-name-template: projects/<project-id>/secrets/<secret-prefix>-forensics-<name>/versions/<version>
+        storage.veyviz.com/authority: cloud-sql-postgresql
+        storage.veyviz.com/metadata-authority: cloud-sql-postgresql
+        storage.veyviz.com/redis-durable-authority: 'false'
+        storage.veyviz.com/redis-binding-rendered: 'false'
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-forensics-service@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: forensics-service
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: forensics-service
+          image: forensics-service:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: forensics-service-config
+          env:
+            - name: FORENSICS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: forensics-service-secrets-placeholder
+                  key: FORENSICS_DB_PASSWORD
+            - name: FORENSICS_SERVICE_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: forensics-service-secrets-placeholder
+                  key: FORENSICS_SERVICE_JWT_SECRET
+            - name: FORENSICS_SERVICE_JWT_SECRETS
+              valueFrom:
+                secretKeyRef:
+                  name: forensics-service-secrets-placeholder
+                  key: FORENSICS_SERVICE_JWT_SECRETS
+                  optional: true
+            - name: FORENSICS_PROCESSOR_BEARER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: forensics-service-secrets-placeholder
+                  key: FORENSICS_PROCESSOR_BEARER_TOKEN
+                  optional: true
+          ports:
+            - name: tcp
+              containerPort: 7001
+          readinessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: internal-http-pki-placeholder
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: forensics-service-secret-manager-placeholder

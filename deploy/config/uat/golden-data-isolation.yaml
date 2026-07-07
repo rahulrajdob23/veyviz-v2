@@ -1,0 +1,37 @@
+runIdPrefix: uat-cost-cell
+displayNamePrefix: "[UAT-COST-CELL]"
+metadata:
+  source: synthetic-uat
+  managedBy: veyviz-uat-golden-data
+  cleanupAllowed: "true"
+tenants:
+  - id: veyviz-uat-a
+    label: Tenant A
+    realm: veyviz-uat-a
+    sitePrefix: uat-a-site
+    objectIdPrefix: uat_a_
+  - id: veyviz-uat-b
+    label: Tenant B
+    realm: veyviz-uat-b
+    sitePrefix: uat-b-site
+    objectIdPrefix: uat_b_
+forbiddenTenantIds:
+  - veyviz-prod
+  - veyviz-prod-b
+leakageAssertions:
+  - Tenant A API responses must not contain Tenant B tenant IDs, site IDs, camera IDs, display names, alerts, plates, recordings, watchlist people, reports, or ledger rows.
+  - Tenant B API responses must not contain Tenant A tenant IDs, site IDs, camera IDs, display names, alerts, plates, recordings, watchlist people, reports, or ledger rows.
+  - Production tenant API responses must not contain any id, display name, or metadata value from the synthetic UAT tenants unless the request is an explicit admin test report over UAT tenants.
+  - Signout, revoked, expired, and no-access users must not receive stale cached UAT data from any tenant.
+cleanupSelectors:
+  tenantIds:
+    - veyviz-uat-a
+    - veyviz-uat-b
+  idPrefixes:
+    - uat_a_
+    - uat_b_
+    - uat-cost-cell-
+  displayNamePrefix: "[UAT-COST-CELL]"
+  metadata:
+    source: synthetic-uat
+    managedBy: veyviz-uat-golden-data

@@ -1,0 +1,26 @@
+import { Module } from '@nestjs/common';
+import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
+import { ForensicsDomainController } from '../domains/forensics/forensics.controller';
+import { ForensicsDomainService } from '../domains/forensics/forensics.service';
+import { ForensicsDispatchOutboxStore } from '../orchestrator/forensics-outbox.store';
+import { ForensicsDbService } from '../persistence/forensics-db.service';
+import { ForensicsStore } from '../services/forensics.store';
+import { ForensicsProcessorConfigService } from '../services/processor-config.service';
+import { ForensicsProcessorAdapterService } from '../services/processor-adapter.service';
+import { ForensicsDispatchWorker } from '../workers/forensics-dispatch.worker';
+import { ForensicsHealthController } from '../health/forensics-health.controller';
+
+@Module({
+  imports: DOMAIN_BASE_IMPORTS,
+  controllers: [ForensicsHealthController, ForensicsDomainController],
+  providers: [
+    ForensicsDbService,
+    ForensicsStore,
+    ForensicsProcessorConfigService,
+    ForensicsProcessorAdapterService,
+    ForensicsDispatchOutboxStore,
+    ForensicsDispatchWorker,
+    ForensicsDomainService,
+  ],
+})
+export class ForensicsModule {}

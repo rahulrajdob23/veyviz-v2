@@ -1,0 +1,60 @@
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { requireRequestAuth } from '@/lib/auth/request-auth';
+import { createTurnCredentials, readSecretValue } from '@/lib/live/turn-credentials';
+
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+/**
+ * Authenticated endpoint to serve ICE configuration only.
+ *
+ * Media stream authorization is handled by short-lived stream tokens
+ * and the /web-api/live/whep proxy. Static MediaMTX reader credentials
+ * are not returned to browser clients.
+ */
+export async function GET(req: NextRequest) {
+  const auth = await requireRequestAuth(req);
+  if (auth instanceof NextResponse) {
+    return auth;
+  }
+
+  const turnExternalIp = process.env.TURN_EXTERNAL_IP ?? process.env.APP_HOST;
+  const turnStaticAuthSecret = readSecretValue(
+    'TURN_STATIC_AUTH_SECRET_FILE',
+    'TURN_STATIC_AUTH_SECRET',
+  );
+  const fallbackTurnUser = process.env.TURN_USER;
+  const fallbackTurnPass = process.env.TURN_PASS;
+
+  if ((!turnStaticAuthSecret && (!fallbackTurnUser || !fallbackTurnPass)) || !turnExternalIp) {
+    return new NextResponse('Server misconfiguration: TURN credentials not set', { status: 500 });
+  }
+  const turnCredentials = turnStaticAuthSecret
+    ? createTurnCredentials(turnStaticAuthSecret, auth.subject)
+    : { username: fallbackTurnUser ?? '', credential: fallbackTurnPass ?? '', expiresAt: null };
+
+  const iceServers = [
+    { urls: ['stun:stun.l.google.com:19302'] },
+    {
+      urls: [
+        `turn:${turnExternalIp}:3478?transport=udp`,
+        `turn:${turnExternalIp}:3478?transport=tcp`,
+      ],
+      username: turnCredentials.username,
+      credential: turnCredentials.credential,
+    },
+  ];
+
+  return NextResponse.json(
+    {
+      iceServers,
+      turnCredentialExpiresAt: turnCredentials.expiresAt,
+    },
+    {
+      headers: {
+        'Cache-Control': 'no-store',
+      },
+    },
+  );
+}

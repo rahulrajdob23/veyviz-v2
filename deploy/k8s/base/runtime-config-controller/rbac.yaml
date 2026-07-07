@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: runtime-config-controller
+  labels:
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: runtime-config-controller
+  labels:
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+    resourceNames:
+      - runtime-config-request
+      - runtime-config-status
+      - runtime-config-mqtt-acl
+      - runtime-config-processor-cameras
+      - runtime-config-live-transcoder-cameras
+    verbs:
+      - get
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+    resourceNames:
+      - runtime-config-status
+      - runtime-config-mqtt-acl
+      - runtime-config-processor-cameras
+      - runtime-config-live-transcoder-cameras
+    verbs:
+      - update
+      - patch
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+    resourceNames:
+      - cloud-processor
+      - live-transcoder
+    verbs:
+      - get
+      - patch
+  - apiGroups:
+      - apps
+    resources:
+      - statefulsets
+    resourceNames:
+      - vernemq
+    verbs:
+      - get
+      - patch
+  - apiGroups:
+      - ""
+      - events.k8s.io
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: runtime-config-controller
+  labels:
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+subjects:
+  - kind: ServiceAccount
+    name: runtime-config-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: runtime-config-controller

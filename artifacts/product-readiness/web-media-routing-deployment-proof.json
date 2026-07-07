@@ -1,0 +1,88 @@
+{
+  "timestamp": "2026-07-07T10:38:40.3669438Z",
+  "branch": "codex/product-readiness-integration",
+  "sourceCommit": "27f5571e",
+  "cloudBuild": {
+    "project": "vevyiz-tenants",
+    "region": "asia-south1",
+    "id": "ceb2343d-514e-4eec-a7f5-f21e51f81416",
+    "status": "SUCCESS",
+    "image": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web@sha256:99a82677f5b7def9357186ff346f276b2606092f642ff800567de9a4e46196cf"
+  },
+  "helm": {
+    "release": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "revision": 185,
+    "status": "deployed",
+    "rollout": "deployment/web successfully rolled out"
+  },
+  "runtimeChecks": [
+    {
+      "id": "runtime-slo-security",
+      "result": "PASS"
+    },
+    {
+      "id": "rtsp-sd-h264-unauthenticated",
+      "result": "PASS",
+      "status": 401,
+      "leakMarker": false
+    },
+    {
+      "id": "recordings-media-unauthenticated",
+      "result": "PASS",
+      "signedStorageMarker": false
+    },
+    {
+      "id": "alerts-media-unauthenticated",
+      "result": "PASS",
+      "signedStorageMarker": false
+    },
+    {
+      "id": "kgf-prod-matrix",
+      "result": "PASS",
+      "tests": 3
+    },
+    {
+      "id": "pukalakkatt-prod-matrix",
+      "result": "PASS",
+      "tests": 3
+    }
+  ],
+  "testsRun": [
+    {
+      "command": "pnpm --filter @veyviz/web test -- live/client/rtsp-access/route.spec.ts --runInBand",
+      "result": "PASS",
+      "tests": 3
+    },
+    {
+      "command": "pnpm --filter @veyviz/web test -- route.spec.ts --runInBand",
+      "result": "PASS",
+      "tests": 57
+    },
+    {
+      "command": "node tools/quality/runtime-slo-security-check.mjs",
+      "result": "PASS"
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium",
+      "tenant": "kgf-studio",
+      "result": "PASS",
+      "tests": 3
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium",
+      "tenant": "pukalakkatt-builders",
+      "result": "PASS",
+      "tests": 3
+    }
+  ],
+  "finalProductionGoClaim": false,
+  "remainingBlockers": [
+    "WEBHOOK_RECEIVER_PAUSED",
+    "RPI_EDGE_RCA_PENDING",
+    "OPS_BACKUP_RESTORE_PENDING",
+    "POLICY_AUDIT_PREPROD_HASH_CHAIN_DECISION_EXECUTION_PENDING"
+  ],
+  "secretsPrintedOrCommitted": false,
+  "forbiddenMutationUsed": false
+}

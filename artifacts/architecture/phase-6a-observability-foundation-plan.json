@@ -1,0 +1,77 @@
+{
+  "phase": "6A",
+  "objective": "observability-foundation-and-runtime-evidence-plan",
+  "liveMutationPerformed": false,
+  "observabilityImplemented": false,
+  "otelSdkAdded": false,
+  "collectorAdded": false,
+  "exporterAdded": false,
+  "sidecarAdded": false,
+  "agentAdded": false,
+  "runtimeInstrumentationChanged": false,
+  "serviceSourceChanged": false,
+  "deploymentManifestChanged": false,
+  "productionConfigChanged": false,
+  "tenantSemanticsChanged": false,
+  "externalContractsChanged": false,
+  "natsImplemented": false,
+  "cqrsOrSagaImplemented": false,
+  "serviceMeshAdded": false,
+  "publicIngressCreated": false,
+  "rawLogsCommitted": false,
+  "secretValuesPrinted": false,
+  "tenantPayloadsLogged": false,
+  "tenantSafeTraceRulesDefined": true,
+  "metricRulesDefined": true,
+  "logRulesDefined": true,
+  "redactionRulesDefined": true,
+  "readOnlyQaInspectionPerformed": true,
+  "qaProject": "veyviz-qa",
+  "qaContext": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+  "qaNamespace": "veyviz-qa",
+  "qaActiveAccount": "quadbridgeltd@gmail.com",
+  "qaRuntimeStatus": {
+    "namespacePresent": true,
+    "clusterIpOnlyObserved": true,
+    "deploymentsObservedReady": [
+      "alerts-service",
+      "api-gateway",
+      "qa-smoke-jwks",
+      "recordings-service",
+      "reports-service",
+      "topology-health-redis",
+      "topology-service"
+    ],
+    "statefulsetsObservedReady": ["qa-reports-mongo"],
+    "ingressObserved": false
+  },
+  "qaLogInspectionSummary": {
+    "rawLogsPersistedInRepo": false,
+    "servicesInspected": [
+      "api-gateway",
+      "reports-service",
+      "recordings-service",
+      "topology-service",
+      "alerts-service"
+    ],
+    "tailLinesRequestedPerService": 20,
+    "secretLookingFragmentsObserved": true,
+    "secretLookingFragmentCount": 2,
+    "secretLookingObservation": "Pattern-only count observed in topology-service tail output; raw log lines were not committed or copied into repo artifacts."
+  },
+  "currentRuntimeEvidenceGaps": [
+    "no distributed trace correlation across api-gateway and services",
+    "no tenant-safe trace attribute allowlist enforced",
+    "no central log redaction contract documented for future telemetry",
+    "no metrics taxonomy for service health, dependency latency, queue backlog, or error budget",
+    "no evidence base for choosing NATS, CQRS, sagas, read models, or service mesh"
+  ],
+  "futureImplementationSequence": [
+    "6B choose observability backend and minimal OpenTelemetry approach",
+    "6C instrument one low-risk service only",
+    "6D validate tenant-safe traces and logs in QA",
+    "6E decide whether to expand instrumentation service-by-service",
+    "NATS decision remains blocked until observability evidence exists",
+    "CQRS/Saga decision remains blocked until eventing and observability evidence exist"
+  ]
+}

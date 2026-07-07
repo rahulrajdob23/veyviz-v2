@@ -1,0 +1,123 @@
+apiVersion: veyviz.io/v1alpha1
+kind: WorkloadIdentityProfile
+metadata:
+  name: phase-1-gke-wif
+  labels:
+    securitySurface: workload-identity
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-007-security-platform-wif-secrets-istio-velero.md
+spec:
+  implementationState: placeholder-only
+  provider: gke-workload-identity-federation
+  namespaceTemplate: veyviz-<env>-<cell-or-tier>
+  kubernetesServiceAccountTemplate: <workload>
+  googleServiceAccountTemplate: veyviz-<env>-<cell-or-tier>-<workload>@<project-id>.iam.gserviceaccount.com
+  guardrails:
+    serviceAccountJsonKeysAllowed: false
+    nodeServiceAccountForApplicationAccessAllowed: false
+    projectWideEditorAllowed: false
+    projectWideSecretAccessorAllowed: false
+    defaultSharedGoogleServiceAccountAllowed: false
+  workloadGroups:
+    - name: web
+      kubernetesServiceAccount: web
+      googleAccess:
+        secretManager:
+          scope: web-session-and-oidc-only
+        objectStorage: none
+    - name: api-gateway-core
+      kubernetesServiceAccount: api-gateway-core
+      googleAccess:
+        secretManager:
+          scope: api-keycloak-internal-token-jwt-rtsp-only
+        objectStorage: signed-url-only-if-owned
+    - name: topology-service
+      kubernetesServiceAccount: topology-service
+      googleAccess:
+        secretManager:
+          scope: mongo-redis-device-ca-service-client-ca-connectivity-only
+        objectStorage: none
+    - name: alerts-service
+      kubernetesServiceAccount: alerts-service
+      googleAccess:
+        secretManager:
+          scope: alerts-service-only
+        objectStorage: alert-prefix-read-write
+    - name: recordings-service
+      kubernetesServiceAccount: recordings-service
+      googleAccess:
+        secretManager:
+          scope: recordings-service-only
+        objectStorage: recording-prefix-read-write
+    - name: watchlist-service
+      kubernetesServiceAccount: watchlist-service
+      googleAccess:
+        secretManager:
+          scope: watchlist-service-only
+        objectStorage: watchlist-face-prefix-read-write
+    - name: reports-service
+      kubernetesServiceAccount: reports-service
+      googleAccess:
+        secretManager:
+          scope: reports-service-only
+        objectStorage: report-prefix-read-write
+    - name: integration-dispatcher
+      kubernetesServiceAccount: integration-dispatcher
+      googleAccess:
+        secretManager:
+          scope: dispatcher-service-only
+        objectStorage: none-unless-implementation-proves-need
+    - name: analytics-service
+      kubernetesServiceAccount: analytics-service
+      googleAccess:
+        secretManager:
+          scope: mongo-redis-lnpr-compatibility-only
+        objectStorage: none-unless-implementation-proves-need
+    - name: forensics-service
+      kubernetesServiceAccount: forensics-service
+      googleAccess:
+        cloudSql: forensics-postgresql-client
+        secretManager:
+          scope: forensics-service-and-processor-only
+        objectStorage: forensics-owned-prefix-read-write-and-approved-evidence-read
+    - name: keycloak
+      kubernetesServiceAccount: keycloak
+      googleAccess:
+        cloudSql: keycloak-postgresql-client
+        secretManager:
+          scope: keycloak-admin-db-client-smtp-only
+        objectStorage: none
+    - name: media-control
+      kubernetesServiceAccounts:
+        - mqtt-bridge
+        - signaling
+      googleAccess:
+        secretManager:
+          scope: mqtt-tls-bridge-only
+        objectStorage: none
+    - name: media-runtime
+      kubernetesServiceAccounts:
+        - mediamtx
+        - turn
+        - cloud-processor
+        - live-transcoder
+      googleAccess:
+        secretManager:
+          scope: media-credentials-private-keys-processor-only
+        objectStorage: none-unless-implementation-proves-need
+    - name: runtime-config-controller
+      kubernetesServiceAccount: runtime-config-controller
+      googleAccess:
+        preferred: kubernetes-rbac-only
+        secretManager: only-if-unavoidable
+    - name: secret-delivery-controller
+      kubernetesServiceAccount: secret-delivery-controller
+      googleAccess:
+        secretManager:
+          scope: namespace-cell-approved-secrets-only
+    - name: velero
+      kubernetesServiceAccount: velero
+      googleAccess:
+        backupStorage: velero-backup-bucket-and-volume-snapshot-only
+        secretManager: none

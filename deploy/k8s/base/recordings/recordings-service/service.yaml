@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: recordings-service
+  annotations:
+    connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+    connectivity.veyviz.com/internal-routes: recordings.list,recordings.get,recordings.signed_url,recordings.delete,recordings.ingest
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: recordings-service
+    app.kubernetes.io/component: recordings
+  ports:
+    - name: tcp
+      port: 7001
+      targetPort: tcp

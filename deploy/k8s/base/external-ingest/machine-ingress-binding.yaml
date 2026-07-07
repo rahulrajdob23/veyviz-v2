@@ -1,0 +1,124 @@
+apiVersion: veyviz.io/v1alpha1
+kind: MachineIngressBindingProfile
+metadata:
+  name: external-ingest-machine-ingress-binding
+  labels:
+    app.kubernetes.io/name: external-ingest
+    app.kubernetes.io/component: machine-ingress
+    veyviz.io/capability-pack: external-ingest
+    veyviz.io/service-pack: external-ingest
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  implementationState: api-gateway-owned-global-alb-contract
+  surface: machine-ingress
+  separatesFrom:
+    publicBrowserIngressSurfaceRef: public-https
+    privateMachineMediaSurfaceRef: private-machine-media
+    browserHostReuseAllowed: false
+    humanAuthAllowed: false
+  hostnameClasses:
+    - ingest-mtls
+    - connector-bootstrap
+  routes:
+    - name: service-client-bootstrap
+      pathPrefix: /ingest-bootstrap
+      serviceRef: api-gateway-core
+      servicePort: 3001
+      stripPrefix: true
+      authSurface: service-client-mtls
+      allowedHostnameClasses:
+        - connector-bootstrap
+        - ingest-mtls
+      publicBrowserHostAllowed: false
+    - name: connector-bootstrap
+      pathPrefix: /connector-bootstrap
+      serviceRef: api-gateway-core
+      servicePort: 3001
+      stripPrefix: true
+      authSurface: device-client-mtls
+      allowedHostnameClasses:
+        - connector-bootstrap
+        - ingest-mtls
+      publicBrowserHostAllowed: false
+    - name: service-client-api
+      pathPrefix: /ingest-api
+      serviceRef: api-gateway-core
+      servicePort: 3001
+      stripPrefix: true
+      authSurface: service-client-mtls
+      allowedHostnameClasses:
+        - ingest-mtls
+      publicBrowserHostAllowed: false
+    - name: connector-api
+      pathPrefix: /connector-api
+      serviceRef: api-gateway-core
+      servicePort: 3001
+      stripPrefix: true
+      authSurface: device-client-mtls
+      allowedHostnameClasses:
+        - ingest-mtls
+      publicBrowserHostAllowed: false
+    - name: alert-media-ingest
+      pathPrefix: /ingest-api/api/media/alerts
+      serviceRef: api-gateway-alerts
+      servicePort: 3001
+      stripPrefix: /ingest-api
+      authSurface: service-client-mtls
+      allowedHostnameClasses:
+        - ingest-mtls
+      publicBrowserHostAllowed: false
+    - name: recording-media-ingest
+      pathPrefix: /ingest-api/api/media/recordings
+      serviceRef: api-gateway-core
+      servicePort: 3001
+      stripPrefix: /ingest-api
+      authSurface: service-client-mtls
+      allowedHostnameClasses:
+        - ingest-mtls
+      publicBrowserHostAllowed: false
+  connectivityModeBehavior:
+    public-mtls:
+      exposure: public-https-machine-hostname
+      clientCertificateRequired: true
+      wafPolicyRequired: true
+      rateLimitPolicyRequired: true
+      requestSizeLimitRequired: true
+      browserControlPlaneSharedHostAllowed: false
+    customer-vpn:
+      exposure: private-machine-media
+      clientCertificateRequired: true
+      publicHttpsFallbackAllowed: false
+      customerLanRoutingReviewedRequired: true
+    dual:
+      exposure: private-machine-media-primary
+      fallbackExposure: public-https-machine-hostname-or-tailscale-after-contract
+      activeActivePublishAssumed: false
+  tierBehavior:
+    shared:
+      allowedConnectivityModes:
+        - public-mtls
+      sharedMachineEdgeAllowed: true
+      customerLanRoutingAllowed: false
+      directCloudToDvrPullAllowed: false
+    premium-cell:
+      allowedConnectivityModes:
+        - customer-vpn
+        - dual
+        - public-mtls
+      dedicatedMachineHostnameAllowed: true
+      dedicatedWafPolicyAllowed: true
+      tenantScopedNetworkPolicyRequired: true
+  deniedPublicExposure:
+    redis: true
+    databases: true
+    rawRtspPublish: true
+    rawMqtt: true
+    internalServicePorts: true
+  guardrails:
+    gatewayApiImplemented: false
+    ingressControllerImplemented: manually-managed-gcp-global-alb
+    certificateAutomationImplemented: certificate-manager-trust-config-required
+    mtlsPolicyImplemented: gcp-server-tls-policy-reject-invalid
+    publicBrowserIngressSeparate: true

@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../cells
+  - ../../../base/connectivity/tiers
+  - ../../../base/connectivity/modes
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/cell: premium-cell
+      gitops.veyviz.com/isolation-tier: premium-cell
+      gitops.veyviz.com/scope: cell
+commonAnnotations:
+  veyviz.io/scaffold: "true"
+  veyviz.io/gitops-entrypoint: cell-premium-cell
+  veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+patches:
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: CellProfile
+      metadata:
+        name: shared
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: ConnectivityTierProfile
+      metadata:
+        name: shared
+      $patch: delete

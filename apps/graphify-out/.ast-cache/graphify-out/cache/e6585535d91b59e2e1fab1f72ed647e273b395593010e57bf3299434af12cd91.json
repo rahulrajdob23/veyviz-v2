@@ -1,0 +1,217 @@
+{
+  "nodes": [
+    {
+      "id": "web_tests_e2e_live_lnpr_spec_ts",
+      "label": "live-lnpr.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "live_lnpr_spec_assertprodcreds",
+      "label": "assertProdCreds()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "live_lnpr_spec_collectpageproblems",
+      "label": "collectPageProblems()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "live_lnpr_spec_readsession",
+      "label": "readSession()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L39"
+    },
+    {
+      "id": "live_lnpr_spec_signin",
+      "label": "signIn()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L46"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_tests_e2e_live_lnpr_spec_ts",
+      "target": "test",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_live_lnpr_spec_ts",
+      "target": "node_child_process",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_live_lnpr_spec_ts",
+      "target": "node_path",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_live_lnpr_spec_ts",
+      "target": "node_util",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_live_lnpr_spec_ts",
+      "target": "live_lnpr_spec_assertprodcreds",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_live_lnpr_spec_ts",
+      "target": "live_lnpr_spec_collectpageproblems",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_live_lnpr_spec_ts",
+      "target": "live_lnpr_spec_readsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L39",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_live_lnpr_spec_ts",
+      "target": "live_lnpr_spec_signin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L46",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "live_lnpr_spec_assertprodcreds",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L22"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_assertprodcreds",
+      "callee": "expect",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L22"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_assertprodcreds",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_assertprodcreds",
+      "callee": "expect",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_collectpageproblems",
+      "callee": "on",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_collectpageproblems",
+      "callee": "on",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_readsession",
+      "callee": "evaluate",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "execFileAsync",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "trim",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "warn",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "trim",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "parse",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L66"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "addCookies",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "context",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "goto",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "live_lnpr_spec_signin",
+      "callee": "poll",
+      "source_file": "web\\tests\\e2e\\live-lnpr.spec.ts",
+      "source_location": "L80"
+    }
+  ]
+}

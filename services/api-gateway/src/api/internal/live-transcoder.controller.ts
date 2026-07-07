@@ -1,0 +1,273 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+import { InternalServiceGuard } from '../../auth/internal-service.guard';
+import { RtspAuthService } from '../../services/rtsp-auth.service';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { LiveHdLeaseService } from '../live/live-hd-lease.service';
+import { LiveSdTranscodeLeaseService } from '../live/live-sd-transcode-lease.service';
+
+const ReadySourceEntrySchema = z.object({
+  tenantId: z.string().trim().min(1),
+  agentId: z.string().trim().min(1),
+  cameraId: z.string().trim().min(1),
+  sourcePath: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/\/(?:hd_source|sd)$/),
+  targetPath: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/\/(?:hd_hevc|sd_h264)$/)
+    .optional(),
+});
+const ReadySourcesSchema = z
+  .object({
+    paths: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          .regex(/\/(?:hd_source|sd)$/),
+      )
+      .min(1)
+      .max(1000)
+      .optional(),
+    entries: z.array(ReadySourceEntrySchema).max(1000).optional(),
+  })
+  .refine((value) => Boolean(value.paths?.length || value.entries?.length), {
+    message: 'paths or entries are required',
+  });
+
+const PublishTicketSchema = z.object({
+  tenantId: z.string().trim().min(1),
+  agentId: z.string().trim().min(1),
+  cameraId: z.string().trim().min(1),
+  sourcePath: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/\/(?:hd_source|sd)$/)
+    .optional(),
+  targetPath: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/\/(?:hd_hevc|sd_h264)$/)
+    .optional(),
+});
+const ReadTicketSchema = z.object({
+  tenantId: z.string().trim().min(1),
+  agentId: z.string().trim().min(1),
+  cameraId: z.string().trim().min(1),
+  sourcePath: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/\/(?:hd_source|sd)$/),
+  targetPath: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/\/(?:hd_hevc|sd_h264)$/),
+});
+
+type ReadySourcesInput = z.infer<typeof ReadySourcesSchema>;
+type PublishTicketInput = z.infer<typeof PublishTicketSchema>;
+type ReadTicketInput = z.infer<typeof ReadTicketSchema>;
+
+function cameraStreamPath(
+  body: Pick<ReadTicketInput, 'tenantId' | 'agentId' | 'cameraId'>,
+  variant: 'sd' | 'sd_h264' | 'hd_source' | 'hd_hevc',
+): string {
+  return `tenants/${body.tenantId.trim()}/agents/${body.agentId.trim()}/${body.cameraId.trim()}/${variant}`;
+}
+
+function normalizePath(path: string): string {
+  return path.trim().replace(/^\/+/, '');
+}
+
+@ApiTags('internal')
+@Controller('/api/internal/live-transcoder')
+export class LiveTranscoderInternalController {
+  constructor(
+    private readonly rtspAuth: RtspAuthService,
+    private readonly hdLeases: LiveHdLeaseService,
+    private readonly sdH264Leases: LiveSdTranscodeLeaseService,
+  ) {}
+
+  @Post('ready-sources')
+  @UseGuards(InternalServiceGuard)
+  async readySources(
+    @Body(new ZodValidationPipe(ReadySourcesSchema))
+    body: ReadySourcesInput,
+  ) {
+    const normalizedEntries = (body.entries ?? []).map((entry) => ({
+      tenantId: entry.tenantId.trim(),
+      agentId: entry.agentId.trim(),
+      cameraId: entry.cameraId.trim(),
+      sourcePath: entry.sourcePath.replace(/^\/+/, ''),
+      targetPath: entry.targetPath?.replace(/^\/+/, ''),
+    }));
+    const requestedPaths = normalizedEntries.length
+      ? normalizedEntries.map((entry) => entry.sourcePath)
+      : (body.paths ?? []).map((path) => path.replace(/^\/+/, ''));
+    const readyPathDetails = await this.rtspAuth.listReadyPublishPathDetails();
+    const readyPaths = new Set(readyPathDetails.keys());
+    let demandPaths = new Set<string>();
+    if (normalizedEntries.length) {
+      const hdEntries = normalizedEntries.filter((entry) =>
+        entry.sourcePath.endsWith('/hd_source'),
+      );
+      const sdEntries = normalizedEntries.filter((entry) =>
+        entry.sourcePath.endsWith('/sd'),
+      );
+      demandPaths = new Set([
+        ...(await this.hdLeases.transcoderDemandSourcePaths(hdEntries)),
+        ...(await this.sdH264Leases.transcoderDemandSourcePaths(sdEntries)),
+      ]);
+    } else {
+      demandPaths = new Set(requestedPaths);
+    }
+    return {
+      data: {
+        readyPaths: requestedPaths.filter((path) => readyPaths.has(path)),
+        demandPaths: requestedPaths.filter((path) => demandPaths.has(path)),
+        tracksByPath: Object.fromEntries(
+          requestedPaths
+            .filter((path) => readyPathDetails.has(path))
+            .map((path) => [path, readyPathDetails.get(path)?.tracks ?? []]),
+        ),
+        controlUnavailable: false,
+      },
+    };
+  }
+
+  @Post('publish-ticket')
+  @UseGuards(InternalServiceGuard)
+  async publishTicket(
+    @Body(new ZodValidationPipe(PublishTicketSchema))
+    body: PublishTicketInput,
+  ) {
+    const target = this.resolveTarget(body);
+    const issued = await this.rtspAuth.issuePublishTicket({
+      tenantId: body.tenantId,
+      subject: 'veyviz-live-transcoder',
+      agentId: body.agentId,
+      cameraId: body.cameraId,
+      variant: target.variant,
+      path: target.path,
+    });
+
+    return {
+      data: {
+        agentId: body.agentId,
+        cameraId: body.cameraId,
+        variant: target.variant,
+        path: target.path,
+        token: issued.token,
+        expiresAt: issued.expiresAt,
+        refreshAt: issued.refreshAt,
+      },
+    };
+  }
+
+  @Post('read-ticket')
+  @UseGuards(InternalServiceGuard)
+  async readTicket(
+    @Body(new ZodValidationPipe(ReadTicketSchema))
+    body: ReadTicketInput,
+  ) {
+    const source = this.resolveSource(body);
+    const issued = await this.rtspAuth.issueReadTicket({
+      tenantId: body.tenantId,
+      subject: 'veyviz-live-transcoder',
+      principalType: 'client',
+      agentId: body.agentId,
+      cameraId: body.cameraId,
+      variant: source.variant,
+      path: source.path,
+    });
+
+    return {
+      data: {
+        agentId: body.agentId,
+        cameraId: body.cameraId,
+        variant: source.variant,
+        path: source.path,
+        token: issued.token,
+        expiresAt: issued.expiresAt,
+        expiresInSec: issued.expiresInSec,
+      },
+    };
+  }
+
+  private resolveTarget(body: PublishTicketInput) {
+    const sourcePath =
+      body.sourcePath !== undefined
+        ? normalizePath(body.sourcePath)
+        : cameraStreamPath(body, 'hd_source');
+    const targetPath =
+      body.targetPath !== undefined
+        ? normalizePath(body.targetPath)
+        : cameraStreamPath(body, 'hd_hevc');
+
+    if (
+      sourcePath === cameraStreamPath(body, 'sd') &&
+      targetPath === cameraStreamPath(body, 'sd_h264')
+    ) {
+      return {
+        variant: 'sd_h264' as const,
+        path: targetPath,
+      };
+    }
+    if (
+      sourcePath === cameraStreamPath(body, 'hd_source') &&
+      targetPath === cameraStreamPath(body, 'hd_hevc')
+    ) {
+      return {
+        variant: 'hd_hevc' as const,
+        path: targetPath,
+      };
+    }
+    throw new BadRequestException(
+      'sourcePath and targetPath must be sd->sd_h264 or hd_source->hd_hevc',
+    );
+  }
+
+  private resolveSource(body: ReadTicketInput) {
+    const sourcePath = normalizePath(body.sourcePath);
+    const targetPath = normalizePath(body.targetPath);
+
+    if (
+      sourcePath === cameraStreamPath(body, 'sd') &&
+      targetPath === cameraStreamPath(body, 'sd_h264')
+    ) {
+      return {
+        variant: 'sd' as const,
+        path: sourcePath,
+      };
+    }
+    if (
+      sourcePath === cameraStreamPath(body, 'hd_source') &&
+      targetPath === cameraStreamPath(body, 'hd_hevc')
+    ) {
+      return {
+        variant: 'hd_source' as const,
+        path: sourcePath,
+      };
+    }
+    throw new BadRequestException(
+      'sourcePath and targetPath must be sd->sd_h264 or hd_source->hd_hevc',
+    );
+  }
+}

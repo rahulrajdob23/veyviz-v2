@@ -1,0 +1,85 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_security_jwt_assertion_verifier_service_spec_ts",
+      "label": "jwt-assertion-verifier.service.spec.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "label": "createServiceWithJoseMock()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L8"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_security_jwt_assertion_verifier_service_spec_ts",
+      "target": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "callee": "mockReturnValue",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "callee": "Symbol",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "callee": "mockImplementation",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "callee": "mockImplementation",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "callee": "doMock",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "jwt_assertion_verifier_service_spec_createservicewithjosemock",
+      "callee": "import",
+      "source_file": "api-gateway\\src\\security\\jwt-assertion-verifier.service.spec.ts",
+      "source_location": "L40"
+    }
+  ]
+}

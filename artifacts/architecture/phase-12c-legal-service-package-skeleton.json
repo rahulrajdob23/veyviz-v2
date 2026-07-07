@@ -1,0 +1,76 @@
+{
+  "phase": "12C",
+  "title": "Legal service package skeleton",
+  "legalServiceSkeletonCreated": true,
+  "runtimeTrafficSwitched": false,
+  "topologyCompatibilityPreserved": true,
+  "apiGatewayChanged": false,
+  "dbMigrationPerformed": false,
+  "legalCommandsDocumented": true,
+  "policyAuditDependencyPreserved": true,
+  "productionReady": false,
+  "liveMutationPerformed": false,
+  "currentRuntimeOwner": "topology-service",
+  "targetService": "legal-service",
+  "package": {
+    "name": "@veyviz/legal",
+    "path": "services/legal",
+    "sourceMetadataPath": "services/legal/src/legal-service-skeleton.ts",
+    "readmePath": "services/legal/README.md",
+    "hasRuntimeEntrypoint": false,
+    "hasDockerfile": false,
+    "hasDeployManifest": false,
+    "hasProductionConfig": false
+  },
+  "commands": [
+    "legal.documents.current",
+    "legal.acceptance.status",
+    "legal.acceptance.accept",
+    "legal.acceptance.audit.list"
+  ],
+  "dataModels": [
+    {
+      "name": "LegalDocumentEntity",
+      "currentOwner": "topology-service",
+      "targetOwner": "legal-service",
+      "movedInThisPhase": false
+    },
+    {
+      "name": "LegalAcceptanceEntity",
+      "currentOwner": "topology-service",
+      "targetOwner": "legal-service",
+      "movedInThisPhase": false
+    }
+  ],
+  "policyAuditDependency": {
+    "preserved": true,
+    "currentOwner": "topology-service",
+    "futureOwner": "policy-audit-service",
+    "requirement": "Future legal-service extraction must preserve acceptance audit semantics and policy-audit correlation without changing current runtime behavior."
+  },
+  "guardrails": [
+    "No live mutation.",
+    "No runtime traffic switch.",
+    "No topology route removal.",
+    "No API Gateway change.",
+    "No DB migration.",
+    "No LegalDocumentEntity or LegalAcceptanceEntity model move.",
+    "No deploy manifest.",
+    "No production config.",
+    "Policy-audit dependency remains preserved for future extraction."
+  ],
+  "validation": [
+    "node --test tools/architecture/check-phase-12c-legal-service-package-skeleton.test.mjs",
+    "node tools/architecture/check-phase-12c-legal-service-package-skeleton.mjs",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "residualRisks": [
+    "The legal service package is intentionally non-routable and not production ready.",
+    "Topology-service remains the active owner of legal RPC handlers and legal Mongo models.",
+    "Future extraction still needs transport handlers, compatibility tests, deployment wiring, and an approved data migration plan."
+  ]
+}

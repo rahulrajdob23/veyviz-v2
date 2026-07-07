@@ -1,0 +1,347 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_zones_service_ts",
+      "label": "zones.service.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "zones_service_zonesservice",
+      "label": "ZonesService",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "zones_service_zonesservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "zones_service_zonesservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L29"
+    },
+    {
+      "id": "zones_service_zonesservice_upsert",
+      "label": ".upsert()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L39"
+    },
+    {
+      "id": "zones_service_zonesservice_delete",
+      "label": ".delete()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L72"
+    },
+    {
+      "id": "zones_service_zonesservice_normalizeid",
+      "label": ".normalizeId()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L99"
+    },
+    {
+      "id": "zones_service_zonesservice_rectanglesoverlap",
+      "label": ".rectanglesOverlap()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L103"
+    },
+    {
+      "id": "zones_service_zonesservice_assertnooverlap",
+      "label": ".assertNoOverlap()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L111"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_zones_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_zones_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_zones_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_zones_service_ts",
+      "target": "topology_src_models_camera_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_zones_service_ts",
+      "target": "topology_src_models_zone_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_zones_service_ts",
+      "target": "topology_src_models_zone_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_zones_service_ts",
+      "target": "topology_src_services_topology_sync_outbox_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_zones_service_ts",
+      "target": "zones_service_zonesservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice",
+      "target": "zones_service_zonesservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice",
+      "target": "zones_service_zonesservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice",
+      "target": "zones_service_zonesservice_upsert",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L39",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice",
+      "target": "zones_service_zonesservice_delete",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L72",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice",
+      "target": "zones_service_zonesservice_normalizeid",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L99",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice",
+      "target": "zones_service_zonesservice_rectanglesoverlap",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L103",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice",
+      "target": "zones_service_zonesservice_assertnooverlap",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L111",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice_upsert",
+      "target": "zones_service_zonesservice_normalizeid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice_upsert",
+      "target": "zones_service_zonesservice_assertnooverlap",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "zones_service_zonesservice_delete",
+      "target": "zones_service_zonesservice_normalizeid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L73",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "zones_service_zonesservice_list",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_list",
+      "callee": "await this.zoneModel.find({ tenantId }).lean",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_list",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_list",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L44"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L44"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_upsert",
+      "callee": "withTransaction",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_delete",
+      "callee": "withTransaction",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_normalizeid",
+      "callee": "replace",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_normalizeid",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_normalizeid",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_assertnooverlap",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L121"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_assertnooverlap",
+      "callee": "await this.zoneModel.find(filter).lean",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L121"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_assertnooverlap",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L121"
+    },
+    {
+      "caller_nid": "zones_service_zonesservice_assertnooverlap",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\zones.service.ts",
+      "source_location": "L122"
+    }
+  ]
+}

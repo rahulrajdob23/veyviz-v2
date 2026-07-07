@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f62fe" />
+    <title>Veyviz Hub Offline</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(circle at top left, rgba(15, 98, 254, 0.16), transparent 32%),
+          radial-gradient(circle at bottom right, rgba(14, 165, 233, 0.12), transparent 28%),
+          #0f172a;
+        color: #e5eefc;
+        padding: 24px;
+      }
+
+      main {
+        max-width: 32rem;
+        width: 100%;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 24px;
+        background: rgba(15, 23, 42, 0.78);
+        padding: 28px;
+        box-shadow: 0 20px 48px rgba(15, 23, 42, 0.35);
+        backdrop-filter: blur(16px);
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(1.6rem, 4vw, 2.2rem);
+      }
+
+      p {
+        margin: 0;
+        color: rgba(226, 232, 240, 0.88);
+        line-height: 1.5;
+      }
+
+      ul {
+        margin: 20px 0 0;
+        padding-left: 18px;
+        color: rgba(226, 232, 240, 0.82);
+      }
+
+      button {
+        margin-top: 20px;
+        border: 0;
+        border-radius: 999px;
+        background: #0f62fe;
+        color: white;
+        padding: 12px 18px;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Veyviz Hub is offline</h1>
+      <p>
+        The app shell is still available, but protected data and live operations need a network
+        connection unless a workflow was explicitly prepared for offline use.
+      </p>
+      <ul>
+        <li>Read-only shell assets remain available.</li>
+        <li>Queued report-recipient changes will replay automatically after reconnect.</li>
+        <li>Live video, admin mutations, and sensitive APIs stay online-only.</li>
+      </ul>
+      <button type="button" onclick="window.location.reload()">Try again</button>
+    </main>
+  </body>
+  </html>

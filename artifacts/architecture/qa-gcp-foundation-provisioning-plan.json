@@ -1,0 +1,119 @@
+{
+  "phase": "3J",
+  "projectId": "veyviz-qa",
+  "projectNumber": "283484529137",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "planOnly": true,
+  "resourcesCreated": false,
+  "deploymentPerformed": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "region": "asia-south1",
+  "recommendedClusterMode": "autopilot",
+  "recommendedClusterName": "veyviz-qa-gke-asia-south1",
+  "recommendedNamespace": "veyviz-qa",
+  "recommendedArtifactRegistryRepo": "veyviz-qa",
+  "recommendedArtifactRegistryLocation": "asia-south1",
+  "recommendedSecretPrefix": "veyviz-qa-",
+  "currentQaState": {
+    "projectLifecycleState": "ACTIVE",
+    "billingVisibleAndLinked": true,
+    "gkeClusters": [],
+    "artifactRegistryRepositories": [],
+    "secretManagerEntries": [],
+    "serviceAccounts": ["283484529137-compute@developer.gserviceaccount.com"],
+    "networks": [
+      {
+        "name": "default",
+        "subnetMode": "AUTO",
+        "routingMode": "REGIONAL"
+      }
+    ],
+    "firewallRules": [
+      "default-allow-icmp",
+      "default-allow-internal",
+      "default-allow-rdp",
+      "default-allow-ssh"
+    ],
+    "reservedAddresses": [],
+    "kubectlCurrentContext": "gke_surveillance-demo-490508_asia-south1_veyviz-gke-prod-asia-south1"
+  },
+  "apiEnablementPlan": {
+    "artifactregistry.googleapis.com": "enabled",
+    "cloudbuild.googleapis.com": "enabled",
+    "compute.googleapis.com": "enabled",
+    "container.googleapis.com": "enabled",
+    "iam.googleapis.com": "enabled",
+    "iamcredentials.googleapis.com": "enabled",
+    "logging.googleapis.com": "enabled",
+    "monitoring.googleapis.com": "enabled",
+    "secretmanager.googleapis.com": "enabled",
+    "serviceusage.googleapis.com": "enabled",
+    "cloudresourcemanager.googleapis.com": "missing-in-phase-3i-do-not-enable-in-3j"
+  },
+  "plannedResources": [
+    "artifact-registry-docker-repository",
+    "gke-qa-cluster",
+    "qa-namespace",
+    "qa-service-accounts",
+    "secret-manager-metadata",
+    "reports-db-connection",
+    "workload-identity-bindings"
+  ],
+  "notExecuted": [
+    "NOT EXECUTED: gcloud services enable",
+    "NOT EXECUTED: gcloud container clusters create",
+    "NOT EXECUTED: gcloud artifacts repositories create",
+    "NOT EXECUTED: gcloud secrets create",
+    "NOT EXECUTED: gcloud iam service-accounts create",
+    "NOT EXECUTED: gcloud projects add-iam-policy-binding",
+    "NOT EXECUTED: terraform apply",
+    "NOT EXECUTED: helm upgrade",
+    "NOT EXECUTED: kubectl apply",
+    "NOT EXECUTED: docker push"
+  ],
+  "plannedSecretNames": [
+    "veyviz-qa-reports-mongo-uri",
+    "veyviz-qa-reports-mongo-password",
+    "veyviz-qa-internal-service-token",
+    "veyviz-qa-keycloak-admin-bootstrap",
+    "veyviz-qa-service-client-ca"
+  ],
+  "reportsDbOptions": [
+    "managed-mongodb-compatible-service",
+    "mongodb-atlas",
+    "temporary-qa-mongo-instance",
+    "operator-provided-internal-qa-mongo"
+  ],
+  "costControls": [
+    "use smallest practical QA footprint",
+    "avoid production-sized nodes",
+    "avoid public load balancers until ingress plan is approved",
+    "avoid reserved IP until ingress/DNS phase",
+    "use short log retention where configurable",
+    "avoid production-sized buckets Redis DB tiers and node pools"
+  ],
+  "securityControls": [
+    "no production secrets",
+    "no production service-client certs",
+    "no production Redis credentials",
+    "least privilege IAM",
+    "dedicated QA service accounts",
+    "Workload Identity before app deployment",
+    "no broad SSH/RDP exposure",
+    "no default compute service account for app workloads"
+  ],
+  "tenantAndExternalContractControls": [
+    "do not reuse production tenant identifiers or service-client credentials",
+    "preserve tenant context and tenant-scoped filters",
+    "do not change AI service-client mTLS or Redis contracts",
+    "DB isolation does not replace tenant authorization"
+  ],
+  "nextPhaseOptions": [
+    "3K-A-api-enablement",
+    "3K-B-artifact-registry",
+    "3K-C-minimal-gke-foundation",
+    "3K-D-secret-metadata",
+    "3K-E-reports-db-connection-plan"
+  ]
+}

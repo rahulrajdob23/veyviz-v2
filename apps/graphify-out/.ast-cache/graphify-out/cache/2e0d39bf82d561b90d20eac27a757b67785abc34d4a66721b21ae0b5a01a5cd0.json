@@ -1,0 +1,288 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_atoms_camera_card_tsx",
+      "label": "camera-card.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "camera_card_resolvesdcameraid",
+      "label": "resolveSdCameraId()",
+      "file_type": "code",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L16"
+    },
+    {
+      "id": "camera_card_resolvehdcameraid",
+      "label": "resolveHdCameraId()",
+      "file_type": "code",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L36"
+    },
+    {
+      "id": "camera_card_streamunavailablesurface",
+      "label": "StreamUnavailableSurface()",
+      "file_type": "code",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L42"
+    },
+    {
+      "id": "camera_card_handleselect",
+      "label": "handleSelect()",
+      "file_type": "code",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L85"
+    },
+    {
+      "id": "camera_card_handlefallback",
+      "label": "handleFallback()",
+      "file_type": "code",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L90"
+    },
+    {
+      "id": "camera_card_handlebadgeclick",
+      "label": "handleBadgeClick()",
+      "file_type": "code",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L95"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "card",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "button",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "status_dot",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "badge",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "utils",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "live_grid",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "webrtcplayer",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "navigation",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "alertsstream",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "normalize_id",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "camera_card_resolvesdcameraid",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "camera_card_resolvehdcameraid",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L36",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "camera_card_streamunavailablesurface",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L42",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "camera_card_handleselect",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L85",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "camera_card_handlefallback",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_camera_card_tsx",
+      "target": "camera_card_handlebadgeclick",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L95",
+      "weight": 1.0
+    },
+    {
+      "source": "camera_card_resolvehdcameraid",
+      "target": "camera_card_resolvesdcameraid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L39",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "camera_card_resolvesdcameraid",
+      "callee": "startsWith",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L18"
+    },
+    {
+      "caller_nid": "camera_card_resolvesdcameraid",
+      "callee": "slice",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L19"
+    },
+    {
+      "caller_nid": "camera_card_resolvehdcameraid",
+      "callee": "trim",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L37"
+    },
+    {
+      "caller_nid": "camera_card_handleselect",
+      "callee": "setMode",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "camera_card_handleselect",
+      "callee": "onQualityChange",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "camera_card_handlefallback",
+      "callee": "setMode",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L91"
+    },
+    {
+      "caller_nid": "camera_card_handlefallback",
+      "callee": "onQualityChange",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "camera_card_handlebadgeclick",
+      "callee": "stopPropagation",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "camera_card_handlebadgeclick",
+      "callee": "push",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "camera_card_handlebadgeclick",
+      "callee": "encodeURIComponent",
+      "source_file": "web\\components\\atoms\\camera-card.tsx",
+      "source_location": "L97"
+    }
+  ]
+}

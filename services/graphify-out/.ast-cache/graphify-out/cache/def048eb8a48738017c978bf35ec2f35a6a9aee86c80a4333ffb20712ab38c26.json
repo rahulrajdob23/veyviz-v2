@@ -1,0 +1,118 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_internal_rtsp_auth_controller_ts",
+      "label": "rtsp-auth.controller.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "rtsp_auth_controller_rtspauthinternalcontroller",
+      "label": "RtspAuthInternalController",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L7"
+    },
+    {
+      "id": "rtsp_auth_controller_rtspauthinternalcontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L8"
+    },
+    {
+      "id": "rtsp_auth_controller_rtspauthinternalcontroller_jwks",
+      "label": ".jwks()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "rtsp_auth_controller_rtspauthinternalcontroller_mediamtxauth",
+      "label": ".mediamtxAuth()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L16"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_internal_rtsp_auth_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_internal_rtsp_auth_controller_ts",
+      "target": "swagger",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_internal_rtsp_auth_controller_ts",
+      "target": "api_gateway_src_services_rtsp_auth_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_internal_rtsp_auth_controller_ts",
+      "target": "rtsp_auth_controller_rtspauthinternalcontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "rtsp_auth_controller_rtspauthinternalcontroller",
+      "target": "rtsp_auth_controller_rtspauthinternalcontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "rtsp_auth_controller_rtspauthinternalcontroller",
+      "target": "rtsp_auth_controller_rtspauthinternalcontroller_jwks",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "rtsp_auth_controller_rtspauthinternalcontroller",
+      "target": "rtsp_auth_controller_rtspauthinternalcontroller_mediamtxauth",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "rtsp_auth_controller_rtspauthinternalcontroller_jwks",
+      "callee": "getJwks",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "rtsp_auth_controller_rtspauthinternalcontroller_mediamtxauth",
+      "callee": "authorizeMediamtxRequest",
+      "source_file": "api-gateway\\src\\api\\internal\\rtsp-auth.controller.ts",
+      "source_location": "L17"
+    }
+  ]
+}

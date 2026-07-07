@@ -1,0 +1,87 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_common_zod_pipe_ts",
+      "label": "zod.pipe.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "zod_pipe_zodvalidationpipe",
+      "label": "ZodValidationPipe",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L10"
+    },
+    {
+      "id": "zod_pipe_zodvalidationpipe_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "zod_pipe_zodvalidationpipe_transform",
+      "label": ".transform()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L13"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_common_zod_pipe_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_zod_pipe_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_zod_pipe_ts",
+      "target": "zod_pipe_zodvalidationpipe",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "zod_pipe_zodvalidationpipe",
+      "target": "zod_pipe_zodvalidationpipe_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "zod_pipe_zodvalidationpipe",
+      "target": "zod_pipe_zodvalidationpipe_transform",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "zod_pipe_zodvalidationpipe_transform",
+      "callee": "parse",
+      "source_file": "api-gateway\\src\\common\\zod.pipe.ts",
+      "source_location": "L22"
+    }
+  ]
+}

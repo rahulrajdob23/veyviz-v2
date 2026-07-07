@@ -1,0 +1,35 @@
+{{- if .Values.runtimeBundle.enabled }}
+{{- $existing := lookup "v1" "ConfigMap" .Release.Namespace "runtime-config-request" }}
+{{- $existingRequestJson := "" }}
+{{- if and $existing $existing.data }}
+{{- $existingRequestJson = index $existing.data "request.json" | default "" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runtime-config-request
+  labels:
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+    runtime.veyviz.com/surface: request
+    veyviz.io/tenant: {{ .Values.tenant.id | quote }}
+    veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
+  annotations:
+    runtime.veyviz.com/controller-owned-data: "true"
+    runtime.veyviz.com/helm-skeleton: "true"
+{{- if not $existingRequestJson }}
+data:
+  request.json: |-
+    {
+      "generation": 1,
+      "targets": ["acl", "transcoder"],
+      "requestedAt": "2026-05-17T00:00:00.000Z",
+      "requestedByActions": ["initial-gke-runtime-config"],
+      "mode": "enforce"
+    }
+{{- end }}
+{{- end }}

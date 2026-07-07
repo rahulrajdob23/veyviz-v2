@@ -1,0 +1,6 @@
+apiVersion: v2
+name: veyviz-qa-runtime-patch
+description: Narrow QA runtime adoption chart for existing pre-onboarding workloads.
+type: application
+version: 0.1.0
+appVersion: '1.0.0'

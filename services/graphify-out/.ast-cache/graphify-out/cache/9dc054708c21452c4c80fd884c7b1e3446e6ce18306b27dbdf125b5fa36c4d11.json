@@ -1,0 +1,215 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_services_upload_security_ts",
+      "label": "upload-security.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "upload_security_chunkbuffer",
+      "label": "chunkBuffer()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L46"
+    },
+    {
+      "id": "upload_security_extractextension",
+      "label": "extractExtension()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L54"
+    },
+    {
+      "id": "upload_security_validateuploaddataurl",
+      "label": "validateUploadDataUrl()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L60"
+    },
+    {
+      "id": "upload_security_scanbufferwithclamav",
+      "label": "scanBufferWithClamAv()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L100"
+    },
+    {
+      "id": "upload_security_clamavconfigfromenv",
+      "label": "clamAvConfigFromEnv()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L170"
+    }
+  ],
+  "edges": [
+    {
+      "source": "reports_src_services_upload_security_ts",
+      "target": "node_net",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_upload_security_ts",
+      "target": "upload_security_chunkbuffer",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L46",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_upload_security_ts",
+      "target": "upload_security_extractextension",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L54",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_upload_security_ts",
+      "target": "upload_security_validateuploaddataurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L60",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_upload_security_ts",
+      "target": "upload_security_scanbufferwithclamav",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L100",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_upload_security_ts",
+      "target": "upload_security_clamavconfigfromenv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L170",
+      "weight": 1.0
+    },
+    {
+      "source": "upload_security_validateuploaddataurl",
+      "target": "upload_security_extractextension",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L84",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "upload_security_chunkbuffer",
+      "callee": "push",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "upload_security_chunkbuffer",
+      "callee": "subarray",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "upload_security_chunkbuffer",
+      "callee": "min",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "upload_security_extractextension",
+      "callee": "match",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "upload_security_extractextension",
+      "callee": "trim",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "upload_security_extractextension",
+      "callee": "toLowerCase",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "match",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "toLowerCase",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "includes",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "from",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "replace",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "matches",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "includes",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "upload_security_scanbufferwithclamav",
+      "callee": "trim",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "upload_security_clamavconfigfromenv",
+      "callee": "Number",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L181"
+    },
+    {
+      "caller_nid": "upload_security_clamavconfigfromenv",
+      "callee": "Number",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "upload_security_clamavconfigfromenv",
+      "callee": "test",
+      "source_file": "reports\\src\\services\\upload-security.ts",
+      "source_location": "L183"
+    }
+  ]
+}

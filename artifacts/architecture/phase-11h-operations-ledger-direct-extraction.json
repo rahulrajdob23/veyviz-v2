@@ -1,0 +1,144 @@
+{
+  "phase": "11H",
+  "objective": "direct-operations-ledger-extraction",
+  "capturedAt": "2026-06-10T04:12:00.000Z",
+  "projectId": "veyviz-qa",
+  "namespace": "veyviz-qa",
+  "domain": "app.veyviz.com",
+  "preOnboardingProductionCandidate": true,
+  "liveMutationPerformed": true,
+  "operationsLedgerServiceCreated": true,
+  "operationsLedgerPrivateDbCreated": true,
+  "operationsLedgerDbUserCreated": true,
+  "operationsLedgerDeploymentReady": true,
+  "operationsLedgerTrafficSwitched": true,
+  "analyticsCompatibilityPreserved": true,
+  "ledgerDataMigrationPerformed": true,
+  "tenantAuthPreserved": true,
+  "ledgerRouteSmokeStatus": "pass",
+  "legacyAnalyticsLedgerCodeDeleted": false,
+  "productionReady": false,
+  "operationsLedgerServiceType": "ClusterIP",
+  "operationsLedgerTcpPortExposed": true,
+  "apiGatewayDeploymentPatched": true,
+  "apiGatewayRolloutReady": true,
+  "operationsLedgerRolloutReady": true,
+  "operationsLedgerPrivateDbName": "veyviz_operations_ledger",
+  "operationsLedgerDbUserName": "veyviz_operations_ledger_app",
+  "kubernetesSecretCreated": true,
+  "gcpSecretManagerVersionsEnabled": true,
+  "internalServiceTokenMountedFromExistingSecret": true,
+  "secretValuesPrinted": false,
+  "secretValuesCommitted": false,
+  "rawTenantPayloadsCommitted": false,
+  "authDisabled": false,
+  "tenantSemanticShortcutAdded": false,
+  "liveImages": {
+    "operationsLedgerService": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/operations-ledger-service@sha256:f9bf9eb3417c2d0697913e4cb1e5e9f01ea95219bd9536402db989a47254913f",
+    "apiGateway": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway@sha256:06f49579edc712d40255033674758f7dfca43e98507a585831539cc6ac350880"
+  },
+  "liveEvidence": {
+    "operationsLedgerHealth": {
+      "live": "pass",
+      "ready": "pass",
+      "deep": "pass",
+      "deepReasonCodes": [
+        "operations-ledger-runtime-loaded",
+        "operations-ledger-private-db-config-present",
+        "operations-ledger-traffic-switched-to-owner-service",
+        "analytics-compatibility-command-names-preserved"
+      ]
+    },
+    "gatewayHealth": {
+      "live": "pass",
+      "ready": "pass",
+      "deep": "pass"
+    },
+    "internalCommandSmoke": {
+      "command": "operations.ledger.evidence_health",
+      "tenantId": "qa-tenant-a",
+      "status": "pass",
+      "summary": "API Gateway pod called operations-ledger-service over private TCP and received an empty array response."
+    },
+    "publicAuthBoundarySmoke": {
+      "url": "https://app.veyviz.com/api/operations-ledger/evidence-health",
+      "statusCode": 401,
+      "contentType": "application/problem+json",
+      "summary": "Public unauthenticated request returned typed API auth boundary, not web HTML."
+    },
+    "deployments": {
+      "operationsLedgerServiceReady": "1/1",
+      "apiGatewayReady": "1/1"
+    }
+  },
+  "migrationSummary": {
+    "privateDbCreated": true,
+    "leastPrivilegeUserCreated": true,
+    "kubernetesSecretCreated": true,
+    "serviceBootstrapConfigApplied": true,
+    "tenantBootstrapConfig": [
+      "qa-tenant-a",
+      "qa-tenant-b"
+    ],
+    "customerDataPresent": false,
+    "customerLedgerPayloadMigrationPerformed": false,
+    "notes": "Operations-ledger private DB and least-privilege user were created. Tenant enablement config was bootstrapped for QA tenant A and B so read-only smoke can reach the owner service. No customer ledger payload migration was required or claimed."
+  },
+  "liveMutations": [
+    "created operations-ledger package and runtime service",
+    "created private DB veyviz_operations_ledger",
+    "created least-privilege DB user veyviz_operations_ledger_app",
+    "created Kubernetes secret qa-operations-ledger-mongo-auth from Secret Manager-backed material without printing values",
+    "built and pushed operations-ledger-service image",
+    "created deployment/operations-ledger-service and service/operations-ledger-service as ClusterIP",
+    "patched operations-ledger-service env for private DB, internal token file, and QA tenant bootstrap config",
+    "built and pushed api-gateway image with operations-ledger client routing to operations-ledger-service",
+    "patched deployment/api-gateway operations-ledger routing env to operations-ledger-service:7001",
+    "rolled out deployment/operations-ledger-service",
+    "rolled out deployment/api-gateway"
+  ],
+  "requiredChecks": [
+    {
+      "command": "kubectl -n veyviz-qa rollout status deployment/operations-ledger-service --timeout=300s",
+      "status": "passed"
+    },
+    {
+      "command": "kubectl -n veyviz-qa rollout status deployment/api-gateway --timeout=300s",
+      "status": "passed"
+    },
+    {
+      "command": "kubectl -n veyviz-qa exec deployment/operations-ledger-service -- node health fetch for live/ready/deep",
+      "status": "passed",
+      "summary": "live=pass, ready=pass, deep=pass"
+    },
+    {
+      "command": "kubectl -n veyviz-qa exec deployment/api-gateway -- private TCP operations.ledger.evidence_health smoke",
+      "status": "passed",
+      "summary": "private TCP command returned an empty array response from operations-ledger-service"
+    },
+    {
+      "command": "curl https://app.veyviz.com/api/operations-ledger/evidence-health",
+      "status": "passed",
+      "summary": "unauthenticated public route returned typed 401 API response"
+    }
+  ],
+  "rollbackCommands": [
+    "kubectl rollout undo deployment/api-gateway -n veyviz-qa",
+    "kubectl rollout undo deployment/operations-ledger-service -n veyviz-qa",
+    "kubectl rollout undo deployment/analytics-service -n veyviz-qa || true",
+    "kubectl delete deployment/operations-ledger-service service/operations-ledger-service -n veyviz-qa --ignore-not-found"
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-11h-operations-ledger-direct-extraction.test.mjs",
+    "node tools/architecture/check-phase-11h-operations-ledger-direct-extraction.mjs",
+    "pnpm --filter @veyviz/operations-ledger run build",
+    "pnpm --filter @veyviz/operations-ledger run test -- --runInBand",
+    "pnpm --filter @veyviz/analytics run build",
+    "pnpm --filter @veyviz/api-gateway run build",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ]
+}

@@ -1,0 +1,64 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../common
+  - platform-core-overlay-profile.yaml
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/cell: shared
+      gitops.veyviz.com/isolation-tier: shared
+      gitops.veyviz.com/scope: platform-core-cell
+commonAnnotations:
+  veyviz.io/gitops-entrypoint: platform-core-cell-shared
+  veyviz.io/rendered-output: deploy/k8s/rendered/cells/shared/platform-core
+patches:
+  - target:
+      kind: Deployment
+    path: namespace-patch.yaml
+  - target:
+      kind: Service
+    path: namespace-patch.yaml
+  - target:
+      kind: ConfigMap
+    path: namespace-patch.yaml
+  - target:
+      kind: NetworkPolicy
+    path: namespace-patch.yaml
+  - target:
+      kind: ServiceAccount
+    path: namespace-patch.yaml
+  - target:
+      kind: SecretProviderClass
+    path: namespace-patch.yaml
+  - target:
+      kind: ExternalSecret
+    path: namespace-patch.yaml
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: ConnectivityTierProfile
+      metadata:
+        name: premium-cell
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: ConnectivityModeProfile
+      metadata:
+        name: customer-vpn
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: ConnectivityModeProfile
+      metadata:
+        name: dual
+      $patch: delete
+replicas:
+  - name: web
+    count: 2
+  - name: api-gateway-core
+    count: 2
+  - name: topology-service
+    count: 2
+  - name: keycloak
+    count: 1

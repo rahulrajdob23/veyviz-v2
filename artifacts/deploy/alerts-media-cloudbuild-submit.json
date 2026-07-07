@@ -1,0 +1,60 @@
+{
+  "artifacts": {
+    "images": [
+      "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:media-862fda32-20260705T111921Z"
+    ]
+  },
+  "createTime": "2026-07-05T11:19:53.477998937Z",
+  "id": "52049ecc-2cd8-49d9-8402-ad9d6e66f232",
+  "images": [
+    "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:media-862fda32-20260705T111921Z"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/52049ecc-2cd8-49d9-8402-ad9d6e66f232?project=700179369210",
+  "logsBucket": "gs://700179369210.cloudbuild-logs.googleusercontent.com",
+  "name": "projects/700179369210/locations/asia-south1/builds/52049ecc-2cd8-49d9-8402-ad9d6e66f232",
+  "options": {
+    "logging": "LEGACY",
+    "pool": {},
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "projectId": "vevyiz-tenants",
+  "queueTtl": "3600s",
+  "serviceAccount": "projects/vevyiz-tenants/serviceAccounts/700179369210-compute@developer.gserviceaccount.com",
+  "source": {
+    "storageSource": {
+      "bucket": "vevyiz-tenants_cloudbuild",
+      "generation": "1783250392557093",
+      "object": "source/1783250363.396108-eb4049603104420ebab766637bff5cf9.tgz"
+    }
+  },
+  "sourceProvenance": {
+    "resolvedStorageSource": {
+      "bucket": "vevyiz-tenants_cloudbuild",
+      "generation": "1783250392557093",
+      "object": "source/1783250363.396108-eb4049603104420ebab766637bff5cf9.tgz"
+    }
+  },
+  "status": "QUEUED",
+  "steps": [
+    {
+      "args": [
+        "build",
+        "-f",
+        "services/alerts/Dockerfile",
+        "-t",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:media-862fda32-20260705T111921Z",
+        "."
+      ],
+      "env": [
+        "DOCKER_BUILDKIT=1"
+      ],
+      "id": "alerts-service",
+      "name": "gcr.io/cloud-builders/docker"
+    }
+  ],
+  "substitutions": {
+    "_REGISTRY": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz",
+    "_TAG": "media-862fda32-20260705T111921Z"
+  },
+  "timeout": "3600s"
+}

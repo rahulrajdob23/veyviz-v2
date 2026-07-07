@@ -1,0 +1,118 @@
+{
+  "schemaVersion": "veyviz.finalProductionReadinessAfterMongoBackupBurnGoNoGo.v1",
+  "generatedAtUtc": "2026-07-07T11:59:17.0894485Z",
+  "branch": "codex/product-readiness-integration",
+  "head": "f8166e334df4af382a8269722d4e2a24ed75117d",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "helmRevision": 189,
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com/ingest-api"
+  },
+  "currentProofDelta": {
+    "mongoLogicalBackupScheduleLive": true,
+    "mongoBackupRestoreSmokePassed": true,
+    "sharedViewerKgfPassed": true,
+    "sharedViewerPukalakkattPassed": true,
+    "webMediaRoutingDeploymentPassed": true,
+    "twoTenantAiRuleProductChainPassed": true
+  },
+  "opsAdjustedHardening": {
+    "status": "PASS_WITH_PRE_CUSTOMER_DATA_CONDITIONS",
+    "restoreDrillDeferredBecauseNoProductionUserData": true,
+    "restoreDrillRequiredBeforeCustomerData": true,
+    "mongoLogicalBackupScheduleLive": true,
+    "mongoRestoreSmokePassed": true,
+    "cloudSqlBackupPosturePreviouslyProven": true,
+    "veleroNotInstalled": true,
+    "veleroBlockingProductionGo": false,
+    "veleroDecision": "Velero remains useful later for cluster object/PV recovery, but Mongo logical backup plus restore smoke is the current no-new-cost DB backup proof path before customer data.",
+    "legacyPreProductionAuditMediaDataExcludedByOwner": true,
+    "productionReadinessProvenFromFreshCurrentPathDataOnly": true
+  },
+  "proofArtifacts": {
+    "mongoBackupRestore": "artifacts/ops-proof/mongodb-logical-backup-restore-proof-20260707.json",
+    "twoTenantProductChain": "artifacts/product-readiness/live-two-tenant-product-chain-repair-proof-20260707.json",
+    "webMediaRoutingDeployment": "artifacts/product-readiness/web-media-routing-deployment-proof.json",
+    "cloudProcessorZeroReplica": "artifacts/product-readiness/cloud-processor-zero-replica-proof.json",
+    "webhookPrevious": "artifacts/provider-canaries/webhook-final-proof.json",
+    "providerDelivery": "artifacts/provider-canaries/provider-delivery-final-proof.json",
+    "supplyChainSigning": "artifacts/product-readiness/supply-chain-signing-attestation-final-proof.json"
+  },
+  "runtimeReadiness": {
+    "deploymentsAndStatefulSetsReady": true,
+    "cloudProcessorDesiredReplicas": 0,
+    "cloudProcessorZeroReplicaExplained": true,
+    "runtimeSloSecurityCheckPassed": true
+  },
+  "validationRun": [
+    {
+      "command": "helm lint deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+      "result": "PASS"
+    },
+    {
+      "command": "node tools/deploy/validate-helm-runtime-chart.mjs --chart deploy/helm/veyviz-hub --values deploy/helm/veyviz-hub/values.yaml --values deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml --release vevyiz-tenants",
+      "result": "PASS"
+    },
+    {
+      "command": "helm upgrade vevyiz-tenants deploy/helm/veyviz-hub -n vevyiz-tenants -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml --wait --timeout 20m",
+      "result": "PASS",
+      "helmRevision": 189
+    },
+    {
+      "command": "node tools/quality/runtime-slo-security-check.mjs",
+      "result": "PASS",
+      "baseUrl": "https://app.veyviz.com"
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium --grep 'viewer can sign in'",
+      "tenant": "kgf-studio",
+      "result": "PASS"
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium --grep 'viewer can sign in'",
+      "tenant": "pukalakkatt-builders",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check -- scoped touched files",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "FAIL_PRE_EXISTING_ONLY",
+      "detail": ".codex/config.toml has pre-existing blank line at EOF"
+    }
+  ],
+  "closedBlockersSincePreviousFinalArtifact": [
+    {
+      "id": "OPS_BACKUP_RESTORE_PRE_CUSTOMER_DATA",
+      "closedBy": "Helm-managed Mongo logical backup CronJob plus live mongodump/mongorestore smoke proof"
+    },
+    {
+      "id": "SHARED-VIEWER-AUTH-SESSION",
+      "closedBy": "Live Playwright shared-viewer matrix passed for kgf-studio and pukalakkatt-builders"
+    },
+    {
+      "id": "LIVE_BROWSER_MEDIA_PLAYBACK",
+      "closedBy": "Web media routing deployment proof plus two tenant prod matrix"
+    }
+  ],
+  "finalDecision": "NO_GO",
+  "blockers": [
+    {
+      "id": "WEBHOOK_RECEIVER_PAUSED",
+      "detail": "Watchlist/topology receiver remains paused by owner decision; previous canaries showed receiver-side signature/auth mismatch. Do not claim webhook GO until receiver is configured and live watchlist/topology canaries return 2xx with request IDs."
+    },
+    {
+      "id": "RPI_EDGE_RCA_PENDING",
+      "detail": "RPI edge live RCA and sd/hd_ai camera telemetry proof still require reliable noninteractive edge access and current camera-profile runs. Cloud-processor remains intentionally 0/0 and live AI processor capability is not claimed."
+    }
+  ],
+  "secretsPrinted": false,
+  "secretsCommitted": false,
+  "forbiddenMutationOccurred": false,
+  "productionGoClaimed": false
+}

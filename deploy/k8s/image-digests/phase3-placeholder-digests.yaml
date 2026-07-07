@@ -1,0 +1,58 @@
+# Placeholder only. Invalid for production until every digest is replaced with
+# reviewed immutable SHA256 image digests and matching SBOM/provenance/signing/scan
+# evidence exists outside Git.
+schemaVersion: phase3-image-digests/v1alpha1
+productionValid: false
+placeholderStatus: invalid-for-production
+images:
+  - name: alerts-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/alerts-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: analytics-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/analytics-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: api-gateway
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/api-gateway
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: cloud-processor
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/cloud-processor
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: device-identity-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/device-identity-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: forensics-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/forensics-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: integration-dispatcher
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/integration-dispatcher
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: live-transcoder
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/live-transcoder
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: mqtt-bridge
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/mqtt-bridge
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: operations-ledger-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/operations-ledger-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: recordings-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/recordings-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: reports-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/reports-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: runtime-config-controller
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/runtime-config-controller
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: signaling
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/signaling
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: topology-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/topology-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: watchlist-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/watchlist-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: web
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/web
+    digest: <INVALID_SHA256_DIGEST_PENDING>

@@ -1,0 +1,93 @@
+{
+  "nodes": [
+    {
+      "id": "watchlist_src_modules_watchlist_module_ts",
+      "label": "watchlist.module.ts",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "watchlist_module_watchlistmodule",
+      "label": "WatchlistModule",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L19"
+    }
+  ],
+  "edges": [
+    {
+      "source": "watchlist_src_modules_watchlist_module_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_modules_watchlist_module_ts",
+      "target": "watchlist_src_modules_shared_domain_imports",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_modules_watchlist_module_ts",
+      "target": "watchlist_src_domains_watchlist_watchlist_controller",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_modules_watchlist_module_ts",
+      "target": "watchlist_src_domains_watchlist_watchlist_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_modules_watchlist_module_ts",
+      "target": "watchlist_src_services_watchlist_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_modules_watchlist_module_ts",
+      "target": "watchlist_src_services_watchlist_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_modules_watchlist_module_ts",
+      "target": "watchlist_src_services_storage_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_modules_watchlist_module_ts",
+      "target": "watchlist_module_watchlistmodule",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\modules\\watchlist.module.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

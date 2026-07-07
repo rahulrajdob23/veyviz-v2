@@ -1,0 +1,83 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_services_rtsp_auth_service_spec_ts",
+      "label": "rtsp-auth.service.spec.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "rtsp_auth_service_spec_topem",
+      "label": "toPem()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L9"
+    },
+    {
+      "id": "rtsp_auth_service_spec_createservice",
+      "label": "createService()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L35"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_services_rtsp_auth_service_spec_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_rtsp_auth_service_spec_ts",
+      "target": "rtsp_auth_service_spec_topem",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_rtsp_auth_service_spec_ts",
+      "target": "rtsp_auth_service_spec_createservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "rtsp_auth_service_spec_createservice",
+      "target": "rtsp_auth_service_spec_topem",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "rtsp_auth_service_spec_topem",
+      "callee": "toString",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L10"
+    },
+    {
+      "caller_nid": "rtsp_auth_service_spec_createservice",
+      "callee": "entries",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L45"
+    },
+    {
+      "caller_nid": "rtsp_auth_service_spec_createservice",
+      "callee": "import",
+      "source_file": "api-gateway\\src\\services\\rtsp-auth.service.spec.ts",
+      "source_location": "L53"
+    }
+  ]
+}

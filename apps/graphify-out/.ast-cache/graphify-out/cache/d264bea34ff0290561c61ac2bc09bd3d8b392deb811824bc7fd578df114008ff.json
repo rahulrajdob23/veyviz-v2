@@ -1,0 +1,269 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_web_api_alert_types_id_route_ts",
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "route_ensureauthenticated",
+      "label": "ensureAuthenticated()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L12"
+    },
+    {
+      "id": "route_proxyjsonresponse",
+      "label": "proxyJsonResponse()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L22"
+    },
+    {
+      "id": "route_buildtarget",
+      "label": "buildTarget()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L33"
+    },
+    {
+      "id": "route_patch",
+      "label": "PATCH()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L38"
+    },
+    {
+      "id": "route_delete",
+      "label": "DELETE()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L62"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "request_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "locale",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "request_guards",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "upstream_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "route_ensureauthenticated",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "route_proxyjsonresponse",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "route_buildtarget",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "route_patch",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_alert_types_id_route_ts",
+      "target": "route_delete",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "route_patch",
+      "target": "route_ensureauthenticated",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "route_patch",
+      "target": "route_buildtarget",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "route_patch",
+      "target": "route_proxyjsonresponse",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L59",
+      "weight": 1.0
+    },
+    {
+      "source": "route_delete",
+      "target": "route_ensureauthenticated",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L68",
+      "weight": 1.0
+    },
+    {
+      "source": "route_delete",
+      "target": "route_buildtarget",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L74",
+      "weight": 1.0
+    },
+    {
+      "source": "route_delete",
+      "target": "route_proxyjsonresponse",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L81",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "route_ensureauthenticated",
+      "callee": "requireRequestAuth",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "route_proxyjsonresponse",
+      "callee": "text",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "route_proxyjsonresponse",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "route_buildtarget",
+      "callee": "encodeURIComponent",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "route_patch",
+      "callee": "guardMutationRequest",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "route_patch",
+      "callee": "text",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "route_patch",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "route_patch",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L52"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "guardMutationRequest",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L74"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\alert-types\\[id]\\route.ts",
+      "source_location": "L76"
+    }
+  ]
+}

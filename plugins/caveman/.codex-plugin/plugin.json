@@ -1,0 +1,42 @@
+{
+  "name": "caveman",
+  "version": "0.1.0",
+  "description": "Repo-local Caveman mode plugin with a manual terse-response skill for this workspace.",
+  "author": {
+    "name": "Veyviz Hub Local Plugins",
+    "url": "https://github.com/accumenbridge/veyviz_hub_dashboard.git"
+  },
+  "homepage": "https://github.com/accumenbridge/veyviz_hub_dashboard.git",
+  "repository": "https://github.com/accumenbridge/veyviz_hub_dashboard.git",
+  "license": "UNLICENSED",
+  "keywords": [
+    "caveman",
+    "terse",
+    "style",
+    "workflow",
+    "repo-local"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Caveman",
+    "shortDescription": "Manual fallback for terse Caveman mode in this repo",
+    "longDescription": "Use Caveman to switch into a terse, low-filler response style for this repo. Repo-local .codex hooks handle auto-start; this plugin adds a bundled manual skill fallback and repo-local plugin discovery.",
+    "developerName": "Veyviz Hub",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/accumenbridge/veyviz_hub_dashboard.git",
+    "privacyPolicyURL": "https://github.com/accumenbridge/veyviz_hub_dashboard.git",
+    "termsOfServiceURL": "https://github.com/accumenbridge/veyviz_hub_dashboard.git",
+    "defaultPrompt": [
+      "Use caveman mode for this session",
+      "Answer tersely with caveman style",
+      "Keep replies short and low-filler"
+    ],
+    "brandColor": "#3A6B47",
+    "screenshots": []
+  }
+}

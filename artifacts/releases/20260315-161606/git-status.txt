@@ -1,0 +1,84 @@
+ M .env.vm.example
+ M apps/web/Dockerfile
+ M apps/web/app/alerts/page.tsx
+ M apps/web/app/analytics/page.tsx
+ M apps/web/app/devices/page.tsx
+ M apps/web/app/globals.css
+ M apps/web/app/inventory/page.tsx
+ M apps/web/app/layout.tsx
+ M apps/web/app/live/page.tsx
+ M apps/web/app/login/login-client.tsx
+ M apps/web/app/recordings/page.tsx
+ M apps/web/app/settings/page.tsx
+ M apps/web/app/web-api/polygons/route.ts
+ M apps/web/app/web-api/reports/recipients/route.ts
+ M apps/web/components/PTZPad.tsx
+ M apps/web/components/atoms/camera-card.tsx
+ M apps/web/components/dashboard/hub-dashboard.tsx
+ M apps/web/components/drawing/VideoCanvasOverlay.tsx
+ M apps/web/components/iam/iam-page.tsx
+ M apps/web/components/layout/app-shell.tsx
+ M apps/web/components/layout/context-panel.tsx
+ M apps/web/components/layout/top-bar.tsx
+ M apps/web/components/live/live-grid.tsx
+ M apps/web/components/providers/app-providers.tsx
+ M apps/web/hooks/use-mock-data.ts
+ M apps/web/lib/logout.ts
+ M apps/web/lib/ws-ticket.ts
+ M apps/web/middleware.ts
+ M apps/web/package.json
+ M apps/web/pages/api/auth/[...nextauth].ts
+ M apps/web/playwright-report/index.html
+ M apps/web/playwright.config.ts
+ M apps/web/store/alertsStream.ts
+ M apps/web/store/analytics.ts
+ M apps/web/tailwind.config.ts
+ M apps/web/types/next-auth.d.ts
+ M docker-compose.vm.yml
+ M docs/deploy-vm.md
+ M docs/deployment-guide.md
+ M docs/iam-gcp-inspired-authorization-model.md
+ M docs/local-end-to-end-product-test-runbook.md
+ M docs/oidc-keycloak.md
+ M docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md
+ M keycloak/realm-demo.json
+ M package.json
+ M pnpm-lock.yaml
+ M services/alerts/Dockerfile
+ M services/analytics/Dockerfile
+ M services/api-gateway/Dockerfile
+ M services/api-gateway/src/auth/oidc.guard.spec.ts
+ M services/api-gateway/src/auth/oidc.guard.ts
+ M services/mqtt-bridge/Dockerfile
+ M services/recordings/Dockerfile
+ M services/reports/Dockerfile
+ M services/signaling/Dockerfile
+ M services/topology/Dockerfile
+ M services/watchlist/Dockerfile
+ M tools/e2e/local-runbook-e2e.mjs
+?? apps/web/app/manifest.ts
+?? apps/web/components/providers/pwa-provider.tsx
+?? apps/web/components/pwa/
+?? apps/web/hooks/use-report-recipients-offline.ts
+?? apps/web/lib/auth/
+?? apps/web/lib/pwa/
+?? apps/web/playwright.pwa.config.ts
+?? apps/web/playwright.responsive.config.ts
+?? apps/web/public/offline.html
+?? apps/web/public/pwa-192x192.png
+?? apps/web/public/pwa-512x512.png
+?? apps/web/public/pwa-maskable-512x512.png
+?? apps/web/public/sw.js
+?? apps/web/tests/e2e/accessibility.spec.ts
+?? apps/web/tests/e2e/auth-entry.spec.ts
+?? apps/web/tests/e2e/helpers/
+?? apps/web/tests/e2e/local-auth.spec.ts
+?? apps/web/tests/e2e/pwa-assets.spec.ts
+?? apps/web/tests/e2e/responsive-shell.spec.ts
+?? docker/prune-node-runtime.sh
+?? docs/enterprise-iam-closure-plan.md
+?? docs/iam-access-control-master-manual-human-style.md
+?? docs/pwa-program/
+?? keycloak/bootstrap-demo-access.mjs
+?? keycloak/bootstrap-demo-users.sh
+?? tools/release/

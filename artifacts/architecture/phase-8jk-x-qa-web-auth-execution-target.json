@@ -1,0 +1,114 @@
+{
+  "phase": "8JK-X",
+  "objective": "create-or-prove-qa-web-auth-execution-target",
+  "capturedAt": "2026-06-09T00:00:00.000Z",
+  "projectId": "veyviz-qa",
+  "cluster": "veyviz-qa-gke-asia-south1",
+  "context": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+  "namespace": "veyviz-qa",
+  "activeProjectObserved": "veyviz-qa",
+  "activeAccountObserved": "quadbridgeltd@gmail.com",
+  "liveMutationApproval": "YES, pre-onboarding QA only",
+  "liveMutationPerformed": false,
+  "namespacesTouched": ["veyviz-qa"],
+  "allowedMutationScopeObserved": [
+    "namespace veyviz-qa only",
+    "web Deployment or ClusterIP Service only if existing deploy assets/images exist",
+    "test tenant/user/session only if existing Keycloak/admin path is available and no real client data exists",
+    "local Playwright storage states outside git only"
+  ],
+  "forbiddenMutationStatus": {
+    "publicIngressCreated": false,
+    "dnsChanged": false,
+    "tlsChanged": false,
+    "productionCustomerDataTouched": false,
+    "secretValuesPrinted": false,
+    "apiGatewayOrAuthMiddlewareChanged": false,
+    "tenantSemanticShortcutAdded": false,
+    "authDisabled": false,
+    "businessDbFixtureSeeded": false
+  },
+  "qaWebTargetAvailable": false,
+  "qaWebTargetStatus": {
+    "webDeploymentExists": false,
+    "webServiceExists": false,
+    "webServiceType": "absent",
+    "webImageFoundInQaArtifactRegistry": false,
+    "existingDeployAssetsOrImagesUsable": false,
+    "webDeploymentCreatedOrUpdated": false,
+    "webServiceCreatedOrUpdated": false,
+    "blocker": "No web Deployment, web ClusterIP Service, or QA Artifact Registry web image was present; approved live mutation allowed web creation only if existing deploy assets/images exist."
+  },
+  "qaAuthTenantPairAvailable": false,
+  "qaAuthTenantPairStatus": {
+    "keycloakDeploymentExists": false,
+    "keycloakServiceExists": false,
+    "keycloakAdminPathAvailable": false,
+    "tenantAReadOnlyPrincipalAvailable": false,
+    "tenantBReadOnlyPrincipalAvailable": false,
+    "tenantOrUserCreated": false,
+    "blocker": "No Keycloak Deployment or Service exists in veyviz-qa, and no existing admin path or read-only tenant A/B principals were available without secret access."
+  },
+  "tenantAReadOnlyStorageStateCreated": false,
+  "tenantBReadOnlyStorageStateCreated": false,
+  "storageStateStatus": {
+    "storageStatesCommitted": false,
+    "localStorageStateDirectory": ".tmp-phase-8jk-x-auth",
+    "localStorageStateFilesCreated": [],
+    "blocker": "Storage states cannot be generated without a reachable QA web origin and existing tenant A/B read-only auth material."
+  },
+  "storageStatesCommitted": false,
+  "secretValuesPrinted": false,
+  "publicIngressCreated": false,
+  "readyFor8J8K8LExecution": false,
+  "executionBlocker": "QA web/auth execution target is not usable: veyviz-qa has no web Deployment/Service/image and no Keycloak/admin tenant A/B read-only auth path available within the approved mutation scope.",
+  "liveReadOnlyEvidence": {
+    "deploymentsObserved": [
+      "alerts-service",
+      "api-gateway",
+      "qa-core-nats-reports",
+      "qa-smoke-jwks",
+      "recordings-service",
+      "reports-service",
+      "topology-health-redis",
+      "topology-service"
+    ],
+    "statefulSetsObserved": ["qa-reports-mongo"],
+    "servicesObserved": {
+      "alerts-service": "ClusterIP",
+      "api-gateway": "ClusterIP",
+      "qa-core-nats-reports": "ClusterIP",
+      "qa-reports-mongo": "ClusterIP",
+      "qa-smoke-jwks": "ClusterIP",
+      "recordings-service": "ClusterIP",
+      "reports-service": "ClusterIP",
+      "topology-health-redis": "ClusterIP",
+      "topology-service": "ClusterIP"
+    },
+    "ingressObjectsObserved": [],
+    "artifactRegistryPackagesObserved": [
+      "alerts",
+      "api-gateway",
+      "recordings",
+      "reports",
+      "topology"
+    ],
+    "webPackageObserved": false
+  },
+  "commandsExecuted": [
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa get deploy,sts,svc,ingress -o wide",
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa get pods -o wide",
+    "gcloud artifacts docker images list asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa --project=veyviz-qa --include-tags --format=json",
+    "gcloud config get-value project",
+    "gcloud auth list --filter=status:ACTIVE --format='value(account)'"
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-8jk-x-qa-web-auth-execution-target.test.mjs",
+    "node tools/architecture/check-phase-8jk-x-qa-web-auth-execution-target.mjs",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ]
+}

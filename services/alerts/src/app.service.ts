@@ -1,0 +1,2032 @@
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { ClientProxy } from '@nestjs/microservices';
+import Redis from 'ioredis';
+import { FilterQuery, Model, Types, isValidObjectId } from 'mongoose';
+import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { firstValueFrom } from 'rxjs';
+import {
+  AlertEvent,
+  DEFAULT_ALERT_TYPES,
+  alertEventSchema,
+  resolveSecretEnvValue,
+  type AlertPolicySchedule,
+  type AlertTypeNotifications,
+  type AlertTypeScope,
+  type WatchlistPerson,
+  type WatchlistPersonAlertPolicy,
+} from '@veyviz/shared';
+import { NotificationService } from './notification.service';
+import { StorageService } from './services/storage.service';
+import {
+  AlertTypesService,
+  AlertTypeContext,
+} from './services/alert-types.service';
+import { CameraEntity } from './models/camera.model';
+import { ZoneEntity } from './models/zone.model';
+import { AgentEntity } from './models/agent.model';
+import { AlertEntity } from './models/alert.model';
+import { normalizeId } from './utils/normalize';
+import { parseGcsUrl, sanitizeObjectKey } from './utils/storage';
+import { WatchlistEventsService } from './services/watchlist-events.service';
+import { createAlertI18n } from './i18n/alert-i18n';
+import { createInternalTcpClient } from './common/internal-tcp-client';
+import { AlertsOutboxStore } from './workflow/alerts-outbox.store';
+
+type AlertCreateInput = {
+  id?: string;
+  cameraId: string;
+  cameraName?: string;
+  ts: number;
+  type: string;
+  category?: string;
+  severity?: string;
+  agentId?: string;
+  siteId?: string;
+  zoneId?: string;
+  floorId?: string;
+  payload?: Record<string, unknown>;
+  snapshotUrl?: string;
+  snapshotBucket?: string;
+  snapshotObjectKey?: string;
+  alertRecordingUrl?: string;
+  alertRecordingBucket?: string;
+  alertRecordingObjectKey?: string;
+  watchlistPersonId?: string;
+};
+
+type AlertsListQuery = {
+  page: number;
+  limit: number;
+  cameraId?: string;
+  cameraIds?: string[];
+  type?: string;
+  severity?: string;
+  category?: string;
+  floorId?: string;
+  zoneId?: string;
+  tag?: string;
+  query?: string;
+  from?: number;
+  to?: number;
+};
+
+type TenantAlertEvent = {
+  tenantId: string;
+  event: AlertEvent;
+};
+
+type AlertRealtimePayload = {
+  kind: 'alert';
+  tenantId: string;
+  payload: {
+    id: string;
+    cameraId: string;
+    ts: number;
+    type: string;
+    category: string;
+    severity: string;
+    message: string;
+    payload: Record<string, unknown>;
+    snapshotUrl?: string;
+    alertRecordingUrl?: string;
+    cameraName?: string;
+    zoneName?: string;
+    floorName?: string;
+    watchlistPersonId?: string;
+    alertTags?: string[];
+  };
+};
+
+type CameraLookupResult = {
+  source: 'local' | 'topology';
+  camera: CameraEntity & Record<string, unknown>;
+};
+
+const AI_RULE_ALERT_TYPES = new Set([
+  'ai_rule_queue_threshold',
+  'ai_rule_dwell_threshold',
+  'ai_rule_restricted_presence',
+  'crowd_threshold_exceeded',
+]);
+
+const BUILT_IN_ALERT_TYPES = new Set(
+  DEFAULT_ALERT_TYPES.map((entry) => entry.key),
+);
+
+const truncatePayload = (
+  payload?: Record<string, unknown>,
+  localeInput?: unknown,
+) => {
+  if (!payload) {
+    return '';
+  }
+
+  const summaryParts: string[] = [];
+  const i18n = createAlertI18n(localeInput ?? payload);
+  if (payload.watchlistPersonId) {
+    summaryParts.push(
+      i18n.formatMessage(i18n.strings.summaryWatchlist, {
+        id: String(payload.watchlistPersonId),
+      }),
+    );
+  }
+  if (payload.score || payload.similarity) {
+    summaryParts.push(
+      i18n.formatMessage(i18n.strings.summaryScore, {
+        score: String(payload.score ?? payload.similarity),
+      }),
+    );
+  }
+  if (payload.snapshotUrl) {
+    summaryParts.push(i18n.strings.snapshotAttached);
+  }
+
+  if (summaryParts.length) {
+    return summaryParts.join(' | ');
+  }
+
+  try {
+    const json = JSON.stringify(payload);
+    return json.length > 200 ? `${json.slice(0, 200)}...` : json;
+  } catch {
+    return '';
+  }
+};
+
+const severityToLevel = (severity: string) => {
+  if (severity === 'critical' || severity === 'high') return 'critical';
+  if (severity === 'medium') return 'warning';
+  return 'info';
+};
+
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const resolveAlertsRedisUrl = () =>
+  resolveSecretEnvValue({
+    fileKeys: ['WATCHLIST_REDIS_URL_FILE', 'REDIS_URL_FILE'],
+    valueKeys: ['WATCHLIST_REDIS_URL', 'REDIS_URL'],
+    readFile: (filePath) => readFileSync(filePath, 'utf8'),
+  });
+
+@Injectable()
+export class AppService {
+  private readonly logger = new Logger(AppService.name);
+  private readonly redisUrl = resolveAlertsRedisUrl();
+  private readonly alertEventChannel =
+    process.env.ALERTS_EVENT_CHANNEL ?? 'alerts:realtime';
+  private readonly redis: Redis | null;
+  private readonly topologyClient: ClientProxy;
+  private readonly signedUrlCache = new Map<
+    string,
+    { url: string; expiresAt: number }
+  >();
+
+  constructor(
+    @InjectModel(AlertEntity.name)
+    private readonly alertModel: Model<AlertEntity>,
+    @InjectModel(CameraEntity.name)
+    private readonly cameraModel: Model<CameraEntity>,
+    @InjectModel(ZoneEntity.name)
+    private readonly zoneModel: Model<ZoneEntity>,
+    @InjectModel(AgentEntity.name)
+    private readonly agentModel: Model<AgentEntity>,
+    private readonly alertTypes: AlertTypesService,
+    private readonly storage: StorageService,
+    private readonly notifier: NotificationService,
+    private readonly watchlistEvents: WatchlistEventsService,
+    @Optional()
+    private readonly alertsOutbox?: AlertsOutboxStore,
+  ) {
+    this.topologyClient = createInternalTcpClient({
+      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
+      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
+      defaultHost: 'topology-service',
+    });
+
+    if (!this.redisUrl) {
+      this.logger.warn(
+        'Redis URL is not configured; alert realtime fanout is disabled.',
+      );
+      this.redis = null;
+      return;
+    }
+
+    this.redis = new Redis(this.redisUrl, { lazyConnect: true });
+  }
+
+  async create(dto: AlertCreateInput, tenantId: string) {
+    const payload: Record<string, unknown> = { ...(dto.payload ?? {}) };
+    if (dto.snapshotUrl && !payload.snapshotUrl) {
+      payload.snapshotUrl = dto.snapshotUrl;
+    }
+    if (dto.watchlistPersonId) {
+      payload.watchlistPersonId ??= dto.watchlistPersonId;
+    }
+
+    const normalizedCameraId = normalizeId(dto.cameraId) ?? dto.cameraId;
+    const normalizedAgentId = normalizeId(dto.agentId) ?? dto.agentId;
+    const normalizedSiteId = normalizeId(dto.siteId) ?? dto.siteId;
+    const normalizedZoneId =
+      normalizeId(dto.zoneId) ??
+      normalizeId(payload.zoneId as string | undefined);
+    const normalizedFloorId =
+      normalizeId(dto.floorId) ??
+      normalizeId(payload.floorId as string | undefined);
+    if (normalizedZoneId) {
+      payload.zoneId = normalizedZoneId;
+    }
+    if (normalizedFloorId) {
+      payload.floorId = normalizedFloorId;
+    }
+    const normalizedWatchlistId =
+      normalizeId(
+        (payload as Record<string, unknown> | undefined)?.[
+          'watchlistPersonId'
+        ] as string,
+      ) ?? normalizeId(dto.watchlistPersonId);
+    if (normalizedWatchlistId) {
+      payload.watchlistPersonId = normalizedWatchlistId;
+    }
+    let normalizedType = normalizeId(dto.type) ?? dto.type;
+
+    const normalizedDto = {
+      ...dto,
+      cameraId: normalizedCameraId,
+      agentId: normalizedAgentId,
+      siteId: normalizedSiteId,
+      zoneId: normalizedZoneId ?? dto.zoneId,
+      floorId: normalizedFloorId ?? dto.floorId,
+    };
+
+    const cameraLookup = await this.resolveAlertCameraDoc(
+      tenantId,
+      normalizedDto as AlertCreateInput,
+      payload,
+    );
+    const cameraDoc = cameraLookup?.camera;
+    if (!cameraDoc) {
+      throw new BadRequestException(
+        `Camera "${dto.cameraId}" is not registered`,
+      );
+    }
+    const resolvedCameraId =
+      normalizeId(
+        this.toOptionalString(
+          (cameraDoc as Record<string, unknown> | undefined)?.id,
+        ),
+      ) ?? normalizedCameraId;
+    const resolvedDto = {
+      ...(normalizedDto as AlertCreateInput),
+      cameraId: resolvedCameraId,
+    };
+    const context = this.buildContext(resolvedDto, payload, cameraDoc);
+    const trustedTopologyCamera = cameraLookup?.source === 'topology';
+    const cameraAgentId = normalizeId(
+      (cameraDoc as Record<string, unknown> | undefined)?.agentId as string,
+    );
+    const cameraSiteId = normalizeId(
+      (cameraDoc as Record<string, unknown> | undefined)?.siteId as string,
+    );
+    if (
+      normalizedAgentId &&
+      cameraAgentId &&
+      normalizedAgentId !== cameraAgentId
+    ) {
+      throw new BadRequestException(
+        `Alert agentId "${dto.agentId}" does not match camera`,
+      );
+    }
+    if (normalizedSiteId && cameraSiteId && normalizedSiteId !== cameraSiteId) {
+      throw new BadRequestException(
+        `Alert siteId "${dto.siteId}" does not match camera`,
+      );
+    }
+
+    const agentLookupId = normalizedAgentId ?? cameraAgentId;
+    const agentDoc = agentLookupId
+      ? await this.agentModel.findOne({ id: agentLookupId, tenantId }).lean()
+      : null;
+    if (normalizedAgentId && !agentDoc && !trustedTopologyCamera) {
+      throw new BadRequestException(`Agent "${dto.agentId}" is not registered`);
+    }
+    const resolvedZoneId =
+      normalizedZoneId ??
+      normalizeId(
+        (cameraDoc as Record<string, unknown> | undefined)?.zoneId as
+          | string
+          | undefined,
+      );
+    const zoneDoc = resolvedZoneId
+      ? await this.zoneModel.findOne({ id: resolvedZoneId, tenantId }).lean()
+      : null;
+    if (normalizedZoneId && !zoneDoc && !trustedTopologyCamera) {
+      throw new BadRequestException(`Zone "${dto.zoneId}" is not registered`);
+    }
+    const cameraZoneId = normalizeId(
+      (cameraDoc as Record<string, unknown> | undefined)?.zoneId as string,
+    );
+    if (normalizedZoneId && cameraZoneId && normalizedZoneId !== cameraZoneId) {
+      throw new BadRequestException(
+        `Zone "${dto.zoneId}" does not match camera`,
+      );
+    }
+    if (zoneDoc && cameraAgentId) {
+      const zoneFloorId = normalizeId(zoneDoc.floorId);
+      if (zoneFloorId && zoneFloorId !== cameraAgentId) {
+        throw new BadRequestException(
+          `Zone "${resolvedZoneId}" does not match camera floor`,
+        );
+      }
+    }
+    if (normalizedFloorId) {
+      const cameraFloorLabel = normalizeId(
+        (cameraDoc as Record<string, unknown> | undefined)
+          ?.floorLabel as string,
+      );
+      const matchesAgent = cameraAgentId && normalizedFloorId === cameraAgentId;
+      const matchesLabel =
+        cameraFloorLabel && normalizedFloorId === cameraFloorLabel;
+      const matchesAgentDoc =
+        agentDoc?.id && normalizedFloorId === normalizeId(agentDoc.id);
+      if (!matchesAgent && !matchesLabel && !matchesAgentDoc) {
+        throw new BadRequestException(
+          `Alert floorId "${dto.floorId}" does not match camera`,
+        );
+      }
+      if (zoneDoc) {
+        const zoneFloorId = normalizeId(zoneDoc.floorId);
+        if (zoneFloorId && normalizedFloorId !== zoneFloorId) {
+          throw new BadRequestException(
+            `Alert floorId "${dto.floorId}" does not match zone`,
+          );
+        }
+      }
+    }
+    if (normalizedSiteId && agentDoc?.siteId) {
+      const agentSiteId = normalizeId(agentDoc.siteId);
+      if (agentSiteId && normalizedSiteId !== agentSiteId) {
+        throw new BadRequestException(
+          `Alert siteId "${dto.siteId}" does not match agent`,
+        );
+      }
+    }
+
+    const watchlistPolicy = normalizedWatchlistId
+      ? await this.resolveWatchlistPolicy({
+          tenantId,
+          personId: normalizedWatchlistId,
+          context,
+          payload,
+          ts: dto.ts,
+        })
+      : null;
+    if (watchlistPolicy?.suppressed) {
+      return this.suppressAlert({
+        tenantId,
+        alertId: dto.id,
+        type: normalizedType,
+        cameraId: resolvedCameraId,
+        reason: watchlistPolicy.reason,
+      });
+    }
+    if (watchlistPolicy?.alertTypeKey) {
+      normalizedType =
+        normalizeId(watchlistPolicy.alertTypeKey) ??
+        watchlistPolicy.alertTypeKey;
+    }
+
+    const cameraName =
+      (dto as Record<string, unknown>)['cameraName']?.toString() ||
+      (cameraDoc as any)?.name ||
+      dto.cameraId;
+    const floorName =
+      (payload as Record<string, unknown> | undefined)?.[
+        'floorName'
+      ]?.toString() ||
+      agentDoc?.name ||
+      (cameraDoc as any)?.floorLabel ||
+      normalizedFloorId ||
+      (cameraDoc as any)?.agentId;
+    const zoneName =
+      (payload as Record<string, unknown> | undefined)?.[
+        'zoneName'
+      ]?.toString() ||
+      zoneDoc?.name ||
+      (cameraDoc as any)?.zoneLabel ||
+      resolvedZoneId;
+    let alertType = await this.resolveAlertType(
+      tenantId,
+      normalizedType,
+      context,
+    );
+    if (!alertType) {
+      if (normalizedWatchlistId && BUILT_IN_ALERT_TYPES.has(normalizedType)) {
+        return this.suppressAlert({
+          tenantId,
+          alertId: dto.id,
+          type: normalizedType,
+          cameraId: resolvedCameraId,
+          reason: 'watchlist_alert_type_scope_miss_or_disabled',
+        });
+      }
+      throw new BadRequestException(
+        `Alert type "${dto.type}" is not configured`,
+      );
+    }
+    const globalWatchlistPolicy = normalizedWatchlistId ? alertType : null;
+    if (
+      normalizedWatchlistId &&
+      !watchlistPolicy?.alertTypeKey &&
+      alertType.alertTypeKey &&
+      alertType.alertTypeKey !== normalizedType
+    ) {
+      normalizedType =
+        normalizeId(alertType.alertTypeKey) ?? alertType.alertTypeKey;
+      const targetAlertType = await this.resolveAlertType(
+        tenantId,
+        normalizedType,
+        context,
+      );
+      if (!targetAlertType) {
+        throw new BadRequestException(
+          `Alert type "${normalizedType}" is not configured`,
+        );
+      }
+      alertType = targetAlertType;
+    }
+    if (
+      normalizedWatchlistId &&
+      globalWatchlistPolicy?.schedule &&
+      !this.isScheduleActive(globalWatchlistPolicy.schedule, dto.ts)
+    ) {
+      return this.suppressAlert({
+        tenantId,
+        alertId: dto.id,
+        type: normalizedType,
+        cameraId: resolvedCameraId,
+        reason: 'watchlist_global_policy_schedule_inactive',
+      });
+    }
+
+    const alertTags = this.resolveAlertTags({
+      type: normalizedType,
+      payload,
+      taxonomyTags: alertType.alertTags,
+      policyTags: [
+        ...(globalWatchlistPolicy?.alertTags ?? []),
+        ...(watchlistPolicy?.alertTags ?? []),
+      ],
+      personTags: watchlistPolicy?.person?.tags,
+    });
+    if (alertTags.length) {
+      payload.alertTags = alertTags;
+    }
+    const notifications =
+      watchlistPolicy?.notifications ??
+      globalWatchlistPolicy?.notifications ??
+      alertType.notifications;
+
+    const severity = this.alertTypes.resolveSeverity(
+      alertType.thresholds,
+      watchlistPolicy?.severity ??
+        (normalizedWatchlistId
+          ? globalWatchlistPolicy?.defaultSeverity
+          : undefined) ??
+        dto.severity,
+      payload,
+      alertType.defaultSeverity,
+    );
+
+    const inlineSnapshot = (payload as Record<string, unknown> | undefined)
+      ?.snapshotUrl as string | undefined;
+    if (inlineSnapshot?.startsWith('data:')) {
+      const bucket = process.env.GCS_ALERTS_BUCKET;
+      if (bucket && this.storage.isEnabled()) {
+        try {
+          const { url } = await this.storage.uploadDataUrl(
+            bucket,
+            `tenants/${tenantId}/alerts/${dto.id ?? randomUUID()}`,
+            inlineSnapshot,
+          );
+          payload.snapshotUrl = url;
+        } catch (error) {
+          this.logger.warn(
+            `Failed to upload alert snapshot to GCS: ${(error as Error).message}`,
+          );
+        }
+      }
+    }
+
+    const category = alertType.category;
+    const watchlistPersonId = (payload as Record<string, unknown> | undefined)
+      ?.watchlistPersonId as string | undefined;
+    const dedupeKey = this.buildDedupeKey({
+      tenantId,
+      explicitId: dto.id,
+      cameraId: resolvedCameraId,
+      ts: dto.ts,
+      type: normalizedType,
+      payload,
+    });
+    const existing = (await this.alertModel
+      .findOne({ tenantId, dedupeKey })
+      .lean()
+      .exec()) as (AlertEntity & { _id?: { toString?: () => string } }) | null;
+    if (existing) {
+      return { id: existing.id ?? existing._id?.toString?.() };
+    }
+
+    const doc = new this.alertModel({
+      ...dto,
+      tenantId,
+      dedupeKey,
+      ...context,
+      cameraId: resolvedCameraId,
+      agentId: normalizedAgentId ?? context.agentId,
+      siteId: normalizedSiteId ?? context.siteId,
+      zoneId: normalizedZoneId ?? context.zoneId,
+      floorId: normalizedFloorId ?? context.floorId,
+      cameraName,
+      floorName,
+      zoneName,
+      id: dto.id ?? undefined,
+      type: normalizedType,
+      severity,
+      category,
+      payload,
+      alertTags,
+      snapshotUrl: dto.snapshotUrl ?? payload.snapshotUrl,
+      snapshotBucket: dto.snapshotBucket ?? payload.snapshotBucket,
+      snapshotObjectKey: dto.snapshotObjectKey ?? payload.snapshotObjectKey,
+      watchlistPersonId,
+      alertRecordingUrl: dto.alertRecordingUrl ?? payload.alertRecordingUrl,
+      alertRecordingBucket:
+        dto.alertRecordingBucket ??
+        (payload as Record<string, unknown> | undefined)?.[
+          'alertRecordingBucket'
+        ],
+      alertRecordingObjectKey:
+        dto.alertRecordingObjectKey ??
+        (payload as Record<string, unknown> | undefined)?.[
+          'alertRecordingObjectKey'
+        ],
+      notifications,
+    });
+    try {
+      await doc.save();
+    } catch (error) {
+      const maybeMongo = error as { name?: string; code?: number };
+      if (
+        maybeMongo?.name === 'MongoServerError' &&
+        maybeMongo?.code === 11000
+      ) {
+        const duplicate = (await this.alertModel
+          .findOne({ tenantId, dedupeKey })
+          .lean()
+          .exec()) as
+          | (AlertEntity & { _id?: { toString?: () => string } })
+          | null;
+        return { id: duplicate?.id ?? duplicate?._id?.toString?.() ?? dto.id };
+      }
+      throw error;
+    }
+
+    const signedSnapshotUrl = await this.resolveSnapshotUrl(
+      doc as unknown as AlertEntity,
+    );
+    const signedRecordingUrl = await this.resolveAlertRecordingUrl(
+      doc as unknown as AlertEntity,
+    );
+    const date = new Date(dto.ts);
+    const dayUtc = new Date(
+      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
+    );
+
+    await this.alertModel.db.collection('alerts_daily').updateOne(
+      { tenantId, cameraId: resolvedCameraId, day: dayUtc },
+      {
+        $setOnInsert: { tenantId, cameraId: resolvedCameraId, day: dayUtc },
+        $inc: {
+          total: 1,
+          [`byType.${normalizedType}`]: 1,
+          [`byCategory.${category}`]: 1,
+        },
+      },
+      { upsert: true },
+    );
+
+    const alertId = doc._id?.toString?.() ?? dto.id ?? `alert-${randomUUID()}`;
+    const snapshotUrl =
+      signedSnapshotUrl ||
+      ((payload as Record<string, unknown> | undefined)?.snapshotUrl as
+        | string
+        | undefined);
+    const alertRecordingUrl = signedRecordingUrl;
+    const eventPayload: Record<string, unknown> = {
+      ...payload,
+      snapshotUrl,
+      alertRecordingUrl,
+      cameraName,
+      zoneName,
+      floorName,
+    };
+    const locale =
+      typeof payload.locale === 'string' ? payload.locale : undefined;
+    const preferredLanguage =
+      typeof payload.preferredLanguage === 'string'
+        ? payload.preferredLanguage
+        : undefined;
+    const language =
+      typeof payload.language === 'string' ? payload.language : undefined;
+    const user =
+      payload.user && typeof payload.user === 'object'
+        ? (payload.user as AlertEvent['user'])
+        : undefined;
+    const tenant =
+      payload.tenant && typeof payload.tenant === 'object'
+        ? (payload.tenant as AlertEvent['tenant'])
+        : undefined;
+
+    const event: AlertEvent = {
+      id: alertId,
+      deviceId: resolvedCameraId,
+      type: normalizedType,
+      category,
+      severity,
+      level: severityToLevel(severity),
+      message: truncatePayload(payload, {
+        locale,
+        preferredLanguage,
+        language,
+        user,
+        tenant,
+      }),
+      locale,
+      preferredLanguage,
+      language,
+      user,
+      tenant,
+      payload: eventPayload,
+      snapshotUrl,
+      watchlistPersonId,
+      alertTags,
+      notifications,
+      createdAt: date.toISOString(),
+    };
+    await this.alertsOutbox?.enqueue({
+      tenantId,
+      eventType: 'alerts.alert.created',
+      aggregateId: alertId,
+      payload: {
+        alertId,
+        cameraId: resolvedCameraId,
+        type: normalizedType,
+        category,
+        severity,
+        ts: dto.ts,
+        hasSnapshot: Boolean(snapshotUrl),
+        hasRecording: Boolean(alertRecordingUrl),
+        watchlistPersonId,
+      },
+    });
+    await this.handleAlert({
+      tenantId,
+      ...event,
+    } as TenantAlertEvent['event'] & { tenantId: string });
+
+    return { id: alertId };
+  }
+
+  private async resolveAlertType(
+    tenantId: string,
+    normalizedType: string,
+    context: AlertTypeContext,
+  ) {
+    const resolved = await this.alertTypes.resolve(
+      tenantId,
+      normalizedType,
+      context,
+    );
+    if (resolved || !BUILT_IN_ALERT_TYPES.has(normalizedType)) {
+      return resolved;
+    }
+
+    await this.alertTypes.loadDefaults(tenantId, 'all');
+    return this.alertTypes.resolve(tenantId, normalizedType, context);
+  }
+
+  private async resolveWatchlistPolicy(input: {
+    tenantId: string;
+    personId: string;
+    context: AlertTypeContext;
+    payload: Record<string, unknown>;
+    ts: number;
+  }): Promise<{
+    suppressed?: boolean;
+    reason?: string;
+    person?: WatchlistPerson;
+    alertTypeKey?: string;
+    severity?: string;
+    alertTags?: string[];
+    notifications?: AlertTypeNotifications;
+  } | null> {
+    const person = await this.watchlistEvents.getPerson(
+      input.tenantId,
+      input.personId,
+    );
+    if (!person) {
+      return {
+        suppressed: true,
+        reason: 'watchlist_person_not_found_or_wrong_tenant',
+      };
+    }
+    if (person.enabled === false) {
+      return { suppressed: true, reason: 'watchlist_person_disabled' };
+    }
+
+    const policy = person.alertPolicy as WatchlistPersonAlertPolicy | undefined;
+    if (!policy) {
+      return { person };
+    }
+    if (policy.enabled === false) {
+      return { suppressed: true, reason: 'watchlist_person_policy_disabled' };
+    }
+    if (policy.scope && !this.scopeMatches(policy.scope, input.context)) {
+      return {
+        suppressed: true,
+        reason: 'watchlist_person_policy_scope_miss',
+      };
+    }
+    if (policy.schedule && !this.isScheduleActive(policy.schedule, input.ts)) {
+      return {
+        suppressed: true,
+        reason: 'watchlist_person_policy_schedule_inactive',
+      };
+    }
+
+    return {
+      person,
+      alertTypeKey: policy.alertTypeKey,
+      severity: policy.severity,
+      alertTags: policy.alertTags,
+      notifications: policy.notifications,
+    };
+  }
+
+  private suppressAlert(input: {
+    tenantId: string;
+    alertId?: string;
+    type: string;
+    cameraId: string;
+    reason?: string;
+  }) {
+    this.logger.warn(
+      `Suppressed alert tenant=${input.tenantId} type=${input.type} camera=${input.cameraId} reason=${input.reason ?? 'unknown'}`,
+    );
+    return {
+      id: input.alertId,
+      suppressed: true,
+      reason: input.reason ?? 'suppressed_by_policy',
+    };
+  }
+
+  private scopeMatches(scope: AlertTypeScope, ctx: AlertTypeContext) {
+    const matches = (list: string[] | undefined, value?: string) =>
+      !list?.length || (value !== undefined && list.includes(value));
+    return (
+      matches(scope.cameraIds, ctx.cameraId) &&
+      matches(scope.zoneIds, ctx.zoneId) &&
+      matches(scope.floorIds, ctx.floorId) &&
+      matches(scope.agentIds, ctx.agentId) &&
+      matches(scope.siteIds, ctx.siteId)
+    );
+  }
+
+  private isScheduleActive(schedule: AlertPolicySchedule, timestamp: number) {
+    const windows = schedule.windows ?? [];
+    if (!windows.length) {
+      return true;
+    }
+    const timezone = schedule.timezone?.trim() || 'UTC';
+    const local = this.localWeekdayAndMinute(timestamp, timezone);
+    return windows.some((window) => {
+      if (window.days?.length && !window.days.includes(local.day)) {
+        return false;
+      }
+      const start = this.parseMinuteOfDay(window.start);
+      const end = this.parseMinuteOfDay(window.end);
+      if (start === null || end === null) {
+        return false;
+      }
+      if (start <= end) {
+        return local.minute >= start && local.minute <= end;
+      }
+      return local.minute >= start || local.minute <= end;
+    });
+  }
+
+  private localWeekdayAndMinute(timestamp: number, timezone: string) {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date(timestamp));
+    const weekday =
+      parts.find((part) => part.type === 'weekday')?.value ?? 'Sun';
+    const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0);
+    const minute = Number(
+      parts.find((part) => part.type === 'minute')?.value ?? 0,
+    );
+    const dayMap: Record<string, number> = {
+      Sun: 0,
+      Mon: 1,
+      Tue: 2,
+      Wed: 3,
+      Thu: 4,
+      Fri: 5,
+      Sat: 6,
+    };
+    return {
+      day: dayMap[weekday] ?? 0,
+      minute: hour * 60 + minute,
+    };
+  }
+
+  private parseMinuteOfDay(value?: string) {
+    const match = value?.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+    if (!match) {
+      return null;
+    }
+    return Number(match[1]) * 60 + Number(match[2]);
+  }
+
+  private resolveAlertTags(input: {
+    type: string;
+    payload: Record<string, unknown>;
+    taxonomyTags?: string[];
+    policyTags?: string[];
+    personTags?: string[];
+  }) {
+    const tags = this.sanitizeTags([
+      ...(input.taxonomyTags ?? []),
+      ...(input.policyTags ?? []),
+      ...(input.personTags ?? []),
+      ...this.sanitizeTags(input.payload.alertTags),
+    ]);
+    if (input.payload.watchlistPersonId) {
+      tags.push('Watchlist');
+    }
+    const lpr = input.payload.lpr as Record<string, unknown> | undefined;
+    const policyMode =
+      typeof lpr?.policyMode === 'string' ? lpr.policyMode : undefined;
+    if (input.type === 'lpr_monitored_vehicle' || policyMode === 'monitor') {
+      tags.push('Monitored vehicle');
+    }
+    if (input.type === 'lpr_restricted_vehicle' || policyMode === 'restrict') {
+      tags.push('Restricted vehicle');
+    }
+    if (input.type === 'lpr_authority_flagged') {
+      tags.push('Authority flagged');
+    }
+    return this.sanitizeTags(tags);
+  }
+
+  private sanitizeTags(value: unknown) {
+    const raw = Array.isArray(value)
+      ? value
+      : typeof value === 'string'
+        ? value.split(/[;,]/)
+        : [];
+    return Array.from(
+      new Set(
+        raw
+          .map((tag) => (typeof tag === 'string' ? tag.trim() : ''))
+          .filter((tag) => tag.length > 0)
+          .map((tag) => tag.slice(0, 48)),
+      ),
+    ).slice(0, 12);
+  }
+
+  async list(query: AlertsListQuery, tenantId: string) {
+    const filter: FilterQuery<AlertEntity> = { tenantId };
+    const andClauses: FilterQuery<AlertEntity>[] = [];
+
+    if (query.from !== undefined || query.to !== undefined) {
+      const tsFilter: Record<string, number> = {};
+      if (query.from !== undefined) tsFilter.$gte = query.from;
+      if (query.to !== undefined) tsFilter.$lte = query.to;
+      filter.ts = tsFilter;
+    }
+
+    const cameraFilter = normalizeId(query.cameraId);
+    if (cameraFilter && cameraFilter !== 'all') {
+      filter.cameraId = cameraFilter;
+    } else if (Array.isArray(query.cameraIds)) {
+      const normalizedCameraIds = query.cameraIds
+        .map((cameraId) => normalizeId(cameraId) ?? cameraId)
+        .filter((cameraId): cameraId is string => Boolean(cameraId));
+      if (normalizedCameraIds.length > 0) {
+        filter.cameraId = { $in: normalizedCameraIds };
+      } else {
+        filter.cameraId = { $in: [] };
+      }
+    }
+    const typeFilter = normalizeId(query.type);
+    if (typeFilter && typeFilter !== 'all') {
+      filter.type = typeFilter;
+    }
+    const severityFilter = normalizeId(query.severity);
+    if (severityFilter && severityFilter !== 'all') {
+      if (severityFilter.includes(',')) {
+        filter.severity = { $in: severityFilter.split(',').filter(Boolean) };
+      } else {
+        filter.severity = severityFilter;
+      }
+    }
+    const categoryFilter = normalizeId(query.category);
+    if (categoryFilter && categoryFilter !== 'all') {
+      filter.category = categoryFilter;
+    }
+    const floorFilter = normalizeId(query.floorId);
+    if (floorFilter && floorFilter !== 'all') {
+      filter.floorId = floorFilter;
+    }
+    const zoneFilter = normalizeId(query.zoneId);
+    if (zoneFilter && zoneFilter !== 'all') {
+      filter.zoneId = zoneFilter;
+    }
+
+    const tagFilter = typeof query.tag === 'string' ? query.tag.trim() : '';
+    if (tagFilter && tagFilter.toLowerCase() !== 'all') {
+      andClauses.push({
+        $or: [{ alertTags: tagFilter }, { 'payload.alertTags': tagFilter }],
+      });
+    }
+
+    if (query.query) {
+      const q = query.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(q, 'i');
+      andClauses.push({
+        $or: [
+          { 'payload.summary': regex },
+          { 'payload.message': regex },
+          { 'payload.description': regex },
+          { 'payload.text': regex },
+          { type: regex },
+          { cameraName: regex },
+          { cameraId: regex },
+          { alertTags: regex },
+        ],
+      });
+    }
+
+    if (andClauses.length > 0) {
+      filter.$and = andClauses;
+    }
+
+    const total = await this.alertModel.countDocuments(filter);
+    const data = await this.alertModel
+      .find(filter)
+      .sort({ ts: -1 })
+      .skip((query.page - 1) * query.limit)
+      .limit(query.limit)
+      .lean();
+
+    const items = await Promise.all(
+      data.map(async (alert) => ({
+        id: alert.id ?? alert._id?.toString?.(),
+        cameraId: alert.cameraId,
+        cameraName: alert.cameraName ?? alert.cameraId,
+        floorId: alert.floorId,
+        floorName: alert.floorName,
+        zoneId: alert.zoneId,
+        zoneName: alert.zoneName,
+        ts: alert.ts,
+        type: alert.type,
+        category: alert.category,
+        severity: alert.severity,
+        payloadShort: truncatePayload(alert.payload, alert),
+        alertTags: this.sanitizeTags(
+          alert.alertTags ??
+            ((alert.payload as Record<string, unknown> | undefined)
+              ?.alertTags as unknown),
+        ),
+        snapshotUrl: this.resolveListMediaPath(alert, 'snapshot'),
+        alertRecordingUrl: this.resolveListMediaPath(alert, 'alertRecording'),
+        watchlistPersonId:
+          alert.watchlistPersonId ??
+          (alert.payload as Record<string, unknown> | undefined)
+            ?.watchlistPersonId,
+        payload: alert.payload ?? {},
+      })),
+    );
+
+    return {
+      data: items,
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total,
+      },
+    };
+  }
+
+  async getMediaMetadata(
+    id: string,
+    tenantId: string,
+    kind: 'snapshot' | 'alertRecording',
+    allowedCameraIds?: string[],
+  ) {
+    const normalizedTenantId = tenantId?.trim();
+    if (!normalizedTenantId) {
+      throw new BadRequestException('tenantId is required');
+    }
+    const alert = await this.findAlert(id, normalizedTenantId);
+    this.ensureCameraAllowed(alert.cameraId, allowedCameraIds);
+    const payloadObj = alert.payload as Record<string, unknown> | undefined;
+    const media =
+      kind === 'alertRecording'
+        ? this.resolveAlertRecordingObject(alert, payloadObj)
+        : this.resolveAlertSnapshotObject(alert, payloadObj);
+    const objectKey = this.resolveTenantScopedStorageKey(
+      normalizedTenantId,
+      media.bucket,
+      media.rawKey,
+      kind === 'alertRecording' ? 'alert recording' : 'snapshot',
+      alert.id ?? id,
+    );
+    if (!objectKey) {
+      throw new BadRequestException(
+        'alert media object key is outside tenant scope',
+      );
+    }
+    return {
+      id: alert.id ?? alert._id?.toString?.() ?? id,
+      tenantId: normalizedTenantId,
+      cameraId: alert.cameraId,
+      bucket: media.bucket,
+      objectKey,
+      contentType: this.inferMediaContentType(objectKey, kind),
+      fileName: this.fileNameFromObjectKey(
+        objectKey,
+        kind === 'alertRecording'
+          ? `${id}-alert-recording.mp4`
+          : `${id}-snapshot.jpg`,
+      ),
+    };
+  }
+
+  async stats(params: {
+    tenantId: string;
+    from?: number;
+    to?: number;
+    severity?: string;
+    agentId?: string;
+    cameraIds?: string[];
+  }) {
+    const now = Date.now();
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const from = Number.isFinite(params.from as number)
+      ? Number(params.from)
+      : startOfToday.getTime();
+    const to = Number.isFinite(params.to as number) ? Number(params.to) : now;
+
+    const severityList = (params.severity ?? 'critical,high')
+      .split(',')
+      .map((s) => normalizeId(s))
+      .filter((s): s is string => Boolean(s) && s !== 'all');
+
+    const match: FilterQuery<AlertEntity> = {
+      tenantId: params.tenantId,
+      ts: { $gte: from, $lte: to },
+    };
+    if (Array.isArray(params.cameraIds)) {
+      const normalizedCameraIds = params.cameraIds
+        .map((cameraId) => normalizeId(cameraId) ?? cameraId)
+        .filter((cameraId): cameraId is string => Boolean(cameraId));
+      match.cameraId =
+        normalizedCameraIds.length > 0
+          ? { $in: normalizedCameraIds }
+          : { $in: [] };
+    }
+    if (severityList.length > 0) {
+      match.severity = { $in: severityList };
+    }
+    const normalizedAgentId = normalizeId(params.agentId) ?? params.agentId;
+    if (normalizedAgentId) {
+      match.$or = [
+        { agentId: normalizedAgentId },
+        { floorId: normalizedAgentId },
+      ];
+    }
+
+    const [totalResult, byFloor, byCategory, byFloorCategory, byZoneCategory] =
+      await Promise.all([
+        this.alertModel.aggregate([{ $match: match }, { $count: 'total' }]),
+        this.alertModel.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: {
+                floorId: { $ifNull: ['$floorId', 'unknown'] },
+                floorName: { $ifNull: ['$floorName', '$floorId'] },
+              },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+        ]),
+        this.alertModel.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: { category: { $ifNull: ['$category', 'operational'] } },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+        ]),
+        this.alertModel.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: {
+                floorId: { $ifNull: ['$floorId', 'unknown'] },
+                floorName: { $ifNull: ['$floorName', '$floorId'] },
+                category: { $ifNull: ['$category', 'operational'] },
+              },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+        ]),
+        this.alertModel.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: {
+                zoneId: { $ifNull: ['$zoneId', 'unknown'] },
+                zoneName: { $ifNull: ['$zoneName', '$zoneId'] },
+                category: { $ifNull: ['$category', 'operational'] },
+              },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+        ]),
+      ]);
+
+    return {
+      total: totalResult[0]?.total ?? 0,
+      byFloor: byFloor.map((row: any) => ({
+        floorId: row?._id?.floorId ?? 'unknown',
+        floorName: row?._id?.floorName ?? row?._id?.floorId ?? 'Unknown',
+        count: row?.count ?? 0,
+      })),
+      byCategory: byCategory.map((row: any) => ({
+        category: row?._id?.category ?? 'operational',
+        count: row?.count ?? 0,
+      })),
+      byFloorCategory: byFloorCategory.map((row: any) => ({
+        floorId: row?._id?.floorId ?? 'unknown',
+        floorName: row?._id?.floorName ?? row?._id?.floorId ?? 'Unknown',
+        category: row?._id?.category ?? 'operational',
+        count: row?.count ?? 0,
+      })),
+      byZoneCategory: byZoneCategory.map((row: any) => ({
+        zoneId: row?._id?.zoneId ?? 'unknown',
+        zoneName: row?._id?.zoneName ?? row?._id?.zoneId ?? 'Unknown',
+        category: row?._id?.category ?? 'operational',
+        count: row?.count ?? 0,
+      })),
+      from,
+      to,
+      severity: severityList,
+    };
+  }
+
+  async handleAlert(payload: AlertEvent | Record<string, unknown>) {
+    const parsed = this.parseIncomingAlert(payload);
+    if (!parsed) {
+      this.logger.warn('Invalid alert payload received by alerts microservice');
+      return { acknowledged: false, error: 'invalid payload' };
+    }
+
+    const { tenantId, event } = parsed;
+    const ts = this.parseEventTs(event);
+    const alertEvent: AlertEvent & { tenantId: string } = {
+      tenantId,
+      id: event.id,
+      deviceId: event.deviceId,
+      type: event.type,
+      category: event.category,
+      severity: event.severity,
+      level: event.level,
+      message: event.message,
+      locale: event.locale,
+      preferredLanguage: event.preferredLanguage,
+      language: event.language,
+      user: event.user,
+      tenant: event.tenant,
+      payload: event.payload,
+      snapshotUrl: event.snapshotUrl,
+      watchlistPersonId: event.watchlistPersonId,
+      alertTags: event.alertTags,
+      notifications: event.notifications,
+      createdAt: event.createdAt,
+    };
+
+    this.logger.log(
+      `Received alert ${event.id} (${event.category}/${event.type}/${event.severity}) for tenant ${tenantId}`,
+    );
+    if (event.snapshotUrl) {
+      this.logger.verbose('Snapshot: [redacted media URL]');
+    }
+
+    const realtimeSnapshotUrl = event.snapshotUrl
+      ? this.alertMediaPath(event.id, 'preview')
+      : undefined;
+    const eventPayloadRecord =
+      event.payload && typeof event.payload === 'object'
+        ? (event.payload as Record<string, unknown>)
+        : {};
+    const realtimeRecordingUrl =
+      typeof eventPayloadRecord.alertRecordingUrl === 'string'
+        ? this.alertMediaPath(event.id, 'clip')
+        : undefined;
+    const realtimePayload = this.sanitizeRealtimeMediaPayload(
+      eventPayloadRecord,
+      event.id,
+    );
+
+    await this.notifier.notify(alertEvent).catch((error) => {
+      this.logger.warn(
+        `Notification dispatch failed for alert ${event.id}: ${(error as Error).message}`,
+      );
+    });
+
+    await Promise.all([
+      this.publishAlertEvent(tenantId, {
+        id: event.id,
+        cameraId: event.deviceId,
+        ts,
+        type: event.type,
+        category: event.category,
+        severity: event.severity,
+        message: event.message,
+        payload: realtimePayload,
+        snapshotUrl: realtimeSnapshotUrl,
+        alertRecordingUrl: realtimeRecordingUrl,
+        cameraName: eventPayloadRecord.cameraName as string | undefined,
+        zoneName: eventPayloadRecord.zoneName as string | undefined,
+        floorName: eventPayloadRecord.floorName as string | undefined,
+        watchlistPersonId: event.watchlistPersonId,
+        alertTags:
+          event.alertTags ??
+          ((event.payload as Record<string, unknown> | undefined)?.alertTags as
+            | string[]
+            | undefined),
+      }),
+      this.recordWatchlistMatch(tenantId, event),
+    ]);
+
+    return { acknowledged: true, alertId: event.id };
+  }
+
+  private async publishAlertEvent(
+    tenantId: string,
+    payload: AlertRealtimePayload['payload'],
+  ) {
+    if (!this.redis) {
+      return;
+    }
+
+    const envelope: AlertRealtimePayload = {
+      kind: 'alert',
+      tenantId,
+      payload,
+    };
+
+    try {
+      await this.redis.publish(
+        this.alertEventChannel,
+        JSON.stringify(envelope),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Failed to publish alert realtime event for ${payload.id}: ${
+          (error as Error).message
+        }`,
+      );
+    }
+  }
+
+  private sanitizeRealtimeMediaPayload(
+    payload: Record<string, unknown>,
+    alertId: string,
+  ) {
+    const sanitized: Record<string, unknown> = { ...payload };
+    if (typeof sanitized.snapshotUrl === 'string') {
+      sanitized.snapshotUrl = this.alertMediaPath(alertId, 'preview');
+    }
+    if (typeof sanitized.alertRecordingUrl === 'string') {
+      sanitized.alertRecordingUrl = this.alertMediaPath(alertId, 'clip');
+    }
+    delete sanitized.signedUrl;
+    delete sanitized.signedReadUrl;
+    return sanitized;
+  }
+
+  private alertMediaPath(
+    alertId: string,
+    kind: 'preview' | 'clip' | 'download',
+  ) {
+    return `/web-api/media/alerts/${encodeURIComponent(alertId)}/${kind}`;
+  }
+
+  private resolveListMediaPath(
+    alert: AlertEntity & { _id?: Types.ObjectId },
+    kind: 'snapshot' | 'alertRecording',
+  ) {
+    const alertId = alert.id ?? alert._id?.toString?.();
+    if (!alertId) {
+      return undefined;
+    }
+    const payloadObj = alert.payload as Record<string, unknown> | undefined;
+    try {
+      const media =
+        kind === 'alertRecording'
+          ? this.resolveAlertRecordingObject(alert, payloadObj)
+          : this.resolveAlertSnapshotObject(alert, payloadObj);
+      if (!this.isAllowedListMediaBucket(media.bucket)) {
+        return undefined;
+      }
+      const objectKey = this.resolveTenantScopedStorageKey(
+        alert.tenantId,
+        media.bucket,
+        media.rawKey,
+        kind === 'alertRecording' ? 'alert recording' : 'snapshot',
+        alertId,
+      );
+      if (!objectKey) {
+        return undefined;
+      }
+      return this.alertMediaPath(
+        alertId,
+        kind === 'alertRecording' ? 'clip' : 'preview',
+      );
+    } catch {
+      return undefined;
+    }
+  }
+
+  private isAllowedListMediaBucket(bucket: string) {
+    const allowedBuckets = this.alertReadAllowedBuckets();
+    if (!allowedBuckets.size) {
+      return true;
+    }
+    return allowedBuckets.has(bucket.trim());
+  }
+
+  private alertReadAllowedBuckets() {
+    const values = [
+      process.env.GCS_ALERTS_BUCKET,
+      ...(process.env.ALERT_MEDIA_READ_ALLOWED_BUCKETS ?? '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ];
+    return new Set(
+      values
+        .map((value) => value?.trim())
+        .filter((value): value is string => Boolean(value)),
+    );
+  }
+
+  private async recordWatchlistMatch(tenantId: string, event: AlertEvent) {
+    if (!event.watchlistPersonId) {
+      return;
+    }
+    try {
+      await this.watchlistEvents.ingestAlertMatch(tenantId, {
+        alertId: event.id,
+        cameraId: event.deviceId,
+        ts: this.parseEventTs(event),
+        payload: event.payload,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Failed to persist watchlist match for alert ${event.id}: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  private async findAlert(id: string, tenantId: string) {
+    const filters: FilterQuery<AlertEntity>[] = [{ id }];
+    if (isValidObjectId(id)) {
+      filters.push({ _id: new Types.ObjectId(id) } as FilterQuery<AlertEntity>);
+    }
+    const orFilter: FilterQuery<AlertEntity> =
+      filters.length > 1 ? { $or: filters } : filters[0];
+    const alert = await this.alertModel
+      .findOne({ ...orFilter, tenantId })
+      .lean()
+      .exec();
+    if (!alert) {
+      throw new NotFoundException(`Alert ${id} not found`);
+    }
+    return alert as AlertEntity & { _id?: Types.ObjectId };
+  }
+
+  private ensureCameraAllowed(cameraId: string, allowedCameraIds?: string[]) {
+    if (!Array.isArray(allowedCameraIds)) {
+      return;
+    }
+    const normalizedAllowedCameraIds = new Set(
+      allowedCameraIds
+        .map((value) => normalizeId(value) ?? value)
+        .filter((value): value is string => Boolean(value)),
+    );
+    const normalizedCameraId = normalizeId(cameraId) ?? cameraId;
+    if (!normalizedAllowedCameraIds.has(normalizedCameraId)) {
+      throw new NotFoundException(`Alert for camera "${cameraId}" not found`);
+    }
+  }
+
+  private resolveAlertSnapshotObject(
+    alert: AlertEntity,
+    payloadObj?: Record<string, unknown>,
+  ) {
+    const payloadUrl =
+      (payloadObj?.snapshotUrl as string | undefined) ?? undefined;
+    const parsed = parseGcsUrl(alert.snapshotUrl ?? payloadUrl);
+    const bucket =
+      alert.snapshotBucket ??
+      (payloadObj?.snapshotBucket as string | undefined) ??
+      parsed?.bucket;
+    const rawKey =
+      alert.snapshotObjectKey ??
+      (payloadObj?.snapshotObjectKey as string | undefined) ??
+      parsed?.key;
+    if (!bucket || !rawKey) {
+      throw new BadRequestException('alert snapshot media is not retrievable');
+    }
+    return { bucket, rawKey };
+  }
+
+  private resolveAlertRecordingObject(
+    alert: AlertEntity,
+    payloadObj?: Record<string, unknown>,
+  ) {
+    const payloadUrl = payloadObj?.alertRecordingUrl as string | undefined;
+    const parsed = parseGcsUrl(alert.alertRecordingUrl ?? payloadUrl);
+    const bucket =
+      alert.alertRecordingBucket ??
+      (payloadObj?.alertRecordingBucket as string | undefined) ??
+      parsed?.bucket;
+    const rawKey =
+      alert.alertRecordingObjectKey ??
+      (payloadObj?.alertRecordingObjectKey as string | undefined) ??
+      parsed?.key;
+    if (!bucket || !rawKey) {
+      throw new BadRequestException('alert recording media is not retrievable');
+    }
+    return { bucket, rawKey };
+  }
+
+  private inferMediaContentType(
+    objectKey: string,
+    kind: 'snapshot' | 'alertRecording',
+  ) {
+    const lower = objectKey.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.mp4')) return 'video/mp4';
+    if (kind === 'alertRecording') return 'video/mp4';
+    return 'image/jpeg';
+  }
+
+  private fileNameFromObjectKey(objectKey: string, fallback: string) {
+    return (
+      objectKey
+        .split('/')
+        .filter(Boolean)
+        .pop()
+        ?.replace(/[^A-Za-z0-9_.-]+/g, '-') || fallback
+    );
+  }
+
+  private async resolveSnapshotUrl(alert: AlertEntity) {
+    const payloadObj = alert.payload as Record<string, unknown> | undefined;
+    const payloadUrl =
+      (payloadObj?.snapshotUrl as string | undefined) ?? undefined;
+    const parsed = parseGcsUrl(alert.snapshotUrl ?? payloadUrl);
+    const bucket =
+      alert.snapshotBucket ??
+      (payloadObj?.snapshotBucket as string | undefined) ??
+      parsed?.bucket;
+    const rawKey =
+      alert.snapshotObjectKey ??
+      (payloadObj?.snapshotObjectKey as string | undefined) ??
+      parsed?.key;
+
+    if (bucket && rawKey && this.storage.isEnabled()) {
+      const scopedKey = this.resolveTenantScopedStorageKey(
+        alert.tenantId,
+        bucket,
+        rawKey,
+        'snapshot',
+        alert.id,
+      );
+      if (!scopedKey) {
+        return undefined;
+      }
+      const cacheKey = `${bucket}:${scopedKey}`;
+      const cached = this.signedUrlCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.url;
+      }
+
+      const readableKey = await this.storage.resolveReadableObjectKey(
+        bucket,
+        scopedKey,
+      );
+      if (!readableKey) {
+        return undefined;
+      }
+
+      try {
+        const { url, exp } = await this.storage.signObject(bucket, readableKey);
+        this.signedUrlCache.set(cacheKey, {
+          url,
+          expiresAt: exp - 30000,
+        });
+        return url;
+      } catch (error) {
+        this.logger.warn(
+          `Failed to sign snapshot for alert ${alert.id}: ${(error as Error).message}`,
+        );
+      }
+    }
+    if (bucket && rawKey) {
+      return undefined;
+    }
+    if (alert.snapshotUrl) {
+      return alert.snapshotUrl;
+    }
+    return payloadUrl;
+  }
+
+  private async resolveAlertRecordingUrl(alert: AlertEntity) {
+    const payloadObj = alert.payload as Record<string, unknown> | undefined;
+    const payloadUrl = payloadObj?.alertRecordingUrl as string | undefined;
+    const parsed = parseGcsUrl(alert.alertRecordingUrl ?? payloadUrl);
+    const bucket =
+      alert.alertRecordingBucket ??
+      (payloadObj?.alertRecordingBucket as string | undefined) ??
+      parsed?.bucket;
+    const rawKey =
+      alert.alertRecordingObjectKey ??
+      (payloadObj?.alertRecordingObjectKey as string | undefined) ??
+      parsed?.key;
+
+    if (bucket && rawKey && this.storage.isEnabled()) {
+      const scopedKey = this.resolveTenantScopedStorageKey(
+        alert.tenantId,
+        bucket,
+        rawKey,
+        'alert recording',
+        alert.id,
+      );
+      if (!scopedKey) {
+        return undefined;
+      }
+      const cacheKey = `${bucket}:${scopedKey}`;
+      const cached = this.signedUrlCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.url;
+      }
+
+      const readableKey = await this.storage.resolveReadableObjectKey(
+        bucket,
+        scopedKey,
+      );
+      if (!readableKey) {
+        return undefined;
+      }
+
+      try {
+        const { url, exp } = await this.storage.signObject(bucket, readableKey);
+        this.signedUrlCache.set(cacheKey, {
+          url,
+          expiresAt: exp - 30000,
+        });
+        return url;
+      } catch (error) {
+        this.logger.warn(
+          `Failed to sign alert recording for alert ${alert.id}: ${(error as Error).message}`,
+        );
+      }
+    }
+    if (bucket && rawKey) {
+      return undefined;
+    }
+    if (alert.alertRecordingUrl) {
+      return alert.alertRecordingUrl;
+    }
+    return payloadUrl;
+  }
+
+  private resolveTenantScopedStorageKey(
+    tenantId: string,
+    bucket: string,
+    rawKey: string,
+    label: string,
+    alertId?: string,
+  ) {
+    const normalizedTenantId = tenantId?.trim();
+    const sanitized =
+      sanitizeObjectKey(bucket, parseGcsUrl(rawKey)?.key ?? rawKey) ?? '';
+    const cleaned = sanitized.replace(/^\/+/, '').replace(/^\.[/\\]+/, '');
+    if (!normalizedTenantId || !cleaned) {
+      return undefined;
+    }
+    const allowedPrefixes = [
+      `tenants/${normalizedTenantId}/`,
+      `${normalizedTenantId}/`,
+    ];
+    if (!allowedPrefixes.some((prefix) => cleaned.startsWith(prefix))) {
+      this.logger.warn(
+        `Skipped ${label} signing for alert ${alertId ?? 'unknown'}: object key is outside tenant scope`,
+      );
+      return undefined;
+    }
+    return cleaned;
+  }
+
+  private buildContext(
+    dto: AlertCreateInput,
+    payload: Record<string, unknown>,
+    camera?: (CameraEntity & Record<string, unknown>) | null,
+  ): AlertTypeContext {
+    return {
+      cameraId: dto.cameraId,
+      agentId: dto.agentId ?? (camera as any)?.agentId,
+      siteId: dto.siteId ?? (camera as any)?.siteId,
+      zoneId: dto.zoneId ?? payload.zoneId ?? (camera as any)?.zoneId,
+      floorId:
+        dto.floorId ??
+        (payload.floorId as string | undefined) ??
+        (camera as any)?.floorLabel ??
+        (camera as any)?.agentId,
+    };
+  }
+
+  private async resolveAlertCameraDoc(
+    tenantId: string,
+    dto: AlertCreateInput,
+    payload: Record<string, unknown>,
+  ): Promise<CameraLookupResult | null> {
+    const localCamera = await this.findCameraDoc(
+      tenantId,
+      dto.cameraId,
+      dto.agentId,
+    );
+    if (localCamera) {
+      return {
+        source: 'local',
+        camera: localCamera as CameraEntity & Record<string, unknown>,
+      };
+    }
+
+    const topologyCamera = await this.resolveTopologyCameraDoc(
+      tenantId,
+      dto,
+      payload,
+    );
+    if (topologyCamera) {
+      return {
+        source: 'topology',
+        camera: topologyCamera,
+      };
+    }
+
+    return null;
+  }
+
+  private async resolveTopologyCameraDoc(
+    tenantId: string,
+    dto: AlertCreateInput,
+    payload: Record<string, unknown>,
+  ): Promise<(CameraEntity & Record<string, unknown>) | null> {
+    const aiRule = this.extractAiRulePayload(dto, payload);
+    const registryId = normalizeId(dto.cameraId) ?? dto.cameraId;
+    const sourceCameraId =
+      this.toOptionalString(aiRule?.sourceCameraId) ??
+      this.toOptionalString(aiRule?.cameraId) ??
+      dto.cameraId;
+    const agentId =
+      normalizeId(dto.agentId) ??
+      normalizeId(dto.floorId) ??
+      normalizeId(payload.agentId as string | undefined) ??
+      normalizeId(payload.floorId as string | undefined);
+    const siteId =
+      normalizeId(dto.siteId) ??
+      normalizeId(payload.siteId as string | undefined) ??
+      normalizeId(payload.site as string | undefined);
+
+    if (!registryId) {
+      return null;
+    }
+    if (aiRule && (!sourceCameraId || !agentId || !siteId)) {
+      return null;
+    }
+
+    let result: unknown;
+    try {
+      result = await firstValueFrom(
+        this.topologyClient.send(
+          { cmd: 'cameras.registry' },
+          this.withInternalToken({ tenantId }),
+        ),
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Alert camera topology fallback failed for tenant "${tenantId}": ${message}`,
+      );
+      return null;
+    }
+
+    const items = this.extractTopologyCameraItems(result);
+    const matched = items.find((candidate) => {
+      const candidateTenantId = this.toOptionalString(candidate.tenantId);
+      const candidateBelongsToTenant = candidateTenantId === tenantId;
+      const candidateSiteId =
+        this.toOptionalString(candidate.siteId) ??
+        this.toOptionalString(candidate.site);
+      if (!candidateBelongsToTenant || candidate.permitted === false) {
+        return false;
+      }
+      if (siteId && !this.idsEqual(candidateSiteId, siteId)) {
+        return false;
+      }
+
+      const candidateIdMatches = this.idsEqual(candidate.id, registryId);
+      const candidateCameraIdMatches = this.idsEqual(
+        candidate.cameraId,
+        sourceCameraId,
+      );
+      const candidateAgentId = this.toOptionalString(candidate.agentId);
+      const candidateAgentMatches = this.idsEqual(candidateAgentId, agentId);
+
+      if (aiRule) {
+        return (
+          candidateIdMatches &&
+          candidateCameraIdMatches &&
+          candidateAgentMatches
+        );
+      }
+      if (candidateIdMatches) {
+        return !agentId || !candidateAgentId || candidateAgentMatches;
+      }
+      return Boolean(candidateCameraIdMatches && candidateAgentMatches);
+    });
+
+    if (!matched) {
+      return null;
+    }
+
+    const matchedAgentId = this.toOptionalString(matched.agentId);
+    const matchedCameraId = this.toOptionalString(matched.cameraId);
+    const matchedSiteId =
+      this.toOptionalString(matched.siteId) ??
+      this.toOptionalString(matched.site);
+    if (!matchedAgentId || !matchedCameraId || (aiRule && !matchedSiteId)) {
+      return null;
+    }
+
+    return {
+      id: this.toOptionalString(matched.id) ?? registryId,
+      tenantId,
+      agentId: matchedAgentId,
+      cameraId: matchedCameraId,
+      siteId: matchedSiteId,
+      zoneId: this.toOptionalString(matched.zoneId),
+      name: this.toOptionalString(matched.name) ?? dto.cameraName ?? registryId,
+      labels: Array.isArray(matched.labels)
+        ? matched.labels.filter(
+            (label): label is string => typeof label === 'string',
+          )
+        : [],
+      permitted: true,
+      floorLabel: this.toOptionalString(matched.floorLabel),
+      zoneLabel: this.toOptionalString(matched.zoneLabel),
+      rtspUrl:
+        this.toOptionalString(matched.rtspUrl) ??
+        'topology://registered-camera',
+    } as CameraEntity & Record<string, unknown>;
+  }
+
+  private extractTopologyCameraItems(result: unknown) {
+    const response = result as {
+      tenantId?: unknown;
+      items?: unknown;
+      cameras?: unknown;
+      data?: { tenantId?: unknown; items?: unknown; cameras?: unknown };
+    };
+    const responseTenantId =
+      this.toOptionalString(response.tenantId) ??
+      this.toOptionalString(response.data?.tenantId);
+    const candidates = [
+      response.items,
+      response.cameras,
+      response.data?.items,
+      response.data?.cameras,
+    ];
+    const items = candidates.find((candidate) => Array.isArray(candidate));
+    return ((items ?? []) as Array<Record<string, unknown>>).map((item) =>
+      item.tenantId || !responseTenantId
+        ? item
+        : { ...item, tenantId: responseTenantId },
+    );
+  }
+
+  private extractAiRulePayload(
+    dto: AlertCreateInput,
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> | null {
+    const alertType = normalizeId(dto.type) ?? dto.type;
+    const aiRule = payload.aiRule;
+    if (
+      !AI_RULE_ALERT_TYPES.has(alertType) ||
+      !aiRule ||
+      typeof aiRule !== 'object' ||
+      Array.isArray(aiRule)
+    ) {
+      return null;
+    }
+
+    const rulePayload = aiRule as Record<string, unknown>;
+    const eventId = this.toOptionalString(rulePayload.eventId);
+    const ruleId = this.toOptionalString(rulePayload.ruleId);
+    const geometryId = this.toOptionalString(rulePayload.geometryId);
+    if (!eventId || !ruleId || !geometryId) {
+      return null;
+    }
+    return rulePayload;
+  }
+
+  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
+    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!token) {
+      throw new Error(
+        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
+      );
+    }
+    return {
+      ...payload,
+      internalToken: token,
+    } as T;
+  }
+
+  private idsEqual(left: unknown, right: unknown) {
+    const normalizedLeft = normalizeId(this.toOptionalString(left));
+    const normalizedRight = normalizeId(this.toOptionalString(right));
+    return Boolean(
+      normalizedLeft && normalizedRight && normalizedLeft === normalizedRight,
+    );
+  }
+
+  private toOptionalString(value: unknown) {
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
+  private async findCameraDoc(
+    tenantId: string,
+    cameraId?: string,
+    agentId?: string,
+  ) {
+    const cameraMatcher = this.buildCaseInsensitiveMatcher(cameraId);
+    if (!cameraMatcher) {
+      return null;
+    }
+    const clauses: FilterQuery<CameraEntity>[] = [
+      { id: cameraMatcher },
+      { cameraId: cameraMatcher },
+    ];
+    const agentMatcher = this.buildCaseInsensitiveMatcher(agentId);
+    if (agentMatcher) {
+      clauses.push({ agentId: agentMatcher, cameraId: cameraMatcher });
+      const compositeMatcher = this.buildCaseInsensitiveMatcher(
+        `${agentId}-${cameraId}`,
+      );
+      if (compositeMatcher) {
+        clauses.push({ id: compositeMatcher });
+      }
+    }
+
+    return this.cameraModel
+      .findOne({
+        tenantId,
+        $or: clauses,
+      })
+      .lean();
+  }
+
+  private buildCaseInsensitiveMatcher(value?: string) {
+    const trimmed = value?.trim();
+    if (!trimmed) {
+      return null;
+    }
+    return new RegExp(`^${escapeRegExp(trimmed)}$`, 'i');
+  }
+
+  private parseIncomingAlert(
+    payload: AlertEvent | Record<string, unknown>,
+  ): TenantAlertEvent | null {
+    if (!payload || typeof payload !== 'object') {
+      return null;
+    }
+    const container = payload as Record<string, unknown>;
+    const tenantId =
+      typeof container.tenantId === 'string' ? container.tenantId.trim() : '';
+    if (!tenantId) {
+      return null;
+    }
+
+    const eventPayload =
+      container.event && typeof container.event === 'object'
+        ? this.sanitizeAlertEventPayload(
+            container.event as Record<string, unknown>,
+          )
+        : this.sanitizeAlertEventPayload(container);
+
+    const asAlertEvent = this.parseAlertEventPayload(eventPayload);
+    if (!asAlertEvent) {
+      return null;
+    }
+
+    return { tenantId, event: asAlertEvent };
+  }
+
+  private buildDedupeKey(input: {
+    tenantId: string;
+    explicitId?: string;
+    cameraId: string;
+    ts: number;
+    type: string;
+    payload: Record<string, unknown>;
+  }) {
+    const explicitId =
+      typeof input.explicitId === 'string' ? input.explicitId.trim() : '';
+    if (explicitId) {
+      return `id:${input.tenantId}:${explicitId}`;
+    }
+    const canonical = JSON.stringify({
+      cameraId: input.cameraId,
+      ts: input.ts,
+      type: input.type,
+      payload: input.payload,
+    });
+    return `sha256:${createHash('sha256').update(canonical).digest('hex')}`;
+  }
+
+  private parseAlertEventPayload(payload: Record<string, unknown>) {
+    const parsed = alertEventSchema.safeParse(payload);
+    if (!parsed.success) {
+      return null;
+    }
+    return parsed.data;
+  }
+
+  private sanitizeAlertEventPayload(payload: Record<string, unknown>) {
+    const sanitized: Record<string, unknown> = { ...payload };
+    delete sanitized.tenantId;
+    delete (sanitized as { event?: unknown }).event;
+    delete (sanitized as { alertRecordingUrl?: unknown }).alertRecordingUrl;
+    return sanitized;
+  }
+
+  private parseEventTs(event: AlertEvent) {
+    const rawTs = (event as { ts?: unknown }).ts;
+    const directTs = Number(rawTs);
+    if (Number.isFinite(directTs)) {
+      return directTs;
+    }
+    const parsedTs = Date.parse(event.createdAt);
+    return Number.isFinite(parsedTs) ? parsedTs : Date.now();
+  }
+}

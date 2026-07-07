@@ -1,0 +1,92 @@
+{
+  "phase": "3K-K-PLAN",
+  "projectId": "veyviz-qa",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "activeAccountObserved": "quadbridgeltd@gmail.com",
+  "activeProjectObserved": "veyviz-qa",
+  "planOnly": true,
+  "dbResourcesCreated": false,
+  "dbUsersCreated": false,
+  "secretVersionsCreated": false,
+  "secret\u0050ayloadsStored": false,
+  "secret\u0050ayloadsAccessed": false,
+  "secretValuesStored": false,
+  "secretValuesAccessed": false,
+  "deploymentPerformed": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "recommendedOptions": [
+    "operator-provided-internal-qa-mongo-endpoint",
+    "mongodb-atlas-qa-cluster"
+  ],
+  "optionsCompared": [
+    "mongodb-atlas-qa-cluster",
+    "temporary-qa-mongo-instance",
+    "operator-provided-internal-qa-mongo-endpoint",
+    "managed-mongo-compatible-service"
+  ],
+  "futureReportsDbSettings": {
+    "REPORTS_DATABASE_CONFIG_OPT_IN": "true",
+    "REPORTS_DATABASE_ISOLATION_MODE": "logical-db-per-service",
+    "REPORTS_DATABASE_CLUSTER_REF": "qa-reports-mongodb",
+    "REPORTS_MONGO_DB": "veyviz_reports",
+    "REPORTS_MONGO_USER": "veyviz_reports_app",
+    "REPORTS_MONGO_URI_FILE": "/run/secrets/veyviz/reports-mongo-uri",
+    "REPORTS_MONGO_PASSWORD_FILE": "/run/secrets/veyviz/reports-mongo-password"
+  },
+  "futureSecretValueMapping": {
+    "veyviz-qa-reports-mongo-uri": "/run/secrets/veyviz/reports-mongo-uri",
+    "veyviz-qa-reports-mongo-password": "/run/secrets/veyviz/reports-mongo-password"
+  },
+  "validationRequiredBeforeRuntimeApproval": [
+    "reports pod starts cleanly",
+    "logs do not contain REPORTS database configuration is invalid",
+    "reports API smoke passes through gateway",
+    "tenant negative test passes",
+    "no cross-tenant data visible",
+    "rollback by unsetting REPORTS_DATABASE_CONFIG_OPT_IN works",
+    "secret version audit confirms only QA values",
+    "external AI/service-client/mTLS/Redis contracts unchanged"
+  ],
+  "notExecuted": [
+    "NOT EXECUTED: database creation",
+    "NOT EXECUTED: database user creation",
+    "NOT EXECUTED: secret version creation",
+    "NOT EXECUTED: gcloud secrets versions add",
+    "NOT EXECUTED: kubectl apply",
+    "NOT EXECUTED: helm upgrade",
+    "NOT EXECUTED: terraform apply",
+    "NOT EXECUTED: mongosh",
+    "NOT EXECUTED: mongoimport"
+  ],
+  "readOnlyInspectionEvidence": {
+    "commandsRun": [
+      "gcloud auth list --filter=status:ACTIVE --format=value(account)",
+      "gcloud config get-value project",
+      "gcloud config set project veyviz-qa",
+      "gcloud services list --enabled --project=veyviz-qa --format=json",
+      "gcloud secrets list --project=veyviz-qa --format=json",
+      "gcloud secrets versions list veyviz-qa-reports-mongo-uri --project=veyviz-qa --format=json",
+      "gcloud secrets versions list veyviz-qa-reports-mongo-password --project=veyviz-qa --format=json",
+      "gcloud container clusters list --project=veyviz-qa --format=json",
+      "gcloud compute networks list --project=veyviz-qa --format=json",
+      "gcloud compute networks subnets list --project=veyviz-qa --format=json",
+      "kubectl config current-context"
+    ],
+    "reportsMongoUriSecretVersions": 0,
+    "reportsMongoPasswordSecretVersions": 0,
+    "qaGkeClusterCount": 0,
+    "qaVpcObserved": "veyviz-qa-vpc",
+    "qaSubnetObserved": "veyviz-qa-gke-subnet",
+    "qaSubnetPrimaryRange": "10.50.0.0/20",
+    "qaSubnetPodSecondaryRange": "veyviz-qa-gke-pods=10.52.0.0/16",
+    "qaSubnetServiceSecondaryRange": "veyviz-qa-gke-services=10.53.0.0/20",
+    "kubectlContextObserved": "gke_surveillance-demo-490508_asia-south1_veyviz-gke-prod-asia-south1"
+  },
+  "blockedBeyondReports": true,
+  "dbIsolationDoesNotReplaceTenantAuthorization": true,
+  "externalContractsChanged": false,
+  "tenantSemanticsChanged": false,
+  "natsOrServiceMeshAdded": false,
+  "noDbOptionApprovedForCreationByThisPhase": true
+}

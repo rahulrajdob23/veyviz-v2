@@ -1,0 +1,111 @@
+{
+  "phase": "3K-T-PLAN",
+  "capturedAt": "2026-06-05T01:45:00.000Z",
+  "projectId": "veyviz-qa",
+  "projectNumber": "283484529137",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "activeAccountObserved": "quadbridgeltd@gmail.com",
+  "activeProjectBeforeSet": "veyviz-qa",
+  "activeProjectAfterSet": "veyviz-qa",
+  "planOnly": true,
+  "gkeClustersCreated": false,
+  "gkeClusterCount": 0,
+  "clusterCredentialsFetched": false,
+  "kubernetesResourcesCreated": false,
+  "deploymentPerformed": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "syntaxReviewRequiredByPhase3KS": true,
+  "clusterCreationApprovedByThisPhase": false,
+  "futureCluster": {
+    "name": "veyviz-qa-gke-asia-south1",
+    "mode": "autopilot",
+    "region": "asia-south1",
+    "releaseChannel": "regular",
+    "network": "veyviz-qa-vpc",
+    "subnetwork": "veyviz-qa-gke-subnet",
+    "nodeServiceAccount": "veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com"
+  },
+  "readOnlyCommandEvidence": {
+    "gcloudSetProjectResult": "Updated property core/project; active project remained veyviz-qa.",
+    "enabledServiceCount": 52,
+    "requiredServicesEnabled": {
+      "container.googleapis.com": true,
+      "compute.googleapis.com": true,
+      "artifactregistry.googleapis.com": true,
+      "iam.googleapis.com": true
+    },
+    "network": {
+      "name": "veyviz-qa-vpc",
+      "autoCreateSubnetworks": false,
+      "routingMode": "REGIONAL"
+    },
+    "subnet": {
+      "name": "veyviz-qa-gke-subnet",
+      "region": "asia-south1",
+      "primaryRange": "10.50.0.0/20",
+      "secondaryRanges": {
+        "veyviz-qa-gke-pods": "10.52.0.0/16",
+        "veyviz-qa-gke-services": "10.53.0.0/20"
+      }
+    },
+    "nodeServiceAccount": {
+      "email": "veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com",
+      "uniqueId": "111010362496845606129"
+    },
+    "projectNodeIamBindingCount": 1,
+    "repositoryReaderIamBindingCount": 1,
+    "kubectlCurrentContextObserved": "gke_surveillance-demo-490508_asia-south1_veyviz-gke-prod-asia-south1",
+    "kubectlContextLineCount": 3
+  },
+  "gcloudHelpFindings": {
+    "command": "gcloud container clusters create-auto --help",
+    "clusterSecondaryRangeNameFlagPresent": true,
+    "servicesSecondaryRangeNameFlagPresent": true,
+    "subnetworkFlagPresent": true,
+    "networkFlagPresent": true,
+    "serviceAccountFlagPresent": true,
+    "releaseChannelFlagPresent": true,
+    "warningObserved": true,
+    "warningSummary": "Help output warns that the cluster secondary range flag cannot be used with the subnetwork option.",
+    "candidateBSupportedByHelp": true,
+    "candidateBSupportReason": "Help exposes the required project, region, release channel, network, subnetwork, and service account flags. The incompatibility warning applies to combining subnetwork with explicit secondary range flags, which Candidate B does not do."
+  },
+  "candidateCommands": [
+    {
+      "name": "candidate-a-with-subnetwork-and-secondary-range-flags",
+      "command": "NOT EXECUTED: gcloud container clusters create-auto veyviz-qa-gke-asia-south1 --region=asia-south1 --project=veyviz-qa --release-channel=regular --network=veyviz-qa-vpc --subnetwork=veyviz-qa-gke-subnet --service-account=veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com --cluster-secondary-range-name=veyviz-qa-gke-pods --services-secondary-range-name=veyviz-qa-gke-services",
+      "status": "blocked",
+      "reason": "cluster secondary range flag cannot be used with subnetwork option"
+    },
+    {
+      "name": "candidate-b-subnetwork-only",
+      "command": "NOT EXECUTED: gcloud container clusters create-auto veyviz-qa-gke-asia-south1 --region=asia-south1 --project=veyviz-qa --release-channel=regular --network=veyviz-qa-vpc --subnetwork=veyviz-qa-gke-subnet --service-account=veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com",
+      "status": "recommended",
+      "reason": "subnetwork contains planned pod/service secondary ranges"
+    },
+    {
+      "name": "candidate-c-secondary-ranges-without-subnetwork",
+      "command": "NOT EXECUTED: gcloud container clusters create-auto veyviz-qa-gke-asia-south1 --region=asia-south1 --project=veyviz-qa --release-channel=regular --network=veyviz-qa-vpc --service-account=veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com --cluster-secondary-range-name=veyviz-qa-gke-pods --services-secondary-range-name=veyviz-qa-gke-services",
+      "status": "blocked",
+      "reason": "subnet selection is ambiguous without explicit subnetwork"
+    }
+  ],
+  "decision": "resolved-command-selected",
+  "resolvedFutureClusterCommand": "NOT EXECUTED: gcloud container clusters create-auto veyviz-qa-gke-asia-south1 --region=asia-south1 --project=veyviz-qa --release-channel=regular --network=veyviz-qa-vpc --subnetwork=veyviz-qa-gke-subnet --service-account=veyviz-qa-gke-node@veyviz-qa.iam.gserviceaccount.com",
+  "clusterCreationBlockedReason": "",
+  "requiresOperatorApprovalBeforeExecution": true,
+  "requiresCostApprovalBeforeExecution": true,
+  "futureExecutionPreconditions": [
+    "operator approves cost",
+    "active gcloud account is quadbridgeltd@gmail.com",
+    "active project is veyviz-qa",
+    "GKE cluster count is zero",
+    "VPC and subnet still exist",
+    "node service account and IAM still exist",
+    "command syntax resolution is approved"
+  ],
+  "externalContractsChanged": false,
+  "tenantSemanticsChanged": false,
+  "natsOrServiceMeshAdded": false
+}

@@ -1,0 +1,110 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: integration-dispatcher
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: integration-dispatcher
+      app.kubernetes.io/component: integrations
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: integration-dispatcher
+        app.kubernetes.io/component: integrations
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: outbound-webhook-worker
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: integrations
+        veyviz.io/service-pack: integrations
+      annotations:
+        bindings.veyviz.com/profile: integrations-config-secret-bindings
+        config.veyviz.com/configmap-ref: integration-dispatcher-config
+        config.veyviz.com/ref-kind: integrations-config-ref
+        db.veyviz.com/endpoint-refs: integration-dispatcher-mongodb,integration-dispatcher-redis
+        identity.veyviz.com/service-account-ref: integration-dispatcher
+        network.veyviz.com/default-public-webhook-egress: denied
+        network.veyviz.com/webhook-egress-policy-ref: integration-dispatcher-webhook-egress-policy
+        secrets.veyviz.com/delivery: external-secret-sync
+        secrets.veyviz.com/placeholder-ref: integration-dispatcher-secret-sync-placeholder
+        storage.veyviz.com/metadata-authority: managed-mongodb
+        storage.veyviz.com/redis-durable-authority: 'false'
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-integration-dispatcher@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: integration-dispatcher
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: integration-dispatcher
+          image: integration-dispatcher:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: integration-dispatcher-config
+          env:
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: integration-dispatcher-runtime-secrets
+                  key: MONGO_URI
+            - name: WATCHLIST_REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: integration-dispatcher-runtime-secrets
+                  key: WATCHLIST_REDIS_URL
+            - name: DISPATCHER_SIGNING_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: integration-dispatcher-runtime-secrets
+                  key: DISPATCHER_SIGNING_SECRET
+          ports:
+            - name: http
+              containerPort: 4012
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: integration-dispatcher-runtime-secrets-sync
+              mountPath: /run/secrets/veyviz/integration-dispatcher-runtime
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: integration-dispatcher-runtime-secrets-sync
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: integration-dispatcher-runtime-secret-provider

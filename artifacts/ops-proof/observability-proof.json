@@ -1,0 +1,88 @@
+{
+  "agent": "Agent 6 - OBSERVABILITY",
+  "branch": "codex/fpc-observability",
+  "worktree": "E:\\Quadbridge\\Veyviz\\codex-worktrees\\fpc-observability",
+  "approvedEnvironment": "vevyiz-tenants",
+  "disallowedEnvironmentUsed": false,
+  "runtimeMutation": false,
+  "deploymentMutation": false,
+  "dockerBuildOrPush": false,
+  "kubernetesMutation": false,
+  "secretValuesRecorded": false,
+  "proofStatus": "source-proven-runtime-blocked",
+  "sourceProof": {
+    "correlationIds": "covered-by-alerts-reports-api-gateway-observability-helpers",
+    "tenantSafeStructuredLogs": "tenant-and-recipient-values-hashed-or-omitted",
+    "protectedMetricsEndpoint": "unit-tested-anonymous-401-and-token-accepted",
+    "redaction": "unit-tested-sensitive-keys-token-hashing-prototype-pollution-and-embedded-bearer-token-redaction"
+  },
+  "metrics": [
+    "veyviz_api_notification_delivery_failures_total",
+    "veyviz_api_report_delivery_failures_total",
+    "veyviz_api_provider_canary_failures_total",
+    "veyviz_api_lpr_ingest_lag_milliseconds",
+    "veyviz_api_lpr_sessionization_lag_milliseconds",
+    "veyviz_api_lpr_native_cutover_state",
+    "veyviz_api_operations_ledger_outbox_lag_milliseconds",
+    "veyviz_api_operations_ledger_dead_letters_total",
+    "veyviz_api_operations_ledger_replay_failures_total",
+    "veyviz_api_queue_breach_ingestion_total",
+    "veyviz_api_forensics_processor_disabled_total",
+    "veyviz_api_forensics_callback_status_total",
+    "veyviz_api_downstream_command_failures_total"
+  ],
+  "serviceLocalStructuredEvents": [
+    "notification_delivery_failures_total",
+    "report_delivery_failures_total",
+    "operations_ledger_dead_letters_total"
+  ],
+  "tests": [
+    {
+      "command": ".\\node_modules\\.bin\\jest.cmd common/audit-redaction.spec.ts common/metrics-endpoint.spec.ts common/production-observability.spec.ts --runInBand --no-cache",
+      "cwd": "services/api-gateway",
+      "status": "passed",
+      "suitesPassed": 3,
+      "testsPassed": 12
+    },
+    {
+      "command": ".\\node_modules\\.bin\\jest.cmd observability/notification-observability.spec.ts notification.service.spec.ts --runInBand --no-cache",
+      "cwd": "services/alerts",
+      "status": "partial",
+      "passed": ["observability/notification-observability.spec.ts"],
+      "blocked": [
+        {
+          "suite": "notification.service.spec.ts",
+          "reason": "local service context could not resolve workspace package @veyviz/shared"
+        }
+      ]
+    },
+    {
+      "command": ".\\node_modules\\.bin\\jest.cmd observability/report-delivery-observability.spec.ts services/reports.service.spec.ts --runInBand --no-cache",
+      "cwd": "services/reports",
+      "status": "partial",
+      "passed": ["observability/report-delivery-observability.spec.ts"],
+      "blocked": [
+        {
+          "suite": "services/reports.service.spec.ts",
+          "reason": "local service context could not resolve workspace package @veyviz/shared"
+        }
+      ]
+    },
+    {
+      "command": "pnpm --filter @veyviz/api-gateway build",
+      "cwd": ".",
+      "status": "blocked",
+      "reason": "local workspace package resolution failed for @veyviz/shared, @veyviz/contracts, and @veyviz/internal-rpc; package build also surfaced existing unrelated type errors"
+    },
+    {
+      "command": "git diff --check",
+      "cwd": ".",
+      "status": "passed"
+    }
+  ],
+  "artifacts": {
+    "finalProof": "docs/operations/observability-final-proof.md",
+    "runbook": "docs/operations/production-observability-runbook.md",
+    "blocked": "artifacts/ops-proof/observability.BLOCKED.json"
+  }
+}

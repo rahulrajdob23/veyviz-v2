@@ -1,0 +1,158 @@
+{
+  "generated_at_utc": "2026-03-24T08:10:28.420Z",
+  "tracked_app_files": 598,
+  "tracked_repo_files": 599,
+  "file_extensions": {
+    ".json": 45,
+    ".gitignore": 1,
+    "Dockerfile": 11,
+    ".md": 12,
+    ".tsx": 70,
+    ".ts": 370,
+    ".ico": 1,
+    ".woff": 2,
+    ".css": 1,
+    ".cjs": 1,
+    ".txt": 2,
+    ".mjs": 3,
+    ".png": 51,
+    ".gitkeep": 1,
+    ".svg": 1,
+    ".js": 9,
+    ".html": 1,
+    ".tsbuildinfo": 1,
+    "Caddyfile": 1,
+    ".yaml": 1,
+    ".yml": 1,
+    ".sh": 1,
+    ".generated": 1,
+    ".passwd": 1,
+    ".map": 5,
+    ".prettierrc": 2,
+    ".pyc": 1,
+    ".py": 1
+  },
+  "checks": [
+    {
+      "id": "runtime.languages.managed",
+      "ok": true,
+      "message": "Deployable application code is implemented in managed runtimes only.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.dynamic-code-exec.absent",
+      "ok": true,
+      "message": "No eval/new Function usage found in deployable application sources.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.os-command-exec.absent",
+      "ok": true,
+      "message": "No child_process or shell execution primitives found in deployable runtime sources.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.ldap.absent",
+      "ok": true,
+      "message": "No LDAP dependencies or integration points found in the repository.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.xpath.absent",
+      "ok": true,
+      "message": "No XPath/XSLT integration or XML processing assets found in the repository.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.jndi.absent",
+      "ok": true,
+      "message": "No JNDI integration points found in the repository.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.latex.absent",
+      "ok": true,
+      "message": "No LaTeX processor usage or TeX assets found in the repository.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.memcache.absent",
+      "ok": true,
+      "message": "No memcache or memcached integration points found in the repository.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.postmessage.absent",
+      "ok": false,
+      "message": "postMessage usage exists in deployable application sources.",
+      "evidence": [
+        {
+          "file": "apps/web/components/providers/pwa-provider.tsx",
+          "line": 227,
+          "pattern": "postMessage("
+        },
+        {
+          "file": "apps/web/lib/logout.ts",
+          "line": 64,
+          "pattern": "postMessage("
+        }
+      ]
+    },
+    {
+      "id": "runtime.dangerous-html.absent",
+      "ok": true,
+      "message": "No dangerous HTML rendering primitives found in deployable application sources.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.dynamic-regex-build.absent",
+      "ok": false,
+      "message": "Dynamic regular-expression builders exist in deployable application sources.",
+      "evidence": [
+        {
+          "file": "services/alerts/src/app.service.ts",
+          "line": 547,
+          "pattern": "new RegExp("
+        },
+        {
+          "file": "services/alerts/src/app.service.ts",
+          "line": 547,
+          "pattern": "RegExp("
+        }
+      ]
+    },
+    {
+      "id": "runtime.format-string-interpreters.absent",
+      "ok": true,
+      "message": "No format-string interpreter primitives found in deployable application sources.",
+      "evidence": []
+    },
+    {
+      "id": "runtime.template-engines.absent",
+      "ok": false,
+      "message": "Scriptable template or markup engine markers exist in the repository.",
+      "evidence": [
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 4410,
+          "pattern": "handlebars"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 10839,
+          "pattern": "handlebars"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 13400,
+          "pattern": "handlebars"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "line": 13420,
+          "pattern": "handlebars"
+        }
+      ]
+    }
+  ]
+}

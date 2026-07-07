@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - service-account.yaml
+  - backup-storage-location.yaml
+  - schedules.yaml
+  - restore-drill-profile.yaml
+labels:
+  - pairs:
+      backup.veyviz.com/surface: velero

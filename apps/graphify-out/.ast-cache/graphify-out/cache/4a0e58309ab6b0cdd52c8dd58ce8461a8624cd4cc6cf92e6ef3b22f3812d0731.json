@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {
+      "id": "web_i18n_messages_pwa_ts",
+      "label": "pwa.ts",
+      "file_type": "code",
+      "source_file": "web\\i18n\\messages\\pwa.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [],
+  "raw_calls": []
+}

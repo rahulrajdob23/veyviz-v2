@@ -1,0 +1,264 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { expandPermissionAliases } from './permission-aliases';
+import {
+  PermissionsResolverService,
+  type PermissionResolveContext,
+} from './permissions-resolver.service';
+import type { RequestUser } from './types';
+
+type HeaderValue = string | string[] | undefined;
+
+const INTERNAL_TOKEN_HEADER = 'x-internal-token';
+const SERVICE_CLIENT_INGRESS_HEADER = 'x-machine-ingress-kind';
+
+@Injectable()
+export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
+  constructor(
+    private readonly permissionsResolver: PermissionsResolverService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<
+      Request & {
+        headers: Record<string, HeaderValue>;
+        user?: RequestUser;
+      }
+    >();
+
+    const requiredPermission = this.resolvePermissionByPath(req.path);
+    if (
+      !this.isServiceClientOnlyPath(req.path) &&
+      this.hasValidInternalServiceToken(req.headers)
+    ) {
+      return true;
+    }
+
+    if (!this.hasTrustedServiceClientIngress(req)) {
+      throw new ForbiddenException(
+        'internal service token or service client ingress required',
+      );
+    }
+
+    if (req.user?.principalType !== 'client') {
+      throw new UnauthorizedException('service client principal required');
+    }
+
+    if (!requiredPermission) {
+      throw new ForbiddenException('media ingest permission mapping not found');
+    }
+
+    const permissionContext = this.resolvePermissionContext(req);
+    const resolvedPermissions =
+      await this.permissionsResolver.resolvePermissions(
+        req.user.tenantId,
+        'client',
+        req.user.sub,
+        permissionContext,
+      );
+    const expandedPermissions = expandPermissionAliases([
+      ...(req.user.permissions ?? []),
+      ...resolvedPermissions,
+    ]);
+    if (!expandedPermissions.has(requiredPermission)) {
+      throw new ForbiddenException('service client permission denied');
+    }
+    await this.assertRequestedCameraAllowed(
+      req,
+      requiredPermission,
+      permissionContext,
+    );
+
+    return true;
+  }
+
+  private hasTrustedServiceClientIngress(
+    req: Request & {
+      headers: Record<string, HeaderValue>;
+      user?: RequestUser;
+    },
+  ): boolean {
+    if (
+      this.readHeader(req.headers[SERVICE_CLIENT_INGRESS_HEADER]) ===
+      'service-client'
+    ) {
+      return true;
+    }
+    return req.user?.authnMethod === 'service-client-mtls';
+  }
+
+  private hasValidInternalServiceToken(
+    headers: Record<string, HeaderValue>,
+  ): boolean {
+    const expectedToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!expectedToken) {
+      throw new UnauthorizedException(
+        'INTERNAL_SERVICE_TOKEN is not configured',
+      );
+    }
+    const providedToken = this.readHeader(headers[INTERNAL_TOKEN_HEADER]);
+    return Boolean(providedToken && providedToken === expectedToken);
+  }
+
+  private resolvePermissionByPath(path: string | undefined): string | null {
+    const normalized = (path ?? '').toLowerCase();
+    if (normalized.endsWith('/api/media/alerts')) return 'alerts.ingest.write';
+    if (normalized.endsWith('/api/media/alerts/upload-url')) {
+      return 'alerts.ingest.write';
+    }
+    if (normalized.endsWith('/api/media/recordings/upload-url')) {
+      return 'recordings.ingest.write';
+    }
+    if (normalized.endsWith('/api/media/recordings')) {
+      return 'recordings.ingest.write';
+    }
+    if (normalized.endsWith('/api/lpr/recognitions')) {
+      return 'lpr.recognitions.ingest';
+    }
+    if (normalized.endsWith('/api/topology/ai-rule-measurements')) {
+      return 'topology.ai_rule_measurements.ingest';
+    }
+    return null;
+  }
+
+  private isServiceClientOnlyPath(path: string | undefined): boolean {
+    const normalized = (path ?? '').toLowerCase();
+    return normalized.endsWith('/api/topology/ai-rule-measurements');
+  }
+
+  private resolvePermissionContext(
+    req: Request,
+  ): PermissionResolveContext | undefined {
+    if (!this.shouldResolveCameraContext(req.path)) return undefined;
+    const body = this.asRecord(req.body);
+    const camera = this.asRecord(body?.camera);
+    const agent = this.asRecord(body?.agent);
+    const rawCameraId = this.firstNonEmptyString(
+      body?.registryId,
+      body?.cameraId,
+      camera?.id,
+      camera?.cameraId,
+    );
+    const agentId = this.firstNonEmptyString(body?.agentId, agent?.id);
+    const cameraId = this.toCanonicalCameraId(rawCameraId, agentId);
+    const siteId = this.firstNonEmptyString(body?.siteId);
+    if (!cameraId && !siteId) return undefined;
+    return { cameraId, siteId };
+  }
+
+  private shouldResolveCameraContext(path: string | undefined): boolean {
+    const normalized = (path ?? '').toLowerCase();
+    return (
+      normalized.endsWith('/api/lpr/recognitions') ||
+      normalized.endsWith('/api/topology/ai-rule-measurements')
+    );
+  }
+
+  private async assertRequestedCameraAllowed(
+    req: Request & {
+      headers: Record<string, HeaderValue>;
+      user?: RequestUser;
+    },
+    requiredPermission: string,
+    permissionContext: PermissionResolveContext | undefined,
+  ) {
+    if (!this.shouldEnforceAllowedCameraScope(req.path)) {
+      return;
+    }
+    const requestedCameraIds = this.resolveRequestedCameraIds(req);
+    if (!requestedCameraIds.length || !permissionContext?.cameraId) {
+      throw new ForbiddenException('service client camera scope required');
+    }
+    const principalIds = this.resolvePrincipalIds(req.user);
+    const allowedCameraIds =
+      await this.permissionsResolver.resolveAllowedCameraIds(
+        req.user!.tenantId,
+        'client',
+        principalIds,
+        requiredPermission,
+      );
+    const allowed = new Set(allowedCameraIds.map((value) => value.trim()));
+    if (!requestedCameraIds.some((cameraId) => allowed.has(cameraId))) {
+      throw new ForbiddenException('service client camera scope denied');
+    }
+  }
+
+  private shouldEnforceAllowedCameraScope(path: string | undefined): boolean {
+    const normalized = (path ?? '').toLowerCase();
+    return normalized.endsWith('/api/lpr/recognitions');
+  }
+
+  private resolveRequestedCameraIds(req: Request): string[] {
+    const body = this.asRecord(req.body);
+    const camera = this.asRecord(body?.camera);
+    const agent = this.asRecord(body?.agent);
+    const rawCameraId = this.firstNonEmptyString(
+      body?.registryId,
+      body?.cameraId,
+      camera?.id,
+      camera?.cameraId,
+    );
+    const agentId = this.firstNonEmptyString(body?.agentId, agent?.id);
+    return Array.from(
+      new Set(
+        [rawCameraId, this.toCanonicalCameraId(rawCameraId, agentId)].filter(
+          (value): value is string => Boolean(value),
+        ),
+      ),
+    );
+  }
+
+  private resolvePrincipalIds(user?: RequestUser): string[] {
+    if (!user) return [];
+    return Array.from(
+      new Set(
+        [user.sub, ...(user.principalIds ?? [])]
+          .map((value) => value?.trim())
+          .filter((value): value is string => Boolean(value)),
+      ),
+    );
+  }
+
+  private toCanonicalCameraId(
+    cameraId: string | undefined,
+    agentId: string | undefined,
+  ): string | undefined {
+    if (!cameraId) return undefined;
+    if (!agentId) return cameraId;
+    return cameraId.startsWith(`${agentId}-`)
+      ? cameraId
+      : `${agentId}-${cameraId}`;
+  }
+
+  private asRecord(value: unknown): Record<string, unknown> | undefined {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined;
+  }
+
+  private firstNonEmptyString(...values: unknown[]): string | undefined {
+    for (const value of values) {
+      if (typeof value === 'string' && value.trim()) {
+        return value.trim();
+      }
+    }
+    return undefined;
+  }
+
+  private readHeader(value: HeaderValue): string | undefined {
+    if (Array.isArray(value)) {
+      return value[0]?.trim() || undefined;
+    }
+    if (typeof value !== 'string') {
+      return undefined;
+    }
+    const trimmed = value.trim();
+    return trimmed || undefined;
+  }
+}

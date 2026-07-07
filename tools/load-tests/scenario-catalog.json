@@ -1,0 +1,144 @@
+{
+  "steady-state": {
+    "description": "Baseline steady-state throughput against the mixed read journey.",
+    "exec": "mixedReadJourney",
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1s",
+      "rate": 8,
+      "duration": "10m",
+      "preAllocatedVUs": 24,
+      "maxVUs": 72
+    }
+  },
+  "step-ramp": {
+    "description": "Gradually increase load to expose nonlinear latency growth and queuing.",
+    "exec": "mixedReadJourney",
+    "options": {
+      "executor": "ramping-arrival-rate",
+      "timeUnit": "1s",
+      "startRate": 2,
+      "preAllocatedVUs": 24,
+      "maxVUs": 96,
+      "stages": [
+        { "duration": "2m", "target": 4 },
+        { "duration": "3m", "target": 8 },
+        { "duration": "3m", "target": 12 },
+        { "duration": "2m", "target": 16 },
+        { "duration": "1m", "target": 0 }
+      ]
+    }
+  },
+  "burst-window": {
+    "description": "Short, repeated bursts that simulate synchronized dashboard refreshes or alert fanout.",
+    "exec": "burstJourney",
+    "options": {
+      "executor": "ramping-arrival-rate",
+      "timeUnit": "1s",
+      "startRate": 3,
+      "preAllocatedVUs": 32,
+      "maxVUs": 96,
+      "stages": [
+        { "duration": "90s", "target": 6 },
+        { "duration": "45s", "target": 22 },
+        { "duration": "90s", "target": 6 },
+        { "duration": "45s", "target": 26 },
+        { "duration": "90s", "target": 6 },
+        { "duration": "45s", "target": 30 },
+        { "duration": "60s", "target": 0 }
+      ]
+    }
+  },
+  "spike": {
+    "description": "Abrupt spikes that mimic incident traffic or a breaking-news style operator surge.",
+    "exec": "mixedReadJourney",
+    "options": {
+      "executor": "ramping-arrival-rate",
+      "timeUnit": "1s",
+      "startRate": 3,
+      "preAllocatedVUs": 32,
+      "maxVUs": 120,
+      "stages": [
+        { "duration": "2m", "target": 5 },
+        { "duration": "30s", "target": 40 },
+        { "duration": "90s", "target": 8 },
+        { "duration": "30s", "target": 48 },
+        { "duration": "2m", "target": 6 },
+        { "duration": "1m", "target": 0 }
+      ]
+    }
+  },
+  "soak": {
+    "description": "Long-running steady load meant to surface leaks, connection churn, and slow degradation.",
+    "exec": "mixedReadJourney",
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1s",
+      "rate": 6,
+      "duration": "45m",
+      "preAllocatedVUs": 24,
+      "maxVUs": 72
+    }
+  },
+  "think-time": {
+    "description": "Human-paced multi-step user journeys with pauses between reads and report generation.",
+    "exec": "thinkTimeJourney",
+    "options": {
+      "executor": "constant-vus",
+      "vus": 12,
+      "duration": "15m"
+    }
+  },
+  "safe-read-write": {
+    "description": "Read-heavy workload with non-destructive POST requests for report summaries and template data.",
+    "exec": "safeReadWriteJourney",
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1s",
+      "rate": 7,
+      "duration": "12m",
+      "preAllocatedVUs": 24,
+      "maxVUs": 80
+    },
+    "requiresAuth": true
+  },
+  "cache-churn": {
+    "description": "Alternate warm-cache and cold-cache style reads to expose backend dependency sensitivity.",
+    "exec": "cacheJourney",
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1s",
+      "rate": 7,
+      "duration": "12m",
+      "preAllocatedVUs": 20,
+      "maxVUs": 64
+    }
+  },
+  "hotspot-skew": {
+    "description": "Skew most traffic onto one hot analytics path while leaving a smaller cold-path background load.",
+    "exec": "hotspotJourney",
+    "options": {
+      "executor": "constant-arrival-rate",
+      "timeUnit": "1s",
+      "rate": 9,
+      "duration": "12m",
+      "preAllocatedVUs": 28,
+      "maxVUs": 84
+    }
+  },
+  "ws-churn": {
+    "description": "Continuously issue alert tickets and churn websocket connections to the realtime channel.",
+    "exec": "wsChurnJourney",
+    "options": {
+      "executor": "ramping-vus",
+      "startVUs": 0,
+      "stages": [
+        { "duration": "2m", "target": 10 },
+        { "duration": "4m", "target": 24 },
+        { "duration": "2m", "target": 0 }
+      ],
+      "gracefulRampDown": "30s"
+    },
+    "requiresAuth": true
+  }
+}

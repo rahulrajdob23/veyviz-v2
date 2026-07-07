@@ -1,0 +1,77 @@
+apiVersion: veyviz.io/v1alpha1
+kind: LnprCompatibilityProfile
+metadata:
+  name: analytics-lnpr-compatibility-placeholders
+  labels:
+    app.kubernetes.io/name: lnpr
+    app.kubernetes.io/component: compatibility-profile
+    veyviz.io/capability-pack: lnpr
+    veyviz.io/service-pack: lnpr
+  annotations:
+    veyviz.io/scaffold: 'true'
+    compatibility.veyviz.com/reason: preserve-existing-lnpr-redis-producers-during-mtls-cutover
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  implementationState: placeholder-only
+  compatibilityStatus: legacy-supported-when-approved
+  ownerWorkload: analytics-service
+  menuAndRouteSurface:
+    menuIds:
+      - lnpr
+      - settings.lnpr
+    humanRoutes:
+      - /lnpr
+      - /settings/lnpr
+      - /api/analytics/lnpr-events
+      - /api/analytics/lnpr-stats
+      - /api/analytics/lpr-visit-sessions
+      - /api/analytics/lpr-visit-summary
+    humanAuth: keycloak-oidc
+    requiredPermissions:
+      - analytics.lnpr.read
+      - lpr.policies.read
+      - lpr.settings.configure
+  canonicalMachineIngest:
+    surfaceRef: external-ingest
+    path: /ingest-api/api/lpr/recognitions
+    authSurface: service-client-mtls
+    preferredForNewProducers: true
+  redisCompatibilityIngest:
+    streamRef: analytics-lnpr-compatibility
+    streamKeyEnv: LNPR_STREAM_KEY
+    defaultStreamKey: analytics:lnpr
+    compatibilityOnly: true
+    approvedProducerRequired: true
+    directPublicRedisAllowed: false
+    retentionRequired:
+      model: bounded-transient
+      maxLenEnvKey: LNPR_STREAM_MAXLEN
+      fallbackMaxLenEnvKey: REDIS_STREAM_MAXLEN
+      trimEveryEnvKey: REDIS_STREAM_TRIM_EVERY
+    durableAuthority:
+      store: managed-mongodb
+      collections:
+        - lnpr_events
+        - lpr_visit_sessions
+        - lpr_vehicle_policies
+        - lpr_purposes
+    redisDurableAuthority: false
+  mongoBindings:
+    endpointRef: analytics-mongodb
+    acceptedEventsCollection: lnpr_events
+    sessionCollection: lpr_visit_sessions
+    policyCollections:
+      - lpr_vehicle_policies
+      - lpr_purposes
+  explicitlyNotImplementedHere:
+    - live-secret-values
+    - gate-actuation
+    - hardware-control
+    - durable-redis-replay
+    - storage-redesign
+    - public-redis-listener
+  guardrails:
+    redisAsDurableAuthorityAllowed: false
+    compatibilityStreamMustBeBounded: true
+    canonicalIngestMustRemainServiceClientAuthenticated: true
+    humanAndMachineAuthSeparated: true

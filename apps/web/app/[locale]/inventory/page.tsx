@@ -1,0 +1,2443 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import Link from 'next/link';
+import { useMessages } from 'next-intl';
+import { useSession } from 'next-auth/react';
+import { z } from 'zod';
+import type {
+  AnalyticsCalibrationCorrelation,
+  CameraAiRuleIntent,
+  InventoryAgent,
+  InventoryCamera,
+  SiteNode,
+  ZoneRegistryItem,
+  ZoneBounds,
+} from '@veyviz/shared';
+import { useAgents, useInventoryCameras, useSites, useZonesRegistry } from '@/hooks/use-mock-data';
+import { AccessDeniedState } from '@/components/access-denied-state';
+import { MenuRouteGate } from '@/components/layout/menu-route-gate';
+import { useMenuConfig } from '@/components/providers/menu-config-provider';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { toast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+import { INVENTORY_NAV_ACCESS, hasAccess } from '@/lib/access-control';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import type { InventoryMessages } from '@/i18n/messages/inventory';
+import {
+  getEnabledInventoryTabs,
+  parseInventoryTabHash,
+  resolveInventoryTab,
+  type InventoryTabId,
+} from '@/lib/menu-config';
+import {
+  extractAnalyticsCalibrationCorrelation,
+  formatAnalyticsCalibrationCorrelation,
+} from '@/lib/analytics-calibration-correlation';
+import {
+  Trash2,
+  Pencil,
+  ChevronDown,
+  ChevronRight,
+  Eye,
+  Camera,
+  Cpu,
+  Activity,
+  Laptop,
+  Maximize2,
+  Minimize2,
+  BarChart2,
+  Layers,
+  ArrowLeftRight,
+  Zap,
+} from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import SdPlaybackSurface from '@/components/live/sd-playback-surface';
+
+const agentSchema = z.object({
+  name: z.string().min(2),
+  siteId: z.string().min(1),
+  version: z.string().min(1).optional(),
+  capacity: z.coerce.number().int().nonnegative().optional(),
+});
+
+const cameraSchema = z.object({
+  name: z.string().min(2),
+  agentId: z.string().min(1),
+  cameraId: z.string().min(1),
+  zoneId: z.string().min(1).optional(),
+  site: z.string().min(1),
+  streamStatus: z.enum(['up', 'down']),
+  rtspUrl: z.string().min(5, 'RTSP URL is required'),
+  lnprEnabled: z.boolean().default(false),
+  gateControlEnabled: z.boolean().default(false),
+  enabledAiRuleIntents: z
+    .array(
+      z.enum([
+        'entry_line',
+        'exit_line',
+        'passage_line',
+        'count_zone',
+        'queue_zone',
+        'dwell_zone',
+        'restricted_zone',
+        'lpr_gate',
+      ]),
+    )
+    .default([]),
+});
+
+const AI_RULE_INTENT_OPTIONS: Array<{ value: CameraAiRuleIntent; label: string }> = [
+  { value: 'entry_line', label: 'Entry line' },
+  { value: 'exit_line', label: 'Exit line' },
+  { value: 'passage_line', label: 'Passage line' },
+  { value: 'count_zone', label: 'Count zone' },
+  { value: 'queue_zone', label: 'Queue zone' },
+  { value: 'dwell_zone', label: 'Dwell zone' },
+  { value: 'restricted_zone', label: 'Restricted zone' },
+  { value: 'lpr_gate', label: 'LPR gate' },
+];
+
+function normalizeAiRuleIntents(value?: CameraAiRuleIntent[] | null) {
+  const allowed = new Set(AI_RULE_INTENT_OPTIONS.map((option) => option.value));
+  return Array.from(new Set((value ?? []).filter((intent) => allowed.has(intent)))).sort();
+}
+
+const REGISTER_ZONE_URL = '/inventory#zones';
+const normalizeIdValue = (value?: string | null) =>
+  value ? value.trim().toLowerCase().replace(/\s+/g, '-') : '';
+
+function useInventoryCopy(): InventoryMessages {
+  const messages = useMessages() as { inventory: InventoryMessages };
+  return messages.inventory;
+}
+
+function formatInventoryText(template: string, values: Record<string, string | number> = {}) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+}
+
+function formatCapabilityAudit(updatedAt?: number, updatedBy?: string) {
+  if (!updatedAt && !updatedBy) {
+    return null;
+  }
+  return {
+    updatedBy: updatedBy || 'system',
+    updatedAt: updatedAt ? new Date(updatedAt).toLocaleString() : 'unknown time',
+  };
+}
+
+function CalibrationCorrelationLine({
+  source,
+}: {
+  source: AnalyticsCalibrationCorrelation & {
+    calibrationCorrelation?: AnalyticsCalibrationCorrelation | null;
+  };
+}) {
+  const labels = formatAnalyticsCalibrationCorrelation(
+    extractAnalyticsCalibrationCorrelation(source),
+  );
+  if (labels.length === 0) return null;
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      {labels.map((label) => (
+        <span
+          key={label}
+          className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[10px]"
+        >
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export default function InventoryPage() {
+  const copy = useInventoryCopy();
+  const { status } = useSession();
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const canAccessInventory = hasAccess(access, INVENTORY_NAV_ACCESS);
+
+  if (status === 'loading' || accessLoading) {
+    return null;
+  }
+
+  if (status === 'authenticated' && !canAccessInventory) {
+    return (
+      <MenuRouteGate menuId="siteTopology">
+        <AccessDeniedState
+          title={copy.accessDenied.title}
+          message={copy.accessDenied.message}
+          actionLabel={copy.accessDenied.action}
+          actionHref="/"
+        />
+      </MenuRouteGate>
+    );
+  }
+
+  return (
+    <MenuRouteGate menuId="siteTopology">
+      <AuthorizedInventoryPage access={access} />
+    </MenuRouteGate>
+  );
+}
+
+function AuthorizedInventoryPage({
+  access,
+}: {
+  access: ReturnType<typeof useEffectiveAccess>['access'];
+}) {
+  const copy = useInventoryCopy();
+  const menuConfig = useMenuConfig();
+  const authHeaders = useMemo<Record<string, string>>(() => ({}), []);
+  const jsonHeaders = useMemo<Record<string, string>>(
+    () => ({ 'Content-Type': 'application/json' }),
+    [],
+  );
+  const { agents: initialAgents, refetch: refetchAgents } = useAgents();
+  const { cameras: initialCameras, refetch: refetchCameras } = useInventoryCameras();
+  const { sites, loading: sitesLoading, refetch: refetchSites } = useSites();
+  const { zones: registeredZones, refetch: refetchZones } = useZonesRegistry();
+
+  const [agents, setAgents] = useState<InventoryAgent[]>([]);
+  const [cameras, setCameras] = useState<InventoryCamera[]>([]);
+
+  useEffect(() => {
+    setAgents(initialAgents);
+  }, [initialAgents]);
+
+  useEffect(() => {
+    setCameras(initialCameras);
+  }, [initialCameras]);
+
+  const [editingAgent, setEditingAgent] = useState<InventoryAgent | null>(null);
+  const [editingCamera, setEditingCamera] = useState<InventoryCamera | null>(null);
+  const [editingSiteId, setEditingSiteId] = useState<string | null>(null);
+  const [newSiteId, setNewSiteId] = useState('');
+  const [newSiteName, setNewSiteName] = useState('');
+  const [siteSubmitting, setSiteSubmitting] = useState(false);
+  const [siteError, setSiteError] = useState<string | null>(null);
+  const enabledInventoryTabs = useMemo(
+    () => getEnabledInventoryTabs(menuConfig, access),
+    [access, menuConfig],
+  );
+  const [activeTab, setActiveTab] = useState<InventoryTabId | null>(null);
+
+  // ─── Analytics Data (perimeters & lines) ──────────────────────────
+  type AnalyticsItem = AnalyticsCalibrationCorrelation & {
+    id: string;
+    label: string;
+    slug: string;
+    type: string;
+    cameraId: string;
+    agentId: string;
+    zoneId?: string;
+    zoneName?: string;
+    category: string;
+    is_mall_entry?: boolean;
+    is_floor_entry?: boolean;
+    is_stall_entry?: boolean;
+    is_stall?: boolean;
+    is_passage?: boolean;
+    totalIn?: number;
+    totalOut?: number;
+    latestCount?: number;
+  };
+  const [analyticsItems, setAnalyticsItems] = useState<AnalyticsItem[]>([]);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [hasLoadedAnalyticsItems, setHasLoadedAnalyticsItems] = useState(false);
+
+  const syncInventoryHash = useCallback((tabId: InventoryTabId | null) => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const nextHash = tabId ? `#${tabId}` : '';
+    if (window.location.hash === nextHash) {
+      return;
+    }
+
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${window.location.search}${nextHash}`,
+    );
+  }, []);
+
+  const fetchAnalyticsItems = useCallback(async () => {
+    try {
+      setAnalyticsLoading(true);
+      const resp = await fetch(`/web-api/analytics/perimeters`, { headers: authHeaders });
+      if (!resp.ok) throw new Error(`${resp.status}`);
+      const data = await resp.json();
+      setAnalyticsItems(data.items ?? []);
+    } catch (err) {
+      setAnalyticsItems([]);
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn('[Analytics Data] fetch failed', err);
+      }
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, [authHeaders]);
+
+  const handleDeleteAnalyticsItem = async (item: AnalyticsItem) => {
+    if (
+      !window.confirm(
+        formatInventoryText(copy.analytics.deleteConfirm, {
+          label: item.label,
+          type:
+            item.type === 'perimeter'
+              ? copy.analytics.itemType.perimeter
+              : copy.analytics.itemType.tripwire,
+        }),
+      )
+    )
+      return;
+    try {
+      const resp = await fetch(`/web-api/analytics/perimeters/${encodeURIComponent(item.id)}`, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
+      if (!resp.ok) throw new Error(`${resp.status}`);
+      toast({
+        title: copy.common.delete,
+        description: formatInventoryText(copy.analytics.deleteToast, { label: item.label }),
+      });
+      await fetchAnalyticsItems();
+    } catch (err) {
+      console.error('[Analytics Data] delete failed', err);
+      window.alert(copy.analytics.deleteFailed);
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const syncFromHash = () => {
+      const nextTab = resolveInventoryTab(
+        parseInventoryTabHash(window.location.hash),
+        enabledInventoryTabs,
+      );
+      setActiveTab((currentTab) => (currentTab === nextTab ? currentTab : nextTab));
+      syncInventoryHash(nextTab);
+    };
+
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+    };
+  }, [enabledInventoryTabs, syncInventoryHash]);
+
+  useEffect(() => {
+    if (activeTab !== 'analyticsData' || hasLoadedAnalyticsItems) {
+      return;
+    }
+
+    setHasLoadedAnalyticsItems(true);
+    void fetchAnalyticsItems();
+  }, [activeTab, fetchAnalyticsItems, hasLoadedAnalyticsItems]);
+
+  const handleInventoryTabChange = useCallback(
+    (value: string) => {
+      const nextTab = resolveInventoryTab(value as InventoryTabId, enabledInventoryTabs);
+      setActiveTab(nextTab);
+      syncInventoryHash(nextTab);
+    },
+    [enabledInventoryTabs, syncInventoryHash],
+  );
+
+  const siteNameMap = useMemo(() => new Map(sites.map((site) => [site.id, site.name])), [sites]);
+  const agentNameMap = useMemo(
+    () => new Map(agents.map((agent) => [agent.id, agent.name || agent.id])),
+    [agents],
+  );
+  const zoneNameMap = useMemo(
+    () => new Map(registeredZones.map((zone) => [zone.id, zone.name])),
+    [registeredZones],
+  );
+
+  const [expandedFloors, setExpandedFloors] = useState<Record<string, boolean>>({});
+  const toggleFloor = (floorId: string) => {
+    setExpandedFloors((prev) => ({ ...prev, [floorId]: !prev[floorId] }));
+  };
+
+  const agentModalOpen = editingAgent !== null;
+  const cameraModalOpen = editingCamera !== null;
+
+  // Group cameras by Floor -> Zone
+  const groupedCameras = useMemo(() => {
+    const groups = new Map<
+      string,
+      {
+        agent: InventoryAgent;
+        zones: Map<string, { name: string; cameras: InventoryCamera[] }>;
+        unassigned: InventoryCamera[];
+      }
+    >();
+
+    // Initialize groups for all agents to ensure empty floors show up
+    agents.forEach((agent) => {
+      groups.set(agent.id, {
+        agent,
+        zones: new Map(),
+        unassigned: [],
+      });
+    });
+
+    cameras.forEach((camera) => {
+      const agentId = camera.agentId;
+      const group = groups.get(agentId);
+      if (!group) return; // Should not happen if data is consistent
+
+      if (camera.zoneId) {
+        if (!group.zones.has(camera.zoneId)) {
+          const zoneName = zoneNameMap.get(camera.zoneId) ?? camera.zoneId;
+          group.zones.set(camera.zoneId, { name: zoneName, cameras: [] });
+        }
+        group.zones.get(camera.zoneId)!.cameras.push(camera);
+      } else {
+        group.unassigned.push(camera);
+      }
+    });
+
+    // Sort everything
+    const sortedGroups = Array.from(groups.values()).sort((a, b) =>
+      (a.agent.name || a.agent.id).localeCompare(b.agent.name || b.agent.id),
+    );
+
+    sortedGroups.forEach((group) => {
+      // Sort zones
+      group.zones = new Map(
+        Array.from(group.zones.entries()).sort((a, b) => a[1].name.localeCompare(b[1].name)),
+      );
+      // Sort cameras in zones
+      group.zones.forEach((zone) => {
+        zone.cameras.sort((a, b) => a.name.localeCompare(b.name));
+      });
+      // Sort unassigned cameras
+      group.unassigned.sort((a, b) => a.name.localeCompare(b.name));
+    });
+
+    return sortedGroups;
+  }, [agents, cameras, zoneNameMap]);
+
+  // Set all floors expanded by default on first load
+  useEffect(() => {
+    if (agents.length > 0 && Object.keys(expandedFloors).length === 0) {
+      const initial: Record<string, boolean> = {};
+      agents.forEach((a) => (initial[a.id] = true));
+      setExpandedFloors(initial);
+    }
+  }, [agents.length, expandedFloors, agents]);
+
+  const handleDeleteSite = async (siteId: string) => {
+    if (!siteId) return;
+    if (!window.confirm(formatInventoryText(copy.site.deleteConfirm, { siteId }))) {
+      return;
+    }
+    try {
+      const response = await fetch(`/web-api/sites/${encodeURIComponent(siteId)}`, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to remove site (${response.status})`);
+      }
+      await Promise.all([refetchSites(), refetchAgents(), refetchCameras(), refetchZones()]);
+    } catch (error) {
+      console.error('Failed to delete site', error);
+      window.alert(copy.analytics.deleteFailed);
+    }
+  };
+
+  const handleDeleteCamera = async (cameraId: string) => {
+    if (!cameraId) return;
+    if (!window.confirm(formatInventoryText(copy.cameras.deleteConfirm, { cameraId }))) {
+      return;
+    }
+    try {
+      const response = await fetch(`/web-api/cameras/${encodeURIComponent(cameraId)}`, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to remove camera (${response.status})`);
+      }
+      await refetchCameras();
+    } catch (error) {
+      console.error('Failed to delete camera', error);
+      window.alert(copy.analytics.deleteFailed);
+    }
+  };
+
+  const handleToggleAiHd = async (camera: InventoryCamera, enabled: boolean) => {
+    // Optimistic update
+    setCameras((prev) =>
+      prev.map((c) =>
+        c.id === camera.id
+          ? { ...c, streamPolicy: { ...c.streamPolicy, aiHdEnabled: enabled } }
+          : c,
+      ),
+    );
+    try {
+      const response = await fetch(
+        `/web-api/cameras/${encodeURIComponent(camera.id)}/stream-policy`,
+        {
+          method: 'PATCH',
+          headers: jsonHeaders,
+          body: JSON.stringify({ aiHdEnabled: enabled }),
+        },
+      );
+      if (!response.ok) {
+        throw new Error(`Failed to update stream policy (${response.status})`);
+      }
+      await refetchCameras();
+    } catch (error) {
+      // Rollback on failure
+      setCameras((prev) =>
+        prev.map((c) =>
+          c.id === camera.id
+            ? { ...c, streamPolicy: { ...c.streamPolicy, aiHdEnabled: !enabled } }
+            : c,
+        ),
+      );
+      console.error('Failed to update AI HD', error);
+      toast({
+        title: copy.analytics.aiHdToggleFailed,
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleDeleteAgent = async (agentId: string) => {
+    if (!agentId) return;
+    if (!window.confirm(formatInventoryText(copy.agents.deleteConfirm, { agentId }))) {
+      return;
+    }
+    try {
+      const response = await fetch(`/web-api/agents/${encodeURIComponent(agentId)}`, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to remove floor (${response.status})`);
+      }
+      await Promise.all([refetchAgents(), refetchCameras(), refetchZones()]);
+    } catch (error) {
+      console.error('Failed to delete floor', error);
+      window.alert(copy.analytics.deleteFailed);
+    }
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{copy.page.title}</h1>
+          <p className="text-muted-foreground text-sm">{copy.page.description}</p>
+        </div>
+      </header>
+
+      {enabledInventoryTabs.length === 0 ? (
+        <div className="grid min-h-[50vh] place-items-center px-4">
+          <div className="border-border bg-card w-full max-w-xl rounded-2xl border p-8 text-center shadow-sm">
+            <h2 className="mb-2 text-xl font-semibold tracking-tight">
+              No Site Topology views enabled
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              This tenant does not currently expose any Site Topology tabs for your account.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <Tabs
+          value={activeTab ?? undefined}
+          onValueChange={handleInventoryTabChange}
+          className="flex flex-1 flex-col"
+        >
+          <TabsList className="bg-card dark:bg-card/50 h-auto w-full justify-start gap-2 overflow-x-auto p-1">
+            {enabledInventoryTabs.includes('sites') ? (
+              <TabsTrigger value="sites" className="whitespace-nowrap">
+                {copy.tabs.sites}
+              </TabsTrigger>
+            ) : null}
+            {enabledInventoryTabs.includes('agents') ? (
+              <TabsTrigger value="agents" className="whitespace-nowrap">
+                {copy.tabs.agents}
+              </TabsTrigger>
+            ) : null}
+            {enabledInventoryTabs.includes('zones') ? (
+              <TabsTrigger value="zones" className="whitespace-nowrap">
+                {copy.tabs.zones}
+              </TabsTrigger>
+            ) : null}
+            {enabledInventoryTabs.includes('cameras') ? (
+              <TabsTrigger value="cameras" className="whitespace-nowrap">
+                {copy.tabs.cameras}
+              </TabsTrigger>
+            ) : null}
+            {enabledInventoryTabs.includes('analyticsData') ? (
+              <TabsTrigger
+                value="analyticsData"
+                className="flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <BarChart2 className="h-3.5 w-3.5" /> {copy.tabs.analytics}
+              </TabsTrigger>
+            ) : null}
+          </TabsList>
+
+          <TabsContent value="agents" className="mt-4 flex-1">
+            <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <Badge variant="outline">
+                {formatInventoryText(copy.agents.countLabel, { count: agents.length })}
+              </Badge>
+              <Button
+                onClick={() =>
+                  setEditingAgent(() => {
+                    if (!sites.length) {
+                      window.alert(copy.agents.createSiteHint);
+                      return null;
+                    }
+                    return {
+                      id: '',
+                      name: '',
+                      siteId: sites[0]?.id ?? '',
+                      lastSeen: new Date().toISOString(),
+                      version: '',
+                      status: 'offline',
+                      capacity: 0,
+                    };
+                  })
+                }
+                type="button"
+              >
+                {copy.agents.add}
+              </Button>
+            </div>
+            <div className="grid gap-3">
+              {agents.map((agent) => (
+                <div
+                  key={agent.id}
+                  className="border-border/60 from-card to-card/50 hover:border-primary/20 hover:from-primary/5 group relative rounded-xl border bg-gradient-to-br p-4 transition-all duration-300 hover:to-transparent hover:shadow-lg"
+                >
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-start gap-4">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
+                        <Cpu className="h-6 w-6" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-foreground font-semibold tracking-tight">
+                          {agent.name}
+                        </h3>
+                        <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-xs">
+                          <span className="flex items-center gap-1 break-all">
+                            <Laptop className="h-3 w-3" />
+                            {siteNameMap.get(agent.siteId) ?? agent.siteId}
+                          </span>
+                          <span>·</span>
+                          <span className="flex items-center gap-1">
+                            <Activity className="h-3 w-3" />
+                            {copy.agents.lastSeen}{' '}
+                            {new Date(agent.lastSeen).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                      {agent.version?.trim() &&
+                        agent.version.trim().toLowerCase() !== 'unknown' && (
+                          <Badge
+                            variant="outline"
+                            className="bg-background/50 font-mono text-[10px]"
+                          >
+                            v{agent.version.trim()}
+                          </Badge>
+                        )}
+                      <div className="ml-0 flex items-center gap-1 sm:ml-2">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="text-muted-foreground hover:text-foreground h-8 w-8"
+                          onClick={() => setEditingAgent(agent)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="text-muted-foreground hover:text-destructive h-8 w-8"
+                          onClick={() => handleDeleteAgent(agent.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="cameras" className="mt-4 flex-1">
+            <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <Badge variant="outline">
+                {formatInventoryText(copy.cameras.countLabel, { count: cameras.length })}
+              </Badge>
+              <Button
+                type="button"
+                onClick={() => {
+                  if (!agents.length) {
+                    window.alert(copy.cameras.registerFloorHint);
+                    return;
+                  }
+                  if (!sites.length) {
+                    window.alert(copy.cameras.registerSiteHint);
+                    return;
+                  }
+                  const defaultAgent = agents[0];
+                  const defaultSite =
+                    sites.find((site) => site.id === defaultAgent.siteId) ?? sites[0];
+                  setEditingCamera({
+                    id: '',
+                    name: '',
+                    agentId: defaultAgent.id,
+                    cameraId: `cam-${cameras.length + 1}`,
+                    zoneId: `zone-${((cameras.length % 4) + 1).toString().padStart(2, '0')}`,
+                    site: defaultSite.id,
+                    streamStatus: 'down',
+                    rtspUrl: 'rtsp://',
+                    lnprEnabled: false,
+                    gateControlEnabled: false,
+                    enabledAiRuleIntents: [],
+                  });
+                }}
+              >
+                {copy.cameras.add}
+              </Button>
+            </div>
+            <div className="space-y-4">
+              {groupedCameras.map((group) => {
+                const { agent, zones, unassigned } = group;
+                const isExpanded = expandedFloors[agent.id] ?? true;
+                const cameraCount =
+                  unassigned.length +
+                  Array.from(zones.values()).reduce((acc, z) => acc + z.cameras.length, 0);
+
+                return (
+                  <div
+                    key={agent.id}
+                    className="border-border/60 bg-card dark:bg-card/40 rounded-lg border shadow-sm"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleFloor(agent.id)}
+                      className={cn(
+                        'hover:bg-muted/50 flex w-full flex-col items-start justify-between gap-3 p-4 text-left transition-colors sm:flex-row sm:items-center',
+                        isExpanded ? 'border-border/40 rounded-t-lg border-b' : 'rounded-lg',
+                      )}
+                    >
+                      <div className="flex flex-wrap items-center gap-3">
+                        {isExpanded ? (
+                          <ChevronDown className="text-muted-foreground h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="text-muted-foreground h-4 w-4" />
+                        )}
+                        <h3 className="text-foreground text-lg text-sm font-bold tracking-tight">
+                          {agent.name || agent.id}
+                        </h3>
+                        <Badge
+                          variant="secondary"
+                          className="ml-0 h-5 px-1.5 font-mono text-[10px] sm:ml-2"
+                        >
+                          {cameraCount} CAMERAS
+                        </Badge>
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="space-y-6 px-4 py-4">
+                        {Array.from(zones.entries()).map(([zoneId, zone]) => (
+                          <div key={zoneId} className="border-primary/20 border-l-2 pl-4">
+                            <h4 className="text-foreground mb-3 flex flex-wrap items-center gap-2 text-sm font-bold uppercase tracking-wide">
+                              <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">
+                                {copy.tabs.zones}
+                              </span>
+                              {zone.name}
+                            </h4>
+                            <div className="grid gap-3 pl-2">
+                              {zone.cameras.map((camera) => (
+                                <CameraRow
+                                  key={camera.id}
+                                  camera={camera}
+                                  agentNameMap={agentNameMap}
+                                  zoneNameMap={zoneNameMap}
+                                  siteNameMap={siteNameMap}
+                                  onEdit={() => setEditingCamera(camera)}
+                                  onDelete={() => handleDeleteCamera(camera.id)}
+                                  onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+
+                        {unassigned.length > 0 && (
+                          <div className="border-muted border-l-2 pl-4">
+                            <h4 className="text-muted-foreground mb-3 flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wide">
+                              <span className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs">
+                                {copy.common.unassigned}
+                              </span>
+                            </h4>
+                            <div className="grid gap-3 pl-2">
+                              {unassigned.map((camera) => (
+                                <CameraRow
+                                  key={camera.id}
+                                  camera={camera}
+                                  agentNameMap={agentNameMap}
+                                  zoneNameMap={zoneNameMap}
+                                  siteNameMap={siteNameMap}
+                                  onEdit={() => setEditingCamera(camera)}
+                                  onDelete={() => handleDeleteCamera(camera.id)}
+                                  onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {zones.size === 0 && unassigned.length === 0 && (
+                          <div className="text-muted-foreground border-border/20 border-l-2 py-4 pl-6 text-sm italic">
+                            {copy.cameras.noZonesForAgent}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="sites" className="mt-4 flex-1">
+            <div className="border-border/60 bg-card dark:bg-card/40 space-y-4 rounded-lg border p-4">
+              <form
+                className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const id = newSiteId.trim();
+                  const name = newSiteName.trim();
+                  if (!id || !name) {
+                    setSiteError(copy.site.errorRequired);
+                    return;
+                  }
+                  try {
+                    setSiteSubmitting(true);
+                    setSiteError(null);
+
+                    const isEditing = !!editingSiteId;
+                    const url = isEditing
+                      ? `/web-api/sites/${encodeURIComponent(id)}`
+                      : `/web-api/sites`;
+
+                    const response = await fetch(url, {
+                      method: isEditing ? 'PUT' : 'POST',
+                      headers: jsonHeaders,
+                      body: JSON.stringify({ id, name }),
+                    });
+                    if (!response.ok) {
+                      throw new Error(`Failed to save site (${response.status})`);
+                    }
+
+                    // Reset form
+                    setNewSiteId('');
+                    setNewSiteName('');
+                    setEditingSiteId(null);
+                    await refetchSites();
+                  } catch (error) {
+                    console.error('Failed to save site', error);
+                    setSiteError(copy.site.errorSave);
+                  } finally {
+                    setSiteSubmitting(false);
+                  }
+                }}
+              >
+                <div className="flex flex-1 flex-col gap-2">
+                  <Label htmlFor="site-id-input">{copy.site.idLabel}</Label>
+                  <Input
+                    id="site-id-input"
+                    placeholder={copy.site.idPlaceholder}
+                    value={newSiteId}
+                    onChange={(event) => setNewSiteId(event.target.value)}
+                    readOnly={!!editingSiteId}
+                    className={editingSiteId ? 'bg-muted text-muted-foreground' : ''}
+                    required
+                  />
+                </div>
+                <div className="flex flex-1 flex-col gap-2">
+                  <Label htmlFor="site-name-input">{copy.site.nameLabel}</Label>
+                  <Input
+                    id="site-name-input"
+                    placeholder={copy.site.namePlaceholder}
+                    value={newSiteName}
+                    onChange={(event) => setNewSiteName(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button type="submit" disabled={siteSubmitting}>
+                    {siteSubmitting
+                      ? copy.common.saving
+                      : editingSiteId
+                        ? copy.site.update
+                        : copy.site.save}
+                  </Button>
+                  {editingSiteId && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        setEditingSiteId(null);
+                        setNewSiteId('');
+                        setNewSiteName('');
+                      }}
+                      disabled={siteSubmitting}
+                    >
+                      {copy.common.cancel}
+                    </Button>
+                  )}
+                  {!editingSiteId && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => refetchSites()}
+                      disabled={siteSubmitting}
+                    >
+                      {copy.common.refresh}
+                    </Button>
+                  )}
+                </div>
+              </form>
+              {siteError && <p className="text-destructive text-sm">{siteError}</p>}
+              <SiteTree
+                sites={sites}
+                loading={sitesLoading}
+                onDelete={handleDeleteSite}
+                onEdit={(site) => {
+                  setEditingSiteId(site.id);
+                  setNewSiteId(site.id);
+                  setNewSiteName(site.name);
+                }}
+              />
+            </div>
+          </TabsContent>
+          <TabsContent value="zones" className="mt-4 flex-1">
+            <ZoneLayoutEditor
+              zones={registeredZones}
+              agents={agents}
+              onRefresh={() => Promise.all([refetchZones(), refetchCameras()])}
+              authHeaders={authHeaders}
+              jsonHeaders={jsonHeaders}
+            />
+          </TabsContent>
+
+          {/* ═══════════════════════════════════════════════════════ */}
+          {/*  ANALYTICS DATA TAB — Perimeters & Lines Management   */}
+          {/* ═══════════════════════════════════════════════════════ */}
+          <TabsContent value="analyticsData" className="mt-4 flex-1">
+            <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-3">
+                <Badge variant="outline">
+                  {formatInventoryText(copy.analytics.countLabel, { count: analyticsItems.length })}
+                </Badge>
+                <span className="text-muted-foreground text-xs">
+                  {formatInventoryText(copy.analytics.perimeters, {
+                    count: analyticsItems.filter((i) => i.type === 'perimeter').length,
+                  })}{' '}
+                  ·{' '}
+                  {formatInventoryText(copy.analytics.lines, {
+                    count: analyticsItems.filter((i) => i.type === 'footfall').length,
+                  })}
+                </span>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void fetchAnalyticsItems()}
+                disabled={analyticsLoading}
+              >
+                {analyticsLoading ? copy.common.loading : copy.common.refresh}
+              </Button>
+            </div>
+
+            {analyticsLoading && analyticsItems.length === 0 ? (
+              <p className="text-muted-foreground py-8 text-center text-sm">
+                {copy.analytics.dataLoading}
+              </p>
+            ) : analyticsItems.length === 0 ? (
+              <p className="text-muted-foreground py-8 text-center text-sm">
+                {copy.analytics.empty}
+              </p>
+            ) : (
+              <div className="border-border/60 overflow-x-auto rounded-lg border">
+                <table className="w-full min-w-[760px] text-sm">
+                  <thead>
+                    <tr className="bg-muted/50 border-border/40 border-b">
+                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                        {copy.analytics.headers.name}
+                      </th>
+                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                        {copy.analytics.headers.type}
+                      </th>
+                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                        {copy.analytics.headers.category}
+                      </th>
+                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                        {copy.analytics.headers.camera}
+                      </th>
+                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                        {copy.analytics.headers.floor}
+                      </th>
+                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                        {copy.analytics.headers.traffic}
+                      </th>
+                      <th className="text-muted-foreground px-4 py-2.5 text-right text-xs font-bold uppercase tracking-wider">
+                        {copy.analytics.headers.actions}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {analyticsItems.map((item) => {
+                      const categoryKey = item.is_mall_entry
+                        ? 'mallEntry'
+                        : item.is_floor_entry
+                          ? 'floorEntry'
+                          : item.is_stall_entry || item.is_stall
+                            ? 'store'
+                            : item.is_passage
+                              ? 'passage'
+                              : 'commonArea';
+                      const categoryLabel = copy.analytics.category[categoryKey];
+                      const categoryColor =
+                        {
+                          mallEntry: 'bg-blue-500/15 text-blue-400',
+                          floorEntry: 'bg-violet-500/15 text-violet-400',
+                          store: 'bg-emerald-500/15 text-emerald-400',
+                          passage: 'bg-amber-500/15 text-amber-400',
+                          commonArea: 'bg-slate-500/15 text-slate-400',
+                        }[categoryKey] ?? 'bg-slate-500/15 text-slate-400';
+
+                      return (
+                        <tr
+                          key={item.id}
+                          className="border-border/20 hover:bg-muted/30 border-b transition-colors"
+                        >
+                          <td className="px-4 py-3">
+                            <div className="text-foreground font-medium">{item.label}</div>
+                            <div className="text-muted-foreground font-mono text-[10px]">
+                              {item.id}
+                            </div>
+                            <CalibrationCorrelationLine source={item} />
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1.5">
+                              {item.type === 'perimeter' ? (
+                                <Layers className="text-muted-foreground h-3.5 w-3.5" />
+                              ) : (
+                                <ArrowLeftRight className="text-muted-foreground h-3.5 w-3.5" />
+                              )}
+                              <span className="text-foreground">
+                                {item.type === 'perimeter'
+                                  ? copy.analytics.itemType.perimeter
+                                  : copy.analytics.itemType.tripwire}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={cn(
+                                'rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                                categoryColor,
+                              )}
+                            >
+                              {categoryLabel}
+                            </span>
+                          </td>
+                          <td className="text-muted-foreground px-4 py-3 font-mono text-xs">
+                            {item.cameraId}
+                          </td>
+                          <td className="text-muted-foreground px-4 py-3 text-xs">
+                            {agentNameMap.get(item.agentId) ?? item.agentId}
+                          </td>
+                          <td className="px-4 py-3 text-xs">
+                            {item.type === 'footfall' ? (
+                              <span className="text-foreground tabular-nums">
+                                {(item.totalIn ?? 0).toLocaleString()} {copy.common.entered} /{' '}
+                                {(item.totalOut ?? 0).toLocaleString()} {copy.common.exited}
+                              </span>
+                            ) : (
+                              <span className="text-foreground tabular-nums">
+                                {item.latestCount ?? 0} inside
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleDeleteAnalyticsItem(item);
+                              }}
+                              title={formatInventoryText(copy.analytics.deleteAction, {
+                                label: item.label,
+                              })}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      )}
+      <AgentDialog
+        open={agentModalOpen}
+        agent={editingAgent}
+        sites={sites}
+        onOpenChange={(open) => !open && setEditingAgent(null)}
+        onSave={async (agent) => {
+          try {
+            const response = await fetch(`/web-api/agents/register`, {
+              method: 'POST',
+              headers: jsonHeaders,
+              body: JSON.stringify({
+                id: agent.id || undefined,
+                name: agent.name,
+                siteId: agent.siteId,
+                version: agent.version || undefined,
+                capacity:
+                  agent.capacity === undefined || agent.capacity === null
+                    ? undefined
+                    : Number(agent.capacity),
+              }),
+            });
+            if (!response.ok) {
+              throw new Error(`Failed to save agent (${response.status})`);
+            }
+            await refetchAgents();
+            setEditingAgent(null);
+          } catch (error) {
+            console.error('Failed to save agent', error);
+            window.alert(copy.agents.saveError);
+          }
+        }}
+      />
+
+      <CameraDialog
+        open={cameraModalOpen}
+        camera={editingCamera}
+        agents={agents}
+        sites={sites}
+        zones={registeredZones}
+        onOpenChange={(open) => !open && setEditingCamera(null)}
+        onSave={async (camera) => {
+          try {
+            const response = await fetch(`/web-api/cameras/register`, {
+              method: 'POST',
+              headers: jsonHeaders,
+              body: JSON.stringify({
+                id: camera.id || undefined,
+                agentId: camera.agentId,
+                cameraId: camera.cameraId,
+                siteId: camera.site,
+                zoneId: camera.zoneId,
+                name: camera.name,
+                rtspUrl: camera.rtspUrl,
+                lnprEnabled: camera.lnprEnabled === true,
+                gateControlEnabled: camera.gateControlEnabled === true,
+                enabledAiRuleIntents: normalizeAiRuleIntents(camera.enabledAiRuleIntents),
+                health:
+                  camera.streamStatus === 'up' ? { status: 'healthy' } : { status: 'critical' },
+              }),
+            });
+            if (!response.ok) {
+              let detail = '';
+              try {
+                const parsed = await response.json();
+                detail =
+                  typeof parsed?.message === 'string'
+                    ? parsed.message
+                    : Array.isArray(parsed?.message)
+                      ? parsed.message.join(', ')
+                      : '';
+              } catch {
+                /* ignore */
+              }
+              throw new Error(
+                `Failed to save camera (${response.status})${detail ? `: ${detail}` : ''}`,
+              );
+            }
+            await refetchCameras();
+            setEditingCamera(null);
+          } catch (error) {
+            console.error('Failed to save camera', error);
+            window.alert(copy.cameras.saveError);
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+function SiteTree({
+  sites,
+  loading,
+  onDelete,
+  onEdit,
+}: {
+  sites: SiteNode[];
+  loading?: boolean;
+  onDelete?: (id: string) => void;
+  onEdit?: (site: SiteNode) => void;
+}) {
+  const copy = useInventoryCopy();
+
+  if (loading && !sites.length) {
+    return <p className="text-muted-foreground text-sm">{copy.site.loading}</p>;
+  }
+
+  if (!sites.length) {
+    return <p className="text-muted-foreground text-sm">{copy.site.empty}</p>;
+  }
+
+  return (
+    <ul className="space-y-2 text-sm">
+      {sites.map((site) => (
+        <li key={site.id}>
+          <div className="text-foreground flex flex-wrap items-center gap-2 font-semibold">
+            <Badge variant="secondary">{copy.site.badge}</Badge>
+            <span>{site.name}</span>
+            <span className="text-muted-foreground text-xs">({site.id})</span>
+            <div className="ml-auto flex items-center gap-2">
+              {onEdit && (
+                <button
+                  type="button"
+                  className="text-muted-foreground hover:text-foreground inline-flex items-center text-xs"
+                  onClick={() => onEdit(site)}
+                >
+                  <Pencil className="mr-1 h-3 w-3" />
+                  {copy.common.edit}
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  className="text-destructive text-xs font-normal underline-offset-2 hover:underline"
+                  onClick={() => onDelete(site.id)}
+                >
+                  {copy.common.remove}
+                </button>
+              )}
+            </div>
+          </div>
+          {site.children?.length ? (
+            <ul className="text-muted-foreground mt-2 space-y-1 pl-6 text-xs">
+              {site.children.map((node) => (
+                <li key={node.id} className="flex items-center gap-2">
+                  <span className="bg-muted-foreground h-2 w-2 rounded-full" />
+                  {node.name}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AgentDialog({
+  open,
+  agent,
+  sites,
+  onOpenChange,
+  onSave,
+}: {
+  open: boolean;
+  agent: InventoryAgent | null;
+  sites: SiteNode[];
+  onOpenChange: (open: boolean) => void;
+  onSave: (agent: InventoryAgent) => void;
+}) {
+  const copy = useInventoryCopy();
+
+  const [form, setForm] = useState(agent);
+
+  useEffect(() => {
+    setForm(agent ?? null);
+  }, [agent]);
+
+  if (!form) return null;
+
+  const submit = () => {
+    const parsed = agentSchema.safeParse({
+      name: form.name.trim(),
+      siteId: form.siteId.trim(),
+      version: form.version?.trim() || undefined,
+      capacity:
+        form.capacity === undefined || form.capacity === null ? undefined : Number(form.capacity),
+    });
+    if (!parsed.success) {
+      return;
+    }
+
+    const next: InventoryAgent = {
+      ...form,
+      ...parsed.data,
+      version: parsed.data.version ?? '',
+      lastSeen: form.lastSeen ?? new Date().toISOString(),
+      status: form.status ?? 'offline',
+    };
+    onSave(next);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{form.name ? copy.agents.titleEdit : copy.agents.titleCreate}</DialogTitle>
+          <DialogDescription>{copy.agents.description}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>{copy.agents.nameLabel}</Label>
+            <Input
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.agents.idLabel}</Label>
+            <Input
+              value={form.id ?? ''}
+              onChange={(event) => setForm({ ...form, id: event.target.value.trim() })}
+              placeholder={copy.agents.idPlaceholder}
+            />
+            <p className="text-muted-foreground text-xs">{copy.agents.idHelp}</p>
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.agents.siteLabel}</Label>
+            {sites.length > 0 ? (
+              <Select value={form.siteId} onValueChange={(siteId) => setForm({ ...form, siteId })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {sites.map((site) => (
+                    <SelectItem key={site.id} value={site.id}>
+                      {site.name} ({site.id})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-muted-foreground text-xs">{copy.agents.createHint}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.agents.versionLabel}</Label>
+            <Input
+              value={form.version}
+              placeholder={copy.agents.versionPlaceholder}
+              onChange={(event) => setForm({ ...form, version: event.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.agents.capacityLabel}</Label>
+            <Input
+              type="number"
+              min={0}
+              value={form.capacity ?? ''}
+              placeholder={copy.agents.capacityPlaceholder}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  capacity: event.target.value === '' ? undefined : Number(event.target.value),
+                })
+              }
+            />
+            <p className="text-muted-foreground text-xs">{copy.agents.capacityHint}</p>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="secondary" onClick={() => onOpenChange(false)} type="button">
+            {copy.common.cancel}
+          </Button>
+          <Button onClick={submit} type="button" disabled={!form.siteId}>
+            {copy.common.save}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type ZoneLayoutEditorProps = {
+  zones: ZoneRegistryItem[];
+  agents: InventoryAgent[];
+  onRefresh: () => void;
+  authHeaders: Record<string, string>;
+  jsonHeaders: Record<string, string>;
+};
+
+function ZoneLayoutEditor({
+  zones,
+  agents,
+  onRefresh,
+  authHeaders,
+  jsonHeaders,
+}: ZoneLayoutEditorProps) {
+  const copy = useInventoryCopy();
+
+  const DEFAULT_BOUNDS = { x: 0.1, y: 0.1, width: 0.2, height: 0.2 };
+  const [name, setName] = useState('');
+  const [floorId, setFloorId] = useState(agents[0]?.id ?? '');
+  const [bounds, setBounds] = useState(DEFAULT_BOUNDS);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [expandedFloors, setExpandedFloors] = useState<Record<string, boolean>>({});
+
+  const toggleFloor = (id: string) => {
+    setExpandedFloors((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const zonesByFloor = useMemo(() => {
+    const groups = new Map<string, ZoneRegistryItem[]>();
+    agents.forEach((a) => groups.set(a.id, []));
+
+    zones.forEach((zone) => {
+      if (!groups.has(zone.floorId)) {
+        groups.set(zone.floorId, []); // Handle zones with deleted agents if any?
+      }
+      groups.get(zone.floorId)?.push(zone);
+    });
+
+    // Sort zones within groups
+    groups.forEach((list) => {
+      list.sort((a, b) => a.name.localeCompare(b.name));
+    });
+
+    // Convert to sorted array of groups
+    return Array.from(groups.entries())
+      .map(([agentId, list]) => ({
+        agent: agents.find((a) => a.id === agentId) || { id: agentId, name: agentId, siteId: '' },
+        zones: list,
+      }))
+      .sort((a, b) =>
+        ((a.agent.name || a.agent.id) ?? '').localeCompare((b.agent.name || b.agent.id) ?? ''),
+      );
+  }, [zones, agents]);
+
+  useEffect(() => {
+    if (agents.length && Object.keys(expandedFloors).length === 0) {
+      const initial: Record<string, boolean> = {};
+      agents.forEach((a) => (initial[a.id] = true));
+      setExpandedFloors(initial);
+    }
+  }, [agents.length, expandedFloors, agents]);
+
+  useEffect(() => {
+    if (!floorId && agents[0]) {
+      setFloorId(agents[0].id);
+    }
+  }, [agents, floorId]);
+
+  useEffect(() => {
+    if (!editingId) return;
+    const target = zones.find((zone) => zone.id === editingId);
+    if (!target) return;
+    setName(target.name);
+    setFloorId(target.floorId);
+    if (target.bounds) {
+      setBounds(target.bounds);
+    }
+  }, [editingId, zones]);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setName('');
+    setBounds(DEFAULT_BOUNDS);
+    if (agents[0]) {
+      setFloorId(agents[0].id);
+    }
+  };
+
+  const clamp = (value: number, min = 0, max = 1) => Math.min(Math.max(value, min), max);
+
+  const updateBounds = (field: keyof typeof bounds, raw: string) => {
+    const numeric = Number(raw);
+    if (Number.isNaN(numeric)) return;
+    setBounds((prev) => {
+      const next = { ...prev };
+      if (field === 'width') {
+        const maxWidth = 1 - prev.x;
+        next.width = clamp(numeric, 0.01, maxWidth || 1);
+      } else if (field === 'height') {
+        const maxHeight = 1 - prev.y;
+        next.height = clamp(numeric, 0.01, maxHeight || 1);
+      } else {
+        next[field] = clamp(numeric);
+        if (field === 'x') {
+          next.width = Math.min(next.width, 1 - next.x);
+        }
+        if (field === 'y') {
+          next.height = Math.min(next.height, 1 - next.y);
+        }
+      }
+      return next;
+    });
+  };
+
+  const boundsError =
+    bounds.x + bounds.width > 1 || bounds.y + bounds.height > 1 ? copy.zones.boundsError : null;
+
+  const overlappingZone = zones
+    .filter((zone) => zone.floorId === floorId && zone.id !== editingId)
+    .find((zone) => zone.bounds && rectanglesOverlap(zone.bounds, bounds));
+
+  const disableSubmit =
+    !name.trim() || !floorId || Boolean(boundsError) || Boolean(overlappingZone);
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (disableSubmit) return;
+    try {
+      setSaving(true);
+      const payload = {
+        id: editingId ?? undefined,
+        floorId,
+        name: name.trim(),
+        bounds,
+      };
+      const method = editingId ? 'PUT' : 'POST';
+      const url = editingId ? `/web-api/zones/${encodeURIComponent(editingId)}` : `/web-api/zones`;
+      const response = await fetch(url, {
+        method,
+        headers: jsonHeaders,
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to save zone (${response.status})`);
+      }
+      toast({
+        title: editingId ? copy.zones.updateSaved : copy.zones.registeredToast,
+        description: `${payload.name} (${payload.floorId})`,
+      });
+      resetForm();
+      onRefresh();
+    } catch (error) {
+      console.error('Failed to save zone', error);
+      toast({
+        title: copy.zones.saveFailed,
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (zoneId: string) => {
+    if (!window.confirm(copy.zones.deleteConfirm)) return;
+    try {
+      setDeletingId(zoneId);
+      const response = await fetch(`/web-api/zones/${encodeURIComponent(zoneId)}`, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to delete zone (${response.status})`);
+      }
+      if (editingId === zoneId) {
+        resetForm();
+      }
+      toast({ title: copy.zones.removed });
+      await onRefresh();
+    } catch (error) {
+      console.error('Failed to delete zone', error);
+      toast({
+        title: copy.zones.deleteFailed,
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return (
+    <section className="border-border bg-card dark:bg-card/60 space-y-4 rounded-lg border p-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-foreground text-lg font-semibold">{copy.zones.title}</h3>
+          <p className="text-muted-foreground text-sm">{copy.zones.description}</p>
+        </div>
+        <Badge variant="outline">
+          {formatInventoryText(copy.zones.registered, { count: zones.length })}
+        </Badge>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[2fr,3fr]">
+        <form
+          className="border-border/70 bg-card/90 dark:bg-card/70 space-y-3 rounded-lg border p-4"
+          onSubmit={handleSubmit}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="zone-name-input">
+              {copy.zones.nameLabel}{' '}
+              {editingId && (
+                <span className="text-xs text-emerald-700 dark:text-emerald-300">
+                  ({copy.zones.editBadge})
+                </span>
+              )}
+            </Label>
+            <Input
+              id="zone-name-input"
+              placeholder={copy.zones.namePlaceholder}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="zone-floor-select">{copy.zones.floorLabel}</Label>
+            <Select value={floorId} onValueChange={setFloorId}>
+              <SelectTrigger id="zone-floor-select">
+                <SelectValue placeholder={copy.zones.selectAgent} />
+              </SelectTrigger>
+              <SelectContent>
+                {agents.map((agent) => (
+                  <SelectItem key={agent.id} value={agent.id}>
+                    {agent.name || agent.id}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(['x', 'y', 'width', 'height'] as Array<keyof typeof bounds>).map((field) => (
+              <div key={field} className="space-y-2">
+                <Label htmlFor={`zone-${field}`}>{copy.zones[field]}</Label>
+                <Input
+                  id={`zone-${field}`}
+                  type="number"
+                  step={0.01}
+                  min={0}
+                  max={1}
+                  value={bounds[field].toString()}
+                  onChange={(event) => updateBounds(field, event.target.value)}
+                />
+              </div>
+            ))}
+          </div>
+          {boundsError && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">{boundsError}</p>
+          )}
+          {overlappingZone && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              {formatInventoryText(copy.zones.overlaps, { name: overlappingZone.name })}
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <Button type="submit" disabled={disableSubmit || saving}>
+              {saving ? copy.common.saving : editingId ? copy.zones.update : copy.zones.register}
+            </Button>
+            {editingId && (
+              <Button type="button" variant="secondary" onClick={resetForm}>
+                {copy.zones.cancelEdit}
+              </Button>
+            )}
+          </div>
+        </form>
+
+        <div className="border-border/70 bg-card/90 dark:bg-card/70 space-y-3 rounded-lg border p-4">
+          <h4 className="text-foreground text-sm font-semibold">{copy.zones.registeredZones}</h4>
+          {zones.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{copy.zones.empty}</p>
+          ) : (
+            <div className="space-y-4">
+              {zonesByFloor.map((group) => {
+                const { agent, zones: groupZones } = group;
+                const isExpanded = expandedFloors[agent.id] ?? true;
+
+                if (groupZones.length === 0) return null; // Or show empty state per floor if desired?
+
+                return (
+                  <div
+                    key={agent.id}
+                    className="border-border/60 overflow-hidden rounded-lg border"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleFloor(agent.id)}
+                      className="bg-muted/30 hover:bg-muted/50 flex w-full items-center gap-2 p-2 text-sm font-semibold transition-colors"
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="text-muted-foreground h-4 w-4" />
+                      ) : (
+                        <ChevronRight className="text-muted-foreground h-4 w-4" />
+                      )}
+                      <span>{agent.name || agent.id}</span>
+                      <Badge variant="secondary" className="ml-auto text-[10px]">
+                        {formatInventoryText(copy.zones.registered, { count: groupZones.length })}
+                      </Badge>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="space-y-2 p-3">
+                        {groupZones.map((zone) => {
+                          const floorLabel = agent.name ?? zone.floorId;
+                          const isEditing = editingId === zone.id;
+                          return (
+                            <div
+                              key={`${zone.floorId}-${zone.id}`}
+                              className={cn(
+                                'border-border/70 bg-card/95 text-foreground dark:bg-card/80 rounded-lg border p-3 text-sm',
+                                isEditing ? 'border-emerald-400/60' : 'border-border/70',
+                              )}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <div className="font-semibold">{zone.name}</div>
+                                  <div className="text-muted-foreground text-xs">
+                                    {copy.zones.floor}: {floorLabel}
+                                  </div>
+                                  {zone.bounds ? (
+                                    <div className="text-muted-foreground text-xs">
+                                      {copy.zones.bounds}: {copy.zones.x} {zone.bounds.x.toFixed(2)}{' '}
+                                      · {copy.zones.y} {zone.bounds.y.toFixed(2)} ·{' '}
+                                      {copy.zones.width} {zone.bounds.width.toFixed(2)} ·{' '}
+                                      {copy.zones.height} {zone.bounds.height.toFixed(2)}
+                                    </div>
+                                  ) : (
+                                    <div className="text-xs text-amber-700 dark:text-amber-300">
+                                      {copy.zones.boundsNotSet}
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex gap-1">
+                                  <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={() => setEditingId(zone.id)}
+                                    aria-label={copy.zones.editLabel}
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    disabled={deletingId === zone.id}
+                                    onClick={() => handleDelete(zone.id)}
+                                    aria-label={copy.zones.deleteLabel}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function rectanglesOverlap(a: ZoneBounds, b: ZoneBounds) {
+  const ax2 = a.x + a.width;
+  const ay2 = a.y + a.height;
+  const bx2 = b.x + b.width;
+  const by2 = b.y + b.height;
+  return !(ax2 <= b.x || bx2 <= a.x || ay2 <= b.y || by2 <= a.y);
+}
+
+function CameraDialog({
+  open,
+  camera,
+  agents,
+  sites,
+  zones,
+  onOpenChange,
+  onSave,
+}: {
+  open: boolean;
+  camera: InventoryCamera | null;
+  agents: InventoryAgent[];
+  sites: SiteNode[];
+  zones: ZoneRegistryItem[];
+  onOpenChange: (open: boolean) => void;
+  onSave: (camera: InventoryCamera) => void;
+}) {
+  const copy = useInventoryCopy();
+
+  const [form, setForm] = useState(camera);
+
+  useEffect(() => {
+    setForm(camera ?? null);
+  }, [camera]);
+
+  const zonesByFloor = useMemo(() => {
+    const map = new Map<string, ZoneRegistryItem[]>();
+    zones.forEach((zone) => {
+      const key = normalizeIdValue(zone.floorId);
+      const list = map.get(key);
+      if (list) {
+        list.push(zone);
+      } else {
+        map.set(key, [zone]);
+      }
+    });
+    map.forEach((list) => list.sort((a, b) => a.name.localeCompare(b.name)));
+    return map;
+  }, [zones]);
+
+  useEffect(() => {
+    if (!form) return;
+    setForm((prev) => {
+      if (!prev) return prev;
+      const currentZones = zonesByFloor.get(normalizeIdValue(prev.agentId)) ?? [];
+      if (!currentZones.length) {
+        return prev.zoneId ? { ...prev, zoneId: undefined } : prev;
+      }
+      if (prev.zoneId && currentZones.some((zone) => zone.id === prev.zoneId)) {
+        return prev;
+      }
+      return { ...prev, zoneId: currentZones[0]?.id };
+    });
+  }, [form, zonesByFloor]);
+
+  if (!form) return null;
+
+  const zonesForAgent = zonesByFloor.get(normalizeIdValue(form.agentId)) ?? [];
+
+  const submit = () => {
+    const sanitized = {
+      ...form,
+      name: form.name.trim(),
+      agentId: form.agentId.trim(),
+      cameraId: form.cameraId.trim(),
+      zoneId: form.zoneId?.trim() ? form.zoneId.trim() : undefined,
+      site: form.site.trim(),
+      rtspUrl: form.rtspUrl?.trim() || undefined,
+      lnprEnabled: form.lnprEnabled === true,
+      gateControlEnabled: form.gateControlEnabled === true,
+      enabledAiRuleIntents: normalizeAiRuleIntents(form.enabledAiRuleIntents),
+    };
+    const parsed = cameraSchema.safeParse(sanitized);
+    if (!parsed.success) {
+      return;
+    }
+    const normalized: InventoryCamera = {
+      ...form,
+      ...parsed.data,
+      id: `${parsed.data.agentId}-${parsed.data.cameraId}`,
+      streamStatus: parsed.data.streamStatus,
+      lnprEnabled: parsed.data.lnprEnabled,
+      gateControlEnabled: parsed.data.gateControlEnabled,
+      enabledAiRuleIntents: parsed.data.enabledAiRuleIntents,
+    };
+    onSave(normalized);
+  };
+
+  const lnprAudit = formatCapabilityAudit(form.lnprConfig?.updatedAt, form.lnprConfig?.updatedBy);
+  const gateControlAudit = formatCapabilityAudit(
+    form.gateControlConfig?.updatedAt,
+    form.gateControlConfig?.updatedBy,
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{form.name ? copy.cameras.titleEdit : copy.cameras.titleCreate}</DialogTitle>
+          <DialogDescription>{copy.cameras.description}</DialogDescription>
+        </DialogHeader>
+        <div className="max-h-[60vh] space-y-4 overflow-y-auto px-1">
+          <div className="space-y-2">
+            <Label>{copy.cameras.nameLabel}</Label>
+            <Input
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.cameras.agentLabel}</Label>
+            <Select
+              value={form.agentId}
+              onValueChange={(agentId) =>
+                setForm((prev) => {
+                  if (!prev) return prev;
+                  const candidateZones = zonesByFloor.get(normalizeIdValue(agentId)) ?? [];
+                  const nextZoneId = candidateZones.some((zone) => zone.id === prev.zoneId)
+                    ? prev.zoneId
+                    : candidateZones[0]?.id;
+                  return { ...prev, agentId, zoneId: nextZoneId };
+                })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {agents.map((agent) => (
+                  <SelectItem key={agent.id} value={agent.id}>
+                    {agent.name} ({agent.id})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.cameras.cameraIdLabel}</Label>
+            <Input
+              value={form.cameraId}
+              onChange={(event) => setForm({ ...form, cameraId: event.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.cameras.zoneLabel}</Label>
+            {zonesForAgent.length ? (
+              <Select
+                value={form.zoneId ?? 'unassigned'}
+                onValueChange={(zoneId) =>
+                  setForm({
+                    ...form,
+                    zoneId: zoneId === 'unassigned' ? undefined : zoneId,
+                  })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={copy.cameras.selectZone} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="unassigned">{copy.cameras.unassigned}</SelectItem>
+                  {zonesForAgent.map((zone) => (
+                    <SelectItem key={zone.id} value={zone.id}>
+                      {zone.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div className="rounded-md border border-dashed border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-200">
+                {copy.cameras.noZonesForAgent}{' '}
+                <Link href={REGISTER_ZONE_URL} className="underline-offset-2 hover:underline">
+                  {copy.cameras.registerZones}
+                </Link>
+              </div>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.cameras.siteLabel}</Label>
+            {sites.length > 0 ? (
+              <Select value={form.site} onValueChange={(site) => setForm({ ...form, site })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {sites.map((site) => (
+                    <SelectItem key={site.id} value={site.id}>
+                      {site.name} ({site.id})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-muted-foreground text-xs">{copy.cameras.registerSiteHint}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.cameras.rtspLabel}</Label>
+            <Input
+              value={form.rtspUrl ?? ''}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  rtspUrl: event.target.value,
+                })
+              }
+              placeholder={copy.cameras.rtspPlaceholder}
+            />
+            <p className="text-muted-foreground text-xs">{copy.cameras.rtspHint}</p>
+          </div>
+          <div className="space-y-2">
+            <Label>{copy.cameras.streamStateLabel}</Label>
+            <Select
+              value={form.streamStatus}
+              onValueChange={(streamStatus) =>
+                setForm({ ...form, streamStatus: streamStatus as InventoryCamera['streamStatus'] })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="down">{copy.cameras.streamDown}</SelectItem>
+                <SelectItem value="up">{copy.cameras.streamUp}</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-muted-foreground text-xs">{copy.cameras.streamStatusHint}</p>
+          </div>
+          <div className="border-border/60 space-y-3 rounded-lg border p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="camera-lnpr-toggle">{copy.cameras.lnprLabel}</Label>
+                <p className="text-muted-foreground text-xs">{copy.cameras.lnprHint}</p>
+                {lnprAudit ? (
+                  <p className="text-muted-foreground text-[11px]">
+                    {formatInventoryText(copy.cameras.auditHint, lnprAudit)}
+                  </p>
+                ) : null}
+              </div>
+              <Switch
+                id="camera-lnpr-toggle"
+                checked={form.lnprEnabled === true}
+                onCheckedChange={(checked) => setForm({ ...form, lnprEnabled: checked })}
+              />
+            </div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="camera-gate-toggle">{copy.cameras.gateControlLabel}</Label>
+                <p className="text-muted-foreground text-xs">{copy.cameras.gateControlHint}</p>
+                {gateControlAudit ? (
+                  <p className="text-muted-foreground text-[11px]">
+                    {formatInventoryText(copy.cameras.auditHint, gateControlAudit)}
+                  </p>
+                ) : null}
+              </div>
+              <Switch
+                id="camera-gate-toggle"
+                checked={form.gateControlEnabled === true}
+                onCheckedChange={(checked) => setForm({ ...form, gateControlEnabled: checked })}
+              />
+            </div>
+            <div className="border-border/60 space-y-2 border-t pt-3">
+              <div className="space-y-1">
+                <Label>{copy.cameras.aiRuleIntentsLabel}</Label>
+                <p className="text-muted-foreground text-xs">{copy.cameras.aiRuleIntentsHint}</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {AI_RULE_INTENT_OPTIONS.map((option) => {
+                  const enabled = normalizeAiRuleIntents(form.enabledAiRuleIntents).includes(
+                    option.value,
+                  );
+                  const label = copy.cameras.aiRuleIntentOptions[option.value] ?? option.label;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={cn(
+                        'flex items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition-colors',
+                        enabled
+                          ? 'border-primary/50 bg-primary/10 text-primary'
+                          : 'border-border/60 text-muted-foreground hover:bg-muted/50',
+                      )}
+                      onClick={() => {
+                        const current = normalizeAiRuleIntents(form.enabledAiRuleIntents);
+                        setForm({
+                          ...form,
+                          enabledAiRuleIntents: enabled
+                            ? current.filter((intent) => intent !== option.value)
+                            : [...current, option.value],
+                        });
+                      }}
+                    >
+                      <span>{label}</span>
+                      <span className="text-[10px]">
+                        {enabled ? copy.common.enabled : copy.common.disabled}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="secondary" onClick={() => onOpenChange(false)} type="button">
+            {copy.common.cancel}
+          </Button>
+          <Button onClick={submit} type="button" disabled={!form.agentId || !form.site}>
+            {copy.common.save}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CameraRow({
+  camera,
+  agentNameMap,
+  zoneNameMap,
+  siteNameMap,
+  onEdit,
+  onDelete,
+  onToggleAiHd,
+}: {
+  camera: InventoryCamera;
+  agentNameMap: Map<string, string>;
+  zoneNameMap: Map<string, string>;
+  siteNameMap: Map<string, string>;
+  onEdit: () => void;
+  onDelete: () => void;
+  onToggleAiHd?: (enabled: boolean) => void;
+}) {
+  const copy = useInventoryCopy();
+
+  const isLive = camera.streamStatus === 'up';
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewExpanded, setPreviewExpanded] = useState(false);
+  const [aiHdPending, setAiHdPending] = useState(false);
+  const [aiHdError, setAiHdError] = useState(false);
+
+  const aiHdEnabled = camera.streamPolicy?.aiHdEnabled === true;
+  const canToggleAiHd = isLive && onToggleAiHd;
+  const lnprEnabled = camera.lnprEnabled === true;
+  const gateControlEnabled = camera.gateControlEnabled === true;
+  const aiRuleIntentCount = normalizeAiRuleIntents(camera.enabledAiRuleIntents).length;
+
+  const aiHdBadgeLabel = aiHdPending
+    ? copy.cameras.applying
+    : aiHdError
+      ? copy.common.error
+      : aiHdEnabled
+        ? copy.common.enabled
+        : copy.common.disabled;
+
+  const aiHdBadgeClass = aiHdPending
+    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+    : aiHdError
+      ? 'bg-red-500/15 text-red-400 border-red-500/30'
+      : aiHdEnabled
+        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+        : 'bg-muted text-muted-foreground border-border/50';
+
+  const handleAiHdToggle = async (enabled: boolean) => {
+    if (!onToggleAiHd) return;
+    setAiHdPending(true);
+    setAiHdError(false);
+    try {
+      await onToggleAiHd(enabled);
+    } catch {
+      setAiHdError(true);
+    } finally {
+      setAiHdPending(false);
+    }
+  };
+
+  return (
+    <>
+      <div
+        className={cn(
+          'group relative rounded-xl border p-4 transition-all duration-300',
+          'hover:scale-[1.01] hover:shadow-md',
+          isLive
+            ? 'border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 hover:border-emerald-500/30'
+            : 'bg-card border-border/60 hover:border-border',
+        )}
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-4">
+            <div
+              className={cn(
+                'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg transition-colors',
+                isLive
+                  ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/20'
+                  : 'bg-muted text-muted-foreground',
+              )}
+            >
+              <Camera className="h-5 w-5" />
+            </div>
+
+            <div className="min-w-0">
+              <div className="mb-0.5 flex items-center gap-2">
+                <h3 className="text-foreground truncate text-sm font-semibold">{camera.name}</h3>
+                {isLive && (
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                  </span>
+                )}
+              </div>
+              <div className="text-muted-foreground flex items-center gap-2 text-xs">
+                <code className="bg-muted/50 rounded px-1 py-0.5 font-mono text-[10px] uppercase tracking-wide">
+                  {camera.cameraId}
+                </code>
+                <span>·</span>
+                <span className="truncate">{siteNameMap.get(camera.site) ?? camera.site}</span>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'h-5 px-1.5 text-[10px]',
+                    lnprEnabled
+                      ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                      : 'border-border/50 bg-background/60 text-muted-foreground',
+                  )}
+                >
+                  {copy.cameras.lnprBadge}{' '}
+                  {lnprEnabled ? copy.common.enabled : copy.common.disabled}
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'h-5 px-1.5 text-[10px]',
+                    gateControlEnabled
+                      ? 'border-sky-500/30 bg-sky-500/10 text-sky-300'
+                      : 'border-border/50 bg-background/60 text-muted-foreground',
+                  )}
+                >
+                  {copy.cameras.gateControlBadge}{' '}
+                  {gateControlEnabled ? copy.common.enabled : copy.common.disabled}
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'h-5 px-1.5 text-[10px]',
+                    aiRuleIntentCount > 0
+                      ? 'border-violet-500/30 bg-violet-500/10 text-violet-300'
+                      : 'border-border/50 bg-background/60 text-muted-foreground',
+                  )}
+                >
+                  {copy.cameras.aiRuleIntentsBadge} {aiRuleIntentCount}
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+            {/* AI HD Toggle */}
+            <div
+              className="flex items-center gap-2"
+              title={
+                canToggleAiHd
+                  ? copy.cameras.aiHdInfo
+                  : isLive
+                    ? copy.cameras.aiHdToggleHint
+                    : copy.cameras.aiHdOfflineHint
+              }
+            >
+              <Zap
+                className={cn(
+                  'h-3.5 w-3.5',
+                  aiHdEnabled ? 'text-amber-400' : 'text-muted-foreground/50',
+                )}
+              />
+              <span className="text-muted-foreground text-[10px] font-semibold uppercase tracking-wider">
+                {copy.cameras.aiHd}
+              </span>
+              <Switch
+                checked={aiHdEnabled}
+                onCheckedChange={handleAiHdToggle}
+                disabled={!canToggleAiHd || aiHdPending}
+                className={cn(aiHdEnabled && 'bg-amber-500')}
+              />
+              <Badge variant="outline" className={cn('h-5 px-1.5 text-[10px]', aiHdBadgeClass)}>
+                {aiHdBadgeLabel}
+              </Badge>
+            </div>
+
+            {camera.rtspUrl ? (
+              <Badge
+                variant="outline"
+                className="border-border/50 bg-background/50 text-muted-foreground hidden h-6 max-w-[100px] truncate text-[10px] sm:inline-flex"
+                title={camera.rtspUrl}
+              >
+                {copy.cameras.linkedRtsp}
+              </Badge>
+            ) : (
+              <Badge
+                variant="secondary"
+                className="text-muted-foreground/60 hidden h-6 text-[10px] sm:inline-flex"
+              >
+                {copy.cameras.noRtsp}
+              </Badge>
+            )}
+
+            <div className="border-border/40 flex w-full items-center justify-end gap-1 pt-2 sm:w-auto sm:border-l sm:pl-2 sm:pt-0">
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(true)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold shadow-sm transition-all',
+                  isLive
+                    ? 'bg-emerald-500 text-white hover:bg-emerald-600 hover:shadow-emerald-500/20'
+                    : 'bg-primary/10 text-primary hover:bg-primary/20',
+                )}
+                title={copy.cameras.preview}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                {copy.cameras.view}
+              </button>
+
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8"
+                onClick={onEdit}
+                aria-label={`${copy.common.edit} ${camera.name}`}
+              >
+                <Pencil className="text-muted-foreground h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 hover:bg-red-500/10 hover:text-red-500"
+                onClick={onDelete}
+                aria-label={`${copy.common.delete} ${camera.name}`}
+              >
+                <Trash2 className="text-muted-foreground/70 h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* SD Preview Dialog */}
+      <Dialog
+        open={previewOpen}
+        onOpenChange={(open) => {
+          setPreviewOpen(open);
+          if (!open) setPreviewExpanded(false);
+        }}
+      >
+        <DialogContent
+          className={
+            previewExpanded
+              ? 'fixed inset-0 !left-0 !top-0 flex h-screen max-h-screen w-screen max-w-none !translate-x-0 !translate-y-0 flex-col overflow-hidden rounded-none p-4'
+              : 'max-h-[90vh] w-[calc(100vw-2rem)] max-w-xl'
+          }
+        >
+          <DialogHeader className="flex-shrink-0">
+            <DialogTitle className="flex flex-wrap items-center gap-2">
+              <div
+                className={cn(
+                  'flex h-6 w-6 items-center justify-center rounded-md',
+                  isLive ? 'bg-emerald-500 text-white' : 'bg-muted text-muted-foreground',
+                )}
+              >
+                <Camera className="h-3.5 w-3.5" />
+              </div>
+              {camera.name}
+              {isLive && (
+                <Badge
+                  variant="outline"
+                  className="border-emerald-500/30 text-[10px] text-emerald-500"
+                >
+                  {copy.common.live}
+                </Badge>
+              )}
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground text-xs">
+              {siteNameMap.get(camera.site) ?? camera.site} · {camera.cameraId}
+              {camera.agentId && ` · ${agentNameMap.get(camera.agentId) ?? camera.agentId}`}
+              {camera.zoneId && ` · ${zoneNameMap.get(camera.zoneId) ?? camera.zoneId}`}
+            </DialogDescription>
+          </DialogHeader>
+          <div
+            className={cn(
+              'border-border/60 relative overflow-hidden rounded-lg border bg-black',
+              previewExpanded ? 'min-h-0 flex-1' : '',
+            )}
+          >
+            {previewOpen &&
+              (isLive ? (
+                <SdPlaybackSurface
+                  camera={camera}
+                  className={previewExpanded ? 'h-full w-full' : 'relative aspect-video w-full'}
+                  cameraId={camera.cameraId}
+                  agentId={camera.agentId?.trim()}
+                  whepUrl={camera.streams?.sd}
+                  labelOverride={copy.cameras.sdLabel}
+                  fallbackSurface="inventory"
+                  fallbackPriority={previewExpanded ? 'focused' : 'visible'}
+                />
+              ) : (
+                <div
+                  className={cn(
+                    'flex items-center justify-center bg-black text-center text-white',
+                    previewExpanded ? 'h-full w-full' : 'relative aspect-video w-full',
+                  )}
+                >
+                  <div>
+                    <p className="text-sm font-medium">{copy.cameras.previewEmptyTitle}</p>
+                    <p className="text-xs opacity-70">{copy.cameras.previewEmptyDescription}</p>
+                  </div>
+                </div>
+              ))}
+            <button
+              type="button"
+              onClick={() => setPreviewExpanded(!previewExpanded)}
+              className="absolute right-2 top-2 z-20 rounded-md bg-black/60 p-1.5 text-white transition-colors hover:bg-black/80"
+              title={previewExpanded ? copy.common.minimize : copy.common.expand}
+            >
+              {previewExpanded ? (
+                <Minimize2 className="h-4 w-4" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

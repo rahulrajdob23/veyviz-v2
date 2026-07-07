@@ -1,0 +1,104 @@
+{
+  "generatedAt": "2026-07-04T14:22:19+05:30",
+  "agent": "Agent 3 - LEDGER RUNTIME",
+  "branch": "codex/fpc-ledger-runtime",
+  "base": "codex/prd-final-production-closure",
+  "approvedEnvironment": "vevyiz-tenants",
+  "forbiddenEnvironmentUsed": false,
+  "forbiddenEnvironment": "surveillance-demo-490508",
+  "transportChosen": "MongoDB DB outbox in analytics runtime boundary",
+  "durableCollection": "operations_ledger_outbox_events",
+  "materializedCollection": "operations_ledger_events",
+  "checkpointCollection": "operations_ingestion_checkpoints",
+  "deadLetterCollection": "operations_dead_letters",
+  "liveDbMutationPerformed": false,
+  "deploymentPerformed": false,
+  "dockerBuildOrPushPerformed": false,
+  "kubernetesMutationPerformed": false,
+  "secretManagerMutationPerformed": false,
+  "requiredEventTypes": [
+    "analytics.queue_threshold_breached.v1",
+    "analytics.restricted_zone_presence.v1",
+    "lpr.plate_recognized.v1",
+    "lpr.policy_matched.v1",
+    "lpr.visit_decision_recorded.v1",
+    "operations.ledger.decision_recorded.v1",
+    "drawing.calibration_published.v1",
+    "drawing.calibration_readiness_changed.v1"
+  ],
+  "behaviorCoverage": {
+    "businessEventsPersistBeforeLedgerMaterialization": "publishOperationsLedgerEnvelopes writes pending outbox rows before replay/materialization.",
+    "ledgerEventTransportDurable": "operations_ledger_outbox_events stores tenantId, eventId, eventType, sourceService, idempotencyKey, replayKey, envelope, attempts, status, and availableAt.",
+    "replayWorks": "replayOperationsLedgerOutbox consumes pending/failed rows; tools/operations-ledger/replay-outbox.mjs exposes token-protected replay.",
+    "duplicateQueueEventCreatesOneLedgerRecord": "covered by normalizes duplicate versioned queue envelopes into one tenant-scoped ledger write.",
+    "duplicateLprDecisionCreatesOneLedgerRecord": "covered by LPR decision upsert on tenantId plus idempotencyKey and alias replay tests.",
+    "malformedEventDeadLetters": "new regression covers malformed durable outbox envelope DLQ and redaction.",
+    "staleCalibrationDeadLetters": "covered by stale calibration metadata replay test.",
+    "deadLetterRedactsSecrets": "covered by AI analytics and durable outbox redaction tests.",
+    "tenantScopingEnforced": "covered by tenant-scoped list/get/replay filters and update predicates.",
+    "lprDecisionCreatesLedgerRecord": "covered by recordLprVisitDecision and replay alias tests.",
+    "queueBreachCreatesLedgerException": "covered by calibrated queue breach replay and duplicate queue tests.",
+    "restrictedZoneCreatesLedgerException": "covered by weak after-hours restricted-zone evidence test."
+  },
+  "migrationSource": {
+    "required": true,
+    "descriptor": "services/analytics/src/migrations/operations-ledger-outbox-indexes.ts",
+    "indexes": [
+      {
+        "name": "operations_ledger_outbox_tenant_idempotency_unique",
+        "key": {
+          "tenantId": 1,
+          "idempotencyKey": 1
+        },
+        "unique": true
+      },
+      {
+        "name": "operations_ledger_outbox_replay_due",
+        "key": {
+          "tenantId": 1,
+          "status": 1,
+          "availableAt": 1
+        }
+      },
+      {
+        "name": "operations_ledger_outbox_visibility",
+        "key": {
+          "tenantId": 1,
+          "eventType": 1,
+          "status": 1
+        }
+      }
+    ]
+  },
+  "commandsRun": [
+    {
+      "command": "node_modules\\.bin\\jest.cmd operations-ledger.service.spec.ts --runInBand --detectOpenHandles",
+      "cwd": "services/analytics",
+      "phase": "red",
+      "result": "failed as expected",
+      "evidence": "malformed durable outbox envelopes returned failed: 1 instead of deadLettered: 1"
+    },
+    {
+      "command": "..\\..\\libs\\shared\\node_modules\\.bin\\tsc.cmd -p tsconfig.build.json",
+      "cwd": "libs/shared",
+      "result": "passed",
+      "reason": "fresh worktree needed @veyviz/shared dist output for focused Jest"
+    },
+    {
+      "command": "node_modules\\.bin\\jest.cmd operations-ledger.service.spec.ts --runInBand --detectOpenHandles",
+      "cwd": "services/analytics",
+      "phase": "green",
+      "result": "passed",
+      "tests": "38 passed"
+    }
+  ],
+  "sourceFilesChanged": [
+    "services/analytics/src/services/operations-ledger.service.ts",
+    "services/analytics/src/services/operations-ledger.service.spec.ts",
+    "docs/product-readiness/ledger-runtime-final-proof.md",
+    "artifacts/ops-proof/ledger-runtime-source-proof.json",
+    "artifacts/ops-proof/ledger-runtime-live-proof-template.json"
+  ],
+  "blockers": []
+}
+

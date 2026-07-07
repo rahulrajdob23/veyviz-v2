@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: watchlist-service-config
+  annotations:
+    bindings.veyviz.com/profile: watchlist-config-secret-bindings
+    config.veyviz.com/overlay-fill: managed-mongodb-redis-gcs-and-upload-scan
+    db.veyviz.com/endpoint-refs: watchlist-mongodb,watchlist-redis
+    storage.veyviz.com/object-store-refs: watchlist-gcs
+    storage.veyviz.com/redis-durable-authority: 'false'
+data:
+  CONFIG_PROFILE: watchlist
+  WATCHLIST_HOST: '0.0.0.0'
+  WATCHLIST_PORT: '7001'
+  WATCHLIST_SERVICE_TLS_ENABLED: <watchlist-service-tls-enabled>
+  INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
+  INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
+  NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+  MONGO_ENDPOINT_REF: watchlist-mongodb
+  MONGO_HOST: <watchlist-mongodb-host>
+  MONGO_PORT: <watchlist-mongodb-port>
+  MONGO_DB: <watchlist-mongodb-database>
+  MONGO_TLS_MODE: <watchlist-mongodb-tls-mode>
+  PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
+  WATCHLIST_DURABLE_AUTHORITY: mongodb
+  WATCHLIST_METADATA_AUTHORITY: managed-mongodb
+  WATCHLIST_FACE_OBJECT_AUTHORITY: gcs
+  WATCHLIST_MATCH_HISTORY_AUTHORITY: managed-mongodb
+  WATCHLIST_SYNC_CONFIG_AUTHORITY: managed-mongodb
+  WATCHLIST_SYNC_SIGNING_AUTHORITY: managed-mongodb-or-secret-manager-reference
+  REDIS_DURABLE_AUTHORITY: 'false'
+  REDIS_ENDPOINT_REF: watchlist-redis
+  REDIS_HOST: <watchlist-redis-host>
+  REDIS_PORT: <watchlist-redis-port>
+  REDIS_TLS_MODE: <watchlist-redis-tls-mode>
+  REDIS_ROLE: transient-cache-and-bounded-change-stream
+  REDIS_RETENTION_MODEL: maxlen-change-stream-and-rebuild-from-mongodb-gcs
+  REDIS_REBUILD_SOURCE: managed-mongodb-and-gcs
+  WATCHLIST_REDIS_AUTHORITY_STATUS: transient-cache-stream-only
+  WATCHLIST_CHANGE_STREAM: watchlist:change:stream
+  WATCHLIST_UPLOAD_STREAM: watchlist:upload:stream
+  WATCHLIST_CHANGE_STREAM_MAXLEN: '20000'
+  WATCHLIST_THRESHOLD: <watchlist-threshold>
+  GCS_PROJECT_ID: <gcs-project-id>
+  GCS_WATCHLIST_BUCKET: <watchlist-gcs-bucket>
+  GCS_WATCHLIST_PREFIX: <tenant-or-cell-watchlist-prefix>
+  GCS_PUBLIC_BASE_URL: <gcs-public-base-url>
+  GCS_PUBLIC_READ: 'false'
+  SIGNED_URL_TTL_SECONDS: '300'
+  GCS_SIGNED_URL_TTL_SEC: '300'
+  CLAMAV_HOST: clamav
+  CLAMAV_PORT: '3310'
+  CLAMAV_TIMEOUT_MS: '10000'
+  CLAMAV_REQUIRED: 'true'
+  UPLOAD_SCAN_DEPENDENCY_REF: clamav-upload-scan
+  WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <watchlist-sync-allowed-webhook-base-urls>
+  WATCHLIST_SYNC_WEBHOOK_TIMEOUT_MS: '5000'
+  SECRET_MOUNT_PATH: /run/secrets/veyviz
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'

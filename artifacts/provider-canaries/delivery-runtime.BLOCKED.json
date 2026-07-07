@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "veyviz.deliveryRuntime.blockedProof.v1",
+  "generatedAt": "2026-07-04T00:00:00.000Z",
+  "approvedEnvironment": "vevyiz-tenants",
+  "blocked": true,
+  "runtimeMutationPerformed": false,
+  "deploymentPerformed": false,
+  "databaseMigrationApplied": false,
+  "reason": "Live provider canaries and live database index application require explicit operator approval and were not authorized in this source-only branch.",
+  "openProofItems": [
+    "Deploy source-backed alerts-service and reports-service changes to vevyiz-tenants.",
+    "Apply delivery outbox index migration with operator approval.",
+    "Run alert SMTP canary and capture providerMessageId/status.",
+    "Run alert Twilio WhatsApp canary and capture providerMessageId/status.",
+    "Run report PDF generation, artifact storage, SMTP delivery canary, and capture delivery job/attempt status.",
+    "Capture tenant-isolation proof that tenant B cannot read tenant A delivery jobs."
+  ],
+  "sourceProof": "artifacts/provider-canaries/delivery-runtime-source-proof.json",
+  "liveProofTemplate": "artifacts/provider-canaries/delivery-runtime-live-proof-template.json"
+}

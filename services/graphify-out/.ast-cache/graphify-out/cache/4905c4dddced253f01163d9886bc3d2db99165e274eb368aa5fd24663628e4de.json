@@ -1,0 +1,217 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_domains_reports_reports_controller_ts",
+      "label": "reports.controller.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller",
+      "label": "ReportsDomainController",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L6"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L7"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_reportsettingsget",
+      "label": ".reportSettingsGet()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L10"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_reportsettingsset",
+      "label": ".reportSettingsSet()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L15"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_summary",
+      "label": ".summary()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_templatedata",
+      "label": ".templateData()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L25"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_templatehtml",
+      "label": ".templateHtml()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_run",
+      "label": ".run()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L35"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_upload",
+      "label": ".upload()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L40"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_storepdf",
+      "label": ".storePdf()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L45"
+    },
+    {
+      "id": "reports_controller_reportsdomaincontroller_sendattachment",
+      "label": ".sendAttachment()",
+      "file_type": "code",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L50"
+    }
+  ],
+  "edges": [
+    {
+      "source": "reports_src_domains_reports_reports_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_domains_reports_reports_controller_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_domains_reports_reports_controller_ts",
+      "target": "reports_src_domains_reports_reports_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_domains_reports_reports_controller_ts",
+      "target": "reports_controller_reportsdomaincontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_reportsettingsget",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_reportsettingsset",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_summary",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_templatedata",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_templatehtml",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_run",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_upload",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_storepdf",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_controller_reportsdomaincontroller",
+      "target": "reports_controller_reportsdomaincontroller_sendattachment",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\domains\\reports\\reports.controller.ts",
+      "source_location": "L50",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

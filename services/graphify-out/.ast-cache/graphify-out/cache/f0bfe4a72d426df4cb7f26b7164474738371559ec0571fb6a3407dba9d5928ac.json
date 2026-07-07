@@ -1,0 +1,41 @@
+{
+  "nodes": [
+    {
+      "id": "signaling_src_ws_message_policy_spec_ts",
+      "label": "ws-message-policy.spec.ts",
+      "file_type": "code",
+      "source_file": "signaling\\src\\ws-message-policy.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "signaling_src_ws_message_policy_spec_ts",
+      "target": "strict",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "signaling\\src\\ws-message-policy.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "signaling_src_ws_message_policy_spec_ts",
+      "target": "node_test",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "signaling\\src\\ws-message-policy.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "signaling_src_ws_message_policy_spec_ts",
+      "target": "signaling_src_ws_message_policy_ts",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "signaling\\src\\ws-message-policy.spec.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

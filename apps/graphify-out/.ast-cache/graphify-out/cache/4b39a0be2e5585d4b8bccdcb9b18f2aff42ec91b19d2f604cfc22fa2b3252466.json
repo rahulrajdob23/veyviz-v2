@@ -1,0 +1,301 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_web_api_features_route_ts",
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "route_ensureauthenticated",
+      "label": "ensureAuthenticated()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L10"
+    },
+    {
+      "id": "route_get",
+      "label": "GET()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L18"
+    },
+    {
+      "id": "route_post",
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L41"
+    },
+    {
+      "id": "route_delete",
+      "label": "DELETE()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L68"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "locale",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "request_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "request_guards",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "upstream_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "route_ensureauthenticated",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "route_get",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "route_post",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_features_route_ts",
+      "target": "route_delete",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L68",
+      "weight": 1.0
+    },
+    {
+      "source": "route_get",
+      "target": "route_ensureauthenticated",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "route_post",
+      "target": "route_ensureauthenticated",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L47",
+      "weight": 1.0
+    },
+    {
+      "source": "route_delete",
+      "target": "route_ensureauthenticated",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L74",
+      "weight": 1.0
+    },
+    {
+      "source": "route_delete",
+      "target": "route_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L78",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "route_ensureauthenticated",
+      "callee": "requireRequestAuth",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L11"
+    },
+    {
+      "caller_nid": "route_get",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L22"
+    },
+    {
+      "caller_nid": "route_get",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "route_get",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "route_get",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L37"
+    },
+    {
+      "caller_nid": "route_get",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "guardMutationRequest",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L53"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "stringify",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "guardMutationRequest",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "encodeURIComponent",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "route_delete",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\features\\route.ts",
+      "source_location": "L94"
+    }
+  ]
+}

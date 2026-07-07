@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "veyviz.deploy.terraformFinal.v1",
+  "capturedAtUtc": "2026-07-04T10:16:22.625Z",
+  "branch": "codex/fpc-deploy",
+  "commit": "49113f148dfc0d2600bf4ba0088940040c795654",
+  "approvedEnvironment": {
+    "projectId": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "cluster": "vevyiz-tenants-gke-asia-south1",
+    "region": "asia-south1",
+    "registry": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz"
+  },
+  "backend": "deploy/terraform/envs/prod/backend-vevyiz-tenants.hcl",
+  "backendBucket": "veyviz-tfstate-vevyiz-tenants",
+  "backendPrefix": "premium-shared-cost",
+  "tfvars": "deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json",
+  "commands": [
+    {
+      "command": "terraform init \"-backend-config=backend-vevyiz-tenants.hcl\" -input=false -no-color",
+      "exitCode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "terraform validate -no-color",
+      "exitCode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "terraform plan -detailed-exitcode -input=false -no-color -lock-timeout=30s -var-file=\"../../../config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json\"",
+      "exitCode": 2,
+      "status": "blocked_non_empty_plan"
+    }
+  ],
+  "plan": {
+    "clean": false,
+    "detailedExitCode": 2,
+    "summary": "Plan: 4 to add, 0 to change, 4 to destroy.",
+    "unsafeChanges": [
+      {
+        "id": "secret-manager-provider-credential-version-replacement",
+        "resources": [
+          "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-smtp-password\"]",
+          "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-twilio-auth-token\"]",
+          "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-pass\"]",
+          "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-user\"]"
+        ],
+        "reason": "secret_data forces replacement for live SMTP/Twilio provider credential versions; apply requires explicit operator rotation/adoption decision."
+      }
+    ]
+  },
+  "apply": {
+    "executed": false,
+    "reason": "Terraform apply blocked because plan is not clean and would replace live provider credential secret versions."
+  },
+  "guardrails": {
+    "localDockerBuild": false,
+    "localDockerPush": false,
+    "terraformApply": false,
+    "helmUpgradeOrInstall": false,
+    "kubectlApplyEditPatchDelete": false,
+    "manualGcpConsoleEdit": false,
+    "manualSecretManagerEdit": false,
+    "secretValuesPrinted": false,
+    "directDbMutation": false,
+    "forbiddenProjectUsed": false
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_providers_idle_logout_tsx",
+      "label": "idle-logout.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "idle_logout_idlelogout",
+      "label": "IdleLogout()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L10"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_providers_idle_logout_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_idle_logout_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_idle_logout_tsx",
+      "target": "logout",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_idle_logout_tsx",
+      "target": "idle_logout_idlelogout",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L10",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "idle_logout_idlelogout",
+      "callee": "useSession",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L11"
+    },
+    {
+      "caller_nid": "idle_logout_idlelogout",
+      "callee": "useRef",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "idle_logout_idlelogout",
+      "callee": "useRef",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "idle_logout_idlelogout",
+      "callee": "useCallback",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "idle_logout_idlelogout",
+      "callee": "useEffect",
+      "source_file": "web\\components\\providers\\idle-logout.tsx",
+      "source_location": "L24"
+    }
+  ]
+}

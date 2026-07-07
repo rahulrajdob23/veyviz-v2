@@ -1,0 +1,140 @@
+{
+  "nodes": [
+    {
+      "id": "analytics_src_modules_shared_domain_imports_ts",
+      "label": "shared-domain-imports.ts",
+      "file_type": "code",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "config",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "schedule",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_config_mongo_module",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_alert_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_agent_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_camera_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_lnpr_event_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_lpr_purpose_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_lpr_vehicle_policy_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_lpr_visit_session_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_zone_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_perimeter_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_shared_domain_imports_ts",
+      "target": "analytics_src_models_perimeter_event_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

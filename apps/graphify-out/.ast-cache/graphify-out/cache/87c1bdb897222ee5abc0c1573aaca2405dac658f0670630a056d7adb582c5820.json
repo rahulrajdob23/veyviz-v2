@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {
+      "id": "web_i18n_messages_dashboard_ts",
+      "label": "dashboard.ts",
+      "file_type": "code",
+      "source_file": "web\\i18n\\messages\\dashboard.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [],
+  "raw_calls": []
+}

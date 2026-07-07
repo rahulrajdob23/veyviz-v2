@@ -1,0 +1,56 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ReportsObjectStorePlaceholderProfile
+metadata:
+  name: reports-gcs-object-store-placeholders
+  labels:
+    app.kubernetes.io/name: reports
+    app.kubernetes.io/component: object-store-placeholder
+    veyviz.io/service-pack: reports
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/adr/ADR-004-storage-strategy-phase-1-vs-phase-2.md
+spec:
+  implementationState: placeholder-only
+  ownerWorkload: reports-service
+  objectStoreRef: reports-gcs
+  durableAuthority: gcs
+  phase1Role: generated-report-pdf-and-attachment-objects
+  bucket:
+    configKey: GCS_REPORTS_BUCKET
+    valueTemplate: <reports-gcs-bucket>
+    realValueInBaseAllowed: false
+  prefix:
+    configKey: GCS_REPORTS_PREFIX
+    valueTemplate: <tenant-or-cell-reports-prefix>
+    tenantOrCellScoped: true
+  project:
+    configKey: GCS_PROJECT_ID
+    valueTemplate: <gcs-project-id>
+  access:
+    credentialMode: workload-identity
+    serviceAccountRef: reports-service
+    minimumAccess:
+      - objects.read
+      - objects.write
+      - objects.delete
+      - objects.sign-or-signed-url-generate
+    publicReadDefault: false
+  pointers:
+    durablePointerAuthority: managed-mongodb
+    pointerStoredOnlyInRedisAllowed: false
+    pointerStoredOnlyInEmailAllowed: false
+  lifecycle:
+    state: overlay-owned-placeholder
+    requiredBeforeProduction: true
+    policyExamplesNotRendered:
+      - retention-days
+      - versioning
+      - archive-transition
+      - restore-drill-sample-prefix
+  guardrails:
+    realBucketNamesInBaseAllowed: false
+    serviceAccountJsonKeysAllowed: false
+    googleApplicationCredentialsJsonAllowed: false
+    bucketListingPublicAllowed: false
+    reportPayloadsStoredInMongoAllowed: false
+    redisDurableAuthorityAllowed: false

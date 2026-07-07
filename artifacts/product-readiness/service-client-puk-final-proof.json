@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "veyviz.serviceClientPukFinalProof.v2",
+  "generatedAtUtc": "2026-07-05T08:22:00.000Z",
+  "branch": "codex/product-readiness-integration",
+  "headAtStart": "46601956f834",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "tenant": "pukalakkatt-builders",
+    "ingestHost": "https://ingest.veyviz.com",
+    "appHost": "https://app.veyviz.com",
+    "helmRevision": 157
+  },
+  "serviceClient": {
+    "clientId": "pukalakkattil-test",
+    "bootstrapBundleObserved": true,
+    "bootstrapBundlePath": "C:/Users/rahul/Downloads/pukalakkattil-test-bootstrap-bundle-20260705-064832.json",
+    "bootstrapEndpoint": "https://app.veyviz.com/api/service-clients/bootstrap-cert",
+    "materialIssued": true,
+    "materialLocation": "runtime temp material only; cert/key/password not committed",
+    "certificate": {
+      "subject": "CN=pukalakkattil-test",
+      "issuer": "CN=vevyiz-tenants service-client CA,O=Veyviz",
+      "serialHex": "4dbeb8fdd849ead5e41a931fb596ec76",
+      "notBeforeUtc": "2026-07-05T07:33:44+00:00",
+      "notAfterUtc": "2027-07-05T07:33:44+00:00",
+      "uriSans": [
+        "urn:veyviz:service-client:pukalakkatt-builders:pukalakkattil-test"
+      ],
+      "hasPukalakkattSan": true,
+      "hasKgfSan": false
+    }
+  },
+  "matrix": {
+    "tenant": "pukalakkatt-builders",
+    "agentId": "pukalakkatt-builders-edappally",
+    "cameraAlias": "cam-01",
+    "canonicalCameraId": "pukalakkatt-builders-edappally-cam-01",
+    "zoneName": "Entrance",
+    "matrixArtifact": "artifacts/product-readiness/pukalakkatt-camera-matrix-final-proof.json",
+    "matrixPassed": true
+  },
+  "cloudBuild": {
+    "apiGateway": {
+      "buildId": "0d889afc-43a0-44b0-888c-56ed7b7a44a6",
+      "status": "SUCCESS",
+      "image": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway@sha256:16cadcb04f07730a5466a70bcea064c0df8074cf7c8e37d5b2d1a80a0d9d9f20"
+    }
+  },
+  "liveChecks": {
+    "sameTenantLprIngest": {
+      "host": "ingest.veyviz.com",
+      "attemptedCameraId": "cam-01",
+      "attemptedAgentId": "pukalakkatt-builders-edappally",
+      "status": 201,
+      "accepted": true,
+      "eventIdObserved": true,
+      "materializedObserved": true,
+      "passed": true
+    },
+    "wrongTenantCameraLprIngest": {
+      "host": "ingest.veyviz.com",
+      "attemptedCameraId": "full-screen-cinemas-ground-cam-01",
+      "attemptedAgentId": "full-screen-cinemas-ground",
+      "status": 403,
+      "accepted": false,
+      "denialDetail": "service client camera scope denied",
+      "passed": true
+    }
+  },
+  "sourceHardening": {
+    "guard": "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts",
+    "change": "LPR service-client ingest resolves target camera scope and compares requested camera/agent-derived canonical IDs against IAM allowed camera IDs.",
+    "test": "pnpm --filter @veyviz/api-gateway test -- internal-or-service-client-media-ingest.guard.spec.ts",
+    "testPassed": true,
+    "deployed": true,
+    "liveRetestRequired": false
+  },
+  "serviceClientMaterialPassed": true,
+  "sameTenantIngestPassed": true,
+  "kgfAccessDeniedLive": true,
+  "kgfAccessDeniedSourceGuard": true,
+  "passed": true,
+  "finalStatus": "PASSED",
+  "blockers": [],
+  "secretsPrinted": false,
+  "secretsCommitted": false
+}

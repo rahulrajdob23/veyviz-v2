@@ -1,0 +1,33 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ReportsUploadScanDependencyPlaceholderProfile
+metadata:
+  name: reports-clamav-dependency-placeholders
+  labels:
+    app.kubernetes.io/name: reports
+    app.kubernetes.io/component: upload-scan-placeholder
+    veyviz.io/service-pack: reports
+  annotations:
+    veyviz.io/scaffold: 'true'
+spec:
+  implementationState: placeholder-only
+  ownerWorkload: reports-service
+  dependencyRef: clamav-upload-scan
+  requiredBecause:
+    - reports.upload accepts PDF attachments
+    - generated or uploaded report PDFs must be scanned when upload scanning is required by overlay policy
+  config:
+    configMapRef: reports-service-config
+    keys:
+      host: CLAMAV_HOST
+      port: CLAMAV_PORT
+      timeoutMs: CLAMAV_TIMEOUT_MS
+      required: CLAMAV_REQUIRED
+  endpoint:
+    hostTemplate: <clamav-service-host>
+    portTemplate: <clamav-service-port>
+    networkSurface: internal-control-plane
+  guardrails:
+    realHostsInBaseAllowed: false
+    externalPublicScannerAllowed: false
+    scanRequiredStateResolvedByOverlay: true
+    uploadScanMayBeOptionalInBaseOnly: true

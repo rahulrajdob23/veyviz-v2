@@ -1,0 +1,69 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: alerts
+  labels:
+    app.kubernetes.io/name: alerts
+    app.kubernetes.io/component: capability-pack
+spec:
+  id: alerts
+  version: v1
+  menuIds:
+    - alerts
+    - settings.alert-types
+  routes:
+    humanBrowser:
+      - /alerts
+      - /api/alerts
+      - /api/alert-types
+      - /web-api/alerts
+      - /web-api/alert-types
+    machine:
+      - /api/media/alerts
+  permissions:
+    human:
+      - alerts.alerts.read
+      - alerts.stats.read
+      - alerts.alerts.write
+      - alerts.types.configure
+    machine:
+      - alerts.ingest.write
+  authSurface:
+    human:
+      provider: keycloak
+      realmRef: tenant-profile
+      surfaces:
+        - browser-alerts
+        - browser-alert-types
+    machine:
+      provider: service-client
+      state: placeholder-only
+      separateFromHuman: true
+      allowedIngressKinds:
+        - private-machine-media
+        - public-mtls
+      requiredPermission: alerts.ingest.write
+  servicePackRefs:
+    - alerts
+  connectivityModes:
+    - tailscale
+    - customer-vpn
+    - dual
+    - public-mtls
+  connectivitySurfaces:
+    - public-https
+    - private-machine-media
+  securitySurfaces:
+    - human-oidc
+    - service-client-machine-ingest
+    - workload-identity
+    - secret-manager-delivery
+    - selective-istio-opt-in
+  validationChecks:
+    - alerts-servicepack-present
+    - alerts-menu-derived-from-capability
+    - alerts-browser-routes-bound-to-human-auth
+    - alerts-machine-ingest-bound-to-service-client-auth
+    - alerts-service-internal-only
+    - alerts-redis-not-durable-authority
+    - alerts-gcs-bucket-placeholder-only

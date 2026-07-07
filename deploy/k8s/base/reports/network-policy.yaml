@@ -1,0 +1,61 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reports-ingress-boundary
+  labels:
+    app.kubernetes.io/name: reports
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: reports
+    veyviz.io/service-pack: reports
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/public-https-surface: public-https-via-api-gateway-core
+    connectivity.veyviz.com/human-browser-routes: /api/reports/run,/api/reports/summary,/api/reports/upload,/api/reports/template-data,/api/reports/template-html,/api/reports/recipients
+    connectivity.veyviz.com/internal-routes: reports.run,reports.summary,reports.upload,reports.template_data,reports.template_html,reports.recipients
+    storage.veyviz.com/durable-authority: managed-mongodb-and-gcs
+    redis.veyviz.com/durable-authority: forbidden
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: reports
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 7001
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clamav-upload-scan-ingress-boundary
+  labels:
+    app.kubernetes.io/name: clamav
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: reports
+    veyviz.io/service-pack: reports
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/private-upload-scan-surface: clamav-upload-scan
+    upload-scan.veyviz.com/internal-only: 'true'
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: clamav
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: watchlist-service
+      ports:
+        - protocol: TCP
+          port: 3310

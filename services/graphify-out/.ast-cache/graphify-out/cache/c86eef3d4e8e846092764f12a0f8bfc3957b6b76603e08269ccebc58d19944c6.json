@@ -1,0 +1,48 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_models_service_client_certificate_authority_model_ts",
+      "label": "service-client-certificate-authority.model.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\models\\service-client-certificate-authority.model.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "service_client_certificate_authority_model_serviceclientcertificateauthorityentity",
+      "label": "ServiceClientCertificateAuthorityEntity",
+      "file_type": "code",
+      "source_file": "topology\\src\\models\\service-client-certificate-authority.model.ts",
+      "source_location": "L9"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_models_service_client_certificate_authority_model_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\models\\service-client-certificate-authority.model.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_models_service_client_certificate_authority_model_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\models\\service-client-certificate-authority.model.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_models_service_client_certificate_authority_model_ts",
+      "target": "service_client_certificate_authority_model_serviceclientcertificateauthorityentity",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\models\\service-client-certificate-authority.model.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

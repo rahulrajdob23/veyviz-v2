@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "veyviz.providerCanary.sourceProof.v1",
+  "generatedAt": "2026-07-04T00:00:00.000Z",
+  "scope": "notification-report-delivery",
+  "liveMutation": false,
+  "liveProviderSend": false,
+  "implementation": {
+    "sharedContract": "libs/shared/src/domain/delivery-outbox.ts",
+    "alerts": {
+      "service": "services/alerts/src/notification.service.ts",
+      "outboxService": "services/alerts/src/services/delivery-outbox.service.ts",
+      "jobModel": "services/alerts/src/models/delivery-job.model.ts",
+      "attemptModel": "services/alerts/src/models/delivery-attempt.model.ts"
+    },
+    "reports": {
+      "service": "services/reports/src/services/reports.service.ts",
+      "outboxService": "services/reports/src/services/delivery-outbox.service.ts",
+      "jobModel": "services/reports/src/models/delivery-job.model.ts",
+      "attemptModel": "services/reports/src/models/delivery-attempt.model.ts"
+    },
+    "migrationPlan": "tools/migrations/20260704-notification-report-delivery-outbox-indexes.mjs",
+    "proofDoc": "docs/product-readiness/notification-report-delivery-production-proof.md"
+  },
+  "requiredFields": [
+    "tenantId",
+    "sourceDomain",
+    "sourceId",
+    "recipientHash",
+    "recipientMasked",
+    "channel",
+    "provider",
+    "providerMessageId",
+    "status",
+    "retryAfter",
+    "failureReason",
+    "attemptCount",
+    "idempotencyKey",
+    "createdAt",
+    "updatedAt"
+  ],
+  "statuses": [
+    "queued",
+    "sending",
+    "sent",
+    "failed",
+    "retry_scheduled",
+    "retry_dead"
+  ],
+  "providers": ["smtp", "twilio"],
+  "channels": ["email", "whatsapp"],
+  "assertions": {
+    "idempotencyPreventsDuplicateSends": true,
+    "tenantScopedRetry": true,
+    "recipientHashAndMaskPersisted": true,
+    "alertDeliveryJobAttemptRecorded": true,
+    "reportPdfArtifactDeliveryJobRecorded": true,
+    "providerFailuresVisible": true
+  },
+  "migrationRequired": true,
+  "migrationApplied": false,
+  "liveProofStatus": "blocked",
+  "blockers": [
+    "No live SMTP send was authorized for this branch.",
+    "No live Twilio WhatsApp send was authorized for this branch.",
+    "No live database index migration was authorized or applied."
+  ]
+}

@@ -1,0 +1,106 @@
+import {
+  formatCameraCalibrationReadiness,
+  pickCameraCalibrationReadiness,
+  pickCameraCalibrationRuleReadiness,
+} from './camera-calibration-readiness';
+
+describe('camera calibration readiness UI helpers', () => {
+  it('formats a ready status with version, stream, worker, and timestamp', () => {
+    const display = formatCameraCalibrationReadiness({
+      status: 'ready',
+      calibrationVersion: 7,
+      streamVariant: 'hd_ai',
+      checkedAt: '2026-04-27T10:40:00.000Z',
+      workerId: 'vendor-ai-worker-1',
+      sourceSystem: 'vendor-ai',
+      errors: [],
+      warnings: [],
+    });
+
+    expect(display.label).toBe('AI readiness: Ready');
+    expect(display.detail).toContain('v7');
+    expect(display.detail).toContain('hd_ai');
+    expect(display.detail).toContain('vendor-ai-worker-1');
+  });
+
+  it('formats blocked status with the first error message', () => {
+    const display = formatCameraCalibrationReadiness({
+      status: 'blocked',
+      calibrationVersion: null,
+      streamVariant: 'hd_ai',
+      checkedAt: '2026-04-27T10:40:00.000Z',
+      errors: [
+        {
+          code: 'missing_published_entrance_line',
+          field: 'calibration.entranceLines',
+          message: 'No enabled published entrance line exists for this camera.',
+        },
+      ],
+      warnings: [],
+    });
+
+    expect(display.label).toBe('AI readiness: Blocked');
+    expect(display.detail).toContain('No enabled published entrance line exists');
+  });
+
+  it('formats the no-report state', () => {
+    const display = formatCameraCalibrationReadiness(null);
+
+    expect(display.label).toBe('AI readiness not reported yet');
+    expect(display.detail).toBeUndefined();
+  });
+
+  it('prefers the readiness record for the published calibration when present', () => {
+    const readiness = pickCameraCalibrationReadiness({
+      data: {
+        latest: { status: 'stale', calibrationVersion: 6, streamVariant: 'hd_ai' },
+        latestForPublished: { status: 'ready', calibrationVersion: 7, streamVariant: 'hd_ai' },
+      },
+    });
+
+    expect(readiness?.status).toBe('ready');
+    expect(readiness?.calibrationVersion).toBe(7);
+  });
+
+  it('selects per-rule readiness by criteria hash before falling back to rule id', () => {
+    const readiness = {
+      status: 'ready',
+      calibrationVersion: 7,
+      streamVariant: 'hd_ai',
+      checkedAt: '2026-04-27T10:40:00.000Z',
+      errors: [],
+      warnings: [],
+      ruleReadiness: [
+        {
+          ruleId: 'rule_queue_1',
+          geometryId: 'cal_poly_queue_1',
+          intent: 'queue_zone',
+          status: 'blocked',
+          criteriaRevisionId: 'crit-queue-old',
+          criteriaHash: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          supportedMetricKinds: ['queue_depth'],
+          errors: [],
+          warnings: [],
+        },
+        {
+          ruleId: 'rule_queue_1',
+          geometryId: 'cal_poly_queue_1',
+          intent: 'queue_zone',
+          status: 'ready',
+          criteriaRevisionId: 'crit-queue-current',
+          criteriaHash: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+          supportedMetricKinds: ['queue_depth'],
+          errors: [],
+          warnings: [],
+        },
+      ],
+    };
+
+    expect(
+      pickCameraCalibrationRuleReadiness(readiness, {
+        ruleId: 'rule_queue_1',
+        criteriaHash: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      })?.status,
+    ).toBe('ready');
+  });
+});

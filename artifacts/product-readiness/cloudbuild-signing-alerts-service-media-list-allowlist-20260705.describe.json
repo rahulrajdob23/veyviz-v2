@@ -1,0 +1,319 @@
+{
+  "createTime": "2026-07-05T17:04:30.941602713Z",
+  "finishTime": "2026-07-05T17:05:47.936259Z",
+  "id": "960720f3-7f23-4d7d-8267-414f7a9596fe",
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/960720f3-7f23-4d7d-8267-414f7a9596fe?project=700179369210",
+  "logsBucket": "gs://700179369210.cloudbuild-logs.googleusercontent.com",
+  "name": "projects/700179369210/locations/asia-south1/builds/960720f3-7f23-4d7d-8267-414f7a9596fe",
+  "options": {
+    "logging": "LEGACY",
+    "pool": {},
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "projectId": "vevyiz-tenants",
+  "queueTtl": "3600s",
+  "results": {
+    "buildStepImages": [
+      "sha256:abcad906c9fa0dd063c4b6e570994f34024673486b17e9f4c99c720165e03ae5",
+      "sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5",
+      "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+      "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+      "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+      "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+      "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31",
+      "sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31"
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "cosign-attest-provenance": {},
+      "cosign-attest-sbom": {},
+      "cosign-sign": {},
+      "cosign-verify": {},
+      "cosign-verify-provenance-attestation": {},
+      "cosign-verify-sbom-attestation": {},
+      "generate-provenance-predicate": {},
+      "validate-digest-ref": {}
+    }
+  },
+  "serviceAccount": "projects/vevyiz-tenants/serviceAccounts/700179369210-compute@developer.gserviceaccount.com",
+  "source": {
+    "storageSource": {
+      "bucket": "vevyiz-tenants_cloudbuild",
+      "generation": "1783271070117585",
+      "object": "source/1783271049.567901-5a57de0d146645cb8702abfdada44f28.tgz"
+    }
+  },
+  "sourceProvenance": {
+    "fileHashes": {
+      "gs://vevyiz-tenants_cloudbuild/source/1783271049.567901-5a57de0d146645cb8702abfdada44f28.tgz#1783271070117585": {
+        "fileHash": [
+          {
+            "type": "MD5",
+            "value": "YSsHe1oxSK06jO0VVcz1ag=="
+          },
+          {
+            "type": "SHA256",
+            "value": "OLVYfV2fvs8kY50Y4LwAZYPfTAY17nmLQnHnN8wNtuQ="
+          }
+        ]
+      }
+    },
+    "resolvedStorageSource": {
+      "bucket": "vevyiz-tenants_cloudbuild",
+      "generation": "1783271070117585",
+      "object": "source/1783271049.567901-5a57de0d146645cb8702abfdada44f28.tgz"
+    }
+  },
+  "startTime": "2026-07-05T17:04:35.311927783Z",
+  "status": "SUCCESS",
+  "steps": [
+    {
+      "args": [
+        "-ceu",
+        "case \"asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b\" in\n  *@sha256:*) ;;\n  *)\n    echo \"_IMAGE_REF must be an immutable image digest ref: image@sha256:<digest>\" >&2\n    exit 2\n    ;;\nesac\ncase \"gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing\" in\n  gcpkms://*) ;;\n  *)\n    echo \"_KMS_KEY_REF must be a cosign gcpkms:// key reference\" >&2\n    exit 2\n    ;;\nesac\ntest -s \"docs/security/sbom.cdx.json\"\n"
+      ],
+      "entrypoint": "bash",
+      "id": "validate-digest-ref",
+      "name": "gcr.io/cloud-builders/gcloud",
+      "pullTiming": {
+        "endTime": "2026-07-05T17:04:44.722215197Z",
+        "startTime": "2026-07-05T17:04:44.716411741Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-05T17:04:45.477766270Z",
+        "startTime": "2026-07-05T17:04:44.716411741Z"
+      }
+    },
+    {
+      "args": [
+        "tools/deploy/generate-release-provenance-predicate.mjs",
+        "--image-ref",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b",
+        "--out",
+        "artifacts/release/provenance-alerts-service-media-list-allowlist.json",
+        "--project",
+        "vevyiz-tenants",
+        "--region",
+        "asia-south1"
+      ],
+      "entrypoint": "node",
+      "id": "generate-provenance-predicate",
+      "name": "node:20",
+      "pullTiming": {
+        "endTime": "2026-07-05T17:05:11.788220855Z",
+        "startTime": "2026-07-05T17:04:45.477860139Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-05T17:05:12.503539272Z",
+        "startTime": "2026-07-05T17:04:45.477860139Z"
+      },
+      "waitFor": [
+        "validate-digest-ref"
+      ]
+    },
+    {
+      "args": [
+        "sign",
+        "--yes",
+        "--key",
+        "gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b"
+      ],
+      "env": [
+        "HOME=/tmp",
+        "DOCKER_CONFIG=/builder/home/.docker"
+      ],
+      "id": "cosign-sign",
+      "name": "gcr.io/projectsigstore/cosign:v2.4.1",
+      "pullTiming": {
+        "endTime": "2026-07-05T17:05:24.036806597Z",
+        "startTime": "2026-07-05T17:05:12.503641202Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-05T17:05:26.220821381Z",
+        "startTime": "2026-07-05T17:05:12.503641202Z"
+      },
+      "waitFor": [
+        "generate-provenance-predicate"
+      ]
+    },
+    {
+      "args": [
+        "attest",
+        "--yes",
+        "--key",
+        "gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing",
+        "--predicate",
+        "docs/security/sbom.cdx.json",
+        "--type",
+        "cyclonedx",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b"
+      ],
+      "env": [
+        "HOME=/tmp",
+        "DOCKER_CONFIG=/builder/home/.docker"
+      ],
+      "id": "cosign-attest-sbom",
+      "name": "gcr.io/projectsigstore/cosign:v2.4.1",
+      "pullTiming": {
+        "endTime": "2026-07-05T17:05:26.222214290Z",
+        "startTime": "2026-07-05T17:05:26.220900698Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-05T17:05:30.825953064Z",
+        "startTime": "2026-07-05T17:05:26.220900698Z"
+      },
+      "waitFor": [
+        "cosign-sign"
+      ]
+    },
+    {
+      "args": [
+        "attest",
+        "--yes",
+        "--key",
+        "gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing",
+        "--predicate",
+        "artifacts/release/provenance-alerts-service-media-list-allowlist.json",
+        "--type",
+        "slsaprovenance",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b"
+      ],
+      "env": [
+        "HOME=/tmp",
+        "DOCKER_CONFIG=/builder/home/.docker"
+      ],
+      "id": "cosign-attest-provenance",
+      "name": "gcr.io/projectsigstore/cosign:v2.4.1",
+      "pullTiming": {
+        "endTime": "2026-07-05T17:05:30.832068451Z",
+        "startTime": "2026-07-05T17:05:30.826153993Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-05T17:05:34.178492992Z",
+        "startTime": "2026-07-05T17:05:30.826153993Z"
+      },
+      "waitFor": [
+        "cosign-attest-sbom"
+      ]
+    },
+    {
+      "args": [
+        "verify",
+        "--key",
+        "gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b"
+      ],
+      "env": [
+        "HOME=/tmp",
+        "DOCKER_CONFIG=/builder/home/.docker"
+      ],
+      "id": "cosign-verify",
+      "name": "gcr.io/projectsigstore/cosign:v2.4.1",
+      "pullTiming": {
+        "endTime": "2026-07-05T17:05:34.182888681Z",
+        "startTime": "2026-07-05T17:05:34.178618882Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-05T17:05:37.983740909Z",
+        "startTime": "2026-07-05T17:05:34.178618882Z"
+      },
+      "waitFor": [
+        "cosign-attest-provenance"
+      ]
+    },
+    {
+      "args": [
+        "verify-attestation",
+        "--key",
+        "gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing",
+        "--type",
+        "cyclonedx",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b"
+      ],
+      "env": [
+        "HOME=/tmp",
+        "DOCKER_CONFIG=/builder/home/.docker"
+      ],
+      "id": "cosign-verify-sbom-attestation",
+      "name": "gcr.io/projectsigstore/cosign:v2.4.1",
+      "pullTiming": {
+        "endTime": "2026-07-05T17:05:37.988636953Z",
+        "startTime": "2026-07-05T17:05:37.984318896Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-05T17:05:41.981782149Z",
+        "startTime": "2026-07-05T17:05:37.984318896Z"
+      },
+      "waitFor": [
+        "cosign-verify"
+      ]
+    },
+    {
+      "args": [
+        "verify-attestation",
+        "--key",
+        "gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing",
+        "--type",
+        "slsaprovenance",
+        "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b"
+      ],
+      "env": [
+        "HOME=/tmp",
+        "DOCKER_CONFIG=/builder/home/.docker"
+      ],
+      "id": "cosign-verify-provenance-attestation",
+      "name": "gcr.io/projectsigstore/cosign:v2.4.1",
+      "pullTiming": {
+        "endTime": "2026-07-05T17:05:41.983718386Z",
+        "startTime": "2026-07-05T17:05:41.981904740Z"
+      },
+      "status": "SUCCESS",
+      "timing": {
+        "endTime": "2026-07-05T17:05:44.175548212Z",
+        "startTime": "2026-07-05T17:05:41.981904740Z"
+      },
+      "waitFor": [
+        "cosign-verify-sbom-attestation"
+      ]
+    }
+  ],
+  "substitutions": {
+    "_COSIGN_IMAGE": "gcr.io/projectsigstore/cosign:v2.4.1",
+    "_IMAGE_REF": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b",
+    "_KMS_KEY_REF": "gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing",
+    "_PROVENANCE_PREDICATE": "artifacts/release/provenance-alerts-service-media-list-allowlist.json",
+    "_SBOM_PREDICATE": "docs/security/sbom.cdx.json"
+  },
+  "timeout": "3600s",
+  "timing": {
+    "BUILD": {
+      "endTime": "2026-07-05T17:05:44.175660451Z",
+      "startTime": "2026-07-05T17:04:44.075086313Z"
+    },
+    "FETCHSOURCE": {
+      "endTime": "2026-07-05T17:04:44.074980681Z",
+      "startTime": "2026-07-05T17:04:37.592421165Z"
+    },
+    "STORAGE_SOURCE": {
+      "endTime": "2026-07-05T17:04:44.074980681Z",
+      "startTime": "2026-07-05T17:04:37.592421165Z"
+    }
+  }
+}

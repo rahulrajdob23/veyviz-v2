@@ -1,0 +1,96 @@
+{
+  "phase": "4A-F",
+  "objective": "deep-tenant-safe-readiness-evidence-and-health-track-closure-prep",
+  "projectId": "veyviz-qa",
+  "cluster": "veyviz-qa-gke-asia-south1",
+  "namespace": "veyviz-qa",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "liveMutationPerformed": false,
+  "evidenceScope": "qa-health-readiness-final-evidence",
+  "preflight": {
+    "activeAccount": "quadbridgeltd@gmail.com",
+    "project": "veyviz-qa",
+    "context": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+    "namespacePhase": "Active",
+    "requiredDeploymentsReady": true,
+    "requiredStatefulSetsReady": true,
+    "qaDependencyDeploymentsReady": true,
+    "servicesClusterIpOnly": true,
+    "ingressAbsent": true
+  },
+  "apiGatewayHealth": {
+    "apiHealthCompatibilityStatus": 200,
+    "liveStatus": 200,
+    "readyStatus": 200,
+    "deepStatus": 200
+  },
+  "reportsTcpHealth": {
+    "liveStatus": "pass",
+    "readyStatus": "pass",
+    "deepStatus": "pass",
+    "tenantSafetyFalseFieldsPresent": true,
+    "externalContractSafetyFalseFieldsPresent": true
+  },
+  "topologyTcpHealth": {
+    "liveStatus": "pass",
+    "readyStatus": "pass",
+    "deepStatus": "warn",
+    "tenantSafetyFalseFieldsPresent": true,
+    "externalContractSafetyFalseFieldsPresent": true
+  },
+  "alertsTcpHealth": {
+    "liveStatus": "pass",
+    "readyStatus": "pass",
+    "deepStatus": "warn",
+    "tenantSafetyFalseFieldsPresent": true,
+    "externalContractSafetyFalseFieldsPresent": true
+  },
+  "recordingsTcpHealth": {
+    "liveStatus": "pass",
+    "readyStatus": "pass",
+    "deepStatus": "warn",
+    "tenantSafetyFalseFieldsPresent": true,
+    "externalContractSafetyFalseFieldsPresent": true
+  },
+  "kubernetesProbeEvidence": {
+    "apiGatewayLivenessPath": "/health/live",
+    "apiGatewayReadinessPath": "/health/ready",
+    "reportsLivenessCommand": "health.live",
+    "reportsReadinessCommand": "health.ready",
+    "topologyLivenessCommand": "health.live",
+    "topologyReadinessCommand": "health.ready",
+    "alertsLivenessCommand": "health.live",
+    "alertsReadinessCommand": "health.ready",
+    "recordingsLivenessCommand": "health.live",
+    "recordingsReadinessCommand": "health.ready"
+  },
+  "tenantDataQueried": false,
+  "tenantDataPrinted": false,
+  "tenantAuthorizationBypassed": false,
+  "crossTenantVisibilityClaimed": false,
+  "tenantSemanticsChanged": false,
+  "secretValuesPrinted": false,
+  "mongoUriPrinted": false,
+  "redisUrlPrinted": false,
+  "serviceClientMaterialPrinted": false,
+  "mtlsMaterialPrinted": false,
+  "externalContractsChanged": false,
+  "externalAiDirectInternalTcpContractCreated": false,
+  "publicIngressCreated": false,
+  "loadBalancerServiceCreated": false,
+  "nodePortServiceCreated": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "deploymentManifestChanged": false,
+  "imageChanged": false,
+  "dbMutationPerformed": false,
+  "secretMutationPerformed": false,
+  "iamMutationPerformed": false,
+  "natsOrServiceMeshAdded": false,
+  "phase4aClosureReady": true,
+  "futureImplementationSequence": [
+    "4A-Y close health readiness architecture track",
+    "public QA ingress remains separate explicit approval",
+    "production promotion remains separate explicit approval"
+  ]
+}

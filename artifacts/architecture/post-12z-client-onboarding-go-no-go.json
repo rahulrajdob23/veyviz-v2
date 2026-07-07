@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 3,
+  "artifact": "post-12z-client-onboarding-go-no-go",
+  "generatedAt": "2026-06-15T09:50:35.606Z",
+  "decision": "HOLD_FOR_FIXES_PENDING_FULL_RERUNS",
+  "sourceReport": "artifacts/architecture/post-12z-load-capacity-report.json",
+  "architectureGate": "12Z remains passed; this is post-12Z client onboarding capacity acceptance.",
+  "criteria": {
+    "terraformNoChange": "pass",
+    "helmDeployed": "pass-veyviz-qa-revision-114",
+    "contractSmokeClean": "pass",
+    "stress100UserFullHold": "pending-rerun-after-terraform-warm-node-fix",
+    "stress100UserDiagnostic": "pass-compressed-100-vu-diagnostic",
+    "spike250User": "pass-after-rev114-fit",
+    "sixtyMinuteLoad": "historical-pass-not-rerun-after-rev114",
+    "twoHourSoak": "historical-pass-not-rerun-after-rev114",
+    "kedaBacklogAutoscaling": "blocked-no-durable-backlog-metrics",
+    "resourceRightSizing": "pass"
+  },
+  "holdReasons": [
+    "Full 100-user stress acceptance has not been rerun after the Terraform warm-node fix. The last full run had one residual 401; the later compressed 100-VU diagnostic passed cleanly but is not a full hold replacement.",
+    "60-minute onboarding load and 2-hour soak were clean historically but were not rerun after Helm rev114; they remain historical evidence, not fresh post-fit acceptance.",
+    "KEDA has no enabled ScaledObjects because durable backlog metrics are not exposed yet; KEDA remains installed but event/backlog autoscaling is not active.",
+    "mTLS ingest/eventing load was not rerun in this final rev114 wave."
+  ],
+  "rootCause": {
+    "authAndRateLimits": "401/429 failures from the earlier HPA/KEDA wave were load-harness/path/rate-policy issues. The rev114 contract smoke now shows 0 auth failures, 0 HTTP 401, 0 HTTP 429, and 0 HTTP 5xx.",
+    "status0BeforeFit": "The failed 250-user pre-fit spike had 33 status=0 transport failures: 26 timeout, 4 connection_refused, and 3 EOF. Failures were concentrated in web-api routes, static assets, and pages during the burst.",
+    "infrastructureCause": "Kubernetes events during the failing window showed HPA scaling web/topology, pods waiting for NEG health, earlier scheduling CPU/quota pressure, and Mongo probe instability. This is the concrete reason the client saw no HTTP response for status=0.",
+    "sourceBackedFix": "Helm rev114 increased warm HPA floor for web/topology, lowered web/topology CPU requests so burst pods could schedule, and lengthened Mongo probes to avoid liveness restarts during transient load.",
+    "postFixSpike": "The post-fit 250-user spike returned 62,775 requests with 0 HTTP failures, 0 auth failures, 0 401, 0 429, and 0 5xx. p95 was 4,966 ms and p99 was 5,688 ms.",
+    "remainingStressIssue": "The full post-fit 100-user stress returned 109,552 requests with one 401 on GET /web-api/dashboard/history at VU 17, duration 73 ms. A later compressed 100-VU diagnostic with the same credential path returned 12,694 requests with 0 HTTP failures and 0 session failures, so the one full-run 401 is not reproduced by the short diagnostic. The full 15-minute hold still needs rerun for acceptance.",
+    "warmNodeFix": "During the fresh diagnostic, Kubernetes events showed web HPA scaling to 6 and topology-service to 5; two web pods waited because nodes had insufficient CPU until cluster autoscaler added an app-n2-a node and CSI/NEG readiness completed. Terraform now sets app-n2-a min_node_count to 2 so that second n2 node stays warm instead of being created during the burst."
+  },
+  "safety": {
+    "secretValuesPrinted": false,
+    "tokensCookiesStorageStatesCommitted": false,
+    "certsPrivateKeysCommitted": false,
+    "rawPayloadsCommitted": false
+  }
+}

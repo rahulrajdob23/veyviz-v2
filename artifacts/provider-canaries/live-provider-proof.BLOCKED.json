@@ -1,0 +1,136 @@
+{
+  "schemaVersion": "veyviz.providerCanary.blocked.v1",
+  "blockedAtUtc": "2026-07-04T04:45:39Z",
+  "branch": "codex/fpc-provider-canaries",
+  "status": "blocked",
+  "reason": "No approved live provider endpoints, credentials, recipients, Redis handoff, service-client media inputs, or real forensics processor activation inputs are present in the current shell.",
+  "noLiveProviderCallsRun": true,
+  "noSecretValuesPrinted": true,
+  "blockers": [
+    {
+      "id": "alertEmail",
+      "owner": "Veyviz Ops plus SMTP/Brevo provider owner",
+      "missingInputs": [
+        "VEYVIZ_PROVIDER_CANARY_USERNAME",
+        "VEYVIZ_PROVIDER_CANARY_PASSWORD",
+        "VEYVIZ_PROVIDER_CANARY_CERT_FILE",
+        "VEYVIZ_PROVIDER_CANARY_KEY_FILE",
+        "VEYVIZ_PROVIDER_CANARY_CAMERA_ID",
+        "VEYVIZ_PROVIDER_CANARY_FLOOR_ID",
+        "VEYVIZ_PROVIDER_CANARY_ZONE_ID",
+        "VEYVIZ_PROVIDER_CANARY_ALERT_EMAIL_RECIPIENTS",
+        "VEYVIZ_ALERT_EMAIL_CANARY_EVIDENCE provider message/log reference after live send"
+      ],
+      "resumeCommand": "pnpm run check:vendor-integration:provider-live-canary -- --run-id provider-live-YYYYMMDD-HHMM --output-dir artifacts/provider-canaries/provider-live-YYYYMMDD-HHMM"
+    },
+    {
+      "id": "alertWhatsAppTwilio",
+      "owner": "Veyviz Ops plus Twilio/WhatsApp provider owner",
+      "missingInputs": [
+        "Provider live tenant/service-client inputs from alertEmail",
+        "VEYVIZ_PROVIDER_CANARY_ALERT_WHATSAPP_RECIPIENTS approved recipient",
+        "VEYVIZ_ALERT_WHATSAPP_CANARY_EVIDENCE Twilio SID/log reference after live send"
+      ],
+      "resumeCommand": "pnpm run check:vendor-integration:provider-live-canary -- --run-id provider-live-YYYYMMDD-HHMM --output-dir artifacts/provider-canaries/provider-live-YYYYMMDD-HHMM"
+    },
+    {
+      "id": "reportSmtpAuthPreflight",
+      "owner": "Veyviz Ops plus SMTP/Brevo provider owner",
+      "missingInputs": [
+        "SMTP_HOST or VEYVIZ_REPORTS_SMTP_HOST",
+        "SMTP_USER_FILE or VEYVIZ_REPORTS_SMTP_USER",
+        "SMTP_PASS_FILE or VEYVIZ_REPORTS_SMTP_PASS or VEYVIZ_REPORTS_SMTP_PASSWORD",
+        "VEYVIZ_REPORTS_SMTP_AUTH_PREFLIGHT_EVIDENCE after preflight passes"
+      ],
+      "resumeCommand": "pnpm run check:vendor-integration:provider-smtp-auth -- --summary-out artifacts/provider-canaries/reports-smtp-auth-preflight.json"
+    },
+    {
+      "id": "reportEmailDelivery",
+      "owner": "Veyviz Ops plus SMTP/Brevo provider owner",
+      "missingInputs": [
+        "Passing report SMTP auth preflight evidence",
+        "Provider live tenant/service-client inputs from alertEmail",
+        "VEYVIZ_PROVIDER_CANARY_REPORT_EMAIL_RECIPIENTS",
+        "VEYVIZ_REPORT_EMAIL_CANARY_EVIDENCE provider message/log reference after live send"
+      ],
+      "resumeCommand": "pnpm run check:vendor-integration:provider-live-canary -- --run-id provider-live-YYYYMMDD-HHMM --output-dir artifacts/provider-canaries/provider-live-YYYYMMDD-HHMM"
+    },
+    {
+      "id": "watchlistWebhookReceiver",
+      "owner": "Veyviz Ops plus KGF/vendor webhook receiver owner",
+      "missingInputs": [
+        "VEYVIZ_VENDOR_WEBHOOK_SIGNING_SECRET from approved operator secret source",
+        "VEYVIZ_WATCHLIST_WEBHOOK_CANARY_EVIDENCE vendor receiver accepted-delivery reference"
+      ],
+      "resumeCommand": "pnpm run check:vendor-integration:webhook-live-canary -- --tenant-id kgf-studio --watchlist-webhook-url https://kgfaiservices.veyviz.com/api/watchlist/webhook --topology-mode push --json"
+    },
+    {
+      "id": "topologyWebhookReceiverOrNoPush",
+      "owner": "Veyviz Ops plus KGF/vendor topology receiver owner",
+      "missingInputs": [
+        "VEYVIZ_TOPOLOGY_WEBHOOK_MODE",
+        "VEYVIZ_TOPOLOGY_WEBHOOK_ENDPOINT_DECISION_EVIDENCE",
+        "VEYVIZ_VENDOR_WEBHOOK_SIGNING_SECRET when topology mode is push",
+        "VEYVIZ_TOPOLOGY_WEBHOOK_CANARY_EVIDENCE vendor receiver evidence when topology mode is push"
+      ],
+      "resumeCommand": "pnpm run check:vendor-integration:webhook-live-canary -- --tenant-id kgf-studio --watchlist-webhook-url https://kgfaiservices.veyviz.com/api/watchlist/webhook --topology-webhook-url https://kgfaiservices.veyviz.com/api/topology/webhook --topology-mode push --json"
+    },
+    {
+      "id": "redisPublisherExternalConnectivity",
+      "owner": "Veyviz Ops/SRE plus approved Redis publisher operator",
+      "missingInputs": [
+        "VEYVIZ_REDIS_PUBLISHER_EXTERNAL_URL",
+        "VEYVIZ_REDIS_PUBLISHER_CA_CERT_FILE",
+        "expected Redis handoff host",
+        "expected Redis handoff port",
+        "expected Redis handoff username",
+        "VEYVIZ_REDIS_PUBLISHER_KGF_URL and VEYVIZ_REDIS_PUBLISHER_PUKALAKKATT_URL for live matrix",
+        "VEYVIZ_REDIS_PUBLISHER_INTERNAL_REDIS_URL",
+        "VEYVIZ_REDIS_PUBLISHER_DEAD_LETTER_REDIS_URL"
+      ],
+      "resumeCommand": "pnpm run check:redis-publisher-external-connectivity-proof -- --expected-host <handoff-host> --expected-port <handoff-port> --expected-username <handoff-username> --out artifacts/provider-canaries/redis-publisher-external-connectivity-proof.json --json"
+    },
+    {
+      "id": "gcsSignedUploadReadPreview",
+      "owner": "Veyviz Ops plus AI/service-client owner",
+      "missingInputs": [
+        "VEYVIZ_SERVICE_CLIENT_CERT_PATH",
+        "VEYVIZ_SERVICE_CLIENT_KEY_PATH",
+        "VEYVIZ_ALERT_MEDIA_FILE",
+        "VEYVIZ_ALERT_MEDIA_CONTENT_TYPE",
+        "VEYVIZ_ALERT_VISIBILITY_MATRIX_FILE or VEYVIZ_ALERT_VISIBILITY_MATRIX_JSON"
+      ],
+      "resumeCommand": "node tools\\external-service\\alert_media_upload_live_proof.mjs; node tools\\external-service\\alert_media_visibility_live_proof.mjs"
+    },
+    {
+      "id": "forensicsProcessorCallback",
+      "owner": "Veyviz Ops plus approved forensics processor owner",
+      "missingInputs": [
+        "FORENSICS_PROCESSOR_ENABLED=true in deployed runtime",
+        "FORENSICS_PROCESSOR_BASE_URL real HTTPS endpoint",
+        "FORENSICS_ALLOWED_PROCESSOR_BASE_URLS including the processor base URL",
+        "FORENSICS_ALLOWED_SOURCE_HOSTS",
+        "FORENSICS_CALLBACK_CLIENT_ID for a real registered callback service-client",
+        "FORENSICS_PROCESSOR_BEARER_TOKEN_FILE or Secret-backed FORENSICS_PROCESSOR_BEARER_TOKEN",
+        "VEYVIZ_FORENSICS_PROCESSOR_CANARY_EVIDENCE live callback proof"
+      ],
+      "resumeCommand": "pnpm run check:vendor-integration:live-canary -- --evidence-file artifacts/provider-canaries/live-provider-proof.json",
+      "exclusionNote": "Do not run a live forensics callback canary while the processor is disabled or configured with a placeholder URL/client id."
+    }
+  ],
+  "dryRunsPassed": [
+    "vendor-provider-mock-canary",
+    "vendor-webhook-delivery-mock-canary",
+    "forensics-processor-mock-canary",
+    "38/38 focused provider/webhook/Redis/forensics tests",
+    "43/43 live-safe/docs contract tests"
+  ],
+  "failClosedDryRuns": [
+    "vendor-webhook-live-canary: missing VEYVIZ_VENDOR_WEBHOOK_SIGNING_SECRET",
+    "vendor-provider-smtp-auth-check: missing SMTP host, username source, password source",
+    "redis-publisher-external-connectivity-proof: missing URL, CA, expected handoff metadata",
+    "redis-publisher-live-canary: missing --run-live and Redis URLs"
+  ],
+  "evidenceFile": "artifacts/provider-canaries/live-provider-proof.json",
+  "proofDoc": "docs/product-readiness/live-provider-canary-proof.md"
+}

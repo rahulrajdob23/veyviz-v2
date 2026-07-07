@@ -1,0 +1,404 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { randomUUID } from 'node:crypto';
+import type {
+  WatchlistAlertPolicy,
+  WatchlistSyncChangesResponse,
+  WatchlistSyncSnapshot,
+  WatchlistSyncWebhookConfig,
+} from '@veyviz/shared';
+import type {
+  WatchlistCreateInput,
+  WatchlistListResponse,
+  WatchlistUpdateInput,
+} from '../dto/watchlist.dto';
+import { StorageService } from './storage.service';
+import { WatchlistStore } from './watchlist.store';
+
+type StoredSyncConfig = WatchlistSyncWebhookConfig & {
+  signingSecret?: string;
+};
+
+@Injectable()
+export class WatchlistService {
+  constructor(
+    private readonly store: WatchlistStore,
+    private readonly storage: StorageService,
+  ) {}
+
+  async list(tenantId: string): Promise<WatchlistListResponse> {
+    const [rawPeople, matches, whatsapp] = await Promise.all([
+      this.store.listPeople(tenantId),
+      this.store.listMatches(tenantId, 100),
+      this.store.listSubscribers(tenantId),
+    ]);
+    const people = await this.withSignedAttachments(rawPeople, tenantId);
+    const summary = this.store.computeSummary(people, matches);
+    return {
+      data: people,
+      matches,
+      whatsapp,
+      summary,
+    };
+  }
+
+  async create(tenantId: string, input: WatchlistCreateInput) {
+    const personId = input.id ?? randomUUID();
+    const faces = await this.uploadFaces(input.faces, tenantId, personId);
+    const created = await this.store.createPerson(tenantId, {
+      ...input,
+      id: personId,
+      faces,
+    });
+    const [person] = await this.withSignedAttachments([created.person], tenantId);
+    return { data: person };
+  }
+
+  async getById(tenantId: string, id: string) {
+    const person = await this.store.getPerson(tenantId, id);
+    if (!person) {
+      throw new NotFoundException(`Watchlist person ${id} not found`);
+    }
+    const [enriched] = await this.withSignedAttachments([person], tenantId);
+    return { data: enriched };
+  }
+
+  async delete(tenantId: string, id: string) {
+    const change = await this.store.deletePerson(tenantId, id);
+    if (!change) {
+      throw new NotFoundException(`Watchlist person ${id} not found`);
+    }
+    return { deleted: true };
+  }
+
+  async update(tenantId: string, id: string, input: WatchlistUpdateInput) {
+    const facesToAdd = input.facesToAdd
+      ? await this.uploadFaces(input.facesToAdd, tenantId, id)
+      : undefined;
+    const updated = await this.store.updatePerson(tenantId, id, {
+      ...input,
+      facesToAdd,
+    });
+    if (!updated) {
+      throw new NotFoundException(`Watchlist person ${id} not found`);
+    }
+    const [person] = await this.withSignedAttachments([updated.person], tenantId);
+    return { data: person };
+  }
+
+  async ingestAlertMatch(
+    tenantId: string,
+    params: {
+      alertId: string;
+      payload?: Record<string, unknown>;
+      cameraId: string;
+      ts: number;
+    },
+  ) {
+    await this.store.ingestAlertMatch(tenantId, params);
+    return { acknowledged: true };
+  }
+
+  async getSnapshot(tenantId: string): Promise<{ data: WatchlistSyncSnapshot }> {
+    const snapshot = await this.store.getSnapshot(tenantId);
+    return {
+      data: {
+        people: await this.withSignedAttachments(snapshot.people, tenantId),
+        nextCursor: snapshot.nextCursor,
+      },
+    };
+  }
+
+  async listChanges(
+    tenantId: string,
+    after?: string,
+    limit?: number,
+  ): Promise<{ data: WatchlistSyncChangesResponse }> {
+    const response = await this.store.listChanges(tenantId, after, limit);
+    const changes = await Promise.all(
+      response.changes.map(async (change) => ({
+        ...change,
+        person: change.person
+          ? (await this.withSignedAttachments([change.person], tenantId))[0]
+          : undefined,
+      })),
+    );
+    return {
+      data: {
+        changes,
+        nextCursor: response.nextCursor,
+      },
+    };
+  }
+
+  async recordPolicyChange(
+    tenantId: string,
+    policy: WatchlistAlertPolicy,
+  ): Promise<{ data: WatchlistSyncChangesResponse['changes'][number] }> {
+    const change = await this.store.upsertPolicy(tenantId, policy);
+    return { data: change };
+  }
+
+  async getSyncConfig(
+    tenantId: string,
+    clientId: string,
+  ): Promise<{ data: WatchlistSyncWebhookConfig | null }> {
+    const config = await this.store.getSyncConfig(tenantId, clientId);
+    return { data: config ? this.toPublicSyncConfig(config) : null };
+  }
+
+  async upsertSyncConfig(
+    tenantId: string,
+    clientId: string,
+    input: Record<string, unknown>,
+  ): Promise<{ data: WatchlistSyncWebhookConfig }> {
+    const existing = await this.store.getSyncConfig(tenantId, clientId);
+    const enabled =
+      typeof input.enabled === 'boolean' ? input.enabled : (existing?.enabled ?? true);
+    const webhookUrl = typeof input.webhookUrl === 'string' ? input.webhookUrl.trim() : undefined;
+    const signingSecret =
+      typeof input.signingSecret === 'string' ? input.signingSecret.trim() : undefined;
+    const replayWindowSeconds =
+      typeof input.replayWindowSeconds === 'number' && Number.isFinite(input.replayWindowSeconds)
+        ? Math.max(30, Math.min(Math.trunc(input.replayWindowSeconds), 3600))
+        : undefined;
+    const subscribedEvents = Array.isArray(input.subscribedEvents)
+      ? input.subscribedEvents
+          .map((value) => (typeof value === 'string' ? value.trim() : ''))
+          .filter(
+            (
+              value,
+            ): value is
+              | 'watchlist.person.upsert'
+              | 'watchlist.person.delete'
+              | 'watchlist.policy.upsert' =>
+              value === 'watchlist.person.upsert' ||
+              value === 'watchlist.person.delete' ||
+              value === 'watchlist.policy.upsert',
+          )
+      : undefined;
+
+    const resolvedWebhookUrl = webhookUrl ?? existing?.webhookUrl;
+    if (enabled && !resolvedWebhookUrl) {
+      throw new BadRequestException('webhookUrl is required when enabling watchlist sync');
+    }
+    if (resolvedWebhookUrl) {
+      this.assertAllowedWebhookTarget(resolvedWebhookUrl);
+    }
+
+    const config = await this.store.upsertSyncConfig(tenantId, clientId, {
+      clientId,
+      enabled,
+      webhookUrl: resolvedWebhookUrl,
+      signingSecret: signingSecret && signingSecret.length >= 16 ? signingSecret : undefined,
+      replayWindowSeconds,
+      subscribedEvents,
+    });
+    return { data: this.toPublicSyncConfig(config) };
+  }
+
+  async getAlertPolicy(tenantId: string): Promise<{ data: WatchlistAlertPolicy }> {
+    const list = await this.list(tenantId);
+    return {
+      data: {
+        key: 'watchlist_match',
+        label: 'Watchlist match',
+        category: 'suspicious',
+        enabled: true,
+        defaultSeverity: 'high',
+        description: 'Alert routing policy for live watchlist matches.',
+        notifications: {
+          whatsapp: Array.from(
+            new Set(
+              (list.whatsapp ?? [])
+                .filter((entry) => entry.active)
+                .map((entry) => entry.phoneNumber),
+            ),
+          ),
+          email: [],
+        },
+        legacyWhatsappSubscribers: list.whatsapp,
+      },
+    };
+  }
+
+  private async uploadFaces(
+    faces: WatchlistCreateInput['faces'],
+    tenantId: string,
+    personId?: string,
+  ) {
+    const bucket = process.env.GCS_WATCHLIST_BUCKET?.trim();
+    if (!bucket || !this.storage.isEnabled()) {
+      return faces.map((face) => this.stripClientStorageReference(face));
+    }
+    const tasks = faces.map(async (face, index) => {
+      if (!face.dataUrl?.startsWith('data:')) {
+        return this.trustStorageReference(face, tenantId, personId, bucket);
+      }
+      const prefix = this.buildObjectPrefix(tenantId, personId);
+      const originalName =
+        face.label && face.label.trim()
+          ? face.label.trim()
+          : face.id && face.id.trim()
+            ? face.id.trim()
+            : `face-${Date.now()}-${index + 1}`;
+      const { url, key } = await this.storage.uploadDataUrl(
+        bucket,
+        prefix,
+        face.dataUrl,
+        originalName,
+        face.id ?? `${Date.now()}-${index + 1}`,
+      );
+      return { ...face, dataUrl: url, storageKey: key, storageBucket: bucket };
+    });
+    return Promise.all(tasks);
+  }
+
+  private trustStorageReference(
+    face: WatchlistCreateInput['faces'][number],
+    tenantId: string,
+    personId: string | undefined,
+    bucket: string,
+  ) {
+    const storageKey = face.storageKey?.trim();
+    const storageBucket = face.storageBucket?.trim() || bucket;
+    if (
+      !storageKey ||
+      storageBucket !== bucket ||
+      !this.isAllowedWatchlistObjectKey(storageKey, tenantId, personId)
+    ) {
+      return this.stripClientStorageReference(face);
+    }
+    return { ...face, storageKey, storageBucket };
+  }
+
+  private stripClientStorageReference<T extends { storageKey?: string; storageBucket?: string }>(
+    face: T,
+  ): T {
+    const { storageKey: _storageKey, storageBucket: _storageBucket, ...safeFace } = face;
+    return safeFace as T;
+  }
+
+  private buildObjectPrefix(tenantId: string, personId?: string) {
+    const tenantSegment = encodeURIComponent(tenantId.trim() || 'unknown');
+    const personSegment = encodeURIComponent(personId?.trim() || 'pending');
+    return `tenant/${tenantSegment}/watchlist/${personSegment}`;
+  }
+
+  private isAllowedWatchlistObjectKey(objectKey: string, tenantId: string, personId?: string) {
+    const tenantSegment = encodeURIComponent(tenantId.trim() || 'unknown');
+    const basePrefix = `tenant/${tenantSegment}/watchlist/`;
+    if (!objectKey.startsWith(basePrefix)) {
+      return false;
+    }
+    if (!personId?.trim()) {
+      return true;
+    }
+    return objectKey.startsWith(`${basePrefix}${encodeURIComponent(personId.trim())}/`);
+  }
+
+  private async withSignedAttachments(people: any[], tenantId: string) {
+    const bucket = process.env.GCS_WATCHLIST_BUCKET;
+    if (!bucket || !this.storage.isEnabled()) {
+      return people;
+    }
+    const enriched = await Promise.all(
+      people.map(async (person) => {
+        if (!person.attachments?.length) return person;
+        const attachments = await Promise.all(
+          person.attachments.map(async (att: any) => {
+            let key =
+              att.storage?.objectKey ||
+              att.meta?.storageKey ||
+              att.storageKey ||
+              att.meta?.key ||
+              att.meta?.objectKey;
+            const signingBucket = att.storage?.bucket || att.meta?.storageBucket || bucket;
+            if (!key && typeof att.url === 'string') {
+              const prefix = `https://storage.googleapis.com/${bucket}/`;
+              if (att.url.startsWith(prefix)) {
+                key = att.url.slice(prefix.length);
+              }
+            }
+            const personId = typeof person.id === 'string' ? person.id : undefined;
+            if (
+              !key ||
+              !signingBucket ||
+              signingBucket !== bucket ||
+              !this.isAllowedWatchlistObjectKey(key, tenantId, personId)
+            ) {
+              const { url: _url, ...safeAttachment } = att;
+              return { ...safeAttachment, url: '' };
+            }
+            try {
+              const signed = await this.storage.signObject(signingBucket, key);
+              return { ...att, url: signed.url };
+            } catch {
+              return att;
+            }
+          }),
+        );
+        return { ...person, attachments };
+      }),
+    );
+    return enriched;
+  }
+
+  private toPublicSyncConfig(config: StoredSyncConfig): WatchlistSyncWebhookConfig {
+    return {
+      clientId: config.clientId,
+      enabled: config.enabled,
+      webhookUrl: config.webhookUrl,
+      subscribedEvents: config.subscribedEvents,
+      replayWindowSeconds: config.replayWindowSeconds,
+      updatedAt: config.updatedAt,
+      lastDeliveredAt: config.lastDeliveredAt,
+      signingKeyPreview: this.previewSecret(config.signingSecret),
+    };
+  }
+
+  private previewSecret(secret?: string) {
+    if (!secret) {
+      return undefined;
+    }
+    if (secret.length <= 8) {
+      return '********';
+    }
+    return `${secret.slice(0, 4)}...${secret.slice(-4)}`;
+  }
+
+  private assertAllowedWebhookTarget(targetUrl: string) {
+    let parsed: URL;
+    try {
+      parsed = new URL(targetUrl);
+    } catch {
+      throw new BadRequestException('webhookUrl must be a valid absolute URL');
+    }
+    if (parsed.protocol !== 'https:') {
+      throw new BadRequestException('watchlist sync webhooks must use HTTPS');
+    }
+    if (parsed.username || parsed.password) {
+      throw new BadRequestException('watchlist sync webhook URL must not contain credentials');
+    }
+
+    const allowedBaseUrls = (process.env.WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS ?? '')
+      .split(',')
+      .map((value) => value.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
+    if (!allowedBaseUrls.length) {
+      throw new BadRequestException(
+        'WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS must be configured before enabling watchlist webhook delivery',
+      );
+    }
+
+    const normalizedTarget = parsed.toString().replace(/\/+$/, '');
+    const allowed = allowedBaseUrls.some((base) => {
+      return normalizedTarget === base || normalizedTarget.startsWith(`${base}/`);
+    });
+    if (!allowed) {
+      throw new BadRequestException(
+        `watchlist sync webhook target "${parsed.origin}" is not in WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS`,
+      );
+    }
+  }
+}

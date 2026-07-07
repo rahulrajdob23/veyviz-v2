@@ -1,0 +1,64 @@
+apiVersion: veyviz.io/v1alpha1
+kind: IngressSurfaceProfile
+metadata:
+  name: private-machine-media
+  labels:
+    ingressSurface: private-machine-media
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  surface: private-machine-media
+  implementationState: placeholder-only
+  exposure: private
+  intendedTiers:
+    - shared
+    - premium-cell
+  reachableThrough:
+    - tailscale
+    - customer-vpn
+    - dual
+  notReachableThrough:
+    - public-browser-https
+  endpoints:
+    - name: connector-machine-control
+      protocol: https
+      auth: device-certificate
+      publicByDefault: false
+    - name: rtsp-media-publish
+      protocol: rtsp-tcp
+      auth: short-lived-publish-ticket-plus-device-identity
+      publicByDefault: false
+    - name: rtsp-machine-read
+      protocol: rtsp-tcp
+      auth: short-lived-read-ticket
+      publicByDefault: false
+    - name: mqtt-device-control
+      protocol: mqtt-tls
+      auth: device-certificate
+      publicByDefault: false
+  deniedPublicExposure:
+    redis: true
+    databases: true
+    rawRtspPublish: true
+    rawMqtt: true
+    internalServicePorts: true
+  mediaPathDefaults:
+    ingest: connector-private-push
+    directPullAllowedByDefault: false
+    directPullSharedTierAllowed: false
+    directPullPremiumRequiresReview: true
+    viewerRead: public-whep-with-turn-fallback
+    aiRead: private-rtsp-ticket
+  tierDefaults:
+    shared:
+      customerLanRoutingAllowed: false
+      privateAccessGatewayScope: shared-cell
+    premium-cell:
+      customerLanRoutingAllowedAfterReview: true
+      privateAccessGatewayScope: premium-cell
+  guardrails:
+    redisDirect: false
+    publicRtspPublishDefault: false
+    publicMqttDefault: false
+    connectorLocalPullPreferred: true

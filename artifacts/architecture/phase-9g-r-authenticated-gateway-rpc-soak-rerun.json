@@ -1,0 +1,185 @@
+{
+  "phase": "9G-R",
+  "objective": "authenticated-gateway-rpc-soak-rerun-after-public-api-routing",
+  "createdAt": "2026-06-09T19:10:00.000Z",
+  "authenticatedGatewayRpcSoakExecuted": true,
+  "gatewayPath": "alert-types",
+  "authenticatedReadOnlyRouteStatus": "fail",
+  "rounds": 60,
+  "requestCount": 60,
+  "http5xxCount": 0,
+  "timeoutCount": 0,
+  "p95LatencyMs": 56,
+  "gatewayHealthLive": "pass",
+  "gatewayHealthReady": "pass",
+  "gatewayHealthDeep": "warn",
+  "timeoutPolicyObserved": true,
+  "typedErrorEnvelopeObserved": true,
+  "circuitBreakerPolicyObserved": true,
+  "tenantSemanticsChanged": false,
+  "writeMethodsUsed": false,
+  "storageStatesCommitted": false,
+  "secretValuesPrinted": false,
+  "productionReady": false,
+  "scope": {
+    "readOnly": true,
+    "liveMutation": false,
+    "sourceMutationOutsideOwnedFiles": false,
+    "tenantBypassUsed": false,
+    "authShortcutUsed": false,
+    "writeMethodsUsed": false,
+    "storageStatePersisted": false
+  },
+  "environment": {
+    "projectId": "veyviz-qa",
+    "cluster": "veyviz-qa-gke-asia-south1",
+    "namespace": "veyviz-qa",
+    "publicBaseUrl": "https://app.veyviz.com",
+    "publicRouteFixedByPhase": "9H",
+    "tenant": "qa-tenant-a",
+    "credentialSource": "Kubernetes Secret key names only: keycloak-auth-bootstrap-secrets TENANT_A_READ_ONLY_USERNAME/TENANT_A_READ_ONLY_PASSWORD/KEYCLOAK_CLIENT_SECRET_WEB",
+    "storageStateUsed": false
+  },
+  "authenticatedPublicRoute": {
+    "method": "GET",
+    "url": "https://app.veyviz.com/api/alert-types",
+    "tenantReadOnlySessionEstablished": true,
+    "rounds": 60,
+    "requestCount": 60,
+    "statuses": [401],
+    "bodyKinds": ["json"],
+    "contentTypes": ["application/problem+json; charset=utf-8"],
+    "http5xxCount": 0,
+    "timeoutCount": 0,
+    "minDurationMs": 0,
+    "maxDurationMs": 0,
+    "p95LatencyMs": 56,
+    "samples": [
+      {
+        "round": 1,
+        "statusCode": 401,
+        "bodyKind": "json",
+        "contentType": "application/problem+json; charset=utf-8"
+      }
+    ],
+    "failure": "Public /api/alert-types now reaches API Gateway, but tenant A Keycloak access tokens are rejected with typed 401 because API Gateway OIDC runtime configuration still points to qa-smoke-jwks while public auth issues tokens from https://app.veyviz.com/keycloak/realms/qa-tenant-a, and the token audience is account rather than veyviz-api."
+  },
+  "safeDecodedClaimSummary": {
+    "issuer": "https://app.veyviz.com/keycloak/realms/qa-tenant-a",
+    "audience": "account",
+    "authorizedParty": "hub-web",
+    "tenantIdClaimPresent": false,
+    "rolesObserved": ["viewer", "read-only"]
+  },
+  "apiGatewayOidcRuntimeConfig": {
+    "issuer": "http://qa-smoke-jwks/realms/qa-tenant-a",
+    "audience": "veyviz-api",
+    "jwksUrl": "http://qa-smoke-jwks/realms/qa-tenant-a/protocol/openid-connect/certs",
+    "keycloakBaseUrl": "http://qa-smoke-jwks",
+    "allowedTenantsConfigured": false
+  },
+  "health": {
+    "live": {
+      "path": "/health/live",
+      "passed": true,
+      "statusCode": 200,
+      "bodyStatus": "pass",
+      "durationMs": 218
+    },
+    "ready": {
+      "path": "/health/ready",
+      "passed": true,
+      "statusCode": 200,
+      "bodyStatus": "pass",
+      "durationMs": 64
+    },
+    "deep": {
+      "path": "/health/deep",
+      "passed": true,
+      "statusCode": 200,
+      "bodyStatus": "warn",
+      "durationMs": 51,
+      "warning": "Gateway deep health is warn in this QA runtime."
+    }
+  },
+  "typedErrorEnvelopeEvidence": {
+    "path": "/api/alert-types",
+    "probeType": "public authenticated tenant A GET with mismatched API Gateway OIDC config",
+    "statusCode": 401,
+    "bodyStatus": 401,
+    "problemTitle": "problem.title.unauthorized",
+    "problemInstance": "/api/alert-types",
+    "bodyKind": "json"
+  },
+  "sourcePolicyEvidence": {
+    "sourceFile": "services/api-gateway/src/services/alert-types.service.ts",
+    "timeoutPolicyFragments": [
+      "timeoutPolicy: this.timeoutPolicy()",
+      "private timeoutPolicy(): RpcTimeoutPolicy",
+      "budgetName: 'api-gateway.alert-types'"
+    ],
+    "circuitBreakerFragments": [
+      "private readonly alertTypesCircuitBreaker = new CircuitBreaker",
+      "circuitBreaker: this.alertTypesCircuitBreaker"
+    ],
+    "typedErrorFragments": ["toRpcErrorEnvelope", "throw new HttpException"]
+  },
+  "validations": {
+    "playwrightGatewaySoak": {
+      "passed": true,
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/product-readiness/gateway-alert-types-rpc-soak.spec.ts --project=chromium"
+    },
+    "phase9gRCheckerTest": {
+      "passed": true,
+      "command": "node --test tools/architecture/check-phase-9g-r-authenticated-gateway-rpc-soak-rerun.test.mjs"
+    },
+    "phase9gRChecker": {
+      "passed": true,
+      "command": "node tools/architecture/check-phase-9g-r-authenticated-gateway-rpc-soak-rerun.mjs"
+    },
+    "contractsCheck": {
+      "passed": true,
+      "command": "pnpm run contracts:check"
+    },
+    "contractsTest": {
+      "passed": true,
+      "command": "pnpm run contracts:test"
+    },
+    "secretHygiene": {
+      "passed": true,
+      "command": "node tools/security/secret-hygiene-check.mjs"
+    },
+    "diffCheck": {
+      "passed": true,
+      "command": "git diff --check"
+    },
+    "cachedDiffCheck": {
+      "passed": true,
+      "command": "git diff --cached --check"
+    }
+  },
+  "commandsRun": [
+    "gcloud secrets list --format=\"value(name)\" --filter=\"name~keycloak OR name~tenant OR name~auth\"",
+    "kubectl -n veyviz-qa get secret keycloak-auth-bootstrap-secrets key names only",
+    "decoded tenant A access-token claims locally without printing token",
+    "60 authenticated GET rounds against https://app.veyviz.com/api/alert-types",
+    "temporary local port-forward to svc/api-gateway for safe health checks",
+    "GET /health/live, /health/ready, /health/deep through internal port-forward",
+    "node --test tools/architecture/check-phase-9g-r-authenticated-gateway-rpc-soak-rerun.test.mjs",
+    "node tools/architecture/check-phase-9g-r-authenticated-gateway-rpc-soak-rerun.mjs",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "blockers": [
+    "Public API routing is fixed by 9H, but API Gateway OIDC env still points to qa-smoke-jwks instead of the live Keycloak issuer.",
+    "Tenant A read-only token audience is account/azp hub-web, while API Gateway expects audience veyviz-api.",
+    "Authenticated read-only route status remains fail until API Gateway OIDC/client audience configuration is aligned with public Keycloak."
+  ],
+  "residualRisks": [
+    "Gateway deep health is warn.",
+    "This is evidence only and keeps productionReady false."
+  ]
+}

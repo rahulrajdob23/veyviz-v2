@@ -1,0 +1,37 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ConnectivityTierProfile
+metadata:
+  name: shared
+  labels:
+    isolationTier: shared
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  isolationTier: shared
+  implementationState: placeholder-only
+  allowedModes:
+    - tailscale
+    - public-mtls
+  defaultMode: tailscale
+  publicHttps:
+    gatewayScope: shared-cell
+    staticExternalIp: shared
+    dedicatedStaticExternalIpAllowed: false
+    mtlsMachineIngressAllowed: true
+  privateIngress:
+    enabled: true
+    privateAccessGatewayScope: shared-cell
+    customerLanRoutingAllowed: false
+    mediaPublishPrivateByDefault: true
+    mqttPrivateByDefault: true
+    redisDirect: false
+  mediaPath:
+    directPullAllowed: false
+    ingest: connector-private-push
+  guardrails:
+    denyCustomerLanRoutes: true
+    denyDirectCloudToDvrPull: true
+    denyPublicRawRtspPublish: true
+    denyPublicRawMqtt: true
+    denyRedisPublicAccess: true

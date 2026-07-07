@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../base/reports/reports-service
+
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/environment: nonprod-validation
+      gitops.veyviz.com/scope: reports-db-opt-in-validation
+
+commonAnnotations:
+  veyviz.io/scaffold: 'true'
+  veyviz.io/gitops-entrypoint: reports-db-opt-in-nonprod
+  veyviz.io/not-production: 'true'
+  veyviz.io/source-doc: docs/architecture/reports-db-opt-in-nonprod-validation.md
+  db.veyviz.com/reports-opt-in-validation: nonprod-only
+
+patches:
+  - path: reports-service-configmap-patch.yaml

@@ -1,0 +1,133 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: live-transcoder-config
+  annotations:
+    bindings.veyviz.com/profile: live-video-config-secret-bindings
+    runtime.veyviz.com/generated-configmap-ref: runtime-config-live-transcoder-cameras
+    runtime.veyviz.com/generated-config-key: live-transcoder-cameras.json
+    connectivity.veyviz.com/internal-media-only: 'true'
+    connectivity.veyviz.com/raw-rtsp-public: 'false'
+data:
+  CONFIG_PROFILE: live-video
+  LIVE_TRANSCODER_API_BASE: http://api-gateway-core:3001
+  LIVE_TRANSCODER_CAMERAS_FILE: /run/runtime-config/live-transcoder-cameras.json
+  MEDIA_MTX_RTSP_BASE: rtsp://mediamtx:8554
+  LIVE_TRANSCODER_PUBLISH_RTSP_BASE: rtsp://mediamtx:8554
+  LIVE_TRANSCODER_POLL_MS: '1000'
+  LIVE_TRANSCODER_MAX_WORKERS: '4'
+  SD_H264_MAX_ACTIVE_TRANSCODES: '4'
+  LIVE_TRANSCODER_SOURCE_READY_DEBOUNCE_SEC: '2'
+  LIVE_TRANSCODER_SOURCE_MISSING_CONFIRM_SEC: '2'
+  LIVE_TRANSCODER_SOURCE_ABSENCE_GRACE_SEC: '15'
+  LIVE_TRANSCODER_RETRY_BACKOFF_SEC: '3'
+  LIVE_TRANSCODER_FFMPEG_LOGLEVEL: error
+  LIVE_TRANSCODER_PRESET: ultrafast
+  LIVE_TRANSCODER_CA_CERT_FILE: /run/secrets/veyviz/live-video/INTERNAL_HTTP_CA_CERT
+  RUNTIME_CONFIG_SOURCE: runtime-config-controller
+  SECRET_MOUNT_PATH: /run/secrets/veyviz/live-video
+  SECRETS_DELIVERY_MODE: csi-file-mount-and-secret-sync-placeholder
+  WORKLOAD_IDENTITY_REQUIRED: 'true'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: live-transcoder
+  labels:
+    runtime.veyviz.com/runtime-config-target: transcoder
+  annotations:
+    runtime.veyviz.com/expected-transcoder-manifest-hash: sha256:pending
+    runtime.veyviz.com/generated-configmap-ref: runtime-config-live-transcoder-cameras
+    connectivity.veyviz.com/raw-rtsp-public: 'false'
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: live-transcoder
+      app.kubernetes.io/component: live-video
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: live-transcoder
+        app.kubernetes.io/component: live-video
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: internal-media-worker
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: live-video
+        veyviz.io/service-pack: live-video
+      annotations:
+        bindings.veyviz.com/profile: live-video-config-secret-bindings
+        config.veyviz.com/configmap-ref: live-transcoder-config
+        connectivity.veyviz.com/internal-media-only: mediamtx-rtsp-read-and-publish
+        connectivity.veyviz.com/public-https-control-plane: none
+        connectivity.veyviz.com/raw-rtsp-public: 'false'
+        runtime.veyviz.com/generated-configmap-ref: runtime-config-live-transcoder-cameras
+        runtime.veyviz.com/generated-config-key: live-transcoder-cameras.json
+        runtime.veyviz.com/subpath-mount-allowed: 'false'
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz/live-video
+        secrets.veyviz.com/placeholder-ref: live-video-secret-manager-placeholder
+        secrets.veyviz.com/internal-token-source: api-internal-service-token-v1
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-live-transcoder@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: live-transcoder
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: live-transcoder
+          image: live-transcoder:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: live-transcoder-config
+          env:
+            - name: INTERNAL_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: live-video-runtime-secrets
+                  key: INTERNAL_SERVICE_TOKEN
+                  optional: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: '2'
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: runtime-config-live-transcoder-cameras
+              mountPath: /run/runtime-config
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz/live-video
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: runtime-config-live-transcoder-cameras
+          configMap:
+            name: runtime-config-live-transcoder-cameras
+            items:
+              - key: live-transcoder-cameras.json
+                path: live-transcoder-cameras.json
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: live-video-secret-manager-placeholder

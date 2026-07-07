@@ -1,0 +1,95 @@
+{
+  "statusClass": "durable-source-ready",
+  "liveProofPassed": true,
+  "terraformBacked": true,
+  "helmBacked": true,
+  "manualDriftRemaining": true,
+  "durableBackportRequired": false,
+  "blocker": "Terraform/Helm source is reconciled for runtime-config private DB ownership; live durable apply/upgrade and active consumer convergence remain pending.",
+  "liveMutationType": "durable-desired-state-change-required",
+  "phase": "12J",
+  "title": "Runtime-config private DB ownership execution",
+  "objective": "Move runtime-config-controller to its private logical MongoDB database and prove live controller health without changing device mTLS, service-client contracts, or active media workload behavior.",
+  "targetEnvironment": {
+    "projectId": "veyviz-qa",
+    "namespace": "veyviz-qa",
+    "domain": "app.veyviz.com",
+    "preOnboardingProductionCandidate": true
+  },
+  "sourceMutationPerformed": true,
+  "durableRuntimeConfigMongoSecretGenerated": true,
+  "prodPremiumCellTfvarsSecretDeclared": true,
+  "prodSharedTfvarsSecretDeclared": true,
+  "qaPremiumCellTfvarsSecretDeclared": true,
+  "runtimeConfigMongoSecretLeastPrivilegeBound": true,
+  "helmRuntimeConfigCsiWired": true,
+  "topologyMongoGrantRemovedFromRuntimeConfigController": true,
+  "liveMutationPerformed": true,
+  "runtimeConfigPrivateDbCreated": true,
+  "runtimeConfigDbName": "veyviz_runtime_config",
+  "runtimeConfigDbUserCreated": true,
+  "runtimeConfigDbUserName": "veyviz_runtime_config_app",
+  "runtimeConfigSecretName": "qa-runtime-config-mongo-auth",
+  "gcpSecretRefs": [
+    "veyviz-qa-runtime-config-mongo-password",
+    "veyviz-qa-runtime-config-mongo-uri"
+  ],
+  "runtimeConfigServiceUsesPrivateDb": true,
+  "runtimeConfigControllerImageBuiltAndPushed": true,
+  "runtimeConfigControllerImage": {
+    "tag": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/runtime-config-controller:phase-12j-99da1bd-20260610143424",
+    "digest": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/runtime-config-controller@sha256:15048211ed3a77c506122641890ce80d7025337fb593494802bbdbe92cbfde2f"
+  },
+  "runtimeConfigControllerDeploymentReady": true,
+  "runtimeConfigControllerServiceType": "ClusterIP",
+  "runtimeConfigControllerHealthStatus": "pass",
+  "runtimeConfigControllerStatusReason": "NoTargetsRequested",
+  "runtimeConfigRequestMode": "enforce",
+  "runtimeConfigRequestGeneration": 1201,
+  "runtimeConfigActiveTargetsRequested": [],
+  "runtimeConfigTargetWorkloadMutationPerformed": false,
+  "runtimeConfigTopologySnapshotCopied": true,
+  "runtimeConfigTopologySnapshotCountsCaptured": true,
+  "runtimeConfigTopologySnapshotCounts": {
+    "devices": 0,
+    "device_agent_bindings": 0,
+    "device_camera_bindings": 0,
+    "cameras": 0
+  },
+  "runtimeConfigWorkloadConsumersPresent": false,
+  "runtimeConfigWorkloadApplyStatus": "not-attempted-no-active-targets",
+  "runtimeConfigGeneratedConfigMapsChanged": false,
+  "topologyRuntimeConfigCompatibilityPreserved": true,
+  "deviceMtlsBehaviorChanged": false,
+  "serviceClientContractChanged": false,
+  "runtimeConfigBehaviorChanged": false,
+  "secretValuesPrinted": false,
+  "storageStatesCommitted": false,
+  "tenantPayloadsCommitted": false,
+  "productionReady": false,
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-12j-runtime-config-private-db-execution.test.mjs",
+    "node tools/architecture/check-phase-12j-runtime-config-private-db-execution.mjs",
+    "node --test tools/deploy/validate-product-deployment-config.test.mjs",
+    "helm template veyviz-qa deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/values-qa-preonboarding.yaml",
+    "pnpm --filter @veyviz/runtime-config-controller run test",
+    "pnpm --filter @veyviz/runtime-config-controller run build",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "node tools/security/docker-build-context-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "rollback": {
+    "commands": [
+      "kubectl delete deployment/runtime-config-controller service/runtime-config-controller -n veyviz-qa --ignore-not-found",
+      "kubectl delete rolebinding/runtime-config-controller role/runtime-config-controller serviceaccount/runtime-config-controller -n veyviz-qa --ignore-not-found",
+      "kubectl delete configmap/runtime-config-request configmap/runtime-config-status -n veyviz-qa --ignore-not-found"
+    ],
+    "notes": [
+      "Do not delete GCP Secret Manager versions as rollback; they are inert after the Deployment and Kubernetes Secret are removed.",
+      "Do not delete the logical DB until a later data-retention decision approves destructive cleanup."
+    ]
+  }
+}

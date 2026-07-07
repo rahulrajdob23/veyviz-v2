@@ -1,0 +1,340 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_server_upstream_policy_ts",
+      "label": "upstream-policy.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "upstream_policy_normalizebaseurl",
+      "label": "normalizeBaseUrl()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "upstream_policy_matchesallowedprefix",
+      "label": "matchesAllowedPrefix()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L22"
+    },
+    {
+      "id": "upstream_policy_explicitport",
+      "label": "explicitPort()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L31"
+    },
+    {
+      "id": "upstream_policy_resolveallowlistedupstreambase",
+      "label": "resolveAllowlistedUpstreamBase()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L38"
+    },
+    {
+      "id": "upstream_policy_resolvecoreapibase",
+      "label": "resolveCoreApiBase()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L79"
+    },
+    {
+      "id": "upstream_policy_resolvealertsapibase",
+      "label": "resolveAlertsApiBase()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L102"
+    },
+    {
+      "id": "upstream_policy_resolvetopologyapibase",
+      "label": "resolveTopologyApiBase()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L114"
+    },
+    {
+      "id": "upstream_policy_resolvereportsapibase",
+      "label": "resolveReportsApiBase()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L126"
+    },
+    {
+      "id": "upstream_policy_resolvemqttbridgebase",
+      "label": "resolveMqttBridgeBase()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L138"
+    },
+    {
+      "id": "upstream_policy_resolvemediamtxwhepbase",
+      "label": "resolveMediaMtxWhepBase()",
+      "file_type": "code",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L150"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_normalizebaseurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_matchesallowedprefix",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_explicitport",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L31",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_resolveallowlistedupstreambase",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_resolvecoreapibase",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L79",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_resolvealertsapibase",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_resolvetopologyapibase",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L114",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_resolvereportsapibase",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L126",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_resolvemqttbridgebase",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L138",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_server_upstream_policy_ts",
+      "target": "upstream_policy_resolvemediamtxwhepbase",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L150",
+      "weight": 1.0
+    },
+    {
+      "source": "upstream_policy_resolveallowlistedupstreambase",
+      "target": "upstream_policy_normalizebaseurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "upstream_policy_resolveallowlistedupstreambase",
+      "target": "upstream_policy_explicitport",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "upstream_policy_resolveallowlistedupstreambase",
+      "target": "upstream_policy_matchesallowedprefix",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L70",
+      "weight": 1.0
+    },
+    {
+      "source": "upstream_policy_resolvecoreapibase",
+      "target": "upstream_policy_resolveallowlistedupstreambase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L80",
+      "weight": 1.0
+    },
+    {
+      "source": "upstream_policy_resolvealertsapibase",
+      "target": "upstream_policy_resolveallowlistedupstreambase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L103",
+      "weight": 1.0
+    },
+    {
+      "source": "upstream_policy_resolvetopologyapibase",
+      "target": "upstream_policy_resolveallowlistedupstreambase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L115",
+      "weight": 1.0
+    },
+    {
+      "source": "upstream_policy_resolvereportsapibase",
+      "target": "upstream_policy_resolveallowlistedupstreambase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L127",
+      "weight": 1.0
+    },
+    {
+      "source": "upstream_policy_resolvemqttbridgebase",
+      "target": "upstream_policy_resolveallowlistedupstreambase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L139",
+      "weight": 1.0
+    },
+    {
+      "source": "upstream_policy_resolvemediamtxwhepbase",
+      "target": "upstream_policy_resolveallowlistedupstreambase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L151",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "upstream_policy_normalizebaseurl",
+      "callee": "replace",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L18"
+    },
+    {
+      "caller_nid": "upstream_policy_matchesallowedprefix",
+      "callee": "some",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L26"
+    },
+    {
+      "caller_nid": "upstream_policy_explicitport",
+      "callee": "Number",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L33"
+    },
+    {
+      "caller_nid": "upstream_policy_resolveallowlistedupstreambase",
+      "callee": "find",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "upstream_policy_resolveallowlistedupstreambase",
+      "callee": "trim",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L45"
+    },
+    {
+      "caller_nid": "upstream_policy_resolveallowlistedupstreambase",
+      "callee": "includes",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "upstream_policy_resolveallowlistedupstreambase",
+      "callee": "join",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "upstream_policy_resolveallowlistedupstreambase",
+      "callee": "includes",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "upstream_policy_resolveallowlistedupstreambase",
+      "callee": "includes",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "upstream_policy_resolveallowlistedupstreambase",
+      "callee": "replace",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "upstream_policy_resolveallowlistedupstreambase",
+      "callee": "toString",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "upstream_policy_resolvecoreapibase",
+      "callee": "filter",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L88"
+    },
+    {
+      "caller_nid": "upstream_policy_resolvecoreapibase",
+      "callee": "trim",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L91"
+    },
+    {
+      "caller_nid": "upstream_policy_resolvecoreapibase",
+      "callee": "trim",
+      "source_file": "web\\lib\\server\\upstream-policy.ts",
+      "source_location": "L92"
+    }
+  ]
+}

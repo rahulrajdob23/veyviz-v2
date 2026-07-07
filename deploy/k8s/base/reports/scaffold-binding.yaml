@@ -1,0 +1,159 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePackScaffoldBinding
+metadata:
+  name: reports
+  labels:
+    app.kubernetes.io/name: reports
+    app.kubernetes.io/component: scaffold-binding
+    veyviz.io/capability-pack: reports
+    veyviz.io/service-pack: reports
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+spec:
+  servicePackRef: reports
+  capabilityPackRefs:
+    - reports
+  foundation:
+    namespaceRole: tenant-or-shared-cell-workload
+    namespaceTemplate: veyviz-<env>-<cell-or-tier>
+    baseNamespaceRefs:
+      - veyviz-shared
+    requiredSurfaces:
+      - namespaces
+      - common-metadata
+  deployBindings:
+    bindingProfileRef: reports-config-secret-bindings
+    configRefs:
+      - workload: reports-service
+        configMapRef: reports-service-config
+        dbEndpointRefs:
+          - reports-mongodb
+        objectStoreRefs:
+          - reports-gcs
+        emailDeliveryRefs:
+          - reports-smtp
+        optionalLlmRefs:
+          - reports-summary-llm
+        dependencyRefs:
+          - clamav-upload-scan
+    overlayFillPoints:
+      - image tags or digests
+      - namespace
+      - workload identity google service account annotations
+      - Secret Manager resource names and versions
+      - MongoDB endpoint placeholders
+      - GCS bucket and reports prefix placeholders
+      - SMTP host and Secret Manager credential references
+      - optional LLM endpoint, model, and Secret Manager key reference
+      - ClamAV endpoint placeholder
+      - non-secret schedule and report template values
+  security:
+    workloadIdentity:
+      required: true
+      noServiceAccountJsonKeys: true
+      serviceAccounts:
+        - workload: reports-service
+          serviceAccountRef: reports-service
+    secretDelivery:
+      sourceOfTruth: google-secret-manager
+      secretValuesInGitOpsAllowed: false
+      refs:
+        - workload: reports-service
+          delivery: csi-file-mount
+          placeholderRef: reports-service-secret-manager-placeholder
+    dbEndpoints:
+      sourceOfTruth: environment-or-cell-overlay
+      publicDatabaseHostsAllowed: false
+      refs:
+        - workload: reports-service
+          endpointRef: reports-mongodb
+          durableAuthority: managed-mongodb
+          credentialSecretRef: reports-service-secret-manager-placeholder
+    objectStores:
+      sourceOfTruth: environment-or-cell-overlay
+      refs:
+        - workload: reports-service
+          objectStoreRef: reports-gcs
+          durableAuthority: gcs
+          credentialMode: workload-identity
+          bucketValueInBaseAllowed: false
+    emailDelivery:
+      refs:
+        - workload: reports-service
+          emailDeliveryRef: reports-smtp
+          enabledByDefault: false
+          credentialSecretRef: reports-service-secret-manager-placeholder
+    optionalLlm:
+      refs:
+        - workload: reports-service
+          providerRef: reports-summary-llm
+          enabledByDefault: false
+          credentialSecretRef: reports-service-secret-manager-placeholder
+    uploadScanning:
+      refs:
+        - workload: reports-service
+          dependencyRef: clamav-upload-scan
+          requiredStateResolvedByOverlay: true
+    istio:
+      defaultInjection: disabled
+      optInOnly: true
+      meshScopes:
+        - workload: reports-service
+          scope: reports-internal-tcp
+  connectivity:
+    modeSource: TenantDeploymentProfile.spec.connectivity.mode
+    supportedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    publicHttps:
+      surfaceRef: public-https
+      humanBrowserRouteIntents:
+        - reports-page
+        - reports-template-page
+        - reports-run-api
+        - reports-summary-api
+        - reports-upload-api
+        - reports-template-api
+        - reports-recipient-settings-api
+      hostnamesDeferredToOverlays: true
+      staticIpDeferredToOverlays: true
+    internalControlPlane:
+      routeIntents:
+        - api-gateway-core-to-reports-service-tcp
+    deniedPublicExposure:
+      - mongodb
+      - gcs-bucket-listing
+      - smtp-credential
+      - llm-credential
+      - reports-service-tcp
+  storageAuthority:
+    phase1DurableAuthority:
+      settings: managed-mongodb
+      sourceReads: managed-mongodb
+      generatedReportPointers: managed-mongodb
+      generatedReportFiles: gcs
+      redis: transient-cache-or-lease-only
+  scheduling:
+    replicas: 1
+    singletonRequiredUntil: distributed-lock-or-idempotent-durable-job-runner
+    reason: scheduled-report-generation-and-email-delivery-can-duplicate-with-multiple-pods
+  overlayReadiness:
+    envOverlayPatches:
+      - image-tags-or-digests
+      - namespace
+      - workload-identity-gsa-annotation
+      - secret-manager-resource-names
+      - mongodb-endpoint
+      - gcs-bucket-and-prefix
+      - smtp-host-and-port
+      - optional-llm-non-secret-config
+      - clamav-service-endpoint
+    tenantOverlayPatches:
+      - capability-pack-state
+      - service-pack-state-and-placement
+      - tenant-runtime-config
+      - tenant-report-schedule-policy
+      - tenant-route-bindings

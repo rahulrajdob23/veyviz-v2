@@ -1,0 +1,39 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ReportsSummaryLlmPlaceholderProfile
+metadata:
+  name: reports-summary-llm-placeholders
+  labels:
+    app.kubernetes.io/name: reports
+    app.kubernetes.io/component: optional-llm-placeholder
+    veyviz.io/service-pack: reports
+  annotations:
+    veyviz.io/scaffold: 'true'
+spec:
+  implementationState: placeholder-only
+  ownerWorkload: reports-service
+  providerRef: reports-summary-llm
+  optional: true
+  enabledByDefault: false
+  config:
+    configMapRef: reports-service-config
+    keys:
+      enabled: REPORT_SUMMARY_LLM_ENABLED
+      provider: REPORT_SUMMARY_LLM_PROVIDER
+      baseUrl: REPORT_SUMMARY_LLM_BASE_URL
+      model: REPORT_SUMMARY_LLM_MODEL
+      timeoutMs: REPORT_SUMMARY_LLM_TIMEOUT_MS
+      maxOutputTokens: REPORT_SUMMARY_LLM_MAX_OUTPUT_TOKENS
+      temperature: REPORT_SUMMARY_LLM_TEMPERATURE
+  credentials:
+    delivery: csi-file-mount
+    providerPlaceholderRef: reports-service-secret-manager-placeholder
+    files:
+      apiKey:
+        fileName: REPORT_SUMMARY_LLM_API_KEY
+        fileEnv: REPORT_SUMMARY_LLM_API_KEY_FILE
+  guardrails:
+    enabledInBaseAllowed: false
+    realLlmHostsInBaseAllowed: false
+    realApiKeysInGitAllowed: false
+    apiKeyInlineEnvAllowed: false
+    generatedSummaryDurableAuthority: generated-report-record-in-mongodb-and-file-in-gcs

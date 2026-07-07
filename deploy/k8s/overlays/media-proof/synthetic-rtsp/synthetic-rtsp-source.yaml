@@ -1,0 +1,181 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: synthetic-rtsp-source
+  labels:
+    app.kubernetes.io/name: synthetic-rtsp-source
+    app.kubernetes.io/component: media-proof
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: synthetic-rtsp-source-script
+  labels:
+    app.kubernetes.io/name: synthetic-rtsp-source
+    app.kubernetes.io/component: media-proof
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    media-proof.veyviz.com/source: ffmpeg-lavfi-testsrc2
+    media-proof.veyviz.com/real-camera-media: "false"
+data:
+  publish-synthetic.sh: |-
+    #!/bin/sh
+    set -eu
+
+    : "${MEDIAMTX_RTSP_URL:=rtsp://mediamtx:8554/media-proof/synthetic-testsrc}"
+    : "${SYNTHETIC_VIDEO_FILTER:=testsrc2=size=1280x720:rate=15}"
+    : "${SYNTHETIC_AUDIO_FILTER:=sine=frequency=880:sample_rate=48000}"
+    : "${RESTART_DELAY_SECONDS:=5}"
+
+    while true; do
+      ffmpeg \
+        -hide_banner \
+        -loglevel info \
+        -re \
+        -f lavfi \
+        -i "$SYNTHETIC_VIDEO_FILTER" \
+        -f lavfi \
+        -i "$SYNTHETIC_AUDIO_FILTER" \
+        -map 0:v:0 \
+        -map 1:a:0 \
+        -c:v libx264 \
+        -preset ultrafast \
+        -tune zerolatency \
+        -pix_fmt yuv420p \
+        -g 30 \
+        -bf 0 \
+        -c:a aac \
+        -ar 48000 \
+        -b:a 96k \
+        -f rtsp \
+        -rtsp_transport tcp \
+        "$MEDIAMTX_RTSP_URL"
+
+      sleep "$RESTART_DELAY_SECONDS"
+    done
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: synthetic-rtsp-source
+  labels:
+    app.kubernetes.io/name: synthetic-rtsp-source
+    app.kubernetes.io/component: media-proof
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    connectivity.veyviz.com/private-machine-media: mediamtx-clusterip-rtsp
+    connectivity.veyviz.com/public-https-control-plane: "false"
+    connectivity.veyviz.com/raw-rtsp-public: "false"
+    media-proof.veyviz.com/source: ffmpeg-lavfi-testsrc2
+    media-proof.veyviz.com/real-camera-credentials: "false"
+    media-proof.veyviz.com/real-camera-media: "false"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: synthetic-rtsp-source
+      app.kubernetes.io/component: media-proof
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: synthetic-rtsp-source
+        app.kubernetes.io/component: media-proof
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: private-rtsp
+        veyviz.io/capability-pack: live-video
+        veyviz.io/service-pack: live-video
+      annotations:
+        connectivity.veyviz.com/private-machine-media: mediamtx-clusterip-rtsp
+        connectivity.veyviz.com/raw-rtsp-public: "false"
+        media-proof.veyviz.com/publish-url: rtsp://mediamtx:8554/media-proof/synthetic-testsrc
+        media-proof.veyviz.com/source: ffmpeg-lavfi-testsrc2
+        media-proof.veyviz.com/real-camera-credentials: "false"
+        media-proof.veyviz.com/real-camera-media: "false"
+    spec:
+      serviceAccountName: synthetic-rtsp-source
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ffmpeg-publisher
+          image: ghcr.io/linuxserver/ffmpeg:7.1.1
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - /opt/veyviz/bin/publish-synthetic.sh
+          env:
+            - name: MEDIAMTX_RTSP_URL
+              value: rtsp://mediamtx:8554/media-proof/synthetic-testsrc
+            - name: SYNTHETIC_VIDEO_FILTER
+              value: testsrc2=size=1280x720:rate=15
+            - name: SYNTHETIC_AUDIO_FILTER
+              value: sine=frequency=880:sample_rate=48000
+            - name: RESTART_DELAY_SECONDS
+              value: "5"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: synthetic-script
+              mountPath: /opt/veyviz/bin
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: synthetic-script
+          configMap:
+            name: synthetic-rtsp-source-script
+            defaultMode: 0555
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: media-proof-synthetic-rtsp-private-egress
+  labels:
+    app.kubernetes.io/name: synthetic-rtsp-source
+    app.kubernetes.io/component: media-proof
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    connectivity.veyviz.com/private-machine-media: mediamtx-clusterip-rtsp
+    connectivity.veyviz.com/raw-rtsp-public: "false"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: synthetic-rtsp-source
+      app.kubernetes.io/component: media-proof
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mediamtx
+              app.kubernetes.io/component: live-video
+      ports:
+        - protocol: TCP
+          port: 8554

@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alerts-service-config
+  annotations:
+    bindings.veyviz.com/profile: alerts-config-secret-bindings
+    config.veyviz.com/overlay-fill: managed-mongodb-redis-and-gcs
+    db.veyviz.com/endpoint-refs: alerts-mongodb,alerts-redis
+    storage.veyviz.com/object-store-refs: alerts-gcs
+    storage.veyviz.com/redis-durable-authority: 'false'
+data:
+  CONFIG_PROFILE: alerts
+  ALERTS_HOST: '0.0.0.0'
+  ALERTS_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: <alerts-service-tls-enabled>
+  ALERTS_TIMEZONE: <alerts-timezone>
+  INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
+  TOPOLOGY_SERVICE_ENDPOINT_REF: topology-service-http
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
+  MONGO_ENDPOINT_REF: alerts-mongodb
+  MONGO_HOST: <alerts-mongodb-host>
+  MONGO_PORT: <alerts-mongodb-port>
+  MONGO_DATABASE: <alerts-mongodb-database>
+  MONGO_TLS_MODE: <alerts-mongodb-tls-mode>
+  PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
+  ALERTS_METADATA_AUTHORITY: managed-mongodb
+  ALERTS_OBJECT_PAYLOAD_AUTHORITY: gcs
+  REDIS_DURABLE_AUTHORITY: 'false'
+  REDIS_ENDPOINT_REF: alerts-redis
+  REDIS_HOST: <alerts-redis-host>
+  REDIS_PORT: <alerts-redis-port>
+  REDIS_ROLE: transient-alerts-realtime-pubsub
+  REDIS_RETENTION_MODEL: pubsub-no-retention-api-refresh-recovers
+  REDIS_TLS_MODE: <alerts-redis-tls-mode>
+  ALERTS_EVENT_CHANNEL: alerts:realtime
+  GCS_PROJECT_ID: <gcs-project-id>
+  GCS_ALERTS_BUCKET: <alerts-gcs-bucket>
+  GCS_ALERTS_PREFIX: <tenant-or-cell-alerts-prefix>
+  GCS_PUBLIC_BASE_URL: <gcs-public-base-url>
+  GCS_PUBLIC_READ: 'false'
+  SIGNED_URL_TTL_SECONDS: '300'
+  GCS_SIGNED_URL_TTL_SEC: '300'
+  SECRET_MOUNT_PATH: /run/secrets/veyviz
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'

@@ -1,0 +1,21 @@
+{
+  "requirement_id": "V8.2.3",
+  "status": "N/A",
+  "recorded_at_utc": "2026-03-08T00:00:00Z",
+  "operator": "codex",
+  "environment": "repo-review",
+  "component": "authorization-runtime-model",
+  "method": "manual scope review",
+  "steps": [
+    "Reviewed the current IAM permission catalog and verified it exposes service.resource.action permissions only.",
+    "Reviewed representative gateway controllers and topology handlers to confirm object-level and operation-level authorization, not field-differentiated authorization.",
+    "Confirmed there is no API contract that advertises different readable or writable fields for different principals on the same resource."
+  ],
+  "artifacts": [
+    "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md",
+    "docs/iam-gcp-inspired-authorization-model.md",
+    "services/api-gateway/src/api/sites/sites.controller.ts",
+    "services/api-gateway/src/api/live/live.controller.ts"
+  ],
+  "notes": "Field-level authorization is not a feature of the current product. Resource-level authorization is implemented instead, so this row is recorded as N/A for the current scope."
+}

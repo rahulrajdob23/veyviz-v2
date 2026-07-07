@@ -1,0 +1,110 @@
+{
+  "phase": "3K-Z-CLEANUP-PLAN",
+  "capturedAt": "2026-06-05T00:00:00.000Z",
+  "projectId": "veyviz-qa",
+  "cluster": "veyviz-qa-gke-asia-south1",
+  "cleanupTargetNamespace": "veyviz-qa",
+  "allowedNamespaces": ["veyviz-qa"],
+  "approvalRequired": true,
+  "approvalRequirement": "Actual cleanup requires separate operator approval.",
+  "cleanupScope": "qa-runtime-smoke-auth-harness-and-temporary-mongo-stack",
+  "cleanupExecuted": false,
+  "kubectlDeleteExecuted": false,
+  "gcloudDeleteExecuted": false,
+  "terraformApplyExecuted": false,
+  "helmExecuted": false,
+  "plannedCommandsWereExecuted": false,
+  "commandStatus": "NOT EXECUTED",
+  "plannedCommands": [
+    {
+      "tool": "kubectl",
+      "command": "kubectl config current-context",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl get namespace veyviz-qa",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa get deploy,svc,statefulset,secret,pvc",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa delete deployment reports-service api-gateway --ignore-not-found",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa delete deployment qa-smoke-jwks --ignore-not-found",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa delete service qa-reports-mongo reports-service api-gateway --ignore-not-found",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa delete service qa-smoke-jwks --ignore-not-found",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa delete configmap qa-smoke-jwks --ignore-not-found",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa delete statefulset qa-reports-mongo --ignore-not-found",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa delete secret qa-runtime-internal-token qa-reports-mongo-auth --ignore-not-found",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa delete pvc -l app=qa-reports-mongo --ignore-not-found",
+      "status": "NOT EXECUTED"
+    },
+    {
+      "tool": "kubectl",
+      "command": "kubectl -n veyviz-qa get deploy,svc,statefulset,secret,pvc",
+      "status": "NOT EXECUTED"
+    }
+  ],
+  "temporaryQaResources": [
+    "qa-runtime-internal-token",
+    "qa-reports-mongo-auth",
+    "qa-reports-mongo",
+    "reports-service",
+    "api-gateway",
+    "ConfigMap qa-smoke-jwks",
+    "Deployment qa-smoke-jwks",
+    "Service qa-smoke-jwks"
+  ],
+  "forbiddenTargets": [
+    "veyviz-prod",
+    "production resources",
+    "Secret Manager metadata",
+    "Artifact Registry images",
+    "tenant data outside QA runtime smoke",
+    "Terraform-managed production infrastructure",
+    "Helm production releases"
+  ],
+  "tenantBoundary": "Do not delete tenant data outside QA runtime smoke.",
+  "productionBoundary": "Do not delete production resources.",
+  "secretManagerMetadataDeleted": false,
+  "artifactRegistryImagesDeleted": false,
+  "tenantDataOutsideQaRuntimeSmokeDeleted": false,
+  "productionResourcesDeleted": false,
+  "notes": [
+    "Commands are documented for a future approved operator cleanup only.",
+    "No command in this artifact was executed.",
+    "Cleanup target namespace must remain veyviz-qa only."
+  ]
+}

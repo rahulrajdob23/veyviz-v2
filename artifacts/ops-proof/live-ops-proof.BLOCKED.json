@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "veyviz.liveOpsProofBlocked.v1",
+  "artifactId": "live-ops-proof-blocked-20260704-agent9",
+  "createdAt": "2026-07-04T10:18:06+05:30",
+  "environment": "vevyiz-tenants",
+  "namespace": "vevyiz-tenants",
+  "branch": "codex/fpc-ops-proof",
+  "approvalState": {
+    "restoreApprovalProvided": false,
+    "helmRollbackApprovalProvided": false,
+    "terraformApplyApprovalProvided": false,
+    "auditTamperDrillApprovalProvided": false,
+    "signedUrlExpiryLiveProbeApprovalProvided": false,
+    "kubectlMutationApprovalProvided": false,
+    "directDbMutationApprovalProvided": false
+  },
+  "blockedItems": [
+    {
+      "id": "OPS-MONGO-BACKUP-001",
+      "area": "Mongo backup evidence",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Production Mongo backup mechanism, backup ID or schedule, and non-secret evidence location.",
+      "safeNextCommand": "kubectl -n vevyiz-tenants get cronjob,job -o wide plus the approved backup-system native listing.",
+      "blockedReason": "Live MongoDB has a retained PVC but no scheduled/native backup proof was found."
+    },
+    {
+      "id": "OPS-CLOUDSQL-RESTORE-001",
+      "area": "Cloud SQL restore target and drill",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Disposable Cloud SQL restore instance, selected backup ID, validation smoke, and approval.",
+      "mutatingCommandRequiresApproval": "gcloud sql backups restore <backup-id> --restore-instance=<target> --backup-instance=vevyiz-vevyiz-tenants-keycloak-pg --project=vevyiz-tenants",
+      "blockedReason": "Cloud SQL backups are proven but restore is not approved and no target was supplied."
+    },
+    {
+      "id": "OPS-CLOUDSQL-DELETION-PROTECTION-001",
+      "area": "Cloud SQL deletion protection",
+      "status": "blocked",
+      "owner": "Infrastructure owner",
+      "requiredInput": "Decision and approved Terraform plan to align live Cloud SQL deletion protection with tenant tfvars.",
+      "safeNextCommand": "terraform -chdir=deploy/terraform/envs/prod plan -var-file=../../../config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json",
+      "blockedReason": "Live Cloud SQL deletionProtectionEnabled is false while deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json sets cloud_sql_deletion_protection true."
+    },
+    {
+      "id": "OPS-RESTORE-TARGET-001",
+      "area": "Disposable restore target",
+      "status": "blocked",
+      "owner": "Incident commander or Platform/SRE",
+      "requiredInput": "Approved disposable namespace/project, restore target names, allowed object prefixes, source backup IDs, and validation checklist.",
+      "safeNextCommand": "Fill docs/k8s-backup-restore-proof-plan.md approval and target placeholders before any restore command.",
+      "blockedReason": "No disposable target exists for restore drills."
+    },
+    {
+      "id": "OPS-HELM-ROLLBACK-001",
+      "area": "Helm rollback proof",
+      "status": "blocked",
+      "owner": "Release owner",
+      "requiredInput": "Approved target revision and rollback/re-forward plan.",
+      "mutatingCommandRequiresApproval": "helm rollback vevyiz-tenants <revision> -n vevyiz-tenants --wait",
+      "blockedReason": "Helm history proves rollback metadata only; execution was not approved."
+    },
+    {
+      "id": "OPS-TERRAFORM-ROLLBACK-001",
+      "area": "Terraform rollback proof",
+      "status": "blocked",
+      "owner": "Infrastructure owner",
+      "requiredInput": "Reviewed rollback change, plan output, approver, maintenance window, and apply approval.",
+      "mutatingCommandRequiresApproval": "terraform -chdir=deploy/terraform/envs/prod apply <reviewed-plan>",
+      "blockedReason": "Terraform validation passed, but plan/apply rollback was not approved."
+    },
+    {
+      "id": "OPS-AUDIT-TAMPER-001",
+      "area": "Audit tamper drill",
+      "status": "blocked",
+      "owner": "Security/SRE",
+      "requiredInput": "Approved read-only hash-chain verifier or controlled audit insert/tamper drill boundary.",
+      "safeNextCommand": "Run a redacted hash-chain verifier against policy_audit_entries without exposing tenant rows or secrets.",
+      "blockedReason": "Retention and hash-chain source are proven, but no live tamper drill was approved."
+    },
+    {
+      "id": "OPS-SIGNED-URL-EXPIRY-001",
+      "area": "Signed URL expiry negative test",
+      "status": "blocked",
+      "owner": "AppSec/SRE",
+      "requiredInput": "Approved sample object IDs and a safe proof command that redacts signed URL query strings.",
+      "safeNextCommand": "Generate an approved signed URL, wait past expiry, and record only status/headers with query string redacted.",
+      "blockedReason": "Source TTL contract is present, but live negative expiry probe was not approved."
+    },
+    {
+      "id": "OPS-TENANT-ISOLATION-001",
+      "area": "Tenant isolation release gate",
+      "status": "blocked",
+      "owner": "Product engineering",
+      "requiredInput": "Fix source and boundary gate failures, then rerun tenant isolation gates.",
+      "safeNextCommand": "node tools/security/check-tenant-isolation-source.mjs; node tools/security/audit-tenant-isolation-boundary.mjs",
+      "blockedReason": "Current source and boundary tenant isolation gates fail."
+    },
+    {
+      "id": "OPS-VELERO-001",
+      "area": "Velero posture",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Installed Velero posture or an approved replacement cluster-object backup proof.",
+      "safeNextCommand": "kubectl -n velero get schedule,backupstoragelocation,backup,restore -o wide",
+      "blockedReason": "Velero namespace, CRDs, schedules, and CLI were not available in the live proof context."
+    },
+    {
+      "id": "OPS-GCS-OBJECT-RESTORE-001",
+      "area": "GCS object restore/readback",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Approved sample object generations, restore prefix, checksum expectation, and application readback path.",
+      "mutatingCommandRequiresApproval": "gcloud storage cp gs://<bucket>/<object>#<generation> gs://<bucket>/<approved-restore-prefix>/<object>",
+      "blockedReason": "Bucket posture is proven from the alerts bucket sample, but no object restore/readback drill was approved."
+    }
+  ],
+  "closureDecision": {
+    "status": "blocked",
+    "reason": "No restore, rollback, tamper, signed URL expiry, tenant-isolation release, or Velero/replacement proof can be claimed without resolving the blocked items above."
+  }
+}

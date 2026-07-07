@@ -1,0 +1,56 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: cluster-objects-placeholder
+  namespace: velero
+  labels:
+    app.kubernetes.io/name: velero
+    app.kubernetes.io/component: backup-schedule
+  annotations:
+    veyviz.io/scaffold: "true"
+    backup.veyviz.com/source-of-truth: cluster-objects-only
+spec:
+  paused: true
+  schedule: "0 */6 * * *"
+  template:
+    storageLocation: gcs-placeholder
+    includedNamespaces:
+      - "*"
+    excludedResources:
+      - secrets
+      - serviceaccounttokens
+    excludedNamespaces:
+      - kube-system
+    snapshotVolumes: false
+    ttl: 720h0m0s
+    metadata:
+      labels:
+        backup.veyviz.com/database-authority: native-backup-required
+---
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: pre-cutover-manual-placeholder
+  namespace: velero
+  labels:
+    app.kubernetes.io/name: velero
+    app.kubernetes.io/component: backup-schedule
+  annotations:
+    veyviz.io/scaffold: "true"
+    backup.veyviz.com/source-of-truth: manual-pre-cutover-cluster-state
+spec:
+  paused: true
+  schedule: "0 0 31 2 *"
+  template:
+    storageLocation: gcs-placeholder
+    includedNamespaces:
+      - "*"
+    excludedResources:
+      - secrets
+      - serviceaccounttokens
+    snapshotVolumes: true
+    ttl: 1680h0m0s
+    metadata:
+      labels:
+        backup.veyviz.com/secret-values-excluded: "true"
+        backup.veyviz.com/database-authority: native-backup-required

@@ -1,0 +1,258 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { aggregateForensicsStatus } from '../services/forensics.store';
+import {
+  isTimeoutEligibleInternalTaskStatus,
+  normalizeInternalTaskStatus,
+} from '../orchestrator/forensics-state-machine';
+import { ForensicsProcessorAdapterService } from '../services/processor-adapter.service';
+import { ForensicsProcessorConfigService } from '../services/processor-config.service';
+import {
+  ForensicsDispatchOutboxStore,
+  type ForensicsDispatchRecord,
+} from '../orchestrator/forensics-outbox.store';
+import { ForensicsStore } from '../services/forensics.store';
+import { type ForensicsSearchRecord } from '../services/forensics.types';
+
+@Injectable()
+export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(ForensicsDispatchWorker.name);
+  private readonly pollMs = readPositiveInt(process.env.FORENSICS_DISPATCH_POLL_MS, 500);
+  private readonly batchSize = readPositiveInt(process.env.FORENSICS_DISPATCH_BATCH_SIZE, 10);
+  private readonly taskTimeoutMs = readPositiveInt(
+    process.env.FORENSICS_TASK_TIMEOUT_MS,
+    15 * 60 * 1000,
+  );
+  private readonly timeoutSweepBatchSize = readPositiveInt(
+    process.env.FORENSICS_TIMEOUT_SWEEP_BATCH_SIZE,
+    this.batchSize,
+  );
+  private interval: NodeJS.Timeout | null = null;
+  private draining = false;
+
+  constructor(
+    private readonly outbox: ForensicsDispatchOutboxStore,
+    private readonly processorConfig: ForensicsProcessorConfigService,
+    private readonly processor: ForensicsProcessorAdapterService,
+    private readonly store: ForensicsStore,
+  ) {}
+
+  async onModuleInit() {
+    this.interval = setInterval(() => {
+      void this.drainOnce();
+    }, this.pollMs);
+    this.interval.unref?.();
+    await this.drainOnce();
+  }
+
+  async onModuleDestroy() {
+    if (this.interval) {
+      clearInterval(this.interval);
+      this.interval = null;
+    }
+  }
+
+  async drainOnce(): Promise<number> {
+    if (!this.processor.isEnabled()) {
+      return 0;
+    }
+    if (this.draining) {
+      return 0;
+    }
+    this.draining = true;
+    try {
+      let processed = 0;
+      while (true) {
+        const claims = await this.outbox.claimDueDispatches(this.batchSize);
+        if (!claims.length) {
+          break;
+        }
+        processed += claims.length;
+        for (const claim of claims) {
+          await this.processClaim(claim);
+        }
+      }
+      processed += await this.sweepTimedOutTasks();
+      return processed;
+    } finally {
+      this.draining = false;
+    }
+  }
+
+  private async processClaim(record: ForensicsDispatchRecord): Promise<void> {
+    let result:
+      | Awaited<ReturnType<ForensicsProcessorAdapterService['submitSearchTask']>>
+      | undefined;
+    try {
+      const processorEndpointUrl = await this.processorConfig.resolveProcessorEndpointUrl(
+        record.tenantId,
+      );
+      result = await this.processor.submitSearchTask({
+        ...(record.request as Parameters<ForensicsProcessorAdapterService['submitSearchTask']>[0]),
+        processorEndpointUrl,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'forensics task failed';
+      if (record.attemptCount >= record.maxAttempts) {
+        await this.outbox.markDead(record, message);
+        try {
+          await this.store.updateSearch(record.tenantId, record.searchId, (current) =>
+            this.markTaskFailed(current, record, message),
+          );
+        } catch (updateError) {
+          this.logger.warn(
+            `Failed to persist terminal forensics error for ${record.searchId}:${record.taskId}: ${
+              updateError instanceof Error ? updateError.message : String(updateError)
+            }`,
+          );
+        }
+        return;
+      }
+
+      await this.outbox.markRetry(record, message);
+      this.logger.warn(
+        `Retrying forensics dispatch ${record.searchId}:${record.taskId} after attempt ${record.attemptCount}: ${message}`,
+      );
+      return;
+    }
+
+    try {
+      await this.outbox.markAccepted(record, result.externalJobId);
+    } catch (error) {
+      this.logger.error(
+        `Accepted forensics dispatch ${record.searchId}:${record.taskId} but failed to persist terminal state: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return;
+    }
+
+    try {
+      const acceptedJobId = result?.externalJobId;
+      await this.store.updateSearch(record.tenantId, record.searchId, (current) =>
+        this.markTaskSubmitted(current, record, acceptedJobId),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Accepted forensics dispatch ${record.taskId} but failed to update search ${record.searchId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  private async sweepTimedOutTasks(): Promise<number> {
+    const cutoffIso = new Date(Date.now() - this.taskTimeoutMs).toISOString();
+    const candidates = await this.store.findTimedOutTasks(cutoffIso, this.timeoutSweepBatchSize);
+
+    for (const candidate of candidates) {
+      try {
+        await this.store.updateSearch(candidate.tenantId, candidate.searchId, (current) =>
+          this.markTaskTimedOut(current, candidate.taskId),
+        );
+      } catch (error) {
+        this.logger.warn(
+          `Failed to time out forensics task ${candidate.searchId}:${candidate.taskId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
+    return candidates.length;
+  }
+
+  private markTaskSubmitted(
+    current: ForensicsSearchRecord,
+    record: ForensicsDispatchRecord,
+    externalJobId?: string,
+  ): ForensicsSearchRecord {
+    const next = { ...current };
+    const task = next.tasks.find(
+      (entry) => entry.taskId === record.taskId || entry.personId === record.personId,
+    );
+    if (!task) {
+      return next;
+    }
+
+    const nowIso = new Date().toISOString();
+    task.updatedAt = nowIso;
+    task.internalStatus = 'submitted';
+    task.status = 'queued';
+    task.acceptedAt = task.acceptedAt ?? task.submittedAt ?? current.createdAt;
+    task.processorJobId = externalJobId ?? task.processorJobId;
+    next.status = aggregateForensicsStatus(next.tasks.map((entry) => entry.status));
+    next.updatedAt = nowIso;
+    return next;
+  }
+
+  private markTaskFailed(
+    current: ForensicsSearchRecord,
+    record: ForensicsDispatchRecord,
+    message: string,
+  ): ForensicsSearchRecord {
+    const next = { ...current };
+    const task = next.tasks.find(
+      (entry) => entry.taskId === record.taskId || entry.personId === record.personId,
+    );
+    if (!task) {
+      return next;
+    }
+
+    const nowIso = new Date().toISOString();
+    task.updatedAt = nowIso;
+    task.completedAt = nowIso;
+    task.internalStatus = 'failed';
+    task.status = 'error';
+    task.error = message;
+    next.errors = [
+      ...next.errors.filter((entry) => entry.personId !== record.personId),
+      {
+        personId: record.personId,
+        message,
+      },
+    ];
+    next.status = aggregateForensicsStatus(next.tasks.map((entry) => entry.status));
+    next.updatedAt = nowIso;
+    return next;
+  }
+
+  private markTaskTimedOut(current: ForensicsSearchRecord, taskId: string): ForensicsSearchRecord {
+    const next = { ...current };
+    const task = next.tasks.find((entry) => entry.taskId === taskId);
+    if (!task) {
+      return next;
+    }
+
+    const currentInternalStatus = normalizeInternalTaskStatus(task);
+    if (!isTimeoutEligibleInternalTaskStatus(currentInternalStatus)) {
+      return next;
+    }
+
+    const nowIso = new Date().toISOString();
+    task.updatedAt = nowIso;
+    task.completedAt = nowIso;
+    task.timedOutAt = nowIso;
+    task.internalStatus = 'timed_out';
+    task.status = 'error';
+    task.error = task.error ?? 'processor callback timed out';
+    next.errors = [
+      ...next.errors.filter((entry) => entry.taskId !== task.taskId),
+      {
+        taskId: task.taskId,
+        personId: task.personId,
+        message: task.error,
+      },
+    ];
+    next.status = aggregateForensicsStatus(next.tasks.map((entry) => entry.status));
+    next.updatedAt = nowIso;
+    return next;
+  }
+}
+
+function readPositiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return fallback;
+  }
+  return Math.floor(parsed);
+}

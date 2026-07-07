@@ -1,0 +1,34 @@
+{
+  "timestamp": "2026-07-07T10:05:22.8955943Z",
+  "branch": "codex/product-readiness-integration",
+  "result": "PASS_SOURCE_AND_TEST",
+  "productionLiveClaim": "NOT_CLAIMED_UNTIL_DEPLOYED_AND_BROWSER_TESTED",
+  "fixes": [
+    "web BFF routes /web-api/media/recordings/* to core upstream",
+    "web BFF keeps /web-api/media/alerts/* on alerts upstream",
+    "web live client RTSP access allows sd_h264 variant"
+  ],
+  "testsRun": [
+    {
+      "command": "pnpm --filter @veyviz/web test -- live/client/rtsp-access/route.spec.ts --runInBand",
+      "result": "PASS",
+      "suites": 1,
+      "tests": 3
+    },
+    {
+      "command": "pnpm --filter @veyviz/web test -- route.spec.ts --runInBand",
+      "result": "PASS",
+      "suites": 20,
+      "tests": 57
+    }
+  ],
+  "changedFiles": [
+    "apps/web/app/web-api/[...path]/route.ts",
+    "apps/web/app/web-api/[...path]/route.spec.ts",
+    "apps/web/app/web-api/live/client/rtsp-access/route.ts",
+    "apps/web/app/web-api/live/client/rtsp-access/route.spec.ts"
+  ],
+  "blockers": [
+    "LIVE_BROWSER_MEDIA_PLAYBACK_REQUIRES_DEPLOYED_WEB_IMAGE_AND_AUTHENTICATED_TENANT_SESSION_RETEST"
+  ]
+}

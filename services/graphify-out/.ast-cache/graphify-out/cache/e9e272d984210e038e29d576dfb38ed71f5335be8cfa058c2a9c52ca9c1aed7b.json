@@ -1,0 +1,250 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_features_features_service_ts",
+      "label": "features.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "features_service_featuresservice",
+      "label": "FeaturesService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "features_service_featuresservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L23"
+    },
+    {
+      "id": "features_service_featuresservice_withinternaltoken",
+      "label": ".withInternalToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "features_service_featuresservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L43"
+    },
+    {
+      "id": "features_service_featuresservice_create",
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L51"
+    },
+    {
+      "id": "features_service_featuresservice_delete",
+      "label": ".delete()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L60"
+    },
+    {
+      "id": "features_service_featuresservice_requiretenant",
+      "label": ".requireTenant()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L74"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_features_features_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_features_features_service_ts",
+      "target": "api_gateway_src_common_internal_tcp_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_features_features_service_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_features_features_service_ts",
+      "target": "features_service_featuresservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_withinternaltoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L43",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_create",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L51",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_delete",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L60",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice",
+      "target": "features_service_featuresservice_requiretenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L74",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_list",
+      "target": "features_service_featuresservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_list",
+      "target": "features_service_featuresservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_create",
+      "target": "features_service_featuresservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L52",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_create",
+      "target": "features_service_featuresservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_delete",
+      "target": "features_service_featuresservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L61",
+      "weight": 1.0
+    },
+    {
+      "source": "features_service_featuresservice_delete",
+      "target": "features_service_featuresservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L67",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "features_service_featuresservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_withinternaltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_list",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_create",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_delete",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_delete",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "features_service_featuresservice_requiretenant",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\features\\features.service.ts",
+      "source_location": "L75"
+    }
+  ]
+}

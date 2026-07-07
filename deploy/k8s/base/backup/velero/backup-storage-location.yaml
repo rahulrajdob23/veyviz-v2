@@ -1,0 +1,19 @@
+apiVersion: velero.io/v1
+kind: BackupStorageLocation
+metadata:
+  name: gcs-placeholder
+  namespace: velero
+  labels:
+    app.kubernetes.io/name: velero
+    app.kubernetes.io/component: backup-storage
+  annotations:
+    veyviz.io/scaffold: 'true'
+    backup.veyviz.com/provider: gcs
+spec:
+  provider: gke
+  objectStorage:
+    bucket: veyviz-<env>-<cluster>-velero-backups
+    prefix: cluster-objects
+  config:
+    serviceAccount: velero
+  accessMode: ReadWrite

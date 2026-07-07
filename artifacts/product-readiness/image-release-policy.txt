@@ -1,0 +1,1 @@
+PASS image release policy validation; buildable internal images: 17; deferred images: 2; external images: 6; test-only images: 1; overlay files checked: 58

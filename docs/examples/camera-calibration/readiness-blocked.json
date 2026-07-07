@@ -1,0 +1,41 @@
+{
+  "siteId": "full_screen_cinemas",
+  "agentId": "full_screen_cinemas_ground",
+  "cameraId": "Gate-cam-02",
+  "registryId": "full_screen_cinemas_ground-Gate-cam-02",
+  "status": "blocked",
+  "calibrationVersion": null,
+  "topologyCursor": "1842",
+  "streamVariant": "hd_ai",
+  "checkedAt": "2026-04-27T10:40:00.000Z",
+  "errors": [
+    {
+      "code": "missing_published_entrance_line",
+      "field": "calibration.entranceLines",
+      "message": "No enabled published entrance line exists for this camera."
+    }
+  ],
+  "warnings": [],
+  "ruleReadiness": [
+    {
+      "ruleId": "rule_queue_main",
+      "geometryId": "cal_poly_queue_main",
+      "intent": "queue_zone",
+      "status": "blocked",
+      "criteriaRevisionId": "criteria_queue_main_v1",
+      "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "supportedMetricKinds": [],
+      "errors": [
+        {
+          "code": "unsupported_metric",
+          "field": "ruleReadiness.0.supportedMetricKinds",
+          "message": "Queue depth is not supported by this AI worker build."
+        }
+      ],
+      "warnings": []
+    }
+  ],
+  "workerId": "vendor-ai-worker-1",
+  "sourceSystem": "vendor-ai",
+  "modelVersion": "people-v1"
+}

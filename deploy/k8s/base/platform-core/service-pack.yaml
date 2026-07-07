@@ -1,0 +1,188 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: platform-core
+  labels:
+    app.kubernetes.io/name: platform-core
+    app.kubernetes.io/component: service-pack
+spec:
+  id: platform-core
+  version: v1
+  capabilityPackRefs:
+    - platform-core
+  services:
+    - name: web
+      kind: Deployment
+      serviceAccountRef: web
+      securitySurface: control-plane-http
+      secretDeliveryRefs:
+        - web-secret-manager-placeholder
+      connectivitySurfaces:
+        - public-https
+      ports:
+        - name: http
+          port: 3000
+    - name: api-gateway-core
+      kind: Deployment
+      serviceAccountRef: api-gateway-core
+      securitySurface: control-plane-http
+      secretDeliveryRefs:
+        - api-gateway-core-secret-manager-placeholder
+      connectivitySurfaces:
+        - public-https
+        - private-machine-media
+      ports:
+        - name: http
+          port: 3001
+    - name: topology-service
+      kind: Deployment
+      serviceAccountRef: topology-service
+      securitySurface: control-plane-http
+      secretDeliveryRefs:
+        - topology-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      ports:
+        - name: http
+          port: 7001
+    - name: device-identity-service
+      kind: Deployment
+      serviceAccountRef: device-identity-service
+      securitySurface: control-plane-http
+      secretDeliveryRefs:
+        - device-identity-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      ports:
+        - name: tcp
+          port: 7012
+    - name: operations-ledger-service
+      kind: Deployment
+      serviceAccountRef: operations-ledger-service
+      securitySurface: control-plane-http
+      secretDeliveryRefs:
+        - operations-ledger-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      ports:
+        - name: http
+          port: 3000
+        - name: tcp
+          port: 7001
+    - name: keycloak
+      kind: Deployment
+      serviceAccountRef: keycloak
+      securitySurface: keycloak-http
+      secretDeliveryRefs:
+        - keycloak-secret-sync-placeholder
+      connectivitySurfaces:
+        - public-https
+      ports:
+        - name: http
+          port: 8080
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: keycloak-postgres
+      source: environment-profile
+      bindingRef: keycloak-postgres
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: mongo
+      source: environment-profile
+      bindingRef: topology-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: redis
+      source: environment-profile
+      bindingRef: topology-redis
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: device-identity-postgres
+      source: environment-profile
+      bindingRef: device-identity-postgres
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: operations-ledger-mongo
+      source: environment-profile
+      bindingRef: operations-ledger-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+  deployBindingRefs:
+    configSecretBindingProfile: platform-core-config-secret-bindings
+    configRefs:
+      - web-config
+      - api-gateway-core-config
+      - topology-service-config
+      - device-identity-config
+      - operations-ledger-config
+      - keycloak-config
+    serviceAccounts:
+      - web
+      - api-gateway-core
+      - topology-service
+      - device-identity-service
+      - operations-ledger-service
+      - keycloak
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      secretProviderClasses:
+        - web-secret-manager-placeholder
+        - api-gateway-core-secret-manager-placeholder
+        - topology-service-secret-manager-placeholder
+        - device-identity-service-secret-manager-placeholder
+        - operations-ledger-service-secret-manager-placeholder
+      externalSecrets:
+        - keycloak-secret-sync-placeholder
+    dbEndpointPlaceholders:
+      - keycloak-postgres
+      - topology-mongodb
+      - topology-redis
+      - device-identity-postgres
+      - operations-ledger-mongodb
+  tenantDedicatedResources:
+    - service-account
+    - non-secret-config
+    - network-policy
+    - secret-delivery-reference
+    - connectivity-route-intent
+  foundationRefs:
+    - namespaces
+    - common-metadata
+  securityRefs:
+    workloadIdentity:
+      - web
+      - api-gateway-core
+      - topology-service
+      - device-identity-service
+      - operations-ledger-service
+      - keycloak
+    secretDelivery:
+      - web-secret-manager-placeholder
+      - api-gateway-core-secret-manager-placeholder
+      - topology-service-secret-manager-placeholder
+      - device-identity-service-secret-manager-placeholder
+      - operations-ledger-service-secret-manager-placeholder
+      - keycloak-secret-sync-placeholder
+    istioSurfaces:
+      - control-plane-http
+      - keycloak-http
+  connectivityRefs:
+    modes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    ingressSurfaces:
+      - public-https
+      - private-machine-media
+  validationChecks:
+    - service-pack-owned-by-enabled-platform-core
+    - services-render-with-platform-core-labels
+    - no-inline-secrets
+    - workload-identity-service-accounts-present
+    - secret-delivery-placeholders-present
+    - db-endpoint-placeholders-present
+    - foundation-namespace-placement-deferred-to-overlays
+    - ingress-deferred-to-connectivity-layer

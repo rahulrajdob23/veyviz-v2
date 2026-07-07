@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ingest-api-config
+  annotations:
+    bindings.veyviz.com/profile: external-ingest-config-secret-bindings
+    config.veyviz.com/overlay-fill: machine-ingress-and-tenant-profile
+    connectivity.veyviz.com/route-prefix: /ingest-api
+data:
+  INGEST_API_HOST: '0.0.0.0'
+  INGEST_API_PORT: '3102'
+  INGEST_API_ROUTE_PREFIX: /ingest-api
+  CONFIG_PROFILE: external-ingest
+  MACHINE_AUTH_SURFACE: service-client-mtls
+  HUMAN_AUTH_ALLOWED: 'false'
+  CLIENT_CERT_REQUIRED: 'true'
+  TENANT_BOUND_CERT_REQUIRED: 'true'
+  VERIFIED_CLIENT_ID_HEADER: x-veyviz-service-client-id
+  VERIFIED_TENANT_ID_HEADER: x-veyviz-tenant-id
+  SERVICE_CLIENT_CA_BUNDLE_FILE: /run/secrets/veyviz/external-ingest/SERVICE_CLIENT_CA_BUNDLE
+  REDIS_DIRECT_INGEST_ALLOWED: 'false'
+  RAW_RTSP_PUBLIC_INGEST_ALLOWED: 'false'
+  RAW_MQTT_PUBLIC_INGEST_ALLOWED: 'false'
+  SECRET_MOUNT_PATH: /run/secrets/veyviz/external-ingest
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'

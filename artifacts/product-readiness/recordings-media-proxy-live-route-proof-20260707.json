@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-07-07T13:42:37.657Z",
+  "tenantId": "kgf-studio",
+  "recordingId": "codex-recording-ai-shaped-cam05-1783385072112",
+  "route": "/web-api/media/recordings/codex-recording-ai-shaped-cam05-1783385072112/clip",
+  "status": 206,
+  "ok": true,
+  "durationMs": 620,
+  "headers": {
+    "requestId": "efb56d77-a5c4-46ec-8153-22313eb30089",
+    "contentType": "video/mp4",
+    "contentLength": "1024",
+    "contentRange": "bytes 0-1023/64955",
+    "acceptRanges": "bytes",
+    "contentDisposition": "inline; filename=\"codex-recording-ai-shaped-cam05-1783385072112.mp4\"",
+    "location": null
+  },
+  "bodyBytes": 1024,
+  "exposesDirectGcsUrl": false
+}

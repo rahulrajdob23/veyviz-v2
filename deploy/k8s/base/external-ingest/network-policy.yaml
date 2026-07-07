@@ -1,0 +1,45 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: external-ingest-machine-ingress-boundary
+  labels:
+    app.kubernetes.io/name: external-ingest
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: external-ingest
+    veyviz.io/service-pack: external-ingest
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/machine-ingress-surface: machine-ingress
+    connectivity.veyviz.com/public-browser-ingress-separated: 'true'
+    connectivity.veyviz.com/redis-public-exposure: 'false'
+    connectivity.veyviz.com/raw-rtsp-public-exposure: 'false'
+    connectivity.veyviz.com/raw-mqtt-public-exposure: 'false'
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: external-ingest
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: machine-ingress
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: private-access-gateway
+      ports:
+        - protocol: TCP
+          port: 3101
+        - protocol: TCP
+          port: 3102
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-alerts
+      ports:
+        - protocol: TCP
+          port: 3102

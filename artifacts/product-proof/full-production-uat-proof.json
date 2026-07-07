@@ -1,0 +1,324 @@
+{
+  "schemaVersion": "veyviz.fullProductionUatProof.v1",
+  "generatedAtUtc": "2026-07-04T00:00:00.000Z",
+  "branch": "codex/fpc-full-uat-proof",
+  "baseIntegration": "codex/fpc-final-integration",
+  "mode": "source-mock-non-mutating",
+  "deploymentMutation": false,
+  "liveSeedMutation": false,
+  "productionProviderCalls": false,
+  "secretValuesRecorded": false,
+  "seedApprovalGate": {
+    "required": true,
+    "seedApprovalPresent": false,
+    "productionApprovalPresent": false,
+    "status": "blocked",
+    "blockedArtifact": "artifacts/product-proof/full-production-uat.BLOCKED.json"
+  },
+  "tenants": {
+    "tenantA": {
+      "proofAlias": "tenant-a",
+      "tenantId": "kgf-studio",
+      "expectedStatus": "success"
+    },
+    "tenantB": {
+      "proofAlias": "tenant-b",
+      "tenantId": "pukalakkatt-builders",
+      "expectedStatus": "denial-or-absence"
+    }
+  },
+  "roleMatrix": [
+    {
+      "role": "admin",
+      "status": "passed-source-mock",
+      "allowed": [
+        "analytics.infrastructure.read",
+        "operations.events.review",
+        "lpr.policies.write",
+        "report.jobs.execute"
+      ],
+      "denied": ["cross-tenant resource access"]
+    },
+    {
+      "role": "viewer",
+      "status": "passed-source-mock",
+      "allowed": ["dashboard.snapshots.read", "camera.streams.read", "alerts.alerts.read"],
+      "denied": ["operations.events.review", "report.jobs.execute", "lpr.policies.write"]
+    },
+    {
+      "role": "scoped-user",
+      "status": "passed-source-mock",
+      "allowed": ["camera.streams.read for assigned camera scope"],
+      "denied": ["cross-camera scope access", "cross-tenant resource access"]
+    },
+    {
+      "role": "service-client",
+      "status": "passed-source-mock",
+      "allowed": ["alerts.ingest.write", "lpr.recognitions.write"],
+      "denied": ["wrong-tenant service-client access", "tenantless delivery"]
+    }
+  ],
+  "chains": [
+    {
+      "id": "tenant-isolation",
+      "requiredProof": "Tenant A success and Tenant B denial/absence",
+      "status": "passed-source-mock",
+      "tenantA": "Tenant A resources are present in source/mock proof slices.",
+      "tenantB": "Tenant B cross-tenant reads expect 403 or 404 and absence tokens must not appear.",
+      "evidenceRefs": [
+        "apps/web/tests/e2e/prod-tenant-isolation-uat.spec.ts",
+        "apps/web/tests/e2e/prod-uat-role-scope.spec.ts",
+        "apps/web/tests/e2e/product-readiness/mock-multi-tenant-product-readiness.spec.ts",
+        "artifacts/product-proof/full-production-uat.BLOCKED.json#tenantDenialResume"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "Live multi-tenant seed approval variables are missing."
+      }
+    },
+    {
+      "id": "role-scope",
+      "requiredProof": "admin/viewer/scoped users",
+      "status": "passed-source-mock",
+      "tenantA": "Admin and service-client positive paths are covered by mock/source contracts.",
+      "tenantB": "Viewer and scoped-user denials are represented as permission and absence assertions.",
+      "evidenceRefs": [
+        "apps/web/tests/e2e/prod-uat-role-scope.spec.ts",
+        "tools/deploy/product-proof-runner.test.mjs#adds-tenant-B-proof-only-when-tenant-B-credentials-are-complete"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "Live admin/viewer/scoped credentials and approved seed were not supplied."
+      }
+    },
+    {
+      "id": "queue-alert-analytics-ledger-report",
+      "requiredProof": "queue event -> alert -> Analytics -> Ledger -> resolve -> report",
+      "status": "passed-source-mock",
+      "tenantA": "Queue-rule provenance is carried into alert, Analytics queue breaches, Operations Ledger events, resolution, and report facts.",
+      "tenantB": "Other-tenant queue rule, camera, ledger, and report facts are absent from Tenant A outputs.",
+      "evidenceRefs": [
+        "apps/web/tests/e2e/product-readiness/mock-multi-tenant-product-readiness.spec.ts#queue-breaches",
+        "services/analytics/src/services/analytics.service.spec.ts#ingests-topology-validated-queue-measurements-into-analytics-alerts-and-Operations-Ledger",
+        "services/analytics/src/services/operations-ledger.service.spec.ts#normalizes-duplicate-versioned-queue-envelopes-into-one-tenant-scoped-ledger-write",
+        "services/reports/src/services/reports.service.spec.ts#aggregates-queue-breach-alert-provenance-into-report-data-without-crossing-tenants"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "Live queue alert, ledger resolution, and report mutation were not approved."
+      }
+    },
+    {
+      "id": "lpr-policy-visit-ledger-report-export",
+      "requiredProof": "LPR chain plate -> policy -> visit -> decision -> Ledger -> report/export",
+      "status": "passed-source-mock",
+      "tenantA": "Tenant-scoped LPR recognition/visit decision writes a human decision trail without mutating durable vehicle policy.",
+      "tenantB": "Tenant B plate, visit, and report resources are distinct and absent from Tenant A proof.",
+      "evidenceRefs": [
+        "services/analytics/src/services/analytics-queries.service.spec.ts#records-visit-decisions-emits-ledger-proof-and-does-not-mutate-durable-vehicle-policy",
+        "services/analytics/src/services/analytics.service.spec.ts#publishes-LPR-visit-decisions-to-the-durable-Operations-Ledger-transport",
+        "services/analytics/src/services/operations-ledger.service.spec.ts#stores-LPR-visit-decisions-as-visible-ledger-events-with-actor-and-evidence-context",
+        "services/reports/src/services/report-template.builder.spec.ts#normalizes-report-data-for-the-enterprise-HTML-template"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "Live LPR mutation and export were not approved."
+      }
+    },
+    {
+      "id": "alert-media-upload-preview-expiry",
+      "requiredProof": "alert media upload URL -> object -> alert -> signed preview -> expiry denial",
+      "status": "passed-source-mock",
+      "tenantA": "Media service issues tenant-prefixed alert upload object keys and bounded signed URL metadata.",
+      "tenantB": "Identical vendor alert ids remain tenant-separated and cross-tenant preview lookup is denied or absent.",
+      "evidenceRefs": [
+        "services/api-gateway/src/api/media/media.service.spec.ts#issues-a-tenant-scoped-signed-upload-URL-for-alert-snapshots",
+        "services/api-gateway/src/api/media/media.service.spec.ts#uses-the-configured-bounded-default-TTL-for-alert-recording-upload-URLs",
+        "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.spec.ts#requires-alerts-ingest-permission-for-alert-media-upload-url-requests",
+        "tools/external-service/alert_media_upload_live_proof.mjs",
+        "tools/external-service/alert_media_visibility_live_proof.mjs"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "Live object creation, signed preview readback, and expiry-denial proof were not run without approval."
+      }
+    },
+    {
+      "id": "forensics-disabled-live-gate",
+      "requiredProof": "Forensics disabled proof now, live proof only if configured",
+      "status": "passed-source-mock",
+      "tenantA": "Forensics disabled mode reports processor disabled/not configured and does not fabricate external processor work.",
+      "tenantB": "No Tenant B processor callback evidence is claimed while forensics is disabled.",
+      "evidenceRefs": [
+        "apps/web/tests/e2e/forensics.spec.ts#processor_disabled",
+        "tools/quality/forensics-processor-mock-canary.mjs",
+        "tools/quality/forensics-processor-mock-canary.test.mjs",
+        "tools/quality/vendor-integration-live-safe-check.test.mjs#strict-canary-mode-fails-if-forensics-processor-is-still-disabled"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "Live processor URL, allowlist, auth material source, callback client, and callback evidence were not configured."
+      }
+    },
+    {
+      "id": "report-artifact-delivery-status",
+      "requiredProof": "reports artifact + delivery status",
+      "status": "passed-source-mock",
+      "tenantA": "Reports produce tenant-scoped artifacts with source-backed evidence and durable delivery status contracts.",
+      "tenantB": "Report aggregation excludes other-tenant queue-breach facts.",
+      "evidenceRefs": [
+        "services/reports/src/services/reports.service.spec.ts#attaches-source-backed-evidence-for-important-report-claims",
+        "services/reports/src/services/reports.service.spec.ts#enqueues-report-PDF-artifact-delivery-through-the-durable-delivery-outbox-per-recipient",
+        "services/reports/src/observability/report-delivery-observability.spec.ts#builds-tenant-safe-report-delivery-failure-metric-events"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "Live SMTP auth preflight and report email delivery evidence were not approved or supplied."
+      }
+    },
+    {
+      "id": "webhook-receiver-or-no-push",
+      "requiredProof": "webhooks receiver proof or explicit no-push production decision",
+      "status": "passed-source-mock",
+      "tenantA": "Mock receiver verifies tenant header/body match, HMAC signature, replay window, and watchlist/topology domain separation.",
+      "tenantB": "Wrong receiver tenant fails closed.",
+      "evidenceRefs": [
+        "tools/quality/vendor-webhook-delivery-mock-canary.mjs",
+        "tools/quality/vendor-webhook-delivery-mock-canary.test.mjs",
+        "services/integration-dispatcher/src/lib.test.mjs#tenant-context-required",
+        "tools/quality/vendor-webhook-live-canary.test.mjs#live-webhook-canary-supports-topology-no-push-mode"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "No live receiver evidence and no explicit no-push production decision were supplied."
+      }
+    },
+    {
+      "id": "empty-error-timeout-states",
+      "requiredProof": "empty/error/timeout states",
+      "status": "passed-source-mock",
+      "tenantA": "Report, analytics, forensics, health, and proof-runner contracts cover empty/error/blocked states without leaking credentials.",
+      "tenantB": "Tenant B absence is represented as explicit 403/404 and no-data assertions rather than empty shared data.",
+      "evidenceRefs": [
+        "services/reports/src/services/report-email-renderer.spec.ts#renders-deterministic-enterprise-HTML-and-text-from-canonical-report-data",
+        "services/reports/src/services/report-template.builder.spec.ts#normalizes-report-data-for-the-enterprise-HTML-template",
+        "services/forensics/src/health/forensics-health.controller.spec.ts#forensics-processor-disabled",
+        "tools/deploy/product-proof-runner.test.mjs#requires-live-base-URL-tenant-and-admin-viewer-credentials-before-run-mode"
+      ],
+      "liveStatus": {
+        "status": "not-run",
+        "reason": "Live UX empty/error/timeout traversal was not run without live credentials."
+      }
+    },
+    {
+      "id": "export-provenance",
+      "requiredProof": "export provenance",
+      "status": "passed-source-mock",
+      "tenantA": "Report/export artifacts preserve report id, source alert ids, source ledger event ids, and source-backed evidence metadata.",
+      "tenantB": "Exported report data remains tenant scoped by storage path and source query filters.",
+      "evidenceRefs": [
+        "services/reports/src/services/report-run-context.spec.ts#accepts-optional-report-evidence-metadata-in-the-canonical-report-data-schema",
+        "services/reports/src/services/report-pdf.spec.ts#veyviz.reportEvidence.v1",
+        "services/reports/src/services/storage.service.spec.ts#reports-tenant-scoped-storage-key"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "Live export was not run without approved seed/live mutation inputs."
+      }
+    },
+    {
+      "id": "no-cross-tenant-leakage",
+      "requiredProof": "no cross-tenant leakage",
+      "status": "passed-source-mock",
+      "tenantA": "Tenant A proof excludes Tenant B plates, alert ids, report ids, ledger ids, and camera names.",
+      "tenantB": "Tenant B denial matrix requires 403/404 and absence tokens for Tenant A resources.",
+      "evidenceRefs": [
+        "apps/web/tests/e2e/product-readiness/mock-multi-tenant-product-readiness.spec.ts",
+        "tools/security/run-tenant-isolation-release-gate.mjs",
+        "tools/security/check-tenant-isolation-evidence.mjs",
+        "tools/security/audit-live-tenant-isolation.mjs"
+      ],
+      "liveStatus": {
+        "status": "blocked",
+        "reason": "Live two-tenant seed and credentials were not approved in this worktree."
+      }
+    }
+  ],
+  "safeValidationCommands": [
+    {
+      "command": "node --test tools/deploy/product-proof-runner.test.mjs",
+      "status": "passed",
+      "result": "9/9 tests passed"
+    },
+    {
+      "command": "node apps/web/node_modules/@playwright/test/cli.js test --config apps/web/playwright.config.ts tests/e2e/product-readiness/mock-multi-tenant-product-readiness.spec.ts --project=chromium",
+      "status": "passed",
+      "result": "1/1 Chromium mock multi-tenant product-readiness test passed"
+    },
+    {
+      "command": "node node_modules/jest/bin/jest.js --runTestsByPath src/services/reports.service.spec.ts --runInBand --testNamePattern \"aggregates queue breach|attaches source-backed evidence|enqueues report PDF\"",
+      "cwd": "services/reports",
+      "status": "passed",
+      "result": "3 focused report provenance/delivery tests passed"
+    },
+    {
+      "command": "node node_modules/jest/bin/jest.js --runTestsByPath src/services/operations-ledger.service.spec.ts --runInBand --testNamePattern \"LPR visit decisions|queue breach|replays LPR\"",
+      "cwd": "services/analytics",
+      "status": "passed",
+      "result": "4 focused operations-ledger queue/LPR tests passed"
+    },
+    {
+      "command": "pnpm run check:vendor-integration:mock-canary",
+      "status": "blocked-before-script",
+      "result": "Codex runtime invoked dependency status/install handling and stopped on ERR_PNPM_IGNORED_BUILDS before the canary script ran."
+    },
+    {
+      "command": "node tools/quality/vendor-integration-mock-canary.mjs",
+      "status": "passed",
+      "result": "Watchlist and topology signed mock webhook request contracts passed."
+    },
+    {
+      "command": "node tools/quality/vendor-webhook-delivery-mock-canary.mjs",
+      "status": "passed",
+      "result": "Watchlist and topology receiver-side mock delivery checks passed."
+    },
+    {
+      "command": "node tools/quality/vendor-provider-mock-canary.mjs",
+      "status": "passed",
+      "result": "Alert email, alert WhatsApp, and report email mock provider contracts passed."
+    },
+    {
+      "command": "node tools/quality/forensics-processor-mock-canary.mjs",
+      "status": "passed",
+      "result": "Forensics processor request and callback mock contract checks passed."
+    },
+    {
+      "command": "node --test tools/quality/vendor-webhook-delivery-mock-canary.test.mjs tools/quality/forensics-processor-mock-canary.test.mjs",
+      "status": "passed",
+      "result": "8/8 webhook receiver and forensics mock canary tests passed"
+    },
+    {
+      "command": "node -e \"JSON.parse(require('node:fs').readFileSync('artifacts/product-proof/full-production-uat-proof.json','utf8')); JSON.parse(require('node:fs').readFileSync('artifacts/product-proof/full-production-uat.BLOCKED.json','utf8')); console.log('full-production-uat proof JSON parse ok')\"",
+      "status": "passed",
+      "result": "full-production-uat proof JSON parse ok"
+    },
+    {
+      "command": "git diff --check",
+      "status": "passed",
+      "result": "no whitespace errors"
+    }
+  ],
+  "liveBlockers": [
+    "Production seed approval variables are missing.",
+    "Live Tenant A/Tenant B seed was not run.",
+    "Live provider delivery canaries were not run.",
+    "Live webhook receiver evidence or no-push decision is missing.",
+    "Live forensics processor configuration and callback evidence are missing.",
+    "Live object storage upload/read/expiry proof was not run.",
+    "Live report export/delivery proof was not run."
+  ],
+  "rollback": {
+    "runtimeRollbackRequired": false,
+    "sourceRollback": "Revert the proof commit on codex/fpc-full-uat-proof."
+  }
+}

@@ -1,0 +1,693 @@
+import { expect, test, type Page } from '@playwright/test';
+import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
+
+const drawingAccess = {
+  principalType: 'user' as const,
+  principalIds: ['drawing-admin@example.test'],
+  roles: ['admin'],
+  permissions: ['topology.features.write', 'topology.polygons.write'],
+  scopedPermissions: [],
+};
+
+async function mockDrawingToolApis(
+  page: Page,
+  options?: {
+    onCalibrationWrite?(method: string): void;
+    calibrationState?: Record<string, unknown>;
+    calibrationReadiness?: Record<string, unknown>;
+    operationsAreas?: Array<Record<string, unknown>>;
+    operationsRules?: Array<Record<string, unknown>>;
+  },
+) {
+  await page.route('**/web-api/legal/me', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        productAccessAllowed: true,
+        acceptedDocuments: [],
+        missingDocuments: [],
+        currentRequiredDocuments: [],
+      }),
+    });
+  });
+
+  await page.route('**/web-api/iam/me', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(drawingAccess),
+    });
+  });
+
+  await page.route('**/web-api/features', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    });
+  });
+
+  await page.route('**/web-api/live/cameras*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: [
+          {
+            id: 'camera-registry-1',
+            agentId: 'floor-1',
+            cameraId: 'entry-camera-1',
+            zoneId: 'zone-1',
+            name: 'Main Entry Camera',
+            site: 'site-1',
+            status: 'online',
+            fps: 25,
+            alertCount: 0,
+            streams: { sd: '', hd: '' },
+            rtspUrl: '',
+            lnprEnabled: true,
+            gateControlEnabled: true,
+            lprFlowRole: 'bidirectional',
+            enabledAiRuleIntents: ['queue_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'],
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.route('**/web-api/polygons*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: [] }),
+    });
+  });
+
+  await page.route('**/web-api/topology/cameras/camera-registry-1/calibration', async (route) => {
+    const method = route.request().method();
+    if (method !== 'GET') {
+      options?.onCalibrationWrite?.(method);
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(options?.calibrationState ?? { data: { draft: null, published: null } }),
+    });
+  });
+
+  await page.route(
+    '**/web-api/topology/cameras/camera-registry-1/calibration-readiness',
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          options?.calibrationReadiness ?? {
+            data: { latest: null, latestForPublished: null, items: [] },
+          },
+        ),
+      });
+    },
+  );
+
+  await page.route('**/web-api/operations-ledger/areas**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(options?.operationsAreas ?? []),
+    });
+  });
+
+  await page.route('**/web-api/operations-ledger/rules**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(options?.operationsRules ?? []),
+    });
+  });
+}
+
+function calibrationModel(overrides: Record<string, unknown>) {
+  return {
+    id: 'camera-registry-1:calibration:draft',
+    tenantId: 'tenant-a',
+    registryId: 'camera-registry-1',
+    cameraId: 'entry-camera-1',
+    agentId: 'floor-1',
+    siteId: 'site-1',
+    zoneId: 'zone-1',
+    schemaVersion: '1',
+    status: 'draft',
+    frame: {
+      streamVariant: 'sd',
+      width: 1280,
+      height: 720,
+      rotationDegrees: 0,
+      mirrored: false,
+      capturedAt: '2026-07-06T07:50:00.000Z',
+    },
+    entranceLines: [],
+    perimeterPolygons: [
+      {
+        id: 'cal_poly_queue_1',
+        name: 'Queue zone',
+        enabled: true,
+        areaType: 'queue',
+        points: [
+          { x: 0.1, y: 0.1 },
+          { x: 0.5, y: 0.1 },
+          { x: 0.5, y: 0.5 },
+        ],
+        rule: {
+          ruleId: 'rule_queue_1',
+          intent: 'queue_zone',
+          objectClass: 'person',
+          countBehavior: 'count_net',
+          severity: 'medium',
+          queueDepthThreshold: 10,
+          criteriaRevisionId: 'criteria-queue-1',
+          criteriaHash: 'hash-queue-1',
+        },
+      },
+    ],
+    ignoreRegions: [],
+    validationErrors: [],
+    audit: {
+      createdAt: '2026-07-06T07:50:00.000Z',
+      updatedAt: '2026-07-06T07:50:00.000Z',
+      publishedAt: undefined,
+    },
+    ...overrides,
+  };
+}
+
+async function expectWeekdaySelectorContained(page: Page, testId: string) {
+  const layout = await page.getByTestId(testId).evaluate((element) => {
+    const container = element.getBoundingClientRect();
+    const outside = Array.from(element.querySelectorAll('button'))
+      .map((button) => {
+        const rect = button.getBoundingClientRect();
+        return {
+          label: button.getAttribute('aria-label') ?? button.textContent ?? '',
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+        };
+      })
+      .filter(
+        (rect) =>
+          rect.left < container.left - 1 ||
+          rect.right > container.right + 1 ||
+          rect.top < container.top - 1 ||
+          rect.bottom > container.bottom + 1,
+      );
+    return outside;
+  });
+
+  expect(layout, `${testId} weekday buttons should stay inside their panel`).toEqual([]);
+}
+
+test('drawing tool exposes AI rule intents and ASVS-scoped camera calibration controls', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page);
+
+  await page.goto('/en/admin/tools/drawing', { waitUntil: 'domcontentloaded' });
+
+  await expect(page.getByRole('heading', { name: 'AI Rules / Camera Calibration' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Drawing' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Features' })).toHaveCount(0);
+  await expect(page.getByTestId('drawing-tool-tabs')).toBeVisible();
+  await expect(page.getByTestId('drawing-tool-tab-drawing')).toHaveAttribute(
+    'data-state',
+    'active',
+  );
+  await expect(page.getByTestId('drawing-tool-tab-drawing')).toHaveClass(
+    /data-\[state=active\]:border-blue-500/,
+  );
+
+  await expect(page.getByRole('heading', { name: 'AI Intent Toolbox' })).toBeVisible();
+  await page.getByText('Select Camera').click();
+  await page.getByRole('option', { name: 'Main Entry Camera' }).click();
+
+  await expect(page.getByRole('button', { name: /Entry Line/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Exit Line/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Passage Line/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Count Zone/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ignore Region/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Queue Zone/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /Dwell Zone/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /Restricted Zone/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /LPR Gate/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /Baggage Watch Zone/ })).toBeDisabled();
+  await expect(page.getByText('Camera-assigned AI intents')).toBeVisible();
+  await expect(page.getByText('Criteria are saved as an AI rule sidecar.')).toBeVisible();
+
+  await expect(page.getByRole('heading', { name: 'AI Rule Criteria' })).toBeVisible();
+  await expect(page.getByText('Rule ID')).toBeVisible();
+  await expect(page.getByText('Intent Name')).toBeVisible();
+  await expect(page.getByLabel('AI intent')).toBeVisible();
+  await expect(page.getByLabel('Object class')).toBeVisible();
+  await expect(page.getByText('Direction')).toBeVisible();
+  await expect(page.getByText('Counting mode')).toBeVisible();
+  await expect(page.getByText('Counting / alert schedule')).toBeVisible();
+  await expect(page.getByLabel('Counting schedule mode')).toContainText(
+    'Always (count all crossings)',
+  );
+  await expect(page.getByLabel('Counting schedule start time')).toBeDisabled();
+  await expect(page.getByLabel('Counting schedule end time')).toBeDisabled();
+  await page.getByLabel('Counting schedule mode').click();
+  await page.getByRole('option', { name: 'Timed window' }).click();
+  await expect(page.getByLabel('Counting schedule start time')).toBeEnabled();
+  await expect(page.getByLabel('Counting schedule end time')).toBeEnabled();
+  await expect(page.getByTestId('line-schedule-days')).toBeVisible();
+  await expect(
+    page.getByTestId('line-schedule-days').getByRole('button', { name: 'Monday' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('line-schedule-days').getByRole('button', { name: 'Sunday' }).click();
+  await expect(
+    page.getByTestId('line-schedule-days').getByRole('button', { name: 'Sunday' }),
+  ).toHaveAttribute('aria-pressed', 'false');
+  await page.getByLabel('Counting schedule start time').fill('10:00');
+  await page.getByLabel('Counting schedule end time').fill('22:00');
+  await expect(page.getByText('Restricted policy window')).toHaveCount(0);
+  await expect(page.getByText('Service readiness', { exact: true })).toBeVisible();
+  await expect(page.getByText('Reported by scoped service-client readiness.')).toBeVisible();
+  await expect(page.getByText('Calibration Version')).toBeVisible();
+  await expect(page.getByText('Validation State')).toBeVisible();
+  await expect(page.getByText('Dwell (sec)')).toHaveCount(0);
+  await expect(page.getByText('Queue depth threshold (people)')).toHaveCount(0);
+  await expect(page.getByText('Crowd threshold (people)')).toHaveCount(0);
+  await expect(page.getByText('Webhook / Callback')).toHaveCount(0);
+
+  await expect(page.getByRole('heading', { name: 'Integration Flow' })).toBeVisible();
+  await expect(page.getByTestId('integration-step-publish')).toContainText(
+    'Hub publishes calibration',
+  );
+  await expect(page.getByTestId('integration-step-publish')).toHaveAttribute(
+    'title',
+    /Status indicator/,
+  );
+  await expect(page.getByTestId('integration-step-read')).toContainText('AI reads topology sync');
+  await expect(page.getByTestId('integration-step-validate')).toContainText('AI validates rules');
+  await expect(page.getByTestId('integration-step-callback')).toContainText(
+    'AI reports readiness status',
+  );
+  await expect(page.getByTestId('integration-step-emit')).toContainText(
+    'AI emits events back to Hub',
+  );
+  await expect(page.getByTestId('integration-step-publish')).toContainText('Pending');
+  await expect(page.getByTestId('integration-step-callback')).toContainText('Waiting');
+  await page.getByTestId('integration-step-callback').click();
+  await expect(page.getByTestId('integration-step-detail')).toContainText(
+    'AI reports readiness status',
+  );
+
+  await expect(page.getByRole('heading', { name: 'Downstream Impact' })).toBeVisible();
+  await expect(page.getByTestId('downstream-impact-dashboard')).toContainText(
+    'Dashboard Occupancy',
+  );
+  await expect(page.getByTestId('downstream-impact-analytics')).toContainText('Analytics');
+  await expect(page.getByTestId('downstream-impact-analytics')).toHaveAttribute(
+    'title',
+    /Status indicator/,
+  );
+  await expect(page.getByTestId('downstream-impact-lnpr')).toContainText('LNPR Visits');
+  await expect(page.getByTestId('downstream-impact-alerts')).toContainText('Alerts');
+  await expect(page.getByTestId('downstream-impact-reports')).toContainText('Reports');
+  await expect(page.getByTestId('downstream-impact-audit')).toContainText('Audit Log');
+  await page.getByTestId('downstream-impact-analytics').click();
+  await expect(page.getByTestId('downstream-impact-detail')).toContainText('Analytics');
+  await expect(page.getByTestId('downstream-impact-detail')).toContainText(
+    'No published calibration yet.',
+  );
+
+  await expect(page.getByRole('heading', { name: 'Draft validation' })).toBeVisible();
+  await expect(page.getByText('polygon_1')).toHaveCount(0);
+  await expect(page.getByText('line_1')).toHaveCount(0);
+  await expect(page.getByText('No blocking validation issues.')).toBeVisible();
+  await expect(page.getByText('No service readiness received')).toHaveCount(0);
+  await expect(page.getByText('No thresholds set')).toHaveCount(0);
+  await expect(page.getByText('No webhook configured')).toHaveCount(0);
+
+  await expect(page.getByText('Count in')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish Calibration' })).toBeDisabled();
+  await expect(page.getByText('Access Denied')).toHaveCount(0);
+
+  await page.getByLabel('AI intent').click();
+  await expect(page.getByRole('option', { name: 'Entry Line' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Exit Line' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Passage Line' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Count Zone' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Ignore Region' })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Count Zone/ }).click();
+  await expect(page.getByLabel('AI intent')).toContainText('Count Zone');
+  await expect(page.getByLabel('Rule name')).toHaveValue('zone_count_1');
+
+  await page.getByRole('button', { name: /Queue Zone/ }).click();
+  await expect(page.getByLabel('AI intent')).toContainText('Queue Zone');
+  await expect(page.getByTestId('line-rule-schedule')).toHaveCount(0);
+  await expect(page.getByText('Experimental')).toHaveCount(2);
+  await expect(page.getByText('Rule readiness', { exact: true })).toBeVisible();
+  await expect(page.getByText('Rule readiness by criteria')).toBeVisible();
+  await expect(page.getByTestId('advanced-rule-criteria')).toHaveAttribute(
+    'title',
+    /measurements and alerts/,
+  );
+  await expect(page.getByText('Queue depth threshold (people)')).toBeVisible();
+  await expect(page.getByText('Crowd threshold (people)')).toBeVisible();
+  await expect(page.getByText('Send measurements to occupancy')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save Criteria' })).toBeDisabled();
+
+  await page.getByRole('button', { name: /Dwell Zone/ }).click();
+  await expect(page.getByLabel('AI intent')).toContainText('Dwell Zone');
+  await expect(page.getByText('Dwell threshold (seconds)')).toBeVisible();
+  await expect(page.getByText('Min track confidence (0-1)')).toBeVisible();
+
+  await page.getByRole('button', { name: /Restricted Zone/ }).click();
+  await expect(page.getByLabel('AI intent')).toContainText('Restricted Zone');
+  await expect(page.getByText('Presence threshold (objects)')).toBeVisible();
+  await expect(page.getByText('Dwell threshold (seconds)')).toBeVisible();
+  await expect(page.getByText('Restricted policy window')).toBeVisible();
+  await expect(page.getByLabel('Schedule start time')).toBeDisabled();
+  await expect(page.getByLabel('Schedule end time')).toBeDisabled();
+  await expect(page.getByTestId('criteria-schedule-days')).toBeVisible();
+  await page.getByLabel('Policy schedule mode').click();
+  await page.getByRole('option', { name: 'Timed' }).click();
+  await expect(
+    page.getByTestId('criteria-schedule-days').getByRole('button', { name: 'Monday' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('criteria-schedule-days').getByRole('button', { name: 'Friday' }).click();
+  await expect(
+    page.getByTestId('criteria-schedule-days').getByRole('button', { name: 'Friday' }),
+  ).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByRole('button', { name: /LPR Gate/ }).click();
+  await expect(page.getByLabel('AI intent')).toContainText('LPR Gate');
+  await expect(page.getByText('Gate flow role')).toBeVisible();
+  await expect(page.getByText('Gate automation request allowed')).toBeVisible();
+  await expect(
+    page.getByRole('switch', { name: 'Gate automation request allowed' }),
+  ).toHaveAttribute('title', /separate approved integration/);
+});
+
+test('drawing tool shows published calibration when a stale draft also exists', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page, {
+    calibrationState: {
+      data: {
+        draft: calibrationModel({
+          id: 'camera-registry-1:calibration:draft',
+          status: 'draft',
+          audit: {
+            createdAt: '2026-07-06T07:50:00.000Z',
+            updatedAt: '2026-07-06T07:55:00.000Z',
+          },
+        }),
+        published: calibrationModel({
+          id: 'camera-registry-1:calibration:v6',
+          status: 'published',
+          calibrationVersion: 6,
+          audit: {
+            createdAt: '2026-07-06T07:56:51.770Z',
+            updatedAt: '2026-07-06T07:56:51.770Z',
+            publishedAt: '2026-07-06T07:56:51.770Z',
+          },
+        }),
+      },
+    },
+    calibrationReadiness: {
+      data: {
+        latest: {
+          status: 'ready',
+          calibrationVersion: 6,
+          topologyCursor: '81',
+          workerId: 'cam-mjpeg-2',
+        },
+        latestForPublished: {
+          status: 'ready',
+          calibrationVersion: 6,
+          topologyCursor: '81',
+          workerId: 'cam-mjpeg-2',
+        },
+        items: [],
+      },
+    },
+    operationsAreas: [
+      {
+        id: 'area-ground',
+        siteId: 'site-1',
+        name: 'Ground operations',
+        areaType: 'operations',
+        cameraIds: ['camera-registry-1', 'entry-camera-1'],
+        drawingRefs: [
+          {
+            registryId: 'camera-registry-1',
+            calibrationVersion: 6,
+            polygonIds: ['cal_poly_queue_1'],
+          },
+        ],
+      },
+    ],
+    operationsRules: [
+      {
+        id: 'rule-queue',
+        areaId: 'area-ground',
+        rulePackId: 'queue_control',
+        name: 'Queue threshold audit',
+        enabled: true,
+        deployabilityStatus: 'ready',
+      },
+    ],
+  });
+
+  await page.goto('/en/admin/tools/drawing', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Select Camera').click();
+  await page.getByRole('option', { name: 'Main Entry Camera' }).click();
+
+  await expect(page.getByText('Published calibrationv6')).toBeVisible();
+  await expect(page.getByText('Calibration Version').locator('..').first()).toContainText(
+    'v6 (Published)',
+  );
+  await expect(page.getByText('Last topology sync cursor').locator('..').first()).toContainText(
+    '81',
+  );
+  await expect(page.getByTestId('drawing-chain-status')).toBeVisible();
+  await expect(page.getByTestId('drawing-chain-status-ledger-area')).toContainText(
+    'Ground operations',
+  );
+  await expect(page.getByTestId('drawing-chain-status-ledger-drawing-refs')).toContainText('v6');
+  await expect(page.getByTestId('drawing-chain-status-ledger-rule')).toContainText(
+    'Queue threshold audit',
+  );
+  await expect(page.getByText('Draft only')).toHaveCount(0);
+  await expect(page.getByText('No published calibration yet.')).toHaveCount(0);
+});
+
+test('intent shortcut badges activate tools and line mode finishes after two points', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page);
+
+  await page.goto('/en/admin/tools/drawing', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Select Camera').click();
+  await page.getByRole('option', { name: 'Main Entry Camera' }).click();
+
+  await page.keyboard.press('Q');
+  await expect(page.getByLabel('AI intent')).toContainText('Queue Zone');
+  await expect(page.getByLabel('Rule name')).toHaveValue('zone_queue_1');
+  await expect(page.getByText('Queue depth threshold (people)')).toBeVisible();
+
+  await page.keyboard.press('L');
+  await expect(page.getByLabel('AI intent')).toContainText('LPR Gate');
+  await expect(page.getByLabel('Object class')).toContainText('Vehicle');
+
+  await page.keyboard.press('E');
+  await expect(page.getByLabel('AI intent')).toContainText('Entry Line');
+  await expect(page.getByLabel('Rule name')).toHaveValue('line_main_entry');
+  await expect(page.getByText('Counting / alert schedule')).toBeVisible();
+
+  const canvas = page.locator('canvas').first();
+  await expect(canvas).toBeVisible();
+  await canvas.click({ position: { x: 120, y: 120 } });
+  await canvas.click({ position: { x: 320, y: 120 } });
+
+  await expect(page.getByRole('button', { name: 'Publish Calibration' })).toBeEnabled();
+});
+
+test('geometry toolbar switches intent presets instead of leaving stale zone state', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page);
+
+  await page.goto('/en/admin/tools/drawing', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Select Camera').click();
+  await page.getByRole('option', { name: 'Main Entry Camera' }).click();
+
+  await page.getByRole('button', { name: /Dwell Zone/ }).click();
+  await expect(page.getByLabel('AI intent')).toContainText('Dwell Zone');
+  await expect(page.getByLabel('Rule name')).toHaveValue('zone_dwell_1');
+
+  await page.getByRole('button', { name: /^Line$/ }).click();
+  await expect(page.getByLabel('AI intent')).toContainText('Entry Line');
+  await expect(page.getByLabel('Rule name')).toHaveValue('line_main_entry');
+  await expect(page.getByText('Count in')).toBeVisible();
+
+  await page.getByRole('button', { name: /^Polygon$/ }).click();
+  await expect(page.getByLabel('AI intent')).toContainText('Count Zone');
+  await expect(page.getByLabel('Rule name')).toHaveValue('zone_count_1');
+  await expect(page.getByText('Latest count')).toBeVisible();
+});
+
+test('drawing page uses readable light-mode surfaces', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page);
+  await page.addInitScript(() => {
+    window.localStorage.setItem('theme', 'light');
+  });
+
+  await page.goto('/en/admin/tools/drawing', { waitUntil: 'domcontentloaded' });
+
+  const luma = await page.getByTestId('drawing-tool-tabs').evaluate((element) => {
+    const color = window.getComputedStyle(element).backgroundColor;
+    const channels = color
+      .match(/\d+(\.\d+)?/g)
+      ?.map(Number)
+      .slice(0, 3) ?? [0, 0, 0];
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  });
+  expect(luma).toBeGreaterThan(120);
+});
+
+test('drawing tool remains usable as a responsive PWA surface while scrolling', async ({
+  page,
+}, testInfo) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page);
+
+  for (const viewport of [
+    { name: 'desktop', width: 1440, height: 900 },
+    { name: 'tablet', width: 820, height: 1180 },
+    { name: 'phone', width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto('/en/admin/tools/drawing', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByTestId('drawing-tool-tabs')).toBeVisible();
+    await expect(page.getByTestId('drawing-tool-tab-drawing')).toHaveAttribute(
+      'data-state',
+      'active',
+    );
+
+    await page.getByText('Select Camera').click();
+    await page.getByRole('option', { name: 'Main Entry Camera' }).click();
+    await expect(page.getByTestId('line-schedule-days')).toBeVisible();
+    await expectWeekdaySelectorContained(page, 'line-schedule-days');
+    await page.getByRole('button', { name: /Restricted Zone/ }).click();
+    await expect(page.getByLabel('Schedule start time')).toBeVisible();
+    await expect(page.getByLabel('Schedule end time')).toBeVisible();
+    await expect(page.getByTestId('criteria-schedule-days')).toBeVisible();
+    await expectWeekdaySelectorContained(page, 'criteria-schedule-days');
+
+    await page.getByRole('heading', { name: 'Downstream Impact' }).scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('integration-step-callback')).toBeVisible();
+    await expect(page.getByTestId('downstream-impact-analytics')).toBeVisible();
+    await page.getByTestId('downstream-impact-analytics').click();
+    await expect(page.getByTestId('downstream-impact-detail')).toContainText('Analytics');
+
+    await page.mouse.wheel(0, 1200);
+    await expect(page.getByRole('button', { name: /Capture Frame/ })).toBeVisible();
+
+    const overflow = await page.evaluate(() => ({
+      body: document.body.scrollWidth - document.body.clientWidth,
+      document: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    expect(overflow.body, `${viewport.name} body horizontal overflow`).toBeLessThanOrEqual(2);
+    expect(overflow.document, `${viewport.name} document horizontal overflow`).toBeLessThanOrEqual(
+      2,
+    );
+
+    const screenshotDir = process.env.DRAWING_UI_SCREENSHOT_DIR;
+    if (screenshotDir) {
+      const screenshotPath = `${screenshotDir}/drawing-ui-operational-${viewport.name}.png`;
+      await page.screenshot({ path: screenshotPath, fullPage: true });
+      await testInfo.attach(`drawing-ui-operational-${viewport.name}`, {
+        path: screenshotPath,
+        contentType: 'image/png',
+      });
+    }
+  }
+});
+
+test('drawing tool localizes AI rule intent controls in Arabic', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page);
+
+  await page.goto('/ar/admin/tools/drawing', { waitUntil: 'domcontentloaded' });
+
+  await expect(
+    page.getByRole('heading', { name: 'قواعد الذكاء الاصطناعي / معايرة الكاميرا' }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'أدوات أغراض الذكاء الاصطناعي' })).toBeVisible();
+
+  await page.getByText('اختر الكاميرا').click();
+  await page.getByRole('option', { name: 'Main Entry Camera' }).click();
+  await page.getByRole('button', { name: /منطقة طابور/ }).click();
+  await expect(page.getByText('تجريبي')).toHaveCount(2);
+  await expect(page.getByText('جاهزية القاعدة')).toBeVisible();
+
+  await expect(page.getByRole('button', { name: /منطقة طابور/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /منطقة بقاء/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /منطقة محظورة/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /بوابة LPR/ })).toBeEnabled();
+  await expect(page.getByText('معايير قاعدة الذكاء الاصطناعي')).toBeVisible();
+  await expect(page.getByText('جاهزية الخدمة', { exact: true })).toBeVisible();
+  await expect(page.getByText('تدفق التكامل')).toBeVisible();
+  await expect(page.getByText('أثر الأنظمة التابعة')).toBeVisible();
+
+  await expect(page.getByText('Queue Zone')).toHaveCount(0);
+  await expect(page.getByText('Service Callback')).toHaveCount(0);
+  await expect(page.getByText('Callback الخدمة')).toHaveCount(0);
+  await expect(page.getByText('Downstream Impact')).toHaveCount(0);
+});
+
+test('drawing calibration draft save requires a real captured frame before persisting', async ({
+  page,
+}) => {
+  let calibrationWriteAttempts = 0;
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page, {
+    onCalibrationWrite: () => {
+      calibrationWriteAttempts += 1;
+    },
+  });
+
+  await page.goto('/en/admin/tools/drawing', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Select Camera').click();
+  await page.getByRole('option', { name: 'Main Entry Camera' }).click();
+  await page.getByRole('button', { name: /Entry Line/ }).click();
+
+  const canvas = page.locator('canvas').first();
+  await expect(canvas).toBeVisible();
+  await canvas.click({ position: { x: 120, y: 120 } });
+  await canvas.click({ position: { x: 320, y: 120 } });
+  await canvas.dblclick({ position: { x: 320, y: 120 } });
+
+  await expect(page.getByRole('button', { name: 'Save Draft' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Save Draft' }).click();
+
+  await expect(page.getByText('Frame capture unavailable', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Wait for the video stream to show a frame, then try again.', { exact: true }),
+  ).toBeVisible();
+  expect(calibrationWriteAttempts).toBe(0);
+});

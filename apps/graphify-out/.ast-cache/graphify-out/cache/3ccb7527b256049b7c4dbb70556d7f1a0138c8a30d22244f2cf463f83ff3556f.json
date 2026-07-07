@@ -1,0 +1,561 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_web_api_service_clients_shared_ts",
+      "label": "_shared.ts",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "shared_requestid",
+      "label": "requestId()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L11"
+    },
+    {
+      "id": "shared_extractbearertoken",
+      "label": "extractBearerToken()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L15"
+    },
+    {
+      "id": "shared_resolveaccesstoken",
+      "label": "resolveAccessToken()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L24"
+    },
+    {
+      "id": "shared_buildupstreamurl",
+      "label": "buildUpstreamUrl()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L38"
+    },
+    {
+      "id": "shared_buildheaders",
+      "label": "buildHeaders()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L44"
+    },
+    {
+      "id": "shared_readrequestbody",
+      "label": "readRequestBody()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L62"
+    },
+    {
+      "id": "shared_ishtmlresponse",
+      "label": "isHtmlResponse()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L72"
+    },
+    {
+      "id": "shared_isredirectresponse",
+      "label": "isRedirectResponse()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L77"
+    },
+    {
+      "id": "shared_buildupstreamfailureresponse",
+      "label": "buildUpstreamFailureResponse()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L81"
+    },
+    {
+      "id": "shared_proxyresponse",
+      "label": "proxyResponse()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L97"
+    },
+    {
+      "id": "shared_proxyserviceclientsrequest",
+      "label": "proxyServiceClientsRequest()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L119"
+    },
+    {
+      "id": "shared_proxyserviceclientsget",
+      "label": "proxyServiceClientsGet()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L168"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "request_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "locale",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "request_guards",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "upstream_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_requestid",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_extractbearertoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_resolveaccesstoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_buildupstreamurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_buildheaders",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_readrequestbody",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_ishtmlresponse",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L72",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_isredirectresponse",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L77",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_buildupstreamfailureresponse",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L81",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_proxyresponse",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L97",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_proxyserviceclientsrequest",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L119",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_service_clients_shared_ts",
+      "target": "shared_proxyserviceclientsget",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L168",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_resolveaccesstoken",
+      "target": "shared_extractbearertoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyresponse",
+      "target": "shared_isredirectresponse",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L101",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyresponse",
+      "target": "shared_ishtmlresponse",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L101",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyresponse",
+      "target": "shared_buildupstreamfailureresponse",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyserviceclientsrequest",
+      "target": "shared_requestid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L123",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyserviceclientsrequest",
+      "target": "shared_resolveaccesstoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L143",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyserviceclientsrequest",
+      "target": "shared_buildupstreamurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L150",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyserviceclientsrequest",
+      "target": "shared_readrequestbody",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L151",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyserviceclientsrequest",
+      "target": "shared_buildheaders",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L156",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyserviceclientsrequest",
+      "target": "shared_proxyresponse",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyserviceclientsrequest",
+      "target": "shared_buildupstreamfailureresponse",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L164",
+      "weight": 1.0
+    },
+    {
+      "source": "shared_proxyserviceclientsget",
+      "target": "shared_proxyserviceclientsrequest",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L169",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "shared_requestid",
+      "callee": "trim",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "shared_requestid",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "shared_requestid",
+      "callee": "randomUUID",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "shared_extractbearertoken",
+      "callee": "trim",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "shared_extractbearertoken",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "shared_extractbearertoken",
+      "callee": "startsWith",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L17"
+    },
+    {
+      "caller_nid": "shared_extractbearertoken",
+      "callee": "toLowerCase",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L17"
+    },
+    {
+      "caller_nid": "shared_extractbearertoken",
+      "callee": "trim",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "shared_extractbearertoken",
+      "callee": "slice",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "shared_resolveaccesstoken",
+      "callee": "requireRequestAuth",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "shared_buildupstreamurl",
+      "callee": "replace",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "shared_buildheaders",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "shared_buildheaders",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "shared_readrequestbody",
+      "callee": "toUpperCase",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "shared_readrequestbody",
+      "callee": "text",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "shared_readrequestbody",
+      "callee": "clone",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "shared_readrequestbody",
+      "callee": "trim",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "shared_ishtmlresponse",
+      "callee": "toLowerCase",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "shared_ishtmlresponse",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "shared_ishtmlresponse",
+      "callee": "includes",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L74"
+    },
+    {
+      "caller_nid": "shared_buildupstreamfailureresponse",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "shared_proxyresponse",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "shared_proxyresponse",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "shared_proxyresponse",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "shared_proxyresponse",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L111"
+    },
+    {
+      "caller_nid": "shared_proxyserviceclientsrequest",
+      "callee": "hasForbiddenQueryParams",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L124"
+    },
+    {
+      "caller_nid": "shared_proxyserviceclientsrequest",
+      "callee": "json",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L125"
+    },
+    {
+      "caller_nid": "shared_proxyserviceclientsrequest",
+      "callee": "guardMutationRequest",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L137"
+    },
+    {
+      "caller_nid": "shared_proxyserviceclientsrequest",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L139"
+    },
+    {
+      "caller_nid": "shared_proxyserviceclientsrequest",
+      "callee": "set",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "shared_proxyserviceclientsrequest",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L149"
+    },
+    {
+      "caller_nid": "shared_proxyserviceclientsrequest",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\service-clients\\_shared.ts",
+      "source_location": "L154"
+    }
+  ]
+}

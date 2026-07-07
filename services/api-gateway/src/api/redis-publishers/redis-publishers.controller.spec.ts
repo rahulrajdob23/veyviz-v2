@@ -1,0 +1,136 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
+import { RedisPublishersController } from './redis-publishers.controller';
+import { RedisPublishersService } from './redis-publishers.service';
+
+describe('RedisPublishersController', () => {
+  const service = {
+    list: jest.fn(),
+    create: jest.fn(),
+    get: jest.fn(),
+    rotatePassword: jest.fn(),
+    revoke: jest.fn(),
+    reactivate: jest.fn(),
+    delete: jest.fn(),
+    handoff: jest.fn(),
+    runtimeStatus: jest.fn(),
+    canary: jest.fn(),
+    aclFragment: jest.fn(),
+    caCertificate: jest.fn(),
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('uses service-identity admin permission for v1 Redis publisher management', () => {
+    const permissions = Reflect.getMetadata(
+      PERMISSIONS_KEY,
+      RedisPublishersController.prototype.create,
+    );
+
+    expect(permissions).toEqual(['topology.service_identity.configure']);
+  });
+
+  it('passes tenant, actor, and body to the create bridge', () => {
+    const controller = new RedisPublishersController(service as never);
+
+    controller.create(
+      {
+        publisherId: 'vendor-ai',
+        displayName: 'Vendor AI',
+        allowedStreams: ['img:stream'],
+      },
+      'demo',
+      { user: { sub: 'admin-user' } } as never,
+    );
+
+    expect(service.create).toHaveBeenCalledWith(
+      'demo',
+      expect.objectContaining({ publisherId: 'vendor-ai' }),
+      'admin-user',
+    );
+  });
+
+  it('passes tenant to the Redis CA certificate bridge', () => {
+    const controller = new RedisPublishersController(service as never);
+
+    controller.caCertificate('demo');
+
+    expect(service.caCertificate).toHaveBeenCalledWith('demo');
+  });
+
+  it('passes tenant and publisher to Redis publisher runtime status and canary bridges', () => {
+    const controller = new RedisPublishersController(service as never);
+
+    controller.runtimeStatus('demo');
+    controller.publisherRuntimeStatus('demo', 'vendor-ai');
+    controller.canary('demo', 'vendor-ai', {
+      redisUrl: 'rediss://redis_vendor_ai_writer:secret@example.test:16379/0',
+    });
+
+    expect(service.runtimeStatus).toHaveBeenNthCalledWith(1, 'demo');
+    expect(service.runtimeStatus).toHaveBeenNthCalledWith(
+      2,
+      'demo',
+      'vendor-ai',
+    );
+    expect(service.canary).toHaveBeenCalledWith(
+      'demo',
+      'vendor-ai',
+      expect.objectContaining({
+        redisUrl: 'rediss://redis_vendor_ai_writer:secret@example.test:16379/0',
+      }),
+    );
+  });
+
+  it('passes tenant, publisher, and actor to the delete bridge', () => {
+    const controller = new RedisPublishersController(service as never);
+
+    controller.delete('demo', 'vendor-ai', {
+      user: { sub: 'admin-user' },
+    } as never);
+
+    expect(service.delete).toHaveBeenCalledWith(
+      'demo',
+      'vendor-ai',
+      'admin-user',
+    );
+  });
+
+  it('routes Redis CA certificate requests before publisher id lookups', async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [RedisPublishersController],
+      providers: [
+        {
+          provide: RedisPublishersService,
+          useValue: service,
+        },
+      ],
+    }).compile();
+    const app: INestApplication = moduleRef.createNestApplication();
+    await app.init();
+    service.caCertificate.mockResolvedValue({
+      filename: 'veyviz-redis-ca.crt',
+      pem: '-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n',
+      sha256Hex: 'a'.repeat(64),
+    });
+    service.get.mockResolvedValue({ publisherId: 'ca-certificate' });
+
+    try {
+      await request(app.getHttpServer())
+        .get('/api/redis-publishers/ca-certificate')
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body.filename).toBe('veyviz-redis-ca.crt');
+        });
+
+      expect(service.caCertificate).toHaveBeenCalled();
+      expect(service.get).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+});

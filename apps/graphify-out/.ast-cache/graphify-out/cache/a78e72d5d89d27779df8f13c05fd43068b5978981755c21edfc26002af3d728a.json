@@ -1,0 +1,127 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_web_api_bridge_ptz_route_ts",
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "route_post",
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L10"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_web_api_bridge_ptz_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_bridge_ptz_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_bridge_ptz_route_ts",
+      "target": "locale",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_bridge_ptz_route_ts",
+      "target": "request_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_bridge_ptz_route_ts",
+      "target": "request_guards",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_bridge_ptz_route_ts",
+      "target": "upstream_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_bridge_ptz_route_ts",
+      "target": "route_post",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "route_post",
+      "callee": "guardMutationRequest",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L11"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "requireRequestAuth",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "text",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L22"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "text",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L32"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\bridge\\ptz\\route.ts",
+      "source_location": "L36"
+    }
+  ]
+}

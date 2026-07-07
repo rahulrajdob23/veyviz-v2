@@ -1,0 +1,97 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_atoms_webrtc_player_tsx",
+      "label": "webrtc-player.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "webrtc_player_webrtcplayer",
+      "label": "WebRTCPlayer()",
+      "file_type": "code",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L26"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_atoms_webrtc_player_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_webrtc_player_tsx",
+      "target": "utils",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_atoms_webrtc_player_tsx",
+      "target": "webrtc_player_webrtcplayer",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L26",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "webrtc_player_webrtcplayer",
+      "callee": "useState",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "webrtc_player_webrtcplayer",
+      "callee": "now",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "webrtc_player_webrtcplayer",
+      "callee": "useState",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L32"
+    },
+    {
+      "caller_nid": "webrtc_player_webrtcplayer",
+      "callee": "useState",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L33"
+    },
+    {
+      "caller_nid": "webrtc_player_webrtcplayer",
+      "callee": "useEffect",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "webrtc_player_webrtcplayer",
+      "callee": "useEffect",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "webrtc_player_webrtcplayer",
+      "callee": "reverse",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "webrtc_player_webrtcplayer",
+      "callee": "slice",
+      "source_file": "web\\components\\atoms\\webrtc-player.tsx",
+      "source_location": "L71"
+    }
+  ]
+}

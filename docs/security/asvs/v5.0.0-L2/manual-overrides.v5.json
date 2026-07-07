@@ -1,0 +1,3939 @@
+{
+  "version": "asvs-v5-manual-evidence-1",
+  "generated_at_utc": "2026-03-24T16:41:54.809Z",
+  "requirements": [
+    {
+      "control_id": "V1.1.1",
+      "status": "PASS",
+      "justification": "Input is parsed into framework-native structures and then validated exactly once before business use. The BFF reads query parameters from URLSearchParams, backend controllers validate through Zod at the boundary, and malformed server-side session JSON is deleted rather than repeatedly decoded or reparsed after validation.",
+      "code_references": [
+        "docs/security/encoding-and-sanitization-model.md:3",
+        "apps/web/app/web-api/[...path]/route.ts:41",
+        "services/api-gateway/src/common/zod.pipe.ts:18",
+        "apps/web/lib/auth/session-store.ts:79"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/zod.pipe.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/encoding-and-sanitization-model.md",
+        "services/api-gateway/src/common/zod.pipe.spec.ts",
+        "apps/web/lib/auth/session-store.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.1.2",
+      "status": "PASS",
+      "justification": "Browser-facing output is rendered through React/Next.js JSX where escaping occurs at the interpreter boundary, and the repository is scanned for dangerous HTML rendering sinks that would bypass that model. This keeps encoding as the final step before content reaches the HTML/JS interpreter.",
+      "code_references": [
+        "docs/security/encoding-and-sanitization-model.md:8",
+        "docs/security/application-technology-surface.md:9",
+        "docs/security/application-technology-surface.md:18",
+        "tools/security/asvs/technology-surface-check.mjs:156",
+        "apps/web/app/layout.tsx:54"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/encoding-and-sanitization-model.md",
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.2.1",
+      "status": "PASS",
+      "justification": "Output encoding is context-appropriate for the product surface: React/Next.js escapes HTML text output, JSON responses are emitted through typed response helpers with explicit content types, and the repository scan enforces absence of dangerous HTML sink primitives that would bypass contextual encoding.",
+      "code_references": [
+        "docs/security/encoding-and-sanitization-model.md:8",
+        "apps/web/app/layout.tsx:54",
+        "apps/web/app/web-api/[...path]/route.ts:75",
+        "tools/security/asvs/technology-surface-check.mjs:261"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/encoding-and-sanitization-model.md",
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.2.2",
+      "status": "PASS",
+      "justification": "Dynamic URLs are constructed through safe URL primitives and normalized to same-origin paths before use. Redirect targets are constrained by explicit normalization logic, IdP/logout URLs are assembled with URL and search-parameter helpers, and credential-bearing query-token parameters are rejected at the BFF boundary.",
+      "code_references": [
+        "docs/security/encoding-and-sanitization-model.md:13",
+        "apps/web/lib/auth/redirect.ts:15",
+        "apps/web/lib/logout.ts:89",
+        "apps/web/app/web-api/[...path]/route.ts:38",
+        "apps/web/lib/auth/redirect.spec.ts:6"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/redirect.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/encoding-and-sanitization-model.md",
+        "apps/web/lib/auth/redirect.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.2.3",
+      "status": "PASS",
+      "justification": "The product does not dynamically assemble executable JavaScript from untrusted input. Browser rendering stays within React/Next.js escaping, JSON output is emitted through framework response helpers, and the technology-surface scan proves deployable code does not rely on eval/new Function or dangerous HTML/DOM parser sinks.",
+      "code_references": [
+        "docs/security/encoding-and-sanitization-model.md:8",
+        "tools/security/asvs/technology-surface-check.mjs:141",
+        "tools/security/asvs/technology-surface-check.mjs:156",
+        "apps/web/app/web-api/[...path]/route.ts:75"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/encoding-and-sanitization-model.md",
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.2.4",
+      "status": "PASS",
+      "justification": "Data access paths use Mongoose query objects and tenant-scoped filters rather than string-built queries, with tests covering tenant-safe upsert behavior.",
+      "code_references": [
+        "services/topology/src/services/sites.service.ts:25",
+        "services/topology/src/services/sites.service.ts:41",
+        "services/topology/src/services/devices.service.ts:269",
+        "services/topology/src/services/tenant-isolation-upserts.spec.ts:14"
+      ],
+      "test_coverage_link": "services/topology/src/services/tenant-isolation-upserts.spec.ts",
+      "evidence_artifacts": [
+        "services/topology/src/services/tenant-isolation-upserts.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.2.5",
+      "status": "PASS",
+      "justification": "The deployable runtime code is scanned for child_process imports and shell execution primitives and none are present. That provides repeatable proof that product runtime components do not shell out to the operating system and therefore do not expose command-injection sinks in the application boundary.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:23",
+        "tools/security/asvs/technology-surface-check.mjs:143",
+        "tools/security/asvs/technology-surface-check.mjs:198"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.2.6",
+      "status": "N/A",
+      "justification": "The product repository contains no LDAP clients, LDAP schema handlers, or LDAP-backed authentication paths. The technology-surface scan proves LDAP is outside the product boundary, so LDAP injection controls are not applicable here.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:13",
+        "tools/security/asvs/technology-surface-check.mjs:117",
+        "tools/security/asvs/technology-surface-check.mjs:151"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.2.7",
+      "status": "N/A",
+      "justification": "The repository contains no XPath, XSLT, or XML-processing assets in deployable components. The technology-surface scan proves that XPath query execution is not part of this product boundary, so XPath injection controls are not applicable.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:14",
+        "tools/security/asvs/technology-surface-check.mjs:114",
+        "tools/security/asvs/technology-surface-check.mjs:160"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.2.8",
+      "status": "N/A",
+      "justification": "The product does not include a LaTeX or TeX processing pipeline, shell-escape invocation, or TeX assets. The technology-surface scan proves LaTeX parsing is absent from the product boundary, so LaTeX injection controls are not applicable.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:16",
+        "tools/security/asvs/technology-surface-check.mjs:115",
+        "tools/security/asvs/technology-surface-check.mjs:178"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.2.9",
+      "status": "PASS",
+      "justification": "The one dynamic regular-expression construction path in deployable runtime code escapes metacharacters before the pattern is compiled. User-supplied alert search text is sanitized with a standard regex-escape transform and then bound into a case-insensitive RegExp safely.",
+      "code_references": [
+        "services/alerts/src/app.service.ts:545",
+        "services/alerts/src/app.service.ts:547",
+        "docs/security/encoding-and-sanitization-model.md:3"
+      ],
+      "test_coverage_link": "docs/security/validation-and-business-rules.md",
+      "evidence_artifacts": [
+        "services/alerts/src/app.service.ts",
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.1",
+      "status": "N/A",
+      "justification": "The deployable application code contains no rich HTML editors and no dangerous HTML rendering sinks such as dangerouslySetInnerHTML, DOMParser, or contentEditable flows. Because the product does not accept or render user-authored HTML content, WYSIWYG HTML sanitization controls are not applicable to this product boundary.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:18",
+        "tools/security/asvs/technology-surface-check.mjs:157",
+        "tools/security/asvs/technology-surface-check.mjs:261"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.2",
+      "status": "PASS",
+      "justification": "Deployable application sources are scanned for eval() and new Function() and no dynamic code execution primitives are present. That gives a repeatable repository proof that the product avoids runtime code evaluation in the application boundary.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:21",
+        "tools/security/asvs/technology-surface-check.mjs:116",
+        "tools/security/asvs/technology-surface-check.mjs:142"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.3",
+      "status": "PASS",
+      "justification": "User-controlled data is sanitized before it reaches dangerous contexts across the product surface. Search text is regex-escaped before dynamic pattern construction, object-storage paths are normalized and reduced to safe character sets, long or malformed request values are bounded by schema validation, and redirect targets are normalized to safe same-origin paths before use.",
+      "code_references": [
+        "services/alerts/src/app.service.ts:545",
+        "services/reports/src/services/storage.service.ts:17",
+        "services/api-gateway/src/api/reports/reports.controller.ts:19",
+        "apps/web/lib/auth/redirect.ts:15"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/redirect.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/encoding-and-sanitization-model.md",
+        "apps/web/lib/auth/redirect.spec.ts",
+        "services/api-gateway/src/common/zod.pipe.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.4",
+      "status": "N/A",
+      "justification": "The product does not accept user-supplied SVG content in upload or rendering flows. Supported uploads are PDFs and image data URLs, and the technology-surface scan shows no dangerous browser HTML/SVG rendering sinks in deployable code, so scriptable SVG sanitization is outside the current product boundary.",
+      "code_references": [
+        "docs/security/encoding-and-sanitization-model.md:18",
+        "docs/security/file-upload-policy.md:13",
+        "docs/security/application-technology-surface.md:18",
+        "tools/security/asvs/technology-surface-check.mjs:261"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/file-upload-policy.md",
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.5",
+      "status": "N/A",
+      "justification": "The deployable product does not ingest or render user-supplied Markdown, BBCode, scriptable style sheets, or similar expression/template content. Repository scanning and the documented technology surface prove those interpreters are absent from the application boundary, so this sanitization control is not applicable.",
+      "code_references": [
+        "docs/security/encoding-and-sanitization-model.md:18",
+        "docs/security/application-technology-surface.md:25",
+        "tools/security/asvs/technology-surface-check.mjs:162",
+        "tools/security/asvs/technology-surface-check.mjs:270"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/encoding-and-sanitization-model.md",
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.6",
+      "status": "PASS",
+      "justification": "Server-side outbound requests are constrained by explicit allowlists before any fetch executes. The web BFF resolves approved upstreams by hostname, protocol, port, and path prefix, while the API gateway rejects off-allowlist targets and credentialed URLs through a dedicated outbound target policy that callers must supply.",
+      "code_references": [
+        "docs/security/outbound-target-policy.md:5",
+        "apps/web/lib/server/upstream-policy.ts:38",
+        "apps/web/app/web-api/[...path]/route.ts:6",
+        "services/api-gateway/src/common/outbound-target-policy.ts:22",
+        "services/api-gateway/src/common/internal-fetch.ts:23"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/outbound-target-policy.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/outbound-target-policy.md",
+        "apps/web/lib/server/upstream-policy.spec.ts",
+        "services/api-gateway/src/common/outbound-target-policy.spec.ts",
+        "services/api-gateway/src/common/internal-fetch.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.7",
+      "status": "N/A",
+      "justification": "The repository scan shows no scriptable template engines in deployable components, and user-controlled templates are not built dynamically in the product boundary. Because no such template interpreter is present, template-injection protections are not applicable to this release scope.",
+      "code_references": [
+        "docs/security/encoding-and-sanitization-model.md:18",
+        "docs/security/application-technology-surface.md:25",
+        "tools/security/asvs/technology-surface-check.mjs:162",
+        "tools/security/asvs/technology-surface-check.mjs:270"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/encoding-and-sanitization-model.md",
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.8",
+      "status": "N/A",
+      "justification": "The product repository contains no Java/JNDI stack or JNDI lookup integrations. The technology-surface scan proves JNDI is not present in the product boundary, so JNDI injection controls are not applicable.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:15",
+        "tools/security/asvs/technology-surface-check.mjs:119",
+        "tools/security/asvs/technology-surface-check.mjs:169"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.9",
+      "status": "N/A",
+      "justification": "The repository contains no memcache or memcached clients or server integrations. The technology-surface scan proves that memcache is outside the product boundary, so memcache injection controls are not applicable here.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:17",
+        "tools/security/asvs/technology-surface-check.mjs:121",
+        "tools/security/asvs/technology-surface-check.mjs:187"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.10",
+      "status": "N/A",
+      "justification": "The repository-wide technology-surface scan found no format-string interpreter primitives such as util.format, printf, or sprintf in deployable application sources. Because no such interpreter surface exists in the product boundary, format-string sanitization controls are not applicable here.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:24",
+        "tools/security/asvs/technology-surface-check.mjs:162",
+        "tools/security/asvs/technology-surface-check.mjs:279"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.3.11",
+      "status": "PASS",
+      "justification": "User-controlled email recipients are schema-validated as RFC-style email addresses before storage or use, trimmed and de-duplicated before delivery, and then passed to Nodemailer through structured mail option fields rather than raw SMTP command strings. That prevents header and SMTP injection through report-recipient inputs.",
+      "code_references": [
+        "services/api-gateway/src/api/reports/reports.controller.ts:28",
+        "services/reports/src/services/reports.service.ts:1401",
+        "services/reports/src/services/reports.service.ts:1430",
+        "services/reports/src/services/reports.service.ts:1487"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/zod.pipe.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/common/zod.pipe.spec.ts",
+        "docs/security/validation-and-business-rules.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.4.1",
+      "status": "N/A",
+      "justification": "Deployable components in this repository are implemented in managed runtimes only, with no C/C++/Rust/Go/Java/.NET application code in scope. Stack, buffer, and pointer-safety controls for unmanaged memory are therefore not applicable to this product boundary.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:7",
+        "docs/security/application-technology-surface.md:8",
+        "tools/security/asvs/technology-surface-check.mjs:133"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.4.2",
+      "status": "PASS",
+      "justification": "Numeric inputs are validated for sign and range at the API boundary before they reach business logic. Report execution accepts only positive numeric windows, watchlist thresholds are constrained to explicit min/max bounds, and similar schema-level checks document the intended numeric safety envelope in managed runtime code.",
+      "code_references": [
+        "docs/security/validation-and-business-rules.md:7",
+        "services/api-gateway/src/api/reports/reports.controller.ts:11",
+        "services/watchlist/src/dto/watchlist.dto.ts:29",
+        "services/api-gateway/src/common/zod.pipe.ts:18"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/zod.pipe.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md",
+        "services/api-gateway/src/common/zod.pipe.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.4.3",
+      "status": "N/A",
+      "justification": "The deployable product code runs on managed runtimes rather than unmanaged memory models. Use-after-free and dangling-pointer controls are therefore not applicable to this product boundary because the application does not manage raw pointers directly.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:7",
+        "docs/security/application-technology-surface.md:8",
+        "tools/security/asvs/technology-surface-check.mjs:133"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.5.1",
+      "status": "N/A",
+      "justification": "The product repository contains no XML parser integrations, XML-processing assets, or XSLT/XPath stacks in deployable components. XML parser hardening and XXE controls are therefore not applicable to this product boundary.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:14",
+        "tools/security/asvs/technology-surface-check.mjs:114",
+        "tools/security/asvs/technology-surface-check.mjs:160"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V1.5.2",
+      "status": "PASS",
+      "justification": "Untrusted serialized data is treated as plain data and validated against expected structure before use. Malformed session records are rejected and deleted, API request bodies are parsed through Zod schemas, and the product does not use an unsafe binary object deserialization framework in deployable code.",
+      "code_references": [
+        "docs/security/encoding-and-sanitization-model.md:22",
+        "apps/web/lib/auth/session-store.ts:79",
+        "services/api-gateway/src/common/zod.pipe.ts:18",
+        "tools/security/asvs/technology-surface-check.mjs:270"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/session-store.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/encoding-and-sanitization-model.md",
+        "apps/web/lib/auth/session-store.spec.ts",
+        "services/api-gateway/src/common/zod.pipe.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.1.1",
+      "status": "PASS",
+      "justification": "The product now documents the endpoint-bound input validation rules and ties them to concrete schema modules. Requests are parsed through Zod schemas at controller boundaries so malformed payloads are rejected before business logic executes.",
+      "code_references": [
+        "docs/security/validation-and-business-rules.md:7",
+        "docs/security/validation-and-business-rules.md:13",
+        "services/api-gateway/src/common/zod.pipe.ts:22",
+        "services/api-gateway/src/api/internal/audit.controller.ts:9",
+        "services/api-gateway/src/api/ws/ws-ticket.controller.ts:12"
+      ],
+      "test_coverage_link": "services/api-gateway/src/api/device/device-csr.contract.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.1.2",
+      "status": "PASS",
+      "justification": "Cross-field consistency rules are explicitly documented and implemented in schemas. Time ranges are rejected when inverted, alert thresholds must remain ordered, and permission identifiers must map to canonical combinations before they are accepted.",
+      "code_references": [
+        "docs/security/validation-and-business-rules.md:19",
+        "docs/security/validation-and-business-rules.md:21",
+        "services/api-gateway/src/dto/common.ts:26",
+        "services/api-gateway/src/dto/common.ts:29",
+        "libs/shared/src/domain/enums.ts:14",
+        "libs/shared/src/domain/enums.ts:21",
+        "services/api-gateway/src/dto/iam.dto.ts:136",
+        "services/api-gateway/src/dto/iam.dto.ts:192"
+      ],
+      "test_coverage_link": "services/topology/src/services/device-mapping-validation.contract.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.1.3",
+      "status": "PASS",
+      "justification": "Business logic limits are now documented in one place, including the gateway-wide request throttle, the WebSocket ticket rate limit, bounded pagination, and downstream dependency budgets. Those limits are backed by concrete throttling and timeout implementations.",
+      "code_references": [
+        "docs/security/validation-and-business-rules.md:25",
+        "docs/security/validation-and-business-rules.md:30",
+        "services/api-gateway/src/app.module.ts:14",
+        "services/api-gateway/src/app.module.ts:18",
+        "services/api-gateway/src/api/ws/ws-ticket.controller.ts:28",
+        "services/api-gateway/src/common/internal-fetch.ts:7"
+      ],
+      "test_coverage_link": "docs/testing/edge-case-bug-matrix.md",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md",
+        "docs/operations/resource-demanding-functions.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.2.1",
+      "status": "PASS",
+      "justification": "Trusted backend routes enforce schema validation with ZodValidationPipe before business logic executes, preventing malformed input from reaching handlers.",
+      "code_references": [
+        "services/api-gateway/src/common/zod.pipe.ts:10",
+        "services/api-gateway/src/api/reports/reports.controller.ts:19",
+        "services/api-gateway/src/api/reports/reports.controller.ts:63",
+        "services/api-gateway/src/api/watchlist/watchlist.controller.ts:39"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/permissions.guard.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/common/zod.pipe.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.2.2",
+      "status": "PASS",
+      "justification": "Request validation is enforced at trusted backend layers using Zod validation pipes; client-side checks are not relied upon as security controls.",
+      "code_references": [
+        "services/api-gateway/src/common/zod.pipe.ts:22",
+        "services/api-gateway/src/api/internal/audit.controller.ts:31"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/permissions.guard.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/manual-v2.2.2.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.2.3",
+      "status": "PASS",
+      "justification": "The application enforces reasonableness checks on related values rather than validating each field in isolation. Time windows, alert thresholds, and permission tuples are all checked as combinations, and topology contract tests cover invalid mapping combinations.",
+      "code_references": [
+        "docs/security/validation-and-business-rules.md:19",
+        "docs/security/validation-and-business-rules.md:21",
+        "services/api-gateway/src/dto/common.ts:29",
+        "libs/shared/src/domain/enums.ts:21",
+        "services/api-gateway/src/dto/iam.dto.ts:192"
+      ],
+      "test_coverage_link": "services/topology/src/services/device-mapping-validation.contract.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.3.1",
+      "status": "N/A",
+      "justification": "The current product scope does not implement user-driven multi-step reservation or similar step-skipping business workflows where a same-user sequence bypass would change a security or business outcome; operational APIs are single-request validated actions and interactive authentication is delegated to Keycloak.",
+      "code_references": [
+        "docs/security/validation-and-business-rules.md:32",
+        "docs/oidc-keycloak.md:5",
+        "services/api-gateway/src/common/zod.pipe.spec.ts:4"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/zod.pipe.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.3.2",
+      "status": "PASS",
+      "justification": "Documented business limits are implemented in the product: burst traffic is throttled at the gateway, WebSocket ticket issuance is rate limited, pagination is bounded, and downstream dependency costs are capped by timeout and retry budgets.",
+      "code_references": [
+        "docs/security/validation-and-business-rules.md:27",
+        "docs/security/validation-and-business-rules.md:30",
+        "services/api-gateway/src/app.module.ts:18",
+        "services/api-gateway/src/api/ws/ws-ticket.controller.ts:28",
+        "services/api-gateway/src/dto/common.ts:16",
+        "services/api-gateway/src/common/internal-fetch.ts:11"
+      ],
+      "test_coverage_link": "docs/testing/edge-case-bug-matrix.md",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md",
+        "docs/testing/edge-case-bug-matrix.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.3.3",
+      "status": "PASS",
+      "justification": "Business-critical writes use Mongo transactions and session-scoped operations so dependent updates commit atomically or roll back together.",
+      "code_references": [
+        "services/topology/src/services/devices.service.ts:267",
+        "services/topology/src/services/devices.service.ts:269",
+        "services/topology/src/services/iam.service.ts:814",
+        "services/topology/src/services/iam.service.ts:818"
+      ],
+      "test_coverage_link": "services/topology/src/services/iam.authorization.scope.spec.ts",
+      "evidence_artifacts": [
+        "services/topology/src/services/iam.authorization.scope.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.3.4",
+      "status": "N/A",
+      "justification": "The current product scope does not implement scarce booking or limited-quantity reservation workflows such as seat allocation, delivery-slot locking, or appointment inventory. Controls specific to preventing double-booking of limited resources are therefore not applicable to this architecture.",
+      "code_references": [
+        "docs/security/validation-and-business-rules.md:34"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/manual-playbook.md",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V2.4.1",
+      "status": "PASS",
+      "justification": "Anti-automation protections exist at the framework and endpoint levels through global throttling and specific throttles on websocket ticket issuance.",
+      "code_references": [
+        "services/api-gateway/src/app.module.ts:14",
+        "services/api-gateway/src/app.module.ts:32",
+        "services/api-gateway/src/api/ws/ws-ticket.controller.ts:28"
+      ],
+      "test_coverage_link": "services/api-gateway/src/app.module.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/api/ws/ws-ticket.controller.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V3.2.1",
+      "status": "PASS",
+      "justification": "The BFF blocks token-in-query usage and rejects cross-site mutation requests using origin and sec-fetch-site checks, with runtime coverage proving the behavior.",
+      "code_references": [
+        "apps/web/app/web-api/[...path]/route.ts:24",
+        "apps/web/app/web-api/request-guards.ts:6",
+        "apps/web/app/web-api/request-guards.ts:143"
+      ],
+      "test_coverage_link": "tools/security/asvs/runtime-coverage-check.mjs",
+      "evidence_artifacts": [
+        "tools/security/asvs/runtime-coverage-check.mjs",
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#asvs-runtime-coverage.audit.csrf-reject.logged"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V3.2.2",
+      "status": "PASS",
+      "justification": "Browser text content is rendered through React/Next.js JSX where text is escaped by default, and the deployable codebase is scanned to ensure dangerous HTML rendering sinks are absent. That means content intended as text is not reinterpreted as HTML or JavaScript at render time.",
+      "code_references": [
+        "docs/security/application-technology-surface.md:9",
+        "docs/security/application-technology-surface.md:18",
+        "tools/security/asvs/technology-surface-check.mjs:156",
+        "tools/security/asvs/technology-surface-check.mjs:261"
+      ],
+      "test_coverage_link": "tools/security/asvs/technology-surface-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/technology-surface-check.json",
+        "docs/security/application-technology-surface.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V3.3.3",
+      "status": "PASS",
+      "justification": "HTTPS deployments now issue the NextAuth session cookie as a host-only __Host- cookie with Secure, HttpOnly, and path=/ attributes, and the local browser proof seeds the same host-only cookie shape for secure runs.",
+      "code_references": [
+        "apps/web/pages/api/auth/[...nextauth].ts:68",
+        "apps/web/pages/api/auth/[...nextauth].ts:104",
+        "apps/web/tests/e2e/helpers/local-auth.ts:42",
+        "apps/web/tests/e2e/helpers/local-auth.ts:62"
+      ],
+      "test_coverage_link": "apps/web/tests/nextauth.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/tests/nextauth.spec.ts",
+        "apps/web/tests/e2e/helpers/local-auth.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V3.4.3",
+      "status": "PASS",
+      "justification": "The edge now applies a default Content-Security-Policy with base-uri none and object-src none, and the hardening check verifies the policy is present.",
+      "code_references": [
+        "docker/caddy/Caddyfile:42",
+        "tools/security/production-hardening-check.mjs:167",
+        "tools/security/production-hardening-check.mjs:280"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#production-hardening.caddy.security.headers.csp"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V3.4.6",
+      "status": "PASS",
+      "justification": "The Content-Security-Policy now enforces frame-ancestors none by default and uses a scoped same-origin exception only for Keycloak paths that require it.",
+      "code_references": [
+        "docker/caddy/Caddyfile:42",
+        "docker/caddy/Caddyfile:65",
+        "tools/security/production-hardening-check.mjs:173",
+        "tools/security/production-hardening-check.mjs:286"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#production-hardening.caddy.security.headers.csp.frame-ancestors"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V3.5.4",
+      "status": "PASS",
+      "justification": "Interactive IdP surfaces are now hosted on a dedicated Keycloak hostname (`KEYCLOAK_HOST`) while the primary application hostname (`APP_HOST`) only preserves metadata/JWKS compatibility endpoints and redirects all remaining `/keycloak*` traffic to the IdP host. This enforces hostname boundary separation for application and identity surfaces.",
+      "code_references": [
+        "docker/caddy/Caddyfile:87",
+        "docker/caddy/Caddyfile:95",
+        "docker/caddy/Caddyfile:178",
+        "docker-compose.vm.yml:9",
+        "docker-compose.vm.yml:589",
+        "docs/deploy-vm.md:28"
+      ],
+      "test_coverage_link": "docs/deploy-vm.md",
+      "evidence_artifacts": [
+        "docker/caddy/Caddyfile",
+        "docker-compose.vm.yml",
+        "docs/deploy-vm.md",
+        "docs/deployment-guide.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V3.5.5",
+      "status": "PASS",
+      "justification": "The only product postMessage usage is confined to same-origin service-worker messaging, and the worker discards any message that does not match the explicit supported command types. Update and logout flows therefore rely on syntax-checked message contracts inside the browser origin boundary rather than accepting arbitrary postMessage payloads.",
+      "code_references": [
+        "apps/web/public/sw.js:43",
+        "apps/web/public/sw.js:49",
+        "apps/web/lib/logout.ts:63",
+        "apps/web/components/providers/pwa-provider.tsx:227"
+      ],
+      "test_coverage_link": "apps/web/tests/e2e/pwa-assets.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/tests/e2e/pwa-assets.spec.ts",
+        "apps/web/public/sw.js"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V3.7.1",
+      "status": "PASS",
+      "justification": "The client and realtime stack use modern web technologies and do not include legacy plugin technologies such as Flash, ActiveX, or Silverlight.",
+      "code_references": [
+        "apps/web/package.json:33",
+        "apps/web/package.json:36",
+        "apps/web/package.json:48",
+        "services/signaling/package.json:20"
+      ],
+      "test_coverage_link": "apps/web/package.json",
+      "evidence_artifacts": [
+        "services/signaling/package.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V3.7.2",
+      "status": "PASS",
+      "justification": "Login and logout redirect targets are normalized to same-origin relative paths before they are used, and the NextAuth redirect callback collapses absolute URLs back to the configured base origin. The web unit suite proves external-host redirect attempts are rejected to a safe fallback path.",
+      "code_references": [
+        "apps/web/lib/auth/redirect.ts:15",
+        "apps/web/app/login/page.tsx:21",
+        "apps/web/app/login/login-client.tsx:84",
+        "apps/web/lib/logout.ts:89",
+        "apps/web/pages/api/auth/[...nextauth].ts:116",
+        "apps/web/lib/auth/redirect.spec.ts:6"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/redirect.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/lib/auth/redirect.spec.ts",
+        "apps/web/jest.config.cjs"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V4.1.1",
+      "status": "PASS",
+      "justification": "HTTP responses with bodies from the WHEP proxy now always emit an explicit Content-Type header: upstream values are preserved and headerless SDP responses are normalized to application/sdp with automated route coverage.",
+      "code_references": [
+        "apps/web/app/web-api/live/whep/[...path]/route.ts:69",
+        "apps/web/app/web-api/live/whep/[...path]/route.ts:156",
+        "apps/web/app/web-api/[...path]/route.ts:64"
+      ],
+      "test_coverage_link": "apps/web/app/web-api/live/whep/[...path]/route.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/app/web-api/live/whep/[...path]/route.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V4.1.2",
+      "status": "PASS",
+      "justification": "HTTP handling now distinguishes user-facing navigation from machine endpoints. Browser navigation routes (`GET/HEAD`) redirect to HTTPS, while API and machine paths return HTTP 400 without transparent redirect, preventing silent leakage of sensitive API traffic over accidental HTTP.",
+      "code_references": [
+        "docker/caddy/Caddyfile:9",
+        "docker/caddy/Caddyfile:16",
+        "docker/caddy/Caddyfile:23",
+        "docs/deploy-vm.md:150"
+      ],
+      "test_coverage_link": "docs/deploy-vm.md",
+      "evidence_artifacts": [
+        "docker/caddy/Caddyfile",
+        "docs/deploy-vm.md",
+        "docs/deployment-guide.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V4.2.1",
+      "status": "PASS",
+      "justification": "Edge proxy now explicitly rejects ambiguous HTTP requests that contain both Transfer-Encoding and Content-Length, addressing a core request smuggling vector. Deployment verification includes a TE+CL negative test that must return HTTP 400.",
+      "code_references": [
+        "docker/caddy/Caddyfile:10",
+        "docker/caddy/Caddyfile:75",
+        "docs/deploy-vm.md:157",
+        "docs/deployment-guide.md:143"
+      ],
+      "test_coverage_link": "docs/deploy-vm.md",
+      "evidence_artifacts": [
+        "docker/caddy/Caddyfile",
+        "docs/deploy-vm.md",
+        "docs/deployment-guide.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V4.3.1",
+      "status": "N/A",
+      "justification": "The gateway exposes REST controller bundles and no GraphQL runtime or dependencies are present, so GraphQL denial-of-service controls are not applicable.",
+      "code_references": [
+        "services/api-gateway/src/api-domain.module.ts:79",
+        "services/api-gateway/src/api-domain.module.ts:149",
+        "services/api-gateway/package.json:22"
+      ],
+      "test_coverage_link": "services/api-gateway/src/api-domain.module.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/package.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V4.3.2",
+      "status": "N/A",
+      "justification": "No GraphQL server or introspection surface exists in the deployed gateway, so GraphQL introspection controls are not applicable to this product.",
+      "code_references": [
+        "services/api-gateway/src/api-domain.module.ts:79",
+        "services/api-gateway/src/api-domain.module.ts:149",
+        "services/api-gateway/package.json:22"
+      ],
+      "test_coverage_link": "services/api-gateway/src/api-domain.module.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/package.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V4.4.1",
+      "status": "PASS",
+      "justification": "Client websocket URL resolution upgrades to WSS under HTTPS and edge routing is TLS-terminated for browser-facing websocket paths.",
+      "code_references": [
+        "apps/web/lib/ws-url.ts:19",
+        "apps/web/lib/ws-url.ts:23",
+        "apps/web/store/alertsStream.ts:29",
+        "docker/caddy/Caddyfile:5"
+      ],
+      "test_coverage_link": "apps/web/lib/ws-url.ts",
+      "evidence_artifacts": [
+        "apps/web/store/alertsStream.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V4.4.2",
+      "status": "PASS",
+      "justification": "Websocket upgrade handling now requires an explicit trusted Origin header and rejects missing or untrusted origins before ticket validation proceeds.",
+      "code_references": [
+        "services/signaling/src/ws-origin-policy.ts:21",
+        "services/signaling/src/index.ts:1116",
+        "services/signaling/src/index.ts:1141"
+      ],
+      "test_coverage_link": "services/signaling/src/ws-origin-policy.spec.ts",
+      "evidence_artifacts": [
+        "services/signaling/src/ws-origin-policy.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V4.4.3",
+      "status": "PASS",
+      "justification": "Websocket authentication uses short-lived, scoped, one-time tickets and explicitly rejects bearer-token websocket authentication paths.",
+      "code_references": [
+        "services/api-gateway/src/ws/ws-ticket-store.ts:109",
+        "services/api-gateway/src/ws/ws-ticket-store.ts:133",
+        "services/api-gateway/src/main.ts:161",
+        "services/api-gateway/src/main.ts:213"
+      ],
+      "test_coverage_link": "services/api-gateway/src/ws/ws-ticket-store.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/api/ws/ws-ticket.controller.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V4.4.4",
+      "status": "PASS",
+      "justification": "Clients obtain websocket tickets only through an authenticated HTTPS BFF flow before opening realtime channels, preventing insecure ticket distribution.",
+      "code_references": [
+        "apps/web/lib/ws-ticket.ts:5",
+        "apps/web/app/web-api/ws-ticket/route.ts:15",
+        "apps/web/app/web-api/ws-ticket/route.ts:34",
+        "services/api-gateway/src/api/ws/ws-ticket.controller.ts:27"
+      ],
+      "test_coverage_link": "apps/web/app/web-api/ws-ticket/route.ts",
+      "evidence_artifacts": [
+        "apps/web/lib/ws-ticket.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V5.1.1",
+      "status": "PASS",
+      "justification": "The product now defines each supported upload feature, its transport format, expected content family, stored extension, gateway size ceiling, safe download behavior, and current malware-handling limitation in a dedicated upload policy document tied directly to the enforcing code paths.",
+      "code_references": [
+        "docs/security/file-upload-policy.md:5",
+        "services/api-gateway/src/api/reports/reports.controller.ts:19",
+        "services/watchlist/src/dto/watchlist.dto.ts:4",
+        "services/api-gateway/src/main.ts:62",
+        "services/reports/src/services/storage.service.ts:125",
+        "services/watchlist/src/services/storage.service.ts:72"
+      ],
+      "test_coverage_link": "docs/security/file-upload-policy.md",
+      "evidence_artifacts": [
+        "docs/security/file-upload-policy.md",
+        "docs/security/validation-and-business-rules.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V5.2.1",
+      "status": "PASS",
+      "justification": "Ingress services enforce request body size ceilings and throttling so uploaded or submitted content cannot be arbitrarily large.",
+      "code_references": [
+        "services/api-gateway/src/main.ts:62",
+        "services/api-gateway/src/main.ts:63",
+        "services/signaling/src/index.ts:32",
+        "services/api-gateway/src/app.module.ts:14"
+      ],
+      "test_coverage_link": "services/api-gateway/src/main.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/app.module.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V5.2.2",
+      "status": "PASS",
+      "justification": "Report and watchlist uploads now decode base64 data URLs, allowlist accepted MIME types, verify the file signature against the claimed content type, and require any supplied filename extension to match the validated content before persistence.",
+      "code_references": [
+        "services/reports/src/services/upload-security.ts:60",
+        "services/reports/src/services/storage.service.ts:126",
+        "services/watchlist/src/services/upload-security.ts:87",
+        "services/watchlist/src/services/storage.service.ts:73",
+        "docs/security/file-upload-policy.md:30"
+      ],
+      "test_coverage_link": "services/reports/src/services/upload-security.spec.ts",
+      "evidence_artifacts": [
+        "services/reports/src/services/upload-security.spec.ts",
+        "services/watchlist/src/services/storage.service.spec.ts",
+        "docs/security/file-upload-policy.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V5.2.3",
+      "status": "N/A",
+      "justification": "The deployable product does not accept compressed archives or implement any server-side decompression pipeline. Upload features are limited to single PDF or image data URLs, so archive expansion limits and file-count checks are outside the product boundary.",
+      "code_references": [
+        "docs/security/file-upload-policy.md:21",
+        "services/api-gateway/src/api/reports/reports.controller.ts:19",
+        "services/watchlist/src/dto/watchlist.dto.ts:4",
+        "services/watchlist/src/services/watchlist.service.ts:95"
+      ],
+      "test_coverage_link": "docs/security/file-upload-policy.md",
+      "evidence_artifacts": [
+        "docs/security/file-upload-policy.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V5.3.1",
+      "status": "PASS",
+      "justification": "Untrusted uploads are stored as object data and retrieved via URL or signing flows rather than being executed as server-side program code.",
+      "code_references": [
+        "services/api-gateway/src/services/storage.service.ts:86",
+        "services/api-gateway/src/services/storage.service.ts:90",
+        "services/api-gateway/src/services/storage.service.ts:161",
+        "docker/caddy/Caddyfile:145"
+      ],
+      "test_coverage_link": "services/api-gateway/src/services/storage.service.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/services/storage.service.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V5.3.2",
+      "status": "PASS",
+      "justification": "Object keys and filename segments are sanitized and tenant-scoped before storage operations, with tests covering unsafe path character handling.",
+      "code_references": [
+        "services/reports/src/services/storage.service.ts:17",
+        "services/reports/src/services/storage.service.ts:50",
+        "services/reports/src/utils/storage.ts:26",
+        "services/reports/src/services/storage.service.spec.ts:37"
+      ],
+      "test_coverage_link": "services/reports/src/services/storage.service.spec.ts",
+      "evidence_artifacts": [
+        "services/reports/src/services/storage.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V5.4.1",
+      "status": "PASS",
+      "justification": "Download paths ignore or sanitize user-supplied filenames before building object keys or response metadata, preventing unsafe filename reflection.",
+      "code_references": [
+        "services/reports/src/services/storage.service.ts:17",
+        "services/reports/src/services/storage.service.ts:50",
+        "services/reports/src/services/storage.service.ts:56"
+      ],
+      "test_coverage_link": "services/reports/src/services/storage.service.spec.ts",
+      "evidence_artifacts": [
+        "services/reports/src/services/storage.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V5.4.2",
+      "status": "PASS",
+      "justification": "User-controlled filenames are sanitized into tenant-scoped storage object keys before persistence, report attachments use generated report filenames, and download access is via signed URLs rather than reflected Content-Disposition filenames from raw user input.",
+      "code_references": [
+        "services/reports/src/services/storage.service.ts:17",
+        "services/reports/src/services/storage.service.ts:42",
+        "services/reports/src/services/reports.service.ts:1349",
+        "services/reports/src/services/reports.service.ts:1430",
+        "services/api-gateway/src/api/recordings/recordings.controller.ts:35"
+      ],
+      "test_coverage_link": "services/reports/src/services/storage.service.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/file-upload-policy.md",
+        "services/reports/src/services/storage.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V5.4.3",
+      "status": "PASS",
+      "justification": "Watchlist and report uploads are scanned through the internal ClamAV service before object-storage persistence, and both services run with CLAMAV_REQUIRED enabled so uploads fail closed if scanning is unavailable or malware is detected.",
+      "code_references": [
+        "services/reports/src/services/upload-security.ts:100",
+        "services/watchlist/src/services/upload-security.ts:133",
+        "docker-compose.vm.yml:311",
+        "docker-compose.vm.yml:356",
+        "docker-compose.vm.yml:429",
+        "docs/security/file-upload-policy.md:36"
+      ],
+      "test_coverage_link": "services/reports/src/services/upload-security.spec.ts",
+      "evidence_artifacts": [
+        "services/reports/src/services/upload-security.spec.ts",
+        "services/watchlist/src/services/storage.service.spec.ts",
+        "docs/security/file-upload-policy.md",
+        "docker-compose.vm.yml"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.1.1",
+      "status": "PASS",
+      "justification": "Authentication documentation now defines concrete anti-automation and lockout-resilience controls, and the realm export enforces brute-force protections with bounded temporary lockouts. The configuration explicitly prevents permanent lockout abuse while applying throttling windows and failure thresholds for credential-stuffing and brute-force resistance.",
+      "code_references": [
+        "docs/oidc-keycloak.md:32",
+        "keycloak/realm-demo.json:15",
+        "keycloak/realm-demo.json:16",
+        "keycloak/realm-demo.json:22",
+        "keycloak/realm-demo.json:20"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.1.2",
+      "status": "PASS",
+      "justification": "Authentication documentation now maintains a context-specific weak-word baseline for passwords, including organization, product, tenant/demo, and privileged-role terms. This provides explicit guidance for prohibited contextual content and closes the documentation requirement for context-specific words.",
+      "code_references": [
+        "docs/oidc-keycloak.md:32",
+        "docs/oidc-keycloak.md:36",
+        "docs/oidc-keycloak.md:37",
+        "docs/oidc-keycloak.md:38"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.1.3",
+      "status": "PASS",
+      "justification": "All authentication pathways are documented together with their control strength and deployment intent: browser interactive OIDC flow, service-account machine flow, and explicit bootstrap boundaries. Browser direct grants are disabled and pathway-strength posture is captured in the same baseline evidence, satisfying unified pathway documentation.",
+      "code_references": [
+        "docs/oidc-keycloak.md:55",
+        "docs/oidc-keycloak.md:67",
+        "docs/oidc-keycloak.md:76",
+        "docs/security/federated-session-model.md:10",
+        "keycloak/realm-demo.json:104",
+        "keycloak/realm-demo.json:127"
+      ],
+      "test_coverage_link": "docs/security/federated-session-model.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "docs/security/federated-session-model.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.1",
+      "status": "PASS",
+      "justification": "Realm password policy now enforces a minimum length of 15 characters, which exceeds the ASVS Level 2 minimum of 8 and aligns with stronger recommended practice. This policy is centrally enforced at the identity provider boundary used by interactive authentication.",
+      "code_references": [
+        "keycloak/realm-demo.json:6",
+        "docs/oidc-keycloak.md:25",
+        "docs/oidc-keycloak.md:27"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.2",
+      "status": "PASS",
+      "justification": "The identity provider supports password reset and change flows through the checked-in realm configuration and the themed login UI. Users are directed into a managed reset path rather than relying on ad hoc credential replacement in application code.",
+      "code_references": [
+        "keycloak/realm-demo.json:14",
+        "keycloak/realm-demo.json:322",
+        "keycloak/themes/veyviz/login/login.ftl:143"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.5",
+      "status": "PASS",
+      "justification": "The password policy intentionally avoids composition constraints such as mandatory uppercase/lowercase/number/special-character counts. Enforcement focuses on minimum and maximum length plus username-derived weakness prevention, allowing arbitrary character composition.",
+      "code_references": [
+        "keycloak/realm-demo.json:6",
+        "docs/oidc-keycloak.md:29",
+        "docs/oidc-keycloak.md:30"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.6",
+      "status": "PASS",
+      "justification": "Password entry fields are masked by default in the login and registration views and are only temporarily revealed through an explicit user-controlled toggle. The UI therefore avoids exposing plaintext secrets on screen unless the user deliberately requests it.",
+      "code_references": [
+        "keycloak/themes/veyviz/login/login.ftl:93",
+        "keycloak/themes/veyviz/login/register.ftl:128",
+        "keycloak/themes/veyviz/login/register.ftl:139",
+        "keycloak/themes/veyviz/login/login.ftl:165"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/themes/veyviz/login/login.ftl",
+        "keycloak/themes/veyviz/login/register.ftl"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.7",
+      "status": "PASS",
+      "justification": "The authentication forms use standard password input controls and do not contain paste blockers or password-manager suppression logic. That preserves secure user tooling such as generated passwords and clipboard-assisted managers.",
+      "code_references": [
+        "keycloak/themes/veyviz/login/login.ftl:89",
+        "keycloak/themes/veyviz/login/login.ftl:96",
+        "keycloak/themes/veyviz/login/register.ftl:124",
+        "keycloak/themes/veyviz/login/register.ftl:140"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/themes/veyviz/login/login.ftl",
+        "keycloak/themes/veyviz/login/register.ftl"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.9",
+      "status": "PASS",
+      "justification": "The password policy explicitly sets maximum length to 128 while requiring a 15-character minimum. This permits user passwords well beyond 64 characters, satisfying long-password acceptance requirements without truncation-oriented policy caps.",
+      "code_references": [
+        "keycloak/realm-demo.json:6",
+        "docs/oidc-keycloak.md:28"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.10",
+      "status": "PASS",
+      "justification": "Credential rotation is not periodically forced by default policy. The realm keeps UPDATE_PASSWORD available but not mandatory as a default recurring action, preserving credential validity until user-initiated rotation or compromise response instead of scheduled expiry churn.",
+      "code_references": [
+        "keycloak/realm-demo.json:340",
+        "keycloak/realm-demo.json:344",
+        "docs/oidc-keycloak.md:25"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.3.1",
+      "status": "PASS",
+      "justification": "Credential-stuffing and brute-force defenses are implemented according to documented controls: brute-force protection is enabled, thresholds and lockout waits are bounded, and permanent lockout is disabled to avoid lockout abuse. The implementation and documentation are now aligned for this control.",
+      "code_references": [
+        "docs/oidc-keycloak.md:34",
+        "keycloak/realm-demo.json:15",
+        "keycloak/realm-demo.json:22",
+        "keycloak/realm-demo.json:17",
+        "keycloak/realm-demo.json:16"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.3.2",
+      "status": "PASS",
+      "justification": "The checked-in realm export no longer ships any default users. Baseline IdP configuration now has an empty users array, and documentation explicitly treats demo/bootstrap users as opt-in environment artifacts outside production baseline. This removes default account presence in shipped application identity configuration.",
+      "code_references": [
+        "keycloak/realm-demo.json:348",
+        "docs/oidc-keycloak.md:80",
+        "docs/security/federated-session-model.md:14"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.3.3",
+      "status": "PASS",
+      "justification": "Access uses multi-factor authentication through mandatory TOTP enrollment and configured TOTP policy. Required action CONFIGURE_TOTP is enabled as default, OTP policy is explicit, and weaker browser-facing direct-grant pathways are disabled in client configuration, maintaining MFA-based access posture for the standard interactive path.",
+      "code_references": [
+        "keycloak/realm-demo.json:23",
+        "keycloak/realm-demo.json:26",
+        "keycloak/realm-demo.json:28",
+        "keycloak/realm-demo.json:324",
+        "keycloak/realm-demo.json:328",
+        "docs/oidc-keycloak.md:47",
+        "docs/oidc-keycloak.md:76"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.3.4",
+      "status": "PASS",
+      "justification": "Authentication pathways and enforcement strength are now documented and aligned with baseline configuration: interactive browser auth uses OIDC code flow with PKCE/state/nonce, service-account auth is segregated to confidential clients, and weaker direct-grant login paths are disabled in checked-in baseline. No extra undocumented browser auth path remains in the documented baseline.",
+      "code_references": [
+        "docs/oidc-keycloak.md:55",
+        "docs/oidc-keycloak.md:76",
+        "docs/security/federated-session-model.md:10",
+        "keycloak/realm-demo.json:104",
+        "keycloak/realm-demo.json:127",
+        "apps/web/pages/api/auth/[...nextauth].ts:81"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "docs/security/federated-session-model.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.4.2",
+      "status": "PASS",
+      "justification": "The identity flows do not expose password hints, memorable questions, or other weak knowledge-based recovery mechanisms. The checked-in realm and themed pages show only standard credential and TOTP-based recovery/registration actions.",
+      "code_references": [
+        "keycloak/themes/veyviz/login/login.ftl:73",
+        "keycloak/themes/veyviz/login/register.ftl:73",
+        "keycloak/realm-demo.json:304"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/themes/veyviz/login/login.ftl",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.5.4",
+      "status": "PASS",
+      "justification": "TOTP is configured with 6-digit codes, meeting the minimum entropy expectation for this control. MFA setup is required through default CONFIGURE_TOTP action, and OTP generation/validation is handled by the IdP with explicit realm-level policy.",
+      "code_references": [
+        "keycloak/realm-demo.json:26",
+        "keycloak/realm-demo.json:324",
+        "keycloak/realm-demo.json:328",
+        "docs/oidc-keycloak.md:51"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.5.5",
+      "status": "PASS",
+      "justification": "The TOTP validity period is explicitly set to 30 seconds in realm policy, matching ASVS maximum lifetime guidance for TOTP factors. The configured period is now documented and versioned in the checked-in realm export.",
+      "code_references": [
+        "keycloak/realm-demo.json:28",
+        "docs/oidc-keycloak.md:52"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.6.1",
+      "status": "N/A",
+      "justification": "The deployed authentication stack uses OIDC plus TOTP and does not implement SMS, PSTN, or telephony-based OTP delivery. Telephony-channel verification controls are therefore outside the product boundary for this release.",
+      "code_references": [
+        "keycloak/realm-demo.json:48",
+        "keycloak/realm-demo.json:92",
+        "keycloak/realm-demo.json:103",
+        "keycloak/realm-demo.json:115",
+        "keycloak/realm-demo.json:129",
+        "keycloak/realm-demo.json:306"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.6.2",
+      "status": "N/A",
+      "justification": "No out-of-band request/code delivery channel is implemented in the interactive authentication stack, so controls specific to validating those out-of-band request confirmations are not applicable to the current product boundary.",
+      "code_references": [
+        "keycloak/realm-demo.json:48",
+        "keycloak/realm-demo.json:92",
+        "keycloak/realm-demo.json:306"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.6.3",
+      "status": "N/A",
+      "justification": "The product does not ship an out-of-band code-delivery factor such as SMS or email OTP in the authentication path. Because that channel is absent, the corresponding brute-force protections for it are not applicable here.",
+      "code_references": [
+        "keycloak/realm-demo.json:48",
+        "keycloak/realm-demo.json:92",
+        "keycloak/realm-demo.json:306"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.8.1",
+      "status": "N/A",
+      "justification": "Interactive authentication is configured against a single preconfigured OIDC identity provider and issuer namespace. Cross-IdP spoofing controls are therefore not applicable because the product does not allow users to choose among multiple IdPs at runtime.",
+      "code_references": [
+        "apps/web/pages/api/auth/[...nextauth].ts:71",
+        "apps/web/pages/api/auth/[...nextauth].ts:72",
+        "docs/oidc-keycloak.md:8"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "apps/web/pages/api/auth/[...nextauth].ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.8.3",
+      "status": "N/A",
+      "justification": "The authentication stack does not include SAML assertion handling. Because no SAML message consumer exists in the repo, SAML-specific signature and assertion validation controls are outside the product boundary.",
+      "code_references": [
+        "keycloak/realm-demo.json:48",
+        "keycloak/realm-demo.json:92",
+        "keycloak/realm-demo.json:103",
+        "keycloak/realm-demo.json:115",
+        "keycloak/realm-demo.json:129"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.8.4",
+      "status": "N/A",
+      "justification": "The current relying-party and gateway flows validate issuer, audience, and signature, but the product has no route that requires elevated acr, amr, or auth_time semantics beyond standard OIDC authentication. Those step-up assertion requirements are therefore not applicable in the present scope.",
+      "code_references": [
+        "services/api-gateway/src/auth/oidc.guard.ts:196",
+        "services/api-gateway/src/auth/oidc.guard.ts:203",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:24"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/oidc.guard.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/auth/oidc.guard.spec.ts",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.1.1",
+      "status": "PASS",
+      "justification": "The federated session model now documents both IdP and relying-party session lifetimes, including the Keycloak idle and absolute maxima plus the NextAuth and Redis-backed RP session lifetimes. The documentation also ties those values to the implemented session-expiry behavior and re-authentication flow.",
+      "code_references": [
+        "docs/security/federated-session-model.md:9",
+        "keycloak/realm-demo.json:6",
+        "apps/web/pages/api/auth/[...nextauth].ts:95",
+        "apps/web/lib/auth/session-store.ts:17"
+      ],
+      "test_coverage_link": "apps/web/tests/e2e/auth-entry.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/federated-session-model.md",
+        "apps/web/tests/e2e/auth-entry.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.1.2",
+      "status": "PASS",
+      "justification": "The federated session model explicitly documents current concurrent-session behavior: there is no hard cap on parallel sessions, re-authentication rotates the browser-session handle, and administrative mass-termination remains out of scope for this release. That makes the concurrency posture explicit rather than implicit.",
+      "code_references": [
+        "docs/security/federated-session-model.md:19",
+        "apps/web/lib/auth/session-store.ts:44",
+        "apps/web/pages/api/auth/[...nextauth].ts:160"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/session-store.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/federated-session-model.md",
+        "apps/web/lib/auth/session-store.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.1.3",
+      "status": "PASS",
+      "justification": "The federated session model identifies all systems that create, rotate, validate, and terminate user sessions across the SSO ecosystem: Keycloak, NextAuth, the Redis-backed RP session-handle store, and gateway token validation. The document also explains how lifetime and termination responsibilities are coordinated across those components.",
+      "code_references": [
+        "docs/security/federated-session-model.md:3",
+        "docs/security/federated-session-model.md:24",
+        "apps/web/pages/api/auth/[...nextauth].ts:56",
+        "apps/web/lib/auth/session-store.ts:36"
+      ],
+      "test_coverage_link": "apps/web/tests/nextauth.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/federated-session-model.md",
+        "apps/web/tests/nextauth.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.2.1",
+      "status": "PASS",
+      "justification": "Session and token verification are performed server-side in the BFF and gateway before access is granted to protected resources.",
+      "code_references": [
+        "apps/web/lib/auth/request-auth.ts:35",
+        "apps/web/lib/auth/request-auth.ts:38",
+        "services/api-gateway/src/auth/oidc.guard.ts:196"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/oidc.guard.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.2.2",
+      "status": "PASS",
+      "justification": "Session management uses dynamic JWT or reference-session handles rather than static shared API keys for user access.",
+      "code_references": [
+        "apps/web/lib/auth/session-store.ts:35",
+        "apps/web/pages/api/auth/[...nextauth].ts:96",
+        "apps/web/lib/auth/request-auth.ts:53"
+      ],
+      "test_coverage_link": "tools/security/asvs/v10-oidc-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.2.3",
+      "status": "PASS",
+      "justification": "Reference session handles are generated from 32 bytes of CSPRNG output and encoded as opaque base64url values, giving well over 128 bits of entropy. The session-store unit test proves the handle format is opaque and not UUID-derived.",
+      "code_references": [
+        "apps/web/lib/auth/session-store.ts:32",
+        "apps/web/lib/auth/session-store.ts:36",
+        "apps/web/lib/auth/session-store.spec.ts:42"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/session-store.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/lib/auth/session-store.spec.ts",
+        "apps/web/package.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.2.4",
+      "status": "PASS",
+      "justification": "The authentication flow rotates the stored session handle whenever a fresh authentication token set is issued and deletes the previous Redis-backed handle. Unit tests prove both store-level invalidation and the NextAuth JWT callback path that replaces the old handle with a new one on authentication.",
+      "code_references": [
+        "apps/web/lib/auth/session-store.ts:44",
+        "apps/web/pages/api/auth/[...nextauth].ts:156",
+        "apps/web/lib/auth/session-store.spec.ts:55",
+        "apps/web/tests/nextauth.spec.ts:33"
+      ],
+      "test_coverage_link": "apps/web/tests/nextauth.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/lib/auth/session-store.spec.ts",
+        "apps/web/tests/nextauth.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.3.1",
+      "status": "PASS",
+      "justification": "Inactivity timeout is explicitly configured at both the Keycloak realm layer and the application session layer.",
+      "code_references": [
+        "keycloak/realm-demo.json:7",
+        "keycloak/realm-demo.json:9",
+        "apps/web/pages/api/auth/[...nextauth].ts:97"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.3.2",
+      "status": "PASS",
+      "justification": "Absolute session lifetime is bounded by configured max lifespan values instead of allowing unbounded session reuse.",
+      "code_references": [
+        "keycloak/realm-demo.json:8",
+        "keycloak/realm-demo.json:10",
+        "apps/web/pages/api/auth/[...nextauth].ts:97"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.4.1",
+      "status": "PASS",
+      "justification": "Logout and revocation handling delete session handles and deny reuse of revoked session identifiers on subsequent requests.",
+      "code_references": [
+        "apps/web/pages/api/auth/[...nextauth].ts:209",
+        "apps/web/lib/auth/request-auth.ts:53",
+        "services/api-gateway/src/auth/oidc.guard.ts:241"
+      ],
+      "test_coverage_link": "docs/local-end-to-end-product-test-runbook.md",
+      "evidence_artifacts": [
+        "docs/local-end-to-end-product-test-runbook.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.4.4",
+      "status": "PASS",
+      "justification": "Authenticated users have explicit, visible logout affordances in the shell profile menu and persistent sidebar, and the authenticated regression suite now asserts that the sign-out control is visible to a signed-in user before session termination is attempted.",
+      "code_references": [
+        "apps/web/components/layout/top-bar.tsx:295",
+        "apps/web/components/layout/top-bar.tsx:336",
+        "apps/web/components/layout/sidebar.tsx:205",
+        "apps/web/lib/logout.ts:72",
+        "apps/web/tests/e2e/local-auth.spec.ts:5"
+      ],
+      "test_coverage_link": "apps/web/tests/e2e/local-auth.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/tests/e2e/local-auth.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.5.1",
+      "status": "N/A",
+      "justification": "The application itself does not expose endpoints or UI flows to modify email address, phone number, MFA configuration, or account-recovery attributes; interactive credential and account-attribute management remains on the Keycloak-hosted identity provider outside the application boundary under review.",
+      "code_references": [
+        "docs/oidc-keycloak.md:5",
+        "docs/oidc-keycloak.md:7",
+        "docs/security/federated-session-model.md:3",
+        "docs/security/federated-session-model.md:24"
+      ],
+      "test_coverage_link": "docs/security/federated-session-model.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.6.1",
+      "status": "PASS",
+      "justification": "IdP and relying-party session lifetimes are now documented together, and the product proves user-visible re-authentication behavior when local session state is missing or expired. Keycloak defines the authoritative idle and max session windows while the RP layer expires within those bounds and redirects the user back to login when re-authentication is required.",
+      "code_references": [
+        "docs/security/federated-session-model.md:24",
+        "keycloak/realm-demo.json:7",
+        "apps/web/pages/api/auth/[...nextauth].ts:95",
+        "apps/web/tests/e2e/auth-entry.spec.ts:26"
+      ],
+      "test_coverage_link": "apps/web/tests/e2e/auth-entry.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/federated-session-model.md",
+        "apps/web/tests/e2e/auth-entry.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.6.2",
+      "status": "PASS",
+      "justification": "Production session creation requires explicit user action. The login page renders a dedicated sign-in button and only initiates the Keycloak redirect flow from that button handler after tenant resolution, preventing silent background session creation without user interaction.",
+      "code_references": [
+        "docs/security/federated-session-model.md:29",
+        "apps/web/app/login/login-client.tsx:68",
+        "apps/web/app/login/login-client.tsx:178",
+        "apps/web/tests/e2e/auth-entry.spec.ts:51"
+      ],
+      "test_coverage_link": "apps/web/tests/e2e/auth-entry.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/federated-session-model.md",
+        "apps/web/tests/e2e/auth-entry.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V8.1.1",
+      "status": "PASS",
+      "justification": "Authorization checks are enforced in gateway permission guards and corroborated by the chapter-specific authorization review and automated authorization evidence.",
+      "code_references": [
+        "services/api-gateway/src/auth/permissions.guard.ts:42",
+        "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md:7",
+        "docs/security/asvs/v5.0.0-L2/evidence/v8.1.1-manual.json:2"
+      ],
+      "test_coverage_link": "tools/security/asvs/v8-authorization-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v8.1.1-manual.json",
+        "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md",
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#v8-authorization"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V8.1.2",
+      "status": "N/A",
+      "justification": "The authorization review documents that the non-applicable authorization mode is not implemented in this product slice, so the control is out of scope.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v8.1.2-manual.json:2",
+        "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md:13",
+        "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md:15"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v8.1.2-manual.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V8.2.3",
+      "status": "N/A",
+      "justification": "The documented authorization architecture states this control is not applicable to the implemented permission model and no conflicting runtime surface exists.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v8.2.3-manual.json:2",
+        "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md:13",
+        "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md:15"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v8.2.3-manual.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V9.1.1",
+      "status": "PASS",
+      "justification": "JWT assertions are verified through a central service that enforces algorithm allowlisting plus issuer and audience checks before tokens are accepted.",
+      "code_references": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:92",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:125",
+        "services/api-gateway/src/auth/oidc.guard.ts:196"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#asvs-runtime-coverage.jwt.malformed-bearer.rejected"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V9.1.2",
+      "status": "PASS",
+      "justification": "The verifier enforces structural and signed-token expectations at a single control point and rejects malformed or unverifiable bearer assertions by design.",
+      "code_references": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:72",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:81",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:95"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V9.1.3",
+      "status": "PASS",
+      "justification": "Verification keys come from preconfigured issuer and JWKS settings, not attacker-controlled token header URLs or dynamic key sources.",
+      "code_references": [
+        "services/api-gateway/src/auth/oidc.guard.ts:184",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:113",
+        "services/api-gateway/src/auth/oidc.guard.spec.ts:119"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/oidc.guard.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V9.2.1",
+      "status": "PASS",
+      "justification": "Token validity windows are enforced through claim validation so expired or otherwise time-invalid bearer assertions are rejected.",
+      "code_references": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:92",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:128",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts:98"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V9.2.2",
+      "status": "PASS",
+      "justification": "The gateway now verifies not only signature, issuer, audience, and algorithm, but also token purpose. Resource-server flows explicitly require access-token characteristics and reject ID tokens or tokens that lack access-token claims before any authorization decision is made.",
+      "code_references": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:39",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:99",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:160",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:169",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:176",
+        "services/api-gateway/src/auth/oidc.guard.ts:202"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V9.2.3",
+      "status": "PASS",
+      "justification": "Bearer assertion verification rejects malformed and invalid-signer tokens before guard processing, and the guard tests prove rejection behavior on bad token paths.",
+      "code_references": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:94",
+        "services/api-gateway/src/auth/oidc.guard.ts:185",
+        "services/api-gateway/src/auth/oidc.guard.spec.ts:119"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/oidc.guard.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#asvs-runtime-coverage.jwt.malformed-bearer.rejected"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V9.2.4",
+      "status": "PASS",
+      "justification": "Issued tokens carry an explicit hub API audience and the gateway enforces that audience during verification before granting access.",
+      "code_references": [
+        "keycloak/realm-demo.json:142",
+        "keycloak/realm-demo.json:155",
+        "services/api-gateway/src/auth/oidc.guard.ts:185"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/oidc.guard.spec.ts",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.2.2",
+      "status": "N/A",
+      "justification": "The deployment model uses a single enterprise IdP stack and does not implement a multi-authorization-server client-routing model where AS mix-up defenses are required. Tenant resolution maps to realm paths within the same controlled Keycloak deployment boundary.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:17",
+        "docs/oidc-keycloak.md:86",
+        "apps/web/pages/api/auth/[...nextauth].ts:57"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.3.2",
+      "status": "PASS",
+      "justification": "Resource-server authorization decisions are based on verified claims and bound permission resolution. The OIDC guard verifies trusted JWT context and the permissions guard resolves and enforces required permissions from token and binding-derived claims before route access is allowed.",
+      "code_references": [
+        "services/api-gateway/src/auth/oidc.guard.ts:196",
+        "services/api-gateway/src/auth/permissions.guard.ts:84",
+        "services/api-gateway/src/auth/permissions.guard.ts:106",
+        "services/api-gateway/src/auth/permissions.guard.ts:177",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:18"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/oidc.guard.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/auth/oidc.guard.spec.ts",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.3.3",
+      "status": "PASS",
+      "justification": "OIDC token verification enforces claim and signer expectations before authentication succeeds, and the dedicated OIDC review plus tests document the path.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10.3.3-manual.json:2",
+        "services/api-gateway/src/auth/oidc.guard.ts:250",
+        "services/api-gateway/src/auth/oidc.guard.ts:321"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/oidc.guard.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10.3.3-manual.json",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.3.4",
+      "status": "N/A",
+      "justification": "The OIDC review documents that the non-applicable delegated-flow variant is not implemented in this product, so this control is out of scope.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10.3.4-manual.json:2",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:24",
+        "services/api-gateway/src/auth/oidc.guard.ts:195"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10.3.4-manual.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.4.3",
+      "status": "PASS",
+      "justification": "Authorization code lifetime is explicitly bounded in realm configuration: access code lifespan is 60 seconds and user-action code lifespan is 300 seconds. This keeps authorization-code validity short and within ASVS guidance.",
+      "code_references": [
+        "keycloak/realm-demo.json:7",
+        "keycloak/realm-demo.json:8",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:19"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.4.6",
+      "status": "PASS",
+      "justification": "The OAuth client flow enforces PKCE, state, and nonce checks and the browser-facing client has direct access grants disabled. These controls provide concrete mitigation against authorization-code interception and code-injection abuse in browser flows.",
+      "code_references": [
+        "apps/web/pages/api/auth/[...nextauth].ts:81",
+        "keycloak/realm-demo.json:63",
+        "keycloak/realm-demo.json:104",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:20"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/oidc.guard.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/auth/oidc.guard.spec.ts",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.4.7",
+      "status": "N/A",
+      "justification": "The reviewed realm configuration and OIDC design do not expose the feature variant targeted by this control, making it not applicable for this deployment.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10.4.7-manual.json:2",
+        "keycloak/realm-demo.json:12",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:25"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10.4.7-manual.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.4.8",
+      "status": "PASS",
+      "justification": "Refresh and session lifetimes are bounded with explicit realm max lifespan settings and rotation or replay invalidation enabled in the identity provider.",
+      "code_references": [
+        "keycloak/realm-demo.json:8",
+        "keycloak/realm-demo.json:10",
+        "keycloak/realm-demo.json:11"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.4.11",
+      "status": "PASS",
+      "justification": "The checked-in Keycloak realm export assigns an explicit, bounded scope set to each OAuth client. The interactive browser client uses only the scoped claims needed for OIDC identity and API audience, and optional client scopes are empty in the exported configuration.",
+      "code_references": [
+        "keycloak/realm-demo.json:68",
+        "keycloak/realm-demo.json:76",
+        "keycloak/realm-demo.json:137",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:18"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.5.3",
+      "status": "PASS",
+      "justification": "The relying party does not trust arbitrary authorization-server metadata. It derives the expected issuer from the configured tenant realm, binds the provider to that issuer and well-known endpoint, and therefore rejects metadata that does not match the preconfigured issuer namespace.",
+      "code_references": [
+        "apps/web/lib/auth/keycloak.ts:39",
+        "apps/web/lib/auth/keycloak.ts:55",
+        "apps/web/pages/api/auth/[...nextauth].ts:57",
+        "apps/web/pages/api/auth/[...nextauth].ts:75"
+      ],
+      "test_coverage_link": "apps/web/tests/nextauth.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/tests/nextauth.spec.ts",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.5.4",
+      "status": "PASS",
+      "justification": "The relying-party callback enforces explicit ID token audience validation against the configured OAuth client identifier before accepting new authentication material. A dedicated unit test proves rejection when the ID token audience does not match the configured client.",
+      "code_references": [
+        "apps/web/pages/api/auth/[...nextauth].ts:41",
+        "apps/web/pages/api/auth/[...nextauth].ts:154",
+        "apps/web/pages/api/auth/[...nextauth].ts:156",
+        "apps/web/tests/nextauth.spec.ts:122"
+      ],
+      "test_coverage_link": "apps/web/tests/nextauth.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+        "apps/web/tests/nextauth.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.5.5",
+      "status": "N/A",
+      "justification": "The logout implementation and OIDC review show the unsupported variant covered by this control is not used in the product’s authentication model.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10.5.5-manual.json:2",
+        "apps/web/lib/logout.ts:142",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:26"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10.5.5-manual.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.6.1",
+      "status": "PASS",
+      "justification": "Checked-in OpenID Provider client configuration disables implicit flow across clients, keeping browser auth on constrained code or PKCE patterns.",
+      "code_references": [
+        "keycloak/realm-demo.json:84",
+        "keycloak/realm-demo.json:85",
+        "keycloak/realm-demo.json:95"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.6.2",
+      "status": "PASS",
+      "justification": "Logout is user-initiated through explicit sign-out controls and the RP sends an id_token_hint when it invokes the OpenID Provider logout endpoint. That combination mitigates forced-logout abuse by requiring deliberate user action on the RP side and parameter validation context on the OP side.",
+      "code_references": [
+        "apps/web/components/layout/top-bar.tsx:135",
+        "apps/web/components/layout/sidebar.tsx:208",
+        "apps/web/lib/logout.ts:139",
+        "apps/web/lib/logout.ts:150",
+        "keycloak/realm-demo.json:82"
+      ],
+      "test_coverage_link": "apps/web/tests/e2e/local-auth.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/tests/e2e/local-auth.spec.ts",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.7.1",
+      "status": "N/A",
+      "justification": "The current OIDC deployment is first-party enterprise authentication and does not operate as a third-party delegated-consent authorization platform for external relying parties. Per-request end-user consent requirements for external delegation are therefore out of scope for this release boundary.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:21",
+        "docs/oidc-keycloak.md:86",
+        "keycloak/realm-demo.json:63"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.7.2",
+      "status": "N/A",
+      "justification": "Consent-screen clarity requirements are tied to delegated third-party consent prompts. The product does not expose that delegated-consent operating mode in this release and instead uses controlled first-party OIDC clients.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:22",
+        "docs/oidc-keycloak.md:86"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.7.3",
+      "status": "N/A",
+      "justification": "User self-service grant review/revocation obligations in this control apply to delegated-consent authorization server operation. The product boundary here is first-party enterprise authentication, so this delegated-consent lifecycle control is not applicable in current scope.",
+      "code_references": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:23",
+        "docs/oidc-keycloak.md:86"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.1.1",
+      "status": "PASS",
+      "justification": "The repository now contains an explicit cryptographic key-management policy covering secret sourcing, scope restrictions, bearer-secret generation requirements, UUID non-use for bearer material, and rotation/invalidation expectations. That provides the documented lifecycle and sharing policy the control requires.",
+      "code_references": [
+        "docs/security/cryptographic-key-management.md:3",
+        "docs/security/cryptographic-key-management.md:29",
+        "apps/web/pages/api/auth/[...nextauth].ts:160"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/session-store.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/cryptographic-key-management.md",
+        "apps/web/lib/auth/session-store.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.1.2",
+      "status": "PASS",
+      "justification": "A maintained cryptographic inventory is now checked in and maps keys, secrets, algorithms, protected data, and allowed versus disallowed uses for each cryptographic element in scope. The inventory covers RP secrets, internal shared secrets, websocket and stream signing material, Keycloak signing keys, edge TLS certificates, and device bootstrap material.",
+      "code_references": [
+        "docs/security/cryptographic-key-management.md:10",
+        "docs/security/cryptographic-key-management.md:34",
+        "apps/web/lib/stream-token.ts:33",
+        "services/api-gateway/src/ws/ws-ticket-store.ts:32"
+      ],
+      "test_coverage_link": "docs/security/cryptographic-key-management.md",
+      "evidence_artifacts": [
+        "docs/security/cryptographic-key-management.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.2.1",
+      "status": "PASS",
+      "justification": "Cryptographic operations are implemented through industry-validated libraries with strict RS256 algorithm allowlisting and issuer/audience validation for assertion verification.",
+      "code_references": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:39",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:89"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#asvs-runtime-coverage.jwt.malformed-bearer.rejected"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.2.2",
+      "status": "PASS",
+      "justification": "The central JWT verifier accepts an explicit algorithm allowlist and rejects non-allowlisted algorithms, demonstrating a controlled cryptographic policy surface.",
+      "code_references": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:37",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:95",
+        "services/api-gateway/src/auth/oidc.guard.ts:201"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.2.3",
+      "status": "PASS",
+      "justification": "Project cryptography is constrained to primitives with at least 128-bit security margin in current usage: RS256-based JWT signature verification with strict algorithm allowlisting, SHA-256-family integrity/hashing references, and 32-byte random bearer handles for security-critical opaque tokens. The inventory and verifier implementation now provide auditable proof.",
+      "code_references": [
+        "docs/security/cryptographic-key-management.md:24",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:83",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:97",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts:104",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:36"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/cryptographic-key-management.md",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.3.1",
+      "status": "PASS",
+      "justification": "The product does not implement custom block-cipher modes and enforces vetted cryptographic primitives at the paths it owns: JWT verification is algorithm-allowlisted, WebSocket tickets are HMAC protected, signaling tokens are signed, and the edge terminates TLS without exposing legacy weak padding or ECB-style configuration knobs.",
+      "code_references": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:83",
+        "services/api-gateway/src/auth/oidc.guard.ts:201",
+        "services/api-gateway/src/ws/ws-ticket-store.ts:116",
+        "services/signaling/src/index.ts:715",
+        "docker/caddy/Caddyfile:9"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.3.2",
+      "status": "PASS",
+      "justification": "Cryptographic behavior is restricted to approved modern constructions in product-owned paths: the edge terminates TLS with modern protocol settings, JWT verification allowlists approved algorithms, and ticket/signaling paths rely on authenticated token primitives instead of ad hoc or legacy cipher modes.",
+      "code_references": [
+        "docker/caddy/Caddyfile:9",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:83",
+        "services/signaling/src/index.ts:715",
+        "services/api-gateway/src/ws/ws-ticket-store.ts:136"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "tools/security/production-hardening-check.mjs",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.3.3",
+      "status": "PASS",
+      "justification": "Integrity-sensitive tokens and encrypted delivery paths are protected against unauthorized modification through signed or MACed artifacts rather than plaintext transport alone. Stream tokens, WebSocket tickets, and signed audit/policy flows each bind integrity to a verifier before the data is trusted.",
+      "code_references": [
+        "apps/web/lib/stream-token.ts:34",
+        "apps/web/lib/stream-token.ts:80",
+        "services/api-gateway/src/ws/ws-ticket-store.ts:133",
+        "services/topology/src/services/policy-audit.service.ts:56"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.4.1",
+      "status": "PASS",
+      "justification": "Existing cryptographic paths consistently use SHA-256 family hashing and constrained JWT algorithms rather than weak hash primitives.",
+      "code_references": [
+        "services/alerts/src/domains/internal-auth.ts:31",
+        "services/topology/src/services/policy-audit.service.ts:56",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:95"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "services/alerts/src/alert-idempotency.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.4.2",
+      "status": "N/A",
+      "justification": "Password storage and hashing are delegated to the external Keycloak identity provider rather than implemented inside application code paths.",
+      "code_references": [
+        "apps/web/pages/api/auth/[...nextauth].ts:72",
+        "keycloak/realm-demo.json:48",
+        "keycloak/realm-demo.json:14"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.4.3",
+      "status": "PASS",
+      "justification": "Signature and integrity verification flows are tied to SHA-256 based algorithms with collision-resistant output lengths.",
+      "code_references": [
+        "services/api-gateway/src/services/rtsp-auth.service.ts:110",
+        "services/api-gateway/src/services/rtsp-auth.service.ts:311",
+        "services/topology/src/services/device-ca.service.ts:78"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.4.4",
+      "status": "N/A",
+      "justification": "No password-derived key workflow is implemented in the application because authentication and credential lifecycle are externalized to OIDC and Keycloak.",
+      "code_references": [
+        "apps/web/pages/api/auth/[...nextauth].ts:72",
+        "keycloak/realm-demo.json:48",
+        "services/api-gateway/src/auth/oidc.guard.ts:196"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.5.1",
+      "status": "PASS",
+      "justification": "The cryptographic inventory now distinguishes security-critical bearer material from non-secret identifiers. Session handles and bootstrap tokens are generated from 32 random bytes, while UUIDs are used only for non-bearer correlation or signed-token identifiers, and the session-store tests prove the bearer-session handle exceeds the required entropy threshold.",
+      "code_references": [
+        "docs/security/cryptographic-key-management.md:23",
+        "apps/web/lib/auth/session-store.ts:32",
+        "services/topology/src/services/devices.service.ts:1595",
+        "apps/web/lib/auth/session-store.spec.ts:42"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/session-store.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/cryptographic-key-management.md",
+        "apps/web/lib/auth/session-store.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V11.6.1",
+      "status": "PASS",
+      "justification": "Signature verification is centralized with strict algorithm allowlisting and issuer/audience enforcement before bearer assertions are accepted by authentication code.",
+      "code_references": [
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:81",
+        "services/api-gateway/src/security/jwt-assertion-verifier.service.ts:92",
+        "services/api-gateway/src/auth/oidc.guard.ts:201"
+      ],
+      "test_coverage_link": "services/api-gateway/src/security/jwt-assertion-verifier.service.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#asvs-runtime-coverage.jwt.malformed-bearer.rejected"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V12.1.1",
+      "status": "PASS",
+      "justification": "The edge TLS policy now explicitly pins TLS 1.2 and TLS 1.3 so only current recommended protocol versions are enabled.",
+      "code_references": [
+        "docker/caddy/Caddyfile:8",
+        "tools/security/production-hardening-check.mjs:292"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#production-hardening.caddy.tls.protocols"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V12.1.2",
+      "status": "PASS",
+      "justification": "The edge TLS configuration now pins recommended forward-secret cipher suites and the hardening check verifies the configured list remains enforced.",
+      "code_references": [
+        "docker/caddy/Caddyfile:9",
+        "tools/security/production-hardening-check.mjs:298"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#production-hardening.caddy.tls.ciphers"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V12.1.3",
+      "status": "PASS",
+      "justification": "The edge trusts client certificates from a configured CA and the gateway rejects device identities unless verified certificate metadata and device binding are present.",
+      "code_references": [
+        "docker/caddy/Caddyfile:8",
+        "docker/caddy/Caddyfile:10",
+        "services/api-gateway/src/auth/device-mtls.guard.ts:41",
+        "services/api-gateway/src/auth/device-mtls.guard.ts:57"
+      ],
+      "test_coverage_link": "services/api-gateway/src/auth/device-mtls-identity.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/auth/device-mtls-identity.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V12.2.1",
+      "status": "PASS",
+      "justification": "External-facing application endpoints are configured and exercised over HTTPS and WSS through the TLS-terminating edge, with runtime checks validating reachability.",
+      "code_references": [
+        "docker/caddy/Caddyfile:5",
+        "docker/caddy/Caddyfile:6",
+        ".env.vm.example:27",
+        ".env.vm.example:33"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#runtime-slo-security.gateway-health"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V12.2.2",
+      "status": "PASS",
+      "justification": "Deployment guidance and example configuration use ACME-issued public certificates for the external host rather than self-signed certificates in production.",
+      "code_references": [
+        ".env.vm.example:15",
+        ".env.vm.example:16",
+        "docs/deployment-guide.md:130"
+      ],
+      "test_coverage_link": "docs/deployment-guide.md",
+      "evidence_artifacts": [
+        ".env.vm.example"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V12.3.1",
+      "status": "PASS",
+      "justification": "Internal inbound and outbound service transport is now defined with TLS across gateway-to-domain Nest TCP links, BFF/internal HTTPS upstreams, Redis, MongoDB, and Keycloak-to-Postgres connectivity. The internal PKI bootstrap issues dedicated service certificates, compose mounts trust material into every participating service, and the V12 topology checker enforces the secure transport configuration from source.",
+      "code_references": [
+        "docker/internal-http-pki/init.sh:63",
+        "docker/internal-http-pki/init.sh:72",
+        "docker-compose.vm.yml:171",
+        "docker-compose.vm.yml:736",
+        "docker-compose.vm.yml:845",
+        "docker-compose.vm.yml:873",
+        "docker-compose.vm.yml:902",
+        "services/api-gateway/src/common/internal-tcp-client.ts:28",
+        "services/alerts/src/bootstrap-microservice.ts:36",
+        "services/alerts/src/services/watchlist-events.service.ts:40"
+      ],
+      "test_coverage_link": "tools/security/asvs/v12-transport-topology-check.mjs",
+      "evidence_artifacts": [
+        "docker-compose.vm.yml",
+        "docker/internal-http-pki/init.sh",
+        "tools/security/asvs/v12-transport-topology-check.mjs"
+      ],
+      "reviewed_at_utc": "2026-03-25T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V12.3.2",
+      "status": "PASS",
+      "justification": "TLS client code explicitly loads CA material and enforces certificate validation when secure internal connections are enabled.",
+      "code_references": [
+        "services/mqtt-bridge/src/index.ts:107",
+        "services/mqtt-bridge/src/index.ts:110",
+        "services/signaling/src/index.ts:163",
+        "services/signaling/src/index.ts:166"
+      ],
+      "test_coverage_link": "docs/deploy-vm.md",
+      "evidence_artifacts": [
+        "docker-compose.vm.yml"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V12.3.3",
+      "status": "PASS",
+      "justification": "Internal HTTP-based connectivity now uses HTTPS consistently for the BFF and runtime profiles, with the internal CA distributed to all participating services. The web BFF defaults to HTTPS internal upstreams, the runtime env profiles pin internal APIs to HTTPS, and the topology checker verifies the secure HTTP surface alongside the encrypted runtime topology.",
+      "code_references": [
+        "apps/web/lib/server/upstream-policy.ts:87",
+        "apps/web/lib/server/upstream-policy.ts:142",
+        "apps/web/lib/server/upstream-policy.ts:154",
+        ".env.vm.runtime.prodcheck:14",
+        ".env.vm.runtime.prodcheck:15",
+        ".env.vm.runtime.prodcheck:16",
+        ".env.vm.runtime.prodcheck:17",
+        ".env.vm.runtime.prodcheck:18",
+        ".env.vm.runtime.prodcheck:19",
+        "docker-compose.vm.yml:98"
+      ],
+      "test_coverage_link": "tools/security/asvs/v12-transport-topology-check.mjs",
+      "evidence_artifacts": [
+        ".env.vm.runtime.prodcheck",
+        "apps/web/lib/server/upstream-policy.ts",
+        "docker-compose.vm.yml",
+        "tools/security/asvs/v12-transport-topology-check.mjs"
+      ],
+      "reviewed_at_utc": "2026-03-25T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V12.3.4",
+      "status": "PASS",
+      "justification": "Internal mTLS and TLS links are built on a specific internal CA and consuming services are configured to trust that CA.",
+      "code_references": [
+        "docker-compose.vm.yml:703",
+        "docker-compose.vm.yml:706",
+        "docker-compose.vm.yml:743",
+        "docker-compose.vm.yml:777"
+      ],
+      "test_coverage_link": "docs/deploy-vm.md",
+      "evidence_artifacts": [
+        "docker-compose.vm.yml"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.1.1",
+      "status": "PASS",
+      "justification": "The deployment runbook enumerates communication ports, service routes, and dependencies that describe the application’s network trust boundaries and service interactions.",
+      "code_references": [
+        "docs/deploy-vm.md:11",
+        "docs/deploy-vm.md:16",
+        "docs/deploy-vm.md:171",
+        "docs/deploy-vm.md:183"
+      ],
+      "test_coverage_link": "docs/deploy-vm.md",
+      "evidence_artifacts": [
+        "docs/deploy-vm.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.2.1",
+      "status": "PASS",
+      "justification": "Backend component-to-component paths are authenticated with internal token enforcement before accepting internal API calls.",
+      "code_references": [
+        "services/api-gateway/src/auth/internal-service.guard.ts:21",
+        "services/api-gateway/src/auth/internal-service.guard.ts:31",
+        "services/api-gateway/src/api/internal/audit.controller.ts:30"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.2.2",
+      "status": "PASS",
+      "justification": "Service accounts are separated by component and constrained via topic-level ACLs, evidencing least-privilege backend communications.",
+      "code_references": [
+        "docker-compose.vm.yml:408",
+        "docker-compose.vm.yml:451",
+        "docker/vernemq/vmq.acl.generated:13",
+        "docker/vernemq/vmq.acl.generated:35"
+      ],
+      "test_coverage_link": "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+      "evidence_artifacts": [
+        "docker/vernemq/vmq.acl.generated"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.2.3",
+      "status": "PASS",
+      "justification": "Existing security gates already fail on placeholder or default-like service credentials and default demo secrets.",
+      "code_references": [
+        "tools/security/production-hardening-check.mjs:281",
+        "tools/security/production-hardening-check.mjs:291",
+        "tools/security/secret-hygiene-check.mjs:121"
+      ],
+      "test_coverage_link": "tools/security/secret-hygiene-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.2.4",
+      "status": "PASS",
+      "justification": "Outbound communication is now defined by an application-layer allowlist. The web tier and API gateway each resolve only approved dependency bases, and runtime fetch helpers refuse destinations outside those approved resources or systems.",
+      "code_references": [
+        "docs/security/outbound-target-policy.md:7",
+        "apps/web/lib/server/upstream-policy.ts:79",
+        "apps/web/lib/server/upstream-policy.ts:102",
+        "apps/web/lib/server/upstream-policy.ts:138",
+        "services/api-gateway/src/common/outbound-target-policy.ts:44"
+      ],
+      "test_coverage_link": "apps/web/lib/server/upstream-policy.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/outbound-target-policy.md",
+        "apps/web/lib/server/upstream-policy.spec.ts",
+        "services/api-gateway/src/common/outbound-target-policy.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.2.5",
+      "status": "PASS",
+      "justification": "The web and application servers are configured with explicit upstream allowlists instead of arbitrary outbound forwarding. Caddy keeps fixed reverse-proxy targets, the BFF route handlers resolve only approved bases, and gateway fetches require a labeled allowlist policy per dependency.",
+      "code_references": [
+        "docker/caddy/Caddyfile:96",
+        "docker/caddy/Caddyfile:113",
+        "apps/web/lib/server/upstream-policy.ts:79",
+        "services/api-gateway/src/common/outbound-target-policy.ts:22",
+        "services/api-gateway/src/common/internal-fetch.ts:47"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/internal-fetch.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/outbound-target-policy.md",
+        "apps/web/lib/server/upstream-policy.spec.ts",
+        "services/api-gateway/src/common/internal-fetch.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.3.1",
+      "status": "PASS",
+      "justification": "Secrets are provisioned through GCP Secret Manager and resolved into runtime environment files at startup instead of being stored directly in source.",
+      "code_references": [
+        "vm-setup/initialize-secret-manager.ps1:50",
+        "vm-setup/initialize-secret-manager.ps1:53",
+        "vm-setup/render-runtime-env.sh:35",
+        "vm-setup/render-runtime-env.sh:89"
+      ],
+      "test_coverage_link": "docs/deploy-vm.md",
+      "evidence_artifacts": [
+        "docs/deployment-guide.md",
+        "vm-setup/render-runtime-env.sh"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.3.2",
+      "status": "PASS",
+      "justification": "Secret access is granted through narrowly scoped IAM bindings for the VM service account, aligning secret retrieval with least-privilege expectations.",
+      "code_references": [
+        "vm-setup/configure-secret-manager-access.ps1:31",
+        "vm-setup/configure-secret-manager-access.ps1:34"
+      ],
+      "test_coverage_link": "docs/deployment-guide.md",
+      "evidence_artifacts": [
+        "vm-setup/configure-secret-manager-access.ps1"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.4.1",
+      "status": "PASS",
+      "justification": "Build context excludes source-control metadata and an automated build-context gate exists to prevent unsafe container image packaging regressions.",
+      "code_references": [
+        ".dockerignore:1",
+        ".dockerignore:2",
+        "tools/security/docker-build-context-check.mjs:7"
+      ],
+      "test_coverage_link": "tools/security/docker-build-context-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#docker-build-context"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.4.2",
+      "status": "PASS",
+      "justification": "Production profile runs services in production mode and keeps debug and documentation surfaces disabled by default.",
+      "code_references": [
+        "docker-compose.vm.yml:81",
+        "services/api-gateway/src/main.ts:81",
+        ".env.vm.example:270"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.4.3",
+      "status": "PASS",
+      "justification": "The edge routing layer exposes only explicit reverse-proxy and static asset routes and does not enable directory listing. Production hardening checks already probe blocked paths, and the Caddy configuration contains no file_server directive or index exposure for arbitrary directories.",
+      "code_references": [
+        "docker/caddy/Caddyfile:61",
+        "docker/caddy/Caddyfile:145",
+        "docker/caddy/Caddyfile:146"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "tools/security/production-hardening-check.mjs"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.4.4",
+      "status": "PASS",
+      "justification": "The edge now explicitly blocks the HTTP TRACE method and the hardening check verifies TRACE requests are rejected in the deployed configuration.",
+      "code_references": [
+        "docker/caddy/Caddyfile:47",
+        "tools/security/production-hardening-check.mjs:179",
+        "tools/security/production-hardening-check.mjs:304"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#production-hardening.caddy.trace.blocked"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V13.4.5",
+      "status": "PASS",
+      "justification": "Edge routing and production hardening checks explicitly block API documentation and metrics endpoints unless intentionally routed for controlled access.",
+      "code_references": [
+        "docker/caddy/Caddyfile:122",
+        "tools/security/production-hardening-check.mjs:134",
+        "tools/security/production-hardening-check.mjs:179"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#production-hardening.runtime.edge.api.docs.block",
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#production-hardening.runtime.edge.api.metrics.block"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V14.1.1",
+      "status": "PASS",
+      "justification": "The security compliance workstream defines sensitive data classes and protection tiers, providing a documented classification scheme for application data handling.",
+      "code_references": [
+        "docs/pwa-program/workstream-5-security-compliance.md:27",
+        "docs/pwa-program/workstream-5-security-compliance.md:29",
+        "docs/pwa-program/workstream-5-security-compliance.md:57",
+        "docs/pwa-program/workstream-5-security-compliance.md:72"
+      ],
+      "test_coverage_link": "docs/pwa-program/workstream-5-security-compliance.md",
+      "evidence_artifacts": [
+        "docs/pwa-program/workstream-5-security-compliance.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V14.1.2",
+      "status": "PASS",
+      "justification": "The security workstream maps each data tier to concrete storage, cache, replay, audit, and service-worker handling rules for protected information.",
+      "code_references": [
+        "docs/pwa-program/workstream-5-security-compliance.md:39",
+        "docs/pwa-program/workstream-5-security-compliance.md:65",
+        "docs/pwa-program/workstream-5-security-compliance.md:77",
+        "docs/pwa-program/workstream-5-security-compliance.md:107"
+      ],
+      "test_coverage_link": "docs/pwa-program/workstream-5-security-compliance.md",
+      "evidence_artifacts": [
+        "docs/pwa-program/workstream-5-security-compliance.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V14.2.1",
+      "status": "PASS",
+      "justification": "Sensitive tokens in URL query parameters are explicitly blocked at web BFF boundary and validated through runtime security checks.",
+      "code_references": [
+        "apps/web/app/web-api/request-guards.ts:6",
+        "apps/web/app/web-api/request-guards.ts:143",
+        "tools/quality/runtime-slo-security-check.mjs:48"
+      ],
+      "test_coverage_link": "tools/quality/runtime-slo-security-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#runtime-slo-security.query-token-rejection"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V14.2.2",
+      "status": "PASS",
+      "justification": "The BFF returns no-store and no-cache directives on sensitive proxied responses and uses no-store fetch semantics to prevent sensitive caching.",
+      "code_references": [
+        "apps/web/app/web-api/[...path]/route.ts:60",
+        "apps/web/app/web-api/[...path]/route.ts:61",
+        "apps/web/app/web-api/[...path]/route.ts:73",
+        "docs/pwa-program/workstream-4-pwa-offline.md:22"
+      ],
+      "test_coverage_link": "apps/web/app/web-api/[...path]/route.ts",
+      "evidence_artifacts": [
+        "docs/pwa-program/workstream-4-pwa-offline.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V14.2.3",
+      "status": "PASS",
+      "justification": "The deployed web application is first-party only and hardens browser egress with CSP and Next.js security headers. No third-party analytics or tracker packages are wired into the client bundle, which prevents defined sensitive data from being forwarded to untrusted parties outside the product boundary.",
+      "code_references": [
+        "docker/caddy/Caddyfile:42",
+        "apps/web/app/layout.tsx:54",
+        "apps/web/next.config.mjs:10",
+        "apps/web/package.json:18"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "tools/security/production-hardening-check.mjs",
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V14.2.4",
+      "status": "PASS",
+      "justification": "The repository documents protection tiers and logging rules for sensitive data, and the implementation enforces those rules with centralized audit redaction and structured policy-audit handling. The redaction tests prove the documented controls are applied before sensitive fields are emitted to logs.",
+      "code_references": [
+        "docs/pwa-program/workstream-5-security-compliance.md:39",
+        "docs/security/logging-inventory.md:11",
+        "services/api-gateway/src/common/audit-redaction.ts:59",
+        "services/topology/src/services/policy-audit.service.ts:27"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/audit-redaction.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/common/audit-redaction.spec.ts",
+        "docs/security/logging-inventory.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V14.3.1",
+      "status": "PASS",
+      "justification": "Logout clears cookies, storage, IndexedDB, and runtime caches before redirect so residual client-side sensitive state is removed on sign-out.",
+      "code_references": [
+        "apps/web/lib/logout.ts:97",
+        "apps/web/lib/logout.ts:101",
+        "apps/web/lib/logout.ts:105",
+        "apps/web/lib/logout.ts:130",
+        "apps/web/lib/logout.ts:153"
+      ],
+      "test_coverage_link": "apps/web/lib/logout.ts",
+      "evidence_artifacts": [
+        "docs/pwa-program/workstream-5-security-compliance.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V14.3.2",
+      "status": "PASS",
+      "justification": "Sensitive proxied responses are returned with anti-caching headers and a no-store fetch policy to prevent browser or intermediary cache persistence.",
+      "code_references": [
+        "apps/web/app/web-api/[...path]/route.ts:60",
+        "apps/web/app/web-api/[...path]/route.ts:61",
+        "apps/web/app/web-api/[...path]/route.ts:73"
+      ],
+      "test_coverage_link": "apps/web/app/web-api/[...path]/route.ts",
+      "evidence_artifacts": [
+        "docs/pwa-program/workstream-4-pwa-offline.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V14.3.3",
+      "status": "PASS",
+      "justification": "OAuth tokens are kept server-side through the session-handle model and are stripped from session payloads and client-side persistence paths.",
+      "code_references": [
+        "apps/web/pages/api/auth/[...nextauth].ts:157",
+        "apps/web/pages/api/auth/[...nextauth].ts:169",
+        "apps/web/pages/api/auth/[...nextauth].ts:171",
+        "apps/web/lib/auth/request-auth.ts:52",
+        "apps/web/lib/logout.ts:107"
+      ],
+      "test_coverage_link": "tools/security/asvs/v10-oidc-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#v10-oidc"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.1.1",
+      "status": "PASS",
+      "justification": "The repository now contains an explicit risk-based remediation policy defining response windows for vulnerable third-party components and general library maintenance.",
+      "code_references": [
+        "docs/security/dependency-remediation-policy.md:5",
+        "docs/security/dependency-remediation-policy.md:13",
+        "docs/security/dependency-remediation-policy.md:22"
+      ],
+      "test_coverage_link": "docs/security/dependency-remediation-policy.md",
+      "evidence_artifacts": [
+        "docs/security/dependency-remediation-policy.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.1.2",
+      "status": "PASS",
+      "justification": "An SBOM is generated into the repository by an explicit generator script and the release gates require that dependency inventory to be refreshed before delivery.",
+      "code_references": [
+        "docs/security/dependency-remediation-policy.md:5",
+        "tools/security/generate-sbom.mjs:7",
+        "package.json:19",
+        "tools/quality/ci-release-gates.mjs:43"
+      ],
+      "test_coverage_link": "tools/security/generate-sbom.mjs",
+      "evidence_artifacts": [
+        "docs/security/sbom.cdx.json",
+        "docs/security/dependency-remediation-policy.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.1.3",
+      "status": "PASS",
+      "justification": "The repository now documents the availability-sensitive functions in the product, including API burst handling, WebSocket ticket issuance, downstream IAM lookups, signaling offer exchange, and bounded body parsing. Each entry records the concrete mitigation so resource-demanding features are explicitly identified and operationally controlled.",
+      "code_references": [
+        "docs/operations/resource-demanding-functions.md:3",
+        "docs/operations/resource-demanding-functions.md:9",
+        "docs/operations/resource-demanding-functions.md:12",
+        "services/api-gateway/src/app.module.ts:14",
+        "services/signaling/src/index.ts:1057"
+      ],
+      "test_coverage_link": "docs/operations/resource-demanding-functions.md",
+      "evidence_artifacts": [
+        "docs/operations/resource-demanding-functions.md",
+        "docs/testing/edge-case-bug-matrix.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.2.1",
+      "status": "PASS",
+      "justification": "Dependency remediation is now within policy with zero open critical/high/moderate/low findings in the resolved workspace graph. Package manifests were upgraded and transitive risk was constrained via pnpm overrides, then validated using a live pnpm audit and regenerated SBOM evidence.",
+      "code_references": [
+        "docs/security/dependency-remediation-policy.md:15",
+        "docs/security/dependency-remediation-policy.md:16",
+        "docs/security/dependency-remediation-policy.md:17",
+        "docs/security/dependency-remediation-policy.md:18",
+        "package.json:19",
+        "package.json:70",
+        "package.json:71",
+        "apps/web/package.json:31",
+        "apps/web/package.json:34",
+        "services/alerts/package.json:22",
+        "services/api-gateway/package.json:23",
+        "services/reports/package.json:22",
+        "services/recordings/package.json:22",
+        "tools/security/generate-sbom.mjs:36"
+      ],
+      "test_coverage_link": "tools/security/generate-sbom.mjs",
+      "evidence_artifacts": [
+        "docs/security/sbom.cdx.json",
+        "pnpm audit --json snapshot 2026-03-24: critical=0, high=0, moderate=0, low=0",
+        "pnpm audit --audit-level=low snapshot 2026-03-24: No known vulnerabilities found",
+        "pnpm run check:sbom snapshot 2026-03-24: SBOM generated docs/security/sbom.cdx.json (2551 components)"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.2.2",
+      "status": "PASS",
+      "justification": "Availability defenses for resource-demanding functions are implemented, not only documented: the gateway enforces global throttling, the WebSocket ticket endpoint has its own throttle, signaling offers are bounded by timeout and supersede handling, and downstream IAM lookups fail fast with bounded retries and degraded responses.",
+      "code_references": [
+        "docs/operations/resource-demanding-functions.md:9",
+        "docs/testing/edge-case-bug-matrix.md:13",
+        "docs/testing/edge-case-bug-matrix.md:14",
+        "services/api-gateway/src/app.module.ts:18",
+        "services/api-gateway/src/api/ws/ws-ticket.controller.ts:28",
+        "services/signaling/src/index.ts:1057",
+        "services/api-gateway/src/common/internal-fetch.ts:51"
+      ],
+      "test_coverage_link": "docs/testing/edge-case-bug-matrix.md",
+      "evidence_artifacts": [
+        "docs/operations/resource-demanding-functions.md",
+        "docs/testing/edge-case-bug-matrix.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.2.3",
+      "status": "PASS",
+      "justification": "Production routing blocks non-required API surfaces such as docs and metrics and returns hard 404 for unrouted API paths.",
+      "code_references": [
+        "docker/caddy/Caddyfile:123",
+        "tools/security/production-hardening-check.mjs:134",
+        "tools/security/production-hardening-check.mjs:173"
+      ],
+      "test_coverage_link": "tools/security/production-hardening-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#production-hardening.runtime.edge.api.docs.block",
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#production-hardening.runtime.edge.api.metrics.block"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.3.1",
+      "status": "PASS",
+      "justification": "The API returns least-privilege projections instead of broad objects: recording list responses exclude playback links and require a separate signed-URL operation, while boundary validation strips undeclared fields before controllers receive input or shape outbound object use.",
+      "code_references": [
+        "services/api-gateway/src/api/recordings/recordings.controller.ts:35",
+        "services/api-gateway/src/api/recordings/recordings.controller.ts:54",
+        "docs/security/validation-and-business-rules.md:12",
+        "services/api-gateway/src/common/zod.pipe.spec.ts:4"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/zod.pipe.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.3.2",
+      "status": "PASS",
+      "justification": "The generic web BFF proxy and internal service fetch helper now fail closed on upstream redirects instead of following them automatically. A dedicated unit test proves the gateway-side helper defaults to redirect rejection and only preserves an explicit manual redirect policy when a caller intentionally requests it.",
+      "code_references": [
+        "apps/web/app/web-api/[...path]/route.ts:61",
+        "services/api-gateway/src/common/internal-fetch.ts:47",
+        "services/api-gateway/src/common/internal-fetch.spec.ts:11",
+        "apps/web/app/web-api/live/whep/[...path]/route.ts:130"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/internal-fetch.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/common/internal-fetch.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.3.3",
+      "status": "PASS",
+      "justification": "Mass assignment is constrained by explicit controller schemas and a validation pipe that strips unexpected object fields before controller logic executes. The new unit test proves that only allowlisted fields survive transformation and invalid types are rejected.",
+      "code_references": [
+        "services/api-gateway/src/common/zod.pipe.ts:22",
+        "services/api-gateway/src/api/internal/audit.controller.ts:9",
+        "services/api-gateway/src/api/internal/audit.controller.ts:32",
+        "services/api-gateway/src/api/reports/reports.controller.ts:11",
+        "services/api-gateway/src/api/reports/reports.controller.ts:56",
+        "services/api-gateway/src/common/zod.pipe.spec.ts:5",
+        "services/api-gateway/src/common/zod.pipe.spec.ts:27"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/zod.pipe.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/common/zod.pipe.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.3.5",
+      "status": "PASS",
+      "justification": "Type handling is enforced through strict TypeScript compilation and runtime Zod validation before decision logic executes. Cross-field comparators are explicit in schemas, which prevents business logic from relying on ambiguous or loosely typed values.",
+      "code_references": [
+        "tsconfig.base.json:3",
+        "services/api-gateway/src/dto/common.ts:14",
+        "services/api-gateway/src/dto/common.ts:29",
+        "libs/shared/src/domain/enums.ts:14",
+        "libs/shared/src/domain/enums.ts:21",
+        "services/api-gateway/src/dto/iam.dto.ts:136"
+      ],
+      "test_coverage_link": "services/api-gateway/src/api/device/device-csr.contract.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/validation-and-business-rules.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.3.6",
+      "status": "PASS",
+      "justification": "Audit-context redaction now builds null-prototype output objects and uses an explicit forbidden-key set to neutralize __proto__, prototype, and constructor pollution vectors. The dedicated regression spec proves attacker-controlled keys are redacted without mutating global object prototypes.",
+      "code_references": [
+        "services/api-gateway/src/common/audit-redaction.ts:28",
+        "services/api-gateway/src/common/audit-redaction.ts:80",
+        "services/api-gateway/src/common/audit-redaction.spec.ts:59"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/audit-redaction.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/common/audit-redaction.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V15.3.7",
+      "status": "PASS",
+      "justification": "The web BFF rejects forbidden authentication parameters in the query string before proxying, preserves explicit source separation for request metadata, and uses schema validation on backend entry points. That combination prevents polluted parameter sets from being silently merged into trusted business inputs.",
+      "code_references": [
+        "apps/web/app/web-api/[...path]/route.ts:14",
+        "apps/web/app/web-api/[...path]/route.ts:41",
+        "services/api-gateway/src/common/zod.pipe.ts:18"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/zod.pipe.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/common/zod.pipe.spec.ts",
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.1.1",
+      "status": "PASS",
+      "justification": "A repository logging inventory now documents the stack layers, event sources, log formats, storage, access model, and retention behavior for security-relevant logging.",
+      "code_references": [
+        "docs/security/logging-inventory.md:5",
+        "docs/security/logging-inventory.md:9",
+        "docs/security/logging-inventory.md:20",
+        "docs/security/logging-inventory.md:28"
+      ],
+      "test_coverage_link": "docs/security/logging-inventory.md",
+      "evidence_artifacts": [
+        "docs/security/logging-inventory.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.2.2",
+      "status": "PASS",
+      "justification": "Security logs and audit records consistently emit ISO UTC timestamps through toISOString usage across gateway, topology, and signaling components.",
+      "code_references": [
+        "services/api-gateway/src/common/request-tracing.interceptor.ts:17",
+        "services/topology/src/services/policy-audit.service.ts:54",
+        "services/signaling/src/index.ts:312"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/request-tracing.interceptor.ts",
+      "evidence_artifacts": [
+        "services/topology/src/services/policy-audit.service.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.2.3",
+      "status": "PASS",
+      "justification": "Only the log sinks documented in the logging inventory are configured for the stack: Docker json-file, optional Promtail to Loki, and the policy audit collection.",
+      "code_references": [
+        "docs/security/logging-inventory.md:11",
+        "docs/security/logging-inventory.md:21",
+        "docs/security/logging-inventory.md:28",
+        "docker-compose.vm.yml:38",
+        "docker/caddy/Caddyfile:17"
+      ],
+      "test_coverage_link": "docs/security/logging-inventory.md",
+      "evidence_artifacts": [
+        "docker/loki/local-config.yaml"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.2.4",
+      "status": "PASS",
+      "justification": "Security logs are emitted in structured formats that can be ingested and correlated by the configured log processor, with JSON edge logs and centralized Loki support.",
+      "code_references": [
+        "docs/security/logging-inventory.md:11",
+        "docs/security/logging-inventory.md:22",
+        "docker/caddy/Caddyfile:18",
+        "services/api-gateway/src/common/request-tracing.interceptor.ts:29",
+        "docker/loki/local-config.yaml:29"
+      ],
+      "test_coverage_link": "docs/security/logging-inventory.md",
+      "evidence_artifacts": [
+        "docker/loki/local-config.yaml"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.2.5",
+      "status": "PASS",
+      "justification": "Central audit redaction now removes or masks sensitive fields before audit persistence, with dedicated unit coverage and runtime redaction verification.",
+      "code_references": [
+        "services/api-gateway/src/common/security-audit.interceptor.ts:45",
+        "services/api-gateway/src/auth/permissions-resolver.service.ts:210",
+        "services/topology/src/services/policy-audit.service.ts:64"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/audit-redaction.spec.ts",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/manual-v16.2.5.json",
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#asvs-runtime-coverage.audit.sensitive-context.redacted",
+        "services/api-gateway/src/common/audit-redaction.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.3.3",
+      "status": "PASS",
+      "justification": "Documented security events exist and runtime checks prove that deny-path and authentication-rejection events are actually logged by the application.",
+      "code_references": [
+        "docs/operations/support-access-policy.md:16",
+        "docs/operations/support-access-policy.md:18",
+        "services/api-gateway/src/auth/permissions.guard.ts:144",
+        "tools/security/asvs/runtime-coverage-check.mjs:227"
+      ],
+      "test_coverage_link": "tools/security/asvs/runtime-coverage-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#asvs-runtime-coverage.audit.auth-reject.logged"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.3.4",
+      "status": "PASS",
+      "justification": "Unexpected server errors and security control failures are logged on the server side. The exception filter records 5xx conditions with request context, while the runtime coverage suite proves logged security-control rejections for malformed bearer tokens and CSRF blocks.",
+      "code_references": [
+        "services/api-gateway/src/common/problem.filter.ts:64",
+        "services/api-gateway/src/common/problem.filter.ts:66",
+        "services/api-gateway/src/common/problem.filter.ts:240",
+        "services/api-gateway/src/common/problem.filter.ts:253",
+        "tools/security/asvs/runtime-coverage-check.mjs:231",
+        "tools/security/asvs/runtime-coverage-check.mjs:238"
+      ],
+      "test_coverage_link": "tools/security/asvs/runtime-coverage-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+        "docs/security/logging-inventory.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.4.1",
+      "status": "PASS",
+      "justification": "Security logging now encodes structured log records as JSON and sanitizes carriage returns, line feeds, tabs, and other control characters before error details are emitted, preventing log injection and log-line breaking.",
+      "code_references": [
+        "services/api-gateway/src/common/request-tracing.interceptor.ts:15",
+        "services/api-gateway/src/common/log-sanitization.ts:1",
+        "services/api-gateway/src/common/problem.filter.ts:241"
+      ],
+      "test_coverage_link": "services/api-gateway/src/common/problem.filter.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/common/log-sanitization.spec.ts",
+        "services/api-gateway/src/common/problem.filter.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.4.2",
+      "status": "PASS",
+      "justification": "Audit logs are stored with tamper-evident chaining, uniqueness constraints, TTL retention, and permission-gated access paths to prevent unauthorized modification or disclosure.",
+      "code_references": [
+        "services/topology/src/models/policy-audit.model.ts:50",
+        "services/topology/src/models/policy-audit.model.ts:51",
+        "services/topology/src/services/policy-audit.service.ts:41",
+        "services/topology/src/services/policy-audit.service.ts:56",
+        "services/api-gateway/src/api/iam/iam.controller.ts:295"
+      ],
+      "test_coverage_link": "services/topology/src/services/policy-audit.service.ts",
+      "evidence_artifacts": [
+        "services/topology/src/models/policy-audit.model.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.4.3",
+      "status": "PASS",
+      "justification": "Centralized log collection is now baseline (not profile-gated), and log aggregation runs on a dedicated internal observability network (`obs_net`) isolated from application service networks, with authenticated edge access for retrieval. This provides logically separate analysis storage and limits breach blast radius from app containers.",
+      "code_references": [
+        "docker-compose.vm.yml:32",
+        "docker-compose.vm.yml:913",
+        "docker-compose.vm.yml:929",
+        "docker-compose.vm.yml:965",
+        "docs/security/logging-inventory.md:22"
+      ],
+      "test_coverage_link": "docs/deploy-vm.md",
+      "evidence_artifacts": [
+        "docker-compose.vm.yml",
+        "docs/security/logging-inventory.md",
+        "docs/deploy-vm.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.5.1",
+      "status": "PASS",
+      "justification": "The problem filter returns generic client-facing errors for security-sensitive failures while logging deeper internals only on the server side.",
+      "code_references": [
+        "services/api-gateway/src/common/problem.filter.ts:75",
+        "services/api-gateway/src/common/problem.filter.ts:121",
+        "services/api-gateway/src/common/problem.filter.ts:129",
+        "services/api-gateway/src/common/problem.filter.ts:240"
+      ],
+      "test_coverage_link": "docs/testing/e2e-critical-workflows.feature",
+      "evidence_artifacts": [
+        "services/api-gateway/src/common/problem.filter.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.5.2",
+      "status": "PASS",
+      "justification": "When external IAM and IdP dependencies fail, the gateway uses bounded timeouts and bounded retries and then returns explicit degraded responses instead of blocking indefinitely or crashing open. The edge-case matrix also records the required fail-fast behavior for downstream timeouts.",
+      "code_references": [
+        "services/api-gateway/src/common/internal-fetch.ts:7",
+        "services/api-gateway/src/common/internal-fetch.ts:11",
+        "services/api-gateway/src/common/internal-fetch.ts:51",
+        "services/api-gateway/src/common/internal-fetch.ts:69",
+        "services/api-gateway/src/api/iam/iam.service.ts:399",
+        "services/api-gateway/src/api/iam/iam.service.ts:453",
+        "docs/testing/edge-case-bug-matrix.md:13"
+      ],
+      "test_coverage_link": "docs/testing/edge-case-bug-matrix.md",
+      "evidence_artifacts": [
+        "docs/operations/resource-demanding-functions.md",
+        "docs/testing/edge-case-bug-matrix.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V16.5.3",
+      "status": "PASS",
+      "justification": "Failure paths remain closed and explicit: the security audit interceptor records deny decisions on errors, and the problem-details filter returns generic 5xx responses while logging the underlying exception server-side. This prevents fail-open handling of validation and authorization failures.",
+      "code_references": [
+        "services/api-gateway/src/common/security-audit.interceptor.ts:63",
+        "services/api-gateway/src/common/security-audit.interceptor.ts:77",
+        "services/api-gateway/src/common/problem.filter.ts:122",
+        "services/api-gateway/src/common/problem.filter.ts:129",
+        "services/api-gateway/src/common/problem.filter.ts:253"
+      ],
+      "test_coverage_link": "tools/security/asvs/runtime-coverage-check.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+        "docs/security/logging-inventory.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V17.1.1",
+      "status": "PASS",
+      "justification": "The TURN service now enforces a denylist for reserved IPv4 and IPv6 peer ranges and disables loopback/multicast relay targets, preventing relay access to special-purpose addresses from the public TURN surface.",
+      "code_references": [
+        "docker-compose.vm.yml:976",
+        "docker-compose.vm.yml:987",
+        "docker-compose.vm.yml:989",
+        "docker-compose.vm.yml:992",
+        "docs/agent-to-mediamtx-setup-manual.md:222"
+      ],
+      "test_coverage_link": "docs/agent-to-mediamtx-setup-manual.md",
+      "evidence_artifacts": [
+        "docker-compose.vm.yml",
+        "docs/agent-to-mediamtx-setup-manual.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V17.2.1",
+      "status": "PASS",
+      "justification": "WebRTC DTLS certificate keys are generated under a dedicated bootstrap step, issued from a dedicated internal DTLS CA, mounted read-only into MediaMTX and TURN, and documented in the cryptographic key inventory with explicit lifecycle and verification steps.",
+      "code_references": [
+        "docker-compose.vm.yml:859",
+        "docker-compose.vm.yml:919",
+        "docker-compose.vm.yml:922",
+        "mediamtx.yml:10",
+        "docs/security/cryptographic-key-management.md:26"
+      ],
+      "test_coverage_link": "docs/security/cryptographic-key-management.md",
+      "evidence_artifacts": [
+        "docs/security/cryptographic-key-management.md",
+        "docker-compose.vm.yml",
+        "mediamtx.yml"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V17.2.2",
+      "status": "PASS",
+      "justification": "A deterministic live runtime harness publishes a synthetic H.264 RTSP stream into MediaMTX, establishes a real browser WHEP session, and asserts the negotiated DTLS and SRTP ciphers from RTCPeerConnection transport stats while decoded video frames continue flowing.",
+      "code_references": [
+        "mediamtx.yml:9",
+        "mediamtx.yml:17",
+        "tools/security/asvs/v17-media-transport-proof.mjs:121",
+        "tools/security/asvs/v17-media-transport-proof.mjs:206",
+        "tools/security/asvs/v17-media-transport-proof.mjs:329"
+      ],
+      "test_coverage_link": "tools/security/asvs/v17-media-transport-proof.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v17-media-transport-proof.json",
+        "docs/agent-to-mediamtx-setup-manual.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V17.2.3",
+      "status": "PASS",
+      "justification": "The live V17 harness injects forged unauthenticated SRTP-like UDP datagrams at the active MediaMTX secure media listener during an established WebRTC session and proves the selected candidate pair and SSRC stay stable while valid video frames continue decoding, demonstrating rejection of injected off-path traffic.",
+      "code_references": [
+        "mediamtx.yml:13",
+        "tools/security/asvs/v17-media-transport-proof.mjs:79",
+        "tools/security/asvs/v17-media-transport-proof.mjs:102",
+        "tools/security/asvs/v17-media-transport-proof.mjs:315",
+        "tools/security/asvs/v17-media-transport-proof.mjs:337"
+      ],
+      "test_coverage_link": "tools/security/asvs/v17-media-transport-proof.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v17-media-transport-proof.json",
+        "docs/agent-to-mediamtx-setup-manual.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V17.2.4",
+      "status": "PASS",
+      "justification": "The live V17 harness injects truncated and oversized malformed UDP payloads at the active MediaMTX secure media listener while monitoring browser inbound-rtp and transport statistics plus MediaMTX logs; the session remains connected, the same SSRC continues, decoded frames increase, and no fatal parser or transport errors are logged.",
+      "code_references": [
+        "mediamtx.yml:13",
+        "tools/security/asvs/v17-media-transport-proof.mjs:94",
+        "tools/security/asvs/v17-media-transport-proof.mjs:102",
+        "tools/security/asvs/v17-media-transport-proof.mjs:319",
+        "tools/security/asvs/v17-media-transport-proof.mjs:347"
+      ],
+      "test_coverage_link": "tools/security/asvs/v17-media-transport-proof.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v17-media-transport-proof.json",
+        "docs/agent-to-mediamtx-setup-manual.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V17.3.1",
+      "status": "PASS",
+      "justification": "The signaling server now enforces per-connection message rate limiting with configurable window and count thresholds. Connections that exceed the allowed message rate are closed with a policy-violation code, and dedicated unit tests prove that flood attempts are rejected while normal traffic continues within the configured window.",
+      "code_references": [
+        "services/signaling/src/ws-message-policy.ts:12",
+        "services/signaling/src/ws-message-policy.ts:82",
+        "services/signaling/src/ws-message-policy.ts:88",
+        "services/signaling/src/index.ts:1255",
+        "services/signaling/src/index.ts:1263",
+        "services/signaling/src/ws-message-policy.spec.ts:85",
+        "services/signaling/src/ws-message-policy.spec.ts:121"
+      ],
+      "test_coverage_link": "services/signaling/src/ws-message-policy.spec.ts",
+      "evidence_artifacts": [
+        "services/signaling/src/ws-message-policy.ts",
+        "services/signaling/src/ws-message-policy.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V17.3.2",
+      "status": "PASS",
+      "justification": "The signaling server validates WebSocket message size, JSON structure, supported event types, and payload object shape before processing any signaling action. Malformed frames are rejected without crashing the connection handler, and dedicated tests prove invalid JSON, invalid event types, malformed payloads, and oversized frames are handled safely.",
+      "code_references": [
+        "services/signaling/src/ws-message-policy.ts:73",
+        "services/signaling/src/ws-message-policy.ts:103",
+        "services/signaling/src/ws-message-policy.ts:113",
+        "services/signaling/src/index.ts:1255",
+        "services/signaling/src/ws-message-policy.spec.ts:10",
+        "services/signaling/src/ws-message-policy.spec.ts:30",
+        "services/signaling/src/ws-message-policy.spec.ts:50"
+      ],
+      "test_coverage_link": "services/signaling/src/ws-message-policy.spec.ts",
+      "evidence_artifacts": [
+        "services/signaling/src/ws-message-policy.ts",
+        "services/signaling/src/ws-message-policy.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.4.5",
+      "status": "PASS",
+      "justification": "Administrators can enumerate a user's active Keycloak sessions, force logout for a selected user, and trigger a realm-wide logout-all action through dedicated IAM endpoints and the IAM session-security UI.",
+      "code_references": [
+        "services/api-gateway/src/api/iam/iam.controller.ts:251",
+        "services/api-gateway/src/api/iam/iam.service.ts:472",
+        "services/api-gateway/src/api/iam/iam.service.ts:548",
+        "services/api-gateway/src/api/iam/iam.service.ts:593",
+        "apps/web/components/iam/iam-page.tsx:885"
+      ],
+      "test_coverage_link": "services/api-gateway/src/api/iam/iam.service.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/api/iam/iam.service.spec.ts",
+        "apps/web/components/iam/iam-page.tsx"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.4.9",
+      "status": "PASS",
+      "justification": "The authorization server UI is exposed through the Keycloak account-console route and supports authorized-user session and application revocation actions. Realm configuration enforces refresh-token rotation, and this stack does not issue reference access tokens, so the reference-token clause is not applicable.",
+      "code_references": [
+        "docker/caddy/Caddyfile:89",
+        "keycloak/realm-demo.json:29",
+        "docs/oidc-keycloak.md:93",
+        "services/api-gateway/src/api/iam/iam.service.spec.ts:49",
+        "services/api-gateway/src/api/iam/iam.service.spec.ts:122"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V10.4.2",
+      "status": "PASS",
+      "justification": "A live repository proof captures a fresh Keycloak authorization code before RP callback handling, exchanges it successfully once, and proves that the second exchange is rejected with invalid_grant. The checked-in realm baseline also pins a short 60-second authorization-code lifetime.",
+      "code_references": [
+        "tools/security/asvs/v10-auth-code-reuse-proof.mjs:51",
+        "tools/security/asvs/v10-auth-code-reuse-proof.mjs:126",
+        "tools/security/asvs/v10-auth-code-reuse-proof.mjs:183",
+        "keycloak/realm-demo.json:7",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md:20"
+      ],
+      "test_coverage_link": "tools/security/asvs/v10-auth-code-reuse-proof.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-auth-code-reuse-proof.json",
+        "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.3",
+      "status": "N/A",
+      "justification": "Password change UX and credential verification rules are delegated to Keycloak-hosted identity screens and IdP internals. Repository-owned application code does not implement a local password change endpoint or local password verification pipeline.",
+      "code_references": [
+        "docs/oidc-keycloak.md:7",
+        "apps/web/pages/api/auth/[...nextauth].ts:92",
+        "docs/oidc-keycloak.md:137"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "apps/web/pages/api/auth/[...nextauth].ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.4",
+      "status": "N/A",
+      "justification": "Top-3000 password denylist enforcement is part of authorization-server password validator internals and is not implemented in repository-owned password-processing code. The product delegates credential capture and validation to Keycloak.",
+      "code_references": [
+        "docs/oidc-keycloak.md:7",
+        "apps/web/pages/api/auth/[...nextauth].ts:92",
+        "docs/oidc-keycloak.md:137"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "apps/web/pages/api/auth/[...nextauth].ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.8",
+      "status": "N/A",
+      "justification": "Exact password comparison semantics are performed by Keycloak authentication internals. The repository does not include any application-side password canonicalization or local password comparison logic.",
+      "code_references": [
+        "docs/oidc-keycloak.md:7",
+        "apps/web/pages/api/auth/[...nextauth].ts:92",
+        "docs/oidc-keycloak.md:137"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "apps/web/pages/api/auth/[...nextauth].ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.11",
+      "status": "N/A",
+      "justification": "Context-word enforcement at password-validation time is an authorization-server policy capability and not implemented in repository-owned password-processing code. This repository documents context words but does not host the IdP-side validator engine.",
+      "code_references": [
+        "docs/oidc-keycloak.md:33",
+        "docs/oidc-keycloak.md:137",
+        "apps/web/pages/api/auth/[...nextauth].ts:92"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.2.12",
+      "status": "N/A",
+      "justification": "Breached-password screening is an identity-provider password-validation function. Repository-owned application code does not include a local breached-password feed integration or local password change/register processing path.",
+      "code_references": [
+        "docs/oidc-keycloak.md:7",
+        "apps/web/pages/api/auth/[...nextauth].ts:92",
+        "docs/oidc-keycloak.md:137"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "apps/web/pages/api/auth/[...nextauth].ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.4.1",
+      "status": "N/A",
+      "justification": "The checked-in identity baseline does not ship an application-owned initial-password issuance flow. Realm export has registration disabled and no seeded users, so there is no repository-managed initial secret lifecycle to assess under this control.",
+      "code_references": [
+        "keycloak/realm-demo.json:30",
+        "keycloak/realm-demo.json:348",
+        "docs/oidc-keycloak.md:137"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.4.3",
+      "status": "N/A",
+      "justification": "Forgot-password and factor-verification behavior is handled inside Keycloak-hosted recovery flows rather than repository-owned password-reset code. This repository does not implement a standalone recovery endpoint that could bypass or enforce MFA itself.",
+      "code_references": [
+        "keycloak/realm-demo.json:32",
+        "apps/web/pages/api/auth/[...nextauth].ts:92",
+        "docs/oidc-keycloak.md:137"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.4.4",
+      "status": "N/A",
+      "justification": "Lost-factor identity proofing is an IdP/support-process concern and is not implemented in repository-owned application code. No custom MFA-factor recovery workflow exists in this codebase for direct evaluation.",
+      "code_references": [
+        "docs/oidc-keycloak.md:137",
+        "apps/web/pages/api/auth/[...nextauth].ts:92",
+        "keycloak/realm-demo.json:324"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.5.1",
+      "status": "PASS",
+      "justification": "The identity stack enforces non-reusable TOTP codes. The repository-owned proof creates a temporary OTP-backed user, obtains one successful password plus TOTP grant, and proves the same TOTP value is rejected on replay with invalid_grant in the same validity window.",
+      "code_references": [
+        "keycloak/realm-demo.json:23",
+        "keycloak/realm-demo.json:28",
+        "tools/security/asvs/v6-totp-replay-proof.mjs:1",
+        "docs/oidc-keycloak.md:55"
+      ],
+      "test_coverage_link": "tools/security/asvs/v6-totp-replay-proof.mjs",
+      "evidence_artifacts": [
+        "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#asvs-v6-totp-replay.totp.replay.rejected",
+        "keycloak/realm-demo.json",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.5.2",
+      "status": "N/A",
+      "justification": "The product does not implement lookup-secret storage in repository-owned application code. Secrets of this class, if used, are managed by IdP internals and not by local password/secret storage code paths in this repository.",
+      "code_references": [
+        "docs/oidc-keycloak.md:137",
+        "apps/web/pages/api/auth/[...nextauth].ts:92",
+        "keycloak/realm-demo.json:23"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "docs/oidc-keycloak.md",
+        "keycloak/realm-demo.json"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V6.5.3",
+      "status": "N/A",
+      "justification": "CSPRNG generation for OTP seed material is handled by Keycloak implementation internals, not repository-owned code. This repository contains configuration for OTP policy but no local seed-generation function to validate directly.",
+      "code_references": [
+        "keycloak/realm-demo.json:23",
+        "keycloak/realm-demo.json:28",
+        "docs/oidc-keycloak.md:137"
+      ],
+      "test_coverage_link": "docs/oidc-keycloak.md",
+      "evidence_artifacts": [
+        "keycloak/realm-demo.json",
+        "docs/oidc-keycloak.md"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.4.2",
+      "status": "PASS",
+      "justification": "Administrative user-disable and user-delete operations now revoke active Keycloak sessions before the account state is changed, so disabled or deleted users do not retain live sessions.",
+      "code_references": [
+        "services/api-gateway/src/api/iam/iam.controller.ts:312",
+        "services/api-gateway/src/api/iam/iam.service.ts:690",
+        "services/api-gateway/src/api/iam/iam.service.ts:755"
+      ],
+      "test_coverage_link": "services/api-gateway/src/api/iam/iam.service.spec.ts",
+      "evidence_artifacts": [
+        "services/api-gateway/src/api/iam/iam.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.4.3",
+      "status": "PASS",
+      "justification": "The product now routes password and MFA changes back to a dedicated account-security screen that offers immediate termination of all other active sessions after the factor update completes, with step-up re-authentication enforced before session actions are disclosed or executed.",
+      "code_references": [
+        "apps/web/app/account/security/page.tsx:209",
+        "apps/web/app/account/security/page.tsx:228",
+        "apps/web/app/account/security/page.tsx:254",
+        "apps/web/app/web-api/account/session-security/route.ts:41"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/session-security.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/components/layout/top-bar.tsx",
+        "services/api-gateway/src/api/iam/iam.controller.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    },
+    {
+      "control_id": "V7.5.2",
+      "status": "PASS",
+      "justification": "End users can open the account-security screen from the profile menu, are forced through fresh Keycloak re-authentication before session inventory is returned, and can terminate a specific session, all other sessions, or all sessions from the product UI.",
+      "code_references": [
+        "apps/web/components/layout/top-bar.tsx:346",
+        "apps/web/app/account/security/page.tsx:175",
+        "apps/web/app/account/security/page.tsx:254",
+        "apps/web/app/web-api/account/session-security/route.ts:60",
+        "services/api-gateway/src/api/iam/iam.controller.ts:263"
+      ],
+      "test_coverage_link": "apps/web/lib/auth/session-security.spec.ts",
+      "evidence_artifacts": [
+        "apps/web/lib/auth/session-security.spec.ts",
+        "services/api-gateway/src/api/iam/iam.service.spec.ts"
+      ],
+      "reviewed_at_utc": "2026-03-24T00:00:00Z",
+      "reviewer": "security-architect"
+    }
+  ]
+}

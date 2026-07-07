@@ -1,0 +1,41 @@
+{
+  "phase": "4A-D",
+  "objective": "topology-alerts-recordings-runtime-health-readiness",
+  "runtimeBehaviorChanged": true,
+  "serviceSourceChanged": true,
+  "runtimeSourceOnly": true,
+  "servicesImplemented": [
+    "topology",
+    "alerts",
+    "recordings"
+  ],
+  "tcpHealthCommandsImplemented": [
+    "health.live",
+    "health.ready",
+    "health.deep"
+  ],
+  "deploymentChanged": false,
+  "kubernetesProbeChanged": false,
+  "liveMutationPerformed": false,
+  "productionConfigChanged": false,
+  "tenantSemanticsChanged": false,
+  "externalContractsChanged": false,
+  "tenantAuthMiddlewareChanged": false,
+  "natsOrServiceMeshAdded": false,
+  "healthResponseContractUsed": true,
+  "tenantSafetyRequired": true,
+  "tenantDataExposed": false,
+  "tenantAuthorizationBypassed": false,
+  "crossTenantVisibilityClaimed": false,
+  "externalContractSafetyRequired": true,
+  "externalContractsChangedByHealth": false,
+  "secretsExposedByHealth": false,
+  "topologyReadyChecksDatabaseConnection": true,
+  "alertsReadyChecksDatabaseConnection": true,
+  "recordingsReadyChecksDatabaseConnection": true,
+  "healthChecksQueryTenantData": false,
+  "futureImplementationSequence": [
+    "4A-E update Kubernetes probes only after runtime endpoints are proven",
+    "4A-F add deep tenant-safe readiness evidence"
+  ]
+}

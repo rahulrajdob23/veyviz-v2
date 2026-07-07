@@ -1,0 +1,48 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_models_camera_model_ts",
+      "label": "camera.model.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\models\\camera.model.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "camera_model_cameraentity",
+      "label": "CameraEntity",
+      "file_type": "code",
+      "source_file": "alerts\\src\\models\\camera.model.ts",
+      "source_location": "L13"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_models_camera_model_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\models\\camera.model.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_models_camera_model_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\models\\camera.model.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_models_camera_model_ts",
+      "target": "camera_model_cameraentity",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\models\\camera.model.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

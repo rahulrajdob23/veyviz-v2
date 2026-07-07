@@ -1,0 +1,191 @@
+{
+  "generatedAtUtc": "2026-07-04T15:57:11.454Z",
+  "namespace": "vevyiz-tenants",
+  "ok": true,
+  "deploymentCount": 26,
+  "notReady": [],
+  "deployments": [
+    {
+      "name": "alerts-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "analytics-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "api-gateway-alerts",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "api-gateway-core",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "clamav",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "cloud-processor",
+      "desired": 0,
+      "updated": 0,
+      "ready": 0,
+      "available": 0
+    },
+    {
+      "name": "device-identity-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "forensics-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "integration-dispatcher",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "keycloak",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "legal-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "live-transcoder",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "lpr-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "mediamtx",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "mqtt-bridge",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "operations-ledger-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "policy-audit-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "recordings-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "redis-publisher-bridge",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "reports-service",
+      "desired": 4,
+      "updated": 4,
+      "ready": 4,
+      "available": 4
+    },
+    {
+      "name": "runtime-config-controller",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "signaling",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "topology-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "turn",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "watchlist-service",
+      "desired": 1,
+      "updated": 1,
+      "ready": 1,
+      "available": 1
+    },
+    {
+      "name": "web",
+      "desired": 2,
+      "updated": 2,
+      "ready": 2,
+      "available": 2
+    }
+  ]
+}

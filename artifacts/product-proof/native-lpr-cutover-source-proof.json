@@ -1,0 +1,63 @@
+{
+  "proofName": "native-lpr-cutover-source-proof",
+  "status": "source_verified",
+  "generatedAt": "2026-07-04T09:00:28.362Z",
+  "worktree": "E:/Quadbridge/Veyviz/codex-worktrees/fpc-native-lpr-cutover",
+  "branch": "codex/fpc-native-lpr-cutover",
+  "base": "codex/prd-final-production-closure",
+  "environment": {
+    "approvedEnvironment": "vevyiz-tenants",
+    "approvedProjectOnly": true,
+    "disallowedProjectReferencedInOwnedFiles": false
+  },
+  "gateway": {
+    "flagTrueRoutesToNative": true,
+    "flagFalseRoutesToAnalyticsCompatibility": true,
+    "publicApiLprRoutesStable": true
+  },
+  "helm": {
+    "productionAuthorityEnabled": true,
+    "defaultAuthorityDisabled": true,
+    "rollbackFallbackDisabled": true,
+    "lprLedgerDiscoveryPresent": true
+  },
+  "nativeLpr": {
+    "recognitionIngestNative": true,
+    "visitSessionsNative": true,
+    "vehiclePoliciesNative": true,
+    "purposesNative": true,
+    "visitorLogsNative": true,
+    "visitDecisionsNative": true,
+    "authorityFlagsNative": true,
+    "lprAlertsNative": true,
+    "deniedEntryDoesNotMutatePolicy": true,
+    "authorizedOnceDoesNotMutatePolicy": true
+  },
+  "backfill": {
+    "dryRunGuardPresent": true,
+    "parityCountInputsPresent": true,
+    "liveBackfillExecuted": false
+  },
+  "tenantIsolation": {
+    "nativeFiltersTenantScoped": true
+  },
+  "ledger": {
+    "nativeLprToLedgerDurableOutbox": true,
+    "eventType": "lpr.visit_decision_recorded.v1"
+  },
+  "reports": {
+    "lprFactsForReportsExportsPresent": true
+  },
+  "rollback": {
+    "flagRollback": "set LPR_SERVICE_AUTHORITY_ENABLED=false",
+    "compatibilityPath": "Analytics LPR commands remain available when flag is false",
+    "fallbackFlagDefaultDisabled": true
+  },
+  "runtimeMutation": {
+    "performed": false,
+    "kubectlApplyPatchDelete": false,
+    "liveDbMutation": false,
+    "secretManagerMutation": false,
+    "dockerBuildPush": false
+  }
+}

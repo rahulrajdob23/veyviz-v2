@@ -1,0 +1,555 @@
+import { chromium } from 'playwright';
+import { renderEnterpriseReportHtml } from './report-enterprise-html.renderer';
+import { getReportPdfSectionManifest, renderReportPdf } from './report-pdf.renderer';
+import {
+  formatReportDate,
+  formatReportNumber,
+  formatReportPercent,
+  getReportPdfFilename,
+  stabilizeReportPdfData,
+  type ReportPdfData,
+} from './report-pdf';
+
+jest.mock('playwright', () => ({
+  chromium: {
+    launch: jest.fn(),
+  },
+}));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+function createReportData(): ReportPdfData {
+  return {
+    meta: {
+      reportId: 'RPT-demo-20260417T120000-000',
+      siteName: 'Demo Site',
+      siteLocation: 'Pune',
+      preparedFor: 'Operations',
+      generatedAt: '2026-04-17T12:00:00.000Z',
+      dateFrom: '2026-04-17T11:00:00.000Z',
+      classification: 'Confidential',
+      window: '11:00 - 12:00',
+      locale: 'en',
+      direction: 'ltr',
+    },
+    summary: {
+      status: 'Nominal',
+      text: 'Demo report summary.',
+    },
+    kpis: {
+      totalOccupancy: 15,
+      peakOccupancy: 21,
+      peakTime: '11:45',
+      avgDwellTime: '~45 min (est)',
+      cameraHealth: 98.5,
+      cameraTotal: 4,
+      cameraOffline: 1,
+      totalEntries: 125,
+      floorsMonitored: 2,
+      activeZones: 5,
+    },
+    demographics: {
+      distribution: [],
+    },
+    timeAnalysis: {
+      hourly: [
+        { time: '12:00', count: 8 },
+        { time: '11:00', count: 4 },
+      ],
+      segments: [
+        { label: 'Morning', avgOccupancy: 10, trend: '+5%' },
+        { label: 'Afternoon', avgOccupancy: 12, trend: '+8%' },
+      ],
+    },
+    floorPerformance: [
+      {
+        floor: 'Floor B',
+        totalCount: 9,
+        peakCount: 14,
+        peakPeriod: '11:30',
+        segments: { morning: 3, afternoon: 4, evening: 2 },
+        topZone: 'Zone 2',
+      },
+      {
+        floor: 'Floor A',
+        totalCount: 6,
+        peakCount: 10,
+        peakPeriod: '11:15',
+        segments: { morning: 2, afternoon: 3, evening: 1 },
+        topZone: 'Zone 1',
+      },
+    ],
+    alerts: {
+      total: 3,
+      byCategory: [
+        { category: 'suspicious', count: 1 },
+        { category: 'operational', count: 2 },
+      ],
+      byType: [
+        { type: 'door-forced', count: 1 },
+        { type: 'overcrowd', count: 2 },
+      ],
+      byZone: [
+        { zone: 'Zone B', floor: 'Floor B', count: 1 },
+        { zone: 'Zone A', floor: 'Floor A', count: 2 },
+      ],
+      byFloor: [
+        { floor: 'Floor B', count: 1 },
+        { floor: 'Floor A', count: 2 },
+      ],
+    },
+    analytics: {
+      footfall: {
+        totalIn: 125,
+        totalOut: 90,
+        netTally: 35,
+        peakHour: '11:00 - 12:00',
+        entries: [
+          {
+            location: 'West Entry',
+            cameraId: 'cam-2',
+            totalIn: 30,
+            totalOut: 21,
+            netTally: 9,
+          },
+          {
+            location: 'East Entry',
+            cameraId: 'cam-1',
+            totalIn: 95,
+            totalOut: 69,
+            netTally: 26,
+          },
+        ],
+      },
+      perimeters: [
+        {
+          zone: 'Zone B',
+          cameraId: 'cam-4',
+          avgOccupancy: 4.2,
+          maxOccupancy: 10,
+        },
+        {
+          zone: 'Zone A',
+          cameraId: 'cam-3',
+          avgOccupancy: 5.5,
+          maxOccupancy: 12,
+        },
+      ],
+      hourlyFootfall: [
+        { hour: '11:00', count: 95 },
+        { hour: '12:00', count: 30 },
+      ],
+      occupancyCurve: [
+        { hour: '11:00', count: 87 },
+        { hour: '12:00', count: 81 },
+      ],
+      anomalies: [
+        { message: 'Second anomaly', time: '11:40', severity: 'high' },
+        { message: 'First anomaly', time: '11:10', severity: 'critical' },
+      ],
+      hotColdZones: {
+        hot: [
+          { name: 'Zone Z', flow: 320, insight: 'Busy.' },
+          { name: 'Zone A', flow: 320, insight: 'Also busy.' },
+        ],
+        cold: [
+          { name: 'Zone C', flow: 20, insight: 'Quiet.' },
+          { name: 'Zone B', flow: 20, insight: 'Also quiet.' },
+        ],
+      },
+      conversionFunnel: [
+        {
+          storeName: 'Store B',
+          captureRate: 15.5,
+          fromPassage: 'Main Passage',
+          storeEntries: 31,
+          passageTraffic: 200,
+        },
+        {
+          storeName: 'Store A',
+          captureRate: 15.5,
+          fromPassage: 'Main Passage',
+          storeEntries: 30,
+          passageTraffic: 200,
+        },
+      ],
+      leaderboards: {
+        byVolume: [
+          { name: 'Zone B', entries: 50 },
+          { name: 'Zone A', entries: 50 },
+        ],
+        byDensity: [
+          { name: 'Zone B', count: 12 },
+          { name: 'Zone A', count: 12 },
+        ],
+        byDwellTime: [
+          { name: 'Zone B', minutes: 9 },
+          { name: 'Zone A', minutes: 9 },
+        ],
+      },
+      offlineCameras: [
+        { cameraId: 'cam-2', location: 'West Entry', lastHeartbeat: '2026-04-17 11:55:00' },
+        { cameraId: 'cam-1', location: 'East Entry', lastHeartbeat: '2026-04-17 11:50:00' },
+      ],
+      systemUptimePct: 98.5,
+      avgCaptureRate: 15.5,
+      topConversionStore: {
+        name: 'Store A',
+        rate: 15.5,
+        passage: 'Main Passage',
+      },
+    },
+    dataQuality: {
+      label: 'Complete',
+      description: 'Core report sections were populated for this reporting window.',
+      coveragePct: 92,
+      tone: 'good',
+    },
+    topRisks: [
+      { title: 'Priority anomaly', detail: 'Investigate the critical alert recorded at 11:10.' },
+      { title: 'Offline cameras', detail: 'Two cameras were offline during the window.' },
+    ],
+    recommendedActions: [
+      { action: 'Review the anomaly', owner: 'Security', priority: 'High' },
+      { action: 'Restore the offline cameras', owner: 'Infrastructure', priority: 'High' },
+      { action: 'Confirm uptime trend', owner: 'Operations', priority: 'Medium' },
+    ],
+  } as unknown as ReportPdfData;
+}
+
+function createBrowserMock() {
+  const page = {
+    setContent: jest.fn().mockResolvedValue(undefined),
+    emulateMedia: jest.fn().mockResolvedValue(undefined),
+    pdf: jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4\nmock pdf')),
+  };
+  const browser = {
+    newPage: jest.fn().mockResolvedValue(page),
+    close: jest.fn().mockResolvedValue(undefined),
+  };
+  return { browser, page };
+}
+
+describe('report-pdf helpers', () => {
+  it('stabilizes report data ordering without changing the original object', () => {
+    const original = createReportData();
+    const stabilized = stabilizeReportPdfData(original);
+
+    expect(stabilized).not.toBe(original);
+    expect(original.floorPerformance[0].floor).toBe('Floor B');
+    expect(stabilized.floorPerformance.map((entry) => entry.floor)).toEqual(['Floor A', 'Floor B']);
+    expect(stabilized.alerts.byCategory).toEqual([
+      { category: 'operational', count: 2 },
+      { category: 'suspicious', count: 1 },
+    ]);
+    expect(stabilized.analytics.hotColdZones?.hot.map((entry) => entry.name)).toEqual([
+      'Zone A',
+      'Zone Z',
+    ]);
+    expect(stabilized.analytics.hotColdZones?.cold.map((entry) => entry.name)).toEqual([
+      'Zone B',
+      'Zone C',
+    ]);
+    expect(stabilized.analytics.conversionFunnel?.map((entry) => entry.storeName)).toEqual([
+      'Store A',
+      'Store B',
+    ]);
+  });
+
+  it('formats filenames and fallback values consistently', () => {
+    expect(getReportPdfFilename('RPT-123')).toBe('Veyviz_Report_RPT-123.pdf');
+    expect(formatReportNumber(undefined)).toBe('-');
+    expect(formatReportPercent(undefined)).toBe('-');
+    expect(formatReportDate(undefined)).toBe('-');
+  });
+});
+
+describe('report-html-renderer', () => {
+  it('renders an evidence appendix when source-backed claims are present', () => {
+    const data = stabilizeReportPdfData({
+      ...createReportData(),
+      evidence: {
+        schemaVersion: 'veyviz.reportEvidence.v1',
+        sources: [
+          {
+            id: 'E-001',
+            label: 'Camera health snapshot',
+            kind: 'aggregate',
+            generatedAt: '2026-04-17T12:00:00.000Z',
+            tenantId: 'tenant-1',
+            site: 'site-a',
+            fields: ['cameraId', 'status', 'updatedAt'],
+            recordCount: 4,
+          },
+        ],
+        claims: [
+          {
+            id: 'C-001',
+            text: '1 of 4 cameras were offline at report end.',
+            type: 'metric',
+            evidenceIds: ['E-001'],
+            status: 'supported',
+          },
+        ],
+        coverage: { supported: 1, partial: 0, unavailable: 0 },
+        warnings: [],
+      },
+    } as unknown as ReportPdfData);
+
+    const html = renderEnterpriseReportHtml({ data, charts: {} });
+
+    expect(html).toContain('Evidence Appendix');
+    expect(html).toContain('Camera health snapshot');
+    expect(html).toContain('1 of 4 cameras were offline at report end.');
+    expect(html).toContain('E-001');
+  });
+
+  it('renders the enterprise HTML template from canonical report data', () => {
+    const data = stabilizeReportPdfData(createReportData());
+    const html = renderEnterpriseReportHtml({
+      data,
+      charts: {
+        hourlyFootfall: 'data:image/png;base64,hourly',
+        occupancyCurve: 'data:image/png;base64,occupancy',
+      },
+    });
+
+    expect(html).toContain('Operations, Security &amp; Infrastructure Report');
+    expect(html).toContain('Report Confidence: Complete');
+    expect(html).toContain('data:image/png;base64,hourly');
+    expect(html).toContain('data:image/png;base64,occupancy');
+    expect(html.match(/<section class="page">/g)).toHaveLength(3);
+    expect(html).not.toContain('~45 min (est)');
+  });
+
+  it('omits the traffic page when the window is effectively zero-only', () => {
+    const data = stabilizeReportPdfData({
+      ...createReportData(),
+      analytics: {
+        ...createReportData().analytics,
+        footfall: {
+          ...createReportData().analytics.footfall,
+          totalIn: 0,
+          totalOut: 0,
+          netTally: 0,
+        },
+        hourlyFootfall: [
+          { hour: '11:00', count: 0 },
+          { hour: '12:00', count: 0 },
+        ],
+        occupancyCurve: [
+          { hour: '11:00', count: 0 },
+          { hour: '12:00', count: 0 },
+        ],
+        perimeters: [],
+      },
+      floorPerformance: [],
+      zonePerformanceRows: [],
+    });
+    const html = renderEnterpriseReportHtml({
+      data,
+      charts: {},
+    });
+
+    expect(html).not.toContain('Traffic & Occupancy');
+    expect(html).toContain('Alerts, Anomalies &amp; Infrastructure');
+    expect(html).not.toContain('data:image/png;base64,');
+  });
+
+  it('skips all-zero charts so sparse windows stay visually quiet', async () => {
+    const data = stabilizeReportPdfData({
+      ...createReportData(),
+      analytics: {
+        ...createReportData().analytics,
+        hourlyFootfall: [
+          { hour: '11:00', count: 0 },
+          { hour: '12:00', count: 0 },
+        ],
+        occupancyCurve: [
+          { hour: '11:00', count: 0 },
+          { hour: '12:00', count: 0 },
+        ],
+      },
+    });
+    const buildChart = jest.fn(async (title: string) => {
+      return { title, buffer: Buffer.from(`${title}-png`) };
+    });
+    const { browser, page } = createBrowserMock();
+    const launchMock = jest.mocked(chromium.launch);
+    launchMock.mockResolvedValue(browser as never);
+
+    await renderReportPdf({
+      data,
+      buildChart,
+    });
+
+    expect(buildChart).not.toHaveBeenCalled();
+    expect(page.setContent).toHaveBeenCalledTimes(1);
+    expect(String(page.setContent.mock.calls[0][0])).not.toContain('data:image/png;base64,');
+    expect(browser.close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('renderReportPdf', () => {
+  it('exposes the canonical section manifest in the expected order', () => {
+    const data = stabilizeReportPdfData(createReportData());
+
+    expect(getReportPdfSectionManifest(data)).toEqual([
+      {
+        key: 'executive-summary',
+        title: 'Executive Summary',
+        fields: [
+          'meta.reportId',
+          'meta.siteName',
+          'meta.siteLocation',
+          'meta.generatedAt',
+          'summary.status',
+          'summary.text',
+          'dataQuality',
+          'topRisks',
+          'recommendedActions',
+        ],
+      },
+      {
+        key: 'traffic-occupancy',
+        title: 'Traffic / Occupancy',
+        fields: [
+          'kpis.totalEntries',
+          'kpis.peakOccupancy',
+          'kpis.totalOccupancy',
+          'analytics.footfall',
+          'analytics.hourlyFootfall',
+          'analytics.occupancyCurve',
+          'zonePerformanceRows',
+          'floorPerformance',
+        ],
+      },
+      {
+        key: 'alerts-infrastructure',
+        title: 'Alerts / Infrastructure',
+        fields: [
+          'alerts.total',
+          'alerts.byCategory',
+          'alerts.byType',
+          'alerts.byZone',
+          'analytics.anomalies',
+          'analytics.offlineCameras',
+          'analytics.systemUptimePct',
+        ],
+      },
+      {
+        key: 'methodology-caveats',
+        title: 'Methodology / Caveats',
+        fields: [
+          'meta.window',
+          'meta.dateFrom',
+          'meta.dateTo',
+          'meta.generatedAt',
+          'meta.classification',
+          'meta.locale',
+          'meta.direction',
+          'meta.runContext',
+          'dataQuality',
+          'visibility',
+          'charts',
+        ],
+      },
+    ]);
+  });
+
+  it('renders PDF through Playwright setContent and page.pdf', async () => {
+    const data = stabilizeReportPdfData(createReportData());
+    const buildChart = jest.fn(async (title: string) => {
+      return { title, buffer: Buffer.from(`${title}-png`) };
+    });
+    const { browser, page } = createBrowserMock();
+    const launchMock = jest.mocked(chromium.launch);
+    launchMock.mockResolvedValue(browser as never);
+
+    const result = await renderReportPdf({
+      data,
+      buildChart,
+    });
+
+    expect(buildChart).toHaveBeenCalledTimes(2);
+    expect(buildChart.mock.calls[0][0]).toContain('Footfall');
+    expect(buildChart.mock.calls[1][0]).toContain('Occupancy');
+    expect(launchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headless: true,
+        args: expect.arrayContaining(['--no-sandbox', '--disable-setuid-sandbox']),
+      }),
+    );
+    expect(page.setContent).toHaveBeenCalledTimes(1);
+    expect(String(page.setContent.mock.calls[0][0])).toContain('<div class="report">');
+    expect(String(page.setContent.mock.calls[0][0])).toContain('data:image/png;base64,');
+    expect(page.emulateMedia).toHaveBeenCalledWith({ media: 'print' });
+    expect(page.pdf).toHaveBeenCalledWith({
+      format: 'A4',
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+    expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
+    expect(result.pdfBuffer.subarray(0, 5).toString('utf8')).toBe('%PDF-');
+    expect(browser.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the PDFKit fallback when REPORT_RENDERER=pdfkit', async () => {
+    const previousRenderer = process.env.REPORT_RENDERER;
+    process.env.REPORT_RENDERER = 'pdfkit';
+
+    try {
+      const data = stabilizeReportPdfData(createReportData());
+      const buildChart = jest.fn(async () => {
+        return { title: 'unused', buffer: Buffer.from('unused') };
+      });
+      const { browser, page } = createBrowserMock();
+      const launchMock = jest.mocked(chromium.launch);
+
+      const result = await renderReportPdf({
+        data,
+        buildChart,
+      });
+
+      expect(buildChart).not.toHaveBeenCalled();
+      expect(launchMock).not.toHaveBeenCalled();
+      expect(page.setContent).not.toHaveBeenCalled();
+      expect(browser.close).not.toHaveBeenCalled();
+      expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
+      expect(result.pdfBuffer.subarray(0, 5).toString('utf8')).toBe('%PDF-');
+    } finally {
+      if (previousRenderer === undefined) {
+        delete process.env.REPORT_RENDERER;
+      } else {
+        process.env.REPORT_RENDERER = previousRenderer;
+      }
+    }
+  });
+
+  it('falls back to PDFKit when Playwright rendering fails', async () => {
+    const data = stabilizeReportPdfData(createReportData());
+    const buildChart = jest.fn(async (title: string) => {
+      return { title, buffer: Buffer.from(`${title}-png`) };
+    });
+    const { browser, page } = createBrowserMock();
+    const launchMock = jest.mocked(chromium.launch);
+    launchMock.mockRejectedValueOnce(new Error('chromium unavailable'));
+    const onWarn = jest.fn();
+
+    const result = await renderReportPdf({
+      data,
+      buildChart,
+      onWarn,
+    });
+
+    expect(buildChart).toHaveBeenCalledTimes(2);
+    expect(launchMock).toHaveBeenCalledTimes(1);
+    expect(page.setContent).not.toHaveBeenCalled();
+    expect(browser.close).not.toHaveBeenCalled();
+    expect(onWarn).toHaveBeenCalledWith(expect.stringContaining('falling back to PDFKit'));
+    expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
+    expect(result.pdfBuffer.subarray(0, 5).toString('utf8')).toBe('%PDF-');
+  });
+});

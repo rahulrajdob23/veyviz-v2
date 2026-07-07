@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: selective-istio-foundation
+  namespace: veyviz-system
+  labels:
+    app.kubernetes.io/name: selective-istio-foundation
+    app.kubernetes.io/component: service-mesh-participation
+  annotations:
+    argocd.argoproj.io/sync-wave: "-14"
+    foundation.veyviz.com/intent: selective-istio-participation-contract
+data:
+  participation-contract.yaml: |
+    controlPlaneNamespace: istio-system
+    defaultParticipation: disabled
+    clusterWideStrictMtlsAllowed: false
+    namespaceLabelDefaults:
+      istio-injection: disabled
+      mesh.veyviz.com/default: disabled
+    optInOnlySurfaces:
+      - public-https-control-plane-ingress
+      - public-mtls-machine-auth-ingress
+      - internal-http-control-plane-after-smoke-tests
+      - keycloak-http-after-identity-smoke-tests
+    excludedSurfaces:
+      - mediamtx-rtsp-rtp-webrtc-media
+      - turn-udp-tcp-relay
+      - vernemq-raw-mqtt-data-plane
+      - redis-mongodb-postgresql
+      - runtime-config-controller
+      - customer-site-connectors-and-dvr-nvr-paths
+  overlay-owned-resources.yaml: |
+    overlayOwnedResources:
+      - IstioOperator or HelmRelease
+      - Gateway
+      - VirtualService
+      - PeerAuthentication
+      - AuthorizationPolicy
+      - namespace or pod injection labels
+    optInGates:
+      identitySmokePassed: required-for-keycloak
+      controlPlaneSmokePassed: required-for-internal-http
+      mediaPlaneExcluded: always
+  guardrails.yaml: |
+    namespaceWideInjectionByDefaultAllowed: false
+    clusterWideStrictMtlsAllowed: false
+    mediaBrokerDatabaseSidecarsAllowedInPhase1: false
+    humanAndMachineIngressTrustBoundariesMustRemainSeparate: true

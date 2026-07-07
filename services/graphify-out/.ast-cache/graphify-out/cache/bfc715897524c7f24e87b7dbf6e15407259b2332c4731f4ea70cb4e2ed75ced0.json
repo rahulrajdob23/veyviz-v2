@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {
+      "id": "recordings_src_dto_common_ts",
+      "label": "common.ts",
+      "file_type": "code",
+      "source_file": "recordings\\src\\dto\\common.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [],
+  "raw_calls": []
+}

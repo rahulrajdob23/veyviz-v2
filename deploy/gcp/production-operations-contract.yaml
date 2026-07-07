@@ -1,0 +1,46 @@
+apiVersion: infrastructure.veyviz.com/v1alpha1
+kind: ProductionOperationsContract
+metadata:
+  name: veyviz-prod-asia-operations
+  annotations:
+    veyviz.io/source-doc: docs/k8s-backup-restore-proof-plan.md,docs/adr/ADR-007-security-platform-wif-secrets-istio-velero.md
+spec:
+  region: asia-south1
+  observability:
+    logging: cloud-logging
+    monitoring: cloud-monitoring
+    metrics: managed-service-for-prometheus
+    vmLokiPromtailReplacement: cloud-logging-and-managed-prometheus
+    alertPolicies:
+      - pod-crashloop
+      - 5xx-spikes
+      - certificate-expiry
+      - redis-memory
+      - cloud-sql-saturation
+      - failed-machine-auth
+      - media-path-health
+  disasterRecovery:
+    cloudSql:
+      keycloak:
+        pitrRequired: true
+        restoreDrill: login-token-admin-readback
+      forensics:
+        pitrRequired: true
+        restoreDrill: search-task-callback-result-audit-readback
+    mongodb:
+      providerBackupOrPitrRequired: true
+      restoreDrill: domain-sample-readback-including-watchlist
+    gcs:
+      versioningRequired: true
+      restoreDrill: signed-url-readback-for-recordings-reports-watchlist-forensics
+    secretManager:
+      versionRollbackRequired: true
+      restoreDrill: prior-version-rollout-and-rollback
+    velero:
+      objectRestoreRequired: true
+      databaseAuthority: native-datastore-backups-not-velero
+      secretsExcluded: true
+    redis:
+      recreationDrillRequired: true
+      durableDataLossAllowed: false
+      authority: transient-cache-session-stream-only

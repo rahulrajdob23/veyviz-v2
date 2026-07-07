@@ -1,0 +1,82 @@
+{
+  "phase": "12B",
+  "title": "Legal service extraction foundation",
+  "liveMutationPerformed": false,
+  "productionReady": false,
+  "externalRouteChanged": false,
+  "tenantSemanticsChanged": false,
+  "routeOrCommandRenamed": false,
+  "mtlsOrCertificateBehaviorChanged": false,
+  "secretOrIamMutated": false,
+  "currentService": "topology-service",
+  "targetService": "legal-service",
+  "legalBoundary": {
+    "currentOwner": "topology-service",
+    "targetOwner": "legal-service",
+    "modulePath": "services/topology/src/modules/legal-boundary.module.ts",
+    "servicePath": "services/topology/src/services/legal.service.ts",
+    "controllerPath": "services/topology/src/domains/topology/topology.controller.ts",
+    "exports": [
+      "LegalService"
+    ],
+    "commands": [
+      "legal.documents.current",
+      "legal.acceptance.status",
+      "legal.acceptance.accept",
+      "legal.acceptance.audit.list"
+    ],
+    "documentTypes": [
+      "terms_and_conditions",
+      "privacy_policy",
+      "ai_acceptable_use_policy"
+    ],
+    "dataModels": [
+      "LegalDocumentEntity",
+      "LegalAcceptanceEntity"
+    ],
+    "behaviorsPreserved": [
+      "current required document lookup",
+      "locale fallback to English for missing required document types",
+      "stable legal content hashing",
+      "per-tenant principal acceptance status",
+      "idempotent required document acceptance writes",
+      "legal acceptance audit listing"
+    ],
+    "policyAuditDependency": {
+      "preserved": true,
+      "currentOwner": "topology-service",
+      "futureOwner": "policy-audit-service",
+      "requirement": "Future legal-service extraction must keep legal acceptance decisions correlated with policy-audit ownership without changing acceptance audit semantics."
+    }
+  },
+  "futureExtractionRequirements": [
+    "Keep the four existing legal RPC commands and their payload tenant semantics until a separately versioned contract migration is approved.",
+    "Move LegalDocumentEntity and LegalAcceptanceEntity ownership only with a data migration and read-after-write compatibility plan.",
+    "Preserve required-document hashing, locale fallback, effective-date selection, and idempotent acceptance upserts.",
+    "Preserve legal acceptance audit listing shape and introduce policy-audit integration only as an additive internal dependency.",
+    "Do not move legal traffic through a new external route, API Gateway source, or production config in this foundation phase."
+  ],
+  "guardrails": [
+    "No live mutation.",
+    "No external route change.",
+    "No tenant semantic change.",
+    "No route or command rename.",
+    "No certificate, device identity, service-client, mTLS, Secret, IAM, deploy, API Gateway, package, or production config edit.",
+    "Policy-audit dependency remains a future extraction requirement."
+  ],
+  "validation": [
+    "node --test tools/architecture/check-phase-12b-legal-service-extraction-foundation.test.mjs",
+    "node tools/architecture/check-phase-12b-legal-service-extraction-foundation.mjs",
+    "pnpm --filter @veyviz/topology run build",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "residualRisks": [
+    "Legal data still lives in topology-service Mongo model registration until a future migration plan is approved.",
+    "Legal-service extraction still needs an internal transport contract and compatibility tests for the existing topology RPC commands.",
+    "Policy-audit correlation for future legal decisions is documented but not introduced in this no-behavior-change foundation."
+  ]
+}

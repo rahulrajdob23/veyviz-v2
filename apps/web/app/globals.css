@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 210 28% 98%;
+  --foreground: 222 40% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 40% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 40% 14%;
+  --primary: 214 100% 50%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 215 22% 92%;
+  --secondary-foreground: 222 40% 14%;
+  --muted: 215 26% 94%;
+  --muted-foreground: 218 12% 46%;
+  --accent: 214 26% 90%;
+  --accent-foreground: 222 40% 14%;
+  --destructive: 0 84% 56%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 214 22% 86%;
+  --input: 214 22% 86%;
+  --ring: 214 100% 50%;
+  --radius: 10px;
+  --radius-xl: 16px;
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+}
+
+.dark {
+  --background: 220 26% 8%;
+  --foreground: 210 40% 96%;
+  --card: 220 24% 10%;
+  --card-foreground: 210 40% 96%;
+  --popover: 220 24% 10%;
+  --popover-foreground: 210 40% 96%;
+  --primary: 215 100% 60%;
+  --primary-foreground: 220 26% 8%;
+  --secondary: 220 18% 14%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 220 18% 16%;
+  --muted-foreground: 215 19% 65%;
+  --accent: 215 23% 18%;
+  --accent-foreground: 210 40% 96%;
+  --destructive: 0 62% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 18% 18%;
+  --input: 220 18% 18%;
+  --ring: 215 90% 70%;
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+@layer base {
+  html {
+    background:
+      radial-gradient(circle at top left, rgba(15, 98, 254, 0.08), transparent 34%),
+      radial-gradient(circle at right 20%, rgba(14, 165, 233, 0.08), transparent 24%),
+      hsl(var(--background));
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100svh;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .safe-px {
+    padding-left: var(--safe-area-left);
+    padding-right: var(--safe-area-right);
+  }
+
+  .safe-pt {
+    padding-top: var(--safe-area-top);
+  }
+
+  .safe-pb {
+    padding-bottom: var(--safe-area-bottom);
+  }
+
+  .app-page-padding {
+    padding-left: clamp(0.875rem, 2vw, 1.5rem);
+    padding-right: clamp(0.875rem, 2vw, 1.5rem);
+    padding-top: clamp(0.875rem, 1.6vw, 1.25rem);
+    padding-bottom: calc(clamp(1rem, 1.8vw, 1.5rem) + var(--safe-area-bottom));
+  }
+
+  .glass-panel {
+    backdrop-filter: blur(18px);
+    background-color: hsl(var(--card) / 0.78);
+  }
+
+  html:not(.dark) .drawing-calibration-tool .bg-slate-950\/95,
+  html:not(.dark) .drawing-calibration-tool .bg-slate-950\/80,
+  html:not(.dark) .drawing-calibration-tool .bg-slate-950\/60,
+  html:not(.dark) .drawing-calibration-tool .bg-slate-950\/40,
+  html:not(.dark) .drawing-calibration-tool .bg-slate-950\/30 {
+    background-color: hsl(var(--card) / 0.96) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .bg-slate-900\/80,
+  html:not(.dark) .drawing-calibration-tool .bg-slate-900\/50 {
+    background-color: hsl(var(--muted) / 0.78) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .border-slate-600,
+  html:not(.dark) .drawing-calibration-tool .border-slate-700,
+  html:not(.dark) .drawing-calibration-tool .border-slate-700\/60,
+  html:not(.dark) .drawing-calibration-tool .border-slate-700\/70,
+  html:not(.dark) .drawing-calibration-tool .border-slate-800,
+  html:not(.dark) .drawing-calibration-tool .border-slate-800\/80 {
+    border-color: hsl(var(--border)) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .text-slate-100,
+  html:not(.dark) .drawing-calibration-tool .text-slate-200,
+  html:not(.dark) .drawing-calibration-tool .text-slate-300 {
+    color: hsl(var(--foreground)) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .text-slate-400,
+  html:not(.dark) .drawing-calibration-tool .text-slate-500 {
+    color: hsl(var(--muted-foreground)) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .bg-blue-950\/20 {
+    background-color: hsl(214 100% 96% / 0.9) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .border-blue-800\/70 {
+    border-color: hsl(214 84% 68% / 0.8) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .text-blue-50,
+  html:not(.dark) .drawing-calibration-tool .text-blue-100,
+  html:not(.dark) .drawing-calibration-tool .text-blue-200,
+  html:not(.dark) .drawing-calibration-tool .text-blue-300 {
+    color: hsl(214 74% 32%) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .bg-emerald-950\/10,
+  html:not(.dark) .drawing-calibration-tool .bg-emerald-950\/25 {
+    background-color: hsl(152 70% 94% / 0.9) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .border-emerald-900\/50,
+  html:not(.dark) .drawing-calibration-tool .border-emerald-700\/70 {
+    border-color: hsl(152 44% 52% / 0.7) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .text-emerald-50,
+  html:not(.dark) .drawing-calibration-tool .text-emerald-100,
+  html:not(.dark) .drawing-calibration-tool .text-emerald-200 {
+    color: hsl(153 60% 24%) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .bg-red-950\/20,
+  html:not(.dark) .drawing-calibration-tool .bg-red-950\/30 {
+    background-color: hsl(0 84% 96% / 0.92) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .border-red-900\/60,
+  html:not(.dark) .drawing-calibration-tool .border-red-700\/70 {
+    border-color: hsl(0 74% 63% / 0.72) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .text-red-50,
+  html:not(.dark) .drawing-calibration-tool .text-red-100 {
+    color: hsl(0 74% 34%) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .bg-amber-950\/25 {
+    background-color: hsl(43 96% 94% / 0.92) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .border-amber-700\/70 {
+    border-color: hsl(37 78% 54% / 0.72) !important;
+  }
+
+  html:not(.dark) .drawing-calibration-tool .text-amber-50,
+  html:not(.dark) .drawing-calibration-tool .text-amber-200 {
+    color: hsl(35 88% 28%) !important;
+  }
+}
+
+@layer components {
+  .focus-ring {
+    @apply ring-ring ring-offset-background outline-none ring-2 ring-offset-2 transition-shadow;
+  }
+}

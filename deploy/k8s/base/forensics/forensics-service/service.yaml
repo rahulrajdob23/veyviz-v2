@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: forensics-service
+  annotations:
+    connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+    connectivity.veyviz.com/internal-routes: forensics.searches.start,forensics.searches.get,forensics.callbacks.ingest
+    storage.veyviz.com/authority: cloud-sql-postgresql
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: forensics-service
+    app.kubernetes.io/component: forensics
+  ports:
+    - name: tcp
+      port: 7001
+      targetPort: tcp

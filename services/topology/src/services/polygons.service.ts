@@ -1,0 +1,172 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+import Redis from 'ioredis';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolveSecretEnvValue } from '@veyviz/shared';
+import { isAlertsDomainEnabled } from '../domains/runtime-domain';
+
+export type Roi = {
+  id: string;
+  type: string;
+  featureId: string;
+  name: string;
+  color: string;
+  points: unknown[];
+  updatedAt: string;
+};
+
+const resolveTopologyRedisUrl = () =>
+  resolveSecretEnvValue({
+    fileKeys: ['REDIS_URL_FILE', 'WATCHLIST_REDIS_URL_FILE'],
+    valueKeys: ['REDIS_URL', 'WATCHLIST_REDIS_URL'],
+    readFile: (filePath) => readFileSync(filePath, 'utf8'),
+  }) || 'redis://localhost:6379/0';
+
+@Injectable()
+export class PolygonsService implements OnModuleInit, OnModuleDestroy {
+  private redis: Redis | null = null;
+  private readonly loggerPrefix = 'polygons';
+  private readonly redisUrl = resolveTopologyRedisUrl();
+
+  async onModuleInit() {
+    if (!isAlertsDomainEnabled('topology')) {
+      return;
+    }
+    try {
+      this.redis = new Redis(this.redisUrl, { lazyConnect: true });
+      await this.redis.connect();
+    } catch {
+      throw new Error('CRITICAL FATAL: REDIS_URL connection failed for polygon storage.');
+    }
+  }
+
+  async onModuleDestroy() {
+    await this.redis?.quit();
+  }
+
+  async list(tenantId: string, cameraId: string) {
+    if (!cameraId) {
+      throw new BadRequestException('cameraId is required');
+    }
+    const raw = await this.requireRedis().hgetall(this.cameraKey(tenantId, cameraId));
+    if (!Object.keys(raw).length) {
+      return [];
+    }
+    return Object.values(raw)
+      .map((entry) => this.parseRoi(entry))
+      .filter((roi): roi is Roi => Boolean(roi));
+  }
+
+  async replace(tenantId: string, cameraId: string, rois: unknown[]) {
+    if (!cameraId) {
+      throw new BadRequestException('cameraId is required');
+    }
+    if (!Array.isArray(rois)) {
+      throw new BadRequestException('rois must be an array');
+    }
+
+    const key = this.cameraKey(tenantId, cameraId);
+    const redis = this.requireRedis();
+    await redis.del(key);
+
+    if (rois.length > 0) {
+      const payload: Record<string, string> = {};
+      for (const roi of rois) {
+        const parsed = this.coerceRoi(roi, cameraId);
+        payload[parsed.id] = JSON.stringify(parsed);
+      }
+      await redis.hset(key, payload);
+    }
+
+    return { saved: rois.length };
+  }
+
+  async saveOne(tenantId: string, cameraId: string, body: Record<string, unknown>) {
+    if (!cameraId) {
+      throw new BadRequestException('cameraId is required');
+    }
+    const roi = this.coerceRoi(body, cameraId);
+    await this.requireRedis().hset(this.cameraKey(tenantId, cameraId), roi.id, JSON.stringify(roi));
+    return roi;
+  }
+
+  async remove(tenantId: string, cameraId: string, id?: string) {
+    if (!cameraId) {
+      throw new BadRequestException('cameraId is required');
+    }
+    const redis = this.requireRedis();
+    const key = this.cameraKey(tenantId, cameraId);
+
+    if (id) {
+      const removed = await redis.hdel(key, id);
+      if (!removed) {
+        throw new NotFoundException(`ROI ${id} not found`);
+      }
+      return { success: true };
+    }
+
+    await redis.del(key);
+    return { success: true };
+  }
+
+  private cameraKey(tenantId: string, cameraId: string) {
+    const tenant = tenantId.trim();
+    if (!tenant) {
+      throw new BadRequestException('tenantId is required');
+    }
+    return `${this.loggerPrefix}:tenant:${tenant}:camera:${cameraId}:rois`;
+  }
+
+  private coerceRoi(payload: unknown, _cameraId: string) {
+    const safePayload = typeof payload === 'object' && payload !== null ? payload : {};
+    const points = Array.isArray((safePayload as Record<string, unknown>).points)
+      ? ((safePayload as Record<string, unknown>).points as unknown[])
+      : [];
+    if (!Array.isArray(points) || !points.length) {
+      throw new BadRequestException('points[] is required');
+    }
+    const payloadObj = safePayload as Record<string, unknown>;
+    const roiId =
+      typeof payloadObj.id === 'string' && payloadObj.id.trim()
+        ? payloadObj.id.trim()
+        : randomUUID();
+    return {
+      id: roiId,
+      type: this.toString(payloadObj.type) || 'polygon',
+      featureId: this.toString(payloadObj.featureId) || '',
+      name: this.toString(payloadObj.name) || '',
+      color: this.toString(payloadObj.color) || '#00bcd4',
+      points,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  private parseRoi(raw: string) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed?.id || !Array.isArray(parsed.points)) {
+        return null;
+      }
+      return parsed as Roi;
+    } catch {
+      return null;
+    }
+  }
+
+  private toString(value: unknown) {
+    return typeof value === 'string' ? value.trim() : undefined;
+  }
+
+  private requireRedis() {
+    if (!this.redis) {
+      throw new Error('CRITICAL FATAL: polygon Redis client not initialized.');
+    }
+    return this.redis;
+  }
+}

@@ -1,0 +1,42 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base/foundation
+  - ../../../base/security
+  - ../../../base/connectivity
+  - ../../../base/ingress
+  - ../../../base/platform-core
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/slice: platform-core
+commonAnnotations:
+  veyviz.io/scaffold: "true"
+  veyviz.io/source-doc: docs/k8s-migration-supervisor-pack.md
+patches:
+  - path: prune-non-core-security-placeholders.yaml
+  - target:
+      group: veyviz.io
+      version: v1alpha1
+      kind: WorkloadIdentityProfile
+      name: phase-1-gke-wif
+    path: workload-identity-profile-patch.yaml
+  - target:
+      group: veyviz.io
+      version: v1alpha1
+      kind: SecretManagerDeliveryProfile
+      name: phase-1-secret-manager-delivery
+    path: secret-manager-delivery-profile-patch.yaml
+  - target:
+      group: veyviz.io
+      version: v1alpha1
+      kind: IstioMeshParticipationProfile
+      name: phase-1-selective-istio
+    path: istio-mesh-participation-profile-patch.yaml
+  - target:
+      group: veyviz.io
+      version: v1alpha1
+      kind: IstioPolicyPlaceholder
+      name: control-plane-http-policy-boundary
+    path: istio-control-plane-policy-patch.yaml

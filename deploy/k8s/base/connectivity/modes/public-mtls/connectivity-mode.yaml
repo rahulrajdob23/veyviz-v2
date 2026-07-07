@@ -1,0 +1,52 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ConnectivityModeProfile
+metadata:
+  name: public-mtls
+  labels:
+    connectivityMode: public-mtls
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  mode: public-mtls
+  implementationState: placeholder-only
+  allowedIsolationTiers:
+    - shared
+    - premium-cell
+  defaultFor: []
+  pathIntent:
+    primaryPath: public-mtls
+    fallbackPathAllowed: false
+    privateAccessGatewayRequired: false
+  publicHttps:
+    browserControlPlane: true
+    separateMachineHostnameRequired: true
+    machineMtlsRequired: true
+    approvedMachineApisOnly: true
+    rawRtspPublishAllowed: false
+    rawMqttAllowed: false
+  privateIngress:
+    machineControl: false
+    mediaPublish: false
+    mqtt: false
+    redisDirect: false
+  mediaPath:
+    ingest: metadata-or-signed-upload-only
+    directPullAllowedByDefault: false
+    rawRtspPublishAllowedByDefault: false
+    aiRead: private-rtsp-ticket
+    viewerRead: public-whep-with-turn-fallback
+  guardrails:
+    requireTenantBoundClientCertificate: true
+    requireRateLimitPolicy: true
+    requireWafPolicy: true
+    requireRequestSizeLimit: true
+    denyDirectRedis: true
+    denyDirectDatabase: true
+    denyRawRtspDefault: true
+    denyRawMqttDefault: true
+  deferredImplementation:
+    - edge mTLS implementation
+    - certificate enrollment and rotation
+    - verified identity propagation
+    - tenant scoped audit logging

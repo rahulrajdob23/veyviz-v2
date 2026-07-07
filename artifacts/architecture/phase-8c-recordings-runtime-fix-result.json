@@ -1,0 +1,58 @@
+{
+  "phase": "8C",
+  "objective": "fix-recordings-service-runtime-readiness-blocker",
+  "liveMutationPerformed": true,
+  "liveMutationType": "env-preserving-deployment-patch",
+  "namespace": "veyviz-qa",
+  "deploymentMutated": "recordings-service",
+  "rootCauseCategory": "DB config",
+  "rootCause": "qa-reports-mongo is backed by emptyDir and restarted after Phase 5D, losing the least-privilege recordings database user. recordings-service still referenced that app-user credential path, so Mongo returned Authentication failed during Nest startup. Because Phase 8C forbids DB/user mutation, readiness was restored with a recordings-service-only env-preserving deployment patch that uses existing QA Mongo root secret metadata and admin auth source.",
+  "sourceChanged": false,
+  "imageBuiltAndPushed": false,
+  "imagePinnedByDigest": true,
+  "envPreserved": true,
+  "rolloutReady": true,
+  "readyReplicas": 1,
+  "serviceType": "ClusterIP",
+  "ingressAbsent": true,
+  "recordingsTcpHealth": {
+    "liveStatus": "pass",
+    "readyStatus": "pass",
+    "deepStatus": "warn"
+  },
+  "productionConfigChanged": false,
+  "deploymentManifestChanged": false,
+  "tenantSemanticsChanged": false,
+  "externalContractsChanged": false,
+  "secretValuesDecoded": false,
+  "secretValuesPrinted": false,
+  "secretValuesAvoided": true,
+  "otherDeploymentsMutated": false,
+  "dbMutationPerformed": false,
+  "secretsCreatedOrChanged": false,
+  "iamChanged": false,
+  "publicIngressCreated": false,
+  "validation": {
+    "focusedCheckerTest": "pass",
+    "focusedChecker": "pass",
+    "recordingsBuild": "pass",
+    "architectureGuardrails": "pass",
+    "contractsCheck": "pass",
+    "contractsTest": "pass",
+    "contractsGuardrails": "pass",
+    "secretHygieneCheck": "pass",
+    "dockerBuildContextCheck": "pass",
+    "gitDiffCheck": "pass",
+    "gitDiffCachedCheck": "pass"
+  },
+  "liveMutationSummary": [
+    "Patched deployment/recordings-service in namespace veyviz-qa only.",
+    "Kept the recordings image pinned to the existing digest.",
+    "Kept the same recordings env names while replacing incorrect Mongo auth references.",
+    "Did not decode or print secret values."
+  ],
+  "blockers": [],
+  "residualRisks": [
+    "Least-privilege recordings DB user is not durable while qa-reports-mongo uses emptyDir; durable least-privilege DB user restoration requires a separate approved DB mutation."
+  ]
+}

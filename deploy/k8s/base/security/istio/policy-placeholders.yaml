@@ -1,0 +1,54 @@
+apiVersion: veyviz.io/v1alpha1
+kind: IstioPolicyPlaceholder
+metadata:
+  name: control-plane-http-policy-boundary
+  labels:
+    securitySurface: selective-istio
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-007-security-platform-wif-secrets-istio-velero.md
+spec:
+  implementationState: placeholder-only
+  workloadSelectorLabel:
+    mesh.veyviz.com/scope: control-plane-http
+  peerAuthentication:
+    mtlsMode: strict-after-every-caller-and-callee-has-sidecar
+    clusterWideStrictMtls: prohibited
+  authorizationPolicy:
+    defaultAction: deny-after-observed-allowlist-is-complete
+    allowIntent:
+      - web-to-api-gateway-core-browser-api
+      - api-gateway-core-to-topology-service
+      - api-gateway-core-to-alerts-analytics-watchlist-recordings-reports
+      - internal-services-to-keycloak-jwks-and-token-validation
+    explicitExclusions:
+      - media-plane-rtsp-rtp-webrtc-turn
+      - mqtt-broker-data-plane
+      - redis-mongodb-postgresql
+      - customer-connectivity-dvr-nvr
+---
+apiVersion: veyviz.io/v1alpha1
+kind: IstioPolicyPlaceholder
+metadata:
+  name: public-mtls-machine-auth-boundary
+  labels:
+    securitySurface: selective-istio
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-007-security-platform-wif-secrets-istio-velero.md
+spec:
+  implementationState: placeholder-only
+  appliesWhen:
+    connectivityMode: public-mtls
+  gatewayIntent:
+    machineAuthSeparateFromHumanOidc: true
+    clientCertificateRequired: true
+    tenantAuthorizationRequired: true
+  allowIntent:
+    - service-client-machine-api-ingest
+    - connector-bootstrap-if-public-mtls-selected
+  denyIntent:
+    - browser-hosts-requiring-client-cert
+    - raw-rtsp-publish
+    - raw-mqtt
+    - redis-or-database-access

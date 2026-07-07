@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - capability-pack.yaml
+  - service-pack.yaml
+  - scaffold-binding.yaml
+  - config-secret-bindings.yaml
+  - secret-provider-class-placeholders.yaml
+  - service-account.yaml
+  - network-policy.yaml
+  - api-gateway-alerts
+  - alerts-service
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/capability-pack: alerts
+      veyviz.io/service-pack: alerts
+commonAnnotations:
+  veyviz.io/scaffold: 'true'
+  veyviz.io/source-doc: docs/adr/ADR-001-tenant-deployment-profile.md,docs/adr/ADR-002-capability-pack-deployment-model.md,docs/adr/ADR-004-storage-strategy-phase-1-vs-phase-2.md,docs/adr/ADR-005-connectivity-and-ingress-model.md,docs/adr/ADR-006-redis-stability-and-eventing-strategy.md

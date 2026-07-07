@@ -1,0 +1,58 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: veyviz-tenant-entrypoints
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    veyviz.io/scaffold: "true"
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - list:
+        elements:
+          - environment: stage
+            appProject: veyviz-stage
+            applicationName: veyviz-stage-demo-shared
+            tenant: demo
+            cell: shared
+            sourcePath: deploy/k8s/overlays/tenants/demo-shared
+            renderedSourcePath: rendered/k8s/stage/shared/demo
+            destinationNamespace: veyviz-stage-shared
+          - environment: prod
+            appProject: veyviz-prod
+            applicationName: veyviz-prod-acme-premium-cell
+            tenant: acme
+            cell: premium-cell
+            sourcePath: deploy/k8s/overlays/tenants/acme-premium-cell
+            renderedSourcePath: rendered/k8s/prod/premium-cell/acme
+            destinationNamespace: veyviz-prod-acme
+  template:
+    metadata:
+      name: "{{.applicationName}}"
+      labels:
+        app.kubernetes.io/part-of: veyviz-hub
+        gitops.veyviz.com/environment: "{{.environment}}"
+        gitops.veyviz.com/tenant: "{{.tenant}}"
+        gitops.veyviz.com/cell: "{{.cell}}"
+        gitops.veyviz.com/scope: tenant
+      annotations:
+        veyviz.io/scaffold: "true"
+        veyviz.io/rendered-output: "{{.renderedSourcePath}}"
+    spec:
+      project: "{{.appProject}}"
+      sources:
+        - repoURL: https://git.example.invalid/veyviz/veyviz-hub.git
+          targetRevision: HEAD
+          path: "{{.sourcePath}}"
+        - repoURL: https://git.example.invalid/veyviz/veyviz-hub.git
+          targetRevision: HEAD
+          path: "{{.renderedSourcePath}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{.destinationNamespace}}"
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true

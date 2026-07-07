@@ -1,0 +1,307 @@
+{
+  "schemaVersion": "veyviz.deploy.finalProof.v1",
+  "capturedAtUtc": "2026-07-04T10:16:22.625Z",
+  "branch": "codex/fpc-deploy",
+  "commit": "49113f148dfc0d2600bf4ba0088940040c795654",
+  "finalDeployStatus": "NO_GO_BLOCKED",
+  "approvedEnvironment": {
+    "projectId": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "cluster": "vevyiz-tenants-gke-asia-south1",
+    "region": "asia-south1",
+    "registry": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz"
+  },
+  "cloudBuildTerraformHelmDeployed": false,
+  "cloudBuildPassed": true,
+  "terraformPlanClean": false,
+  "terraformApplyDone": false,
+  "helmLintPassed": true,
+  "helmTemplatePassed": true,
+  "helmDigestValidationPassed": false,
+  "helmUpgradeDone": false,
+  "rollbackProven": false,
+  "cloudBuild": {
+    "id": "90f82277-f219-499f-8327-ec5e2b6d24dc",
+    "status": "SUCCESS",
+    "tag": "fpc-49113f148dfc-20260704T093727Z",
+    "resultImageCount": 22,
+    "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/90f82277-f219-499f-8327-ec5e2b6d24dc?project=700179369210",
+    "digests": [
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:1495f2f9a9977ba001827fae1151b6eeb6fda7cee4e270b35a93fc76c2f94610",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:1495f2f9a9977ba001827fae1151b6eeb6fda7cee4e270b35a93fc76c2f94610",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/alerts-service/versions/sha256:1495f2f9a9977ba001827fae1151b6eeb6fda7cee4e270b35a93fc76c2f94610",
+        "pushStartTime": "2026-07-04T10:05:53.584160679Z",
+        "pushEndTime": "2026-07-04T10:06:00.893007020Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:6df164b9f978cc5d0ef0a4c1d381369dd08e0abe83c932a6c6e90502efc179a6",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service@sha256:6df164b9f978cc5d0ef0a4c1d381369dd08e0abe83c932a6c6e90502efc179a6",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/analytics-service/versions/sha256:6df164b9f978cc5d0ef0a4c1d381369dd08e0abe83c932a6c6e90502efc179a6",
+        "pushStartTime": "2026-07-04T10:06:00.893916262Z",
+        "pushEndTime": "2026-07-04T10:06:07.163805485Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:6be01a40133b8f17cdaf847651dae95a08a64751fee22c38074b07e854c5cc6e",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway@sha256:6be01a40133b8f17cdaf847651dae95a08a64751fee22c38074b07e854c5cc6e",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/api-gateway/versions/sha256:6be01a40133b8f17cdaf847651dae95a08a64751fee22c38074b07e854c5cc6e",
+        "pushStartTime": "2026-07-04T10:06:07.163882994Z",
+        "pushEndTime": "2026-07-04T10:06:17.510751054Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-processor:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:6a23b57841eb2559119b34163f46e98a6c628ea4843b7295afa8fbae00021d8b",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-processor@sha256:6a23b57841eb2559119b34163f46e98a6c628ea4843b7295afa8fbae00021d8b",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/cloud-processor/versions/sha256:6a23b57841eb2559119b34163f46e98a6c628ea4843b7295afa8fbae00021d8b",
+        "pushStartTime": "2026-07-04T10:06:17.510850847Z",
+        "pushEndTime": "2026-07-04T10:07:12.244774637Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/device-identity-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:fcec0ea4cee1802bb4b60640fd151b52fd62af6cd9e0c1a689afd0c96798ff74",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/device-identity-service@sha256:fcec0ea4cee1802bb4b60640fd151b52fd62af6cd9e0c1a689afd0c96798ff74",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/device-identity-service/versions/sha256:fcec0ea4cee1802bb4b60640fd151b52fd62af6cd9e0c1a689afd0c96798ff74",
+        "pushStartTime": "2026-07-04T10:07:12.244858456Z",
+        "pushEndTime": "2026-07-04T10:07:17.615083347Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:22e4c4cf05e5b2c998d6ad18badd70adb141c9030fb59acf65dd7f3cbcfbfa00",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service@sha256:22e4c4cf05e5b2c998d6ad18badd70adb141c9030fb59acf65dd7f3cbcfbfa00",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/forensics-service/versions/sha256:22e4c4cf05e5b2c998d6ad18badd70adb141c9030fb59acf65dd7f3cbcfbfa00",
+        "pushStartTime": "2026-07-04T10:07:17.615147763Z",
+        "pushEndTime": "2026-07-04T10:07:22.753735594Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:33f99faa267489b6d2dd0705cf6a8d1548d62eb01b71e1369137b9f96793baab",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher@sha256:33f99faa267489b6d2dd0705cf6a8d1548d62eb01b71e1369137b9f96793baab",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/integration-dispatcher/versions/sha256:33f99faa267489b6d2dd0705cf6a8d1548d62eb01b71e1369137b9f96793baab",
+        "pushStartTime": "2026-07-04T10:07:22.753804586Z",
+        "pushEndTime": "2026-07-04T10:07:27.246873164Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:bd7e7ef9471da7d4c72ade271c08ced35cd1b27a19a309fc366e0e22cdb71df3",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak@sha256:bd7e7ef9471da7d4c72ade271c08ced35cd1b27a19a309fc366e0e22cdb71df3",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/keycloak/versions/sha256:bd7e7ef9471da7d4c72ade271c08ced35cd1b27a19a309fc366e0e22cdb71df3",
+        "pushStartTime": "2026-07-04T10:07:27.246964967Z",
+        "pushEndTime": "2026-07-04T10:07:29.927371655Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/lpr-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:32588ea774d14d245adbb4607c7183e57b338d0067b8f45cf2af14f1e306a9ee",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/lpr-service@sha256:32588ea774d14d245adbb4607c7183e57b338d0067b8f45cf2af14f1e306a9ee",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/lpr-service/versions/sha256:32588ea774d14d245adbb4607c7183e57b338d0067b8f45cf2af14f1e306a9ee",
+        "pushStartTime": "2026-07-04T10:07:29.927456114Z",
+        "pushEndTime": "2026-07-04T10:07:36.505349784Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/legal-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:dea1a72a11c3627de10ed535957c7eb390f91244f745c4580778387f881a54b6",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/legal-service@sha256:dea1a72a11c3627de10ed535957c7eb390f91244f745c4580778387f881a54b6",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/legal-service/versions/sha256:dea1a72a11c3627de10ed535957c7eb390f91244f745c4580778387f881a54b6",
+        "pushStartTime": "2026-07-04T10:07:36.505416860Z",
+        "pushEndTime": "2026-07-04T10:07:42.389289995Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:4060bc20e5ff780390dfb9896e41d6a240bdb5909a246ab13ae332be4daf0307",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service@sha256:4060bc20e5ff780390dfb9896e41d6a240bdb5909a246ab13ae332be4daf0307",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/policy-audit-service/versions/sha256:4060bc20e5ff780390dfb9896e41d6a240bdb5909a246ab13ae332be4daf0307",
+        "pushStartTime": "2026-07-04T10:07:42.389375645Z",
+        "pushEndTime": "2026-07-04T10:07:48.134028289Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-bridge:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:cbc67190a1fa7728b262b5eae08a6ab0f671f6b6301b517d2a232bc47047ecec",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-bridge@sha256:cbc67190a1fa7728b262b5eae08a6ab0f671f6b6301b517d2a232bc47047ecec",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/redis-publisher-bridge/versions/sha256:cbc67190a1fa7728b262b5eae08a6ab0f671f6b6301b517d2a232bc47047ecec",
+        "pushStartTime": "2026-07-04T10:07:48.134120574Z",
+        "pushEndTime": "2026-07-04T10:07:53.452834679Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/live-transcoder:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:a39cfe90916dfe4200a7586eea791f334cf7462548394f2d7753b5bbf706b264",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/live-transcoder@sha256:a39cfe90916dfe4200a7586eea791f334cf7462548394f2d7753b5bbf706b264",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/live-transcoder/versions/sha256:a39cfe90916dfe4200a7586eea791f334cf7462548394f2d7753b5bbf706b264",
+        "pushStartTime": "2026-07-04T10:07:53.452918627Z",
+        "pushEndTime": "2026-07-04T10:08:04.150334017Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mqtt-bridge:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:d66ab64873fd3d16e569853133761d7bc197eedc662e64e78e2cb2472eb08de0",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mqtt-bridge@sha256:d66ab64873fd3d16e569853133761d7bc197eedc662e64e78e2cb2472eb08de0",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/mqtt-bridge/versions/sha256:d66ab64873fd3d16e569853133761d7bc197eedc662e64e78e2cb2472eb08de0",
+        "pushStartTime": "2026-07-04T10:08:04.150411863Z",
+        "pushEndTime": "2026-07-04T10:08:07.628923267Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:a7966744ac1b770ecd00f3644eccdf4f3bfbfec9e8aea146baef828508045128",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service@sha256:a7966744ac1b770ecd00f3644eccdf4f3bfbfec9e8aea146baef828508045128",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/operations-ledger-service/versions/sha256:a7966744ac1b770ecd00f3644eccdf4f3bfbfec9e8aea146baef828508045128",
+        "pushStartTime": "2026-07-04T10:08:07.628987128Z",
+        "pushEndTime": "2026-07-04T10:08:13.685469613Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:2844e590e95f6779bbd982385ab65616aaea46fa10d37484918b4fb3cd6a9fc9",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service@sha256:2844e590e95f6779bbd982385ab65616aaea46fa10d37484918b4fb3cd6a9fc9",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/recordings-service/versions/sha256:2844e590e95f6779bbd982385ab65616aaea46fa10d37484918b4fb3cd6a9fc9",
+        "pushStartTime": "2026-07-04T10:08:13.685557237Z",
+        "pushEndTime": "2026-07-04T10:08:19.642702733Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:98ca0b754b057d0976a79d9f3562e19825c2dd3f4e41e6a8a00413f539991c00",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service@sha256:98ca0b754b057d0976a79d9f3562e19825c2dd3f4e41e6a8a00413f539991c00",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/reports-service/versions/sha256:98ca0b754b057d0976a79d9f3562e19825c2dd3f4e41e6a8a00413f539991c00",
+        "pushStartTime": "2026-07-04T10:08:19.642787041Z",
+        "pushEndTime": "2026-07-04T10:08:27.805809752Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:04b1c0cc970e24363788530e3a18560127e1e7933c8074241e6857a51a5cdfd2",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller@sha256:04b1c0cc970e24363788530e3a18560127e1e7933c8074241e6857a51a5cdfd2",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/runtime-config-controller/versions/sha256:04b1c0cc970e24363788530e3a18560127e1e7933c8074241e6857a51a5cdfd2",
+        "pushStartTime": "2026-07-04T10:08:27.805895003Z",
+        "pushEndTime": "2026-07-04T10:08:32.378078498Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/signaling:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:b8b866149a7b3d795c46f98b07d8b21ec0d722021da20ab92d4397a35921f8d7",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/signaling@sha256:b8b866149a7b3d795c46f98b07d8b21ec0d722021da20ab92d4397a35921f8d7",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/signaling/versions/sha256:b8b866149a7b3d795c46f98b07d8b21ec0d722021da20ab92d4397a35921f8d7",
+        "pushStartTime": "2026-07-04T10:08:32.378141965Z",
+        "pushEndTime": "2026-07-04T10:08:35.920876860Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:75d40b021b9e413b54160685ebf866c05926f09225c9a28a3dec0ee2110948d2",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service@sha256:75d40b021b9e413b54160685ebf866c05926f09225c9a28a3dec0ee2110948d2",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/topology-service/versions/sha256:75d40b021b9e413b54160685ebf866c05926f09225c9a28a3dec0ee2110948d2",
+        "pushStartTime": "2026-07-04T10:08:35.921094246Z",
+        "pushEndTime": "2026-07-04T10:08:41.661924851Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:d07c5e3eb08ae1421597e60a4ad681cc768c45e6c7188fb776dbab2f0607158c",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service@sha256:d07c5e3eb08ae1421597e60a4ad681cc768c45e6c7188fb776dbab2f0607158c",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/watchlist-service/versions/sha256:d07c5e3eb08ae1421597e60a4ad681cc768c45e6c7188fb776dbab2f0607158c",
+        "pushStartTime": "2026-07-04T10:08:41.661990658Z",
+        "pushEndTime": "2026-07-04T10:08:47.606634369Z"
+      },
+      {
+        "name": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web:fpc-49113f148dfc-20260704T093727Z",
+        "digest": "sha256:4bcc2a8f9ea50b6636a85582764e92ac886c89f8bb660c07de7882df20a84a83",
+        "immutableImage": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web@sha256:4bcc2a8f9ea50b6636a85582764e92ac886c89f8bb660c07de7882df20a84a83",
+        "artifactRegistryPackage": "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/web/versions/sha256:4bcc2a8f9ea50b6636a85582764e92ac886c89f8bb660c07de7882df20a84a83",
+        "pushStartTime": "2026-07-04T10:08:47.606717403Z",
+        "pushEndTime": "2026-07-04T10:08:54.329450044Z"
+      }
+    ]
+  },
+  "terraform": {
+    "clean": false,
+    "detailedExitCode": 2,
+    "summary": "Plan: 4 to add, 0 to change, 4 to destroy.",
+    "unsafeChanges": [
+      {
+        "id": "secret-manager-provider-credential-version-replacement",
+        "resources": [
+          "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-smtp-password\"]",
+          "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-twilio-auth-token\"]",
+          "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-pass\"]",
+          "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-user\"]"
+        ],
+        "reason": "secret_data forces replacement for live SMTP/Twilio provider credential versions; apply requires explicit operator rotation/adoption decision."
+      }
+    ]
+  },
+  "helm": {
+    "release": {
+      "name": "vevyiz-tenants",
+      "namespace": "vevyiz-tenants",
+      "revision": "149",
+      "status": "deployed",
+      "updated": "2026-07-03 12:51:32.2459183 +0530 IST",
+      "chart": "veyviz-hub-0.1.0",
+      "appVersion": "1.0.0"
+    },
+    "nonDigestImages": [
+      "docker.io/library/haproxy:2.9-alpine",
+      "clamav/clamav:stable",
+      "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.18.3",
+      "bluenviron/mediamtx:1.15.5",
+      "coturn/coturn:4.5.2",
+      "mongo:7",
+      "vernemq/vernemq:1.13.0",
+      "registry.k8s.io/kubectl:v1.30.0"
+    ]
+  },
+  "blockers": [
+    {
+      "id": "terraform-plan-secret-version-replacement",
+      "severity": "apply-blocking",
+      "resources": [
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-smtp-password\"]",
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-alerts-twilio-auth-token\"]",
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-pass\"]",
+        "module.tenant_cell.google_secret_manager_secret_version.runtime[\"vevyiz-tenants-premium-cell-reports-smtp-user\"]"
+      ],
+      "requiredResolution": "Approve provider credential rotation or adopt/import/preserve existing secret versions so Terraform plan is clean."
+    },
+    {
+      "id": "external-support-images-not-digest-pinned",
+      "severity": "release-blocking",
+      "resources": [
+        "docker.io/library/haproxy:2.9-alpine",
+        "clamav/clamav:stable",
+        "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.18.3",
+        "bluenviron/mediamtx:1.15.5",
+        "coturn/coturn:4.5.2",
+        "mongo:7",
+        "vernemq/vernemq:1.13.0",
+        "registry.k8s.io/kubectl:v1.30.0"
+      ],
+      "requiredResolution": "Mirror or pin every support image by approved Artifact Registry digest and rerun Helm digest validation."
+    },
+    {
+      "id": "no-helm-upgrade-or-runtime-convergence",
+      "severity": "proof-blocking",
+      "requiredResolution": "After Terraform and digest blockers clear, run Helm upgrade/install with digest-pinned values and capture rollout/convergence proof."
+    },
+    {
+      "id": "no-rollback-rehearsal",
+      "severity": "proof-blocking",
+      "requiredResolution": "Run approved Helm/Terraform rollback proof after a controlled deployment window."
+    },
+    {
+      "id": "supply-chain-hardening-incomplete",
+      "severity": "hardening-blocking",
+      "requiredResolution": "Enable/record vulnerability scanning, SBOM, and signing evidence for release images.",
+      "details": [
+        "Artifact Registry vulnerability scanning is disabled because containerscanning.googleapis.com is not enabled.",
+        "No SBOM evidence was observed in Cloud Build metadata.",
+        "No image signing evidence was observed in Cloud Build metadata."
+      ]
+    }
+  ],
+  "guardrails": {
+    "localDockerBuild": false,
+    "localDockerPush": false,
+    "terraformApply": false,
+    "helmUpgradeOrInstall": false,
+    "kubectlApplyEditPatchDelete": false,
+    "manualGcpConsoleEdit": false,
+    "manualSecretManagerEdit": false,
+    "secretValuesPrinted": false,
+    "directDbMutation": false,
+    "forbiddenProjectUsed": false
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_reports_reporttemplate_tsx",
+      "label": "ReportTemplate.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "reporttemplate_fmt",
+      "label": "fmt()",
+      "file_type": "code",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L174"
+    },
+    {
+      "id": "reporttemplate_fmtdate",
+      "label": "fmtDate()",
+      "file_type": "code",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L179"
+    },
+    {
+      "id": "reporttemplate_fmtpct",
+      "label": "fmtPct()",
+      "file_type": "code",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L192"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_reports_reporttemplate_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_reports_reporttemplate_tsx",
+      "target": "lucide_react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_reports_reporttemplate_tsx",
+      "target": "reporttemplate_fmt",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L174",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_reports_reporttemplate_tsx",
+      "target": "reporttemplate_fmtdate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L179",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_reports_reporttemplate_tsx",
+      "target": "reporttemplate_fmtpct",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L192",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "reporttemplate_fmt",
+      "callee": "isNaN",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L175"
+    },
+    {
+      "caller_nid": "reporttemplate_fmt",
+      "callee": "toLocaleString",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L176"
+    },
+    {
+      "caller_nid": "reporttemplate_fmtdate",
+      "callee": "toLocaleDateString",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "reporttemplate_fmtpct",
+      "callee": "toFixed",
+      "source_file": "web\\components\\reports\\ReportTemplate.tsx",
+      "source_location": "L194"
+    }
+  ]
+}

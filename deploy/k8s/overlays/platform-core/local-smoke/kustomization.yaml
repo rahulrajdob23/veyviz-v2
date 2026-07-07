@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: veyviz-local-platform-core
+resources:
+  - namespace.yaml
+  - service-accounts.yaml
+  - ../../../base/platform-core
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/environment: local
+      gitops.veyviz.com/scope: platform-core-local-smoke
+commonAnnotations:
+  veyviz.io/gitops-entrypoint: platform-core-local-smoke
+  veyviz.io/local-smoke: "true"
+patches:
+  - path: delete-scaffold-resources.yaml
+  - path: configmap-patches.yaml
+  - path: network-policy-patch.yaml
+  - target:
+      kind: Deployment
+      name: web
+    path: web-deployment-patch.yaml
+  - target:
+      kind: Deployment
+      name: api-gateway-core
+    path: api-gateway-core-deployment-patch.yaml
+  - target:
+      kind: Deployment
+      name: topology-service
+    path: topology-service-deployment-patch.yaml
+  - target:
+      kind: Deployment
+      name: keycloak
+    path: keycloak-deployment-patch.yaml
+images:
+  - name: web
+    newName: registry.k8s.io/e2e-test-images/agnhost
+    newTag: "2.53"
+  - name: api-gateway
+    newName: registry.k8s.io/e2e-test-images/agnhost
+    newTag: "2.53"
+  - name: topology-service
+    newName: registry.k8s.io/e2e-test-images/agnhost
+    newTag: "2.53"
+  - name: quay.io/keycloak/keycloak
+    newName: registry.k8s.io/e2e-test-images/agnhost
+    newTag: "2.53"

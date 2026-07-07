@@ -1,0 +1,21 @@
+# Enables the external Redis publisher bridge/gateway runtime for vevyiz-tenants.
+# Keep the default tenant overlay fail-closed; include this file only for the
+# approved Redis publisher activation or validation flow.
+images:
+  redis-publisher-gateway:
+    repository: redis
+    digest: sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
+
+redisPublisherBridge:
+  enabled: true
+
+redisPublisherGateway:
+  enabled: true
+  storageSize: 4Gi
+  storageClassName: dynamic-rwo
+  tailscale:
+    enabled: true
+    hostname: veyviz-tenants-redis-publisher
+    tailnetDomain: tail4507f4.ts.net
+    serviceTag: tag:veyviz-redis-publisher-prod
+    proxyGroupName: ""

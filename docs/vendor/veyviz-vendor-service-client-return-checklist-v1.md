@@ -1,0 +1,241 @@
+# Veyviz Vendor Service-Client Return Checklist
+
+Version: 1.0  
+Binding date: 2026-06-25  
+Purpose: Information the vendor must return to Veyviz before production activation
+
+## 1. How To Use This Checklist
+
+Complete one checklist per tenant and per service-client. If one vendor supports two tenants, submit two completed checklists.
+
+Plain English: one tenant means one written proof package. Do not combine tenants into one unclear response.
+
+## 1A. Current KGF Studio Production Contract Values
+
+For the current KGF Studio production integration, the vendor response must use these exact values. Do not replace them with older hostnames or short tenant aliases.
+
+| Contract field                           | Required value                                                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Tenant ID                                | `kgf-studio`                                                                              |
+| Browser/bootstrap host                   | `https://app.veyviz.com`                                                                  |
+| Ingest/callback host                     | `https://ingest.veyviz.com`                                                               |
+| AI service base URL                      | `https://kgfaiservices.veyviz.com`                                                        |
+| Watchlist webhook URL                    | `https://kgfaiservices.veyviz.com/api/watchlist/webhook`                                  |
+| Forensics callback URL                   | `https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`             |
+| Required tenant header/body value        | `X-Veyviz-Tenant-Id: kgf-studio` and `"tenantId": "kgf-studio"` where the API requires it |
+| Required service-client SAN shape        | `urn:veyviz:service-client:kgf-studio:<clientId>`                                         |
+| Example service-client SAN               | `urn:veyviz:service-client:kgf-studio:kgf-studio-ai-service`                              |
+| Stale host that must not be used         | `https://kgf.veyviz.com`                                                                  |
+| Stale tenant alias that must not be used | `kgf`                                                                                     |
+
+Topology sync decision must be one of these two options:
+
+```text
+Topology webhook URL: https://kgfaiservices.veyviz.com/api/topology/webhook
+```
+
+or:
+
+```text
+Topology mode: no-push. Vendor confirms topology push is not required and snapshot/delta pull will be used.
+```
+
+Plain English: copy these values into the completed response exactly. The production validator rejects `kgf`, `kgf.veyviz.com`, missing topology decision, and missing tenant-scoped certificate SAN evidence.
+
+## 2. Vendor Identity
+
+| Field                  | Vendor Response            |
+| ---------------------- | -------------------------- |
+| Vendor legal name      |                            |
+| Vendor technical owner |                            |
+| Vendor security owner  |                            |
+| Escalation email       |                            |
+| Escalation phone       |                            |
+| Runtime environment    | `prod` / `staging` / other |
+| Planned go-live date   |                            |
+
+Plain English: Veyviz must know who owns the integration when something breaks.
+
+## 3. Tenant And Service-Client Identity
+
+| Field                                    | Vendor Response |
+| ---------------------------------------- | --------------- |
+| Veyviz tenant ID                         |                 |
+| Veyviz tenant display name               |                 |
+| Service-client client ID                 |                 |
+| Service-client display name              |                 |
+| Certificate SAN observed after bootstrap |                 |
+| Certificate serial                       |                 |
+| Certificate SHA-256 fingerprint          |                 |
+| Certificate valid from                   |                 |
+| Certificate valid to                     |                 |
+
+Required SAN format:
+
+```text
+urn:veyviz:service-client:<tenantId>:<clientId>
+```
+
+Plain English: this proves the certificate belongs to the right tenant and service-client.
+
+## 4. Requested Capabilities
+
+Mark only the capabilities required for this integration.
+
+| Capability                   | Required? | Reason |
+| ---------------------------- | --------: | ------ |
+| Alerts ingest                |           |        |
+| Recordings ingest            |           |        |
+| LPR recognitions ingest      |           |        |
+| Watchlist sync               |           |        |
+| Topology sync                |           |        |
+| Calibration readiness        |           |        |
+| AI rule measurements ingest  |           |        |
+| Forensics callbacks          |           |        |
+| Self cert rotation           |           |        |
+| Live feed read ticket access |           |        |
+
+Plain English: if the service does not need a permission, do not ask for it.
+
+## 5. Live Feed Requirements
+
+Complete this section only if the service needs camera feeds.
+
+| Field                                 | Vendor Response                     |
+| ------------------------------------- | ----------------------------------- |
+| Needs live video?                     | Yes / No                            |
+| Needs RTSP?                           | Yes / No                            |
+| Needs WHEP/WebRTC?                    | Yes / No                            |
+| Required stream variants              | `sd`, `sd_h264`, `hd_hevc`, `hd_ai` |
+| Tenant IDs needed                     |                                     |
+| Agent IDs needed                      |                                     |
+| Camera IDs needed                     |                                     |
+| Expected max simultaneous streams     |                                     |
+| Expected average simultaneous streams |                                     |
+| Expected hours of operation           |                                     |
+| AI model requires HD?                 | Yes / No                            |
+| AI model can work with SD?            | Yes / No                            |
+
+Plain English: Veyviz must know which cameras and how much video load the vendor will consume.
+
+## 6. Data Written Back To Veyviz
+
+| Data Type             | Will Vendor Send? | Endpoint Planned | Idempotency Field             |
+| --------------------- | ----------------: | ---------------- | ----------------------------- |
+| Alert events          |                   |                  | `alertId`                     |
+| Recording metadata    |                   |                  | `recordingId`                 |
+| LPR recognitions      |                   |                  | vendor event ID / timestamp   |
+| Calibration readiness |                   |                  | `cameraId` + `topologyCursor` |
+| AI rule measurements  |                   |                  | `eventId`                     |
+| Forensics callbacks   |                   |                  | search/job ID                 |
+
+Plain English: every write path must have a way to avoid duplicates.
+
+## 7. Vendor Runtime Architecture
+
+| Question                                            | Vendor Response |
+| --------------------------------------------------- | --------------- |
+| Where is the vendor runtime hosted?                 |                 |
+| How are private keys stored?                        |                 |
+| Who can access private keys?                        |                 |
+| How are tenant IDs stored in vendor DB/queues/logs? |                 |
+| Are queues tenant-partitioned?                      |                 |
+| Are databases tenant-partitioned?                   |                 |
+| How are retries handled?                            |                 |
+| How are duplicate events prevented?                 |                 |
+| How are failed events replayed?                     |                 |
+
+Plain English: Veyviz needs to know that tenant data will not be mixed inside the vendor system.
+
+## 8. Security Confirmation
+
+Vendor must answer yes/no and provide notes where needed.
+
+| Control                                              | Yes/No | Notes |
+| ---------------------------------------------------- | -----: | ----- |
+| Private key is never emailed                         |        |       |
+| Private key is never committed to source control     |        |       |
+| Bootstrap token is deleted after use                 |        |       |
+| TLS server verification is enabled                   |        |       |
+| mTLS client certificate is used for ingest calls     |        |       |
+| Logs redact tokens and private keys                  |        |       |
+| Tenant ID is included in durable records             |        |       |
+| Wrong-tenant requests are tested and denied          |        |       |
+| Certificate rotation process exists                  |        |       |
+| Incident contact is available 24/7 or per agreed SLA |        |       |
+
+Plain English: this section confirms the vendor is not treating production credentials casually.
+
+## 9. Test Evidence To Return
+
+Attach or paste evidence for each item.
+
+| Test                           | Required Evidence                                                        |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| Bootstrap success              | HTTP status, timestamp, tenant ID, client ID, certificate fingerprint    |
+| Certificate SAN check          | Output showing `urn:veyviz:service-client:<tenantId>:<clientId>`         |
+| Authorized endpoint success    | Endpoint, status, request ID, redacted payload                           |
+| Unauthorized endpoint denial   | Endpoint, status `401` or `403`, reason                                  |
+| Wrong tenant denial            | Attempted tenant/camera, denied status                                   |
+| Retry/idempotency proof        | Same event sent twice without duplicate business result                  |
+| Live feed proof, if applicable | read-ticket response redacted, stream path, duration, frame/packet proof |
+| Log redaction proof            | Sample log line without secrets                                          |
+
+Plain English: Veyviz needs proof, not only confirmation.
+
+For final strict-readiness evidence, map the identity proof references to these exact fields:
+
+| Evidence variable                          | Evidence JSON key                           | What to put here                                            |
+| ------------------------------------------ | ------------------------------------------- | ----------------------------------------------------------- |
+| `VEYVIZ_VENDOR_KGF_CONTRACT_EVIDENCE`      | `liveCanaryEvidence.vendorKgfContract`      | Ticket/log reference confirming current KGF contract values |
+| `VEYVIZ_SERVICE_CLIENT_BOOTSTRAP_EVIDENCE` | `liveCanaryEvidence.serviceClientBootstrap` | Bootstrap success reference with tenant-scoped SAN evidence |
+| `VEYVIZ_WRONG_TENANT_DENIAL_EVIDENCE`      | `liveCanaryEvidence.wrongTenantDenied`      | `401` or `403` wrong-tenant denial reference                |
+
+Plain English: these names are how Veyviz's release gate reads the evidence. Free-form notes alone are not enough for production activation.
+
+## 10. Veyviz-Side Setup Requested By Vendor
+
+Vendor must list every setup item Veyviz must perform.
+
+| Requested Veyviz Setup             | Details |
+| ---------------------------------- | ------- |
+| Tenant(s) to enable                |         |
+| Service-client ID(s)               |         |
+| Capabilities requested             |         |
+| Camera/site access requested       |         |
+| Live-feed variants requested       |         |
+| Watchlist/topology sync requested  |         |
+| Webhook/callback URLs to configure |         |
+| IP allowlist, if applicable        |         |
+| Rate limit expectation             |         |
+| Test window requested              |         |
+
+Plain English: this is the vendor's formal request for what Veyviz must configure.
+
+## 11. Vendor Sign-Off
+
+| Field                    | Vendor Response                                                                                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vendor authorized signer |                                                                                                                                                                 |
+| Role/title               |                                                                                                                                                                 |
+| Date                     |                                                                                                                                                                 |
+| Statement                | We confirm our integration follows Veyviz Service-Client And AI Vendor Integration Bible v1.0 and that all tenant data is isolated by tenant ID in our runtime. |
+
+## 12. Veyviz Activation Checklist
+
+For Veyviz internal use.
+
+| Item                                    | Done? | Notes |
+| --------------------------------------- | ----: | ----- |
+| Tenant confirmed active                 |       |       |
+| Service-client registry entry created   |       |       |
+| Scoped runtime bundle v2 selected       |       |       |
+| Capabilities approved                   |       |       |
+| Bootstrap token issued                  |       |       |
+| Active certificate fingerprint verified |       |       |
+| Camera/feed access approved if needed   |       |       |
+| Wrong-tenant denial verified            |       |       |
+| Vendor evidence reviewed                |       |       |
+| Production activation approved          |       |       |
+
+Plain English: Veyviz should not turn on production access until every row is reviewed.

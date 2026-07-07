@@ -1,0 +1,182 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: reports
+  labels:
+    app.kubernetes.io/name: reports
+    app.kubernetes.io/component: service-pack
+spec:
+  id: reports
+  version: v1
+  capabilityPackRefs:
+    - reports
+  services:
+    - name: reports-service
+      kind: Deployment
+      serviceAccountRef: reports-service
+      securitySurface: reports-internal-tcp
+      secretDeliveryRefs:
+        - reports-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      routeSurfaces:
+        internal:
+          - reports.run
+          - reports.summary
+          - reports.upload
+          - reports.template_data
+          - reports.template_html
+          - reports.recipients.get
+          - reports.recipients.set
+          - reports.scheduled
+      ports:
+        - name: tcp
+          port: 7001
+      scaling:
+        replicas: 1
+        reason: scheduled-report-generation-has-no-distributed-lock
+        mayScaleHorizontallyOnlyAfter: durable-distributed-lock-or-idempotent-job-runner
+  routeConsumers:
+    - name: api-gateway-core
+      source: platform-core
+      routeGroup: reports
+      humanBrowserRoutes:
+        - /api/reports/run
+        - /api/reports/summary
+        - /api/reports/upload
+        - /api/reports/template-data
+        - /api/reports/template-html
+        - /api/reports/recipients
+      humanAuthSurface: keycloak-oidc
+      machineAuthSurface: none
+      serviceClientPurpose: none
+      serviceInternalOnly: true
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: api-gateway-core
+      source: platform-core
+      bindingRef: api-gateway-core
+      bindingKind: service
+      state: route-consumer
+    - id: keycloak-oidc
+      source: platform-core
+      bindingRef: keycloak
+      bindingKind: service
+      state: service-reference
+    - id: reports-mongodb
+      source: environment-profile
+      bindingRef: reports-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+      durableAuthority: true
+    - id: reports-gcs
+      source: environment-profile
+      bindingRef: reports-gcs
+      bindingKind: object-store-placeholder
+      state: external-reference
+      durableAuthority: true
+    - id: reports-smtp
+      source: environment-profile
+      bindingRef: reports-smtp
+      bindingKind: email-delivery-placeholder
+      state: optional-until-email-enabled
+    - id: reports-summary-llm
+      source: environment-profile
+      bindingRef: reports-summary-llm
+      bindingKind: llm-provider-placeholder
+      state: optional-disabled-by-default
+    - id: clamav-upload-scan
+      source: platform-or-cell-shared-service
+      bindingRef: clamav-upload-scan
+      bindingKind: upload-scan-endpoint-placeholder
+      state: required-when-upload-scan-required
+  deployBindingRefs:
+    configSecretBindingProfile: reports-config-secret-bindings
+    reportSettingsBindingProfile: reports-report-settings-placeholders
+    objectStoreBindingProfile: reports-gcs-object-store-placeholders
+    emailDeliveryBindingProfile: reports-smtp-email-placeholders
+    optionalLlmBindingProfile: reports-summary-llm-placeholders
+    uploadScanBindingProfile: reports-clamav-dependency-placeholders
+    configRefs:
+      - reports-service-config
+    serviceAccounts:
+      - reports-service
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      secretProviderClasses:
+        - reports-service-secret-manager-placeholder
+    dbEndpointPlaceholders:
+      - reports-mongodb
+    objectStorePlaceholders:
+      - reports-gcs
+    emailDeliveryPlaceholders:
+      - reports-smtp
+    optionalLlmPlaceholders:
+      - reports-summary-llm
+    dependencyPlaceholders:
+      - clamav-upload-scan
+  tenantDedicatedResources:
+    - service-account
+    - non-secret-config
+    - network-policy
+    - secret-delivery-reference
+    - connectivity-route-intent
+    - mongodb-endpoint-binding
+    - object-store-prefix-binding
+    - smtp-delivery-binding
+    - optional-llm-binding
+    - upload-scan-endpoint-reference
+  foundationRefs:
+    - namespaces
+    - common-metadata
+  securityRefs:
+    workloadIdentity:
+      - reports-service
+    secretDelivery:
+      - reports-service-secret-manager-placeholder
+    istioSurfaces:
+      - reports-internal-tcp
+  connectivityRefs:
+    modes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    ingressSurfaces:
+      - public-https
+      - internal-control-plane
+  validationChecks:
+    - service-pack-owned-by-enabled-reports
+    - services-render-with-reports-labels
+    - shared-api-gateway-reports-route-group-documented
+    - reports-service-not-publicly-exposed
+    - no-inline-secrets
+    - workload-identity-service-account-present
+    - secret-delivery-placeholder-present
+    - mongodb-endpoint-placeholder-present
+    - gcs-object-store-placeholder-present
+    - smtp-placeholder-present-without-real-credentials
+    - optional-llm-placeholder-disabled-by-default
+    - clamav-upload-scan-placeholder-present
+    - singleton-replica-count-until-distributed-lock
+    - redis-not-durable-report-authority
+    - ingress-deferred-to-connectivity-layer
+  guardrails:
+    implementationState: placeholder-only
+    productionReady: false
+    realSecretValuesInGitAllowed: false
+    realProjectIdsInBaseAllowed: false
+    realBucketNamesInBaseAllowed: false
+    realHostsInBaseAllowed: false
+    replicasMustRemainOneUntilDistributedLock: true
+    redisDurableAuthorityAllowed: false
+    reportSettingsAuthority: managed-mongodb
+    reportObjectPointerAuthority: managed-mongodb
+    reportFilesAuthority: gcs

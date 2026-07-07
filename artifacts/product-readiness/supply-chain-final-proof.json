@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "veyviz.supplyChainFinalProof.v1",
+  "generatedAtUtc": "2026-07-04T20:13:02.643Z",
+  "branch": "codex/fpc-final-go-live-blocker-burn",
+  "head": "08e373d9e4802eca8f0c8290a01bbbe9a31d7f2a",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com"
+  },
+  "result": "PARTIAL",
+  "cloudBuild": {
+    "id": "f821ffa1-e24b-4629-8850-7d764f3c7e0a",
+    "status": "SUCCESS",
+    "finishTime": "2026-07-04T19:40:53.445727Z",
+    "requestedVerifyOption": "VERIFIED",
+    "imageCount": 22
+  },
+  "helmDigestPinning": {
+    "validateCommand": "node tools/deploy/validate-helm-runtime-chart.mjs ... --require-digests",
+    "result": "passed",
+    "artifact": "artifacts/deploy/final-burn-helm-digest-validate.txt"
+  },
+  "sbom": {
+    "present": true,
+    "bomFormat": "CycloneDX",
+    "componentCount": 2726,
+    "artifact": "docs/security/sbom.cdx.json",
+    "regeneratedAtUtc": "2026-07-04T20:13:02.643Z",
+    "generationCommand": "node tools/security/generate-sbom.mjs",
+    "generationResult": "passed_with_npm_ls_warnings_ignored_by_generator"
+  },
+  "signing": {
+    "cosignSigningExecuted": false,
+    "reason": "No cosign signing command was run in this burn; Cloud Build provenance/verification option and digest pinning are proven, signing remains residual hardening."
+  },
+  "supportImages": {
+    "digestPinned": true,
+    "artifact": "artifacts/deploy/final-burn-image-digests.values.yaml"
+  }
+}

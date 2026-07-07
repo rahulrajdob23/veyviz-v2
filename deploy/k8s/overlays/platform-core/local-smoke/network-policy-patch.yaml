@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-core-ingress-boundary
+  annotations:
+    connectivity.veyviz.com/local-smoke: same-namespace-and-port-forward-friendly
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: platform-core-local-smoke
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 3001
+        - protocol: TCP
+          port: 7001
+        - protocol: TCP
+          port: 8080

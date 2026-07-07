@@ -1,0 +1,159 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: api-gateway
+    app.kubernetes.io/part-of: veyviz-qa-runtime-smoke
+    phase.veyviz.com/id: 3K-V-STD
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway
+  template:
+    metadata:
+      annotations:
+        observability.veyviz.com/backend: google-cloud-observability-qa-baseline
+        observability.veyviz.com/enabled: "true"
+        observability.veyviz.com/endpoint-configured: "false"
+        observability.veyviz.com/otel-enabled: "true"
+        observability.veyviz.com/otlp-protocol: http/protobuf
+        observability.veyviz.com/phase: 6F
+        observability.veyviz.com/redaction-rules: phase-6f-tenant-safe-v1
+        observability.veyviz.com/scope: metadata-only-no-sdk-no-collector
+        observability.veyviz.com/service-name: api-gateway
+        observability.veyviz.com/tenant-safe: "true"
+      labels:
+        app.kubernetes.io/name: api-gateway
+        app.kubernetes.io/part-of: veyviz-qa-runtime-smoke
+        phase.veyviz.com/id: 3K-V-STD
+    spec:
+      serviceAccountName: api-gateway
+      containers:
+        - name: api-gateway
+          image: {{ .Values.apiGateway.image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3001
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: development
+            - name: API_HOST
+              value: 0.0.0.0
+            - name: API_PORT
+              value: "3001"
+            - name: API_GATEWAY_ROUTE_GROUPS
+              value: core,alerts,reports,analytics,topology
+            - name: CORS_ALLOWED_ORIGINS
+              value: http://127.0.0.1:18081
+            - name: ENABLE_GATEWAY_ALERTS_WS
+              value: "true"
+            - name: INTERNAL_SERVICE_TLS_ENABLED
+              value: "false"
+            - name: REPORTS_SERVICE_HOST
+              value: reports-service
+            - name: REPORTS_SERVICE_PORT
+              value: "7001"
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/qa-runtime/INTERNAL_SERVICE_TOKEN
+            - name: METRICS_INTERNAL_TOKEN_FILE
+              value: /run/secrets/qa-runtime/METRICS_INTERNAL_TOKEN
+            - name: WS_TICKET_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: qa-runtime-internal-token
+                  key: WS_TICKET_SECRET
+            - name: KEYCLOAK_ISSUER
+              value: https://app.veyviz.com/keycloak/realms/qa-tenant-a
+            - name: KEYCLOAK_CLIENT_ID_API
+              value: veyviz-api
+            - name: KEYCLOAK_JWKS_URL
+              value: http://keycloak:8080/keycloak/realms/qa-tenant-a/protocol/openid-connect/certs
+            - name: KEYCLOAK_BASE_URL
+              value: http://keycloak:8080/keycloak
+            - name: TENANT_HOST_SUFFIX
+              value: qa.veyviz.local
+            - name: IAM_ADMIN_PERMISSION_BYPASS
+              value: "false"
+            - name: REDIS_URL
+              value: redis://topology-health-redis:6379/0
+            - name: ALERTS_SERVICE_HOST
+              value: alerts-service
+            - name: ALERTS_SERVICE_PORT
+              value: "7001"
+            - name: WATCHLIST_SERVICE_HOST
+              value: watchlist-service
+            - name: WATCHLIST_SERVICE_PORT
+              value: "7001"
+            - name: RECORDINGS_SERVICE_HOST
+              value: recordings-service
+            - name: RECORDINGS_SERVICE_PORT
+              value: "7001"
+            - name: KEYCLOAK_ALLOWED_TENANTS
+              value: qa-tenant-a,qa-tenant-b
+            - name: TOPOLOGY_HOST
+              value: topology-service
+            - name: TOPOLOGY_PORT
+              value: "7001"
+            - name: LEGAL_HOST
+              value: legal-service
+            - name: LEGAL_PORT
+              value: "7001"
+            - name: LEGAL_SERVICE_TLS_ENABLED
+              value: "false"
+            - name: LEGAL_TLS_ENABLED
+              value: "false"
+            - name: OPERATIONS_LEDGER_HOST
+              value: operations-ledger-service
+            - name: OPERATIONS_LEDGER_SERVICE_HOST
+              value: operations-ledger-service
+            - name: OPERATIONS_LEDGER_PORT
+              value: "7001"
+            - name: OPERATIONS_LEDGER_SERVICE_PORT
+              value: "7001"
+            - name: OPERATIONS_LEDGER_TLS_ENABLED
+              value: "false"
+            - name: OPERATIONS_LEDGER_SERVICE_TLS_ENABLED
+              value: "false"
+            - name: ANALYTICS_SERVICE_HOST
+              value: analytics-service
+            - name: ANALYTICS_SERVICE_PORT
+              value: "7001"
+            - name: ANALYTICS_HOST
+              value: analytics-service
+            - name: ANALYTICS_PORT
+              value: "7001"
+            - name: ANALYTICS_SERVICE_TLS_ENABLED
+              value: "false"
+            - name: ANALYTICS_TLS_ENABLED
+              value: "false"
+            - name: IAM_CATALOG_MUTATION_ENABLED
+              value: "true"
+            - name: IAM_CATALOG_GOVERNANCE_TENANT
+              value: platform
+            - name: INGEST_API_BASE
+              value: https://ingest.veyviz.com/ingest-api
+            - name: INGEST_BOOTSTRAP_BASE
+              value: https://ingest.veyviz.com/ingest-bootstrap
+            - name: SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT
+              value: https://app.veyviz.com/api/service-clients/bootstrap-cert
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 3001
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 3001
+          volumeMounts:
+            - name: qa-runtime-internal-token
+              mountPath: /run/secrets/qa-runtime
+              readOnly: true
+      volumes:
+        - name: qa-runtime-internal-token
+          secret:
+            secretName: qa-runtime-internal-token

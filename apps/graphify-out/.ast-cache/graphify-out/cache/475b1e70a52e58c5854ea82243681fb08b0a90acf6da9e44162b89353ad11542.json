@@ -1,0 +1,61 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_locale_login_login_redirect_client_tsx",
+      "label": "login-redirect-client.tsx",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\login\\login-redirect-client.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "login_redirect_client_resolveerrormessage",
+      "label": "resolveErrorMessage()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\login\\login-redirect-client.tsx",
+      "source_location": "L14"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_locale_login_login_redirect_client_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\login\\login-redirect-client.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_login_login_redirect_client_tsx",
+      "target": "next_intl",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\login\\login-redirect-client.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_login_login_redirect_client_tsx",
+      "target": "login_redirect_client_resolveerrormessage",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\login\\login-redirect-client.tsx",
+      "source_location": "L14",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "login_redirect_client_resolveerrormessage",
+      "callee": "tLogin",
+      "source_file": "web\\app\\[locale]\\login\\login-redirect-client.tsx",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "login_redirect_client_resolveerrormessage",
+      "callee": "tLogin",
+      "source_file": "web\\app\\[locale]\\login\\login-redirect-client.tsx",
+      "source_location": "L26"
+    }
+  ]
+}

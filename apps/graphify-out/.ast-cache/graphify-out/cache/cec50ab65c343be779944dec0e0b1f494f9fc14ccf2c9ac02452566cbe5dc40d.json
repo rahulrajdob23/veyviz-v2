@@ -1,0 +1,143 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_location_label_ts",
+      "label": "location-label.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "location_label_totitlecase",
+      "label": "toTitleCase()",
+      "file_type": "code",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L16"
+    },
+    {
+      "id": "location_label_humanizelocationlabel",
+      "label": "humanizeLocationLabel()",
+      "file_type": "code",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L18"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_location_label_ts",
+      "target": "normalize_id",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_location_label_ts",
+      "target": "location_label_totitlecase",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_location_label_ts",
+      "target": "location_label_humanizelocationlabel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "location_label_humanizelocationlabel",
+      "target": "location_label_totitlecase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "location_label_totitlecase",
+      "callee": "replace",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "trim",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "normalizeId",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "test",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "test",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "test",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "match",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "replace",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L44"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "toLowerCase",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L45"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "test",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "replace",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "toLowerCase",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "location_label_humanizelocationlabel",
+      "callee": "test",
+      "source_file": "web\\lib\\location-label.ts",
+      "source_location": "L53"
+    }
+  ]
+}

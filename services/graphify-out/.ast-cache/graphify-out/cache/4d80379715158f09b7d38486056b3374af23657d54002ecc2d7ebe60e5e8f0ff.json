@@ -1,0 +1,48 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_models_occupancy_event_model_ts",
+      "label": "occupancy-event.model.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\models\\occupancy-event.model.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "occupancy_event_model_occupancyevententity",
+      "label": "OccupancyEventEntity",
+      "file_type": "code",
+      "source_file": "reports\\src\\models\\occupancy-event.model.ts",
+      "source_location": "L5"
+    }
+  ],
+  "edges": [
+    {
+      "source": "reports_src_models_occupancy_event_model_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\models\\occupancy-event.model.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_models_occupancy_event_model_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\models\\occupancy-event.model.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_models_occupancy_event_model_ts",
+      "target": "occupancy_event_model_occupancyevententity",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\models\\occupancy-event.model.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

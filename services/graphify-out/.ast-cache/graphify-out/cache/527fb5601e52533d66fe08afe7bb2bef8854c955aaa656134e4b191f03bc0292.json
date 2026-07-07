@@ -1,0 +1,440 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_topology_sync_service_ts",
+      "label": "topology-sync.service.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "topology_sync_service_topologysyncservice",
+      "label": "TopologySyncService",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L22"
+    },
+    {
+      "id": "topology_sync_service_topologysyncservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L23"
+    },
+    {
+      "id": "topology_sync_service_topologysyncservice_getsnapshot",
+      "label": ".getSnapshot()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L36"
+    },
+    {
+      "id": "topology_sync_service_topologysyncservice_listchanges",
+      "label": ".listChanges()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L64"
+    },
+    {
+      "id": "topology_sync_service_topologysyncservice_parsecursor",
+      "label": ".parseCursor()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L111"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "topology_src_models_agent_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "topology_src_models_camera_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "topology_src_models_site_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "topology_src_models_topology_sync_event_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "topology_src_models_zone_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "topology_src_services_topology_sync_utils",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_topology_sync_service_ts",
+      "target": "topology_sync_service_topologysyncservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_sync_service_topologysyncservice",
+      "target": "topology_sync_service_topologysyncservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_sync_service_topologysyncservice",
+      "target": "topology_sync_service_topologysyncservice_getsnapshot",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L36",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_sync_service_topologysyncservice",
+      "target": "topology_sync_service_topologysyncservice_listchanges",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L64",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_sync_service_topologysyncservice",
+      "target": "topology_sync_service_topologysyncservice_parsecursor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L111",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_sync_service_topologysyncservice_listchanges",
+      "target": "topology_sync_service_topologysyncservice_parsecursor",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L70",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "all",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L37"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "set",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_getsnapshot",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L59"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "max",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "min",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "trunc",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L72"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "await this.topologySyncEventModel\r\n      .find(filter)\r\n      .sort({ seq: 1 })\r\n      .limit(normalizedLimit)\r\n      .lean",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "limit",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_listchanges",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_parsecursor",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_parsecursor",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L115"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_parsecursor",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L115"
+    },
+    {
+      "caller_nid": "topology_sync_service_topologysyncservice_parsecursor",
+      "callee": "isSafeInteger",
+      "source_file": "topology\\src\\services\\topology-sync.service.ts",
+      "source_location": "L116"
+    }
+  ]
+}

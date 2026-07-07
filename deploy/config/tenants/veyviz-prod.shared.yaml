@@ -1,0 +1,50 @@
+apiVersion: deploy.veyviz.io/v1alpha1
+kind: ProductDeploymentConfig
+metadata:
+  name: veyviz-prod-shared
+spec:
+  environment: prod
+  region: asia-south1
+  tenant:
+    id: veyviz-prod
+    displayName: Veyviz Production
+    isolationTier: shared
+    domains:
+      hub: hub.veyviz.com
+      admin: idp-admin.veyviz.com
+      ingest: ingest.veyviz.com
+  resourceIsolation:
+    namespaceMode: shared
+    redisMode: shared
+    postgresMode: shared
+    mongoMode: shared-database
+    objectStorageMode: shared-prefix
+    servicePackMode: shared-reference
+  capabilities:
+    dashboard: true
+    live: true
+    devices: true
+    inventory: true
+    serviceClients: true
+    alerts: true
+    recordings: true
+    analytics: true
+    lnpr: true
+    watchlist: true
+    forensics: true
+    reports: true
+    iam: true
+    sessionSecurity: true
+    operationsLedger: true
+    integrations: true
+    settings: true
+  terraform:
+    rootModule: deploy/terraform/envs/prod
+    varFile: deploy/config/tenants/veyviz-prod.shared.tfvars.json
+  helm:
+    chart: deploy/helm/veyviz-hub
+    releaseName: veyviz-prod-shared
+    namespace: veyviz-prod-shared
+    valuesFiles:
+      - deploy/helm/veyviz-hub/values.yaml
+      - deploy/helm/veyviz-hub/values-shared.yaml

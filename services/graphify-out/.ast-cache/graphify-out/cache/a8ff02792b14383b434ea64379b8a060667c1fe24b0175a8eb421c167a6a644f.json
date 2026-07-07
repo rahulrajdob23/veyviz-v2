@@ -1,0 +1,1581 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_persistence_forensics_repository_ts",
+      "label": "forensics-repository.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository",
+      "label": "ForensicsRepository",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L38"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L39"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository_createsearchwithdispatches",
+      "label": ".createSearchWithDispatches()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L41"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository_getsearch",
+      "label": ".getSearch()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L57"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository_updatesearch",
+      "label": ".updateSearch()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L74"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository_appendcallbackeventandproject",
+      "label": ".appendCallbackEventAndProject()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L96"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository_claimduedispatches",
+      "label": ".claimDueDispatches()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L178"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository_markdispatchaccepted",
+      "label": ".markDispatchAccepted()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L215"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository_markdispatchretry",
+      "label": ".markDispatchRetry()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L268"
+    },
+    {
+      "id": "forensics_repository_forensicsrepository_markdispatchdead",
+      "label": ".markDispatchDead()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L291"
+    },
+    {
+      "id": "forensics_repository_buildforensicscallbackdedupekey",
+      "label": "buildForensicsCallbackDedupeKey()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L352"
+    },
+    {
+      "id": "forensics_repository_projectforensicssearchrecord",
+      "label": "projectForensicsSearchRecord()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L383"
+    },
+    {
+      "id": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "label": "applyForensicsCallbackToSearchRecord()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L396"
+    },
+    {
+      "id": "forensics_repository_loadsearchforupdate",
+      "label": "loadSearchForUpdate()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L483"
+    },
+    {
+      "id": "forensics_repository_persistsearchprojection",
+      "label": "persistSearchProjection()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L499"
+    },
+    {
+      "id": "forensics_repository_upsertsearchrow",
+      "label": "upsertSearchRow()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L514"
+    },
+    {
+      "id": "forensics_repository_replacesourcesnapshot",
+      "label": "replaceSourceSnapshot()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L587"
+    },
+    {
+      "id": "forensics_repository_replacepeoplesnapshots",
+      "label": "replacePeopleSnapshots()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L613"
+    },
+    {
+      "id": "forensics_repository_replacetaskrows",
+      "label": "replaceTaskRows()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L648"
+    },
+    {
+      "id": "forensics_repository_replaceresultrows",
+      "label": "replaceResultRows()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L688"
+    },
+    {
+      "id": "forensics_repository_replaceevidencerows",
+      "label": "replaceEvidenceRows()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L730"
+    },
+    {
+      "id": "forensics_repository_replacedispatchrows",
+      "label": "replaceDispatchRows()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L771"
+    },
+    {
+      "id": "forensics_repository_insertcallbackevent",
+      "label": "insertCallbackEvent()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L817"
+    },
+    {
+      "id": "forensics_repository_insertauditevent",
+      "label": "insertAuditEvent()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L859"
+    },
+    {
+      "id": "forensics_repository_collectevidenceartifacts",
+      "label": "collectEvidenceArtifacts()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L898"
+    },
+    {
+      "id": "forensics_repository_extractpersonfacerefs",
+      "label": "extractPersonFaceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L921"
+    },
+    {
+      "id": "forensics_repository_parsedispatchrow",
+      "label": "parseDispatchRow()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L957"
+    },
+    {
+      "id": "forensics_repository_findtaskforcallback",
+      "label": "findTaskForCallback()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L981"
+    },
+    {
+      "id": "forensics_repository_buildsourcesnapshotfromsearch",
+      "label": "buildSourceSnapshotFromSearch()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L998"
+    },
+    {
+      "id": "forensics_repository_buildsearcherrors",
+      "label": "buildSearchErrors()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1012"
+    },
+    {
+      "id": "forensics_repository_buildtaskerror",
+      "label": "buildTaskError()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1026"
+    },
+    {
+      "id": "forensics_repository_dedupeevidencerefs",
+      "label": "dedupeEvidenceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1044"
+    },
+    {
+      "id": "forensics_repository_dedupefacerefs",
+      "label": "dedupeFaceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1060"
+    },
+    {
+      "id": "forensics_repository_clonesearch",
+      "label": "cloneSearch()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1074"
+    },
+    {
+      "id": "forensics_repository_computebackoffms",
+      "label": "computeBackoffMs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1078"
+    },
+    {
+      "id": "forensics_repository_normalizetimestamp",
+      "label": "normalizeTimestamp()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1087"
+    },
+    {
+      "id": "forensics_repository_toisostring",
+      "label": "toIsoString()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1091"
+    },
+    {
+      "id": "forensics_repository_tomillis",
+      "label": "toMillis()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1101"
+    },
+    {
+      "id": "forensics_repository_readpositiveint",
+      "label": "readPositiveInt()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1108"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "node_crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "pg",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_src_callbacks_forensics_callback_event",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_src_read_models_forensics_read_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_src_services_forensics_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_src_services_forensics_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_src_persistence_forensics_dispatch_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_src_persistence_forensics_pg",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_forensicsrepository",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository",
+      "target": "forensics_repository_forensicsrepository_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L39",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository",
+      "target": "forensics_repository_forensicsrepository_createsearchwithdispatches",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository",
+      "target": "forensics_repository_forensicsrepository_getsearch",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L57",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository",
+      "target": "forensics_repository_forensicsrepository_updatesearch",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L74",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository",
+      "target": "forensics_repository_forensicsrepository_appendcallbackeventandproject",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L96",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository",
+      "target": "forensics_repository_forensicsrepository_claimduedispatches",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L178",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository",
+      "target": "forensics_repository_forensicsrepository_markdispatchaccepted",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L215",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository",
+      "target": "forensics_repository_forensicsrepository_markdispatchretry",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L268",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository",
+      "target": "forensics_repository_forensicsrepository_markdispatchdead",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L291",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_buildforensicscallbackdedupekey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L352",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_projectforensicssearchrecord",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L383",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L396",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_loadsearchforupdate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L483",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_persistsearchprojection",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L499",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_upsertsearchrow",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L514",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_replacesourcesnapshot",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L587",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_replacepeoplesnapshots",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L613",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_replacetaskrows",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L648",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_replaceresultrows",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L688",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_replaceevidencerows",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L730",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_replacedispatchrows",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L771",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_insertcallbackevent",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L817",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_insertauditevent",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L859",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_collectevidenceartifacts",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L898",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_extractpersonfacerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L921",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_parsedispatchrow",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L957",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_findtaskforcallback",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L981",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_buildsourcesnapshotfromsearch",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L998",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_buildsearcherrors",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1012",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_buildtaskerror",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1026",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_dedupeevidencerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1044",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_dedupefacerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1060",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_clonesearch",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1074",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_computebackoffms",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1078",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_normalizetimestamp",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1087",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_toisostring",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1091",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_tomillis",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1101",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_persistence_forensics_repository_ts",
+      "target": "forensics_repository_readpositiveint",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1108",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository_createsearchwithdispatches",
+      "target": "forensics_repository_projectforensicssearchrecord",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository_markdispatchretry",
+      "target": "forensics_repository_computebackoffms",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L272",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository_markdispatchretry",
+      "target": "forensics_repository_readpositiveint",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L274",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_forensicsrepository_markdispatchretry",
+      "target": "forensics_repository_parsedispatchrow",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L288",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "target": "forensics_repository_clonesearch",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L405",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "target": "forensics_repository_findtaskforcallback",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L406",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "target": "forensics_repository_toisostring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L415",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "target": "forensics_repository_buildsourcesnapshotfromsearch",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L430",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "target": "forensics_repository_dedupeevidencerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L443",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "target": "forensics_repository_dedupefacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L447",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "target": "forensics_repository_buildtaskerror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L461",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "target": "forensics_repository_buildsearcherrors",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L477",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "target": "forensics_repository_projectforensicssearchrecord",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L480",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_persistsearchprojection",
+      "target": "forensics_repository_upsertsearchrow",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L504",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_persistsearchprojection",
+      "target": "forensics_repository_replacesourcesnapshot",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L506",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_persistsearchprojection",
+      "target": "forensics_repository_replacepeoplesnapshots",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L507",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_persistsearchprojection",
+      "target": "forensics_repository_replacetaskrows",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L509",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_persistsearchprojection",
+      "target": "forensics_repository_replaceresultrows",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L510",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_persistsearchprojection",
+      "target": "forensics_repository_replaceevidencerows",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L511",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_replacesourcesnapshot",
+      "target": "forensics_repository_buildsourcesnapshotfromsearch",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L592",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_replacepeoplesnapshots",
+      "target": "forensics_repository_extractpersonfacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L619",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_replaceresultrows",
+      "target": "forensics_repository_normalizetimestamp",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L712",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_replaceevidencerows",
+      "target": "forensics_repository_collectevidenceartifacts",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L735",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_replaceevidencerows",
+      "target": "forensics_repository_normalizetimestamp",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L762",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_replacedispatchrows",
+      "target": "forensics_repository_toisostring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L804",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_collectevidenceartifacts",
+      "target": "forensics_repository_dedupeevidencerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L899",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_extractpersonfacerefs",
+      "target": "forensics_repository_dedupefacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L926",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_parsedispatchrow",
+      "target": "forensics_repository_toisostring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L967",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_repository_parsedispatchrow",
+      "target": "forensics_repository_tomillis",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L970",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_createsearchwithdispatches",
+      "callee": "map",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L46"
+    },
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_createsearchwithdispatches",
+      "callee": "withTransaction",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L50"
+    },
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_getsearch",
+      "callee": "await this.pg.query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_getsearch",
+      "callee": "parse",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_updatesearch",
+      "callee": "withTransaction",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_appendcallbackeventandproject",
+      "callee": "withTransaction",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_claimduedispatches",
+      "callee": "withTransaction",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L179"
+    },
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_markdispatchaccepted",
+      "callee": "withTransaction",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L219"
+    },
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_markdispatchretry",
+      "callee": "await this.pg.query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L277"
+    },
+    {
+      "caller_nid": "forensics_repository_forensicsrepository_markdispatchdead",
+      "callee": "withTransaction",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L295"
+    },
+    {
+      "caller_nid": "forensics_repository_buildforensicscallbackdedupekey",
+      "callee": "trim",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L353"
+    },
+    {
+      "caller_nid": "forensics_repository_buildforensicscallbackdedupekey",
+      "callee": "trim",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L354"
+    },
+    {
+      "caller_nid": "forensics_repository_buildforensicscallbackdedupekey",
+      "callee": "join",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L356"
+    },
+    {
+      "caller_nid": "forensics_repository_buildforensicscallbackdedupekey",
+      "callee": "sort",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L356"
+    },
+    {
+      "caller_nid": "forensics_repository_buildforensicscallbackdedupekey",
+      "callee": "map",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L356"
+    },
+    {
+      "caller_nid": "forensics_repository_buildforensicscallbackdedupekey",
+      "callee": "join",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L370"
+    },
+    {
+      "caller_nid": "forensics_repository_buildforensicscallbackdedupekey",
+      "callee": "digest",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L380"
+    },
+    {
+      "caller_nid": "forensics_repository_buildforensicscallbackdedupekey",
+      "callee": "update",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L380"
+    },
+    {
+      "caller_nid": "forensics_repository_buildforensicscallbackdedupekey",
+      "callee": "createHash",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L380"
+    },
+    {
+      "caller_nid": "forensics_repository_projectforensicssearchrecord",
+      "callee": "parse",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L386"
+    },
+    {
+      "caller_nid": "forensics_repository_projectforensicssearchrecord",
+      "callee": "parse",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L393"
+    },
+    {
+      "caller_nid": "forensics_repository_projectforensicssearchrecord",
+      "callee": "buildForensicsSearchReadModel",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L393"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "buildForensicsCallbackHistoryItem",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L418"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "parse",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L431"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "at",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L433"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "at",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L434"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "at",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L435"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "some",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L436"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "some",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L439"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L445"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L449"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "flattenForensicsResults",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L476"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "aggregateForensicsStatus",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L478"
+    },
+    {
+      "caller_nid": "forensics_repository_applyforensicscallbacktosearchrecord",
+      "callee": "map",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L478"
+    },
+    {
+      "caller_nid": "forensics_repository_loadsearchforupdate",
+      "callee": "await client.query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L488"
+    },
+    {
+      "caller_nid": "forensics_repository_loadsearchforupdate",
+      "callee": "parse",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L496"
+    },
+    {
+      "caller_nid": "forensics_repository_upsertsearchrow",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L534"
+    },
+    {
+      "caller_nid": "forensics_repository_upsertsearchrow",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L582"
+    },
+    {
+      "caller_nid": "forensics_repository_replacesourcesnapshot",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L588"
+    },
+    {
+      "caller_nid": "forensics_repository_replacesourcesnapshot",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L593"
+    },
+    {
+      "caller_nid": "forensics_repository_replacesourcesnapshot",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L608"
+    },
+    {
+      "caller_nid": "forensics_repository_replacepeoplesnapshots",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L614"
+    },
+    {
+      "caller_nid": "forensics_repository_replacepeoplesnapshots",
+      "callee": "entries",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L618"
+    },
+    {
+      "caller_nid": "forensics_repository_replacepeoplesnapshots",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L620"
+    },
+    {
+      "caller_nid": "forensics_repository_replacepeoplesnapshots",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L638"
+    },
+    {
+      "caller_nid": "forensics_repository_replacepeoplesnapshots",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L639"
+    },
+    {
+      "caller_nid": "forensics_repository_replacetaskrows",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L649"
+    },
+    {
+      "caller_nid": "forensics_repository_replacetaskrows",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L653"
+    },
+    {
+      "caller_nid": "forensics_repository_replacetaskrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L677"
+    },
+    {
+      "caller_nid": "forensics_repository_replacetaskrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L678"
+    },
+    {
+      "caller_nid": "forensics_repository_replacetaskrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L679"
+    },
+    {
+      "caller_nid": "forensics_repository_replacetaskrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L680"
+    },
+    {
+      "caller_nid": "forensics_repository_replacetaskrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L681"
+    },
+    {
+      "caller_nid": "forensics_repository_replacetaskrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L682"
+    },
+    {
+      "caller_nid": "forensics_repository_replaceresultrows",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L689"
+    },
+    {
+      "caller_nid": "forensics_repository_replaceresultrows",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L691"
+    },
+    {
+      "caller_nid": "forensics_repository_replaceresultrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L721"
+    },
+    {
+      "caller_nid": "forensics_repository_replaceresultrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L722"
+    },
+    {
+      "caller_nid": "forensics_repository_replaceresultrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L723"
+    },
+    {
+      "caller_nid": "forensics_repository_replaceresultrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L724"
+    },
+    {
+      "caller_nid": "forensics_repository_replaceevidencerows",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L731"
+    },
+    {
+      "caller_nid": "forensics_repository_replaceevidencerows",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L736"
+    },
+    {
+      "caller_nid": "forensics_repository_replaceevidencerows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L765"
+    },
+    {
+      "caller_nid": "forensics_repository_replacedispatchrows",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L776"
+    },
+    {
+      "caller_nid": "forensics_repository_replacedispatchrows",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L781"
+    },
+    {
+      "caller_nid": "forensics_repository_replacedispatchrows",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L811"
+    },
+    {
+      "caller_nid": "forensics_repository_insertcallbackevent",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L824"
+    },
+    {
+      "caller_nid": "forensics_repository_insertcallbackevent",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L847"
+    },
+    {
+      "caller_nid": "forensics_repository_insertcallbackevent",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L848"
+    },
+    {
+      "caller_nid": "forensics_repository_insertcallbackevent",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L849"
+    },
+    {
+      "caller_nid": "forensics_repository_insertcallbackevent",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L850"
+    },
+    {
+      "caller_nid": "forensics_repository_insertauditevent",
+      "callee": "query",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L874"
+    },
+    {
+      "caller_nid": "forensics_repository_insertauditevent",
+      "callee": "randomUUID",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L883"
+    },
+    {
+      "caller_nid": "forensics_repository_insertauditevent",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L893"
+    },
+    {
+      "caller_nid": "forensics_repository_collectevidenceartifacts",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L901"
+    },
+    {
+      "caller_nid": "forensics_repository_collectevidenceartifacts",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L902"
+    },
+    {
+      "caller_nid": "forensics_repository_collectevidenceartifacts",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L903"
+    },
+    {
+      "caller_nid": "forensics_repository_extractpersonfacerefs",
+      "callee": "map",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L927"
+    },
+    {
+      "caller_nid": "forensics_repository_extractpersonfacerefs",
+      "callee": "parse",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L946"
+    },
+    {
+      "caller_nid": "forensics_repository_parsedispatchrow",
+      "callee": "parse",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L958"
+    },
+    {
+      "caller_nid": "forensics_repository_findtaskforcallback",
+      "callee": "find",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L989"
+    },
+    {
+      "caller_nid": "forensics_repository_buildsourcesnapshotfromsearch",
+      "callee": "parse",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1001"
+    },
+    {
+      "caller_nid": "forensics_repository_buildsearcherrors",
+      "callee": "map",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1013"
+    },
+    {
+      "caller_nid": "forensics_repository_buildsearcherrors",
+      "callee": "filter",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1013"
+    },
+    {
+      "caller_nid": "forensics_repository_dedupeevidencerefs",
+      "callee": "filter",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1048"
+    },
+    {
+      "caller_nid": "forensics_repository_dedupeevidencerefs",
+      "callee": "map",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1048"
+    },
+    {
+      "caller_nid": "forensics_repository_dedupefacerefs",
+      "callee": "filter",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1062"
+    },
+    {
+      "caller_nid": "forensics_repository_dedupefacerefs",
+      "callee": "map",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1062"
+    },
+    {
+      "caller_nid": "forensics_repository_clonesearch",
+      "callee": "parse",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1075"
+    },
+    {
+      "caller_nid": "forensics_repository_clonesearch",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1075"
+    },
+    {
+      "caller_nid": "forensics_repository_computebackoffms",
+      "callee": "max",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1083"
+    },
+    {
+      "caller_nid": "forensics_repository_computebackoffms",
+      "callee": "min",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1084"
+    },
+    {
+      "caller_nid": "forensics_repository_normalizetimestamp",
+      "callee": "trim",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1088"
+    },
+    {
+      "caller_nid": "forensics_repository_toisostring",
+      "callee": "String",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1098"
+    },
+    {
+      "caller_nid": "forensics_repository_tomillis",
+      "callee": "getTime",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1103"
+    },
+    {
+      "caller_nid": "forensics_repository_tomillis",
+      "callee": "getTime",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1105"
+    },
+    {
+      "caller_nid": "forensics_repository_tomillis",
+      "callee": "String",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1105"
+    },
+    {
+      "caller_nid": "forensics_repository_readpositiveint",
+      "callee": "Number",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1109"
+    },
+    {
+      "caller_nid": "forensics_repository_readpositiveint",
+      "callee": "isFinite",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1110"
+    },
+    {
+      "caller_nid": "forensics_repository_readpositiveint",
+      "callee": "floor",
+      "source_file": "forensics\\src\\persistence\\forensics-repository.ts",
+      "source_location": "L1113"
+    }
+  ]
+}

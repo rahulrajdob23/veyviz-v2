@@ -1,0 +1,178 @@
+{
+  "phase": "8J",
+  "objective": "product-wide-non-mutating-e2e-readiness-suite",
+  "liveMutationPerformed": false,
+  "mutationPerformed": false,
+  "productionReady": false,
+  "e2eExecutionStatus": "blocked",
+  "e2eBlocker": "QA web/auth route unavailable for non-mutating E2E",
+  "qaWebReachabilityVerified": false,
+  "qaAuthMaterialAvailable": false,
+  "playwrightSpecCreated": true,
+  "playwrightCommand": "pnpm --filter @veyviz/web exec playwright test tests/e2e/product-readiness --project=chromium",
+  "playwrightCommandExecuted": false,
+  "playwrightCommandBlocker": "QA web/auth route unavailable for non-mutating E2E",
+  "kubernetesMutationPerformed": false,
+  "dockerBuildOrPushPerformed": false,
+  "serviceSourceChanged": false,
+  "deploymentManifestChanged": false,
+  "productionConfigChanged": false,
+  "dbMutationPerformed": false,
+  "secretOrIamMutationPerformed": false,
+  "publicIngressCreated": false,
+  "fixtureSeedingPerformed": false,
+  "writeHttpMethodsUsed": false,
+  "featureResults": [
+    {
+      "feature": "dashboard",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "alerts",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "recordings",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "analytics",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "lpr",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "drawing-calibration",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "access-control",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "site-topology",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "settings",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "watchlist",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "forensics",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "reports",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "live-video",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    },
+    {
+      "feature": "external-ai-service-client-ingest",
+      "testStatus": "blocked",
+      "frontendRouteChecked": false,
+      "backendReadApisChecked": false,
+      "tenantAuthChecked": false,
+      "mutationPerformed": false,
+      "blocker": "QA web/auth route unavailable for non-mutating E2E",
+      "requiredRemediation": ["Provide approved QA web base URL and non-mutating authenticated test user/session."]
+    }
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-8j-product-wide-non-mutating-e2e-readiness.test.mjs",
+    "node tools/architecture/check-phase-8j-product-wide-non-mutating-e2e-readiness.mjs",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "pnpm run contracts:guardrails",
+    "node tools/security/secret-hygiene-check.mjs",
+    "node tools/security/docker-build-context-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ]
+}

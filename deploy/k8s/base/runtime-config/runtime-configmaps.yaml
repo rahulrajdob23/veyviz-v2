@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runtime-config-mqtt-acl
+  labels:
+    app.kubernetes.io/name: runtime-config
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+  annotations:
+    runtime.veyviz.com/generated-generation: "0"
+    runtime.veyviz.com/config-hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    runtime.veyviz.com/target: acl
+    runtime.veyviz.com/controller-version: runtime-config-controller-scaffold
+data:
+  vmq.acl: ""
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runtime-config-processor-cameras
+  labels:
+    app.kubernetes.io/name: runtime-config
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+  annotations:
+    runtime.veyviz.com/generated-generation: "0"
+    runtime.veyviz.com/config-hash: sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+    runtime.veyviz.com/target: processor
+    runtime.veyviz.com/controller-version: runtime-config-controller-scaffold
+data:
+  processor-cameras.json: |-
+    []
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runtime-config-live-transcoder-cameras
+  labels:
+    app.kubernetes.io/name: runtime-config
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+  annotations:
+    runtime.veyviz.com/generated-generation: "0"
+    runtime.veyviz.com/config-hash: sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+    runtime.veyviz.com/target: transcoder
+    runtime.veyviz.com/controller-version: runtime-config-controller-scaffold
+data:
+  live-transcoder-cameras.json: |-
+    []

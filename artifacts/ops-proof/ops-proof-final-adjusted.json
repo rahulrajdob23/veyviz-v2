@@ -1,0 +1,258 @@
+{
+  "schemaVersion": "veyviz.opsProofFinalAdjusted.v1",
+  "generatedAtUtc": "2026-07-05T16:15:00.000Z",
+  "branch": "codex/product-readiness-integration",
+  "head": "2b540577",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com/ingest-api"
+  },
+  "restoreDrillDeferredBecauseNoProductionUserData": true,
+  "restoreDrillRequiredBeforeCustomerData": true,
+  "restoreDrillPassed": false,
+  "opsAdjustedHardeningPassed": false,
+  "helm": {
+    "historyObserved": true,
+    "historyCount": 10,
+    "latestRevision": 167,
+    "latestStatus": "deployed",
+    "latestUpdated": "2026-07-05T21:43:19+05:30",
+    "recentRevisions": [
+      {
+        "revision": 163,
+        "status": "superseded"
+      },
+      {
+        "revision": 164,
+        "status": "superseded"
+      },
+      {
+        "revision": 165,
+        "status": "superseded"
+      },
+      {
+        "revision": 166,
+        "status": "superseded"
+      },
+      {
+        "revision": 167,
+        "status": "deployed"
+      }
+    ],
+    "rollbackCommandDocumented": "helm rollback vevyiz-tenants <revision> -n vevyiz-tenants --wait --timeout 10m"
+  },
+  "terraform": {
+    "backendPresent": true,
+    "backendBucket": "veyviz-tfstate-vevyiz-tenants",
+    "backendPrefix": "premium-shared-cost",
+    "backendBucketVersioning": true,
+    "backendBucketSoftDeleteSeconds": 604800
+  },
+  "cloudSql": {
+    "instance": "vevyiz-vevyiz-tenants-keycloak-pg",
+    "state": "RUNNABLE",
+    "backupsEnabled": true,
+    "pointInTimeRecoveryEnabled": true,
+    "retainedBackups": 7,
+    "latestAutomatedBackups": [
+      {
+        "id": "1783191600000",
+        "status": "SUCCESSFUL",
+        "type": "AUTOMATED",
+        "startTime": "2026-07-04T19:50:53.285Z"
+      },
+      {
+        "id": "1783105200000",
+        "status": "SUCCESSFUL",
+        "type": "AUTOMATED",
+        "startTime": "2026-07-03T19:40:33.959Z"
+      },
+      {
+        "id": "1783018800000",
+        "status": "SUCCESSFUL",
+        "type": "AUTOMATED",
+        "startTime": "2026-07-02T20:34:54.682Z"
+      }
+    ],
+    "deletionProtectionEnabled": true,
+    "deletionProtectionTerraformIntent": true,
+    "deletionProtectionAppliedAtUtc": "2026-07-05T15:11:37.256Z",
+    "deletionProtectionApply": {
+      "terraformPlanResult": "0 to add, 1 to change, 0 to destroy",
+      "terraformApplyResult": "0 added, 1 changed, 0 destroyed",
+      "postApplyTargetPlan": "no changes",
+      "liveDescribeConfirmed": true
+    }
+  },
+  "storageBuckets": {
+    "tenantBucketsVersioning": true,
+    "tenantBucketsSoftDeleteSeconds": 604800,
+    "lifecycleNearlineAfterDays": 30
+  },
+  "velero": {
+    "namespacePresent": false,
+    "crdsPresent": false,
+    "volumeSnapshotApisPresent": true,
+    "matchingBackupCronJobs": 0,
+    "passed": false
+  },
+  "mongoBackup": {
+    "statefulSetPresent": true,
+    "statefulSetReadyReplicas": 1,
+    "retainedPvcObserved": true,
+    "retainedPvcName": "data-mongodb-0",
+    "retainedPvcCapacity": "50Gi",
+    "scheduledNativeBackupObserved": false,
+    "matchingBackupCronJobs": 0,
+    "passed": false
+  },
+  "signedUrlNegativeTest": {
+    "passed": true,
+    "artifact": "artifacts/product-readiness/gcs-signed-url-expiry-final-proof.json",
+    "freshUploadStatus": 200,
+    "expiredUploadStatus": 400,
+    "expiredErrorCode": "ExpiredToken",
+    "signedUrlPrinted": false
+  },
+  "auditTamper": {
+    "sourceHashChainProofPresent": true,
+    "sourceConcurrentWritePreventionAdded": true,
+    "sourceConcurrentWritePreventionDeployed": true,
+    "sourceConcurrentWritePreventionTestsPassed": true,
+    "sourceConcurrentWritePreventionEvidence": {
+      "files": [
+        "services/policy-audit/src/policy-audit-runtime.service.ts",
+        "services/policy-audit/src/policy-audit-runtime.service.spec.ts"
+      ],
+      "fix": "policy-audit writes now use a transaction-scoped per-tenant Postgres advisory lock before reading the previous hash and inserting the next hash-chain row.",
+      "tests": [
+        "pnpm --filter @veyviz/policy-audit test -- policy-audit-runtime.service",
+        "pnpm --filter @veyviz/policy-audit test",
+        "pnpm --filter @veyviz/policy-audit build"
+      ]
+    },
+    "liveHashChainVerifierArtifact": "artifacts/ops-proof/policy-audit-live-hash-chain-readonly-proof-20260705.json",
+    "liveHashChainVerifierPassed": false,
+    "liveHashChainVerifier": {
+      "readOnly": true,
+      "aggregateOnly": true,
+      "rowCount": 838337,
+      "tenantCount": 6,
+      "invalidEntryHash": 0,
+      "invalidPrevHashFormat": 0,
+      "missingExpiresAt": 0,
+      "expiredRows": 0,
+      "brokenLinks": 6905,
+      "tenantIdsPrinted": false,
+      "rowPayloadsPrinted": false,
+      "secretsPrinted": false
+    },
+    "liveTamperDrillPassed": false,
+    "reason": "A non-destructive live hash-chain verifier was run and found 6905 broken policy-audit hash-chain links. Future write prevention is implemented, tested, built through Cloud Build, signed/attested through GCP_KMS_COSIGN, and deployed through Helm revision 163. Existing broken links still require an approved repair/backfill decision. No controlled tamper drill was run.",
+    "sourceConcurrentWritePreventionDeployment": {
+      "sourceFixCommit": "2b540577",
+      "cloudBuildId": "6d98d346-7b5a-49aa-8541-dd1bd0bfdf38",
+      "image": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service@sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581",
+      "digest": "sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581",
+      "signingBuildId": "8d6cb564-c360-4722-a98b-2842f8364839",
+      "signingMode": "GCP_KMS_COSIGN",
+      "signingDescribeArtifact": "artifacts/product-readiness/cloudbuild-signing-policy-audit-service-hash-lock-20260705.describe.json",
+      "rolloutStatus": "successfully rolled out",
+      "liveDeploymentImageObserved": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service@sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581",
+      "cloudBuildTerraformHelmPath": true,
+      "forbiddenMutationUsed": false,
+      "deployedThroughHelmRevision": 163,
+      "currentHelmRevision": 167
+    }
+  },
+  "noForbiddenMutationConfirmation": {
+    "terraformApplyExecuted": true,
+    "terraformApplyReason": "Targeted non-destructive Cloud SQL deletion protection hardening through the approved Terraform path.",
+    "helmUpgradeInstallExecuted": true,
+    "helmUpgradeInstallReason": "Allowed Cloud Build/Helm rollout for provider delivery/runtime evidence; no ops restore, rollback, kubectl mutation, or local Docker build/push was executed.",
+    "helmRollbackExecuted": false,
+    "kubectlApplyEditPatchDeleteExecuted": false,
+    "restoreExecuted": false,
+    "localDockerBuildPushExecuted": false
+  },
+  "readOnlyValidationCommands": [
+    "helm -n vevyiz-tenants history vevyiz-tenants -o json",
+    "terraform -chdir=deploy/terraform/envs/prod state list",
+    "gcloud sql instances describe vevyiz-vevyiz-tenants-keycloak-pg --project=vevyiz-tenants",
+    "gcloud sql backups list --instance=vevyiz-vevyiz-tenants-keycloak-pg --project=vevyiz-tenants",
+    "kubectl get ns velero -o json",
+    "kubectl -n vevyiz-tenants get cronjobs -o json",
+    "kubectl -n vevyiz-tenants get statefulset,pvc -o json",
+    "kubectl -n vevyiz-tenants exec -i deploy/policy-audit-service -- node - # aggregate-only policy_audit_entries hash-chain verifier"
+  ],
+  "terraformHardeningCommands": [
+    "terraform -chdir=deploy/terraform/envs/prod plan -target=module.tenant_cell.google_sql_database_instance.keycloak[0] -var-file=../../../config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json -out=tfplan.cloudsql-deletion-protection",
+    "terraform -chdir=deploy/terraform/envs/prod apply tfplan.cloudsql-deletion-protection",
+    "gcloud sql instances describe vevyiz-vevyiz-tenants-keycloak-pg --project=vevyiz-tenants --format=json(name,state,settings.deletionProtectionEnabled,settings.backupConfiguration.enabled,settings.backupConfiguration.pointInTimeRecoveryEnabled,settings.backupConfiguration.backupRetentionSettings.retainedBackups)",
+    "terraform -chdir=deploy/terraform/envs/prod plan -target=module.tenant_cell.google_sql_database_instance.keycloak[0] -var-file=../../../config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json -detailed-exitcode",
+    "terraform -chdir=deploy/terraform/envs/prod validate",
+    "terraform -chdir=deploy/terraform/envs/prod fmt -check -recursive"
+  ],
+  "blockers": [
+    {
+      "id": "MONGO_BACKUP_NOT_PROVEN",
+      "detail": "MongoDB StatefulSet and retained PVC are present, but no scheduled Mongo/native backup cronjob or backup artifact was found."
+    },
+    {
+      "id": "VELERO_NOT_INSTALLED",
+      "detail": "Velero namespace is absent; volume snapshot APIs exist but no Velero schedule, backup, restore, or backup storage location is configured."
+    },
+    {
+      "id": "AUDIT_HASH_CHAIN_LINKS_BROKEN",
+      "detail": "A non-destructive aggregate verifier checked 838337 policy-audit rows across 6 tenants and found 6905 broken hash-chain links. Future write prevention is implemented and tested in source but not yet deployed; existing broken links require an approved repair/backfill decision."
+    }
+  ],
+  "passed": false,
+  "policyAuditSourceFixDeployment": {
+    "sourceFixCommit": "2b540577",
+    "cloudBuildId": "6d98d346-7b5a-49aa-8541-dd1bd0bfdf38",
+    "image": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service@sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581",
+    "digest": "sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581",
+    "signingBuildId": "8d6cb564-c360-4722-a98b-2842f8364839",
+    "signingDescribeArtifact": "artifacts/product-readiness/cloudbuild-signing-policy-audit-service-hash-lock-20260705.describe.json",
+    "rolloutVerified": true,
+    "liveImageVerified": true,
+    "existingBrokenLinksRemain": 6905,
+    "existingBrokenLinksRequireRepairBackfillApproval": true,
+    "deployedThroughHelmRevision": 163,
+    "currentHelmRevision": 167
+  },
+  "deploymentHardeningCommands": [
+    "gcloud builds submit --project=vevyiz-tenants --region=asia-south1 --config=cloudbuild.policy-audit-service.yaml --substitutions=_REGISTRY=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz,_TAG=policy-audit-hash-lock-2b540577",
+    "gcloud builds submit --project=vevyiz-tenants --region=asia-south1 --config=cloudbuild.sign-image.yaml --substitutions=_IMAGE_REF=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service@sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581",
+    "helm lint deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+    "helm template vevyiz-tenants deploy/helm/veyviz-hub -n vevyiz-tenants -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+    "helm upgrade vevyiz-tenants deploy/helm/veyviz-hub -n vevyiz-tenants -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml --wait --timeout 30m",
+    "kubectl -n vevyiz-tenants rollout status deploy/policy-audit-service --timeout=10m",
+    "kubectl -n vevyiz-tenants get deploy policy-audit-service -o jsonpath='{.spec.template.spec.containers[0].image}'"
+  ],
+  "helmLegacyDefaultCleanup": {
+    "helmRevision": 167,
+    "baseValuesLegacyProjectRemoved": true,
+    "baseValuesLegacyGcsPrefixesRemoved": true,
+    "cloudBuildLegacyRegistryDefaultsRemoved": true,
+    "activeOverlayGlobalProject": "vevyiz-tenants",
+    "activeOverlayImageRegistry": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz",
+    "liveHelmValuesContainSurveillanceDemo": false,
+    "liveHelmValuesContainLegacyPhaseBucket": false,
+    "liveHelmValuesContainLegacyGcsPrefixes": false,
+    "deploymentsReady": {
+      "total": 26,
+      "notReady": []
+    },
+    "operationsLedgerTenantConfig": {
+      "kgf-studio": true,
+      "pukalakkatt-builders": true,
+      "bhive-workspace": false,
+      "indian-oil-corp": false
+    }
+  }
+}

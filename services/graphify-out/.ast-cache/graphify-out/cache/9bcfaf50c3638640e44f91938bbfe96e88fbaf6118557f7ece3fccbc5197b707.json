@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {
+      "id": "recordings_src_app_module_ts",
+      "label": "app.module.ts",
+      "file_type": "code",
+      "source_file": "recordings\\src\\app.module.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [],
+  "raw_calls": []
+}

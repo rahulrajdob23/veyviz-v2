@@ -1,0 +1,290 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_domains_topology_topology_service_spec_ts",
+      "label": "topology.service.spec.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "topology_service_spec_createqueryresult",
+      "label": "createQueryResult()",
+      "file_type": "code",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L559"
+    },
+    {
+      "id": "topology_service_spec_buildservice",
+      "label": "buildService()",
+      "file_type": "code",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L572"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_domains_topology_topology_service_spec_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_domains_topology_topology_service_spec_ts",
+      "target": "topology_src_domains_topology_topology_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_domains_topology_topology_service_spec_ts",
+      "target": "topology_service_spec_createqueryresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L559",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_domains_topology_topology_service_spec_ts",
+      "target": "topology_service_spec_buildservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L572",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_service_spec_buildservice",
+      "target": "topology_service_spec_createqueryresult",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L593",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "topology_service_spec_createqueryresult",
+      "callee": "mockReturnThis",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L564"
+    },
+    {
+      "caller_nid": "topology_service_spec_createqueryresult",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L564"
+    },
+    {
+      "caller_nid": "topology_service_spec_createqueryresult",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L565"
+    },
+    {
+      "caller_nid": "topology_service_spec_createqueryresult",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L565"
+    },
+    {
+      "caller_nid": "topology_service_spec_createqueryresult",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L566"
+    },
+    {
+      "caller_nid": "topology_service_spec_createqueryresult",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L566"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockImplementation",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L589"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L589"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L590"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L593"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L593"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L596"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L596"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L597"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L597"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L598"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L598"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockImplementation",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L604"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L604"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L607"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L607"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockImplementation",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L612"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L612"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L615"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L615"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L618"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L618"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L621"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L621"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L626"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L626"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L627"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L628"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L629"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L630"
+    },
+    {
+      "caller_nid": "topology_service_spec_buildservice",
+      "callee": "fn",
+      "source_file": "topology\\src\\domains\\topology\\topology.service.spec.ts",
+      "source_location": "L631"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - capability-pack.yaml
+  - service-pack.yaml
+  - lnpr-compatibility-placeholders.yaml
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/service-pack-slice: lnpr
+commonAnnotations:
+  veyviz.io/scaffold: 'true'
+  veyviz.io/source-doc: docs/adr/ADR-001-tenant-deployment-profile.md,docs/adr/ADR-002-capability-pack-deployment-model.md,docs/adr/ADR-006-redis-stability-and-eventing-strategy.md

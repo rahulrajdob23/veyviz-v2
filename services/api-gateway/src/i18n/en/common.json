@@ -1,0 +1,73 @@
+{
+  "problem": {
+    "title": {
+      "invalidRequestPayload": "Invalid request payload",
+      "badRequest": "Bad Request",
+      "unauthorized": "Unauthorized",
+      "forbidden": "Forbidden",
+      "notFound": "Not Found",
+      "conflict": "Conflict",
+      "unprocessableEntity": "Unprocessable Entity",
+      "duplicateResource": "Duplicate resource",
+      "databaseError": "Database error",
+      "internalServerError": "Internal Server Error",
+      "error": "Error"
+    },
+    "detail": {
+      "validationFailed": "One or more validations failed.",
+      "duplicateResource": "A resource with the same unique key already exists.",
+      "internalServerError": "Internal server error.",
+      "unexpectedError": "Unexpected error occurred."
+    }
+  },
+  "errors": {
+    "queryTokenParametersNotAllowed": "Query token parameters are not allowed.",
+    "missingPath": "Missing path.",
+    "tenantRequired": "Tenant is required.",
+    "authenticationServiceUnavailable": "Authentication service is temporarily unavailable.",
+    "missingAuthorizationToken": "Authorization is required.",
+    "invalidAuthorizationToken": "The authorization token is invalid.",
+    "oidcEnvironmentNotConfigured": "Authentication service is not configured.",
+    "tenantClaimRequired": "Tenant information is required.",
+    "sessionRevoked": "Your session is no longer valid.",
+    "revocationCheckFailed": "We could not verify the session state.",
+    "tenantHostMismatch": "The tenant does not match the current host.",
+    "browserMustUseBff": "This request must be sent through the secured web API.",
+    "missingDashboardTicket": "A dashboard access ticket is required.",
+    "invalidDashboardTicket": "The dashboard access ticket is invalid or expired.",
+    "verifiedMtlsHeadersRequired": "Verified device identity headers are required.",
+    "internalServiceTokenRequired": "Internal service configuration is missing.",
+    "pdfBase64Required": "A PDF payload is required.",
+    "metricsAccessDenied": "Metrics access denied."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "invalid": "Invalid value.",
+    "invalidEmail": "Enter a valid email address.",
+    "invalidUrl": "Enter a valid URL.",
+    "invalidDateTime": "Enter a valid date and time.",
+    "invalidEnum": "Choose a valid option.",
+    "tooSmall": {
+      "string": "Must contain at least {minimum} characters.",
+      "number": "Must be at least {minimum}.",
+      "array": "Must contain at least {minimum} item(s)."
+    },
+    "tooBig": {
+      "string": "Must contain at most {maximum} characters.",
+      "number": "Must be at most {maximum}.",
+      "array": "Must contain at most {maximum} item(s)."
+    },
+    "invalidLiteral": "Value does not match the expected literal.",
+    "invalidUnion": "Value does not match any allowed format.",
+    "invalidDate": "Enter a valid date.",
+    "custom": "Invalid value.",
+    "unrecognizedKeys": "Contains unsupported fields.",
+    "timeRangeOrder": "`from` must be less than or equal to `to`.",
+    "csrPem": "CSR must be a PEM certificate request.",
+    "pairedAgentCamera": "agentId and cameraId must be provided together.",
+    "sidOrJtiRequired": "sid or jti is required.",
+    "sessionIdRequired": "sessionId is required when mode=session.",
+    "invalidPermissionCombination": "The selected permission combination is not allowed.",
+    "faceDataRequired": "Face data URL required."
+  }
+}

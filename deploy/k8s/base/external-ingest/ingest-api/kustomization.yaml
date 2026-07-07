@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+labels:
+  - includeSelectors: true
+    pairs:
+      app.kubernetes.io/name: ingest-api
+      app.kubernetes.io/component: external-ingest
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/capability-pack: external-ingest
+      veyviz.io/service-pack: external-ingest
+commonAnnotations:
+  veyviz.io/scaffold: 'true'

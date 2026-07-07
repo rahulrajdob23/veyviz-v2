@@ -1,0 +1,1341 @@
+#!/usr/bin/env node
+import childProcess from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import yaml from 'js-yaml';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..', '..');
+
+const DEFAULT_SOURCE = 'deploy/k8s/overlays/env/prod';
+const DEFAULT_OUTPUT = 'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml';
+
+const ALLOWED_KINDS = new Set([
+  'apps/v1/Deployment',
+  'apps/v1/StatefulSet',
+  'batch/v1/Job',
+  'networking.k8s.io/v1/NetworkPolicy',
+  'rbac.authorization.k8s.io/v1/Role',
+  'rbac.authorization.k8s.io/v1/RoleBinding',
+  'secret-sync.gke.io/v1/SecretSync',
+  'secrets-store.csi.x-k8s.io/v1/SecretProviderClass',
+  'v1/ConfigMap',
+  'v1/Service',
+  'v1/ServiceAccount',
+]);
+
+const DEFERRED_EXTERNAL_INGEST_RESOURCE_NAMES = new Set([
+  'external-ingest-secret-manager-placeholder',
+  'ingest-api',
+  'ingest-api-config',
+  'ingest-bootstrap',
+  'ingest-bootstrap-config',
+]);
+
+const CONTROLLER_OWNED_RUNTIME_CONFIGMAP_NAMES = new Set([
+  'runtime-config-live-transcoder-cameras',
+  'runtime-config-mqtt-acl',
+  'runtime-config-processor-cameras',
+  'runtime-config-request',
+  'runtime-config-status',
+]);
+
+const CONTROLLER_OWNED_RUNTIME_ANNOTATIONS = new Set([
+  'runtime.veyviz.com/config-hash',
+  'runtime.veyviz.com/expected-acl-hash',
+  'runtime.veyviz.com/expected-transcoder-manifest-hash',
+  'runtime.veyviz.com/generated-generation',
+  'runtime.veyviz.com/processor-manifest-hash',
+]);
+
+const IMAGE_KEYS = new Map([
+  ['alerts-service:phase-1-scaffold', 'alerts-service'],
+  ['analytics-service:phase-1-scaffold', 'analytics-service'],
+  ['api-gateway:phase-1-scaffold', 'api-gateway'],
+  ['clamav/clamav:stable', 'clamav'],
+  ['cloud-processor:phase-1-scaffold', 'cloud-processor'],
+  ['gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.18.3', 'cloud-sql-proxy'],
+  ['coturn/coturn:4.5.2', 'coturn'],
+  ['device-identity-service:phase-1-scaffold', 'device-identity-service'],
+  ['forensics-service:phase-1-scaffold', 'forensics-service'],
+  ['integration-dispatcher:phase-1-scaffold', 'integration-dispatcher'],
+  ['live-transcoder:phase-1-scaffold', 'live-transcoder'],
+  ['mqtt-bridge:phase-1-scaffold', 'mqtt-bridge'],
+  ['operations-ledger-service:phase-1-scaffold', 'operations-ledger-service'],
+  ['quay.io/keycloak/keycloak:24.0.4', 'keycloak'],
+  ['bluenviron/mediamtx:1.15.5', 'mediamtx'],
+  ['recordings-service:phase-1-scaffold', 'recordings-service'],
+  ['reports-service:phase-1-scaffold', 'reports-service'],
+  ['runtime-config-controller:phase-1-scaffold', 'runtime-config-controller'],
+  ['signaling:phase-1-scaffold', 'signaling'],
+  ['topology-service:phase-1-scaffold', 'topology-service'],
+  ['vernemq/vernemq:1.13.0', 'vernemq'],
+  ['watchlist-service:phase-1-scaffold', 'watchlist-service'],
+  ['web:phase-1-scaffold', 'web'],
+]);
+
+const TEMPLATE_ANNOTATIONS = new Set([
+  'identity.veyviz.com/service-account-template',
+  'secrets.veyviz.com/resource-name-template',
+  'workload-identity.veyviz.com/template',
+]);
+
+const EXACT_PLACEHOLDER_VALUE_PATTERN = /^<([A-Za-z][A-Za-z0-9_.:/-]*)>$/;
+const PLACEHOLDER_PATTERN = /<([A-Za-z][A-Za-z0-9_.:/-]*)>/g;
+const HELM_HELPER_PLACEHOLDERS = new Map([
+  ['keycloak-admin-host-overlay', 'keycloakAdminUrl'],
+  ['keycloak-allowed-tenants-overlay', 'allowedTenants'],
+  ['tenant-menu-config-json', 'tenantMenuConfigJson'],
+  ['tenant-discovery-config-json', 'tenantDiscoveryConfigJson'],
+  ['tenant-workspace-catalog-json', 'tenantWorkspaceCatalogJson'],
+  ['report-tenant-catalog-json', 'reportTenantCatalogJson'],
+  ['operations-ledger-tenant-config-json', 'operationsLedgerTenantConfigJson'],
+  ['api-gateway-core-route-groups', 'apiGatewayCoreRouteGroups'],
+  ['rtsp-publish-public-base', 'machineIngressRtspPublicBase'],
+  ['connector-mqtt-public-url', 'machineIngressMqttPublicUrl'],
+]);
+
+const HELM_VALUE_PLACEHOLDERS = new Map([
+  ['api-rate-limit-enabled', '.Values.runtime.apiRateLimitEnabled'],
+  ['api-rate-limit-limit', '.Values.runtime.apiRateLimitLimit'],
+  ['api-rate-limit-ttl-ms', '.Values.runtime.apiRateLimitTtlMs'],
+  ['rate-limit-trusted-proxy-hops', '.Values.runtime.rateLimitTrustedProxyHops'],
+  ['web-auth-rate-limit-enabled', '.Values.runtime.webAuthRateLimitEnabled'],
+  ['web-auth-rate-limit-limit', '.Values.runtime.webAuthRateLimitLimit'],
+  ['web-auth-rate-limit-window-ms', '.Values.runtime.webAuthRateLimitWindowMs'],
+  ['web-auth-session-rate-limit-enabled', '.Values.runtime.webAuthSessionRateLimitEnabled'],
+  ['web-auth-session-rate-limit-limit', '.Values.runtime.webAuthSessionRateLimitLimit'],
+  ['web-auth-session-rate-limit-window-ms', '.Values.runtime.webAuthSessionRateLimitWindowMs'],
+  ['web-bff-rate-limit-enabled', '.Values.runtime.webBffRateLimitEnabled'],
+  ['web-bff-rate-limit-limit', '.Values.runtime.webBffRateLimitLimit'],
+  ['web-bff-rate-limit-window-ms', '.Values.runtime.webBffRateLimitWindowMs'],
+]);
+
+const SERVICE_PACKS_WITH_MODULE_GATES = new Set([
+  'analytics',
+  'forensics',
+  'forensics-migrate',
+  'integrations',
+  'live-video',
+  'recordings',
+  'reports',
+  'watchlist',
+]);
+
+const HPA_MANAGED_DEPLOYMENTS = new Set([
+  'analytics-service',
+  'api-gateway-core',
+  'lpr-service',
+  'topology-service',
+  'web',
+]);
+
+const TURN_RELAY_PORT_MIN = 49152;
+const TURN_RELAY_PORT_MAX = 50175;
+
+export function parseArgs(argv) {
+  const args = {
+    source: DEFAULT_SOURCE,
+    output: DEFAULT_OUTPUT,
+    profile: 'default',
+    errors: [],
+  };
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const value = argv[index];
+    if (value === '--source') {
+      args.source = argv[index + 1] ?? '';
+      index += 1;
+      continue;
+    }
+
+    if (value === '--out') {
+      args.output = argv[index + 1] ?? '';
+      index += 1;
+      continue;
+    }
+
+    if (value === '--profile') {
+      args.profile = argv[index + 1] ?? '';
+      index += 1;
+      continue;
+    }
+
+    args.errors.push(`unknown argument ${value}`);
+  }
+
+  if (!args.source) {
+    args.errors.push('--source is required');
+  }
+
+  if (!args.output) {
+    args.errors.push('--out is required');
+  }
+
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(args.profile)) {
+    args.errors.push('--profile must be a lowercase DNS-label style value');
+  }
+
+  return args;
+}
+
+export function filterRuntimeDocuments(documents) {
+  const runtimeDocuments = documents
+    .filter((document) => document && typeof document === 'object')
+    .filter((document) => ALLOWED_KINDS.has(`${document.apiVersion}/${document.kind}`))
+    .filter((document) => !isCrossNamespaceFoundationResource(document))
+    .filter((document) => !isDeferredExternalIngestResource(document))
+    .filter((document) => !isControllerOwnedRuntimeConfigMap(document))
+    .map((document) => structuredClone(document));
+
+  annotateConfigMapDependencyChecksums(runtimeDocuments);
+  annotateSecretProviderClassDependencyChecksums(runtimeDocuments);
+
+  const usedServiceAccounts = collectUsedServiceAccounts(runtimeDocuments);
+  const usedSecretProviderClasses = collectUsedSecretProviderClasses(runtimeDocuments);
+  const usedKubernetesSecrets = collectUsedKubernetesSecrets(runtimeDocuments);
+
+  return runtimeDocuments
+    .filter((document) => !isUnusedServiceAccount(document, usedServiceAccounts))
+    .filter((document) => !isUnusedRoleBinding(document, usedServiceAccounts))
+    .filter((document) => !isUnusedSecretProviderClass(document, usedSecretProviderClasses))
+    .filter((document) => !isUnusedExternalSecret(document, usedKubernetesSecrets))
+    .map((document) => rewriteRuntimeDocument(structuredClone(document)));
+}
+
+function isDeferredExternalIngestResource(document) {
+  return DEFERRED_EXTERNAL_INGEST_RESOURCE_NAMES.has(document?.metadata?.name);
+}
+
+function isControllerOwnedRuntimeConfigMap(document) {
+  return (
+    document?.apiVersion === 'v1' &&
+    document?.kind === 'ConfigMap' &&
+    CONTROLLER_OWNED_RUNTIME_CONFIGMAP_NAMES.has(document?.metadata?.name)
+  );
+}
+
+function isCrossNamespaceFoundationResource(document) {
+  return typeof document?.metadata?.namespace === 'string' && document.metadata.namespace !== '';
+}
+
+function collectUsedServiceAccounts(documents) {
+  const names = new Set();
+  for (const document of documents) {
+    if (!['Deployment', 'StatefulSet', 'Job'].includes(document.kind)) {
+      continue;
+    }
+    const serviceAccountName = document?.spec?.template?.spec?.serviceAccountName;
+    if (typeof serviceAccountName === 'string' && serviceAccountName.trim()) {
+      names.add(serviceAccountName);
+    }
+  }
+  return names;
+}
+
+function collectUsedSecretProviderClasses(documents) {
+  const names = new Set();
+  for (const document of documents) {
+    if (!['Deployment', 'StatefulSet', 'Job'].includes(document.kind)) {
+      continue;
+    }
+    const volumes = document?.spec?.template?.spec?.volumes;
+    if (!Array.isArray(volumes)) {
+      continue;
+    }
+    for (const volume of volumes) {
+      const secretProviderClass = volume?.csi?.volumeAttributes?.secretProviderClass;
+      if (typeof secretProviderClass === 'string' && secretProviderClass.trim()) {
+        names.add(secretProviderClass);
+      }
+    }
+  }
+  return names;
+}
+
+function collectUsedKubernetesSecrets(documents) {
+  const names = new Set();
+  for (const document of documents) {
+    if (!['Deployment', 'StatefulSet', 'Job'].includes(document.kind)) {
+      continue;
+    }
+
+    const podSpec = document?.spec?.template?.spec;
+    for (const secretName of collectPodSpecSecretNames(podSpec)) {
+      names.add(secretName);
+    }
+  }
+  return names;
+}
+
+function collectPodSpecSecretNames(podSpec) {
+  const names = [];
+  if (!podSpec || typeof podSpec !== 'object') {
+    return names;
+  }
+
+  for (const container of [
+    ...(Array.isArray(podSpec.initContainers) ? podSpec.initContainers : []),
+    ...(Array.isArray(podSpec.containers) ? podSpec.containers : []),
+  ]) {
+    for (const envFrom of Array.isArray(container.envFrom) ? container.envFrom : []) {
+      const name = envFrom?.secretRef?.name;
+      if (typeof name === 'string' && name.trim()) {
+        names.push(name);
+      }
+    }
+
+    for (const env of Array.isArray(container.env) ? container.env : []) {
+      const name = env?.valueFrom?.secretKeyRef?.name;
+      if (typeof name === 'string' && name.trim()) {
+        names.push(name);
+      }
+    }
+  }
+
+  for (const volume of Array.isArray(podSpec.volumes) ? podSpec.volumes : []) {
+    const name = volume?.secret?.secretName;
+    if (typeof name === 'string' && name.trim()) {
+      names.push(name);
+    }
+  }
+
+  return names;
+}
+
+function annotateConfigMapDependencyChecksums(documents) {
+  const configMapHashes = new Map();
+  for (const document of documents) {
+    if (
+      document?.apiVersion === 'v1' &&
+      document?.kind === 'ConfigMap' &&
+      typeof document?.metadata?.name === 'string'
+    ) {
+      configMapHashes.set(document.metadata.name, hashConfigMap(document));
+    }
+  }
+
+  for (const document of documents) {
+    if (!['Deployment', 'StatefulSet', 'Job'].includes(document?.kind)) {
+      continue;
+    }
+    const podTemplate = document?.spec?.template;
+    const dependencies = collectPodConfigMapDependencies(podTemplate?.spec).filter((name) =>
+      configMapHashes.has(name),
+    );
+    if (dependencies.length === 0) {
+      continue;
+    }
+
+    podTemplate.metadata ??= {};
+    podTemplate.metadata.annotations ??= {};
+    podTemplate.metadata.annotations['checksum.veyviz.com/runtime-placeholders'] =
+      '{{ toJson .Values.runtimePlaceholders | sha256sum }}';
+    podTemplate.metadata.annotations['checksum.veyviz.com/tenant-catalog'] =
+      '{{ toJson .Values.tenantCatalog | sha256sum }}';
+    for (const name of [...new Set(dependencies)].sort()) {
+      podTemplate.metadata.annotations[configMapChecksumAnnotation(name)] =
+        configMapHashes.get(name);
+    }
+  }
+}
+
+function collectPodConfigMapDependencies(podSpec) {
+  const names = [];
+  if (!podSpec || typeof podSpec !== 'object') {
+    return names;
+  }
+
+  for (const volume of Array.isArray(podSpec.volumes) ? podSpec.volumes : []) {
+    const name = volume?.configMap?.name;
+    if (typeof name === 'string' && name.trim()) {
+      names.push(name.trim());
+    }
+  }
+
+  const containers = [
+    ...(Array.isArray(podSpec.initContainers) ? podSpec.initContainers : []),
+    ...(Array.isArray(podSpec.containers) ? podSpec.containers : []),
+  ];
+  for (const container of containers) {
+    for (const envFrom of Array.isArray(container.envFrom) ? container.envFrom : []) {
+      const name = envFrom?.configMapRef?.name;
+      if (typeof name === 'string' && name.trim()) {
+        names.push(name.trim());
+      }
+    }
+
+    for (const env of Array.isArray(container.env) ? container.env : []) {
+      const name = env?.valueFrom?.configMapKeyRef?.name;
+      if (typeof name === 'string' && name.trim()) {
+        names.push(name.trim());
+      }
+    }
+  }
+
+  return names;
+}
+
+function configMapChecksumAnnotation(name) {
+  const suffix = `configmap-${name.replace(/[^A-Za-z0-9_.-]/g, '-')}`;
+  if (suffix.length <= 63) {
+    return `checksum.veyviz.com/${suffix}`;
+  }
+  const digest = crypto.createHash('sha256').update(name).digest('hex').slice(0, 12);
+  return `checksum.veyviz.com/${suffix.slice(0, 50)}-${digest}`;
+}
+
+function hashConfigMap(configMap) {
+  return `sha256:${crypto
+    .createHash('sha256')
+    .update(
+      stableStringify({
+        data: configMap.data ?? {},
+        binaryData: configMap.binaryData ?? {},
+      }),
+    )
+    .digest('hex')}`;
+}
+
+function annotateSecretProviderClassDependencyChecksums(documents) {
+  const secretProviderClassHashes = new Map();
+  for (const document of documents) {
+    if (
+      document?.apiVersion === 'secrets-store.csi.x-k8s.io/v1' &&
+      document?.kind === 'SecretProviderClass' &&
+      typeof document?.metadata?.name === 'string'
+    ) {
+      secretProviderClassHashes.set(document.metadata.name, hashSecretProviderClass(document));
+    }
+  }
+
+  for (const document of documents) {
+    if (!['Deployment', 'StatefulSet', 'Job'].includes(document?.kind)) {
+      continue;
+    }
+    const podTemplate = document?.spec?.template;
+    const dependencies = collectPodSecretProviderClassDependencies(podTemplate?.spec).filter(
+      (name) => secretProviderClassHashes.has(name),
+    );
+    if (dependencies.length === 0) {
+      continue;
+    }
+
+    podTemplate.metadata ??= {};
+    podTemplate.metadata.annotations ??= {};
+    for (const name of [...new Set(dependencies)].sort()) {
+      podTemplate.metadata.annotations[secretProviderClassChecksumAnnotation(name)] =
+        secretProviderClassHashes.get(name);
+    }
+  }
+}
+
+function collectPodSecretProviderClassDependencies(podSpec) {
+  const names = [];
+  if (!podSpec || typeof podSpec !== 'object') {
+    return names;
+  }
+
+  for (const volume of Array.isArray(podSpec.volumes) ? podSpec.volumes : []) {
+    const driver = volume?.csi?.driver;
+    const secretProviderClass = volume?.csi?.volumeAttributes?.secretProviderClass;
+    if (
+      driver === 'secrets-store-gke.csi.k8s.io' &&
+      typeof secretProviderClass === 'string' &&
+      secretProviderClass.trim()
+    ) {
+      names.push(secretProviderClass.trim());
+    }
+  }
+
+  return names;
+}
+
+function secretProviderClassChecksumAnnotation(name) {
+  const suffix = `secretproviderclass-${name.replace(/[^A-Za-z0-9_.-]/g, '-')}`;
+  if (suffix.length <= 63) {
+    return `checksum.veyviz.com/${suffix}`;
+  }
+  const digest = crypto.createHash('sha256').update(name).digest('hex').slice(0, 12);
+  return `checksum.veyviz.com/${suffix.slice(0, 50)}-${digest}`;
+}
+
+function hashSecretProviderClass(secretProviderClass) {
+  return `sha256:${crypto
+    .createHash('sha256')
+    .update(
+      stableStringify({
+        provider: secretProviderClass.spec?.provider,
+        parameters: secretProviderClass.spec?.parameters ?? {},
+        secretObjects: secretProviderClass.spec?.secretObjects ?? [],
+      }),
+    )
+    .digest('hex')}`;
+}
+
+function stableStringify(value) {
+  if (Array.isArray(value)) {
+    return `[${value.map((entry) => stableStringify(entry)).join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function isUnusedServiceAccount(document, usedServiceAccounts) {
+  return document?.kind === 'ServiceAccount' && !usedServiceAccounts.has(document?.metadata?.name);
+}
+
+function isUnusedRoleBinding(document, usedServiceAccounts) {
+  if (document?.kind !== 'RoleBinding' || !Array.isArray(document.subjects)) {
+    return false;
+  }
+
+  const serviceAccountSubjects = document.subjects.filter(
+    (subject) => subject?.kind === 'ServiceAccount',
+  );
+  return (
+    serviceAccountSubjects.length > 0 &&
+    serviceAccountSubjects.every((subject) => !usedServiceAccounts.has(subject.name))
+  );
+}
+
+function isUnusedSecretProviderClass(document, usedSecretProviderClasses) {
+  return (
+    document?.kind === 'SecretProviderClass' &&
+    !usedSecretProviderClasses.has(document?.metadata?.name)
+  );
+}
+
+function isUnusedExternalSecret(document, usedKubernetesSecrets) {
+  if (document?.kind !== 'ExternalSecret') {
+    return false;
+  }
+
+  const targetName = document?.spec?.target?.name;
+  return typeof targetName === 'string' && !usedKubernetesSecrets.has(targetName);
+}
+
+function rewriteRuntimeDocument(document) {
+  rewriteTurnRelayRange(document);
+  rewriteImages(document);
+  rewriteWorkloadIdentity(document);
+  rewriteInternalHttpPkiSecretRefs(document);
+  rewriteDeploymentApplyCompatibility(document);
+  rewriteServiceApplyCompatibility(document);
+  pruneLegacySecretSubpathMountsUnderCsiMounts(document);
+  pruneTemplateAnnotations(document);
+  pruneControllerOwnedRuntimeAnnotations(document);
+  return document;
+}
+
+function rewriteTurnRelayRange(document) {
+  if (!document || typeof document !== 'object') {
+    return;
+  }
+
+  if (document.kind === 'ConfigMap' && document.metadata?.name === 'turn-config') {
+    const config = document.data?.['turnserver.conf'];
+    if (typeof config === 'string') {
+      document.data['turnserver.conf'] = config
+        .replace(/min-port=\d+/g, `min-port=${TURN_RELAY_PORT_MIN}`)
+        .replace(/max-port=\d+/g, `max-port=${TURN_RELAY_PORT_MAX}`);
+    }
+    return;
+  }
+
+  if (document.kind === 'Service' && document.metadata?.name === 'turn-udp') {
+    document.metadata ??= {};
+    document.metadata.annotations ??= {};
+    document.metadata.annotations['connectivity.veyviz.com/turn-relay-port-range'] =
+      `${TURN_RELAY_PORT_MIN}-${TURN_RELAY_PORT_MAX}/udp`;
+
+    const ports = Array.isArray(document.spec?.ports) ? document.spec.ports : [];
+    const basePorts = ports.filter((port) => !/^relay-\d+$/.test(String(port?.name ?? '')));
+    const relayPorts = [];
+    for (let port = TURN_RELAY_PORT_MIN; port <= TURN_RELAY_PORT_MAX; port += 1) {
+      relayPorts.push({
+        name: `relay-${port}`,
+        protocol: 'UDP',
+        port,
+        targetPort: port,
+      });
+    }
+    document.spec ??= {};
+    document.spec.ports = [...basePorts, ...relayPorts];
+    return;
+  }
+
+  if (document.kind === 'NetworkPolicy') {
+    const annotations = document.metadata?.annotations;
+    if (
+      annotations &&
+      typeof annotations['connectivity.veyviz.com/turn-relay-port-range'] === 'string'
+    ) {
+      annotations['connectivity.veyviz.com/turn-relay-port-range'] =
+        `${TURN_RELAY_PORT_MIN}-${TURN_RELAY_PORT_MAX}/udp`;
+    }
+
+    for (const direction of ['ingress', 'egress']) {
+      for (const rule of Array.isArray(document.spec?.[direction])
+        ? document.spec[direction]
+        : []) {
+        for (const port of Array.isArray(rule.ports) ? rule.ports : []) {
+          if (
+            port?.protocol === 'UDP' &&
+            Number(port.port) === 49160 &&
+            Number(port.endPort) === 49200
+          ) {
+            port.port = TURN_RELAY_PORT_MIN;
+            port.endPort = TURN_RELAY_PORT_MAX;
+          }
+        }
+      }
+    }
+  }
+}
+
+function rewriteDeploymentApplyCompatibility(document) {
+  if (document?.apiVersion !== 'apps/v1' || document?.kind !== 'Deployment') {
+    return;
+  }
+
+  const name = document.metadata?.name;
+  if (!name) return;
+
+  const selectorLabels = deploymentSelectorLabels(name);
+  document.spec ??= {};
+  document.spec.selector = { matchLabels: selectorLabels };
+  document.spec.template ??= {};
+  document.spec.template.metadata ??= {};
+  document.spec.template.metadata.labels = {
+    ...(document.spec.template.metadata.labels ?? {}),
+    ...selectorLabels,
+  };
+
+  if (HPA_MANAGED_DEPLOYMENTS.has(name)) {
+    delete document.spec.replicas;
+  }
+
+  pruneLegacyTopologyRuntimePatchContainer(document);
+
+  for (const container of document.spec.template.spec?.containers ?? []) {
+    rewriteLiveCompatibleProbe(name, container);
+    rewriteLiveCompatibleEnv(name, container);
+    normalizeProbe(container.livenessProbe);
+    normalizeProbe(container.readinessProbe);
+    normalizeEnv(container.env);
+  }
+}
+
+function rewriteServiceApplyCompatibility(document) {
+  if (document?.apiVersion !== 'v1' || document?.kind !== 'Service') {
+    return;
+  }
+
+  const name = document.metadata?.name;
+  document.metadata ??= {};
+  document.metadata.annotations ??= {};
+  rewriteServiceIngressNegAnnotation(document);
+  if (!SERVICE_SELECTOR_ALIGNED_TO_DEPLOYMENT.has(name)) {
+    return;
+  }
+
+  document.spec ??= {};
+  document.spec.selector = deploymentSelectorLabels(name);
+  if (['api-gateway-alerts', 'api-gateway-core'].includes(name)) {
+    document.metadata.annotations['cloud.google.com/backend-config'] =
+      '{"default":"api-gateway-health"}';
+  } else if (name === 'web') {
+    document.metadata.annotations['cloud.google.com/backend-config'] =
+      '{"default":"web-public-edge"}';
+  }
+}
+
+function rewriteServiceIngressNegAnnotation(document) {
+  const serviceName = document?.metadata?.name;
+  if (!SERVICE_STANDALONE_NEG_PORTS[serviceName]) {
+    return;
+  }
+
+  if (PUBLIC_INGRESS_NEG_SERVICES.has(serviceName)) {
+    document.metadata.annotations['cloud.google.com/neg'] = JSON.stringify({ ingress: true });
+  } else {
+    delete document.metadata.annotations['cloud.google.com/neg'];
+  }
+}
+
+function pruneLegacyTopologyRuntimePatchContainer(document) {
+  if (document?.metadata?.name !== 'topology-service') {
+    return;
+  }
+
+  const podSpec = document.spec?.template?.spec;
+  if (!podSpec || !Array.isArray(podSpec.containers)) {
+    return;
+  }
+
+  podSpec.containers = podSpec.containers.filter((container) => container?.name !== 'topology');
+
+  const mountedVolumes = new Set(
+    podSpec.containers.flatMap((container) =>
+      (container.volumeMounts ?? []).map((mount) => mount?.name).filter(Boolean),
+    ),
+  );
+  podSpec.volumes = (podSpec.volumes ?? []).filter((volume) => mountedVolumes.has(volume?.name));
+}
+
+function pruneLegacySecretSubpathMountsUnderCsiMounts(document) {
+  if (!['Deployment', 'StatefulSet', 'Job'].includes(document?.kind)) {
+    return;
+  }
+
+  const podSpec = document?.spec?.template?.spec;
+  if (!podSpec || typeof podSpec !== 'object') {
+    return;
+  }
+
+  const volumes = Array.isArray(podSpec.volumes) ? podSpec.volumes : [];
+  const csiMountVolumeNames = new Set(
+    volumes
+      .filter((volume) => volume?.csi?.driver === 'secrets-store-gke.csi.k8s.io')
+      .map((volume) => volume.name)
+      .filter(Boolean),
+  );
+  if (csiMountVolumeNames.size === 0) {
+    return;
+  }
+
+  const secretVolumeNames = new Set(
+    volumes
+      .filter((volume) => volume?.secret?.secretName)
+      .map((volume) => volume.name)
+      .filter(Boolean),
+  );
+  if (secretVolumeNames.size === 0) {
+    return;
+  }
+
+  const containers = [
+    ...(Array.isArray(podSpec.initContainers) ? podSpec.initContainers : []),
+    ...(Array.isArray(podSpec.containers) ? podSpec.containers : []),
+  ];
+  const removedVolumeNames = new Set();
+
+  for (const container of containers) {
+    const mounts = Array.isArray(container.volumeMounts) ? container.volumeMounts : [];
+    const csiMountPaths = mounts
+      .filter(
+        (mount) => csiMountVolumeNames.has(mount?.name) && typeof mount.mountPath === 'string',
+      )
+      .map((mount) => mount.mountPath.replace(/\/+$/, ''));
+    if (csiMountPaths.length === 0) {
+      continue;
+    }
+
+    container.volumeMounts = mounts.filter((mount) => {
+      if (!secretVolumeNames.has(mount?.name) || typeof mount.mountPath !== 'string') {
+        return true;
+      }
+      const mountPath = mount.mountPath.replace(/\/+$/, '');
+      const nestedUnderCsi = csiMountPaths.some((csiPath) => mountPath.startsWith(`${csiPath}/`));
+      if (!nestedUnderCsi) {
+        return true;
+      }
+      removedVolumeNames.add(mount.name);
+      return false;
+    });
+  }
+
+  if (removedVolumeNames.size === 0) {
+    return;
+  }
+
+  podSpec.volumes = volumes.filter((volume) => !removedVolumeNames.has(volume?.name));
+}
+
+function deploymentSelectorLabels(name) {
+  const selector = DEPLOYMENT_SELECTOR_OVERRIDES[name];
+  if (selector) return selector;
+
+  if (name === 'keycloak') {
+    return {
+      'app.kubernetes.io/component': 'phase-8jk-z-auth-bootstrap',
+      'app.kubernetes.io/name': 'keycloak',
+    };
+  }
+
+  if (name === 'web') {
+    return {
+      'app.kubernetes.io/component': 'phase-8jk-y-auth-bootstrap',
+      'app.kubernetes.io/name': 'web',
+    };
+  }
+
+  if (name === 'runtime-config-controller') {
+    return {
+      'app.kubernetes.io/component': 'runtime-config',
+      'app.kubernetes.io/name': 'runtime-config-controller',
+    };
+  }
+
+  return { 'app.kubernetes.io/name': name };
+}
+
+const DEPLOYMENT_SELECTOR_OVERRIDES = {
+  'api-gateway-alerts': {
+    'app.kubernetes.io/component': 'alerts',
+    'app.kubernetes.io/name': 'api-gateway-alerts',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+    'veyviz.io/capability-pack': 'alerts',
+    'veyviz.io/service-pack': 'alerts',
+  },
+  'api-gateway-core': {
+    'app.kubernetes.io/component': 'platform-core',
+    'app.kubernetes.io/name': 'api-gateway-core',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+    'veyviz.io/capability-pack': 'platform-core',
+    'veyviz.io/service-pack': 'platform-core',
+  },
+  clamav: {
+    'app.kubernetes.io/component': 'reports',
+    'app.kubernetes.io/name': 'clamav',
+  },
+  'cloud-processor': {
+    'app.kubernetes.io/component': 'live-video',
+    'app.kubernetes.io/name': 'cloud-processor',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+    'veyviz.io/capability-pack': 'live-video',
+    'veyviz.io/service-pack': 'live-video',
+  },
+  'device-identity-service': {
+    'app.kubernetes.io/component': 'platform-core',
+    'app.kubernetes.io/name': 'device-identity-service',
+  },
+  'forensics-service': {
+    'app.kubernetes.io/component': 'forensics',
+    'app.kubernetes.io/name': 'forensics-service',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+    'veyviz.io/capability-pack': 'forensics',
+    'veyviz.io/service-pack': 'forensics',
+  },
+  'integration-dispatcher': {
+    'app.kubernetes.io/component': 'integrations',
+    'app.kubernetes.io/name': 'integration-dispatcher',
+  },
+  'live-transcoder': {
+    'app.kubernetes.io/component': 'live-video',
+    'app.kubernetes.io/name': 'live-transcoder',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+    'veyviz.io/capability-pack': 'live-video',
+    'veyviz.io/service-pack': 'live-video',
+  },
+  mediamtx: {
+    'app.kubernetes.io/component': 'live-video',
+    'app.kubernetes.io/name': 'mediamtx',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+    'veyviz.io/capability-pack': 'live-video',
+    'veyviz.io/service-pack': 'live-video',
+  },
+  'mqtt-bridge': {
+    'app.kubernetes.io/component': 'live-video',
+    'app.kubernetes.io/name': 'mqtt-bridge',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+    'veyviz.io/capability-pack': 'live-video',
+    'veyviz.io/service-pack': 'live-video',
+  },
+  signaling: {
+    'app.kubernetes.io/component': 'live-video',
+    'app.kubernetes.io/name': 'signaling',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+    'veyviz.io/capability-pack': 'live-video',
+    'veyviz.io/service-pack': 'live-video',
+  },
+  turn: {
+    'app.kubernetes.io/component': 'live-video',
+    'app.kubernetes.io/name': 'turn',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+    'veyviz.io/capability-pack': 'live-video',
+    'veyviz.io/service-pack': 'live-video',
+  },
+};
+
+const SERVICE_SELECTOR_ALIGNED_TO_DEPLOYMENT = new Set([
+  'api-gateway-alerts',
+  'api-gateway-core',
+  'keycloak',
+  'web',
+]);
+
+const PUBLIC_INGRESS_NEG_SERVICES = new Set([
+  'api-gateway-alerts',
+  'api-gateway-core',
+  'keycloak',
+  'web',
+]);
+
+const SERVICE_STANDALONE_NEG_PORTS = {
+  'api-gateway-alerts': 3001,
+  'api-gateway-core': 3001,
+  keycloak: 8080,
+  'mqtt-bridge': 4000,
+  signaling: 5000,
+  web: 3000,
+};
+
+const SERVICE_STANDALONE_NEG_PLACEHOLDERS = {
+  'api-gateway-alerts': 'neg-api-alerts-name',
+  'api-gateway-core': 'neg-api-core-name',
+  keycloak: 'neg-keycloak-name',
+  'mqtt-bridge': 'neg-mqtt-bridge-name',
+  signaling: 'neg-signaling-name',
+  web: 'neg-web-name',
+};
+
+function rewriteLiveCompatibleProbe(deploymentName, container) {
+  if (!container || typeof container !== 'object') return;
+
+  if (['alerts-service', 'recordings-service'].includes(deploymentName)) {
+    container.livenessProbe = tcpProbe('tcp', 30, 20, 3, 1);
+    container.readinessProbe = tcpProbe('tcp', 15, 10, 3, 1);
+    return;
+  }
+
+  if (deploymentName === 'reports-service') {
+    container.livenessProbe = reportsTcpMicroserviceProbe('health.live', 30, 20);
+    container.readinessProbe = reportsTcpMicroserviceProbe('health.ready', 15, 10);
+    return;
+  }
+
+  if (deploymentName === 'analytics-service') {
+    // Keep the source K8s analytics probe contract. The analytics container
+    // exposes port name "tcp", not "http"; rewriting this to HTTP probes
+    // makes kubelet reject the probe port before the app can become Ready.
+    return;
+  }
+
+  if (deploymentName === 'runtime-config-controller') {
+    // The controller's HTTP endpoint reports runtime-config readiness and can
+    // legitimately return 503 while idle or degraded. Keep kubelet probes at
+    // TCP/socket level so Kubernetes verifies process availability without
+    // restarting the controller for application-level runtime status.
+    return;
+  }
+
+  if (deploymentName === 'web') {
+    container.livenessProbe = tcpProbe('http', 30, 20, 3, 1);
+    container.readinessProbe = httpProbe('/en/login', 'http', 10, 10, 12, 5);
+    return;
+  }
+
+  if (deploymentName === 'keycloak' && container.name === 'keycloak') {
+    container.livenessProbe = tcpProbe('http', 240, 20, 3, 1);
+    container.readinessProbe = httpProbe('/keycloak/realms/master', 'http', 120, 10, 36, 5);
+  }
+}
+
+function rewriteLiveCompatibleEnv(deploymentName, container) {
+  if (!container || typeof container !== 'object') return;
+
+  if (deploymentName === 'analytics-service') {
+    // Keep the source K8s analytics env contract. It already uses tenant-scoped
+    // Secret Manager CSI files; hardcoding QA Kubernetes Secrets breaks prod tenants.
+    return;
+  }
+}
+
+function secretEnv(name, secretName, key) {
+  return {
+    name,
+    valueFrom: {
+      secretKeyRef: {
+        name: secretName,
+        key,
+      },
+    },
+  };
+}
+
+function tcpMicroserviceProbe(command, initialDelaySeconds, periodSeconds) {
+  return {
+    exec: {
+      command: [
+        'node',
+        '-e',
+        "const { ClientProxyFactory, Transport } = require('@nestjs/microservices'); const command = process.argv[1]; const port = Number(process.env.TOPOLOGY_PORT || process.env.ALERTS_PORT || process.env.RECORDINGS_PORT || 7001); const client = ClientProxyFactory.create({ transport: Transport.TCP, options: { host: '127.0.0.1', port } }); let finished = false; function done(code) { if (finished) return; finished = true; try { client.close(); } catch {} process.exit(code); } const timer = setTimeout(() => done(2), 5000); client.send({ cmd: command }, {}).subscribe({ next(response) { clearTimeout(timer); if (!response || response.status !== 'pass') return done(1); return done(0); }, error() { clearTimeout(timer); return done(1); }, complete() { if (!finished) return done(1); } });",
+        command,
+      ],
+    },
+    failureThreshold: 3,
+    initialDelaySeconds,
+    periodSeconds,
+    successThreshold: 1,
+    timeoutSeconds: 6,
+  };
+}
+
+function reportsTcpMicroserviceProbe(command, initialDelaySeconds, periodSeconds) {
+  return {
+    exec: {
+      command: [
+        'node',
+        '-e',
+        "const { ClientProxyFactory, Transport } = require('@nestjs/microservices');\nconst command = process.argv[1];\nconst port = Number(process.env.REPORTS_PORT || 7001);\nconst tlsRaw = (process.env.REPORTS_SERVICE_TLS_ENABLED || process.env.REPORTS_TLS_ENABLED || process.env.INTERNAL_SERVICE_TLS_ENABLED || 'true').trim().toLowerCase();\nconst tlsEnabled = !['false', '0', 'off'].includes(tlsRaw);\nconst options = { host: '127.0.0.1', port };\nif (tlsEnabled) {\n  options.tlsOptions = { rejectUnauthorized: false, servername: 'reports-service' };\n}\nconst client = ClientProxyFactory.create({\n  transport: Transport.TCP,\n  options,\n});\nlet finished = false;\nfunction done(code) {\n  if (finished) return;\n  finished = true;\n  try {\n    client.close();\n  } catch {}\n  process.exit(code);\n}\nconst timer = setTimeout(() => done(2), 5000);\nclient.send({ cmd: command }, {}).subscribe({\n  next(response) {\n    clearTimeout(timer);\n    if (!response || response.status !== 'pass') return done(1);\n    return done(0);\n  },\n  error() {\n    clearTimeout(timer);\n    return done(1);\n  },\n  complete() {\n    if (!finished) return done(1);\n  },\n});\n",
+        command,
+      ],
+    },
+    failureThreshold: 3,
+    initialDelaySeconds,
+    periodSeconds,
+    successThreshold: 1,
+    timeoutSeconds: 6,
+  };
+}
+
+function httpProbe(
+  path,
+  port,
+  initialDelaySeconds,
+  periodSeconds,
+  failureThreshold,
+  timeoutSeconds,
+) {
+  return {
+    failureThreshold,
+    httpGet: {
+      path,
+      port,
+      scheme: 'HTTP',
+    },
+    initialDelaySeconds,
+    periodSeconds,
+    successThreshold: 1,
+    timeoutSeconds,
+  };
+}
+
+function tcpProbe(port, initialDelaySeconds, periodSeconds, failureThreshold, timeoutSeconds) {
+  return {
+    failureThreshold,
+    initialDelaySeconds,
+    periodSeconds,
+    successThreshold: 1,
+    tcpSocket: { port },
+    timeoutSeconds,
+  };
+}
+
+function normalizeProbe(probe) {
+  if (!probe || typeof probe !== 'object') return;
+
+  const handlers = ['exec', 'grpc', 'httpGet', 'tcpSocket'].filter((handler) => probe[handler]);
+  if (handlers.length <= 1) return;
+
+  const keep = probe.httpGet ? 'httpGet' : probe.tcpSocket ? 'tcpSocket' : handlers[0];
+  for (const handler of handlers) {
+    if (handler !== keep) probe[handler] = null;
+  }
+}
+
+function normalizeEnv(env) {
+  if (!Array.isArray(env)) return;
+
+  for (const entry of env) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (entry.value !== undefined && entry.valueFrom !== undefined) {
+      entry.valueFrom = null;
+    }
+  }
+}
+
+function rewriteImages(value) {
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      rewriteImages(entry);
+    }
+    return value;
+  }
+
+  if (typeof value.image === 'string' && IMAGE_KEYS.has(value.image)) {
+    const key = IMAGE_KEYS.get(value.image);
+    value.image = `{{ include "veyviz-hub.image" (dict "root" . "name" "${key}" "default" "${value.image}") }}`;
+  }
+
+  for (const entry of Object.values(value)) {
+    rewriteImages(entry);
+  }
+
+  return value;
+}
+
+function rewriteWorkloadIdentity(value) {
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      rewriteWorkloadIdentity(entry);
+    }
+    return value;
+  }
+
+  const serviceAccountName =
+    value?.kind === 'ServiceAccount' && typeof value?.metadata?.name === 'string'
+      ? value.metadata.name
+      : null;
+  const annotations = value?.metadata?.annotations;
+  if (
+    serviceAccountName &&
+    annotations &&
+    typeof annotations === 'object' &&
+    typeof annotations['iam.gke.io/gcp-service-account'] === 'string'
+  ) {
+    annotations['iam.gke.io/gcp-service-account'] =
+      `{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "${serviceAccountName}") }}`;
+  }
+
+  for (const entry of Object.values(value)) {
+    rewriteWorkloadIdentity(entry);
+  }
+
+  return value;
+}
+
+function rewriteInternalHttpPkiSecretRefs(value) {
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      rewriteInternalHttpPkiSecretRefs(entry);
+    }
+    return value;
+  }
+
+  if (value.secretName === 'internal-http-pki-placeholder') {
+    value.secretName = '{{ .Values.internalHttpPki.secretName }}';
+  }
+
+  for (const entry of Object.values(value)) {
+    rewriteInternalHttpPkiSecretRefs(entry);
+  }
+
+  return value;
+}
+
+function pruneTemplateAnnotations(value) {
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      pruneTemplateAnnotations(entry);
+    }
+    return value;
+  }
+
+  const annotations = value?.metadata?.annotations;
+  if (annotations && typeof annotations === 'object') {
+    for (const key of TEMPLATE_ANNOTATIONS) {
+      delete annotations[key];
+    }
+  }
+
+  for (const entry of Object.values(value)) {
+    pruneTemplateAnnotations(entry);
+  }
+
+  return value;
+}
+
+function pruneControllerOwnedRuntimeAnnotations(value) {
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      pruneControllerOwnedRuntimeAnnotations(entry);
+    }
+    return value;
+  }
+
+  const annotations = value?.metadata?.annotations;
+  if (annotations && typeof annotations === 'object') {
+    for (const key of CONTROLLER_OWNED_RUNTIME_ANNOTATIONS) {
+      delete annotations[key];
+    }
+  }
+
+  for (const entry of Object.values(value)) {
+    pruneControllerOwnedRuntimeAnnotations(entry);
+  }
+
+  return value;
+}
+
+export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
+  const body = documents
+    .map((document) => {
+      const dumped = yaml.dump(document, {
+        lineWidth: -1,
+        noRefs: true,
+        sortKeys: false,
+      });
+      const condition = helmConditionForRuntimeDocument(document);
+      if (!condition) {
+        return dumped;
+      }
+      return `${condition}\n${dumped}{{- end }}\n`;
+    })
+    .join('---\n');
+
+  return [
+    runtimeBundleGate(profile),
+    '# Generated by tools/deploy/render-helm-runtime-bundle.mjs.',
+    `# Source: ${source}. Regenerate instead of editing by hand.`,
+    materializeRuntimePlaceholders(body).trimEnd(),
+    '{{- end }}',
+    '',
+  ].join('\n');
+}
+
+function helmConditionForRuntimeDocument(document) {
+  const labels = document?.metadata?.labels;
+  if (!labels || typeof labels !== 'object') {
+    return '';
+  }
+  const servicePack =
+    labels['veyviz.io/service-pack'] ?? labels['veyviz.io/service-pack-slice'] ?? '';
+  if (!SERVICE_PACKS_WITH_MODULE_GATES.has(servicePack)) {
+    return '';
+  }
+  if (document?.kind === 'Job' && document?.metadata?.name === 'forensics-migrate') {
+    return `{{- if and (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "${servicePack}")) "true") .Values.runtime.forensicsRunMigrations }}`;
+  }
+  return `{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "${servicePack}")) "true" }}`;
+}
+
+function runtimeBundleGate(profile) {
+  if (profile === 'default') {
+    return '{{- if and .Values.runtimeBundle.enabled (or (not .Values.runtimeBundle.profile) (eq .Values.runtimeBundle.profile "default")) }}';
+  }
+  return `{{- if and .Values.runtimeBundle.enabled (eq .Values.runtimeBundle.profile "${profile}") }}`;
+}
+
+export function materializeRuntimePlaceholders(text) {
+  return text
+    .split('\n')
+    .map((line) => {
+      const exactValue = line.match(/^(\s*[^#\n]*:\s*)(<[A-Za-z][A-Za-z0-9_.:/-]*>)(\s*)$/);
+      if (exactValue) {
+        const [, prefix, placeholder, suffix] = exactValue;
+        const [, name] = placeholder.match(EXACT_PLACEHOLDER_VALUE_PATTERN);
+        if (name === 'keycloak-admin-host-overlay') {
+          const indentation = prefix.match(/^(\s*)/)?.[1] ?? '';
+          return [
+            `${indentation}{{ $keycloakAdminHost := include "veyviz-hub.keycloakAdminUrl" . }}`,
+            `${indentation}{{ if $keycloakAdminHost }}`,
+            `${prefix}{{ $keycloakAdminHost | quote }}${suffix}`,
+            `${indentation}{{ end }}`,
+          ].join('\n');
+        }
+        return `${prefix}${helmExpressionForPlaceholder(name, true)}${suffix}`;
+      }
+
+      const exactListValue = line.match(/^(\s*-\s*)(<[A-Za-z][A-Za-z0-9_.:/-]*>)(\s*)$/);
+      if (exactListValue) {
+        const [, prefix, placeholder, suffix] = exactListValue;
+        const [, name] = placeholder.match(EXACT_PLACEHOLDER_VALUE_PATTERN);
+        return `${prefix}${helmExpressionForPlaceholder(name, true)}${suffix}`;
+      }
+
+      return line.replace(PLACEHOLDER_PATTERN, (_match, name) =>
+        helmExpressionForPlaceholder(name, false),
+      );
+    })
+    .join('\n');
+}
+
+function helmExpressionForPlaceholder(name, quoted) {
+  if (name === 'policy-audit-traffic-switched') {
+    const expression =
+      'ternary "true" "false" (.Values.policyAuditService.trafficSwitched | default false)';
+    return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
+  }
+
+  const valueExpression = HELM_VALUE_PLACEHOLDERS.get(name);
+  if (valueExpression) {
+    const expression = `${valueExpression} | default ""`;
+    return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
+  }
+
+  const helper = HELM_HELPER_PLACEHOLDERS.get(name);
+  const expression = helper
+    ? `include "veyviz-hub.${helper}" .`
+    : `include "veyviz-hub.runtimeValue" (dict "root" . "name" "${name}")`;
+  return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
+}
+
+function runKubectlKustomize(sourcePath) {
+  const result = childProcess.spawnSync('kubectl', ['kustomize', sourcePath], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    shell: false,
+  });
+
+  if (result.status !== 0) {
+    throw new Error((result.stderr || result.stdout || 'kubectl kustomize failed').trim());
+  }
+
+  return result.stdout;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.errors.length > 0) {
+    console.error('FAIL helm runtime bundle render');
+    for (const issue of args.errors) {
+      console.error(`- ${issue}`);
+    }
+    process.exitCode = 2;
+    return;
+  }
+
+  const rendered = runKubectlKustomize(args.source);
+  const documents = yaml.loadAll(rendered);
+  const runtimeDocuments = filterRuntimeDocuments(documents);
+  const output = renderBundle(runtimeDocuments, {
+    profile: args.profile,
+    source: args.source,
+  });
+  const outputPath = path.resolve(repoRoot, args.output);
+
+  await fs.mkdir(path.dirname(outputPath), { recursive: true });
+  await fs.writeFile(outputPath, output, 'utf8');
+
+  console.log(
+    `OK helm runtime bundle rendered: ${path.relative(repoRoot, outputPath)} (${runtimeDocuments.length} resources)`,
+  );
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}

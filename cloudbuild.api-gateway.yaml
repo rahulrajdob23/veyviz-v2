@@ -1,0 +1,23 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: api-gateway
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/api-gateway/Dockerfile',
+        '-t',
+        '${_REGISTRY}/api-gateway:${_TAG}',
+        '.',
+      ]
+
+images:
+  - ${_REGISTRY}/api-gateway:${_TAG}

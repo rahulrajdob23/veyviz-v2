@@ -1,0 +1,154 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePackScaffoldBinding
+metadata:
+  name: forensics
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: scaffold-binding
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+spec:
+  servicePackRef: forensics
+  capabilityPackRefs:
+    - forensics
+  foundation:
+    namespaceRole: tenant-or-shared-cell-workload
+    namespaceTemplate: veyviz-<env>-<cell-or-tier>
+    baseNamespaceRefs:
+      - veyviz-shared
+    requiredSurfaces:
+      - namespaces
+      - common-metadata
+  deployBindings:
+    bindingProfileRef: forensics-config-secret-bindings
+    configRefs:
+      - workload: forensics-service
+        configMapRef: forensics-service-config
+        dbEndpointRefs:
+          - forensics-cloudsql-postgres
+        allowlistRefs:
+          - forensics-approved-source-hosts
+          - forensics-approved-processor-base-urls
+        processorRefs:
+          - forensics-processor-endpoint
+          - forensics-processor-callback
+    overlayFillPoints:
+      - image tags or digests
+      - namespace
+      - workload identity google service account annotations
+      - Secret Manager resource names and versions
+      - Cloud SQL PostgreSQL endpoint placeholders
+      - Cloud SQL PostgreSQL CA certificate secret version
+      - approved source host allowlist placeholders
+      - processor base URL allowlist placeholders
+      - processor callback base URL placeholders
+      - callback service-client identity placeholders
+      - processor egress policy target refs
+      - non-secret service discovery values
+  security:
+    workloadIdentity:
+      required: true
+      noServiceAccountJsonKeys: true
+      serviceAccounts:
+        - workload: forensics-service
+          serviceAccountRef: forensics-service
+    secretDelivery:
+      sourceOfTruth: google-secret-manager
+      secretValuesInGitOpsAllowed: false
+      refs:
+        - workload: forensics-service
+          delivery: csi-file-mount
+          placeholderRef: forensics-service-secret-manager-placeholder
+    dbEndpoints:
+      sourceOfTruth: environment-or-cell-overlay
+      publicDatabaseHostsAllowed: false
+      refs:
+        - workload: forensics-service
+          endpointRef: forensics-cloudsql-postgres
+          durableAuthority: cloud-sql-postgresql
+          credentialSecretRef: forensics-service-secret-manager-placeholder
+    processorCredentials:
+      sourceOfTruth: google-secret-manager
+      secretValuesInGitOpsAllowed: false
+      refs:
+        - workload: forensics-service
+          secretRef: forensics-processor-bearer-token
+          delivery: csi-file-mount-and-secret-sync-placeholder
+    istio:
+      defaultInjection: disabled
+      optInOnly: true
+      meshScopes:
+        - workload: forensics-service
+          scope: forensics-internal-tcp
+  connectivity:
+    modeSource: TenantDeploymentProfile.spec.connectivity.mode
+    supportedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    publicHttps:
+      surfaceRef: public-https
+      humanBrowserRouteIntents:
+        - forensics-search-page-api
+        - forensics-search-status-api
+      machineRouteIntents:
+        - public-mtls-forensics-callback
+      hostnamesDeferredToOverlays: true
+      staticIpDeferredToOverlays: true
+      mtlsMachineIngressHostSeparateFromBrowser: true
+    privateMachineMedia:
+      surfaceRef: private-machine-media
+      routeIntents:
+        - service-client-forensics-callback
+    internalControlPlane:
+      routeIntents:
+        - api-gateway-core-to-forensics-service-tcp
+    processorEgress:
+      surfaceRef: processor-egress-placeholder
+      networkPolicyRef: forensics-processor-egress-placeholder
+      realHostsInBaseAllowed: false
+      realIpsInBaseAllowed: false
+    deniedPublicExposure:
+      - forensics-service-tcp
+      - cloudsql-postgres
+      - processor-bearer-token
+      - callback-client-secret
+  storageAuthority:
+    phase1DurableAuthority:
+      searches: cloud-sql-postgresql
+      tasks: cloud-sql-postgresql
+      callbacks: cloud-sql-postgresql
+      dispatchOutbox: cloud-sql-postgresql
+      results: cloud-sql-postgresql
+      evidenceMetadata: cloud-sql-postgresql
+      auditHistory: cloud-sql-postgresql
+    objectReferences:
+      recordings: recordings-service-gcs-reference
+      watchlistFaces: watchlist-service-gcs-reference
+      processorEvidence: processor-owned-url-reference
+    redis:
+      renderedByBase: false
+      durableAuthority: false
+      allowedRole: none-for-durable-forensics-state
+      legacyVmEnv: FORENSICS_REDIS_URL
+  overlayReadiness:
+    envOverlayPatches:
+      - image-tags-or-digests
+      - namespace
+      - workload-identity-gsa-annotation
+      - secret-manager-resource-names
+      - cloudsql-postgres-endpoint
+      - approved-source-host-allowlist
+      - processor-base-url-allowlist
+      - processor-callback-base-url
+      - callback-service-client-identity
+      - processor-egress-target-binding
+    tenantOverlayPatches:
+      - capability-pack-state
+      - service-pack-state-and-placement
+      - tenant-runtime-config
+      - tenant-route-bindings

@@ -1,0 +1,518 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_alerts_alerts_service_ts",
+      "label": "alerts.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "alerts_service_alertsservice",
+      "label": "AlertsService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "alerts_service_alertsservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L23"
+    },
+    {
+      "id": "alerts_service_alertsservice_create",
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L34"
+    },
+    {
+      "id": "alerts_service_alertsservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L47"
+    },
+    {
+      "id": "alerts_service_alertsservice_stats",
+      "label": ".stats()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L87"
+    },
+    {
+      "id": "alerts_service_alertsservice_taxonomy",
+      "label": ".taxonomy()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L123"
+    },
+    {
+      "id": "alerts_service_alertsservice_withinternaltoken",
+      "label": ".withInternalToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L134"
+    },
+    {
+      "id": "alerts_service_alertsservice_requiretenant",
+      "label": ".requireTenant()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L150"
+    },
+    {
+      "id": "alerts_service_alertsservice_parsenumber",
+      "label": ".parseNumber()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L158"
+    },
+    {
+      "id": "alerts_service_alertsservice_resolveallowedcameraids",
+      "label": ".resolveAllowedCameraIds()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L165"
+    },
+    {
+      "id": "alerts_service_alertsservice_getprincipalids",
+      "label": ".getPrincipalIds()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L184"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "api_gateway_src_common_internal_tcp_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "api_gateway_src_dto_common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "api_gateway_src_auth_permissions_resolver_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "api_gateway_src_i18n_app_i18n_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "api_gateway_src_services_alert_types_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_service_ts",
+      "target": "alerts_service_alertsservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_create",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L47",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_stats",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L87",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_taxonomy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L123",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_withinternaltoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L134",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_requiretenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L150",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_parsenumber",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L158",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_resolveallowedcameraids",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L165",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice",
+      "target": "alerts_service_alertsservice_getprincipalids",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L184",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_create",
+      "target": "alerts_service_alertsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_create",
+      "target": "alerts_service_alertsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L39",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_list",
+      "target": "alerts_service_alertsservice_resolveallowedcameraids",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_list",
+      "target": "alerts_service_alertsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L75",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_list",
+      "target": "alerts_service_alertsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L76",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_stats",
+      "target": "alerts_service_alertsservice_resolveallowedcameraids",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_stats",
+      "target": "alerts_service_alertsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L111",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_stats",
+      "target": "alerts_service_alertsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L112",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_stats",
+      "target": "alerts_service_alertsservice_parsenumber",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L113",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_taxonomy",
+      "target": "alerts_service_alertsservice_list",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L124",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_taxonomy",
+      "target": "alerts_service_alertsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L124",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_resolveallowedcameraids",
+      "target": "alerts_service_alertsservice_getprincipalids",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L171",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_service_alertsservice_resolveallowedcameraids",
+      "target": "alerts_service_alertsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L176",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "alerts_service_alertsservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_create",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_create",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L36"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_create",
+      "callee": "currentLocale",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_list",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_list",
+      "callee": "includes",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_list",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L72"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_list",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_list",
+      "callee": "currentLocale",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_stats",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_stats",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L109"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_stats",
+      "callee": "currentLocale",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_taxonomy",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L125"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_withinternaltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L137"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_requiretenant",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L151"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_parsenumber",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L162"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_resolveallowedcameraids",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L180"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_getprincipalids",
+      "callee": "from",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L186"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_getprincipalids",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L188"
+    },
+    {
+      "caller_nid": "alerts_service_alertsservice_getprincipalids",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.service.ts",
+      "source_location": "L188"
+    }
+  ]
+}

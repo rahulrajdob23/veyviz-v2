@@ -1,0 +1,268 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: alerts-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/alerts/Dockerfile',
+        '-t',
+        '${_REGISTRY}/alerts-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: analytics-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/analytics/Dockerfile',
+        '-t',
+        '${_REGISTRY}/analytics-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: api-gateway
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/api-gateway/Dockerfile',
+        '-t',
+        '${_REGISTRY}/api-gateway:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: cloud-processor
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/cloud-processor/Dockerfile',
+        '-t',
+        '${_REGISTRY}/cloud-processor:${_TAG}',
+        'services/cloud-processor',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: device-identity-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/device-identity/Dockerfile',
+        '-t',
+        '${_REGISTRY}/device-identity-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: forensics-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/forensics/Dockerfile',
+        '-t',
+        '${_REGISTRY}/forensics-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: integration-dispatcher
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/integration-dispatcher/Dockerfile',
+        '-t',
+        '${_REGISTRY}/integration-dispatcher:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: keycloak
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '--build-arg',
+        'KEYCLOAK_BASE_IMAGE=quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4',
+        '-f',
+        'docker/keycloak/Dockerfile',
+        '-t',
+        '${_REGISTRY}/keycloak:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: lpr-service
+    env: ['DOCKER_BUILDKIT=1']
+    args: ['build', '-f', 'services/lpr/Dockerfile', '-t', '${_REGISTRY}/lpr-service:${_TAG}', '.']
+  - name: gcr.io/cloud-builders/docker
+    id: legal-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      ['build', '-f', 'services/legal/Dockerfile', '-t', '${_REGISTRY}/legal-service:${_TAG}', '.']
+  - name: gcr.io/cloud-builders/docker
+    id: policy-audit-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/policy-audit/Dockerfile',
+        '-t',
+        '${_REGISTRY}/policy-audit-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: redis-publisher-bridge
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/redis-publisher-bridge/Dockerfile',
+        '-t',
+        '${_REGISTRY}/redis-publisher-bridge:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: live-transcoder
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/live-transcoder/Dockerfile',
+        '-t',
+        '${_REGISTRY}/live-transcoder:${_TAG}',
+        'services/live-transcoder',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: mqtt-bridge
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/mqtt-bridge/Dockerfile',
+        '-t',
+        '${_REGISTRY}/mqtt-bridge:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: operations-ledger-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/operations-ledger/Dockerfile',
+        '-t',
+        '${_REGISTRY}/operations-ledger-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: recordings-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/recordings/Dockerfile',
+        '-t',
+        '${_REGISTRY}/recordings-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: reports-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/reports/Dockerfile',
+        '-t',
+        '${_REGISTRY}/reports-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: runtime-config-controller
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/runtime-config-controller/Dockerfile',
+        '-t',
+        '${_REGISTRY}/runtime-config-controller:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: signaling
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      ['build', '-f', 'services/signaling/Dockerfile', '-t', '${_REGISTRY}/signaling:${_TAG}', '.']
+  - name: gcr.io/cloud-builders/docker
+    id: topology-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/topology/Dockerfile',
+        '-t',
+        '${_REGISTRY}/topology-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: watchlist-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/watchlist/Dockerfile',
+        '-t',
+        '${_REGISTRY}/watchlist-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: web
+    env: ['DOCKER_BUILDKIT=1']
+    args: ['build', '-f', 'apps/web/Dockerfile', '-t', '${_REGISTRY}/web:${_TAG}', '.']
+
+images:
+  - ${_REGISTRY}/alerts-service:${_TAG}
+  - ${_REGISTRY}/analytics-service:${_TAG}
+  - ${_REGISTRY}/api-gateway:${_TAG}
+  - ${_REGISTRY}/cloud-processor:${_TAG}
+  - ${_REGISTRY}/device-identity-service:${_TAG}
+  - ${_REGISTRY}/forensics-service:${_TAG}
+  - ${_REGISTRY}/integration-dispatcher:${_TAG}
+  - ${_REGISTRY}/keycloak:${_TAG}
+  - ${_REGISTRY}/lpr-service:${_TAG}
+  - ${_REGISTRY}/legal-service:${_TAG}
+  - ${_REGISTRY}/policy-audit-service:${_TAG}
+  - ${_REGISTRY}/redis-publisher-bridge:${_TAG}
+  - ${_REGISTRY}/live-transcoder:${_TAG}
+  - ${_REGISTRY}/mqtt-bridge:${_TAG}
+  - ${_REGISTRY}/operations-ledger-service:${_TAG}
+  - ${_REGISTRY}/recordings-service:${_TAG}
+  - ${_REGISTRY}/reports-service:${_TAG}
+  - ${_REGISTRY}/runtime-config-controller:${_TAG}
+  - ${_REGISTRY}/signaling:${_TAG}
+  - ${_REGISTRY}/topology-service:${_TAG}
+  - ${_REGISTRY}/watchlist-service:${_TAG}
+  - ${_REGISTRY}/web:${_TAG}

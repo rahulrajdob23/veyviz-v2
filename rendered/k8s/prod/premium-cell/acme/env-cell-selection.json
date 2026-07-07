@@ -1,0 +1,84 @@
+{
+  "apiVersion": "veyviz.io/rendered/v1alpha1",
+  "kind": "TenantEnvCellSelection",
+  "metadata": {
+    "annotations": {
+      "veyviz.io/generated-from": "TenantDeploymentProfile",
+      "veyviz.io/generator": "tools/k8s/render-tenant-deployment-output.mjs",
+      "veyviz.io/source-profile": "deploy/k8s/profiles/tenants/acme-premium-cell.yaml"
+    },
+    "labels": {
+      "app.kubernetes.io/part-of": "veyviz-hub",
+      "gitops.veyviz.com/cell": "premium-cell",
+      "gitops.veyviz.com/environment": "prod",
+      "gitops.veyviz.com/isolation-tier": "premium-cell",
+      "gitops.veyviz.com/profile": "acme-premium-cell",
+      "gitops.veyviz.com/scope": "tenant-rendered",
+      "gitops.veyviz.com/tenant": "acme"
+    },
+    "name": "acme-premium-cell-env-cell-selection"
+  },
+  "spec": {
+    "cell": {
+      "cellRef": "premium-cell",
+      "connectivityMode": "dual",
+      "hosts": ["acme.example"],
+      "ingressClass": "istio-selective",
+      "isolationTier": "premium-cell",
+      "namespace": "veyviz-prod-acme",
+      "staticExternalIpRef": "acme-control-plane-ip"
+    },
+    "environment": {
+      "gcp": {
+        "clusterRef": "gke-prod-asia-south1-placeholder",
+        "projectId": "veyviz-prod-placeholder",
+        "region": "asia-south1"
+      },
+      "identity": { "workloadIdentity": true },
+      "ingress": {
+        "allowedClasses": ["gke", "istio-selective"],
+        "defaultClass": "gke",
+        "domainSuffix": "app.example"
+      },
+      "name": "prod",
+      "platform": "gke-standard-regional",
+      "policy": {
+        "allowMocks": false,
+        "allowedConnectivityModes": ["tailscale", "customer-vpn", "dual", "public-mtls"],
+        "allowedIsolationTiers": ["shared", "premium-cell", "dedicated-cluster"],
+        "denyInlineSecrets": true,
+        "denyRedisDurableAuthority": true,
+        "requireArgoApproval": true,
+        "requireDedicatedClusterApproval": true,
+        "requireImmutableImages": true,
+        "requireRestoreDrillEvidence": true
+      },
+      "runtimeConfigController": { "defaultMode": "shadow" },
+      "secrets": {
+        "prefix": "veyviz-prod",
+        "projectId": "veyviz-prod-placeholder",
+        "provider": "secret-manager"
+      },
+      "state": {
+        "forensicsPostgresRef": "cloudsql/veyviz-prod-forensics",
+        "keycloakPostgresRef": "cloudsql/veyviz-prod-keycloak",
+        "mongoRef": "secret-manager/veyviz-prod-mongo-uri",
+        "redisRef": "secret-manager/veyviz-prod-redis-uri"
+      }
+    },
+    "gitOps": {
+      "appProject": "veyviz-prod",
+      "argoApplicationName": "veyviz-prod-acme-premium-cell",
+      "consumption": "later-argo-application-source",
+      "renderedPath": "rendered/k8s/prod/premium-cell/acme",
+      "tenantOverlayPath": "deploy/k8s/overlays/tenants/acme-premium-cell"
+    },
+    "tenant": {
+      "displayName": "Acme Retail",
+      "hosts": ["acme.example"],
+      "id": "acme",
+      "keycloakRealm": "acme",
+      "profileName": "acme-premium-cell"
+    }
+  }
+}

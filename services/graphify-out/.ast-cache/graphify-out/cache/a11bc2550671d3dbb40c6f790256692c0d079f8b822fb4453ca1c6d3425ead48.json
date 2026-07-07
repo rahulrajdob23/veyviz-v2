@@ -1,0 +1,187 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_i18n_request_language_resolver_ts",
+      "label": "request-language.resolver.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "request_language_resolver_extractheadervalue",
+      "label": "extractHeaderValue()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L6"
+    },
+    {
+      "id": "request_language_resolver_parseacceptlanguage",
+      "label": "parseAcceptLanguage()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L14"
+    },
+    {
+      "id": "request_language_resolver_requestlanguageresolver",
+      "label": "RequestLanguageResolver",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L35"
+    },
+    {
+      "id": "request_language_resolver_requestlanguageresolver_resolve",
+      "label": ".resolve()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L36"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_i18n_request_language_resolver_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_request_language_resolver_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_request_language_resolver_ts",
+      "target": "nestjs_i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_request_language_resolver_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_request_language_resolver_ts",
+      "target": "request_language_resolver_extractheadervalue",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_request_language_resolver_ts",
+      "target": "request_language_resolver_parseacceptlanguage",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_request_language_resolver_ts",
+      "target": "request_language_resolver_requestlanguageresolver",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "request_language_resolver_requestlanguageresolver",
+      "target": "request_language_resolver_requestlanguageresolver_resolve",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L36",
+      "weight": 1.0
+    },
+    {
+      "source": "request_language_resolver_requestlanguageresolver_resolve",
+      "target": "request_language_resolver_extractheadervalue",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "request_language_resolver_requestlanguageresolver_resolve",
+      "target": "request_language_resolver_parseacceptlanguage",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L39",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "request_language_resolver_extractheadervalue",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L7"
+    },
+    {
+      "caller_nid": "request_language_resolver_parseacceptlanguage",
+      "callee": "sort",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "request_language_resolver_parseacceptlanguage",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "request_language_resolver_parseacceptlanguage",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "request_language_resolver_parseacceptlanguage",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "request_language_resolver_parseacceptlanguage",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "request_language_resolver_parseacceptlanguage",
+      "callee": "split",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "request_language_resolver_requestlanguageresolver_resolve",
+      "callee": "getRequest",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L37"
+    },
+    {
+      "caller_nid": "request_language_resolver_requestlanguageresolver_resolve",
+      "callee": "switchToHttp",
+      "source_file": "api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "source_location": "L37"
+    }
+  ]
+}

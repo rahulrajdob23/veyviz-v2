@@ -1,0 +1,1634 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_device_device_service_ts",
+      "label": "device.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "device_service_deviceservice",
+      "label": "DeviceService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "device_service_deviceservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L29"
+    },
+    {
+      "id": "device_service_deviceservice_withinternaltoken",
+      "label": ".withInternalToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L37"
+    },
+    {
+      "id": "device_service_deviceservice_extractrpcerrormessage",
+      "label": ".extractRpcErrorMessage()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L50"
+    },
+    {
+      "id": "device_service_deviceservice_extractrpcstatuscode",
+      "label": ".extractRpcStatusCode()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L76"
+    },
+    {
+      "id": "device_service_deviceservice_collectrpcerrornodes",
+      "label": ".collectRpcErrorNodes()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L100"
+    },
+    {
+      "id": "device_service_deviceservice_maprpcerror",
+      "label": ".mapRpcError()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L127"
+    },
+    {
+      "id": "device_service_deviceservice_sendtopology",
+      "label": ".sendTopology()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L159"
+    },
+    {
+      "id": "device_service_deviceservice_rawsendtopology",
+      "label": ".rawSendTopology()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L170"
+    },
+    {
+      "id": "device_service_deviceservice_enroll",
+      "label": ".enroll()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L177"
+    },
+    {
+      "id": "device_service_deviceservice_csr",
+      "label": ".csr()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L190"
+    },
+    {
+      "id": "device_service_deviceservice_issuebootstraptoken",
+      "label": ".issueBootstrapToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L200"
+    },
+    {
+      "id": "device_service_deviceservice_bootstrapcert",
+      "label": ".bootstrapCert()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L260"
+    },
+    {
+      "id": "device_service_deviceservice_rotatecert",
+      "label": ".rotateCert()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L268"
+    },
+    {
+      "id": "device_service_deviceservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L291"
+    },
+    {
+      "id": "device_service_deviceservice_getactivecertificate",
+      "label": ".getActiveCertificate()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L301"
+    },
+    {
+      "id": "device_service_deviceservice_listcertificates",
+      "label": ".listCertificates()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L330"
+    },
+    {
+      "id": "device_service_deviceservice_devicehasactivecertificate",
+      "label": ".deviceHasActiveCertificate()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L345"
+    },
+    {
+      "id": "device_service_deviceservice_getmappings",
+      "label": ".getMappings()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L362"
+    },
+    {
+      "id": "device_service_deviceservice_getdevice",
+      "label": ".getDevice()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L370"
+    },
+    {
+      "id": "device_service_deviceservice_replacemappings",
+      "label": ".replaceMappings()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L384"
+    },
+    {
+      "id": "device_service_deviceservice_addagentmappings",
+      "label": ".addAgentMappings()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L399"
+    },
+    {
+      "id": "device_service_deviceservice_addcameramappings",
+      "label": ".addCameraMappings()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L414"
+    },
+    {
+      "id": "device_service_deviceservice_removeagentmapping",
+      "label": ".removeAgentMapping()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L429"
+    },
+    {
+      "id": "device_service_deviceservice_removecameramapping",
+      "label": ".removeCameraMapping()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L444"
+    },
+    {
+      "id": "device_service_deviceservice_resolvemappings",
+      "label": ".resolveMappings()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L459"
+    },
+    {
+      "id": "device_service_deviceservice_listmappingviolations",
+      "label": ".listMappingViolations()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L470"
+    },
+    {
+      "id": "device_service_deviceservice_listmappingconflicts",
+      "label": ".listMappingConflicts()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L480"
+    },
+    {
+      "id": "device_service_deviceservice_getcertificateauthoritybundle",
+      "label": ".getCertificateAuthorityBundle()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L487"
+    },
+    {
+      "id": "device_service_deviceservice_publishticket",
+      "label": ".publishTicket()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L494"
+    },
+    {
+      "id": "device_service_deviceservice_revokeactivecertificate",
+      "label": ".revokeActiveCertificate()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L554"
+    },
+    {
+      "id": "device_service_deviceservice_deletedevice",
+      "label": ".deleteDevice()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L580"
+    },
+    {
+      "id": "device_service_deviceservice_listrtsppublishpaths",
+      "label": ".listRtspPublishPaths()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L619"
+    },
+    {
+      "id": "device_service_deviceservice_kickpublishersbesteffort",
+      "label": ".kickPublishersBestEffort()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L630"
+    },
+    {
+      "id": "device_service_deviceservice_resolveconnectorapibase",
+      "label": ".resolveConnectorApiBase()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L643"
+    },
+    {
+      "id": "device_service_deviceservice_resolveconnectorbootstrapbase",
+      "label": ".resolveConnectorBootstrapBase()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L659"
+    },
+    {
+      "id": "device_service_deviceservice_resolveconnectorbase",
+      "label": ".resolveConnectorBase()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L675"
+    },
+    {
+      "id": "device_service_deviceservice_assertdevicescopedselfrequest",
+      "label": ".assertDeviceScopedSelfRequest()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L703"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_device_device_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_device_device_service_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_device_device_service_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_device_device_service_ts",
+      "target": "api_gateway_src_common_internal_tcp_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_device_device_service_ts",
+      "target": "api_gateway_src_services_rtsp_auth_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_device_device_service_ts",
+      "target": "device_service_deviceservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_extractrpcerrormessage",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_extractrpcstatuscode",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L76",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_collectrpcerrornodes",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L100",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_maprpcerror",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L127",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L159",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_rawsendtopology",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L170",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_enroll",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L177",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_csr",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L190",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_issuebootstraptoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L200",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_bootstrapcert",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L260",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_rotatecert",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L268",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L291",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_getactivecertificate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L301",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_listcertificates",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L330",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_devicehasactivecertificate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L345",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_getmappings",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L362",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_getdevice",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L370",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_replacemappings",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L384",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_addagentmappings",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L399",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_addcameramappings",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L414",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_removeagentmapping",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L429",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_removecameramapping",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L444",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_resolvemappings",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L459",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_listmappingviolations",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L470",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_listmappingconflicts",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L480",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_getcertificateauthoritybundle",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L487",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_publishticket",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L494",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_revokeactivecertificate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L554",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_deletedevice",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L580",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_listrtsppublishpaths",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L619",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_kickpublishersbesteffort",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L630",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_resolveconnectorapibase",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L643",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_resolveconnectorbootstrapbase",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L659",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_resolveconnectorbase",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L675",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice",
+      "target": "device_service_deviceservice_assertdevicescopedselfrequest",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L703",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_extractrpcerrormessage",
+      "target": "device_service_deviceservice_collectrpcerrornodes",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L51",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_extractrpcstatuscode",
+      "target": "device_service_deviceservice_collectrpcerrornodes",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L77",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_maprpcerror",
+      "target": "device_service_deviceservice_extractrpcstatuscode",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L128",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_maprpcerror",
+      "target": "device_service_deviceservice_extractrpcerrormessage",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L129",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_sendtopology",
+      "target": "device_service_deviceservice_maprpcerror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L166",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_enroll",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L182",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_enroll",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L187",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_csr",
+      "target": "device_service_deviceservice_assertdevicescopedselfrequest",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L191",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_csr",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L192",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_csr",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L197",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_issuebootstraptoken",
+      "target": "device_service_deviceservice_getmappings",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L210",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_issuebootstraptoken",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L229",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_issuebootstraptoken",
+      "target": "device_service_deviceservice_devicehasactivecertificate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L242",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_issuebootstraptoken",
+      "target": "device_service_deviceservice_resolveconnectorbootstrapbase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L249",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_issuebootstraptoken",
+      "target": "device_service_deviceservice_resolveconnectorapibase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L250",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_bootstrapcert",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L261",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_bootstrapcert",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L265",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_rotatecert",
+      "target": "device_service_deviceservice_assertdevicescopedselfrequest",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L273",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_rotatecert",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L274",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_rotatecert",
+      "target": "device_service_deviceservice_listrtsppublishpaths",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L285",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_list",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L292",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_list",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L298",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_getactivecertificate",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L302",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_getactivecertificate",
+      "target": "device_service_deviceservice_rawsendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L307",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_getactivecertificate",
+      "target": "device_service_deviceservice_listcertificates",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L309",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_getactivecertificate",
+      "target": "device_service_deviceservice_maprpcerror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L326",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_listcertificates",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L335",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_listcertificates",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L342",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_devicehasactivecertificate",
+      "target": "device_service_deviceservice_getactivecertificate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L350",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_getmappings",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L363",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_getmappings",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L367",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_getdevice",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L371",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_replacemappings",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L390",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_replacemappings",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L396",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_addagentmappings",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L405",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_addagentmappings",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L411",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_addcameramappings",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L420",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_addcameramappings",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L426",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_removeagentmapping",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L435",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_removeagentmapping",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L441",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_removecameramapping",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L450",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_removecameramapping",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L456",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_resolvemappings",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L463",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_resolvemappings",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L467",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_listmappingviolations",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L471",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_listmappingviolations",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L477",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_listmappingconflicts",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L481",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_listmappingconflicts",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L484",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_getcertificateauthoritybundle",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L488",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_getcertificateauthoritybundle",
+      "target": "device_service_deviceservice_sendtopology",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L491",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_publishticket",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L504",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_revokeactivecertificate",
+      "target": "device_service_deviceservice_getactivecertificate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L563",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_revokeactivecertificate",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L564",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_revokeactivecertificate",
+      "target": "device_service_deviceservice_listrtsppublishpaths",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L572",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_revokeactivecertificate",
+      "target": "device_service_deviceservice_kickpublishersbesteffort",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L573",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_deletedevice",
+      "target": "device_service_deviceservice_getdevice",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L589",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_deletedevice",
+      "target": "device_service_deviceservice_listrtsppublishpaths",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L590",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_deletedevice",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L593",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_deletedevice",
+      "target": "device_service_deviceservice_kickpublishersbesteffort",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L612",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_listrtsppublishpaths",
+      "target": "device_service_deviceservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L620",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_resolveconnectorapibase",
+      "target": "device_service_deviceservice_resolveconnectorbase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L644",
+      "weight": 1.0
+    },
+    {
+      "source": "device_service_deviceservice_resolveconnectorbootstrapbase",
+      "target": "device_service_deviceservice_resolveconnectorbase",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L660",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "device_service_deviceservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_withinternaltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L53"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "join",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcerrormessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcstatuscode",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcstatuscode",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L84"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcstatuscode",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcstatuscode",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L88"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcstatuscode",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L93"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_extractrpcstatuscode",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L94"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_collectrpcerrornodes",
+      "callee": "shift",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_collectrpcerrornodes",
+      "callee": "has",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L107"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_collectrpcerrornodes",
+      "callee": "add",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_collectrpcerrornodes",
+      "callee": "push",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L111"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_collectrpcerrornodes",
+      "callee": "has",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L119"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_collectrpcerrornodes",
+      "callee": "push",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L120"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_maprpcerror",
+      "callee": "test",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L142"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_maprpcerror",
+      "callee": "test",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_sendtopology",
+      "callee": "await this.rawSendTopology",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L164"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_rawsendtopology",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L174"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_rawsendtopology",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L174"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_issuebootstraptoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L206"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_issuebootstraptoken",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L221"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_issuebootstraptoken",
+      "callee": "await this.sendTopology",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L238"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_rotatecert",
+      "callee": "await this.sendTopology",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L279"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_rotatecert",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L283"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_rotatecert",
+      "callee": "kickPublishersForPaths",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L286"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_getactivecertificate",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L320"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_getactivecertificate",
+      "callee": "some",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L321"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_devicehasactivecertificate",
+      "callee": "Boolean",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L353"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_getdevice",
+      "callee": "await this.sendTopology",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L375"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_publishticket",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L500"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_publishticket",
+      "callee": "await this.sendTopology",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L510"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_publishticket",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L521"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_publishticket",
+      "callee": "all",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L524"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_publishticket",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L525"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_revokeactivecertificate",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L559"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_revokeactivecertificate",
+      "callee": "await this.sendTopology",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L569"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_deletedevice",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L585"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_deletedevice",
+      "callee": "catch",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L590"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_deletedevice",
+      "callee": "await this.sendTopology",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L598"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_listrtsppublishpaths",
+      "callee": "await this.sendTopology",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L624"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_listrtsppublishpaths",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L627"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_kickpublishersbesteffort",
+      "callee": "kickPublishersForPaths",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L632"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_kickpublishersbesteffort",
+      "callee": "String",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L634"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorapibase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L646"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorapibase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L647"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorapibase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L648"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorapibase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L653"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorbootstrapbase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L662"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorbootstrapbase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L663"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorbootstrapbase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L664"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorbootstrapbase",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L669"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorbase",
+      "callee": "test",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L687"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorbase",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L690"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorbase",
+      "callee": "startsWith",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L694"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorbase",
+      "callee": "replace",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L700"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_resolveconnectorbase",
+      "callee": "toString",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L700"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_assertdevicescopedselfrequest",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L707"
+    },
+    {
+      "caller_nid": "device_service_deviceservice_assertdevicescopedselfrequest",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\api\\device\\device.service.ts",
+      "source_location": "L709"
+    }
+  ]
+}

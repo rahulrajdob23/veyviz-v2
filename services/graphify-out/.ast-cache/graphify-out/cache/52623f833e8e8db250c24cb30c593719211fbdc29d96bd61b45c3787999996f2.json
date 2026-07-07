@@ -1,0 +1,201 @@
+{
+  "nodes": [
+    {
+      "id": "topology_scripts_export_processor_camera_manifest_mjs",
+      "label": "export-processor-camera-manifest.mjs",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L1"
+    },
+    {
+      "id": "export_processor_camera_manifest_runmongojs",
+      "label": "runMongoJs()",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L18"
+    },
+    {
+      "id": "export_processor_camera_manifest_fetchcollection",
+      "label": "fetchCollection()",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L31"
+    },
+    {
+      "id": "export_processor_camera_manifest_run",
+      "label": "run()",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L38"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_scripts_export_processor_camera_manifest_mjs",
+      "target": "promises",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_export_processor_camera_manifest_mjs",
+      "target": "node_path",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_export_processor_camera_manifest_mjs",
+      "target": "node_child_process",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_export_processor_camera_manifest_mjs",
+      "target": "runtime_config_refresher_src_renderers_mjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_export_processor_camera_manifest_mjs",
+      "target": "export_processor_camera_manifest_runmongojs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_export_processor_camera_manifest_mjs",
+      "target": "export_processor_camera_manifest_fetchcollection",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L31",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_export_processor_camera_manifest_mjs",
+      "target": "export_processor_camera_manifest_run",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "export_processor_camera_manifest_fetchcollection",
+      "target": "export_processor_camera_manifest_runmongojs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "export_processor_camera_manifest_run",
+      "target": "export_processor_camera_manifest_fetchcollection",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L39",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "export_processor_camera_manifest_runmongojs",
+      "callee": "execFileSync",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L19"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_runmongojs",
+      "callee": "filter",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_runmongojs",
+      "callee": "map",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_runmongojs",
+      "callee": "split",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_runmongojs",
+      "callee": "parse",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_fetchcollection",
+      "callee": "stringify",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L32"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_fetchcollection",
+      "callee": "stringify",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L32"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_fetchcollection",
+      "callee": "stringify",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_run",
+      "callee": "renderProcessorCameraManifest",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_run",
+      "callee": "mkdir",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L52"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_run",
+      "callee": "dirname",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L52"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_run",
+      "callee": "writeFile",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L53"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_run",
+      "callee": "log",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "export_processor_camera_manifest_run",
+      "callee": "stringify",
+      "source_file": "topology\\scripts\\export-processor-camera-manifest.mjs",
+      "source_location": "L55"
+    }
+  ]
+}

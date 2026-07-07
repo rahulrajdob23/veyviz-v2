@@ -1,0 +1,16 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: signaling
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      ['build', '-f', 'services/signaling/Dockerfile', '-t', '${_REGISTRY}/signaling:${_TAG}', '.']
+
+images:
+  - ${_REGISTRY}/signaling:${_TAG}

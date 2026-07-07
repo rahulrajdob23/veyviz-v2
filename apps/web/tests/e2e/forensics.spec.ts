@@ -1,0 +1,560 @@
+import { expect, test } from '@playwright/test';
+import type { ForensicsSearchStatus } from '@veyviz/shared';
+import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
+import {
+  createAccessSummary,
+  installForensicsBrowserStubs,
+  mockForensicsApis,
+} from '@/tests/e2e/helpers/forensics-fixtures';
+
+function buildSearchStatus(
+  status: ForensicsSearchStatus['status'],
+  overrides?: Partial<ForensicsSearchStatus>,
+): ForensicsSearchStatus {
+  return {
+    id: 'search-20260418-0001',
+    status,
+    submittedAt: '2026-04-18T02:20:00.000Z',
+    createdAt: '2026-04-18T02:20:00.000Z',
+    updatedAt: '2026-04-18T02:20:12.000Z',
+    requestId: 'req-20260418-0001',
+    source: {
+      type: 'approvedUrl',
+      url: 'https://evidence.example.test/cases/enterprise-44',
+      label: 'Approved enterprise case feed',
+      cameraId: 'cam-entrance',
+      siteId: 'site-hq',
+    },
+    requestedBy: {
+      sub: 'user-nina',
+      email: 'nina.analyst@veyviz.test',
+      principalType: 'user',
+      sid: 'sid-20260418',
+      jti: 'jti-20260418',
+    },
+    people: [
+      {
+        personId: 'person-1',
+        personName: 'Ava Sentinel',
+        riskLevel: 'high',
+        similarityThreshold: 0.87,
+        faceUrl: 'https://cdn.example.test/forensics/ava-face-1.jpg',
+        faceLabel: 'Primary face',
+        faceReferences: [
+          {
+            attachmentId: 'ava-face-1',
+            faceUrl: 'https://cdn.example.test/forensics/ava-face-1.jpg',
+            faceLabel: 'Primary face',
+            uploadedAt: '2026-04-17T08:05:00.000Z',
+          },
+          {
+            attachmentId: 'ava-face-2',
+            faceUrl: 'https://cdn.example.test/forensics/ava-face-2.jpg',
+            faceLabel: 'Side profile',
+            uploadedAt: '2026-04-17T08:06:00.000Z',
+          },
+        ],
+      },
+      {
+        personId: 'person-2',
+        personName: 'Noah Ledger',
+        riskLevel: 'medium',
+        similarityThreshold: 0.81,
+        faceUrl: 'https://cdn.example.test/forensics/noah-face-1.jpg',
+        faceLabel: 'Reference face',
+        faceReferences: [
+          {
+            attachmentId: 'noah-face-1',
+            faceUrl: 'https://cdn.example.test/forensics/noah-face-1.jpg',
+            faceLabel: 'Reference face',
+            uploadedAt: '2026-04-17T09:05:00.000Z',
+          },
+        ],
+      },
+    ],
+    taskCounts: {
+      total: 2,
+      queued: status === 'queued' ? 2 : 0,
+      running: status === 'running' ? 1 : 0,
+      done: status === 'done' ? 1 : 0,
+      error: 0,
+      completed: status === 'done' ? 1 : 0,
+    },
+    partialFailure: false,
+    completedAt: status === 'done' ? '2026-04-18T02:20:12.000Z' : undefined,
+    evidenceRefs: [
+      {
+        kind: 'face',
+        url: 'https://cdn.example.test/forensics/ava-face-1.jpg',
+        label: 'Primary face',
+        personId: 'person-1',
+        source: 'watchlist',
+        attachmentId: 'ava-face-1',
+      },
+    ],
+    items: [],
+    errors: [],
+    tasks: [
+      {
+        taskId: 'task-person-1',
+        personId: 'person-1',
+        personName: 'Ava Sentinel',
+        status,
+        submittedAt: '2026-04-18T02:20:01.000Z',
+        updatedAt: '2026-04-18T02:20:08.000Z',
+        completedAt: status === 'done' ? '2026-04-18T02:20:11.000Z' : undefined,
+        processorJobId: 'job-person-1',
+        results:
+          status === 'done'
+            ? [
+                {
+                  id: 'result-1',
+                  taskId: 'task-person-1',
+                  personId: 'person-1',
+                  personName: 'Ava Sentinel',
+                  confidence: 0.94,
+                  capturedAt: '2026-04-18T02:18:00.000Z',
+                  cameraId: 'cam-entrance',
+                  cameraName: 'Entrance Camera',
+                  zoneId: 'zone-entrance',
+                  siteId: 'site-hq',
+                  frameUrl: 'https://cdn.example.test/forensics/frame-1.jpg',
+                  snippetUrl: 'https://cdn.example.test/forensics/snippet-1.mp4',
+                  recordingUrl: 'https://cdn.example.test/forensics/recording-1.mp4',
+                  description: 'Primary match preserved with evidence links.',
+                  evidenceRefs: [
+                    {
+                      kind: 'frame',
+                      url: 'https://cdn.example.test/forensics/frame-1.jpg',
+                      personId: 'person-1',
+                      taskId: 'task-person-1',
+                      capturedAt: '2026-04-18T02:18:00.000Z',
+                      cameraId: 'cam-entrance',
+                      source: 'processor',
+                    },
+                    {
+                      kind: 'recording',
+                      url: 'https://cdn.example.test/forensics/recording-1.mp4',
+                      personId: 'person-1',
+                      taskId: 'task-person-1',
+                      source: 'processor',
+                    },
+                  ],
+                },
+              ]
+            : [],
+      },
+      {
+        taskId: 'task-person-2',
+        personId: 'person-2',
+        personName: 'Noah Ledger',
+        status: status === 'done' ? 'error' : status,
+        submittedAt: '2026-04-18T02:20:01.000Z',
+        updatedAt: '2026-04-18T02:20:09.000Z',
+        completedAt: status === 'done' ? '2026-04-18T02:20:10.000Z' : undefined,
+        processorJobId: 'job-person-2',
+        error:
+          status === 'done'
+            ? 'Processor callback arrived without a usable result payload.'
+            : undefined,
+        results: [],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+test.describe('Forensics workspace', () => {
+  test('lets investigators choose an approved URL source in the UI and submit a durable search request', async ({
+    page,
+  }) => {
+    const startedRequests: Array<{
+      personIds: string[];
+      sourceType: string;
+      sourceUrl?: string;
+      sourceLabel?: string;
+    }> = [];
+
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, {
+      searchResponse: buildSearchStatus('queued', {
+        source: {
+          type: 'approvedUrl',
+          url: 'https://vault.example.test/cases/forensics-88',
+          label: 'Case vault export',
+          cameraId: 'cam-lobby',
+          zoneId: 'zone-lobby',
+          siteId: 'site-hq',
+        },
+      }),
+      onStartSearch: (body) => {
+        startedRequests.push({
+          personIds: body.personIds,
+          sourceType: body.source.type,
+          sourceUrl: body.source.type === 'approvedUrl' ? body.source.url : undefined,
+          sourceLabel: body.source.type === 'approvedUrl' ? body.source.label : undefined,
+        });
+      },
+    });
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto('/forensics', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByText('Select from watchlist')).toBeVisible();
+    await expect(page.getByText('+ Add People', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Polling fallback', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('processor callbacks', { exact: false })).toHaveCount(0);
+
+    await page.getByTestId('forensics-source-approvedUrl').click();
+    await page
+      .getByLabel('Approved HTTPS URL')
+      .fill('https://vault.example.test/cases/forensics-88');
+    await page.getByLabel('Source label').fill('Case vault export');
+    await page.getByTestId('forensics-person-select-person-2').check();
+
+    await expect(page.getByTestId('forensics-run-backward-search')).toBeDisabled();
+
+    await page.getByLabel('Camera ID').fill('cam-lobby');
+    await page.getByLabel('Zone ID').fill('zone-lobby');
+    await page.getByLabel('Site ID').fill('site-hq');
+
+    await expect(page.getByTestId('forensics-run-backward-search')).toBeEnabled();
+
+    await page.getByTestId('forensics-run-backward-search').click();
+
+    await expect(page.getByTestId('forensics-search-status-badge')).toHaveText('Searching');
+    expect(startedRequests).toEqual([
+      {
+        personIds: ['person-1', 'person-2'],
+        sourceType: 'approvedUrl',
+        sourceUrl: 'https://vault.example.test/cases/forensics-88',
+        sourceLabel: 'Case vault export',
+      },
+    ]);
+  });
+
+  test('shows processor-disabled copy when the external AI processor is not configured', async ({
+    page,
+  }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, {
+      startSearchFailure: {
+        status: 503,
+        body: {
+          statusCode: 503,
+          code: 'FORENSICS_PROCESSOR_NOT_CONFIGURED',
+          message: 'Processor not configured: external AI processor is disabled for this tenant.',
+          processor: {
+            enabled: false,
+            configured: false,
+            status: 'processor_disabled',
+            submitted: false,
+            callbackStatus: 'not_configured',
+            provenance: 'external_ai_processor',
+          },
+        },
+      },
+    });
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto('/forensics', { waitUntil: 'domcontentloaded' });
+
+    await page.getByTestId('forensics-source-approvedUrl').click();
+    await page
+      .getByLabel('Approved HTTPS URL')
+      .fill('https://vault.example.test/cases/forensics-disabled');
+    await page.getByLabel('Camera ID').fill('cam-lobby');
+    await page.getByTestId('forensics-run-backward-search').click();
+
+    await expect(page.getByTestId('forensics-search-status-badge')).toHaveText(
+      'Processor disabled',
+    );
+    await expect(page.getByTestId('forensics-search-setup')).toContainText(
+      'Processor not configured',
+    );
+    await expect(page.getByTestId('forensics-search-setup')).toContainText(
+      'No external processor job was submitted.',
+    );
+  });
+
+  test('preserves recording deep link context while omitting time range from the search payload', async ({
+    page,
+  }) => {
+    const startedRequests: ForensicsSearchStatus['source'][] = [];
+
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, {
+      searchResponse: buildSearchStatus('queued', {
+        source: {
+          type: 'recording',
+          recordingId: 'seg-1',
+          cameraId: 'cam-1',
+          zoneId: 'zone-1',
+          siteId: 'site-1',
+        },
+      }),
+      onStartSearch: (body) => {
+        startedRequests.push(body.source);
+        expect(JSON.stringify(body)).not.toContain('timeFrom');
+        expect(JSON.stringify(body)).not.toContain('timeTo');
+      },
+    });
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto(
+      '/forensics?recordingId=seg-1&cameraId=cam-1&siteId=site-1&zoneId=zone-1&timeFrom=2026-04-09T08:00:00.000Z&timeTo=2026-04-09T09:00:00.000Z',
+      { waitUntil: 'domcontentloaded' },
+    );
+
+    await expect(page.getByTestId('forensics-source-recording')).toHaveAttribute(
+      'data-state',
+      'active',
+    );
+    await expect(page.getByTestId('forensics-recording-context')).toContainText('From:');
+    await expect(page.getByTestId('forensics-recording-context')).toContainText('To:');
+
+    await page.getByTestId('forensics-run-backward-search').click();
+
+    expect(startedRequests).toEqual([
+      {
+        type: 'recording',
+        recordingId: 'seg-1',
+        cameraId: 'cam-1',
+        zoneId: 'zone-1',
+        siteId: 'site-1',
+      },
+    ]);
+  });
+
+  test('routes focused people back to Watchlist as contextual details only', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto('/forensics?personId=person-2', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByTestId('forensics-selected-person-person-2')).toBeVisible();
+    await expect(page.getByTestId('forensics-selected-person-person-1')).toHaveCount(0);
+    await page.getByTestId('forensics-open-focused-person-watchlist').click();
+
+    await expect(page).toHaveURL(/\/watchlist\?personId=person-2$/);
+    await expect(page.getByTestId('watchlist-people-section')).toBeVisible();
+    await expect(page.getByTestId('watchlist-matches-section')).toBeVisible();
+    await expect(page.getByTestId('watchlist-permanent-person-panel')).toHaveCount(0);
+    await expect(page.getByTestId('watchlist-person-context')).toContainText('Noah Ledger');
+  });
+
+  test('routes to Watchlist without an empty person deep link when no people are selected', async ({
+    page,
+  }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, { watchlistPeople: [] });
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto('/forensics?recordingId=seg-empty&cameraId=cam-1&siteId=site-1', {
+      waitUntil: 'domcontentloaded',
+    });
+
+    await expect(page.getByTestId('forensics-selected-people')).toContainText(
+      'Select people before running a search.',
+    );
+
+    const watchlistLink = page.getByTestId('forensics-open-focused-person-watchlist');
+    await expect(watchlistLink).toHaveAttribute('href', /\/watchlist$/);
+
+    await watchlistLink.click();
+
+    await expect(page).toHaveURL(/\/(?:en\/)?watchlist$/);
+    await expect(page.getByTestId('watchlist-people-section')).toBeVisible();
+    await expect(page.getByTestId('watchlist-person-context')).toHaveCount(0);
+  });
+
+  test('uses the mobile PWA step flow for people, source, results, and inspector', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, {
+      searchResponse: buildSearchStatus('queued'),
+    });
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto('/forensics?personId=person-1&recordingId=seg-mobile&cameraId=cam-mobile', {
+      waitUntil: 'domcontentloaded',
+    });
+
+    await expect(page.getByTestId('forensics-mobile-step-flow')).toBeVisible();
+    await expect(page.getByTestId('forensics-person-select-person-1')).toBeChecked();
+
+    await page.getByTestId('forensics-mobile-step-choose-source').click();
+    await expect(page.getByTestId('forensics-selected-person-person-1')).toBeVisible();
+    await expect(page.getByTestId('forensics-source-recording')).toBeVisible();
+    await expect(page.getByTestId('forensics-source-approvedUrl')).toBeVisible();
+    await expect(page.getByTestId('forensics-run-backward-search')).toHaveText(
+      'Run Backward Search',
+    );
+
+    await page.getByTestId('forensics-run-backward-search').click();
+    await page.getByTestId('forensics-mobile-step-results').click();
+    await expect(page.getByTestId('forensics-search-results')).toBeVisible();
+    await page.getByTestId('forensics-mobile-step-inspector').click();
+    await expect(page.getByTestId('forensics-evidence-inspector')).toBeVisible();
+  });
+
+  test('shows durable acceptance first and truthfully surfaces a completed search with partial failure', async ({
+    page,
+  }) => {
+    const startedRequests: Array<{ personIds: string[]; sourceType: string }> = [];
+
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, {
+      searchResponse: buildSearchStatus('queued'),
+      searchPollResponses: [
+        buildSearchStatus('done', {
+          status: 'done',
+          partialFailure: true,
+          taskCounts: {
+            total: 2,
+            queued: 0,
+            running: 0,
+            done: 1,
+            error: 1,
+            completed: 1,
+          },
+          items: [
+            {
+              id: 'result-1',
+              taskId: 'task-person-1',
+              personId: 'person-1',
+              personName: 'Ava Sentinel',
+              confidence: 0.94,
+              capturedAt: '2026-04-18T02:18:00.000Z',
+              cameraId: 'cam-entrance',
+              cameraName: 'Entrance Camera',
+              zoneId: 'zone-entrance',
+              siteId: 'site-hq',
+              frameUrl: 'https://cdn.example.test/forensics/frame-1.jpg',
+              snippetUrl: 'https://cdn.example.test/forensics/snippet-1.mp4',
+              recordingUrl: 'https://cdn.example.test/forensics/recording-1.mp4',
+              description: 'Primary match preserved with evidence links.',
+              evidenceRefs: [
+                {
+                  kind: 'frame',
+                  url: 'https://cdn.example.test/forensics/frame-1.jpg',
+                  personId: 'person-1',
+                  taskId: 'task-person-1',
+                  capturedAt: '2026-04-18T02:18:00.000Z',
+                  cameraId: 'cam-entrance',
+                  source: 'processor',
+                },
+                {
+                  kind: 'recording',
+                  url: 'https://cdn.example.test/forensics/recording-1.mp4',
+                  personId: 'person-1',
+                  taskId: 'task-person-1',
+                  source: 'processor',
+                },
+              ],
+            },
+          ],
+          errors: [
+            {
+              taskId: 'task-person-2',
+              personId: 'person-2',
+              message: 'Processor callback arrived without a usable result payload.',
+            },
+          ],
+        }),
+      ],
+      onStartSearch: (body) => {
+        startedRequests.push({
+          personIds: body.personIds,
+          sourceType: body.source.type,
+        });
+      },
+    });
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto(
+      '/forensics?approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fenterprise-44&approvedUrlLabel=Approved%20enterprise%20case%20feed&cameraId=cam-lobby-east',
+      { waitUntil: 'domcontentloaded' },
+    );
+
+    await expect(page.getByRole('heading', { name: 'Forensics' })).toBeVisible();
+    await expect(page.getByTestId('forensics-selected-person-person-1')).toContainText(
+      'Ava Sentinel',
+    );
+    await expect(page.getByTestId('forensics-selected-people')).toContainText('Ava Sentinel');
+    await expect(page.getByTestId('forensics-watchlist-row-person-2')).toContainText('Noah Ledger');
+    await expect(page.getByTestId('forensics-selected-person-person-1')).toContainText('2 faces');
+    await expect(page.getByTestId('forensics-watchlist-row-person-2')).toContainText('1 face');
+
+    await expect(page.getByLabel('Source label')).toHaveValue('Approved enterprise case feed');
+    await page.getByTestId('forensics-person-select-person-2').check();
+    await expect(page.getByText('2 selected')).toBeVisible();
+
+    await page.getByTestId('forensics-run-backward-search').click();
+
+    await expect(page.getByTestId('forensics-search-status-badge')).toHaveText(
+      /Searching|Complete/,
+    );
+    await expect(page.getByText('Search id search-20260418-0001')).toBeVisible();
+
+    await expect(
+      page
+        .getByTestId('forensics-search-summary')
+        .getByText('Needs attention', { exact: true })
+        .first(),
+    ).toBeVisible();
+    await expect(page.getByText('Task progress')).toBeVisible();
+    await expect(page.getByText('0 waiting')).toBeVisible();
+    await expect(page.getByText('0 searching')).toBeVisible();
+    await expect(page.getByText('1 complete')).toBeVisible();
+    await expect(page.getByText('1 need attention')).toBeVisible();
+    await expect(page.getByText('Search needs attention')).toBeVisible();
+    await expect(
+      page.getByTestId('forensics-task-task-person-2').getByText('This item needs attention.'),
+    ).toBeVisible();
+    await expect(page.getByText('Processor callback arrived', { exact: false })).toHaveCount(0);
+    await expect(page.getByTestId('forensics-search-context')).toContainText(
+      'Request ID req-20260418-0001',
+    );
+    await expect(page.getByTestId('forensics-search-context')).toContainText(
+      'Requested by nina.analyst@veyviz.test',
+    );
+    await expect(
+      page
+        .getByTestId('forensics-search-roster')
+        .getByRole('link', { name: 'Open face evidence' })
+        .first(),
+    ).toBeVisible();
+
+    await expect(page.getByRole('link', { name: /Open frame/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Open recording snippet/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Open recording$/ })).toBeVisible();
+    await expect(page.getByText('Task context')).toBeVisible();
+    await expect(page.getByTestId('forensics-task-context')).toContainText('Job job-person-1');
+
+    expect(startedRequests).toEqual([
+      {
+        personIds: ['person-1', 'person-2'],
+        sourceType: 'approvedUrl',
+      },
+    ]);
+  });
+
+  test('redirects away from Forensics when the user lacks Forensics and watchlist access', async ({
+    page,
+  }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, {
+      accessSummary: createAccessSummary([]),
+    });
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto('/forensics', { waitUntil: 'domcontentloaded' });
+
+    await expect(page).toHaveURL(/\/en\/?$/);
+    await expect(page.getByRole('heading', { name: 'Forensics' })).toHaveCount(0);
+  });
+});

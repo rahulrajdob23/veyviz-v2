@@ -1,0 +1,778 @@
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  createHash,
+  createPrivateKey,
+  createPublicKey,
+  generateKeyPairSync,
+  randomUUID,
+} from 'crypto';
+import { readFileSync } from 'node:fs';
+import { BlockList } from 'node:net';
+import {
+  exportJWK,
+  importPKCS8,
+  importSPKI,
+  jwtVerify,
+  SignJWT,
+  type JWK,
+  type JWTPayload,
+} from 'jose';
+import { fetchWithTimeoutAndRetry } from '../common/internal-fetch';
+
+type MediaMtxStreamVariant =
+  | 'sd'
+  | 'sd_h264'
+  | 'hd_hevc'
+  | 'hd_ai'
+  | 'hd_source';
+
+type PublishGrant = {
+  tenantId: string;
+  agentId: string;
+  cameraId: string;
+  variant: MediaMtxStreamVariant;
+  path: string;
+  deviceId?: string;
+  subject?: string;
+};
+
+type ReadGrant = {
+  tenantId: string;
+  subject: string;
+  principalType: 'user' | 'client' | 'device';
+  agentId: string;
+  cameraId: string;
+  variant: MediaMtxStreamVariant;
+  path: string;
+};
+
+type MediaMtxPermission = {
+  action: 'publish' | 'read' | 'playback';
+  path: string;
+};
+
+type MediaMtxTokenClaims = JWTPayload & {
+  tenant: string;
+  deviceId?: string;
+  principalType?: 'user' | 'client' | 'device';
+  agentId: string;
+  cameraId: string;
+  variant: MediaMtxStreamVariant;
+  mediamtx_permissions: MediaMtxPermission[];
+};
+
+type MediaMtxAuthRequest = {
+  user?: string;
+  password?: string;
+  token?: string;
+  ip?: string;
+  action?: string;
+  path?: string;
+  protocol?: string;
+  id?: string;
+  query?: string;
+};
+
+type RtspSessionListResponse = {
+  items?: Array<{
+    id?: string;
+    state?: string;
+    path?: string;
+  }>;
+};
+
+type MediaMtxPathListResponse = {
+  items?: Array<{
+    name?: string;
+    ready?: boolean;
+    tracks?: string[];
+  }>;
+};
+
+type MediaMtxRequestResult = {
+  response?: Response;
+  failures: string[];
+};
+
+export type ReadyPublishPathDetails = {
+  tracks: string[];
+};
+
+const RTSP_PUBLISH_TRANSPORT = 'tcp' as const;
+
+@Injectable()
+export class RtspAuthService {
+  private readonly logger = new Logger(RtspAuthService.name);
+  private readonly issuer =
+    process.env.RTSP_PUBLISH_JWT_ISSUER?.trim() || 'veyviz-hub';
+  private readonly ttlSec = clampNumber(
+    process.env.RTSP_PUBLISH_JWT_TTL_SEC,
+    21_600,
+    300,
+    86_400,
+  );
+  private readonly readTtlSec = clampNumber(
+    process.env.RTSP_READ_JWT_TTL_SEC,
+    60,
+    15,
+    300,
+  );
+  private readonly publishBase = (
+    process.env.RTSP_PUBLISH_PUBLIC_BASE ||
+    process.env.RTSP_PUBLISH_BASE ||
+    'rtsp://127.0.0.1:8554'
+  ).replace(/\/$/, '');
+  private readonly readBase = (
+    process.env.MEDIA_MTX_RTSP_PUBLIC_BASE ||
+    process.env.RTSP_PUBLISH_PUBLIC_BASE ||
+    process.env.RTSP_PUBLISH_BASE ||
+    'rtsp://127.0.0.1:8554'
+  ).replace(/\/$/, '');
+  private readonly mediamtxApiBases = this.resolveMediamtxApiBases();
+  private readonly staticViewerCredentialsEnabled =
+    this.resolveStaticViewerCredentialsEnabled();
+  private readonly viewerUsername =
+    process.env.MEDIA_MTX_VIEWER_USERNAME?.trim() || 'viewer';
+  private readonly viewerPassword = this.resolveViewerPassword();
+  private readonly internalReadBypassEnabled = parseBooleanEnv(
+    process.env.MEDIA_MTX_INTERNAL_READ_BYPASS_ENABLED,
+  );
+  private readonly internalReadAllowlist = this.buildInternalReadAllowlist();
+  private readonly privateKeyPem = this.resolvePrivateKeyPem();
+  private readonly publicKeyPem = this.resolvePublicKeyPem();
+  private readonly privateKeyPromise = importPKCS8(this.privateKeyPem, 'RS256');
+  private readonly publicKeyPromise = importSPKI(this.publicKeyPem, 'RS256');
+  private readonly jwksPromise = this.buildJwks();
+
+  async issuePublishTicket(grant: PublishGrant) {
+    const path = requireTenantStreamPath(grant);
+    const key = await this.privateKeyPromise;
+    const jwks = await this.jwksPromise;
+    const kid = jwks.keys[0]?.kid;
+    const now = Math.floor(Date.now() / 1000);
+    const exp = now + this.ttlSec;
+    const claims: MediaMtxTokenClaims = {
+      tenant: grant.tenantId,
+      deviceId: grant.deviceId,
+      agentId: grant.agentId,
+      cameraId: grant.cameraId,
+      variant: grant.variant,
+      mediamtx_permissions: [{ action: 'publish', path }],
+    };
+
+    const token = await new SignJWT(claims)
+      .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
+      .setIssuer(this.issuer)
+      .setSubject(
+        grant.subject?.trim() || grant.deviceId?.trim() || 'internal-publisher',
+      )
+      .setJti(randomUUID())
+      .setIssuedAt(now)
+      .setExpirationTime(exp)
+      .sign(key);
+
+    return {
+      token,
+      path,
+      publishUrl: this.buildPublishUrl(path),
+      rtspTransport: RTSP_PUBLISH_TRANSPORT,
+      expiresAt: new Date(exp * 1000).toISOString(),
+      refreshAt: new Date(
+        Math.max(now + 5, exp - Math.min(30, Math.floor(this.ttlSec / 3))) *
+          1000,
+      ).toISOString(),
+    };
+  }
+
+  async issueReadTicket(grant: ReadGrant) {
+    const path = requireTenantStreamPath(grant);
+    const key = await this.privateKeyPromise;
+    const jwks = await this.jwksPromise;
+    const kid = jwks.keys[0]?.kid;
+    const now = Math.floor(Date.now() / 1000);
+    const exp = now + this.readTtlSec;
+    const claims: MediaMtxTokenClaims = {
+      tenant: grant.tenantId,
+      principalType: grant.principalType,
+      agentId: grant.agentId,
+      cameraId: grant.cameraId,
+      variant: grant.variant,
+      mediamtx_permissions: [{ action: 'read', path }],
+    };
+
+    const token = await new SignJWT(claims)
+      .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
+      .setIssuer(this.issuer)
+      .setSubject(grant.subject)
+      .setJti(randomUUID())
+      .setIssuedAt(now)
+      .setExpirationTime(exp)
+      .sign(key);
+
+    return {
+      token,
+      path,
+      readUrl: this.buildReadUrl(path),
+      username: 'jwt',
+      password: token,
+      baseUrl: this.readBase,
+      expiresAt: new Date(exp * 1000).toISOString(),
+      expiresInSec: Math.max(0, exp - now),
+    };
+  }
+
+  async getJwks() {
+    return this.jwksPromise;
+  }
+
+  async authorizeMediamtxRequest(input: MediaMtxAuthRequest) {
+    const action = normalizeAction(input.action);
+    const requestedPath = normalizePath(input.path);
+    if (action === 'publish') {
+      const directToken =
+        typeof input.token === 'string' ? input.token.trim() : '';
+      const passwordToken =
+        typeof input.password === 'string' ? input.password.trim() : '';
+      const queryToken = extractJwtTicketFromQuery(input.query);
+      const token = directToken || passwordToken || queryToken;
+      if (!token) {
+        this.logger.warn(
+          `mediamtx publish auth denied: missing publish ticket path="${requestedPath}" user="${typeof input.user === 'string' ? input.user.trim() : ''}" hasDirectToken=${directToken.length > 0} hasPasswordToken=${passwordToken.length > 0} hasQueryJwt=${queryToken.length > 0} protocol="${typeof input.protocol === 'string' ? input.protocol.trim() : ''}" rawQueryPresent=${typeof input.query === 'string' && input.query.trim().length > 0}`,
+        );
+        throw new UnauthorizedException('missing publish ticket');
+      }
+      let claims: MediaMtxTokenClaims;
+      try {
+        claims = await this.verifyMediamtxTicket(token);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.warn(
+          `mediamtx publish auth denied: invalid publish ticket path="${requestedPath}" user="${typeof input.user === 'string' ? input.user.trim() : ''}" hasDirectToken=${directToken.length > 0} hasPasswordToken=${passwordToken.length > 0} hasQueryJwt=${queryToken.length > 0} verifyError="${message}"`,
+        );
+        throw new UnauthorizedException('invalid publish ticket');
+      }
+      const allowed = this.hasPermission(claims, requestedPath, ['publish']);
+      if (!allowed) {
+        const grantedPaths = Array.isArray(claims.mediamtx_permissions)
+          ? claims.mediamtx_permissions
+              .filter((permission) => permission?.action === 'publish')
+              .map((permission) => normalizePath(permission.path))
+              .filter(Boolean)
+              .join(',')
+          : '';
+        this.logger.warn(
+          `mediamtx publish auth denied: publish path not authorized path="${requestedPath}" subject="${claims.sub ?? ''}" deviceId="${claims.deviceId ?? ''}" tenant="${claims.tenant}" grantedPublishPaths="${grantedPaths}"`,
+        );
+        throw new UnauthorizedException('publish path not authorized');
+      }
+      this.logger.log(
+        `mediamtx publish auth granted path="${requestedPath}" subject="${claims.sub ?? ''}" deviceId="${claims.deviceId ?? ''}" tenant="${claims.tenant}"`,
+      );
+      return {
+        ok: true,
+        tenantId: claims.tenant,
+        deviceId: claims.deviceId,
+        path: requestedPath,
+      };
+    }
+
+    if (action === 'read' || action === 'playback') {
+      const username = typeof input.user === 'string' ? input.user.trim() : '';
+      const password =
+        typeof input.password === 'string' ? input.password.trim() : '';
+      const explicitToken =
+        (typeof input.token === 'string' ? input.token.trim() : '') ||
+        extractJwtTicketFromQuery(input.query);
+      const passwordTicket =
+        !username || username.toLowerCase() === 'jwt' ? password : '';
+      const token = explicitToken || passwordTicket;
+      if (token) {
+        let claims: MediaMtxTokenClaims;
+        try {
+          claims = await this.verifyMediamtxTicket(token);
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          this.logger.warn(
+            `mediamtx read auth denied: invalid read ticket path="${requestedPath}" reason="${message}"`,
+          );
+          throw new UnauthorizedException('invalid read ticket');
+        }
+        const allowed = this.hasPermission(claims, requestedPath, [
+          'read',
+          'playback',
+        ]);
+        if (allowed) {
+          return {
+            ok: true,
+            action,
+            tenantId: claims.tenant,
+            subject: claims.sub,
+            principalType: claims.principalType,
+            path: requestedPath,
+          };
+        }
+        this.logger.warn(
+          `mediamtx read auth denied: read path not authorized path="${requestedPath}" subject="${claims.sub ?? ''}" tenant="${claims.tenant}"`,
+        );
+        throw new UnauthorizedException('read path not authorized');
+      }
+      if (
+        this.staticViewerCredentialsEnabled &&
+        username === this.viewerUsername &&
+        password === this.viewerPassword
+      ) {
+        return { ok: true, action };
+      }
+      if (this.isInternalReadAllowed(input.ip)) {
+        return { ok: true, action, internal: true };
+      }
+      throw new UnauthorizedException('invalid viewer credentials');
+    }
+
+    throw new UnauthorizedException('unsupported MediaMTX action');
+  }
+
+  async kickPublishersForPaths(paths: string[]) {
+    const uniquePaths = Array.from(
+      new Set(paths.map((path) => normalizePath(path)).filter(Boolean)),
+    );
+    if (!uniquePaths.length) {
+      return { ok: true, kicked: 0, paths: [] as string[] };
+    }
+
+    const result = await this.fetchFromMediamtx('/v3/rtspsessions/list', {
+      cache: 'no-store',
+      timeoutMs: clampNumber(
+        process.env.MEDIA_MTX_CONTROL_TIMEOUT_MS,
+        3000,
+        500,
+        10000,
+      ),
+      retries: 1,
+    });
+
+    if (!result.response) {
+      this.logger.warn(
+        `mediamtx control list failed: ${result.failures.join('; ')}`,
+      );
+      throw new ServiceUnavailableException('MediaMTX control API unavailable');
+    }
+
+    const payload = (await result.response.json()) as RtspSessionListResponse;
+    const sessions = Array.isArray(payload?.items) ? payload.items : [];
+    const matching = sessions.filter((item) => {
+      const path = normalizePath(item.path);
+      const state =
+        typeof item.state === 'string' ? item.state.trim().toLowerCase() : '';
+      return path && uniquePaths.includes(path) && state === 'publish';
+    });
+
+    let kicked = 0;
+    for (const item of matching) {
+      const id = typeof item.id === 'string' ? item.id.trim() : '';
+      if (!id) {
+        continue;
+      }
+      try {
+        const kick = await this.fetchFromMediamtx(
+          `/v3/rtspsessions/kick/${encodeURIComponent(id)}`,
+          {
+            method: 'POST',
+            cache: 'no-store',
+            timeoutMs: clampNumber(
+              process.env.MEDIA_MTX_CONTROL_TIMEOUT_MS,
+              3000,
+              500,
+              10000,
+            ),
+            retries: 0,
+          },
+        );
+        if (kick.response) {
+          kicked += 1;
+        } else {
+          this.logger.warn(
+            `mediamtx control kick rejected for ${id}: ${kick.failures.join('; ')}`,
+          );
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.warn(`mediamtx control kick failed for ${id}: ${message}`);
+      }
+    }
+
+    return {
+      ok: true,
+      kicked,
+      paths: uniquePaths,
+    };
+  }
+
+  async listReadyPublishPaths(): Promise<Set<string>> {
+    const details = await this.listReadyPublishPathDetails();
+    return new Set(details.keys());
+  }
+
+  async listReadyPublishPathDetails(): Promise<
+    Map<string, ReadyPublishPathDetails>
+  > {
+    const result = await this.fetchFromMediamtx('/v3/paths/list', {
+      cache: 'no-store',
+      timeoutMs: clampNumber(
+        process.env.MEDIA_MTX_CONTROL_TIMEOUT_MS,
+        3000,
+        500,
+        10000,
+      ),
+      retries: 1,
+    });
+
+    if (!result.response) {
+      this.logger.warn(
+        `mediamtx path list failed: ${result.failures.join('; ')}`,
+      );
+      throw new ServiceUnavailableException('MediaMTX control API unavailable');
+    }
+
+    const payload = (await result.response.json()) as MediaMtxPathListResponse;
+    const items = Array.isArray(payload?.items) ? payload.items : [];
+    const ready = new Map<string, ReadyPublishPathDetails>();
+    for (const item of items) {
+      if (item?.ready !== true) {
+        continue;
+      }
+      const path =
+        typeof item?.name === 'string' ? normalizePath(item.name) : '';
+      if (!path) {
+        continue;
+      }
+      const tracks = Array.isArray(item.tracks)
+        ? item.tracks
+            .map((track) => (typeof track === 'string' ? track.trim() : ''))
+            .filter(Boolean)
+        : [];
+      ready.set(path, { tracks });
+    }
+    return ready;
+  }
+
+  private async fetchFromMediamtx(
+    path: string,
+    init: RequestInit & { timeoutMs?: number; retries?: number },
+  ): Promise<MediaMtxRequestResult> {
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    const failures: string[] = [];
+
+    for (const base of this.mediamtxApiBases) {
+      try {
+        const response = await fetchWithTimeoutAndRetry(
+          `${base}${normalizedPath}`,
+          init,
+        );
+        if (response.ok) {
+          return { response, failures };
+        }
+        failures.push(`${base}${normalizedPath} -> HTTP ${response.status}`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${base}${normalizedPath} -> ${message}`);
+      }
+    }
+
+    return { failures };
+  }
+
+  private resolveMediamtxApiBases() {
+    const configured = (
+      process.env.MEDIA_MTX_CONTROL_API_BASE || 'https://mediamtx:9997'
+    )
+      .trim()
+      .replace(/\/$/, '');
+    const bases = [configured];
+
+    try {
+      const url = new URL(configured);
+      if (url.protocol === 'http:') {
+        url.protocol = 'https:';
+        bases.push(url.toString().replace(/\/$/, ''));
+      }
+    } catch {
+      // Ignore invalid base URLs and fall back to defaults below.
+    }
+
+    bases.push('https://mediamtx:9997');
+
+    return Array.from(new Set(bases.filter(Boolean)));
+  }
+
+  private buildPublishUrl(path: string) {
+    return `${this.publishBase}/${normalizePath(path)}`;
+  }
+
+  private buildReadUrl(path: string) {
+    return `${this.readBase}/${normalizePath(path)}`;
+  }
+
+  private resolvePrivateKeyPem() {
+    const fromEnv = readFirstSecretValue([
+      'RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM',
+      'RTSP_PUBLISH_JWT_PRIVATE_KEY',
+    ]);
+    if (fromEnv) {
+      return normalizePem(fromEnv);
+    }
+
+    if (isProductionRuntime()) {
+      throw new Error(
+        'RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM is required in production',
+      );
+    }
+
+    const generated = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const pem = generated.privateKey.export({
+      format: 'pem',
+      type: 'pkcs8',
+    });
+    const normalized = typeof pem === 'string' ? pem : pem.toString('utf8');
+    this.logger.warn(
+      'RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM not set; generated ephemeral RTSP signing key',
+    );
+    return normalized;
+  }
+
+  private resolvePublicKeyPem() {
+    const publicKey = createPublicKey(this.privateKeyPem).export({
+      format: 'pem',
+      type: 'spki',
+    });
+    return typeof publicKey === 'string'
+      ? publicKey
+      : publicKey.toString('utf8');
+  }
+
+  private async buildJwks() {
+    const publicKey = createPublicKey(this.publicKeyPem);
+    const publicJwk = (await exportJWK(publicKey)) as JWK;
+    publicJwk.use = 'sig';
+    publicJwk.alg = 'RS256';
+    publicJwk.kid = createHash('sha256')
+      .update(JSON.stringify(publicJwk))
+      .digest('hex')
+      .slice(0, 16);
+    return {
+      keys: [publicJwk],
+    };
+  }
+
+  private async verifyMediamtxTicket(token: string) {
+    const key = await this.publicKeyPromise;
+    const { payload } = await jwtVerify(token, key, {
+      issuer: this.issuer,
+      algorithms: ['RS256'],
+    });
+    return payload as MediaMtxTokenClaims;
+  }
+
+  private hasPermission(
+    claims: MediaMtxTokenClaims,
+    requestedPath: string,
+    actions: Array<MediaMtxPermission['action']>,
+  ) {
+    const permissions = Array.isArray(claims.mediamtx_permissions)
+      ? claims.mediamtx_permissions
+      : [];
+    return permissions.some((permission) => {
+      return (
+        actions.includes(permission?.action) &&
+        normalizePath(permission.path) === requestedPath
+      );
+    });
+  }
+
+  private resolveStaticViewerCredentialsEnabled() {
+    const enabled = parseBooleanEnv(
+      process.env.MEDIA_MTX_STATIC_VIEWER_CREDENTIALS_ENABLED,
+    );
+    if (enabled && isProductionRuntime()) {
+      throw new Error(
+        'MEDIA_MTX_STATIC_VIEWER_CREDENTIALS_ENABLED is not allowed in production; use signed RTSP read tickets instead',
+      );
+    }
+    return enabled;
+  }
+
+  private resolveViewerPassword() {
+    if (!this.staticViewerCredentialsEnabled) {
+      return '';
+    }
+    const password = process.env.MEDIA_MTX_VIEWER_PASSWORD?.trim();
+    if (!password) {
+      throw new Error(
+        'MEDIA_MTX_VIEWER_PASSWORD is required when MEDIA_MTX_STATIC_VIEWER_CREDENTIALS_ENABLED=true',
+      );
+    }
+    return password;
+  }
+
+  private buildInternalReadAllowlist() {
+    if (!this.internalReadBypassEnabled) {
+      return null;
+    }
+
+    if (isProductionRuntime()) {
+      throw new Error(
+        'MEDIA_MTX_INTERNAL_READ_BYPASS_ENABLED is not allowed in production',
+      );
+    }
+
+    const raw = process.env.MEDIA_MTX_INTERNAL_READ_CIDRS?.trim();
+    if (!raw) {
+      return null;
+    }
+
+    const blockList = new BlockList();
+    for (const entry of raw.split(',')) {
+      const cidr = entry.trim();
+      if (!cidr) {
+        continue;
+      }
+      const [address, prefixRaw] = cidr.split('/');
+      const normalizedAddress = normalizeAuthIp(address);
+      const prefix = Number(prefixRaw);
+      if (!normalizedAddress || !Number.isFinite(prefix)) {
+        this.logger.warn(
+          `Ignoring invalid MEDIA_MTX_INTERNAL_READ_CIDRS entry: ${cidr}`,
+        );
+        continue;
+      }
+      blockList.addSubnet(
+        normalizedAddress,
+        prefix,
+        normalizedAddress.includes(':') ? 'ipv6' : 'ipv4',
+      );
+    }
+    return blockList;
+  }
+
+  private isInternalReadAllowed(ip: string | undefined) {
+    const normalizedIp = normalizeAuthIp(ip);
+    if (!normalizedIp || !this.internalReadAllowlist) {
+      return false;
+    }
+    return this.internalReadAllowlist.check(
+      normalizedIp,
+      normalizedIp.includes(':') ? 'ipv6' : 'ipv4',
+    );
+  }
+}
+
+function normalizePem(value: string) {
+  const normalized = `${value.replace(/\\n/g, '\n').trim()}\n`;
+  if (!normalized.includes('BEGIN RSA PRIVATE KEY')) {
+    return normalized;
+  }
+
+  const pkcs8 = createPrivateKey(normalized).export({
+    format: 'pem',
+    type: 'pkcs8',
+  });
+  return typeof pkcs8 === 'string' ? pkcs8 : pkcs8.toString('utf8');
+}
+
+function clampNumber(
+  value: string | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return fallback;
+  }
+  return Math.max(min, Math.min(max, Math.floor(parsed)));
+}
+
+function readFirstSecretValue(keys: string[]) {
+  for (const key of keys) {
+    const value = process.env[key]?.trim();
+    if (value) {
+      return value;
+    }
+    const filePath = process.env[`${key}_FILE`]?.trim();
+    if (!filePath) {
+      continue;
+    }
+    try {
+      const fileValue = readFileSync(filePath, 'utf8').trim();
+      if (fileValue) {
+        return fileValue;
+      }
+    } catch {
+      continue;
+    }
+  }
+  return '';
+}
+
+function parseBooleanEnv(value: string | undefined) {
+  const normalized =
+    typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return ['1', 'true', 'yes', 'on'].includes(normalized);
+}
+
+function isProductionRuntime() {
+  return process.env.NODE_ENV === 'production';
+}
+
+function normalizeAction(value: string | undefined) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+function normalizeAuthIp(value: string | undefined) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) {
+    return '';
+  }
+  return raw.startsWith('::ffff:') ? raw.slice('::ffff:'.length) : raw;
+}
+
+function normalizePath(value: string | undefined) {
+  return typeof value === 'string'
+    ? value.trim().replace(/^\/+/, '').replace(/\/+$/, '')
+    : '';
+}
+
+function requireTenantStreamPath(grant: {
+  tenantId: string;
+  agentId: string;
+  cameraId: string;
+  variant: MediaMtxStreamVariant;
+  path: string;
+}) {
+  const tenantId = grant.tenantId?.trim();
+  const agentId = grant.agentId?.trim();
+  const cameraId = grant.cameraId?.trim();
+  const variant = grant.variant?.trim();
+  const path = normalizePath(grant.path);
+  const expected = `tenants/${tenantId}/agents/${agentId}/${cameraId}/${variant}`;
+  if (!tenantId || !agentId || !cameraId || !variant || path !== expected) {
+    throw new UnauthorizedException(
+      'RTSP grant path must match the authenticated tenant stream identity',
+    );
+  }
+  return path;
+}
+
+function extractJwtTicketFromQuery(query: string | undefined) {
+  if (typeof query !== 'string' || !query.trim()) {
+    return '';
+  }
+  const params = new URLSearchParams(query.replace(/^\?/, ''));
+  return params.get('jwt')?.trim() ?? '';
+}

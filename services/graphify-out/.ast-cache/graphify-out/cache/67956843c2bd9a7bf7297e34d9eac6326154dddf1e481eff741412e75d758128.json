@@ -1,0 +1,30 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_domains_runtime_domain_ts",
+      "label": "runtime-domain.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\domains\\runtime-domain.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "runtime_domain_isalertsdomainenabled",
+      "label": "isAlertsDomainEnabled()",
+      "file_type": "code",
+      "source_file": "topology\\src\\domains\\runtime-domain.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_domains_runtime_domain_ts",
+      "target": "runtime_domain_isalertsdomainenabled",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\domains\\runtime-domain.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

@@ -1,0 +1,29 @@
+{
+  "product_name": "Veyviz Enterprise",
+  "product_version": "current repository build",
+  "standard": "OWASP ASVS v5.0.0 Level 2",
+  "issued_by": "AcumenBridge Security Engineering",
+  "generated_at_utc": "2026-03-25T17:47:14.303Z",
+  "assessment_status": "ATTESTABLE",
+  "matrix_generated_at_utc": "2026-03-25T17:46:41.966Z",
+  "summary": {
+    "total": 253,
+    "pass": 207,
+    "fail": 0,
+    "na": 46,
+    "automated": 33,
+    "manualOnly": 220
+  },
+  "evidence_artifact": "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+  "recommended_client_claim": "Assessed against OWASP ASVS v5.0.0 Level 2; all applicable controls are closed (PASS or N/A) in the repository evidence pack.",
+  "official_owasp_certificate_available": false,
+  "failed_controls": [],
+  "artifact_paths": {
+    "markdown": "docs/security/asvs/v5.0.0-L2/client-attestation.md",
+    "json": "docs/security/asvs/v5.0.0-L2/client-attestation.json",
+    "matrix": "docs/security/asvs/v5.0.0-L2/matrix.json",
+    "manual_overrides_v5": "docs/security/asvs/v5.0.0-L2/manual-overrides.v5.json",
+    "manual_overrides_legacy": "docs/security/asvs/v5.0.0-L2/manual-overrides.json",
+    "automated_evidence": "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json"
+  }
+}

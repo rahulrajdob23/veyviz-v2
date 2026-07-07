@@ -1,0 +1,28 @@
+dataPlane:
+  postgres:
+    backend: external
+  redis:
+    backend: external
+
+runtimePlaceholders:
+  keycloak-cloudsql-connection-name: ''
+  keycloak-postgres-host: 10.250.0.10
+  keycloak-postgres-port: '5432'
+  keycloak-postgres-ssl-mode: require
+  forensics-cloudsql-connection-name: ''
+  forensics-cloudsql-private-ip: 10.250.0.10
+  forensics-cloudsql-postgres-host-or-proxy: 10.250.0.10
+  forensics-cloudsql-postgres-port: '5432'
+  forensics-postgres-sslmode: require
+  topology-redis-host: 10.250.0.11
+  topology-redis-port: '6379'
+  topology-redis-tls-mode: disabled
+  alerts-redis-host: 10.250.0.11
+  alerts-redis-port: '6379'
+  alerts-redis-tls-mode: disabled
+  analytics-redis-host: 10.250.0.11
+  analytics-redis-port: '6379'
+  analytics-redis-tls-mode: disabled
+  watchlist-redis-host: 10.250.0.11
+  watchlist-redis-port: '6379'
+  watchlist-redis-tls-mode: disabled

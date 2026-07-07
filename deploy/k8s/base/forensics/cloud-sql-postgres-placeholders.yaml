@@ -1,0 +1,59 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ForensicsPostgresAuthorityProfile
+metadata:
+  name: forensics-cloudsql-postgres-placeholders
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: storage-authority
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    storage.veyviz.com/authority: cloud-sql-postgresql
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  implementationState: placeholder-only
+  authority:
+    kind: cloud-sql-postgresql
+    endpointPlaceholderRef: forensics-cloudsql-postgres
+    authoritativeFor:
+      - searches
+      - tasks
+      - dispatch-outbox
+      - callbacks
+      - results
+      - evidence-metadata
+      - audit-history
+      - schema-migrations
+  endpointPlaceholders:
+    - name: forensics-cloudsql-postgres
+      configMapRef: forensics-service-config
+      keys:
+        endpointRef: FORENSICS_DB_ENDPOINT_REF
+        host: FORENSICS_DB_HOST
+        port: FORENSICS_DB_PORT
+        database: FORENSICS_DB_NAME
+        user: FORENSICS_DB_USER
+        sslMode: FORENSICS_DB_SSLMODE
+        caCertPath: FORENSICS_DB_CA_CERT
+      credentialRefs:
+        secretProviderClassRef: forensics-service-secret-manager-placeholder
+        syncedSecretPlaceholderRef: forensics-service-secrets-placeholder
+        passwordKey: FORENSICS_DB_PASSWORD
+        caCertKey: FORENSICS_DB_CA_CERT
+      overlayFillRequired: true
+      realHostValueInBaseAllowed: false
+      publicEndpointAllowed: false
+  migrationPlaceholders:
+    serviceCodeOwnsMigrationsToday: true
+    standaloneMigrationJobRenderedByBase: false
+    realMigrationExecutionInBase: false
+    futureJobCommandPlaceholder: node dist/persistence/migrate.js
+  backupPlaceholders:
+    method: cloud-sql-automated-backups-and-pitr
+    logicalDumpBeforeCutover: placeholder-required-before-live-migration
+    restoreDrillAcceptance: search-task-result-callback-audit-records-read-back
+  redisBoundary:
+    renderedByBase: false
+    durableAuthority: false
+    legacyVmEnv: FORENSICS_REDIS_URL
+    allowedDurableState: none

@@ -1,0 +1,258 @@
+{
+  "phase": "10E",
+  "feature": "alerts",
+  "objective": "Close alerts notification provider and private media signing readiness as far as safely possible without real sends or public media exposure",
+  "projectId": "veyviz-qa",
+  "cluster": "veyviz-qa-gke-asia-south1",
+  "context": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+  "namespace": "veyviz-qa",
+  "targetEnvironment": "non-production",
+  "sourceBase": "origin/codex/gke-connector-machine-ingress",
+  "sourceCommit": "0a63d9caad9118bd91f90bf04f60b645ea1c0328",
+  "liveMutationPerformed": true,
+  "liveMutationScope": "veyviz-qa only: alerts-service image build/push, private QA alerts bucket creation, alerts-service no-send notification and private media bucket/project metadata patch, rollout status, and read-only TCP health probes",
+  "dbMutationPerformed": false,
+  "alertSeedingPerformed": false,
+  "notificationSent": false,
+  "publicIngressCreated": false,
+  "publicIngressChanged": false,
+  "secretValuesRead": false,
+  "productionReady": false,
+  "alertsRedisFanoutConfigured": true,
+  "alertsWebsocketRouteOwnershipConfigured": true,
+  "watchlistTargetConfiguredOrExplicitlyBlocked": true,
+  "notificationProviderConfiguredOrExplicitlyBlocked": true,
+  "privateMediaSigningConfiguredOrExplicitlyBlocked": true,
+  "notificationProviderConfigured": true,
+  "notificationProviderMode": "qa-no-send-metadata-only",
+  "privateMediaBucketCreated": true,
+  "privateMediaBucket": "veyviz-qa-alerts-private-20260609",
+  "privateMediaBucketPublicAccess": "prevented",
+  "privateMediaSigningConfigured": false,
+  "alertsDeepHealthImproved": true,
+  "alertsHealthLive": "pass",
+  "alertsHealthReady": "pass",
+  "alertsHealthDeep": "warn",
+  "alertsDeepImprovementSummary": "Compared with Phase 10D, alerts.notification.deep changed from warn to pass through explicit QA no-send provider metadata. alerts.media-signing.deep remains warn because a private QA bucket and project metadata were configured, but alerts-service still lacks Workload Identity or signing credential metadata.",
+  "alertsImage": {
+    "builtAndPushed": true,
+    "tag": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts:phase-10e-0a63d9c-20260609141100",
+    "digest": "sha256:fd8416cfc9afb5ddc05f28b7cda16ee05f52ce3cd7b5f0e4ea5c1a6a4c218b2c",
+    "imageByDigest": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts@sha256:fd8416cfc9afb5ddc05f28b7cda16ee05f52ce3cd7b5f0e4ea5c1a6a4c218b2c",
+    "buildCommand": "docker build -f services/alerts/Dockerfile -t <qa-alerts-image-tag> .",
+    "pushCommand": "docker push <qa-alerts-image-tag>"
+  },
+  "liveMutations": [
+    {
+      "target": "artifact-registry/alerts",
+      "type": "image pushed",
+      "namespace": "veyviz-qa",
+      "details": "Built and pushed alerts-service image by immutable digest with metadata-only health support for QA no-send notification provider mode and WIF-style media metadata."
+    },
+    {
+      "target": "gcs/veyviz-qa-alerts-private-20260609",
+      "type": "bucket created",
+      "namespace": "veyviz-qa",
+      "details": "Created QA alerts bucket in ASIA-SOUTH1 with uniform bucket-level access and public access prevention requested. No media object was uploaded, read, exposed, or signed."
+    },
+    {
+      "target": "deployment/alerts-service",
+      "type": "image and env patched",
+      "namespace": "veyviz-qa",
+      "details": "Patched alerts-service to the Phase 10E digest and added ALERTS_NOTIFICATION_NO_SEND_ENABLED, ALERTS_NOTIFICATION_PROVIDER_MODE, GCS_ALERTS_BUCKET, and GOOGLE_CLOUD_PROJECT metadata."
+    }
+  ],
+  "rollouts": {
+    "alertsService": {
+      "status": "pass",
+      "deploymentRevision": "7",
+      "readyReplicas": 1,
+      "availableReplicas": 1,
+      "image": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/alerts@sha256:fd8416cfc9afb5ddc05f28b7cda16ee05f52ce3cd7b5f0e4ea5c1a6a4c218b2c",
+      "restartNote": "The final revision pod reported one exit 137 restart during rollout, then returned to 1/1 Running and passed live, ready, and deep TCP health probes."
+    }
+  },
+  "alertsTcpHealth": {
+    "live": {
+      "transport": "temporary-local-port-forward-to-qa-service",
+      "status": "pass",
+      "kind": "live",
+      "checks": [
+        {
+          "name": "alerts.live",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "alerts-process-running"
+        }
+      ]
+    },
+    "ready": {
+      "transport": "temporary-local-port-forward-to-qa-service",
+      "status": "pass",
+      "kind": "ready",
+      "checks": [
+        {
+          "name": "alerts.ready",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "alerts-process-running"
+        },
+        {
+          "name": "alerts.mongoose",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "mongoose-connected"
+        }
+      ]
+    },
+    "deep": {
+      "transport": "temporary-local-port-forward-to-qa-service",
+      "status": "warn",
+      "kind": "deep",
+      "checks": [
+        {
+          "name": "alerts.deep",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "alerts-process-running"
+        },
+        {
+          "name": "alerts.mongoose",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "mongoose-connected"
+        },
+        {
+          "name": "alerts.deep-compatibility",
+          "status": "warn",
+          "criticality": "optional",
+          "reasonCode": "alerts-deep-dependency-check-not-implemented"
+        },
+        {
+          "name": "alerts.redis-fanout.deep",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "alerts-redis-fanout-config-present"
+        },
+        {
+          "name": "alerts.websocket-route.deep",
+          "status": "warn",
+          "criticality": "required",
+          "reasonCode": "alerts-websocket-route-ownership-requires-gateway-proof"
+        },
+        {
+          "name": "alerts.notification.deep",
+          "status": "pass",
+          "criticality": "optional",
+          "reasonCode": "alerts-notification-provider-config-present"
+        },
+        {
+          "name": "alerts.media-signing.deep",
+          "status": "warn",
+          "criticality": "optional",
+          "reasonCode": "alerts-private-media-signing-proof-missing"
+        },
+        {
+          "name": "alerts.watchlist-side-effect.deep",
+          "status": "pass",
+          "criticality": "optional",
+          "reasonCode": "alerts-watchlist-side-effect-config-present"
+        }
+      ]
+    }
+  },
+  "liveRuntimeInventory": {
+    "alertsServiceDeployment": {
+      "status": "available",
+      "readyReplicas": 1,
+      "availableReplicas": 1,
+      "serviceType": "ClusterIP",
+      "endpointObserved": true,
+      "serviceAccount": "alerts-service",
+      "workloadIdentityAnnotationPresent": false,
+      "envNamesObserved": [
+        "NODE_ENV",
+        "INTERNAL_SERVICE_TLS_ENABLED",
+        "INTERNAL_SERVICE_TOKEN_FILE",
+        "ALERTS_HOST",
+        "ALERTS_PORT",
+        "ALERTS_SERVICE_TLS_ENABLED",
+        "MONGO_URI_FILE",
+        "MONGO_DB",
+        "WATCHLIST_REDIS_URL",
+        "WATCHLIST_SERVICE_HOST",
+        "WATCHLIST_SERVICE_PORT",
+        "ALERTS_NOTIFICATION_NO_SEND_ENABLED",
+        "ALERTS_NOTIFICATION_PROVIDER_MODE",
+        "GCS_ALERTS_BUCKET",
+        "GOOGLE_CLOUD_PROJECT"
+      ]
+    },
+    "alertsServiceAccount": {
+      "name": "alerts-service",
+      "gcpServiceAccountAnnotation": null
+    },
+    "alertsBucket": {
+      "name": "veyviz-qa-alerts-private-20260609",
+      "location": "ASIA-SOUTH1",
+      "objectMutationPerformed": false,
+      "objectReadPerformed": false,
+      "signedUrlGenerated": false,
+      "publicMediaExposure": false
+    },
+    "publicIngress": {
+      "status": "unchanged",
+      "alertsServiceType": "ClusterIP"
+    }
+  },
+  "dependencyReadiness": [
+    {
+      "id": "redis-fanout",
+      "status": "pass",
+      "evidence": "Carried forward from Phase 10D. Live alerts.health.deep still reports alerts.redis-fanout.deep pass."
+    },
+    {
+      "id": "websocket-route-ownership",
+      "status": "pass",
+      "evidence": "Carried forward from Phase 10D gateway route ownership proof. The alerts-service self-check still warns because ownership is proven at the gateway layer."
+    },
+    {
+      "id": "watchlist-side-effect-readiness",
+      "status": "pass",
+      "evidence": "Carried forward from Phase 10D. Live alerts.health.deep still reports alerts.watchlist-side-effect.deep pass."
+    },
+    {
+      "id": "notification-provider-readiness",
+      "status": "pass",
+      "evidence": "alerts-service now carries explicit QA no-send notification metadata and live alerts.health.deep reports alerts.notification.deep pass. No Twilio, SMTP, or recipient send was attempted."
+    },
+    {
+      "id": "private-media-signing",
+      "status": "blocked",
+      "evidence": "A private QA alerts bucket and project metadata were configured, but alerts-service has no Workload Identity annotation and no approved signing credential metadata. Live alerts.health.deep still reports alerts.media-signing.deep warn.",
+      "blocker": "alerts-service needs an approved QA Workload Identity or signing credential path before private alert media signing can be marked ready."
+    }
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-10e-alerts-notification-media-readiness.test.mjs",
+    "node tools/architecture/check-phase-10e-alerts-notification-media-readiness.mjs",
+    "pnpm --filter @veyviz/alerts exec jest src/health/alerts-health.controller.spec.ts --runInBand",
+    "pnpm --filter @veyviz/alerts run build",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "rollbackCommands": [
+    "kubectl rollout undo deployment/alerts-service -n veyviz-qa",
+    "kubectl -n veyviz-qa set env deployment/alerts-service ALERTS_NOTIFICATION_NO_SEND_ENABLED- ALERTS_NOTIFICATION_PROVIDER_MODE- GCS_ALERTS_BUCKET- GOOGLE_CLOUD_PROJECT-",
+    "gcloud storage buckets delete gs://veyviz-qa-alerts-private-20260609 --project veyviz-qa"
+  ],
+  "residualRisks": [
+    "alertsHealthDeep remains warn because alerts.deep-compatibility and alerts.websocket-route.deep are still metadata-only warnings, and private media signing remains blocked.",
+    "The final revision alerts pod reported one exit 137 restart during rollout before stabilizing at 1/1 Running.",
+    "The private QA bucket exists, but no object access or signed URL proof was performed because alerts-service lacks an approved QA Workload Identity or signing credential path.",
+    "No alert creation, DB alert seeding, notification sending, public ingress, production mutation, tenant/auth shortcut, secret value printing, media object read, public media exposure, or signed URL generation was performed."
+  ]
+}

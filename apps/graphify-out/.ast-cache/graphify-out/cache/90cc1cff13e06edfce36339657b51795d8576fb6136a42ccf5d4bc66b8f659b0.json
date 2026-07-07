@@ -1,0 +1,1872 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_locale_settings_page_tsx",
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "page_readnotificationrecipients",
+      "label": "readNotificationRecipients()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L83"
+    },
+    {
+      "id": "page_writenotificationrecipients",
+      "label": "writeNotificationRecipients()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L91"
+    },
+    {
+      "id": "page_toarray",
+      "label": "toArray()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L97"
+    },
+    {
+      "id": "page_tonamedarray",
+      "label": "toNamedArray()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L108"
+    },
+    {
+      "id": "page_tostringarray",
+      "label": "toStringArray()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L124"
+    },
+    {
+      "id": "page_normalizestoredrecipients",
+      "label": "normalizeStoredRecipients()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L133"
+    },
+    {
+      "id": "page_normalizealerttyperow",
+      "label": "normalizeAlertTypeRow()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L166"
+    },
+    {
+      "id": "page_buildfallbackalerttypes",
+      "label": "buildFallbackAlertTypes()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L177"
+    },
+    {
+      "id": "page_categorylabelkey",
+      "label": "categoryLabelKey()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L190"
+    },
+    {
+      "id": "page_resolveapiurl",
+      "label": "resolveApiUrl()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L196"
+    },
+    {
+      "id": "page_normalizealerttypekey",
+      "label": "normalizeAlertTypeKey()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L204"
+    },
+    {
+      "id": "page_localizealerttypelabel",
+      "label": "localizeAlertTypeLabel()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L207"
+    },
+    {
+      "id": "page_summaryforscope",
+      "label": "summaryForScope()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L229"
+    },
+    {
+      "id": "page_persistrecipients",
+      "label": "persistRecipients()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L332"
+    },
+    {
+      "id": "page_updateitem",
+      "label": "updateItem()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L443"
+    },
+    {
+      "id": "page_additem",
+      "label": "addItem()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L449"
+    },
+    {
+      "id": "page_removeitem",
+      "label": "removeItem()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L461"
+    },
+    {
+      "id": "page_savepurposes",
+      "label": "savePurposes()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L469"
+    },
+    {
+      "id": "page_addrecipient",
+      "label": "addRecipient()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L654"
+    },
+    {
+      "id": "page_remove",
+      "label": "remove()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L681"
+    },
+    {
+      "id": "page_addemail",
+      "label": "addEmail()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L795"
+    },
+    {
+      "id": "page_removeemail",
+      "label": "removeEmail()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L823"
+    },
+    {
+      "id": "page_rowkey",
+      "label": "rowKey()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L962"
+    },
+    {
+      "id": "page_sanitizenotifications",
+      "label": "sanitizeNotifications()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1101"
+    },
+    {
+      "id": "page_validaterow",
+      "label": "validateRow()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1125"
+    },
+    {
+      "id": "page_persistrow",
+      "label": "persistRow()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1142"
+    },
+    {
+      "id": "page_deleterow",
+      "label": "deleteRow()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1191"
+    },
+    {
+      "id": "page_addrow",
+      "label": "addRow()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1230"
+    },
+    {
+      "id": "page_thresholdsfor",
+      "label": "thresholdsFor()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1259"
+    },
+    {
+      "id": "page_togglerecipient",
+      "label": "toggleRecipient()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1449"
+    },
+    {
+      "id": "page_toggleids",
+      "label": "toggleIds()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1701"
+    },
+    {
+      "id": "page_savescope",
+      "label": "saveScope()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1719"
+    },
+    {
+      "id": "page_clearall",
+      "label": "clearAll()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1724"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "next_intl",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "input",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "textarea",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "button",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "label",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "badge",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "link",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "lucide_react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "next",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "dialog",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "select",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L28",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "use_report_recipients_offline",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "use_toast",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L36",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "scope",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "use_mock_data",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "alert_taxonomy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L39",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "access_denied_state",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "menu_route_gate",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L46",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "menu_config_provider",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L47",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "access_control",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "use_effective_access",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L49",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "access_control",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "use_lnpr",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L51",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "lnpr",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L52",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_readnotificationrecipients",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L83",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_writenotificationrecipients",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L91",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_toarray",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L97",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_tonamedarray",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L108",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_tostringarray",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L124",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_normalizestoredrecipients",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L133",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_normalizealerttyperow",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L166",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_buildfallbackalerttypes",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L177",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_categorylabelkey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L190",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_resolveapiurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L196",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_normalizealerttypekey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L204",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_localizealerttypelabel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L207",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_summaryforscope",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L229",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_persistrecipients",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L332",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_updateitem",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L443",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_additem",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L449",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_removeitem",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L461",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_savepurposes",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L469",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_addrecipient",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L654",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_remove",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L681",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_addemail",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L795",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_removeemail",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L823",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_rowkey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L962",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_sanitizenotifications",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1101",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_validaterow",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1125",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_persistrow",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1142",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_deleterow",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1191",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_addrow",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1230",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_thresholdsfor",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1259",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_togglerecipient",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1449",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_toggleids",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1701",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_savescope",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1719",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_settings_page_tsx",
+      "target": "page_clearall",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1724",
+      "weight": 1.0
+    },
+    {
+      "source": "page_writenotificationrecipients",
+      "target": "page_removeitem",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L94",
+      "weight": 1.0
+    },
+    {
+      "source": "page_tostringarray",
+      "target": "page_tonamedarray",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L125",
+      "weight": 1.0
+    },
+    {
+      "source": "page_localizealerttypelabel",
+      "target": "page_normalizealerttypekey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L218",
+      "weight": 1.0
+    },
+    {
+      "source": "page_persistrecipients",
+      "target": "page_writenotificationrecipients",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L335",
+      "weight": 1.0
+    },
+    {
+      "source": "page_sanitizenotifications",
+      "target": "page_tostringarray",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1110",
+      "weight": 1.0
+    },
+    {
+      "source": "page_validaterow",
+      "target": "page_sanitizenotifications",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1126",
+      "weight": 1.0
+    },
+    {
+      "source": "page_persistrow",
+      "target": "page_validaterow",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1147",
+      "weight": 1.0
+    },
+    {
+      "source": "page_persistrow",
+      "target": "page_rowkey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1152",
+      "weight": 1.0
+    },
+    {
+      "source": "page_persistrow",
+      "target": "page_resolveapiurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1157",
+      "weight": 1.0
+    },
+    {
+      "source": "page_deleterow",
+      "target": "page_rowkey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1201",
+      "weight": 1.0
+    },
+    {
+      "source": "page_deleterow",
+      "target": "page_resolveapiurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1203",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "page_readnotificationrecipients",
+      "callee": "getItem",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "page_readnotificationrecipients",
+      "callee": "getItem",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "page_writenotificationrecipients",
+      "callee": "setItem",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L93"
+    },
+    {
+      "caller_nid": "page_toarray",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L98"
+    },
+    {
+      "caller_nid": "page_toarray",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L101"
+    },
+    {
+      "caller_nid": "page_toarray",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "page_toarray",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L103"
+    },
+    {
+      "caller_nid": "page_tonamedarray",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L109"
+    },
+    {
+      "caller_nid": "page_tonamedarray",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "page_tonamedarray",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "page_tonamedarray",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L119"
+    },
+    {
+      "caller_nid": "page_tonamedarray",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L120"
+    },
+    {
+      "caller_nid": "page_tostringarray",
+      "callee": "filter",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L125"
+    },
+    {
+      "caller_nid": "page_tostringarray",
+      "callee": "map",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L125"
+    },
+    {
+      "caller_nid": "page_normalizestoredrecipients",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "page_normalizestoredrecipients",
+      "callee": "filter",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L137"
+    },
+    {
+      "caller_nid": "page_normalizestoredrecipients",
+      "callee": "map",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L137"
+    },
+    {
+      "caller_nid": "page_normalizealerttyperow",
+      "callee": "resolveConfiguredAlertCategory",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L167"
+    },
+    {
+      "caller_nid": "page_buildfallbackalerttypes",
+      "callee": "map",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L179"
+    },
+    {
+      "caller_nid": "page_buildfallbackalerttypes",
+      "callee": "map",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "page_buildfallbackalerttypes",
+      "callee": "filter",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "page_resolveapiurl",
+      "callee": "startsWith",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L197"
+    },
+    {
+      "caller_nid": "page_resolveapiurl",
+      "callee": "startsWith",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L198"
+    },
+    {
+      "caller_nid": "page_resolveapiurl",
+      "callee": "startsWith",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L199"
+    },
+    {
+      "caller_nid": "page_resolveapiurl",
+      "callee": "startsWith",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L200"
+    },
+    {
+      "caller_nid": "page_resolveapiurl",
+      "callee": "slice",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L200"
+    },
+    {
+      "caller_nid": "page_normalizealerttypekey",
+      "callee": "replace",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L205"
+    },
+    {
+      "caller_nid": "page_normalizealerttypekey",
+      "callee": "toLowerCase",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L205"
+    },
+    {
+      "caller_nid": "page_normalizealerttypekey",
+      "callee": "trim",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L205"
+    },
+    {
+      "caller_nid": "page_localizealerttypelabel",
+      "callee": "has",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L219"
+    },
+    {
+      "caller_nid": "page_localizealerttypelabel",
+      "callee": "translateOrFallback",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L220"
+    },
+    {
+      "caller_nid": "page_localizealerttypelabel",
+      "callee": "has",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L223"
+    },
+    {
+      "caller_nid": "page_localizealerttypelabel",
+      "callee": "translateOrFallback",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L224"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L238"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "push",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L242"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L242"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "push",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L245"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L245"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "push",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L248"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L248"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "push",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L251"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L251"
+    },
+    {
+      "caller_nid": "page_summaryforscope",
+      "callee": "join",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L253"
+    },
+    {
+      "caller_nid": "page_persistrecipients",
+      "callee": "setRecipients",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L333"
+    },
+    {
+      "caller_nid": "page_persistrecipients",
+      "callee": "stringify",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L335"
+    },
+    {
+      "caller_nid": "page_updateitem",
+      "callee": "setDraftItems",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L444"
+    },
+    {
+      "caller_nid": "page_additem",
+      "callee": "setDraftItems",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L450"
+    },
+    {
+      "caller_nid": "page_removeitem",
+      "callee": "setDraftItems",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L462"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "fetch",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L474"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "stringify",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L478"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "filter",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L479"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "map",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L479"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L491"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L491"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L491"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "refetch",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L492"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L494"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L495"
+    },
+    {
+      "caller_nid": "page_savepurposes",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L496"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "trim",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L656"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L657"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L658"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L659"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "test",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L663"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "trim",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L663"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L664"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L665"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L666"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "now",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L671"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "onChange",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L676"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "setNewWa",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L677"
+    },
+    {
+      "caller_nid": "page_addrecipient",
+      "callee": "setNewEmail",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L678"
+    },
+    {
+      "caller_nid": "page_remove",
+      "callee": "onChange",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L681"
+    },
+    {
+      "caller_nid": "page_remove",
+      "callee": "filter",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L681"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "trim",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L796"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "test",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L798"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L799"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L800"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L801"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "from",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L805"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "setNewEmail",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L806"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "saveRecipients",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L808"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L809"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L810"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L810"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L811"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "warn",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L814"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L815"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L816"
+    },
+    {
+      "caller_nid": "page_addemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L817"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "filter",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L824"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "saveRecipients",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L826"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L827"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L828"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L828"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L829"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "warn",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L832"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L833"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L834"
+    },
+    {
+      "caller_nid": "page_removeemail",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L835"
+    },
+    {
+      "caller_nid": "page_sanitizenotifications",
+      "callee": "byChannel",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1108"
+    },
+    {
+      "caller_nid": "page_sanitizenotifications",
+      "callee": "byChannel",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1109"
+    },
+    {
+      "caller_nid": "page_sanitizenotifications",
+      "callee": "filter",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1110"
+    },
+    {
+      "caller_nid": "page_sanitizenotifications",
+      "callee": "map",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1110"
+    },
+    {
+      "caller_nid": "page_sanitizenotifications",
+      "callee": "filter",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1113"
+    },
+    {
+      "caller_nid": "page_sanitizenotifications",
+      "callee": "map",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1113"
+    },
+    {
+      "caller_nid": "page_sanitizenotifications",
+      "callee": "from",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1119"
+    },
+    {
+      "caller_nid": "page_sanitizenotifications",
+      "callee": "from",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1120"
+    },
+    {
+      "caller_nid": "page_validaterow",
+      "callee": "safeParse",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1127"
+    },
+    {
+      "caller_nid": "page_validaterow",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1132"
+    },
+    {
+      "caller_nid": "page_validaterow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1133"
+    },
+    {
+      "caller_nid": "page_validaterow",
+      "callee": "join",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1134"
+    },
+    {
+      "caller_nid": "page_validaterow",
+      "callee": "map",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1134"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "setApiError",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1144"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1144"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "setRows",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1149"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "setSavingId",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1152"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "startsWith",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1155"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "fetch",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1160"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "stringify",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1163"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "json",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1166"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "setRows",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1167"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "setCategoryWarningKeys",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1174"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "setSelectedId",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1177"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1178"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1178"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "warn",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1180"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1181"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1182"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1183"
+    },
+    {
+      "caller_nid": "page_persistrow",
+      "callee": "setSavingId",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1187"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "setApiError",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1193"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1193"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "setRows",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1197"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "setCategoryWarningKeys",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1198"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "setSavingId",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1201"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "fetch",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1203"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "setRows",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1209"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "setCategoryWarningKeys",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1210"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "setRows",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1215"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "setCategoryWarningKeys",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1216"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1217"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1217"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "warn",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1219"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "toast",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1220"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1221"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1222"
+    },
+    {
+      "caller_nid": "page_deleterow",
+      "callee": "setSavingId",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1226"
+    },
+    {
+      "caller_nid": "page_addrow",
+      "callee": "setApiError",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1235"
+    },
+    {
+      "caller_nid": "page_addrow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1235"
+    },
+    {
+      "caller_nid": "page_addrow",
+      "callee": "now",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1238"
+    },
+    {
+      "caller_nid": "page_addrow",
+      "callee": "t",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1242"
+    },
+    {
+      "caller_nid": "page_addrow",
+      "callee": "setRows",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1250"
+    },
+    {
+      "caller_nid": "page_addrow",
+      "callee": "setSelectedId",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1251"
+    },
+    {
+      "caller_nid": "page_togglerecipient",
+      "callee": "find",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1450"
+    },
+    {
+      "caller_nid": "page_togglerecipient",
+      "callee": "trim",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1452"
+    },
+    {
+      "caller_nid": "page_togglerecipient",
+      "callee": "includes",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1454"
+    },
+    {
+      "caller_nid": "page_togglerecipient",
+      "callee": "filter",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1454"
+    },
+    {
+      "caller_nid": "page_togglerecipient",
+      "callee": "onChange",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1455"
+    },
+    {
+      "caller_nid": "page_toggleids",
+      "callee": "setTempScope",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1702"
+    },
+    {
+      "caller_nid": "page_savescope",
+      "callee": "onChange",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1720"
+    },
+    {
+      "caller_nid": "page_savescope",
+      "callee": "setOpen",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1721"
+    },
+    {
+      "caller_nid": "page_clearall",
+      "callee": "setTempScope",
+      "source_file": "web\\app\\[locale]\\settings\\page.tsx",
+      "source_location": "L1724"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "skills": {
+    "Security Architect": {
+      "source": "daffy0208/ai-dev-standards",
+      "sourceType": "github",
+      "computedHash": "484f2f3dafdd5c0badd2996f8139bd0bf928f30aa5f23dfedc626d6f06a824e4"
+    },
+    "cost-optimization": {
+      "source": "wshobson/agents",
+      "sourceType": "github",
+      "computedHash": "7fbb1cc2757789f09fb99e1b5e8239729055e6a2dfcf4dec39a1b0a7928c9ac5"
+    }
+  }
+}

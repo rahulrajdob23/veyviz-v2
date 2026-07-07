@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespaces
+  - metadata
+  - cert-manager
+  - secret-delivery
+  - istio
+  - velero
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/managed-by: kustomize
+      app.kubernetes.io/part-of: veyviz-hub
+      foundation.veyviz.com/bootstrap: "true"
+      gitops.veyviz.com/scope: foundation
+      platform.veyviz.com/layer: foundation
+commonAnnotations:
+  foundation.veyviz.com/source-pack: docs/k8s-migration-supervisor-pack.md
+  foundation.veyviz.com/source-connectivity: docs/adr/ADR-005-connectivity-and-ingress-model.md
+  foundation.veyviz.com/source-security: docs/adr/ADR-007-security-platform-wif-secrets-istio-velero.md
+  foundation.veyviz.com/source-migration: docs/adr/ADR-008-migration-and-rollback-strategy.md

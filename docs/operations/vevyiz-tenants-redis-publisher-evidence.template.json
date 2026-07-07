@@ -1,0 +1,87 @@
+{
+  "tenantIsolationCanaryRequirements": [
+    {
+      "id": "kgf-valid-lnpr-write",
+      "name": "KGF valid LNPR write",
+      "evidence": "tenant:kgf-studio:analytics:lnpr accepted and visible only to KGF"
+    },
+    {
+      "id": "pukalakkatt-valid-occupancy-write",
+      "name": "Pukalakkatt valid occupancy write",
+      "evidence": "tenant:pukalakkatt-builders:img:stream accepted and visible only to Pukalakkatt"
+    },
+    {
+      "id": "wrong-tenant-redis-acl-denial",
+      "name": "wrong-tenant Redis ACL denial",
+      "evidence": "A publisher credential was denied when attempting to write another tenant's tenant-prefixed Redis stream."
+    },
+    {
+      "id": "raw-stream-redis-acl-denial",
+      "name": "raw stream Redis ACL denial",
+      "evidence": "Publisher credentials were denied when attempting to write raw shared stream names such as analytics:lnpr or img:stream without a tenant prefix."
+    },
+    {
+      "id": "bridge-payload-tenant-rejection",
+      "name": "bridge payload tenant rejection",
+      "evidence": "The bridge rejected a tenant-prefixed stream whose payload tenant_id did not match the tenant in the stream key."
+    },
+    {
+      "id": "dashboard-api-tenant-visibility-proof",
+      "name": "dashboard/API tenant visibility proof",
+      "evidence": "Dashboard/API evidence shows each tenant can see only its own Redis-origin data after the canary writes."
+    }
+  ],
+  "tenantIsolationCanaries": {
+    "kgf-valid-lnpr-write": {
+      "status": "pending",
+      "evidenceRef": "",
+      "purpose": "KGF publisher credentials wrote one valid LNPR event to tenant:kgf-studio:analytics:lnpr and the event became visible only in the KGF tenant surface."
+    },
+    "pukalakkatt-valid-occupancy-write": {
+      "status": "pending",
+      "evidenceRef": "",
+      "purpose": "Pukalakkatt publisher credentials wrote one valid occupancy or image-stream event to tenant:pukalakkatt-builders:img:stream and the event became visible only in the Pukalakkatt tenant surface."
+    },
+    "wrong-tenant-redis-acl-denial": {
+      "status": "pending",
+      "evidenceRef": "",
+      "purpose": "KGF publisher credentials were denied when attempting to write a Pukalakkatt tenant-prefixed Redis stream."
+    },
+    "raw-stream-redis-acl-denial": {
+      "status": "pending",
+      "evidenceRef": "",
+      "purpose": "Publisher credentials were denied when attempting to write raw shared stream names such as analytics:lnpr or img:stream without a tenant prefix."
+    },
+    "bridge-payload-tenant-rejection": {
+      "status": "pending",
+      "evidenceRef": "",
+      "purpose": "The bridge rejected a tenant-prefixed stream whose payload tenant_id did not match the tenant in the stream key."
+    },
+    "dashboard-api-tenant-visibility-proof": {
+      "status": "pending",
+      "evidenceRef": "",
+      "purpose": "Dashboard/API evidence shows each tenant can see only its own Redis-origin data after the canary writes."
+    }
+  },
+  "externalLoadProof": {
+    "status": "pending",
+    "evidenceRef": "",
+    "purpose": "Load proof for the external publisher gateway/bridge path at the intended camera count, event rate, batch settings, worker count, and publish-to-visibility latency target."
+  },
+  "externalConnectivityProof": {
+    "status": "pending",
+    "artifact": "",
+    "purpose": "A normal Tailnet client, outside Kubernetes and without port-forward, successfully ran Redis PING through the handoff rediss URL, Redis CA bundle, Tailnet hostname, and port 16379."
+  },
+  "notes": [
+    "Do not put Redis passwords, bearer tokens, raw credentials, private keys, signed URLs, or raw payload secrets in this file.",
+    "Use short non-secret references such as evidence://ops/redis/<run-id>, gs://<bucket>/<safe-log-bundle>, jira://OPS-1234, linear://..., https://... without auth query strings, or OPS-1234.",
+    "Before live stream canaries, run pnpm run check:redis-publisher-external-connectivity-proof with VEYVIZ_REDIS_PUBLISHER_EXTERNAL_URL and VEYVIZ_REDIS_PUBLISHER_CA_CERT_FILE set. Store the redacted JSON artifact path in externalConnectivityProof.artifact.",
+    "Current release default dashboard proof: first run pnpm run check:redis-publisher-dashboard-visibility-proof -- --kgf-response <kgf-response.json> --pukalakkatt-response <pukalakkatt-response.json> --live-canary-result <redis-publisher-live-canary-result.json> --evidence-ref <safe-ref> --out <redis-publisher-dashboard-proof-result.json>.",
+    "Tenant-matrix dashboard proof: for future tenants, use repeated --tenant-response <matrixKey=response.json> arguments whose keys match dashboardProofTokens in <redis-publisher-live-canary-result.json>.",
+    "The dashboard proof helper reads dashboardProofTokens from the live canary result. Manual --kgf-canary-token and --pukalakkatt-canary-token values are current-release fallback-only when the live canary result artifact is unavailable.",
+    "Then run pnpm run check:redis-publisher-evidence-finalize -- --external-connectivity-proof-result <redis-publisher-external-connectivity-proof.json> --live-canary-result <redis-publisher-live-canary-result.json> --load-proof-result <redis-publisher-load-proof-result.json> --dashboard-proof-result <redis-publisher-dashboard-proof-result.json> --out <filled-evidence-file.json>.",
+    "Manual dashboard fallback: use --dashboard-evidence-ref <safe-ref> only when the dashboard/API proof lives in an external ticket or log bundle instead of a local result file.",
+    "Manual fallback: copy this template to an operator evidence artifact, fill every evidenceRef after real canaries and load proof run, then validate with: pnpm run check:redis-publisher-activation-preflight -- --evidence-file <filled-evidence-file.json>"
+  ]
+}

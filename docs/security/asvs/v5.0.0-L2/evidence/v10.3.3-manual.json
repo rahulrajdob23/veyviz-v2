@@ -1,0 +1,20 @@
+{
+  "requirement_id": "V10.3.3",
+  "status": "PASS",
+  "recorded_at_utc": "2026-03-08T00:00:00Z",
+  "operator": "codex",
+  "environment": "repo-review",
+  "component": "api-gateway-oidc-identity",
+  "method": "manual code review",
+  "steps": [
+    "Reviewed services/api-gateway/src/auth/oidc.guard.ts to confirm the gateway derives tenant context from tenant_id or the validated issuer realm before building req.user.",
+    "Confirmed the gateway uses the token sub as the primary principal identifier and does not rely on mutable usernames for authorization identity.",
+    "Reviewed services/api-gateway/src/auth/oidc.guard.spec.ts to confirm the issuer-derived tenant and sub-based identity mapping are covered by tests."
+  ],
+  "artifacts": [
+    "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+    "services/api-gateway/src/auth/oidc.guard.ts",
+    "services/api-gateway/src/auth/oidc.guard.spec.ts"
+  ],
+  "notes": "The resource server identity context is built from the validated issuer realm plus sub, represented in code as tenantId plus sub. It does not promote mutable display names or preferred_username into the authorization identity."
+}

@@ -1,0 +1,158 @@
+jest.mock('next-auth/react', () => ({
+  signOut: jest.fn(),
+}));
+
+jest.mock('@/lib/pwa/indexed-db', () => ({
+  clearPwaStorage: jest.fn().mockResolvedValue(undefined),
+}));
+
+import { signOut } from 'next-auth/react';
+import { performLogout } from './logout';
+
+describe('logout helper', () => {
+  const originalDocument = globalThis.document;
+  const originalWindow = globalThis.window;
+  const originalLocalStorage = globalThis.localStorage;
+  const originalSessionStorage = globalThis.sessionStorage;
+  const originalEnv = process.env;
+
+  afterEach(() => {
+    jest.resetAllMocks();
+    setGlobal('document', originalDocument);
+    setGlobal('window', originalWindow);
+    setGlobal('localStorage', originalLocalStorage);
+    setGlobal('sessionStorage', originalSessionStorage);
+    process.env = originalEnv;
+  });
+
+  it('uses Keycloak logout by default when an ID token is available', async () => {
+    const replace = jest.fn();
+    const assign = jest.fn();
+
+    process.env = {
+      ...originalEnv,
+      NEXT_PUBLIC_DEFAULT_TENANT: 'demo',
+      NEXT_PUBLIC_KEYCLOAK_BASE_URL: '/keycloak',
+      NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: 'hub-web',
+    };
+
+    setGlobal('document', {
+      cookie: 'vv_tenant=demo; NEXT_LOCALE=en',
+      documentElement: {
+        lang: 'en',
+      },
+    });
+    setGlobal('window', {
+      location: {
+        origin: 'https://hub.localtest.me',
+        replace,
+        assign,
+      },
+      setTimeout: jest.fn(() => 1),
+      dispatchEvent: jest.fn(),
+    });
+    setGlobal('localStorage', { removeItem: jest.fn() });
+    setGlobal('sessionStorage', { removeItem: jest.fn() });
+
+    await performLogout({
+      tenant: 'demo',
+      idToken: 'id-token',
+    });
+
+    expect(signOut).toHaveBeenCalledWith({ redirect: false });
+    expect(replace).not.toHaveBeenCalled();
+    expect(assign).toHaveBeenCalledTimes(1);
+
+    const logoutUrl = new URL(assign.mock.calls[0][0]);
+    expect(logoutUrl.origin).toBe('https://hub.localtest.me');
+    expect(logoutUrl.pathname).toBe('/keycloak/realms/demo/protocol/openid-connect/logout');
+    expect(logoutUrl.searchParams.get('client_id')).toBe('hub-web');
+    expect(logoutUrl.searchParams.get('id_token_hint')).toBe('id-token');
+    expect(logoutUrl.searchParams.get('post_logout_redirect_uri')).toBe(
+      'https://hub.localtest.me/en/login',
+    );
+  });
+
+  it('falls back to product Keycloak defaults when public build env values are empty', async () => {
+    const assign = jest.fn();
+
+    process.env = {
+      ...originalEnv,
+      NEXT_PUBLIC_KEYCLOAK_BASE_URL: '',
+      NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: '',
+    };
+
+    setGlobal('document', {
+      cookie: 'vv_tenant=demo; NEXT_LOCALE=en',
+      documentElement: {
+        lang: 'en',
+      },
+    });
+    setGlobal('window', {
+      location: {
+        origin: 'https://hub.localtest.me',
+        replace: jest.fn(),
+        assign,
+      },
+      setTimeout: jest.fn(() => 1),
+      dispatchEvent: jest.fn(),
+    });
+    setGlobal('localStorage', { removeItem: jest.fn() });
+    setGlobal('sessionStorage', { removeItem: jest.fn() });
+
+    await performLogout({
+      tenant: 'demo',
+      idToken: 'id-token',
+    });
+
+    const logoutUrl = new URL(assign.mock.calls[0][0]);
+    expect(logoutUrl.pathname).toBe('/keycloak/realms/demo/protocol/openid-connect/logout');
+    expect(logoutUrl.searchParams.get('client_id')).toBe('hub-web');
+  });
+
+  it('lets the legal acceptance page sign out to the localized login route', async () => {
+    const replace = jest.fn();
+    const removeLocal = jest.fn();
+    const removeSession = jest.fn();
+
+    setGlobal('document', {
+      cookie: 'vv_tenant=demo; NEXT_LOCALE=en',
+      documentElement: {
+        lang: 'en',
+      },
+    });
+    setGlobal('window', {
+      location: {
+        origin: 'https://hub.localtest.me',
+        replace,
+        assign: jest.fn(),
+      },
+      setTimeout: jest.fn(() => 1),
+      dispatchEvent: jest.fn(),
+    });
+    setGlobal('localStorage', { removeItem: removeLocal });
+    setGlobal('sessionStorage', { removeItem: removeSession });
+
+    await performLogout({
+      tenant: 'demo',
+      idToken: 'id-token',
+      skipLocalSignOutRequest: true,
+      useKeycloakLogout: false,
+    });
+
+    expect(signOut).not.toHaveBeenCalled();
+    expect(removeLocal).toHaveBeenCalledWith('vv_force_login');
+    expect(removeSession).toHaveBeenCalledWith('veyviz-analytics-persistence');
+    expect(replace).toHaveBeenCalledWith('https://hub.localtest.me/en/login');
+  });
+});
+
+function setGlobal(
+  name: 'document' | 'window' | 'localStorage' | 'sessionStorage',
+  value: unknown,
+) {
+  Object.defineProperty(globalThis, name, {
+    configurable: true,
+    value,
+  });
+}

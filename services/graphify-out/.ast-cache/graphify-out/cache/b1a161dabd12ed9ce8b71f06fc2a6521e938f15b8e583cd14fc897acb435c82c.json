@@ -1,0 +1,129 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_iam_authorization_scope_spec_ts",
+      "label": "iam.authorization.scope.spec.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "iam_authorization_scope_spec_createleanquery",
+      "label": "createLeanQuery()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L3"
+    },
+    {
+      "id": "iam_authorization_scope_spec_createfindmodel",
+      "label": "createFindModel()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L9"
+    },
+    {
+      "id": "iam_authorization_scope_spec_execresult",
+      "label": "execResult()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L19"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_iam_authorization_scope_spec_ts",
+      "target": "topology_src_services_iam_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_authorization_scope_spec_ts",
+      "target": "iam_authorization_scope_spec_createleanquery",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_authorization_scope_spec_ts",
+      "target": "iam_authorization_scope_spec_createfindmodel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_authorization_scope_spec_ts",
+      "target": "iam_authorization_scope_spec_execresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_authorization_scope_spec_createfindmodel",
+      "target": "iam_authorization_scope_spec_createleanquery",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "iam_authorization_scope_spec_createleanquery",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "iam_authorization_scope_spec_createleanquery",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "iam_authorization_scope_spec_createleanquery",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L5"
+    },
+    {
+      "caller_nid": "iam_authorization_scope_spec_createleanquery",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L5"
+    },
+    {
+      "caller_nid": "iam_authorization_scope_spec_createfindmodel",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "iam_authorization_scope_spec_createfindmodel",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "iam_authorization_scope_spec_execresult",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "iam_authorization_scope_spec_execresult",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\iam.authorization.scope.spec.ts",
+      "source_location": "L21"
+    }
+  ]
+}

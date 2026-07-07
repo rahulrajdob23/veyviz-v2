@@ -1,0 +1,118 @@
+{
+  "schemaVersion": "veyviz.finalProductionReadinessAfterBlockerBurnGoNoGo.v2",
+  "generatedAtUtc": "2026-07-05T17:12:45.000Z",
+  "branch": "codex/product-readiness-integration",
+  "headAtStart": "03dc411f542fcbd42f6ff4b6740c424933e284ec",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "helmRevision": 169,
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com/ingest-api"
+  },
+  "webhookWatchlistSignaturePassed": false,
+  "webhookTopologyAuthPassed": false,
+  "webhookSourceHardeningPassed": true,
+  "webhookRuntimeAllowlistPassed": true,
+  "webhookDispatcherEgressPassed": true,
+  "serviceClientPukMaterialPassed": true,
+  "providerDeliveryIdsPassed": true,
+  "redisPublisherTcpPassed": true,
+  "redisPublisherExternalTcpAclPassed": true,
+  "redisPayloadTenantMismatchPassed": true,
+  "gcsSignedUrlExpiryPassed": true,
+  "opsAdjustedHardeningPassed": false,
+  "supplyChainSigningAttestationPassed": true,
+  "mediaRegressionSourceValidated": true,
+  "mediaRegressionDeployed": true,
+  "mediaRegressionPassed": true,
+  "productionReadinessIntegrationConsolidated": true,
+  "forensicsLiveProcessorProven": false,
+  "forensicsLiveProcessorExcludedByOwner": true,
+  "forensicsDisabledStateProven": true,
+  "cloudProcessorActive": false,
+  "cloudProcessorZeroReplicaExplained": true,
+  "restoreDrillDeferredBecauseNoProductionUserData": true,
+  "restoreDrillRequiredBeforeCustomerData": true,
+  "legacyPreProductionAuditMediaDataExcludedByOwner": true,
+  "productionReadinessProvenFromFreshCurrentPathDataOnly": true,
+  "externalLegacyBucketIamRequired": false,
+  "activeTerraformExternalBucketBindingsEmpty": true,
+  "sharedViewerPasswordedSessionPassed": false,
+  "cloudBuildTerraformHelmDeployed": true,
+  "proofArtifacts": {
+    "webhook": "artifacts/provider-canaries/webhook-final-proof.json",
+    "serviceClientPuk": "artifacts/product-readiness/service-client-puk-final-proof.json",
+    "pukalakkattSuppliedMaterialRefresh": "artifacts/product-readiness/pukalakkatt-supplied-material-refresh-20260705.json",
+    "redisPublisherConnectivity": "artifacts/product-readiness/redis-publisher-pukalakkatt-connectivity-live-20260705.json",
+    "redisPublisherTenantAcl": "artifacts/product-readiness/redis-publisher-pukalakkatt-single-tenant-live-20260705.json",
+    "gcsSignedUrlExpiry": "artifacts/product-readiness/gcs-signed-url-expiry-final-proof.json",
+    "providerDelivery": "artifacts/provider-canaries/provider-delivery-final-proof.json",
+    "opsAdjusted": "artifacts/ops-proof/ops-adjusted-final-proof.json",
+    "policyAuditLiveHashChain": "artifacts/ops-proof/policy-audit-live-hash-chain-readonly-proof-20260705.json",
+    "supplyChainSigning": "artifacts/product-readiness/supply-chain-signing-attestation-final-proof.json",
+    "mediaRegression": "artifacts/product-readiness/media-regression-final-proof.json",
+    "currentPathMediaRollout": "artifacts/product-readiness/current-path-media-rollout-final-proof-20260705.json",
+    "cloudProcessorZeroReplica": "artifacts/product-readiness/cloud-processor-zero-replica-proof.json",
+    "forensicsDisabled": "artifacts/product-readiness/forensics-disabled-go-acceptance-final.json"
+  },
+  "currentPathMediaRollout": {
+    "helmRevision": 169,
+    "apiGatewayBuildId": "4d353460-d047-43a6-a21c-2044b542722f",
+    "apiGatewaySigningBuildId": "74e3f211-836c-43ce-ab56-187175bbb461",
+    "apiGatewayDigest": "sha256:c52aaa814a4f6c2601998e1f8682194cfe75cd709d2f0cbe3ee31bbfcca71982",
+    "alertsServiceBuildId": "4747bcae-110e-4333-b831-0cf4e148d948",
+    "alertsServiceSigningBuildId": "960720f3-7f23-4d7d-8267-414f7a9596fe",
+    "alertsServiceDigest": "sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b",
+    "freshCurrentBucketAlertProof": "artifacts/product-readiness/current-bucket-alert-media-pukalakkatt-proof.json",
+    "freshCurrentBucketAlertRecordingProof": "artifacts/product-readiness/current-bucket-alert-recording-media-pukalakkatt-proof.json",
+    "freshCurrentBucketRecordingProof": "artifacts/product-readiness/current-bucket-recording-ingest-pukalakkatt-proof.json",
+    "adminBrowserMatrixPassed": true,
+    "sharedViewerPasswordedSessionPassed": false
+  },
+  "postRevision169Validation": {
+    "runtimeSloSecurityCheck": {
+      "passed": true,
+      "results": [
+        "gateway-health status=200",
+        "login-page status=200",
+        "bff-browser-block status=403",
+        "query-token-rejection status=400"
+      ]
+    },
+    "prodMatrixAdminChromium": {
+      "passed": true,
+      "passedTests": 1,
+      "failedTests": 0
+    },
+    "prodMatrixViewerChromium": {
+      "passed": false,
+      "passedTests": 0,
+      "failedTests": 1,
+      "failure": "Keycloak shared-viewer authentication did not return to the app within 90 seconds."
+    }
+  },
+  "finalDecision": "NO_GO",
+  "blockers": [
+    {
+      "id": "WEBHOOK-WATCHLIST-SIGNATURE",
+      "detail": "Signed runtime canary reached receiver. Latest rerun from integration-dispatcher at 2026-07-05T13:27:22Z still returned HTTP 400 watchlist_webhook_signature_invalid for watchlist.person.upsert."
+    },
+    {
+      "id": "WEBHOOK-TOPOLOGY-AUTH",
+      "detail": "Signed runtime canary reached receiver. Latest rerun from integration-dispatcher at 2026-07-05T13:27:22Z still returned HTTP 401 forensics_auth_required for topology.camera.upsert."
+    },
+    {
+      "id": "OPS-ADJUSTED-HARDENING",
+      "detail": "Restore deferral is recorded and Helm rollback history, Terraform backend/state, Cloud SQL backups, PITR, recent automated backups, and live Cloud SQL deletionProtectionEnabled=true are proven. Ops remains blocked because MongoDB has retained PVC but no scheduled/native backup proof, Velero is absent, and existing live policy-audit hash-chain rows still require an approved repair/backfill decision before historical audit integrity can be called green. Owner approved mock data for Velero testing, but that drill has not yet been completed in this artifact."
+    },
+    {
+      "id": "SHARED-VIEWER-AUTH-SESSION",
+      "detail": "Admin browser matrix passed after Helm revision 169. The shared-viewer matrix using the supplied local credential source reached Keycloak but did not return to the app within 90 seconds, so passworded shared-viewer tenant switching remains blocked until the credential/session path is corrected or reprovisioned."
+    }
+  ],
+  "secretsPrinted": false,
+  "secretsCommitted": false,
+  "forbiddenMutationOccurred": false
+}

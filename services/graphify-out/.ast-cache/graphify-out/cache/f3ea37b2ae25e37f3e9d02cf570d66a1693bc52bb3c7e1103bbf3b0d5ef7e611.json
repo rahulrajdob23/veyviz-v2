@@ -1,0 +1,530 @@
+{
+  "nodes": [
+    {
+      "id": "live_transcoder_tests_test_main_py",
+      "label": "test_main.py",
+      "file_type": "code",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L1"
+    },
+    {
+      "id": "test_main_livetranscodertests",
+      "label": "LiveTranscoderTests",
+      "file_type": "code",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L21"
+    },
+    {
+      "id": "test_main_livetranscodertests_test_build_publish_url_embeds_jwt_query",
+      "label": ".test_build_publish_url_embeds_jwt_query()",
+      "file_type": "code",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L22"
+    },
+    {
+      "id": "test_main_livetranscodertests_test_sanitize_log_line_redacts_publish_jwt",
+      "label": ".test_sanitize_log_line_redacts_publish_jwt()",
+      "file_type": "code",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L33"
+    },
+    {
+      "id": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "label": ".test_load_manifest_filters_invalid_entries()",
+      "file_type": "code",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L40"
+    },
+    {
+      "id": "test_main_livetranscodertests_test_is_browser_safe_h264_requires_yuv420p",
+      "label": ".test_is_browser_safe_h264_requires_yuv420p()",
+      "file_type": "code",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L60"
+    },
+    {
+      "id": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "label": ".test_probe_source_with_retry_retries_after_timeout()",
+      "file_type": "code",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L77"
+    },
+    {
+      "id": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "label": ".test_worker_reap_marks_clean_source_drop_as_expected()",
+      "file_type": "code",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L129"
+    },
+    {
+      "id": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "label": ".test_build_ffmpeg_command_uses_low_latency_transcode_defaults()",
+      "file_type": "code",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L177"
+    }
+  ],
+  "edges": [
+    {
+      "source": "live_transcoder_tests_test_main_py",
+      "target": "json",
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_tests_test_main_py",
+      "target": "sys",
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_tests_test_main_py",
+      "target": "unittest",
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_tests_test_main_py",
+      "target": "pathlib",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_tests_test_main_py",
+      "target": "subprocess",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_tests_test_main_py",
+      "target": "unittest",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_tests_test_main_py",
+      "target": "importlib_util",
+      "relation": "imports",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_tests_test_main_py",
+      "target": "test_main_livetranscodertests",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "test_main_livetranscodertests",
+      "target": "test_main_livetranscodertests_test_build_publish_url_embeds_jwt_query",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "test_main_livetranscodertests",
+      "target": "test_main_livetranscodertests_test_sanitize_log_line_redacts_publish_jwt",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "test_main_livetranscodertests",
+      "target": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "test_main_livetranscodertests",
+      "target": "test_main_livetranscodertests_test_is_browser_safe_h264_requires_yuv420p",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L60",
+      "weight": 1.0
+    },
+    {
+      "source": "test_main_livetranscodertests",
+      "target": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L77",
+      "weight": 1.0
+    },
+    {
+      "source": "test_main_livetranscodertests",
+      "target": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L129",
+      "weight": 1.0
+    },
+    {
+      "source": "test_main_livetranscodertests",
+      "target": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L177",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_publish_url_embeds_jwt_query",
+      "callee": "build_publish_url",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_publish_url_embeds_jwt_query",
+      "callee": "assertEqual",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_sanitize_log_line_redacts_publish_jwt",
+      "callee": "sanitize_log_line",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_sanitize_log_line_redacts_publish_jwt",
+      "callee": "assertNotIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L37"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_sanitize_log_line_redacts_publish_jwt",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "callee": "Path",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "callee": "dumps",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "callee": "object",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "callee": "object",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "callee": "load_manifest",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "callee": "assertEqual",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "callee": "list",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_load_manifest_filters_invalid_entries",
+      "callee": "keys",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_is_browser_safe_h264_requires_yuv420p",
+      "callee": "assertTrue",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_is_browser_safe_h264_requires_yuv420p",
+      "callee": "is_browser_safe_h264",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_is_browser_safe_h264_requires_yuv420p",
+      "callee": "assertFalse",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L66"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_is_browser_safe_h264_requires_yuv420p",
+      "callee": "is_browser_safe_h264",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_is_browser_safe_h264_requires_yuv420p",
+      "callee": "assertFalse",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_is_browser_safe_h264_requires_yuv420p",
+      "callee": "is_browser_safe_h264",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L72"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "Settings",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "Path",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "TimeoutExpired",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "CompletedProcess",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L107"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "dumps",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "object",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L114"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "object",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "probe_source_with_retry",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L119"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "assertEqual",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L124"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "assertEqual",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L125"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "assertEqual",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L126"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_probe_source_with_retry_retries_after_timeout",
+      "callee": "assert_called_once_with",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L127"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "CameraEntry",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L130"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "WorkerState",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L137"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "Mock",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L138"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "Settings",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L141"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "Path",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L142"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "object",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L169"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "reap",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L170"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "assertEqual",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "assertTrue",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L174"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_worker_reap_marks_clean_source_drop_as_expected",
+      "callee": "assertEqual",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L175"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "Settings",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L178"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "Path",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L179"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "build_ffmpeg_command",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L206"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L213"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L214"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L215"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L216"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L217"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L218"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L219"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L220"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L221"
+    },
+    {
+      "caller_nid": "test_main_livetranscodertests_test_build_ffmpeg_command_uses_low_latency_transcode_defaults",
+      "callee": "assertIn",
+      "source_file": "live-transcoder\\tests\\test_main.py",
+      "source_location": "L222"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "timestamp": "2026-07-07T13:42:37.657Z",
+  "branch": "codex/product-readiness-integration",
+  "sourceHead": "c76b5519a283",
+  "tenantId": "kgf-studio",
+  "cameraId": "cam-05",
+  "recordingId": "codex-recording-ai-shaped-cam05-1783385072112",
+  "externalEvidenceAccepted": {
+    "recordingsListStatus": 200,
+    "recordingsListRequestId": "8e102419-f755-4043-bd26-5118fa35b3a7",
+    "bucket": "vevyiz-tenants-recordings",
+    "objectKey": "tenants/kgf-studio/recordings/cam-05/codex-recording-ai-shaped-cam05-1783385072112/codex-recording-ai-shaped-cam05-1783385072112.mp4"
+  },
+  "rootCause": {
+    "firstFault": "Live web image routed /web-api/media/recordings/{recordingId}/clip to alerts upstream, causing long timeout and 500.",
+    "secondFault": "Live recordings-service image did not contain the recordings.media_metadata message handler required by the core media proxy.",
+    "aiUploadAndIngestVerdict": "AI upload and metadata ingest were valid; Product playback proxy/runtime image drift was the failing side."
+  },
+  "sourceValidation": {
+    "webProxyRoutesRecordingsMediaToCore": true,
+    "recordingsMediaMetadataHandlerPresentInSource": true,
+    "testsRun": [
+      {
+        "command": "pnpm --filter @veyviz/web exec jest --runTestsByPath \"app/web-api/[...path]/route.spec.ts\" --runInBand --testNamePattern \"recording media proxy\"",
+        "result": "PASS"
+      },
+      {
+        "command": "pnpm --filter @veyviz/recordings test -- recordings.service --runInBand",
+        "result": "PASS",
+        "tests": 11
+      },
+      {
+        "command": "pnpm --filter @veyviz/api-gateway test -- media.service --runInBand",
+        "result": "PASS",
+        "tests": 25
+      }
+    ]
+  },
+  "cloudBuild": {
+    "web": {
+      "buildId": "383f1f27-e74e-4642-903d-3681d41758f6",
+      "image": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web:web-recordings-proxy-c76b5519a283-20260707T130729Z",
+      "digest": "sha256:ded6dc5e1a59d0f87e7eeaa82ce1d7c444fac008431afa23fcb6bb83bc928c37",
+      "status": "SUCCESS"
+    },
+    "recordingsService": {
+      "buildId": "76ba2d19-fd79-4b36-b3b8-9863a7dc80a4",
+      "image": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service:recordings-media-metadata-c76b5519a283-20260707T1338Z",
+      "digest": "sha256:c72a0faf287f93e84df5e426e1393436522cfd5e08a33e015846f1a70054f79c",
+      "status": "SUCCESS"
+    }
+  },
+  "helmDeployment": {
+    "release": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "webRevision": 190,
+    "recordingsServiceRevision": 191,
+    "status": "deployed",
+    "runningImages": {
+      "web": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web@sha256:ded6dc5e1a59d0f87e7eeaa82ce1d7c444fac008431afa23fcb6bb83bc928c37",
+      "recordingsService": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service@sha256:c72a0faf287f93e84df5e426e1393436522cfd5e08a33e015846f1a70054f79c"
+    },
+    "recordingsServiceRuntimeHandlerProof": "/app/dist/domains/recordings/recordings.controller.js contains recordings.media_metadata"
+  },
+  "liveRouteProof": {
+    "route": "/web-api/media/recordings/codex-recording-ai-shaped-cam05-1783385072112/clip",
+    "status": 206,
+    "requestId": "efb56d77-a5c4-46ec-8153-22313eb30089",
+    "durationMs": 620,
+    "contentType": "video/mp4",
+    "contentLength": 1024,
+    "contentRange": "bytes 0-1023/64955",
+    "acceptRanges": "bytes",
+    "contentDisposition": "inline; filename=\"codex-recording-ai-shaped-cam05-1783385072112.mp4\"",
+    "bodyBytes": 1024,
+    "exposesDirectGcsUrl": false,
+    "webBffUpstreamGroup": "core",
+    "webBffStatusCode": 206
+  },
+  "gcsObjectProof": {
+    "bucket": "vevyiz-tenants-recordings",
+    "objectKey": "tenants/kgf-studio/recordings/cam-05/codex-recording-ai-shaped-cam05-1783385072112/codex-recording-ai-shaped-cam05-1783385072112.mp4",
+    "contentType": "video/mp4",
+    "contentLength": 64955,
+    "creationTime": "2026-07-07T00:44:33Z"
+  },
+  "contractDecision": {
+    "browserPlaybackRoute": "/web-api/media/recordings/{recordingId}/clip",
+    "signedReadUrlRoute": "remains disabled/410 by design",
+    "publicUrlWorkaroundAccepted": false,
+    "directGcsReadUrlExposedToBrowser": false
+  },
+  "result": "PASS"
+}

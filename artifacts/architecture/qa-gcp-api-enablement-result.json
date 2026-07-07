@@ -1,0 +1,50 @@
+{
+  "phase": "3K-A",
+  "projectId": "veyviz-qa",
+  "projectNumber": "283484529137",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "activeAccount": "quadbridgeltd@gmail.com",
+  "activeProject": "veyviz-qa",
+  "mutationScope": "enable-one-api-only",
+  "apiRequested": "cloudresourcemanager.googleapis.com",
+  "apiEnabledBefore": false,
+  "apiEnableCommandExecuted": true,
+  "apiEnableOperation": "operations/acat.p2-283484529137-b668053d-f981-4362-bbca-737899e998cd",
+  "apiEnabledAfter": true,
+  "otherApisEnabledByThisPhase": [],
+  "resourcesCreated": false,
+  "deploymentPerformed": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "kubectlApplyExecuted": false,
+  "helmExecuted": false,
+  "terraformApplyExecuted": false,
+  "dockerPushExecuted": false,
+  "externalContractsChanged": false,
+  "tenantSemanticsChanged": false,
+  "currentQaStateAfter": {
+    "gkeClusters": [],
+    "artifactRegistryRepositories": [],
+    "secretManagerEntries": [],
+    "serviceAccounts": ["283484529137-compute@developer.gserviceaccount.com"],
+    "networks": [
+      {
+        "name": "default",
+        "subnetMode": "AUTO",
+        "routingMode": "REGIONAL"
+      }
+    ],
+    "firewallRules": [
+      "default-allow-icmp",
+      "default-allow-internal",
+      "default-allow-rdp",
+      "default-allow-ssh"
+    ],
+    "reservedAddresses": [],
+    "kubectlCurrentContext": "gke_surveillance-demo-490508_asia-south1_veyviz-gke-prod-asia-south1"
+  },
+  "notes": [
+    "Only cloudresourcemanager.googleapis.com was enabled by Phase 3K-A.",
+    "QA remains not-ready until a later approved provisioning phase creates the required foundation resources."
+  ]
+}

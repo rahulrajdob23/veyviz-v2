@@ -1,0 +1,55 @@
+{
+  "nodes": [
+    {
+      "id": "web_i18n_messages_inventory_ts",
+      "label": "inventory.ts",
+      "file_type": "code",
+      "source_file": "web\\i18n\\messages\\inventory.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "inventory_mergeinventoryobjects",
+      "label": "mergeInventoryObjects()",
+      "file_type": "code",
+      "source_file": "web\\i18n\\messages\\inventory.ts",
+      "source_location": "L443"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_i18n_messages_inventory_ts",
+      "target": "inventory_mergeinventoryobjects",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\i18n\\messages\\inventory.ts",
+      "source_location": "L443",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "inventory_mergeinventoryobjects",
+      "callee": "isArray",
+      "source_file": "web\\i18n\\messages\\inventory.ts",
+      "source_location": "L445"
+    },
+    {
+      "caller_nid": "inventory_mergeinventoryobjects",
+      "callee": "entries",
+      "source_file": "web\\i18n\\messages\\inventory.ts",
+      "source_location": "L450"
+    },
+    {
+      "caller_nid": "inventory_mergeinventoryobjects",
+      "callee": "isArray",
+      "source_file": "web\\i18n\\messages\\inventory.ts",
+      "source_location": "L455"
+    },
+    {
+      "caller_nid": "inventory_mergeinventoryobjects",
+      "callee": "isArray",
+      "source_file": "web\\i18n\\messages\\inventory.ts",
+      "source_location": "L458"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{{- $hpa := .Values.autoscaling.hpa | default dict -}}
+{{- if $hpa.enabled -}}
+{{- $defaults := $hpa.defaults | default dict -}}
+{{- range $name, $workload := $hpa.workloads }}
+{{- if ne (toString $workload.enabled) "false" }}
+{{- $cpuAverageValue := $workload.cpuAverageValue | default $defaults.cpuAverageValue -}}
+{{- $memoryAverageValue := $workload.memoryAverageValue | default $defaults.memoryAverageValue -}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ printf "%s-hpa" $name | trunc 63 | trimSuffix "-" }}
+  labels:
+{{ include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name | quote }}
+    autoscaling.veyviz.com/profile: {{ $.Values.runtimeBundle.profile | default "default" | quote }}
+spec:
+  scaleTargetRef:
+    apiVersion: {{ $workload.targetApiVersion | default "apps/v1" | quote }}
+    kind: {{ $workload.targetKind | default "Deployment" | quote }}
+    name: {{ $workload.targetName | default $name | quote }}
+  minReplicas: {{ $workload.minReplicas | default ($defaults.minReplicas | default 1) }}
+  maxReplicas: {{ $workload.maxReplicas | default ($defaults.maxReplicas | default 3) }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+{{- if $cpuAverageValue }}
+          type: AverageValue
+          averageValue: {{ $cpuAverageValue | quote }}
+{{- else }}
+          type: Utilization
+          averageUtilization: {{ $workload.cpuAverageUtilization | default ($defaults.cpuAverageUtilization | default 70) }}
+{{- end }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+{{- if $memoryAverageValue }}
+          type: AverageValue
+          averageValue: {{ $memoryAverageValue | quote }}
+{{- else }}
+          type: Utilization
+          averageUtilization: {{ $workload.memoryAverageUtilization | default ($defaults.memoryAverageUtilization | default 80) }}
+{{- end }}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: {{ $workload.scaleUpStabilizationWindowSeconds | default ($defaults.scaleUpStabilizationWindowSeconds | default 60) }}
+      policies:
+        - type: Percent
+          value: {{ $workload.scaleUpPercentPolicy | default ($defaults.scaleUpPercentPolicy | default 100) }}
+          periodSeconds: {{ $workload.scaleUpPeriodSeconds | default ($defaults.scaleUpPeriodSeconds | default 60) }}
+    scaleDown:
+      stabilizationWindowSeconds: {{ $workload.scaleDownStabilizationWindowSeconds | default ($defaults.scaleDownStabilizationWindowSeconds | default 300) }}
+      policies:
+        - type: Percent
+          value: {{ $workload.scaleDownPercentPolicy | default ($defaults.scaleDownPercentPolicy | default 50) }}
+          periodSeconds: {{ $workload.scaleDownPeriodSeconds | default ($defaults.scaleDownPeriodSeconds | default 60) }}
+{{ end }}
+{{ end }}
+{{- end }}

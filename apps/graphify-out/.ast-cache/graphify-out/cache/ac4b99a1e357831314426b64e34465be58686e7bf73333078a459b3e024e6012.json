@@ -1,0 +1,74 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_shell_context_ts",
+      "label": "shell-context.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\shell-context.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "shell_context_getroutecontext",
+      "label": "getRouteContext()",
+      "file_type": "code",
+      "source_file": "web\\lib\\shell-context.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "shell_context_hascontextpanel",
+      "label": "hasContextPanel()",
+      "file_type": "code",
+      "source_file": "web\\lib\\shell-context.ts",
+      "source_location": "L52"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_shell_context_ts",
+      "target": "shell_context_getroutecontext",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\shell-context.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_shell_context_ts",
+      "target": "shell_context_hascontextpanel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\shell-context.ts",
+      "source_location": "L52",
+      "weight": 1.0
+    },
+    {
+      "source": "shell_context_hascontextpanel",
+      "target": "shell_context_getroutecontext",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\shell-context.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "shell_context_getroutecontext",
+      "callee": "sort",
+      "source_file": "web\\lib\\shell-context.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "shell_context_getroutecontext",
+      "callee": "startsWith",
+      "source_file": "web\\lib\\shell-context.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "shell_context_getroutecontext",
+      "callee": "startsWith",
+      "source_file": "web\\lib\\shell-context.ts",
+      "source_location": "L42"
+    }
+  ]
+}

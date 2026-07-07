@@ -1,0 +1,569 @@
+{
+    "artifacts":  {
+                      "images":  [
+                                     "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mediamtx:fpc-unblock-support-20260704T142603Z",
+                                     "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/coturn:fpc-unblock-support-20260704T142603Z",
+                                     "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/haproxy:fpc-unblock-support-20260704T142603Z",
+                                     "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/vernemq:fpc-unblock-support-20260704T142603Z",
+                                     "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak:fpc-unblock-support-20260704T142603Z",
+                                     "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/kubectl:fpc-unblock-support-20260704T142603Z",
+                                     "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/clamav:fpc-unblock-support-20260704T142603Z",
+                                     "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-sql-proxy:fpc-unblock-support-20260704T142603Z",
+                                     "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mongodb:fpc-unblock-support-20260704T142603Z"
+                                 ]
+                  },
+    "createTime":  "2026-07-04T14:26:05.033599978Z",
+    "finishTime":  "2026-07-04T14:29:35.572454Z",
+    "id":  "6a12b1ab-1a20-4a15-9dfe-44c373afdc18",
+    "images":  [
+                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mediamtx:fpc-unblock-support-20260704T142603Z",
+                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/coturn:fpc-unblock-support-20260704T142603Z",
+                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/haproxy:fpc-unblock-support-20260704T142603Z",
+                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/vernemq:fpc-unblock-support-20260704T142603Z",
+                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak:fpc-unblock-support-20260704T142603Z",
+                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/kubectl:fpc-unblock-support-20260704T142603Z",
+                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/clamav:fpc-unblock-support-20260704T142603Z",
+                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-sql-proxy:fpc-unblock-support-20260704T142603Z",
+                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mongodb:fpc-unblock-support-20260704T142603Z"
+               ],
+    "logUrl":  "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/6a12b1ab-1a20-4a15-9dfe-44c373afdc18?project=700179369210",
+    "logsBucket":  "gs://700179369210.cloudbuild-logs.googleusercontent.com",
+    "name":  "projects/700179369210/locations/asia-south1/builds/6a12b1ab-1a20-4a15-9dfe-44c373afdc18",
+    "options":  {
+                    "logging":  "LEGACY",
+                    "pool":  {
+
+                             },
+                    "requestedVerifyOption":  "VERIFIED"
+                },
+    "projectId":  "vevyiz-tenants",
+    "queueTtl":  "3600s",
+    "results":  {
+                    "buildStepImages":  [
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e",
+                                            "sha256:56bdaa06db7f365246db658f9b769b260e52c844566f493aa02019fc04a9ce9e"
+                                        ],
+                    "buildStepOutputs":  [
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             "",
+                                             ""
+                                         ],
+                    "buildStepResults":  {
+                                             "pull-clamav":  {
+
+                                                             },
+                                             "pull-cloud-sql-proxy":  {
+
+                                                                      },
+                                             "pull-coturn":  {
+
+                                                             },
+                                             "pull-haproxy":  {
+
+                                                              },
+                                             "pull-keycloak":  {
+
+                                                               },
+                                             "pull-kubectl":  {
+
+                                                              },
+                                             "pull-mediamtx":  {
+
+                                                               },
+                                             "pull-mongodb":  {
+
+                                                              },
+                                             "pull-vernemq":  {
+
+                                                              },
+                                             "tag-clamav":  {
+
+                                                            },
+                                             "tag-cloud-sql-proxy":  {
+
+                                                                     },
+                                             "tag-coturn":  {
+
+                                                            },
+                                             "tag-haproxy":  {
+
+                                                             },
+                                             "tag-keycloak":  {
+
+                                                              },
+                                             "tag-kubectl":  {
+
+                                                             },
+                                             "tag-mediamtx":  {
+
+                                                              },
+                                             "tag-mongodb":  {
+
+                                                             },
+                                             "tag-vernemq":  {
+
+                                                             }
+                                         },
+                    "images":  [
+                                   {
+                                       "artifactRegistryPackage":  "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/mediamtx/versions/sha256:af1e5b2f2dff655cef9725f3792b95a2b099ee4e5a3a107b63e776e5380d6561",
+                                       "digest":  "sha256:af1e5b2f2dff655cef9725f3792b95a2b099ee4e5a3a107b63e776e5380d6561",
+                                       "name":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mediamtx:fpc-unblock-support-20260704T142603Z",
+                                       "pushTiming":  {
+                                                          "endTime":  "2026-07-04T14:28:06.893695847Z",
+                                                          "startTime":  "2026-07-04T14:28:02.318948250Z"
+                                                      }
+                                   },
+                                   {
+                                       "artifactRegistryPackage":  "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/coturn/versions/sha256:fee4ca8678442b8f788c94ae6d2102596ed59fcbf010afd36d3dc96fa68477bd",
+                                       "digest":  "sha256:fee4ca8678442b8f788c94ae6d2102596ed59fcbf010afd36d3dc96fa68477bd",
+                                       "name":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/coturn:fpc-unblock-support-20260704T142603Z",
+                                       "pushTiming":  {
+                                                          "endTime":  "2026-07-04T14:28:14.983629318Z",
+                                                          "startTime":  "2026-07-04T14:28:06.893794278Z"
+                                                      }
+                                   },
+                                   {
+                                       "artifactRegistryPackage":  "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/haproxy/versions/sha256:d283625ce161c9248ec538c51c868a391d1bdca9df6a92f1af152b5a0fc5e8f5",
+                                       "digest":  "sha256:d283625ce161c9248ec538c51c868a391d1bdca9df6a92f1af152b5a0fc5e8f5",
+                                       "name":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/haproxy:fpc-unblock-support-20260704T142603Z",
+                                       "pushTiming":  {
+                                                          "endTime":  "2026-07-04T14:28:18.016792478Z",
+                                                          "startTime":  "2026-07-04T14:28:14.983709509Z"
+                                                      }
+                                   },
+                                   {
+                                       "artifactRegistryPackage":  "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/vernemq/versions/sha256:ffd525d3cee65a40fe35356adb7806babc05d4d9931acfcb0f8f9c564529dfa8",
+                                       "digest":  "sha256:ffd525d3cee65a40fe35356adb7806babc05d4d9931acfcb0f8f9c564529dfa8",
+                                       "name":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/vernemq:fpc-unblock-support-20260704T142603Z",
+                                       "pushTiming":  {
+                                                          "endTime":  "2026-07-04T14:28:29.209810848Z",
+                                                          "startTime":  "2026-07-04T14:28:18.016872084Z"
+                                                      }
+                                   },
+                                   {
+                                       "artifactRegistryPackage":  "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/keycloak/versions/sha256:a94ad902b9d54c5fe51baac39d0e983b2ea98705d4d47c304ed498899e6e9cec",
+                                       "digest":  "sha256:a94ad902b9d54c5fe51baac39d0e983b2ea98705d4d47c304ed498899e6e9cec",
+                                       "name":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak:fpc-unblock-support-20260704T142603Z",
+                                       "pushTiming":  {
+                                                          "endTime":  "2026-07-04T14:28:31.788432275Z",
+                                                          "startTime":  "2026-07-04T14:28:29.209888386Z"
+                                                      }
+                                   },
+                                   {
+                                       "artifactRegistryPackage":  "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/kubectl/versions/sha256:afbe3da25cf0164f901f8497a65876a86869e0e216a602ec5b8d3688747fa9e1",
+                                       "digest":  "sha256:afbe3da25cf0164f901f8497a65876a86869e0e216a602ec5b8d3688747fa9e1",
+                                       "name":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/kubectl:fpc-unblock-support-20260704T142603Z",
+                                       "pushTiming":  {
+                                                          "endTime":  "2026-07-04T14:28:36.345625556Z",
+                                                          "startTime":  "2026-07-04T14:28:31.788525438Z"
+                                                      }
+                                   },
+                                   {
+                                       "artifactRegistryPackage":  "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/clamav/versions/sha256:0f87fc2fad60468cb68c4d2dd6ef90e693bcb69b183d2f3be0b68e62c5761d93",
+                                       "digest":  "sha256:0f87fc2fad60468cb68c4d2dd6ef90e693bcb69b183d2f3be0b68e62c5761d93",
+                                       "name":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/clamav:fpc-unblock-support-20260704T142603Z",
+                                       "pushTiming":  {
+                                                          "endTime":  "2026-07-04T14:28:46.698841583Z",
+                                                          "startTime":  "2026-07-04T14:28:36.345708292Z"
+                                                      }
+                                   },
+                                   {
+                                       "artifactRegistryPackage":  "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/cloud-sql-proxy/versions/sha256:e5330e0fafab405549729bacd5cde4beaa83c6cea1715d8fa2a56780b01b74aa",
+                                       "digest":  "sha256:e5330e0fafab405549729bacd5cde4beaa83c6cea1715d8fa2a56780b01b74aa",
+                                       "name":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-sql-proxy:fpc-unblock-support-20260704T142603Z",
+                                       "pushTiming":  {
+                                                          "endTime":  "2026-07-04T14:28:50.240188090Z",
+                                                          "startTime":  "2026-07-04T14:28:46.698923838Z"
+                                                      }
+                                   },
+                                   {
+                                       "artifactRegistryPackage":  "projects/vevyiz-tenants/locations/asia-south1/repositories/veyviz/packages/mongodb/versions/sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+                                       "digest":  "sha256:42ce5d6669b76e9b31d33263f3ce88f8044a49cfcacb5219432433b132e599a6",
+                                       "name":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mongodb:fpc-unblock-support-20260704T142603Z",
+                                       "pushTiming":  {
+                                                          "endTime":  "2026-07-04T14:29:33.249433284Z",
+                                                          "startTime":  "2026-07-04T14:28:50.240279653Z"
+                                                      }
+                                   }
+                               ]
+                },
+    "serviceAccount":  "projects/vevyiz-tenants/serviceAccounts/700179369210-compute@developer.gserviceaccount.com",
+    "sourceProvenance":  {
+
+                         },
+    "startTime":  "2026-07-04T14:26:07.192490864Z",
+    "status":  "SUCCESS",
+    "steps":  [
+                  {
+                      "args":  [
+                                   "pull",
+                                   "--platform=linux/amd64",
+                                   "docker.io/bluenviron/mediamtx@sha256:383ac8566c17a6a6bc2eef092ef46d489176b8713869d091fc3506af375e284c"
+                               ],
+                      "id":  "pull-mediamtx",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:10.987086625Z",
+                                         "startTime":  "2026-07-04T14:26:10.981417841Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:16.168187508Z",
+                                     "startTime":  "2026-07-04T14:26:10.981417841Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "tag",
+                                   "docker.io/bluenviron/mediamtx@sha256:383ac8566c17a6a6bc2eef092ef46d489176b8713869d091fc3506af375e284c",
+                                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mediamtx:fpc-unblock-support-20260704T142603Z"
+                               ],
+                      "id":  "tag-mediamtx",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:16.169641133Z",
+                                         "startTime":  "2026-07-04T14:26:16.168291927Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:16.938074257Z",
+                                     "startTime":  "2026-07-04T14:26:16.168291927Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "pull",
+                                   "--platform=linux/amd64",
+                                   "docker.io/coturn/coturn@sha256:0af754b429a67dad88c22cc1557d87fd3721d96c6f3b7a65e0e2087f82450676"
+                               ],
+                      "id":  "pull-coturn",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:16.939549869Z",
+                                         "startTime":  "2026-07-04T14:26:16.938243021Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:23.579655674Z",
+                                     "startTime":  "2026-07-04T14:26:16.938243021Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "tag",
+                                   "docker.io/coturn/coturn@sha256:0af754b429a67dad88c22cc1557d87fd3721d96c6f3b7a65e0e2087f82450676",
+                                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/coturn:fpc-unblock-support-20260704T142603Z"
+                               ],
+                      "id":  "tag-coturn",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:23.580978640Z",
+                                         "startTime":  "2026-07-04T14:26:23.579784534Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:24.371092304Z",
+                                     "startTime":  "2026-07-04T14:26:23.579784534Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "pull",
+                                   "--platform=linux/amd64",
+                                   "docker.io/library/haproxy@sha256:45ea835f850da6ba34d5756b0010e202750aa5011a80c99d9b72ff26fc90dbcc"
+                               ],
+                      "id":  "pull-haproxy",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:24.372578640Z",
+                                         "startTime":  "2026-07-04T14:26:24.371211305Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:27.268689420Z",
+                                     "startTime":  "2026-07-04T14:26:24.371211305Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "tag",
+                                   "docker.io/library/haproxy@sha256:45ea835f850da6ba34d5756b0010e202750aa5011a80c99d9b72ff26fc90dbcc",
+                                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/haproxy:fpc-unblock-support-20260704T142603Z"
+                               ],
+                      "id":  "tag-haproxy",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:27.270135742Z",
+                                         "startTime":  "2026-07-04T14:26:27.268860095Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:28.003807749Z",
+                                     "startTime":  "2026-07-04T14:26:27.268860095Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "pull",
+                                   "--platform=linux/amd64",
+                                   "docker.io/vernemq/vernemq@sha256:00db31560102dc2d198607dc65fbb5b1eb73d9e6fb286b89b9a5ef9d6b0acebe"
+                               ],
+                      "id":  "pull-vernemq",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:28.005218456Z",
+                                         "startTime":  "2026-07-04T14:26:28.003965041Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:35.920710773Z",
+                                     "startTime":  "2026-07-04T14:26:28.003965041Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "tag",
+                                   "docker.io/vernemq/vernemq@sha256:00db31560102dc2d198607dc65fbb5b1eb73d9e6fb286b89b9a5ef9d6b0acebe",
+                                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/vernemq:fpc-unblock-support-20260704T142603Z"
+                               ],
+                      "id":  "tag-vernemq",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:35.922285860Z",
+                                         "startTime":  "2026-07-04T14:26:35.920874977Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:36.670825314Z",
+                                     "startTime":  "2026-07-04T14:26:35.920874977Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "pull",
+                                   "--platform=linux/amd64",
+                                   "quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4"
+                               ],
+                      "id":  "pull-keycloak",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:36.672472762Z",
+                                         "startTime":  "2026-07-04T14:26:36.670938761Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:49.645985885Z",
+                                     "startTime":  "2026-07-04T14:26:36.670938761Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "tag",
+                                   "quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4",
+                                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak:fpc-unblock-support-20260704T142603Z"
+                               ],
+                      "id":  "tag-keycloak",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:49.647480958Z",
+                                         "startTime":  "2026-07-04T14:26:49.646150071Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:50.391366080Z",
+                                     "startTime":  "2026-07-04T14:26:49.646150071Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "pull",
+                                   "--platform=linux/amd64",
+                                   "registry.k8s.io/kubectl@sha256:ff356990e02178e814b92ff1ba27895231804ab2294a8873f4e7e1d66f1e3f93"
+                               ],
+                      "id":  "pull-kubectl",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:50.392786905Z",
+                                         "startTime":  "2026-07-04T14:26:50.391517482Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:53.903492685Z",
+                                     "startTime":  "2026-07-04T14:26:50.391517482Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "tag",
+                                   "registry.k8s.io/kubectl@sha256:ff356990e02178e814b92ff1ba27895231804ab2294a8873f4e7e1d66f1e3f93",
+                                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/kubectl:fpc-unblock-support-20260704T142603Z"
+                               ],
+                      "id":  "tag-kubectl",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:53.905154510Z",
+                                         "startTime":  "2026-07-04T14:26:53.903604093Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:26:54.637656717Z",
+                                     "startTime":  "2026-07-04T14:26:53.903604093Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "pull",
+                                   "--platform=linux/amd64",
+                                   "docker.io/clamav/clamav@sha256:e2a4608d88aa6b9fc13700316a34570e16dee6e400824f0409e279673d0d0a65"
+                               ],
+                      "id":  "pull-clamav",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:26:54.639226379Z",
+                                         "startTime":  "2026-07-04T14:26:54.637836102Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:27:12.791004798Z",
+                                     "startTime":  "2026-07-04T14:26:54.637836102Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "tag",
+                                   "docker.io/clamav/clamav@sha256:e2a4608d88aa6b9fc13700316a34570e16dee6e400824f0409e279673d0d0a65",
+                                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/clamav:fpc-unblock-support-20260704T142603Z"
+                               ],
+                      "id":  "tag-clamav",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:27:12.792607778Z",
+                                         "startTime":  "2026-07-04T14:27:12.791157618Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:27:13.546497670Z",
+                                     "startTime":  "2026-07-04T14:27:12.791157618Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "pull",
+                                   "--platform=linux/amd64",
+                                   "gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:2eb10ca8e8a8ba90fa7a93c7fff4f2bcabf4e1e6aa7e153b72bf926b628472c6"
+                               ],
+                      "id":  "pull-cloud-sql-proxy",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:27:13.548082628Z",
+                                         "startTime":  "2026-07-04T14:27:13.546775447Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:27:22.090996253Z",
+                                     "startTime":  "2026-07-04T14:27:13.546775447Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "tag",
+                                   "gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:2eb10ca8e8a8ba90fa7a93c7fff4f2bcabf4e1e6aa7e153b72bf926b628472c6",
+                                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-sql-proxy:fpc-unblock-support-20260704T142603Z"
+                               ],
+                      "id":  "tag-cloud-sql-proxy",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:27:22.092533846Z",
+                                         "startTime":  "2026-07-04T14:27:22.091131587Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:27:22.835492623Z",
+                                     "startTime":  "2026-07-04T14:27:22.091131587Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "pull",
+                                   "--platform=linux/amd64",
+                                   "docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243"
+                               ],
+                      "id":  "pull-mongodb",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:27:22.837088403Z",
+                                         "startTime":  "2026-07-04T14:27:22.835651670Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:28:01.344354315Z",
+                                     "startTime":  "2026-07-04T14:27:22.835651670Z"
+                                 }
+                  },
+                  {
+                      "args":  [
+                                   "tag",
+                                   "docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243",
+                                   "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mongodb:fpc-unblock-support-20260704T142603Z"
+                               ],
+                      "id":  "tag-mongodb",
+                      "name":  "gcr.io/cloud-builders/docker",
+                      "pullTiming":  {
+                                         "endTime":  "2026-07-04T14:28:01.345777420Z",
+                                         "startTime":  "2026-07-04T14:28:01.344486795Z"
+                                     },
+                      "status":  "SUCCESS",
+                      "timing":  {
+                                     "endTime":  "2026-07-04T14:28:02.072275602Z",
+                                     "startTime":  "2026-07-04T14:28:01.344486795Z"
+                                 }
+                  }
+              ],
+    "substitutions":  {
+                          "_MIRROR_TAG":  "fpc-unblock-support-20260704T142603Z",
+                          "_REGISTRY":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz"
+                      },
+    "timeout":  "3600s",
+    "timing":  {
+                   "BUILD":  {
+                                 "endTime":  "2026-07-04T14:28:02.318834671Z",
+                                 "startTime":  "2026-07-04T14:26:10.226792558Z"
+                             },
+                   "PUSH":  {
+                                "endTime":  "2026-07-04T14:29:33.249558206Z",
+                                "startTime":  "2026-07-04T14:28:02.318947266Z"
+                            }
+               }
+}

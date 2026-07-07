@@ -1,0 +1,20 @@
+{
+  "phase": "3E",
+  "service": "reports",
+  "runtimeWiringChanged": false,
+  "productionConfigChanged": false,
+  "deploymentChanged": false,
+  "optInFlag": "REPORTS_DATABASE_CONFIG_OPT_IN",
+  "allowedOnlyForNonProductionValidation": true,
+  "rollback": "unset REPORTS_DATABASE_CONFIG_OPT_IN",
+  "requiredKeys": [
+    "REPORTS_DATABASE_CONFIG_OPT_IN",
+    "REPORTS_DATABASE_ISOLATION_MODE",
+    "REPORTS_DATABASE_CLUSTER_REF",
+    "REPORTS_MONGO_URI_FILE",
+    "REPORTS_MONGO_DB",
+    "REPORTS_MONGO_USER",
+    "REPORTS_MONGO_PASSWORD_FILE"
+  ],
+  "alternativeKeys": ["REPORTS_MONGO_URI"]
+}

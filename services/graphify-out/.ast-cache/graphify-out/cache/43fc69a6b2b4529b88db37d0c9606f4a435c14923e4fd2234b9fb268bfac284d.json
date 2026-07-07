@@ -1,0 +1,342 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_services_report_pdf_renderer_ts",
+      "label": "report-pdf.renderer.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "report_pdf_renderer_getreportpdfsectionmanifest",
+      "label": "getReportPdfSectionManifest()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L22"
+    },
+    {
+      "id": "report_pdf_renderer_renderreportpdf",
+      "label": "renderReportPdf()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L86"
+    },
+    {
+      "id": "report_pdf_renderer_buildcharts",
+      "label": "buildCharts()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L125"
+    },
+    {
+      "id": "report_pdf_renderer_resolverenderermode",
+      "label": "resolveRendererMode()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L156"
+    },
+    {
+      "id": "report_pdf_renderer_renderlegacyreportpdf",
+      "label": "renderLegacyReportPdf()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L161"
+    },
+    {
+      "id": "report_pdf_renderer_haschartdata",
+      "label": "hasChartData()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L246"
+    }
+  ],
+  "edges": [
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "pdfkit",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "playwright",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "reports_src_i18n_report_i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "reports_src_services_report_html_renderer",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "reports_src_services_report_pdf",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "report_pdf_renderer_getreportpdfsectionmanifest",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "report_pdf_renderer_renderreportpdf",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L86",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "report_pdf_renderer_buildcharts",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L125",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "report_pdf_renderer_resolverenderermode",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L156",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "report_pdf_renderer_renderlegacyreportpdf",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L161",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_renderer_ts",
+      "target": "report_pdf_renderer_haschartdata",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L246",
+      "weight": 1.0
+    },
+    {
+      "source": "report_pdf_renderer_renderreportpdf",
+      "target": "report_pdf_renderer_resolverenderermode",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "report_pdf_renderer_renderreportpdf",
+      "target": "report_pdf_renderer_renderlegacyreportpdf",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L93",
+      "weight": 1.0
+    },
+    {
+      "source": "report_pdf_renderer_renderreportpdf",
+      "target": "report_pdf_renderer_buildcharts",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L98",
+      "weight": 1.0
+    },
+    {
+      "source": "report_pdf_renderer_buildcharts",
+      "target": "report_pdf_renderer_haschartdata",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L137",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "stabilizeReportPdfData",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "createReportI18n",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L88"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "onWarn",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L91"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "getReportPdfFilename",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L94"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "renderEnterpriseReportHtml",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L99"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "launch",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "trim",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "trim",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "newPage",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "setContent",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L109"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "emulateMedia",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "pdf",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L111"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "getReportPdfFilename",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "close",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L114"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "onWarn",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_renderreportpdf",
+      "callee": "getReportPdfFilename",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L120"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_buildcharts",
+      "callee": "makeChart",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L138"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_buildcharts",
+      "callee": "map",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_buildcharts",
+      "callee": "map",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_buildcharts",
+      "callee": "makeChart",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L146"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_buildcharts",
+      "callee": "map",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_buildcharts",
+      "callee": "map",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_resolverenderermode",
+      "callee": "toLowerCase",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L157"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_resolverenderermode",
+      "callee": "trim",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L157"
+    },
+    {
+      "caller_nid": "report_pdf_renderer_haschartdata",
+      "callee": "some",
+      "source_file": "reports\\src\\services\\report-pdf.renderer.ts",
+      "source_location": "L247"
+    }
+  ]
+}

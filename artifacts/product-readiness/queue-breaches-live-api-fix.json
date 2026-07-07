@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "veyviz.queueBreaches.liveApiFix.v1",
+  "capturedAtUtc": "2026-07-04T19:54:14.642Z",
+  "baseUrl": "https://app.veyviz.com",
+  "tenantId": "kgf-studio",
+  "path": "/web-api/analytics/queue-breaches?ruleIntent=queue_zone",
+  "status": 200,
+  "ok": true,
+  "notNoHandler500": true,
+  "payloadDigest": "abd98bc5c10e95eec41baa46ea019ce0631c0e76a68b38c438a40631cd879f33",
+  "payloadShape": {
+    "keys": [
+      "byCamera",
+      "byFloor",
+      "byRule",
+      "byZone",
+      "from",
+      "items",
+      "openTotal",
+      "to",
+      "total"
+    ],
+    "totalType": "number",
+    "openTotalType": "number",
+    "itemsIsArray": true
+  },
+  "proof": {
+    "schemaVersion": "veyviz.queueBreaches.liveApiFixProof.v1",
+    "generatedAtUtc": "2026-07-04T20:09:59.894Z",
+    "branch": "codex/fpc-final-go-live-blocker-burn",
+    "head": "08e373d9e4802eca8f0c8290a01bbbe9a31d7f2a",
+    "environment": {
+      "project": "vevyiz-tenants",
+      "namespace": "vevyiz-tenants",
+      "helmRelease": "vevyiz-tenants",
+      "appBaseUrl": "https://app.veyviz.com",
+      "ingestBaseUrl": "https://ingest.veyviz.com"
+    },
+    "result": "PASS",
+    "sourceFiles": [
+      "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+      "services/api-gateway/src/api/analytics/analytics.service.spec.ts",
+      "services/api-gateway/src/common/internal-command-contracts.spec.ts"
+    ],
+    "liveApi": {
+      "schemaVersion": "veyviz.queueBreaches.liveApiFix.v1",
+      "capturedAtUtc": "2026-07-04T19:54:14.642Z",
+      "baseUrl": "https://app.veyviz.com",
+      "tenantId": "kgf-studio",
+      "path": "/web-api/analytics/queue-breaches?ruleIntent=queue_zone",
+      "status": 200,
+      "ok": true,
+      "notNoHandler500": true,
+      "payloadDigest": "abd98bc5c10e95eec41baa46ea019ce0631c0e76a68b38c438a40631cd879f33",
+      "payloadShape": {
+        "keys": [
+          "byCamera",
+          "byFloor",
+          "byRule",
+          "byZone",
+          "from",
+          "items",
+          "openTotal",
+          "to",
+          "total"
+        ],
+        "totalType": "number",
+        "openTotalType": "number",
+        "itemsIsArray": true
+      }
+    },
+    "tests": [
+      {
+        "command": "npx --yes pnpm@9.12.3 --filter @veyviz/analytics exec jest src/domains/analytics-core/analytics-core.controller.spec.ts --runInBand",
+        "result": "passed",
+        "artifact": "artifacts/product-readiness/queue-breaches-analytics-core-test.txt"
+      },
+      {
+        "command": "npx --yes pnpm@9.12.3 --filter @veyviz/api-gateway exec jest src/api/analytics/analytics.service.spec.ts src/common/internal-command-contracts.spec.ts --runInBand",
+        "result": "passed",
+        "artifact": "artifacts/product-readiness/queue-breaches-api-gateway-contract-tests.txt"
+      },
+      {
+        "command": "npx --yes pnpm@9.12.3 --filter @veyviz/analytics exec jest src/domains/analytics/analytics.service.spec.ts --runInBand",
+        "result": "passed",
+        "artifact": "artifacts/product-readiness/queue-breaches-analytics-service-test.txt"
+      }
+    ]
+  }
+}

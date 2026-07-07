@@ -1,0 +1,4 @@
+services:
+  mediamtx:
+    ports:
+      - '${MEDIA_MTX_WEBRTC_UDP_HOST_BIND:-0.0.0.0}:${MEDIA_MTX_WEBRTC_UDP_PORT:-8000}:${MEDIA_MTX_WEBRTC_UDP_PORT:-8000}/udp'

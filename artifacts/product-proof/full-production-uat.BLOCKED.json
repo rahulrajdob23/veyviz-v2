@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "veyviz.fullProductionUatBlocked.v1",
+  "generatedAtUtc": "2026-07-04T00:00:00.000Z",
+  "branch": "codex/fpc-full-uat-proof",
+  "status": "blocked",
+  "reason": "Live multi-tenant production seed and live proof require explicit approval variables that were not present in this worktree.",
+  "approvalGate": {
+    "VEYVIZ_MULTI_TENANT_SEED_APPROVED": {
+      "requiredExactValue": "I_APPROVE_MULTI_TENANT_SEED",
+      "presentWithExactValue": false
+    },
+    "VEYVIZ_PRODUCTION_SEED_APPROVED": {
+      "requiredExactValue": "I_APPROVE_PRODUCTION_SEED",
+      "presentWithExactValue": false
+    }
+  },
+  "nonMutatingProofStatus": {
+    "sourceMockProof": "passed-by-contract",
+    "liveSeed": "not-run",
+    "liveProviderCalls": "not-run",
+    "deployment": "not-run"
+  },
+  "tenantDenialResume": {
+    "tenantA": "kgf-studio",
+    "tenantB": "pukalakkatt-builders",
+    "requiredDenials": [
+      "Tenant B cannot read Tenant A site, camera, queue rule, LPR policy, alert, ledger event, report, or service-client resources.",
+      "Tenant A cannot read Tenant B camera or report resources.",
+      "Cross-tenant responses must be 403 or 404 and must not include target tenant absence tokens."
+    ]
+  },
+  "resumeCommandPowerShell": "$env:VEYVIZ_MULTI_TENANT_SEED_APPROVED='I_APPROVE_MULTI_TENANT_SEED'; $env:VEYVIZ_PRODUCTION_SEED_APPROVED='I_APPROVE_PRODUCTION_SEED'; $env:VEYVIZ_MULTI_TENANT_SEED_TARGET_ENV='production'; node tools/deploy/product-proof-runner.mjs --dry-run --json; pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-tenant-isolation-uat.spec.ts tests/e2e/prod-uat-role-scope.spec.ts --project=chromium",
+  "operatorMustAlsoProvide": [
+    "E2E_WEB_BASE_URL",
+    "E2E_DEFAULT_TENANT",
+    "E2E_PROD_ADMIN_USERNAME",
+    "E2E_PROD_ADMIN_PASSWORD",
+    "E2E_PROD_VIEWER_USERNAME",
+    "E2E_PROD_VIEWER_PASSWORD",
+    "E2E_TENANT_B",
+    "E2E_TENANT_B_ADMIN_USERNAME",
+    "E2E_TENANT_B_ADMIN_PASSWORD",
+    "E2E_TENANT_B_VIEWER_USERNAME",
+    "E2E_TENANT_B_VIEWER_PASSWORD"
+  ],
+  "doNotRunUntilApproved": [
+    "production seed",
+    "live queue/alert/ledger/report mutation",
+    "live LPR mutation/export",
+    "live alert media object write/read/expiry proof",
+    "live webhook receiver canary",
+    "live report SMTP preflight and delivery",
+    "live forensics processor callback"
+  ],
+  "rollback": {
+    "requiredNow": false,
+    "reason": "No live mutation was performed."
+  }
+}

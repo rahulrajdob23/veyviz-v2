@@ -1,0 +1,1 @@
+[{"tenantId": "demo", "agentId": "a1", "cameraId": "cam-1", "sourcePath": "agents/a1/cam-1/hd_source", "targetPath": "agents/a1/cam-1/hd_hevc"}, {"tenantId": "demo", "agentId": "a1"}]

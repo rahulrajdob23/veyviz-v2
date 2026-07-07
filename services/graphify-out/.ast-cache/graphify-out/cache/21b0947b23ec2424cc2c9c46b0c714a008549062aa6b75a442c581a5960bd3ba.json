@@ -1,0 +1,189 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "label": "polygons.controller.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "polygons_controller_polygonscontroller",
+      "label": "PolygonsController",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L48"
+    },
+    {
+      "id": "polygons_controller_polygonscontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L49"
+    },
+    {
+      "id": "polygons_controller_polygonscontroller_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L54"
+    },
+    {
+      "id": "polygons_controller_polygonscontroller_replace",
+      "label": ".replace()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L65"
+    },
+    {
+      "id": "polygons_controller_polygonscontroller_upsert",
+      "label": ".upsert()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L76"
+    },
+    {
+      "id": "polygons_controller_polygonscontroller_remove",
+      "label": ".remove()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L87"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "target": "swagger",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "target": "api_gateway_src_common_zod_pipe",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "target": "api_gateway_src_api_polygons_polygons_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "target": "api_gateway_src_auth_tenant_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "target": "api_gateway_src_auth_roles_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "target": "api_gateway_src_auth_permissions_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_polygons_polygons_controller_ts",
+      "target": "polygons_controller_polygonscontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "polygons_controller_polygonscontroller",
+      "target": "polygons_controller_polygonscontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L49",
+      "weight": 1.0
+    },
+    {
+      "source": "polygons_controller_polygonscontroller",
+      "target": "polygons_controller_polygonscontroller_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L54",
+      "weight": 1.0
+    },
+    {
+      "source": "polygons_controller_polygonscontroller",
+      "target": "polygons_controller_polygonscontroller_replace",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L65",
+      "weight": 1.0
+    },
+    {
+      "source": "polygons_controller_polygonscontroller",
+      "target": "polygons_controller_polygonscontroller_upsert",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L76",
+      "weight": 1.0
+    },
+    {
+      "source": "polygons_controller_polygonscontroller",
+      "target": "polygons_controller_polygonscontroller_remove",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L87",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "polygons_controller_polygonscontroller_upsert",
+      "callee": "saveOne",
+      "source_file": "api-gateway\\src\\api\\polygons\\polygons.controller.ts",
+      "source_location": "L81"
+    }
+  ]
+}

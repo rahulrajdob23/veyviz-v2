@@ -1,0 +1,236 @@
+{
+  "phase": "11F-X",
+  "title": "LPR private DB ownership execution",
+  "objective": "create the pre-onboarding LPR private logical DB/user/secret wiring and validate private LPR health without switching gateway traffic",
+  "targetEnvironment": {
+    "projectId": "veyviz-qa",
+    "region": "asia-south1",
+    "cluster": "veyviz-qa-gke-asia-south1",
+    "namespace": "veyviz-qa",
+    "kubectlContext": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+    "scope": "pre-onboarding candidate only"
+  },
+  "database": {
+    "clusterRef": "temporary-in-cluster-qa-mongo",
+    "hostService": "qa-reports-mongo",
+    "dbName": "veyviz_lpr",
+    "appUser": "veyviz_lpr_app",
+    "appRole": "readWrite",
+    "roleScope": "veyviz_lpr",
+    "logicalDbMarkerCollection": "_phase_11f_x_private_db_execution",
+    "legacyReportsAccessDenied": true,
+    "legacyAnalyticsCollectionsDeleted": false
+  },
+  "secrets": {
+    "gcpSecretManager": {
+      "projectId": "veyviz-qa",
+      "secretNames": [
+        "veyviz-qa-lpr-mongo-uri",
+        "veyviz-qa-lpr-mongo-password"
+      ],
+      "enabledVersionsObserved": {
+        "veyviz-qa-lpr-mongo-uri": 1,
+        "veyviz-qa-lpr-mongo-password": 1
+      },
+      "payloadPrinted": false
+    },
+    "kubernetesSecret": {
+      "namespace": "veyviz-qa",
+      "name": "qa-lpr-mongo-auth",
+      "type": "Opaque",
+      "keys": [
+        "MONGO_DB",
+        "MONGO_PASSWORD",
+        "MONGO_URI",
+        "MONGO_USER"
+      ],
+      "labels": {
+        "app.kubernetes.io/name": "lpr-service",
+        "app.kubernetes.io/component": "private-db",
+        "phase.veyviz.com/name": "11f-x"
+      },
+      "annotations": {
+        "secrets.veyviz.com/source": "gcp-secret-manager",
+        "secrets.veyviz.com/payload-not-printed": "true"
+      }
+    }
+  },
+  "kubernetes": {
+    "deployment": "lpr-service",
+    "service": "lpr-service",
+    "serviceType": "ClusterIP",
+    "image": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/lpr-service@sha256:4c1190f6c2be4cf3c3cfafd90a8ddfc6dfac73192cfec86b28db653bc5118274",
+    "env": {
+      "LPR_DATABASE_ISOLATION_MODE": "logical-db-per-service",
+      "LPR_DATABASE_CLUSTER_REF": "temporary-in-cluster-qa-mongo",
+      "LPR_MONGO_URI_FILE": "/run/secrets/qa-lpr-mongo/MONGO_URI",
+      "LPR_MONGO_DB": "veyviz_lpr",
+      "LPR_MONGO_USER": "veyviz_lpr_app",
+      "LPR_MONGO_PASSWORD_FILE": "/run/secrets/qa-lpr-mongo/MONGO_PASSWORD",
+      "MONGO_URI_FILE": "/run/secrets/qa-lpr-mongo/MONGO_URI",
+      "MONGO_DB": "veyviz_lpr"
+    },
+    "secretMount": {
+      "name": "qa-lpr-mongo-auth",
+      "mountPath": "/run/secrets/qa-lpr-mongo",
+      "readOnly": true
+    },
+    "rolloutReady": true
+  },
+  "healthProof": {
+    "transport": "temporary-local-port-forward-to-private-clusterip",
+    "endpoints": [
+      {
+        "path": "/health/live",
+        "url": "http://127.0.0.1:13000/health/live",
+        "httpStatus": 200,
+        "serviceId": "lpr",
+        "kind": "live",
+        "status": "pass"
+      },
+      {
+        "path": "/health/ready",
+        "url": "http://127.0.0.1:13000/health/ready",
+        "httpStatus": 200,
+        "serviceId": "lpr",
+        "kind": "ready",
+        "status": "pass"
+      },
+      {
+        "path": "/health/deep",
+        "url": "http://127.0.0.1:13000/health/deep",
+        "httpStatus": 200,
+        "serviceId": "lpr",
+        "kind": "deep",
+        "status": "pass"
+      }
+    ]
+  },
+  "lprPrivateDbCreated": true,
+  "lprDbUserCreated": true,
+  "lprServiceUsesPrivateDb": true,
+  "lprHealthLive": "pass",
+  "lprHealthReady": "pass",
+  "lprHealthDeep": "pass",
+  "apiGatewayTrafficSwitched": false,
+  "legacyAnalyticsCompatibilityPreserved": true,
+  "productionReady": false,
+  "liveMutations": [
+    "Created/updated logical Mongo database veyviz_lpr in the QA pre-onboarding Mongo candidate.",
+    "Created/updated least-privilege Mongo user veyviz_lpr_app scoped to veyviz_lpr.",
+    "Created GCP Secret Manager metadata and current versions for LPR Mongo URI/password in project veyviz-qa.",
+    "Created Kubernetes Secret qa-lpr-mongo-auth in namespace veyviz-qa with LPR DB key names.",
+    "Patched deployment/lpr-service to mount qa-lpr-mongo-auth and use LPR private DB env file paths."
+  ],
+  "forbiddenActions": {
+    "apiGatewayTrafficSwitched": false,
+    "analyticsBackfillPerformed": false,
+    "analyticsLprCollectionsDeleted": false,
+    "redisStreamChanged": false,
+    "jetStreamEnabled": false,
+    "cqrsEnabled": false,
+    "publicIngressCreated": false,
+    "productionDeploymentChanged": false
+  },
+  "validations": [
+    {
+      "name": "db user least privilege",
+      "status": "passed",
+      "commands": [
+        "kubectl -n veyviz-qa exec -i sts/qa-reports-mongo -- mongosh metadata-only least-privilege verification"
+      ]
+    },
+    {
+      "name": "secret metadata",
+      "status": "passed",
+      "commands": [
+        "kubectl -n veyviz-qa get secret qa-lpr-mongo-auth -o json metadata-only",
+        "gcloud secrets versions list veyviz-qa-lpr-mongo-uri --project veyviz-qa metadata-only",
+        "gcloud secrets versions list veyviz-qa-lpr-mongo-password --project veyviz-qa metadata-only"
+      ]
+    },
+    {
+      "name": "lpr private health",
+      "status": "passed",
+      "commands": [
+        "kubectl -n veyviz-qa port-forward svc/lpr-service 13000:3000",
+        "Invoke-WebRequest http://127.0.0.1:13000/health/live",
+        "Invoke-WebRequest http://127.0.0.1:13000/health/ready",
+        "Invoke-WebRequest http://127.0.0.1:13000/health/deep"
+      ]
+    },
+    {
+      "name": "checker/test",
+      "status": "passed",
+      "commands": [
+        "node --test tools/architecture/check-phase-11f-x-lpr-private-db-execution.test.mjs"
+      ]
+    },
+    {
+      "name": "checker",
+      "status": "passed",
+      "commands": [
+        "node tools/architecture/check-phase-11f-x-lpr-private-db-execution.mjs"
+      ]
+    },
+    {
+      "name": "lpr build",
+      "status": "passed",
+      "commands": [
+        "pnpm --filter @veyviz/lpr run build"
+      ]
+    },
+    {
+      "name": "lpr test",
+      "status": "passed",
+      "commands": [
+        "pnpm --filter @veyviz/lpr run test -- --runInBand"
+      ]
+    },
+    {
+      "name": "contracts check",
+      "status": "passed",
+      "commands": [
+        "pnpm run contracts:check"
+      ]
+    },
+    {
+      "name": "contracts test",
+      "status": "passed",
+      "commands": [
+        "pnpm run contracts:test"
+      ]
+    },
+    {
+      "name": "secret hygiene",
+      "status": "passed",
+      "commands": [
+        "node tools/security/secret-hygiene-check.mjs"
+      ]
+    },
+    {
+      "name": "git diff --check",
+      "status": "passed",
+      "commands": [
+        "git diff --check"
+      ]
+    },
+    {
+      "name": "git diff --cached --check",
+      "status": "passed",
+      "commands": [
+        "git diff --cached --check"
+      ]
+    }
+  ],
+  "rollback": {
+    "commands": [
+      "kubectl -n veyviz-qa rollout undo deployment/lpr-service",
+      "kubectl -n veyviz-qa delete secret qa-lpr-mongo-auth --ignore-not-found",
+      "Disable the current versions of veyviz-qa-lpr-mongo-uri and veyviz-qa-lpr-mongo-password after approval.",
+      "Run an approved Mongo admin command to drop user veyviz_lpr_app and drop database veyviz_lpr if rollback requires removing candidate DB state."
+    ],
+    "apiGatewayRollbackNeeded": false
+  },
+  "blockers": []
+}

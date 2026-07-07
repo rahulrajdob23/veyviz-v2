@@ -1,0 +1,122 @@
+substitutions:
+  _COSIGN_IMAGE: gcr.io/projectsigstore/cosign:v2.4.1
+  _IMAGE_REF: REQUIRED_IMAGE_DIGEST_REF
+  _KMS_KEY_REF: gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing
+  _SBOM_PREDICATE: docs/security/sbom.cdx.json
+  _PROVENANCE_PREDICATE: artifacts/release/provenance.json
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - id: validate-digest-ref
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        case "${_IMAGE_REF}" in
+          *@sha256:*) ;;
+          *)
+            echo "_IMAGE_REF must be an immutable image digest ref: image@sha256:<digest>" >&2
+            exit 2
+            ;;
+        esac
+        case "${_KMS_KEY_REF}" in
+          gcpkms://*) ;;
+          *)
+            echo "_KMS_KEY_REF must be a cosign gcpkms:// key reference" >&2
+            exit 2
+            ;;
+        esac
+        test -s "${_SBOM_PREDICATE}"
+
+  - id: generate-provenance-predicate
+    name: node:20
+    waitFor: ['validate-digest-ref']
+    entrypoint: node
+    args:
+      - tools/deploy/generate-release-provenance-predicate.mjs
+      - --image-ref
+      - ${_IMAGE_REF}
+      - --out
+      - ${_PROVENANCE_PREDICATE}
+      - --project
+      - ${PROJECT_ID}
+      - --region
+      - ${LOCATION}
+
+  - id: cosign-sign
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['generate-provenance-predicate']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - sign
+      - --yes
+      - --key
+      - ${_KMS_KEY_REF}
+      - ${_IMAGE_REF}
+
+  - id: cosign-attest-sbom
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-sign']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - attest
+      - --yes
+      - --key
+      - ${_KMS_KEY_REF}
+      - --predicate
+      - ${_SBOM_PREDICATE}
+      - --type
+      - cyclonedx
+      - ${_IMAGE_REF}
+
+  - id: cosign-attest-provenance
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-attest-sbom']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - attest
+      - --yes
+      - --key
+      - ${_KMS_KEY_REF}
+      - --predicate
+      - ${_PROVENANCE_PREDICATE}
+      - --type
+      - slsaprovenance
+      - ${_IMAGE_REF}
+
+  - id: cosign-verify
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-attest-provenance']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - verify
+      - --key
+      - ${_KMS_KEY_REF}
+      - ${_IMAGE_REF}
+
+  - id: cosign-verify-sbom-attestation
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-verify']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - verify-attestation
+      - --key
+      - ${_KMS_KEY_REF}
+      - --type
+      - cyclonedx
+      - ${_IMAGE_REF}
+
+  - id: cosign-verify-provenance-attestation
+    name: ${_COSIGN_IMAGE}
+    waitFor: ['cosign-verify-sbom-attestation']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - verify-attestation
+      - --key
+      - ${_KMS_KEY_REF}
+      - --type
+      - slsaprovenance
+      - ${_IMAGE_REF}

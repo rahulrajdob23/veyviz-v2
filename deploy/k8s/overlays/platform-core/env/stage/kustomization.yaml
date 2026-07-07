@@ -1,0 +1,46 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../common
+  - namespace.yaml
+  - platform-core-overlay-profile.yaml
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/environment: stage
+      gitops.veyviz.com/scope: platform-core-env
+commonAnnotations:
+  veyviz.io/gitops-entrypoint: platform-core-env-stage
+  veyviz.io/rendered-output: deploy/k8s/rendered/stage/platform-core
+patches:
+  - target:
+      kind: Deployment
+    path: namespace-patch.yaml
+  - target:
+      kind: Service
+    path: namespace-patch.yaml
+  - target:
+      kind: ConfigMap
+    path: namespace-patch.yaml
+  - target:
+      kind: NetworkPolicy
+    path: namespace-patch.yaml
+  - target:
+      kind: ServiceAccount
+    path: namespace-patch.yaml
+  - target:
+      kind: SecretProviderClass
+    path: namespace-patch.yaml
+  - target:
+      kind: ExternalSecret
+    path: namespace-patch.yaml
+replicas:
+  - name: web
+    count: 2
+  - name: api-gateway-core
+    count: 2
+  - name: topology-service
+    count: 2
+  - name: keycloak
+    count: 1

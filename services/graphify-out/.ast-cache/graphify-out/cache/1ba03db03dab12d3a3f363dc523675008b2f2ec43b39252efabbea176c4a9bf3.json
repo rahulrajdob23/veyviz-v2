@@ -1,0 +1,457 @@
+{
+  "nodes": [
+    {
+      "id": "watchlist_src_domains_watchlist_watchlist_service_ts",
+      "label": "watchlist.service.ts",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice",
+      "label": "WatchlistDomainService",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L24"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L25"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L27"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_get",
+      "label": ".get()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L33"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_create",
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L42"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_update",
+      "label": ".update()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L51"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_delete",
+      "label": ".delete()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L63"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_snapshot",
+      "label": ".snapshot()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L72"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_changes",
+      "label": ".changes()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L78"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_getsyncconfig",
+      "label": ".getSyncConfig()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L88"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_upsertsyncconfig",
+      "label": ".upsertSyncConfig()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L98"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_ingestalertmatch",
+      "label": ".ingestAlertMatch()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L111"
+    },
+    {
+      "id": "watchlist_service_watchlistdomainservice_requiretenant",
+      "label": ".requireTenant()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L131"
+    }
+  ],
+  "edges": [
+    {
+      "source": "watchlist_src_domains_watchlist_watchlist_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_domains_watchlist_watchlist_service_ts",
+      "target": "watchlist_src_dto_watchlist_dto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_domains_watchlist_watchlist_service_ts",
+      "target": "watchlist_src_services_watchlist_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_domains_watchlist_watchlist_service_ts",
+      "target": "watchlist_src_domains_internal_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_domains_watchlist_watchlist_service_ts",
+      "target": "watchlist_service_watchlistdomainservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_get",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_create",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L42",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_update",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L51",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_delete",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_snapshot",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L72",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_changes",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L78",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_getsyncconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L88",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_upsertsyncconfig",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L98",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_ingestalertmatch",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L111",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L131",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_list",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_get",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_create",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_update",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_delete",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L65",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_snapshot",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L74",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_changes",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L80",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_getsyncconfig",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_upsertsyncconfig",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L100",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_service_watchlistdomainservice_ingestalertmatch",
+      "target": "watchlist_service_watchlistdomainservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L113",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_list",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_get",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_get",
+      "callee": "getById",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_create",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L43"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_update",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L52"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_delete",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_snapshot",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_snapshot",
+      "callee": "getSnapshot",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_changes",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_changes",
+      "callee": "parse",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_changes",
+      "callee": "listChanges",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_getsyncconfig",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_getsyncconfig",
+      "callee": "trim",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L91"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_upsertsyncconfig",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L99"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_upsertsyncconfig",
+      "callee": "trim",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L101"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_ingestalertmatch",
+      "callee": "requireInternalServiceToken",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_ingestalertmatch",
+      "callee": "isFinite",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "watchlist_service_watchlistdomainservice_ingestalertmatch",
+      "callee": "Number",
+      "source_file": "watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "source_location": "L126"
+    }
+  ]
+}

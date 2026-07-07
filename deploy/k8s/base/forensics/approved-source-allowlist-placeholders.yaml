@@ -1,0 +1,46 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ForensicsApprovedSourceAllowlistProfile
+metadata:
+  name: forensics-approved-source-allowlist-placeholders
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: source-allowlist
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    source-policy.veyviz.com/real-hosts-in-base: 'false'
+spec:
+  implementationState: placeholder-only
+  approvedSources:
+    configMapRef: forensics-service-config
+    key: FORENSICS_ALLOWED_SOURCE_HOSTS
+    overlayFillRequired: true
+    realHostsInBaseAllowed: false
+    constraints:
+      requireHttps: true
+      allowCredentials: false
+      allowIpLiterals: false
+      allowLocalhost: false
+      allowPrivateHosts: false
+      allowQueryForApprovedUrlSources: false
+      allowQueryForRecordingSignedUrls: true
+    durableAuthorityRefs:
+      recordings: recordings-service-metadata-and-gcs-object-reference
+      watchlistFaces: watchlist-service-metadata-and-gcs-object-reference
+      forensicsEvidenceMetadata: forensics-cloudsql-postgres
+  approvedProcessors:
+    configMapRef: forensics-service-config
+    key: FORENSICS_ALLOWED_PROCESSOR_BASE_URLS
+    overlayFillRequired: true
+    realHostsInBaseAllowed: false
+    constraints:
+      requireAllowlist: true
+      disallowCredentials: true
+      disallowLocalhost: true
+      disallowPublicIpLiteralsUnlessOverlayApproved: true
+      internalHttpOnlyWhenOverlayExplicitlyEnables: true
+  guardrails:
+    sourceAllowlistCannotGrantCapability: true
+    processorAllowlistCannotBypassNetworkPolicy: true
+    noApprovedSourceHostsInBase: true
+    noProcessorHostsInBase: true

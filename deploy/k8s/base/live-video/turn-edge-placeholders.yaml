@@ -1,0 +1,48 @@
+apiVersion: veyviz.io/v1alpha1
+kind: TurnEdgeBindingProfile
+metadata:
+  name: live-video-turn-edge-placeholders
+  labels:
+    app.kubernetes.io/name: live-video
+    app.kubernetes.io/component: turn-edge
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  implementationState: placeholder-only
+  serviceRef: turn
+  separateFromPublicHttpsGateway: true
+  exposure: turn-edge-deferred-to-overlay
+  listenerIntents:
+    - name: turn-udp
+      protocol: UDP
+      port: 3478
+      publicHttpsGatewayAllowed: false
+    - name: turn-tcp
+      protocol: TCP
+      port: 3478
+      publicHttpsGatewayAllowed: false
+    - name: turns-tcp
+      protocol: TCP
+      port: 5349
+      publicHttpsGatewayAllowed: false
+  relayPortRange:
+    min: 49152
+    max: 50175
+    overlayMustPlanFirewall: true
+    baseServiceExposesRange: false
+  addressDecision:
+    staticExternalIpDeferredToOverlay: true
+    realPublicIpInBaseAllowed: false
+    notCoveredByHttpsStaticIpPolicy: true
+  credentialSource:
+    provider: google-secret-manager
+    placeholderRef: live-video-secret-manager-placeholder
+    realSecretValuesInGitAllowed: false
+  guardrails:
+    turnOnPublicHttpsGatewayAllowed: false
+    realPublicIpsInBaseAllowed: false
+    realHostnamesInBaseAllowed: false
+    realSecretValuesInBaseAllowed: false

@@ -1,0 +1,15 @@
+{
+  "name": "@veyviz/integration-dispatcher",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.mjs",
+    "start:prod": "node src/main.mjs",
+    "test": "node --test src/**/*.test.mjs"
+  },
+  "dependencies": {
+    "ioredis": "^5.4.1",
+    "mongoose": "^8.8.1"
+  }
+}

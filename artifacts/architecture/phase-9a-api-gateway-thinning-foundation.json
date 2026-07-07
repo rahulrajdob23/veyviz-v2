@@ -1,0 +1,86 @@
+{
+  "phase": "9A",
+  "objective": "api-gateway-thinning-foundation",
+  "liveMutationPerformed": false,
+  "publicUrlChanged": false,
+  "tenantSemanticsChanged": false,
+  "authMiddlewareChanged": false,
+  "tenantMiddlewareChanged": false,
+  "packageJsonChanged": false,
+  "deployChanged": false,
+  "productionReady": false,
+  "thinGatewayAllowedResponsibilities": [
+    "auth",
+    "tenant resolution",
+    "permission checks",
+    "routing",
+    "validation",
+    "error translation"
+  ],
+  "thinGatewayGuardrails": [
+    {
+      "file": "tools/architecture/check-phase-9a-api-gateway-thinning-foundation.mjs",
+      "guardrail": "fails if Phase 9A evidence marks live mutation, public URL change, auth or tenant middleware change, package/deploy change, or production-ready status",
+      "reason": "keeps this foundation non-mutating and prevents accidental semantic expansion"
+    },
+    {
+      "file": "tools/architecture/check-phase-9a-api-gateway-thinning-foundation.mjs",
+      "guardrail": "requires the thin gateway allowed responsibility list to stay limited to auth, tenant resolution, permission checks, routing, validation, and error translation",
+      "reason": "makes gateway thinning measurable before larger service extraction work"
+    },
+    {
+      "file": "tools/architecture/check-phase-9a-api-gateway-thinning-foundation.mjs",
+      "guardrail": "requires route-group guardrail evidence for the alert taxonomy route group",
+      "reason": "adds a small source-backed proof without changing runtime route registration"
+    },
+    {
+      "file": "tools/architecture/check-phase-9a-api-gateway-thinning-foundation.mjs",
+      "guardrail": "scans Phase 9A evidence for secret-looking fragments and forbidden true mutation markers",
+      "reason": "keeps architecture artifacts safe to commit and review"
+    }
+  ],
+  "routeGroupGuardrails": [
+    {
+      "file": "services/api-gateway/src/api/alert-types/alert-types.controller.spec.ts",
+      "routeGroup": "alerts",
+      "publicRoute": "api/alert-types",
+      "guardrail": "pins class-level admin plus alerts.types.configure metadata and verifies every public alert taxonomy action forwards the existing tenant id to AlertTypesService unchanged",
+      "reason": "alert taxonomy is low-risk and already service-backed, so the foundation can prove thin forwarding without public URL or tenant semantic changes"
+    }
+  ],
+  "refactorDecisions": [
+    {
+      "decision": "no route path, auth decorator, tenant decorator, or middleware refactor in Phase 9A",
+      "reason": "the objective is a foundation guardrail; runtime behavior must remain stable"
+    },
+    {
+      "decision": "no service extraction or internal RPC package change in Phase 9A",
+      "reason": "the safe first step is regression detection before moving business logic between services"
+    },
+    {
+      "decision": "alert taxonomy route group selected for the first route guardrail",
+      "reason": "it is small, public, tenant-scoped, and already delegates to a service boundary"
+    }
+  ],
+  "forbiddenChanges": [
+    "auth middleware",
+    "tenant middleware",
+    "generated clients",
+    "package.json",
+    "deploy configuration",
+    "production configuration",
+    "public URL shape",
+    "tenant semantic behavior"
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-9a-api-gateway-thinning-foundation.test.mjs",
+    "node tools/architecture/check-phase-9a-api-gateway-thinning-foundation.mjs",
+    "pnpm --filter @veyviz/api-gateway exec jest src/api/alert-types/alert-types.controller.spec.ts --runInBand",
+    "git diff --check"
+  ],
+  "residualRisks": [
+    "Phase 9A does not remove existing gateway-owned domain state machines or direct RPC sends inventoried in Phase 8D.",
+    "The guardrail is intentionally narrow and covers alert taxonomy route forwarding first; broader route groups still need follow-up gates.",
+    "No live deployment or production runtime verification was performed."
+  ]
+}

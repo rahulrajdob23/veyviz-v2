@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingest-api
+  annotations:
+    connectivity.veyviz.com/machine-ingress-route: /ingest-api
+    connectivity.veyviz.com/public-browser-ingress: 'false'
+    connectivity.veyviz.com/redis-direct: 'false'
+    connectivity.veyviz.com/raw-mqtt-public: 'false'
+    connectivity.veyviz.com/raw-rtsp-public: 'false'
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ingest-api
+    app.kubernetes.io/component: external-ingest
+  ports:
+    - name: http
+      port: 3102
+      targetPort: http

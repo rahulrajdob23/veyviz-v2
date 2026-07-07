@@ -1,0 +1,16 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: legal-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      ['build', '-f', 'services/legal/Dockerfile', '-t', '${_REGISTRY}/legal-service:${_TAG}', '.']
+
+images:
+  - ${_REGISTRY}/legal-service:${_TAG}

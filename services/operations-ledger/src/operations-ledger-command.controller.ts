@@ -1,0 +1,128 @@
+import { Controller } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
+import {
+  OPERATIONS_LEDGER_COMMANDS,
+  type OperationsLedgerCommand,
+} from './contracts/operations-ledger-command-contracts';
+import { OperationsLedgerService } from './operations-ledger.service';
+
+@Controller()
+export class OperationsLedgerCommandController {
+  static readonly commands = OPERATIONS_LEDGER_COMMANDS;
+
+  constructor(private readonly operationsLedger: OperationsLedgerService) {}
+
+  @MessagePattern({ cmd: 'operations.ledger.events' })
+  events(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.events', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.events.review' })
+  reviewEvent(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.events.review', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.exceptions.get' })
+  getException(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.exceptions.get', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.exceptions.decision' })
+  decideException(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.exceptions.decision', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.areas' })
+  areas(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.areas', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.areas.upsert' })
+  upsertArea(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.areas.upsert', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.rules' })
+  rules(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.rules', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.rule_templates' })
+  ruleTemplates(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.rule_templates', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.rule_instances.create' })
+  createRuleInstance(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.rule_instances.create', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.rule_instances.update' })
+  updateRuleInstance(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.rule_instances.update', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.contexts' })
+  contexts(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.contexts', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.contexts.create' })
+  createContext(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.contexts.create', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.contexts.update' })
+  updateContext(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.contexts.update', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.camera_capabilities' })
+  cameraCapabilities(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.camera_capabilities', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.evidence_health' })
+  evidenceHealth(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.evidence_health', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.camera_capabilities.update' })
+  updateCameraCapability(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.camera_capabilities.update', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.area_camera_mappings' })
+  areaCameraMappings(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.area_camera_mappings', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.report_data' })
+  reportData(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.report_data', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.reports.create' })
+  createReport(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.reports.create', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.reports.get' })
+  getReport(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.reports.get', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.lpr_visit_decision.record' })
+  lprVisitDecision(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.lpr_visit_decision.record', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.calibration_published' })
+  calibrationPublished(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.calibration_published', payload);
+  }
+
+  private delegate(command: OperationsLedgerCommand, payload: unknown) {
+    return this.operationsLedger.handleCommand(command, payload);
+  }
+}

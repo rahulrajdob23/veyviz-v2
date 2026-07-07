@@ -1,0 +1,1123 @@
+{{- if .Values.keycloakBootstrap.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-prod-bootstrap-script
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: identity-bootstrap
+data:
+  prod-keycloak-bootstrap.mjs: |
+    import { readFileSync } from 'node:fs';
+    import { createRequire } from 'node:module';
+
+    const require = createRequire('/app/package.json');
+
+    const keycloakBaseUrl = requiredEnv('KEYCLOAK_BASE_URL').replace(/\/$/, '');
+    const gatewayBaseUrl = requiredEnv('GATEWAY_BASE_URL').replace(/\/$/, '');
+    const realm = requiredEnv('KEYCLOAK_REALM');
+    const appHost = requiredEnv('APP_HOST');
+    const adminUser = requiredEnv('KEYCLOAK_ADMIN');
+    const adminPassword = requiredEnv('KEYCLOAK_ADMIN_PASSWORD');
+    const webClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_WEB');
+    const apiClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_API');
+    const bridgeClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_BRIDGE');
+    const e2eClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_E2E');
+    const realmDisplayName = env('KEYCLOAK_REALM_DISPLAY_NAME', realm);
+    const loginTheme = env('KEYCLOAK_LOGIN_THEME', 'veyviz');
+    const masterRealmFrontendUrl = env('KEYCLOAK_MASTER_FRONTEND_URL', '').replace(/\/$/, '');
+    const accessTokenLifespan = intEnv('KEYCLOAK_ACCESS_TOKEN_LIFESPAN_SECONDS', 900);
+    const ssoSessionIdleTimeout = intEnv('KEYCLOAK_SSO_SESSION_IDLE_TIMEOUT_SECONDS', 28800);
+    const ssoSessionMaxLifespan = intEnv('KEYCLOAK_SSO_SESSION_MAX_LIFESPAN_SECONDS', 28800);
+    const bootstrapAdminUsername = requiredEnv('KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME');
+    const bootstrapAdminPassword = requiredEnv('KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD');
+    const bootstrapViewerUsername = requiredEnv('KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME');
+    const bootstrapViewerPassword = requiredEnv('KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD');
+    const bootstrapSharedViewerUsernames = listEnv('KEYCLOAK_BOOTSTRAP_SHARED_VIEWER_USERNAMES');
+    const bootstrapDisabledViewerUsernames = listEnv('KEYCLOAK_BOOTSTRAP_DISABLED_VIEWER_USERNAMES');
+    const bootstrapLnprDeniedUsername = env('KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME', '');
+    const bootstrapLnprDeniedPassword = env('KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD', '');
+    const internalServiceToken = readSecretFile(requiredEnv('INTERNAL_SERVICE_TOKEN_FILE'));
+
+    const fallbackAdminPermissionKeys = [
+      'alerts.alerts.delete',
+      'alerts.alerts.read',
+      'alerts.alerts.write',
+      'alerts.ingest.write',
+      'alerts.stats.read',
+      'alerts.types.configure',
+      'analytics.camera_resets.execute',
+      'analytics.conversion.read',
+      'analytics.directory.read',
+      'analytics.floor_traffic.read',
+      'analytics.global_kpis.read',
+      'analytics.history.read',
+      'analytics.hot_cold_zones.read',
+      'analytics.infrastructure.read',
+      'analytics.kpis.read',
+      'analytics.leaderboards.read',
+      'analytics.lnpr.read',
+      'analytics.perimeters.delete',
+      'analytics.perimeters.read',
+      'analytics.trends.read',
+      'analytics.tree_grid.read',
+      'camera.ptz.control',
+      'camera.registry.delete',
+      'camera.registry.read',
+      'camera.registry.write',
+      'camera.streams.read',
+      'dashboard.events.read',
+      'dashboard.history.read',
+      'dashboard.snapshots.read',
+      'device.cert_rotation.execute',
+      'device.csr.execute',
+      'device.enrollment.configure',
+      'device.enrollment.execute',
+      'device.rtsp_publish.execute',
+      'forensics.callbacks.write',
+      'forensics.searches.execute',
+      'forensics.searches.read',
+      'iam.audit.read',
+      'iam.bindings.grant',
+      'iam.bindings.read',
+      'iam.bindings.revoke',
+      'iam.permissions.delete',
+      'iam.permissions.read',
+      'iam.permissions.write',
+      'iam.revocations.read',
+      'iam.revocations.revoke',
+      'iam.roles.delete',
+      'iam.roles.read',
+      'iam.roles.write',
+      'legal.acceptances.read',
+      'lpr.authorities.notify',
+      'lpr.gate.execute',
+      'lpr.policies.delete',
+      'lpr.policies.read',
+      'lpr.policies.write',
+      'lpr.purposes.read',
+      'lpr.purposes.write',
+      'lpr.recognitions.ingest',
+      'lpr.recordings.read',
+      'lpr.settings.configure',
+      'lpr.visits.annotate',
+      'media.alert_ingest.ingest',
+      'media.recording_ingest.ingest',
+      'operations.camera_capability.read',
+      'operations.camera_capability.write',
+      'operations.context.read',
+      'operations.context.write',
+      'operations.events.export',
+      'operations.events.review',
+      'operations.evidence.view',
+      'operations.identity.read',
+      'operations.identity.write',
+      'operations.ledger.read',
+      'operations.reports.run',
+      'operations.rules.publish',
+      'operations.rules.read',
+      'operations.rules.write',
+      'recording.files.delete',
+      'recording.files.read',
+      'recording.signed_urls.export',
+      'recordings.ingest.write',
+      'report.jobs.execute',
+      'report.recipients.configure',
+      'report.recipients.read',
+      'report.summary.read',
+      'report.template_data.read',
+      'report.uploads.write',
+      'service_identity.cert_rotation.execute',
+      'storage.buckets.configure',
+      'storage.buckets.delete',
+      'storage.buckets.read',
+      'storage.buckets.sign',
+      'storage.buckets.write',
+      'storage.objects.configure',
+      'storage.objects.delete',
+      'storage.objects.read',
+      'storage.objects.sign',
+      'storage.objects.write',
+      'storage.signed_urls.configure',
+      'storage.signed_urls.delete',
+      'storage.signed_urls.read',
+      'storage.signed_urls.sign',
+      'storage.signed_urls.write',
+      'topology.agents.delete',
+      'topology.agents.read',
+      'topology.agents.write',
+      'topology.ai_rule_criteria.read',
+      'topology.ai_rule_criteria.write',
+      'topology.calibration_readiness.write',
+      'topology.device_certificates.configure',
+      'topology.device_certificates.read',
+      'topology.device_identity.configure',
+      'topology.features.delete',
+      'topology.features.read',
+      'topology.features.write',
+      'topology.polygons.delete',
+      'topology.polygons.read',
+      'topology.polygons.write',
+      'topology.service_identity.configure',
+      'topology.sites.delete',
+      'topology.sites.read',
+      'topology.sites.write',
+      'topology.sync.read',
+      'topology.zones.delete',
+      'topology.zones.read',
+      'topology.zones.write',
+      'watchlist.alerting.configure',
+      'watchlist.matches.read',
+      'watchlist.people.delete',
+      'watchlist.people.read',
+      'watchlist.people.write',
+      'watchlist.subscribers.configure',
+      'watchlist.sync.read',
+      'ws.tickets.execute',
+    ].sort();
+
+    const viewerPermissionKeys = [
+      'alerts.alerts.read',
+      'alerts.stats.read',
+      'analytics.conversion.read',
+      'analytics.directory.read',
+      'analytics.floor_traffic.read',
+      'analytics.global_kpis.read',
+      'analytics.history.read',
+      'analytics.hot_cold_zones.read',
+      'analytics.infrastructure.read',
+      'analytics.kpis.read',
+      'analytics.leaderboards.read',
+      'analytics.lnpr.read',
+      'analytics.perimeters.read',
+      'analytics.trends.read',
+      'analytics.tree_grid.read',
+      'camera.registry.read',
+      'camera.streams.read',
+      'dashboard.events.read',
+      'dashboard.history.read',
+      'dashboard.snapshots.read',
+      'forensics.searches.read',
+      'lpr.policies.read',
+      'lpr.purposes.read',
+      'lpr.recordings.read',
+      'lpr.visits.annotate',
+      'operations.camera_capability.read',
+      'operations.context.read',
+      'operations.ledger.read',
+      'operations.rules.read',
+      'recording.files.read',
+      'recording.signed_urls.export',
+      'report.recipients.read',
+      'report.summary.read',
+      'report.template_data.read',
+      'topology.agents.read',
+      'topology.ai_rule_criteria.read',
+      'topology.features.read',
+      'topology.polygons.read',
+      'topology.sites.read',
+      'topology.sync.read',
+      'topology.zones.read',
+      'watchlist.matches.read',
+      'watchlist.people.read',
+      'watchlist.sync.read',
+      'ws.tickets.execute',
+    ].sort();
+
+    function env(name, fallback) {
+      const value = process.env[name]?.trim();
+      return value || fallback;
+    }
+
+    function listEnv(name) {
+      return [...new Set(env(name, '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean))];
+    }
+
+    function intEnv(name, fallback) {
+      const parsed = Number(env(name, String(fallback)));
+      if (!Number.isInteger(parsed) || parsed <= 0) {
+        throw new Error(`${name} must be a positive integer`);
+      }
+      return parsed;
+    }
+
+    function requiredEnv(name) {
+      const value = process.env[name]?.trim();
+      if (!value) {
+        throw new Error(`${name} is required`);
+      }
+      return value;
+    }
+
+    function readSecretFile(path) {
+      const value = readFileSync(path, 'utf8').trim();
+      if (!value) {
+        throw new Error(`${path} is empty`);
+      }
+      return value;
+    }
+
+    function loadAdminPermissionKeys() {
+      try {
+        const shared = require('@veyviz/shared');
+        if (typeof shared.flattenCanonicalPermissionCatalog === 'function') {
+          const keys = shared.flattenCanonicalPermissionCatalog()
+            .map((key) => String(key).trim().toLowerCase())
+            .filter(Boolean)
+            .sort();
+          if (keys.length > 0) {
+            return keys;
+          }
+        }
+      } catch (error) {
+        console.warn('[keycloak-prod-bootstrap] shared permission catalog unavailable, using fallback', error?.message ?? error);
+      }
+      return fallbackAdminPermissionKeys;
+    }
+
+    async function sleep(ms) {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function waitFor(label, fn) {
+      let lastError;
+      for (let attempt = 1; attempt <= 90; attempt += 1) {
+        try {
+          const ok = await fn();
+          if (ok) {
+            return;
+          }
+        } catch (error) {
+          lastError = error;
+        }
+        await sleep(2000);
+      }
+      throw new Error(`${label} did not become ready: ${lastError?.message ?? 'timeout'}`);
+    }
+
+    async function postForm(url, body) {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(body),
+      });
+      if (!response.ok) {
+        throw new Error(`POST ${url} failed ${response.status}: ${await response.text()}`);
+      }
+      return response.json();
+    }
+
+    let adminAccessToken = '';
+
+    async function refreshAdminToken() {
+      const token = await postForm(`${keycloakBaseUrl}/realms/master/protocol/openid-connect/token`, {
+        grant_type: 'password',
+        client_id: 'admin-cli',
+        username: adminUser,
+        password: adminPassword,
+      });
+      adminAccessToken = token.access_token;
+      if (!adminAccessToken) {
+        throw new Error('Keycloak admin token missing');
+      }
+    }
+
+    async function adminFetch(path, init = {}, expectedStatuses = [200, 204]) {
+      if (!adminAccessToken) {
+        await refreshAdminToken();
+      }
+      const request = {
+        ...init,
+        headers: {
+          ...(init.headers ?? {}),
+          Authorization: `Bearer ${adminAccessToken}`,
+        },
+      };
+      let response = await fetch(`${keycloakBaseUrl}${path}`, request);
+      if (response.status === 401) {
+        await refreshAdminToken();
+        response = await fetch(`${keycloakBaseUrl}${path}`, {
+          ...request,
+          headers: {
+            ...(init.headers ?? {}),
+            Authorization: `Bearer ${adminAccessToken}`,
+          },
+        });
+      }
+      if (!expectedStatuses.includes(response.status)) {
+        throw new Error(`${init.method ?? 'GET'} ${path} failed ${response.status}: ${await response.text()}`);
+      }
+      if (response.status === 204) {
+        return null;
+      }
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    async function adminStatus(path) {
+      if (!adminAccessToken) {
+        await refreshAdminToken();
+      }
+      return fetch(`${keycloakBaseUrl}${path}`, {
+        headers: { Authorization: `Bearer ${adminAccessToken}` },
+      });
+    }
+
+    async function ensureMasterRealmFrontendUrl() {
+      if (!masterRealmFrontendUrl) {
+        return;
+      }
+
+      const masterRealm = await adminFetch('/admin/realms/master');
+      const attributes = { ...(masterRealm.attributes ?? {}) };
+      if (attributes.frontendUrl === masterRealmFrontendUrl) {
+        return;
+      }
+
+      await adminFetch('/admin/realms/master', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...masterRealm,
+          attributes: {
+            ...attributes,
+            frontendUrl: masterRealmFrontendUrl,
+          },
+        }),
+      }, [204]);
+      console.log(JSON.stringify({
+        event: 'keycloak_master_frontend_url_updated',
+        frontendUrl: masterRealmFrontendUrl,
+      }));
+    }
+
+    async function ensureRealm() {
+      const existing = await adminStatus(`/admin/realms/${encodeURIComponent(realm)}`);
+      const representation = {
+        realm,
+        enabled: true,
+        displayName: realmDisplayName,
+        loginTheme,
+        loginWithEmailAllowed: true,
+        registrationAllowed: false,
+        resetPasswordAllowed: true,
+        verifyEmail: false,
+        revokeRefreshToken: true,
+        accessTokenLifespan,
+        ssoSessionIdleTimeout,
+        ssoSessionMaxLifespan,
+        bruteForceProtected: true,
+        permanentLockout: false,
+        maxFailureWaitSeconds: 900,
+        minimumQuickLoginWaitSeconds: 60,
+        waitIncrementSeconds: 60,
+        failureFactor: 10,
+        passwordPolicy: 'length(15) and maxLength(128) and notUsername(undefined)',
+      };
+      if (existing.status === 404) {
+        await adminFetch('/admin/realms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(representation),
+        }, [201]);
+        return;
+      }
+      if (!existing.ok) {
+        throw new Error(`realm lookup failed ${existing.status}: ${await existing.text()}`);
+      }
+      await adminFetch(`/admin/realms/${encodeURIComponent(realm)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(representation),
+      }, [204]);
+    }
+
+    function clientRepresentation(clientId, secret, options = {}) {
+      const isWeb = clientId === 'hub-web';
+      return {
+        clientId,
+        name: clientId,
+        enabled: true,
+        protocol: 'openid-connect',
+        publicClient: false,
+        clientAuthenticatorType: 'client-secret',
+        secret,
+        standardFlowEnabled: isWeb,
+        implicitFlowEnabled: false,
+        directAccessGrantsEnabled: options.directAccessGrantsEnabled === true,
+        serviceAccountsEnabled: options.serviceAccountsEnabled === true,
+        redirectUris: isWeb ? [`https://${appHost}/api/auth/callback/keycloak`] : [],
+        webOrigins: isWeb ? [`https://${appHost}`] : [],
+        baseUrl: isWeb ? `https://${appHost}` : undefined,
+        rootUrl: isWeb ? `https://${appHost}` : undefined,
+        attributes: isWeb
+          ? {
+              'post.logout.redirect.uris': `https://${appHost}/*`,
+            }
+          : undefined,
+        protocolMappers: [
+          {
+            name: 'realm-roles',
+            protocol: 'openid-connect',
+            protocolMapper: 'oidc-usermodel-realm-role-mapper',
+            consentRequired: false,
+            config: {
+              'access.token.claim': 'true',
+              'id.token.claim': 'true',
+              'userinfo.token.claim': 'true',
+              'claim.name': 'realm_access.roles',
+              multivalued: 'true',
+              'jsonType.label': 'String',
+            },
+          },
+          {
+            name: 'hub-api-audience',
+            protocol: 'openid-connect',
+            protocolMapper: 'oidc-audience-mapper',
+            consentRequired: false,
+            config: {
+              'included.client.audience': 'hub-api',
+              'id.token.claim': 'false',
+              'access.token.claim': 'true',
+            },
+          },
+        ],
+        defaultClientScopes: ['openid', 'profile', 'email', 'roles', 'web-origins'],
+        optionalClientScopes: [],
+      };
+    }
+
+    function existingClientUpdateRepresentation(representation) {
+      const {
+        protocolMappers: _protocolMappers,
+        defaultClientScopes: _defaultClientScopes,
+        optionalClientScopes: _optionalClientScopes,
+        ...update
+      } = representation;
+      return update;
+    }
+
+    async function ensureClientProtocolMappers(clientUuid, protocolMappers) {
+      const existingMappers =
+        (await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/protocol-mappers/models`)) ?? [];
+      for (const mapper of protocolMappers ?? []) {
+        const existing = existingMappers.find((candidate) => candidate?.name === mapper.name);
+        if (existing?.id) {
+          await adminFetch(
+            `/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/protocol-mappers/models/${encodeURIComponent(existing.id)}`,
+            {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...mapper, id: existing.id }),
+            },
+            [204],
+          );
+          continue;
+        }
+        await adminFetch(
+          `/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/protocol-mappers/models`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mapper),
+          },
+          [201],
+        );
+      }
+    }
+
+    async function ensureClient(clientId, secret, options) {
+      const matches = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients?clientId=${encodeURIComponent(clientId)}`);
+      const representation = clientRepresentation(clientId, secret, options);
+      if (Array.isArray(matches) && matches[0]?.id) {
+        await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(matches[0].id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(existingClientUpdateRepresentation(representation)),
+        }, [204]);
+        await ensureClientProtocolMappers(matches[0].id, representation.protocolMappers);
+        return matches[0].id;
+      }
+      await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(representation),
+      }, [201]);
+      const created = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients?clientId=${encodeURIComponent(clientId)}`);
+      if (!created?.[0]?.id) {
+        throw new Error(`client ${clientId} was not created`);
+      }
+      await ensureClientProtocolMappers(created[0].id, representation.protocolMappers);
+      return created[0].id;
+    }
+
+    async function ensureRealmRole(name) {
+      const response = await adminStatus(`/admin/realms/${encodeURIComponent(realm)}/roles/${encodeURIComponent(name)}`);
+      if (response.status === 404) {
+        await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/roles`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        }, [201]);
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(`role lookup failed ${name} ${response.status}: ${await response.text()}`);
+      }
+    }
+
+    async function ensureUser(username, password, realmRoleNames) {
+      const usersPath = `/admin/realms/${encodeURIComponent(realm)}/users?username=${encodeURIComponent(username)}&exact=true`;
+      let users = await adminFetch(usersPath);
+      const displayName = username
+        .split('@')[0]
+        .replace(/[._-]+/g, ' ')
+        .trim() || username;
+      const payload = {
+        username,
+        email: username.includes('@') ? username : `${username}@veyviz.com`,
+        enabled: true,
+        emailVerified: true,
+        firstName: displayName,
+        lastName: 'Veyviz',
+        requiredActions: [],
+      };
+      if (!Array.isArray(users) || !users[0]?.id) {
+        const emailMatches = await adminFetch(
+          `/admin/realms/${encodeURIComponent(realm)}/users?email=${encodeURIComponent(payload.email)}&exact=true`,
+        );
+        if (Array.isArray(emailMatches) && emailMatches[0]?.id) {
+          users = emailMatches;
+        }
+      }
+      if (!Array.isArray(users) || !users[0]?.id) {
+        await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...payload,
+            credentials: [{ type: 'password', value: password, temporary: false }],
+          }),
+        }, [201]);
+        users = await adminFetch(usersPath);
+      } else {
+        const updatePayload = {
+          ...payload,
+          username: users[0].username || username,
+        };
+        await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(users[0].id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updatePayload),
+        }, [204]);
+      }
+      const userId = users?.[0]?.id;
+      if (!userId) {
+        throw new Error(`user ${username} was not created`);
+      }
+      await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(userId)}/reset-password`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'password', value: password, temporary: false }),
+      }, [204]);
+      for (const roleName of realmRoleNames) {
+        const role = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/roles/${encodeURIComponent(roleName)}`);
+        const currentRoles = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(userId)}/role-mappings/realm`);
+        if (!Array.isArray(currentRoles) || !currentRoles.some((item) => item?.name === roleName)) {
+          await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(userId)}/role-mappings/realm`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify([role]),
+          }, [204]);
+        }
+      }
+      return userId;
+    }
+
+    async function disableUserByUsernameOrEmail(identifier) {
+      const normalized = String(identifier || '').trim();
+      if (!normalized) {
+        return;
+      }
+      const usernameMatches = await adminFetch(
+        `/admin/realms/${encodeURIComponent(realm)}/users?username=${encodeURIComponent(normalized)}&exact=true`,
+      );
+      const emailMatches =
+        Array.isArray(usernameMatches) && usernameMatches[0]?.id
+          ? []
+          : await adminFetch(
+              `/admin/realms/${encodeURIComponent(realm)}/users?email=${encodeURIComponent(normalized.toLowerCase())}&exact=true`,
+            );
+      const users = Array.isArray(usernameMatches) && usernameMatches[0]?.id ? usernameMatches : emailMatches;
+      if (!Array.isArray(users) || !users[0]?.id) {
+        return;
+      }
+      const user = users[0];
+      await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(user.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...user,
+          enabled: false,
+          requiredActions: [],
+        }),
+      }, [204]);
+    }
+
+    function permissionInput(key) {
+      const [service, resource, action] = key.split('.');
+      return {
+        key,
+        service,
+        resource,
+        action,
+        description: `production bootstrap ${key}`,
+      };
+    }
+
+    async function fetchJson(url, init = {}, expectedStatuses = [200]) {
+      const response = await fetch(url, init);
+      if (!expectedStatuses.includes(response.status)) {
+        throw new Error(`${init.method ?? 'GET'} ${url} failed ${response.status}: ${await response.text()}`);
+      }
+      if (response.status === 204) {
+        return null;
+      }
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    async function waitForGateway() {
+      await waitFor('api-gateway-core', async () => {
+        const response = await fetch(`${gatewayBaseUrl}/healthz`);
+        return response.ok;
+      });
+    }
+
+    async function bootstrapIamBindings(adminSub, viewerSub, sharedViewerSubs, lnprDeniedSub) {
+      const adminPermissionKeys = loadAdminPermissionKeys();
+      const lnprDeniedPermissionKeys = viewerPermissionKeys.filter((permission) => permission !== 'analytics.lnpr.read');
+      const roles = [
+        {
+          id: 'prod.admin',
+          name: 'prod.admin',
+          description: 'Production tenant administrator',
+          permissionIds: adminPermissionKeys,
+        },
+        {
+          id: 'prod.viewer',
+          name: 'prod.viewer',
+          description: 'Production read-only operations viewer',
+          permissionIds: viewerPermissionKeys,
+        },
+      ];
+      const bindings = [
+        {
+          id: 'prod.admin.binding',
+          principalType: 'user',
+          principalId: adminSub,
+          roleId: 'prod.admin',
+          scope: 'global',
+        },
+        {
+          id: 'prod.viewer.binding',
+          principalType: 'user',
+          principalId: viewerSub,
+          roleId: 'prod.viewer',
+          scope: 'global',
+        },
+        ...sharedViewerSubs.map((principalId, index) => ({
+          id: `prod.viewer.shared.${index + 1}.binding`,
+          principalType: 'user',
+          principalId,
+          roleId: 'prod.viewer',
+          scope: 'global',
+        })),
+      ];
+      if (lnprDeniedSub) {
+        roles.push({
+          id: 'prod.lnpr-denied',
+          name: 'prod.lnpr-denied',
+          description: 'Viewer without LNPR access for access-control proof',
+          permissionIds: lnprDeniedPermissionKeys,
+        });
+        bindings.push({
+          id: 'prod.lnpr-denied.binding',
+          principalType: 'user',
+          principalId: lnprDeniedSub,
+          roleId: 'prod.lnpr-denied',
+          scope: 'global',
+        });
+      }
+      const permissions = [...new Set([...adminPermissionKeys, ...viewerPermissionKeys, ...lnprDeniedPermissionKeys])].sort();
+      await fetchJson(`${gatewayBaseUrl}/internal/iam/demo-access-bootstrap`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-internal-token': internalServiceToken,
+        },
+        body: JSON.stringify({
+          tenantId: realm,
+          actorId: adminSub,
+          permissions: permissions.map(permissionInput),
+          roles,
+          bindings,
+        }),
+      }, [200, 201]);
+    }
+
+    async function main() {
+      await waitFor('keycloak', async () => {
+        const response = await fetch(`${keycloakBaseUrl}/realms/master/.well-known/openid-configuration`);
+        return response.ok;
+      });
+      await refreshAdminToken();
+      await ensureMasterRealmFrontendUrl();
+      await ensureRealm();
+      await ensureClient('hub-api', apiClientSecret);
+      await ensureClient('hub-bridge', bridgeClientSecret, { serviceAccountsEnabled: true });
+      await ensureClient('hub-web', webClientSecret);
+      await ensureClient('hub-e2e', e2eClientSecret, { directAccessGrantsEnabled: true });
+      await ensureRealmRole('admin');
+      await ensureRealmRole('viewer');
+      const adminSub = await ensureUser(bootstrapAdminUsername, bootstrapAdminPassword, ['admin']);
+      const viewerSub = await ensureUser(bootstrapViewerUsername, bootstrapViewerPassword, ['viewer']);
+      const sharedViewerSubs = [];
+      for (const sharedViewerUsername of bootstrapSharedViewerUsernames) {
+        sharedViewerSubs.push(await ensureUser(sharedViewerUsername, bootstrapViewerPassword, ['viewer']));
+      }
+      for (const disabledViewerUsername of bootstrapDisabledViewerUsernames) {
+        await disableUserByUsernameOrEmail(disabledViewerUsername);
+      }
+      const lnprDeniedSub =
+        bootstrapLnprDeniedUsername && bootstrapLnprDeniedPassword
+          ? await ensureUser(bootstrapLnprDeniedUsername, bootstrapLnprDeniedPassword, ['viewer'])
+          : '';
+      await waitForGateway();
+      await bootstrapIamBindings(adminSub, viewerSub, sharedViewerSubs, lnprDeniedSub);
+      console.log(JSON.stringify({
+        event: 'keycloak_prod_bootstrap_complete',
+        realm,
+        users: [
+          bootstrapAdminUsername,
+          bootstrapViewerUsername,
+          ...bootstrapSharedViewerUsernames,
+          bootstrapLnprDeniedUsername,
+        ].filter(Boolean),
+      }));
+    }
+
+    main().catch((error) => {
+      console.error('[keycloak-prod-bootstrap] failed', error);
+      process.exit(1);
+    });
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: keycloak-prod-bootstrap
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: identity-bootstrap
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-weight": "20"
+spec:
+  backoffLimit: {{ .Values.keycloakBootstrap.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.keycloakBootstrap.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "veyviz-hub.labels" . | nindent 8 }}
+        app.kubernetes.io/component: identity-bootstrap
+    spec:
+      serviceAccountName: api-gateway-core
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: keycloak-prod-bootstrap
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "api-gateway" "default" "api-gateway:phase-1-scaffold") }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - node
+            - /scripts/prod-keycloak-bootstrap.mjs
+          env:
+            - name: KEYCLOAK_BASE_URL
+              value: http://keycloak:8080/keycloak
+            - name: GATEWAY_BASE_URL
+              value: http://api-gateway-core:3001/api
+            - name: KEYCLOAK_REALM
+              value: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
+            - name: KEYCLOAK_REALM_DISPLAY_NAME
+              value: {{ include "veyviz-hub.realmDisplayName" (dict "root" . "realm" (include "veyviz-hub.defaultTenantRealm" .)) | quote }}
+            - name: KEYCLOAK_LOGIN_THEME
+              value: {{ .Values.keycloakBootstrap.loginTheme | quote }}
+            {{- $keycloakAdminFrontendUrl := include "veyviz-hub.keycloakAdminFrontendUrl" . }}
+            {{- if $keycloakAdminFrontendUrl }}
+            - name: KEYCLOAK_MASTER_FRONTEND_URL
+              value: {{ $keycloakAdminFrontendUrl | quote }}
+            {{- end }}
+            - name: KEYCLOAK_ACCESS_TOKEN_LIFESPAN_SECONDS
+              value: {{ .Values.keycloakBootstrap.accessTokenLifespanSeconds | quote }}
+            - name: KEYCLOAK_SSO_SESSION_IDLE_TIMEOUT_SECONDS
+              value: {{ .Values.keycloakBootstrap.ssoSessionIdleTimeoutSeconds | quote }}
+            - name: KEYCLOAK_SSO_SESSION_MAX_LIFESPAN_SECONDS
+              value: {{ .Values.keycloakBootstrap.ssoSessionMaxLifespanSeconds | quote }}
+            - name: APP_HOST
+              value: {{ .Values.tenant.domains.hub | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME
+              value: {{ .Values.keycloakBootstrap.adminUsername | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME
+              value: {{ .Values.keycloakBootstrap.viewerUsername | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_SHARED_VIEWER_USERNAMES
+              value: {{ join "," (.Values.keycloakBootstrap.sharedViewerUsernames | default list) | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_DISABLED_VIEWER_USERNAMES
+              value: {{ join "," (.Values.keycloakBootstrap.disabledViewerUsernames | default list) | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME
+              value: {{ .Values.keycloakBootstrap.lnprDeniedUsername | quote }}
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: KEYCLOAK_ADMIN
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN_PASSWORD
+            - name: KEYCLOAK_CLIENT_SECRET_WEB
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_WEB
+            - name: KEYCLOAK_CLIENT_SECRET_API
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_API
+            - name: KEYCLOAK_CLIENT_SECRET_BRIDGE
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_BRIDGE
+            - name: KEYCLOAK_CLIENT_SECRET_E2E
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_E2E
+            - name: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
+            - name: KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD
+            - name: KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: bootstrap-script
+              mountPath: /scripts
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: bootstrap-script
+          configMap:
+            name: keycloak-prod-bootstrap-script
+            defaultMode: 0555
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: api-gateway-core-secret-manager-placeholder
+{{- $primaryRealm := include "veyviz-hub.defaultTenantRealm" . }}
+{{- $extraRealms := dict }}
+{{- range .Values.keycloakBootstrap.extraRealms }}
+{{- $realm := required "keycloakBootstrap.extraRealms[].realm is required" .realm }}
+{{- $_ := set $extraRealms $realm . }}
+{{- end }}
+{{- range .Values.tenantCatalog.tenants }}
+{{- $realm := default .id .realm }}
+{{- if and $realm (ne $realm $primaryRealm) }}
+{{- $catalogEntry := dict "realm" $realm "displayName" (default $realm .displayName) }}
+{{- with .keycloak }}
+{{- range $key, $value := . }}
+{{- $_ := set $catalogEntry $key $value }}
+{{- end }}
+{{- end }}
+{{- $legacyEntry := get $extraRealms $realm | default dict }}
+{{- $_ := set $extraRealms $realm (mergeOverwrite $catalogEntry $legacyEntry) }}
+{{- end }}
+{{- end }}
+{{- range $realm, $realmConfig := $extraRealms }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "keycloak-prod-bootstrap-%s" $realm | lower | replace "_" "-" | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: identity-bootstrap
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-weight": "21"
+spec:
+  backoffLimit: {{ $.Values.keycloakBootstrap.backoffLimit }}
+  ttlSecondsAfterFinished: {{ $.Values.keycloakBootstrap.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "veyviz-hub.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: identity-bootstrap
+    spec:
+      serviceAccountName: api-gateway-core
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: keycloak-prod-bootstrap
+          image: {{ include "veyviz-hub.image" (dict "root" $ "name" "api-gateway" "default" "api-gateway:phase-1-scaffold") }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - node
+            - /scripts/prod-keycloak-bootstrap.mjs
+          env:
+            - name: KEYCLOAK_BASE_URL
+              value: http://keycloak:8080/keycloak
+            - name: GATEWAY_BASE_URL
+              value: http://api-gateway-core:3001/api
+            - name: KEYCLOAK_REALM
+              value: {{ $realm | quote }}
+            - name: KEYCLOAK_REALM_DISPLAY_NAME
+              value: {{ default (include "veyviz-hub.realmDisplayName" (dict "root" $ "realm" $realm)) $realmConfig.displayName | quote }}
+            - name: KEYCLOAK_LOGIN_THEME
+              value: {{ $.Values.keycloakBootstrap.loginTheme | quote }}
+            - name: KEYCLOAK_ACCESS_TOKEN_LIFESPAN_SECONDS
+              value: {{ $.Values.keycloakBootstrap.accessTokenLifespanSeconds | quote }}
+            - name: KEYCLOAK_SSO_SESSION_IDLE_TIMEOUT_SECONDS
+              value: {{ $.Values.keycloakBootstrap.ssoSessionIdleTimeoutSeconds | quote }}
+            - name: KEYCLOAK_SSO_SESSION_MAX_LIFESPAN_SECONDS
+              value: {{ $.Values.keycloakBootstrap.ssoSessionMaxLifespanSeconds | quote }}
+            - name: APP_HOST
+              value: {{ $.Values.tenant.domains.hub | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME
+              value: {{ default (printf "admin-%s@veyviz.com" $realm) $realmConfig.adminUsername | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME
+              value: {{ default (printf "viewer-%s@veyviz.com" $realm) $realmConfig.viewerUsername | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_SHARED_VIEWER_USERNAMES
+              value: {{ join "," ($realmConfig.sharedViewerUsernames | default list) | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_DISABLED_VIEWER_USERNAMES
+              value: {{ join "," ($realmConfig.disabledViewerUsernames | default list) | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME
+              value: {{ default "" $realmConfig.lnprDeniedUsername | quote }}
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: KEYCLOAK_ADMIN
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN_PASSWORD
+            - name: KEYCLOAK_CLIENT_SECRET_WEB
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_WEB
+            - name: KEYCLOAK_CLIENT_SECRET_API
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_API
+            - name: KEYCLOAK_CLIENT_SECRET_BRIDGE
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_BRIDGE
+            - name: KEYCLOAK_CLIENT_SECRET_E2E
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_CLIENT_SECRET_E2E
+            - name: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
+            - name: KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD
+            - name: KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: bootstrap-script
+              mountPath: /scripts
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: bootstrap-script
+          configMap:
+            name: keycloak-prod-bootstrap-script
+            defaultMode: 0555
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: api-gateway-core-secret-manager-placeholder
+{{- end }}
+{{- end }}

@@ -1,0 +1,146 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { WatchlistAlertPolicySchema, WatchlistChangesQuerySchema } from '../../dto/watchlist.dto';
+import { WatchlistService } from '../../services/watchlist.service';
+import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
+
+type WatchlistMessage = InternalMessage & {
+  id?: string;
+  clientId?: string;
+  after?: string;
+  limit?: number;
+  body?: Record<string, unknown>;
+};
+
+type IngestAlertMatchMessage = InternalMessage & {
+  body?: {
+    alertId?: string;
+    payload?: Record<string, unknown>;
+    cameraId?: string;
+    ts?: number;
+  };
+};
+
+@Injectable()
+export class WatchlistDomainService {
+  constructor(private readonly watchlist: WatchlistService) {}
+
+  async list(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.watchlist.list(tenantId);
+  }
+
+  async get(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.id) {
+      throw new BadRequestException('id is required');
+    }
+    return this.watchlist.getById(tenantId, payload.id);
+  }
+
+  async create(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    return this.watchlist.create(tenantId, payload.body as never);
+  }
+
+  async update(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.id) {
+      throw new BadRequestException('id is required');
+    }
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    return this.watchlist.update(tenantId, payload.id, payload.body as never);
+  }
+
+  async delete(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.id) {
+      throw new BadRequestException('id is required');
+    }
+    return this.watchlist.delete(tenantId, payload.id);
+  }
+
+  async snapshot(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.watchlist.getSnapshot(tenantId);
+  }
+
+  async changes(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const parsed = WatchlistChangesQuerySchema.parse({
+      after: payload.after,
+      limit: payload.limit,
+    });
+    return this.watchlist.listChanges(tenantId, parsed.after, parsed.limit);
+  }
+
+  async getSyncConfig(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const clientId = payload.clientId?.trim();
+    if (!clientId) {
+      throw new BadRequestException('clientId is required');
+    }
+    return this.watchlist.getSyncConfig(tenantId, clientId);
+  }
+
+  async upsertSyncConfig(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const clientId = payload.clientId?.trim();
+    if (!clientId) {
+      throw new BadRequestException('clientId is required');
+    }
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    return this.watchlist.upsertSyncConfig(tenantId, clientId, payload.body);
+  }
+
+  async ingestAlertMatch(payload: IngestAlertMatchMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const body = payload?.body;
+    if (!body || typeof body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    if (!body.alertId || !body.cameraId || !Number.isFinite(body.ts)) {
+      throw new BadRequestException('alertId, cameraId, and numeric ts are required');
+    }
+    return this.watchlist.ingestAlertMatch(tenantId, {
+      alertId: body.alertId,
+      cameraId: body.cameraId,
+      ts: Number(body.ts),
+      payload: body.payload,
+    });
+  }
+
+  async recordPolicyChange(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    const policy = WatchlistAlertPolicySchema.parse(payload.body);
+    return this.watchlist.recordPolicyChange(tenantId, policy);
+  }
+
+  private requireTenant(payload: InternalMessage): string {
+    const tenantId = payload?.tenantId?.trim();
+    if (!tenantId) {
+      throw new BadRequestException('tenantId is required');
+    }
+    return tenantId;
+  }
+}

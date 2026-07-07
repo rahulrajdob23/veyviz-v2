@@ -1,0 +1,57 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_config_mongo_module_ts",
+      "label": "mongo.module.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\config\\mongo.module.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "mongo_module_mongomodule",
+      "label": "MongoModule",
+      "file_type": "code",
+      "source_file": "topology\\src\\config\\mongo.module.ts",
+      "source_location": "L30"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_config_mongo_module_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\config\\mongo.module.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_config_mongo_module_ts",
+      "target": "config",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\config\\mongo.module.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_config_mongo_module_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\config\\mongo.module.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_config_mongo_module_ts",
+      "target": "mongo_module_mongomodule",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\config\\mongo.module.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

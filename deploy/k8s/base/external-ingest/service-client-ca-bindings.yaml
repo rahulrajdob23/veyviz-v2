@@ -1,0 +1,49 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServiceClientCaBindingProfile
+metadata:
+  name: external-ingest-service-client-ca-bindings
+  labels:
+    app.kubernetes.io/name: external-ingest
+    app.kubernetes.io/component: machine-auth
+    veyviz.io/capability-pack: external-ingest
+    veyviz.io/service-pack: external-ingest
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  implementationState: placeholder-only
+  issuerRef: external-ingest-machine-auth
+  secretDeliveryRef: external-ingest-machine-auth-secret-manager-placeholder
+  secretManagerReferences:
+    clientCaBundle:
+      resourceNameTemplate: projects/<project-id>/secrets/<secret-prefix>-external-ingest-service-client-ca-bundle/versions/<version>
+      mountedFile: /run/secrets/veyviz/external-ingest/SERVICE_CLIENT_CA_BUNDLE
+    edgeMtlsTrustBundle:
+      resourceNameTemplate: projects/<project-id>/secrets/<secret-prefix>-external-ingest-mtls-edge-trust-bundle/versions/<version>
+      mountedBy: machine-ingress-edge-placeholder
+    revocationFeed:
+      resourceNameTemplate: projects/<project-id>/secrets/<secret-prefix>-external-ingest-client-revocation-placeholder/versions/<version>
+      requiredForProduction: true
+  mtls:
+    clientCertificateRequired: true
+    tenantBoundCertificateRequired: true
+    browserHostsMayUseThisCa: false
+    downstreamIdentityPropagation: trusted-header-or-internal-token-exchange-placeholder
+    verifiedIdentityHeaders:
+      tenantId: x-veyviz-tenant-id
+      serviceClientId: x-veyviz-service-client-id
+      certificateFingerprint: x-veyviz-client-cert-fingerprint
+    finalCertLifecycleImplemented: false
+    enrollmentFlowImplemented: false
+    rotationFlowImplemented: false
+    revocationFlowImplemented: false
+  allowedConsumers:
+    - ingest-bootstrap
+    - ingest-api
+    - machine-ingress-edge-placeholder
+  guardrails:
+    noPrivateCaKeyInGit: true
+    noLeafClientCertificatesInGit: true
+    noHumanOidcReuse: true
+    noBrowserIngressReuse: true
+    noProductionTrustAnchor: true

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "veyviz.serviceClientPukNegativeRefresh.v1",
+  "generatedAtUtc": "2026-07-05T12:45:07.905Z",
+  "tenantId": "pukalakkatt-builders",
+  "attempted": {
+    "agentId": "full-screen-cinemas-ground",
+    "cameraId": "full-screen-cinemas-ground-cam-01"
+  },
+  "status": 403,
+  "durationMs": 333,
+  "responseDigest": "76c5845255896ed011915b6304533c333e4efa127a838716df7011fafdb20bf7",
+  "problem": {
+    "status": 403,
+    "title": "problem.title.forbidden",
+    "detail": "service client camera scope denied"
+  },
+  "passed": true,
+  "rawSecretMaterialPrinted": false
+}

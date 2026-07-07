@@ -1,0 +1,486 @@
+{
+  "contract-smoke": {
+    "description": "Short authenticated contract smoke for login/session/API contracts.",
+    "requiresAuth": true,
+    "transactionMix": {
+      "loginSession": 1,
+      "dashboardRead": 1,
+      "alertTypesRead": 1,
+      "alertsRead": 1,
+      "lprRead": 1,
+      "recordingsMetadataRead": 1,
+      "reportsMetadataRead": 1,
+      "legalStatusRead": 1,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "shared-iterations",
+      "exec": "contractSmoke",
+      "vus": 1,
+      "iterations": 1,
+      "maxDuration": "2m"
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.01"
+      ],
+      "server_errors": [
+        "count==0"
+      ],
+      "auth_failures": [
+        "count==0"
+      ],
+      "api_failures": [
+        "rate<0.01"
+      ],
+      "http_req_duration": [
+        "p(95)<2000"
+      ]
+    }
+  },
+  "onboarding-60m": {
+    "description": "Expected first-client onboarding load with 25-50 concurrent authenticated users for 60 minutes.",
+    "requiresAuth": true,
+    "transactionMix": {
+      "dashboard": 3,
+      "alerts": 2,
+      "analytics": 2,
+      "lpr": 2,
+      "recordingsMetadata": 1,
+      "reportsMetadata": 1,
+      "adminLight": 1,
+      "legalLight": 1,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "constant-vus",
+      "exec": "highConcurrencyCoreOpsJourney",
+      "vus": 50,
+      "duration": "60m"
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.01"
+      ],
+      "server_errors": [
+        "count==0"
+      ],
+      "auth_failures": [
+        "count==0"
+      ],
+      "api_failures": [
+        "rate<0.01"
+      ],
+      "page_failures": [
+        "rate<0.01"
+      ],
+      "http_req_duration": [
+        "p(95)<2000",
+        "p(99)<4000"
+      ]
+    }
+  },
+  "mtls-ingest-eventing": {
+    "description": "Service-client mTLS ingest and eventing acceptance. Run the Playwright/Node mTLS harness, then feed its summary into the post-12Z report generator.",
+    "requiresAuth": false,
+    "runner": "node-playwright-mtls-harness",
+    "externalHarness": {
+      "baseUrl": "https://ingest.veyviz.com",
+      "path": "/ingest-api/api/topology/ai-rule-measurements",
+      "requiredEvidence": [
+        "tenant A positive",
+        "tenant B negative",
+        "no-cert rejection",
+        "wrong-cert rejection when available",
+        "LPR materialization",
+        "outbox append",
+        "dispatch/replay",
+        "dashboard projection visibility"
+      ]
+    },
+    "transactionMix": {
+      "mtlsIngest": 4,
+      "badCertReject": 1,
+      "noCertReject": 1,
+      "eventingReadback": 2,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "shared-iterations",
+      "exec": "contractSmoke",
+      "vus": 1,
+      "iterations": 1,
+      "maxDuration": "2m"
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.01"
+      ],
+      "server_errors": [
+        "count==0"
+      ]
+    }
+  },
+  "stress-capacity": {
+    "description": "Capacity-finding profile ramping through 100, 250, 500, and 1000 concurrent users until latency or error thresholds are hit.",
+    "requiresAuth": true,
+    "transactionMix": {
+      "dashboard": 3,
+      "alerts": 2,
+      "analytics": 2,
+      "lpr": 2,
+      "recordingsMetadata": 1,
+      "reportsMetadata": 1,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "ramping-vus",
+      "exec": "highConcurrencyCoreOpsJourney",
+      "startVUs": 0,
+      "stages": [
+        {
+          "duration": "5m",
+          "target": 100
+        },
+        {
+          "duration": "10m",
+          "target": 100
+        },
+        {
+          "duration": "5m",
+          "target": 250
+        },
+        {
+          "duration": "10m",
+          "target": 250
+        },
+        {
+          "duration": "5m",
+          "target": 500
+        },
+        {
+          "duration": "10m",
+          "target": 500
+        },
+        {
+          "duration": "5m",
+          "target": 1000
+        },
+        {
+          "duration": "10m",
+          "target": 1000
+        },
+        {
+          "duration": "5m",
+          "target": 0
+        }
+      ]
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.05"
+      ],
+      "server_errors": [
+        "rate<0.05"
+      ],
+      "auth_failures": [
+        "rate<0.01"
+      ],
+      "http_req_duration": [
+        "p(95)<5000",
+        "p(99)<10000"
+      ]
+    }
+  },
+  "spike": {
+    "description": "Normal load, sudden 5x and 10x bursts, then return to normal.",
+    "requiresAuth": true,
+    "transactionMix": {
+      "dashboard": 3,
+      "alerts": 2,
+      "analytics": 2,
+      "lpr": 2,
+      "recordingsMetadata": 1,
+      "reportsMetadata": 1,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "ramping-vus",
+      "exec": "highConcurrencyCoreOpsJourney",
+      "startVUs": 50,
+      "stages": [
+        {
+          "duration": "5m",
+          "target": 50
+        },
+        {
+          "duration": "1m",
+          "target": 250
+        },
+        {
+          "duration": "5m",
+          "target": 250
+        },
+        {
+          "duration": "2m",
+          "target": 50
+        },
+        {
+          "duration": "1m",
+          "target": 500
+        },
+        {
+          "duration": "5m",
+          "target": 500
+        },
+        {
+          "duration": "3m",
+          "target": 50
+        },
+        {
+          "duration": "2m",
+          "target": 0
+        }
+      ]
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.03"
+      ],
+      "server_errors": [
+        "rate<0.03"
+      ],
+      "auth_failures": [
+        "rate<0.01"
+      ],
+      "http_req_duration": [
+        "p(95)<4000",
+        "p(99)<8000"
+      ]
+    }
+  },
+  "soak-2h": {
+    "description": "Minimum two-hour steady expected load soak with authenticated reads and periodic tenant isolation probes.",
+    "requiresAuth": true,
+    "transactionMix": {
+      "dashboard": 3,
+      "alerts": 2,
+      "analytics": 2,
+      "lpr": 2,
+      "recordingsMetadata": 1,
+      "reportsMetadata": 1,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "constant-vus",
+      "exec": "highConcurrencyCoreOpsJourney",
+      "vus": 50,
+      "duration": "120m"
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.01"
+      ],
+      "server_errors": [
+        "count==0"
+      ],
+      "auth_failures": [
+        "count==0"
+      ],
+      "api_failures": [
+        "rate<0.01"
+      ],
+      "page_failures": [
+        "rate<0.01"
+      ],
+      "http_req_duration": [
+        "p(95)<2000",
+        "p(99)<4000"
+      ]
+    }
+  },
+  "soak-4h": {
+    "description": "Preferred four-hour steady expected load soak with authenticated reads and periodic tenant isolation probes.",
+    "requiresAuth": true,
+    "transactionMix": {
+      "dashboard": 3,
+      "alerts": 2,
+      "analytics": 2,
+      "lpr": 2,
+      "recordingsMetadata": 1,
+      "reportsMetadata": 1,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "constant-vus",
+      "exec": "highConcurrencyCoreOpsJourney",
+      "vus": 50,
+      "duration": "240m"
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.01"
+      ],
+      "server_errors": [
+        "count==0"
+      ],
+      "auth_failures": [
+        "count==0"
+      ],
+      "api_failures": [
+        "rate<0.01"
+      ],
+      "page_failures": [
+        "rate<0.01"
+      ],
+      "http_req_duration": [
+        "p(95)<2000",
+        "p(99)<4000"
+      ]
+    }
+  },
+  "hpa-steady-40m": {
+    "description": "Post-HPA steady expected first-client load: 50 concurrent users for 40 minutes.",
+    "requiresAuth": true,
+    "transactionMix": {
+      "dashboard": 3,
+      "alerts": 2,
+      "analytics": 2,
+      "lpr": 2,
+      "recordingsMetadata": 1,
+      "reportsMetadata": 1,
+      "adminLight": 1,
+      "legalLight": 1,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "constant-vus",
+      "exec": "highConcurrencyCoreOpsJourney",
+      "vus": 50,
+      "duration": "40m"
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.05"
+      ],
+      "server_errors": [
+        "count==0"
+      ],
+      "auth_failures": [
+        "count==0"
+      ],
+      "api_failures": [
+        "rate<0.05"
+      ],
+      "page_failures": [
+        "rate<0.01"
+      ],
+      "http_req_duration": [
+        "p(95)<3000",
+        "p(99)<6000"
+      ]
+    }
+  },
+  "hpa-stress-100": {
+    "description": "Post-HPA focused stress: ramp to 100 users and hold 15 minutes.",
+    "requiresAuth": true,
+    "transactionMix": {
+      "dashboard": 3,
+      "alerts": 2,
+      "analytics": 2,
+      "lpr": 2,
+      "recordingsMetadata": 1,
+      "reportsMetadata": 1,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "ramping-vus",
+      "exec": "highConcurrencyCoreOpsJourney",
+      "startVUs": 0,
+      "stages": [
+        {
+          "duration": "5m",
+          "target": 100
+        },
+        {
+          "duration": "15m",
+          "target": 100
+        },
+        {
+          "duration": "3m",
+          "target": 0
+        }
+      ]
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.05"
+      ],
+      "server_errors": [
+        "rate<0.02"
+      ],
+      "auth_failures": [
+        "rate<0.01"
+      ],
+      "http_req_duration": [
+        "p(95)<5000",
+        "p(99)<10000"
+      ]
+    }
+  },
+  "hpa-spike-250": {
+    "description": "Post-HPA focused spike: 50 users baseline, burst to 250 users, return to 50.",
+    "requiresAuth": true,
+    "transactionMix": {
+      "dashboard": 3,
+      "alerts": 2,
+      "analytics": 2,
+      "lpr": 2,
+      "recordingsMetadata": 1,
+      "reportsMetadata": 1,
+      "tenantIsolationProbe": 1
+    },
+    "options": {
+      "executor": "ramping-vus",
+      "exec": "highConcurrencyCoreOpsJourney",
+      "startVUs": 50,
+      "stages": [
+        {
+          "duration": "5m",
+          "target": 50
+        },
+        {
+          "duration": "1m",
+          "target": 250
+        },
+        {
+          "duration": "5m",
+          "target": 250
+        },
+        {
+          "duration": "3m",
+          "target": 50
+        },
+        {
+          "duration": "2m",
+          "target": 0
+        }
+      ]
+    },
+    "thresholds": {
+      "http_req_failed": [
+        "rate<0.05"
+      ],
+      "server_errors": [
+        "rate<0.03"
+      ],
+      "auth_failures": [
+        "rate<0.01"
+      ],
+      "http_req_duration": [
+        "p(95)<5000",
+        "p(99)<10000"
+      ]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+apiVersion: veyviz.io/v1alpha1
+kind: IngressStaticIpPolicy
+metadata:
+  name: premium-https-control-plane-only
+  labels:
+    ingressSurface: public-https
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  implementationState: placeholder-only
+  defaultSharedTierIp: shared
+  premiumDedicatedIp:
+    allowed: true
+    scope: public-https-control-plane-only
+    allowedReasons:
+      - tenant-dedicated-public-ingress-isolation
+      - customer-allowlists-https-ingress-ip
+      - custom-domain-or-byo-cert-operational-isolation
+      - tenant-dedicated-waf-or-rate-policy
+      - large-traffic-or-noisy-neighbor-risk
+      - public-mtls-machine-ingress-audit-boundary
+  deniedUses:
+    - shared-tier-standard-browser-access
+    - private-rtsp-reachability
+    - raw-mqtt-reachability
+    - vpn-endpoint-addressing
+    - turn-media-addressing
+    - outbound-egress-allowlisting
+  guardrails:
+    oneStaticExternalIpIsNotUniversalProtocolAnswer: true
+    turnIpDecisionSeparate: true
+    vpnIpDecisionSeparate: true
+    egressNatDecisionSeparate: true

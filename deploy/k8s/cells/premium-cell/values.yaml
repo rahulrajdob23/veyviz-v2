@@ -1,0 +1,39 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CellProfile
+metadata:
+  name: premium-cell
+  labels:
+    isolationTier: premium-cell
+  annotations:
+    veyviz.io/scaffold: "true"
+spec:
+  target:
+    platform: gke-standard-regional
+  placement:
+    isolationTier: premium-cell
+    namespacePrefix: veyviz-cell
+    allowedServicePackPlacements:
+      - shared
+      - tenant-dedicated
+  servicePackDefaults:
+    state: deployed
+    placement: tenant-dedicated
+  connectivity:
+    defaultMode: tailscale
+    ingressClass: istio-selective
+    allowedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+  runtimeConfigController:
+    defaultMode: shadow
+  security:
+    workloadIdentity: true
+    secretManager: true
+    istioInjectionDefault: disabled
+  guardrails:
+    denyInlineSecrets: true
+    denyRedisDurableAuthority: true
+    denyDisabledCapabilityResources: true
+    requireTenantScopedNetworkPolicy: true

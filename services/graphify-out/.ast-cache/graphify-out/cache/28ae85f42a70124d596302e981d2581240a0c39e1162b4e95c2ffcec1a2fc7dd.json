@@ -1,0 +1,511 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_services_reports_service_ts",
+      "label": "reports.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "reports_service_reportsservice",
+      "label": "ReportsService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "id": "reports_service_reportsservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L89"
+    },
+    {
+      "id": "reports_service_reportsservice_withinternaltoken",
+      "label": ".withInternalToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L96"
+    },
+    {
+      "id": "reports_service_reportsservice_run",
+      "label": ".run()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L110"
+    },
+    {
+      "id": "reports_service_reportsservice_runfromgateway",
+      "label": ".runFromGateway()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L126"
+    },
+    {
+      "id": "reports_service_reportsservice_summary",
+      "label": ".summary()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L145"
+    },
+    {
+      "id": "reports_service_reportsservice_summarydata",
+      "label": ".summaryData()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L157"
+    },
+    {
+      "id": "reports_service_reportsservice_buildtemplatedata",
+      "label": ".buildTemplateData()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L165"
+    },
+    {
+      "id": "reports_service_reportsservice_templatedata",
+      "label": ".templateData()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L177"
+    },
+    {
+      "id": "reports_service_reportsservice_buildtemplatehtml",
+      "label": ".buildTemplateHtml()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L185"
+    },
+    {
+      "id": "reports_service_reportsservice_templatehtml",
+      "label": ".templateHtml()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L197"
+    },
+    {
+      "id": "reports_service_reportsservice_upload",
+      "label": ".upload()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L205"
+    },
+    {
+      "id": "reports_service_reportsservice_requiretenant",
+      "label": ".requireTenant()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L222"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_services_reports_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_reports_service_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_reports_service_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_reports_service_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_reports_service_ts",
+      "target": "api_gateway_src_common_internal_tcp_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_reports_service_ts",
+      "target": "api_gateway_src_i18n_app_i18n_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_reports_service_ts",
+      "target": "reports_service_reportsservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L86",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L89",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_withinternaltoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L96",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_run",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L110",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_runfromgateway",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L126",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_summary",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L145",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_summarydata",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L157",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_buildtemplatedata",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L165",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_templatedata",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L177",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_buildtemplatehtml",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L185",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_templatehtml",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L197",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_upload",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L205",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice",
+      "target": "reports_service_reportsservice_requiretenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L222",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_run",
+      "target": "reports_service_reportsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L111",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_run",
+      "target": "reports_service_reportsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L112",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_runfromgateway",
+      "target": "reports_service_reportsservice_run",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L135",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_summary",
+      "target": "reports_service_reportsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L146",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_summary",
+      "target": "reports_service_reportsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L147",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_summarydata",
+      "target": "reports_service_reportsservice_summary",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_buildtemplatedata",
+      "target": "reports_service_reportsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L166",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_buildtemplatedata",
+      "target": "reports_service_reportsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L167",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_templatedata",
+      "target": "reports_service_reportsservice_buildtemplatedata",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L182",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_buildtemplatehtml",
+      "target": "reports_service_reportsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L186",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_buildtemplatehtml",
+      "target": "reports_service_reportsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L187",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_templatehtml",
+      "target": "reports_service_reportsservice_buildtemplatehtml",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L202",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_upload",
+      "target": "reports_service_reportsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L206",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_service_reportsservice_upload",
+      "target": "reports_service_reportsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L207",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "reports_service_reportsservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_withinternaltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_run",
+      "callee": "currentLocale",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L119"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_run",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L121"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_run",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L122"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_summary",
+      "callee": "currentLocale",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L150"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_summary",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L152"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_summary",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L153"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_buildtemplatedata",
+      "callee": "currentLocale",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L170"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_buildtemplatedata",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L172"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_buildtemplatedata",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_buildtemplatehtml",
+      "callee": "currentLocale",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L190"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_buildtemplatehtml",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L192"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_buildtemplatehtml",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L193"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_upload",
+      "callee": "currentLocale",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L215"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_upload",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L217"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_upload",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L218"
+    },
+    {
+      "caller_nid": "reports_service_reportsservice_requiretenant",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\services\\reports.service.ts",
+      "source_location": "L223"
+    }
+  ]
+}

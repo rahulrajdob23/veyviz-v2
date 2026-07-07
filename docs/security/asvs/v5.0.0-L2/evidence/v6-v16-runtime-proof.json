@@ -1,0 +1,104 @@
+{
+  "suite": "asvs-runtime-proof-v6-v16",
+  "generated_at_utc": "2026-03-25T17:48:42.326Z",
+  "started_at_utc": "2026-03-25T17:47:55.956Z",
+  "compose_startup_strategy": "existing-running-stack",
+  "commands": [
+    {
+      "command": "node tools/security/asvs/bootstrap-demo-users.mjs --json",
+      "status": 0,
+      "started_at_utc": "2026-03-25T17:47:56.408Z",
+      "duration_ms": 3733
+    },
+    {
+      "command": "node tools/security/asvs/bootstrap-demo-access-direct.mjs --json",
+      "status": 0,
+      "started_at_utc": "2026-03-25T17:48:00.141Z",
+      "duration_ms": 1941
+    },
+    {
+      "command": "node tools/security/asvs/runtime-coverage-check.mjs --json",
+      "status": 0,
+      "started_at_utc": "2026-03-25T17:48:03.535Z",
+      "duration_ms": 4260
+    },
+    {
+      "command": "pnpm run check:asvs",
+      "status": 0,
+      "started_at_utc": "2026-03-25T17:48:07.795Z",
+      "duration_ms": 34528
+    }
+  ],
+  "health_checks": [
+    {
+      "name": "hub.api.healthz",
+      "url": "https://hub.localtest.me/api/healthz",
+      "expectedStatus": 200,
+      "status": 200,
+      "attempts": 1,
+      "ok": true
+    },
+    {
+      "name": "hub.login",
+      "url": "https://hub.localtest.me/login",
+      "expectedStatus": 200,
+      "status": 200,
+      "attempts": 1,
+      "ok": true
+    },
+    {
+      "name": "gateway.api.healthz",
+      "command": "docker compose -f docker-compose.vm.yml -f docker-compose.vm.local-override.yml --env-file .env.local.vm exec -T api-gateway-core node -e \"require('http').get('http://127.0.0.1:3001/api/healthz',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1));\"",
+      "expectedStatus": 0,
+      "status": 0,
+      "attempts": 1,
+      "ok": true
+    }
+  ],
+  "runtime_coverage_checks": [
+    {
+      "name": "jwt.malformed-bearer.rejected",
+      "ok": true,
+      "detail": "status=401, body={\"type\":\"https://httpstatuses.com/401\",\"title\":\"UnauthorizedException\",\"status\":401,\"detail\":\"invalid authorization token\",\"instance\":\"/api/iam/roles\"}"
+    },
+    {
+      "name": "audit.auth-reject.logged",
+      "ok": true,
+      "detail": "found auth.bearer.reject requestId=3576d602-49b2-40e3-95f8-c4778f847d06"
+    },
+    {
+      "name": "audit.csrf-reject.logged",
+      "ok": true,
+      "detail": "found web.bff.csrf.reject actorId=ced3e1c7-dff7-4e1d-9ead-8755c1d043af"
+    }
+  ],
+  "matrix_controls": [
+    {
+      "control_id": "V6.8.2",
+      "status": "PASS",
+      "ok": true
+    },
+    {
+      "control_id": "V16.2.1",
+      "status": "PASS",
+      "ok": true
+    },
+    {
+      "control_id": "V16.3.1",
+      "status": "PASS",
+      "ok": true
+    },
+    {
+      "control_id": "V16.3.2",
+      "status": "PASS",
+      "ok": true
+    }
+  ],
+  "artifacts": {
+    "runtime_proof_json": "docs/security/asvs/v5.0.0-L2/evidence/v6-v16-runtime-proof.json",
+    "runtime_proof_log": "docs/security/asvs/v5.0.0-L2/evidence/v6-v16-runtime-proof.log"
+  },
+  "integrity": {
+    "runtime_proof_log_sha256": "60b6e40cae299c1495b2863c2050cb7e5953e72c3b0a3f596fbe446b34328108"
+  }
+}

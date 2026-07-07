@@ -1,0 +1,163 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_services_alert_types_tenant_contract_spec_ts",
+      "label": "alert-types-tenant.contract.spec.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "alert_types_tenant_contract_spec_buildmockmodel",
+      "label": "buildMockModel()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L132"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_services_alert_types_tenant_contract_spec_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_alert_types_tenant_contract_spec_ts",
+      "target": "alerts_src_services_alert_types_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_alert_types_tenant_contract_spec_ts",
+      "target": "alert_types_tenant_contract_spec_buildmockmodel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L132",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "mockReturnValue",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L139"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L139"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "push",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L153"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L154"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L154"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L160"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L160"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "mockReturnValue",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L163"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L163"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "mockReturnValue",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L164"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L164"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L165"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L165"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L167"
+    },
+    {
+      "caller_nid": "alert_types_tenant_contract_spec_buildmockmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-types-tenant.contract.spec.ts",
+      "source_location": "L167"
+    }
+  ]
+}

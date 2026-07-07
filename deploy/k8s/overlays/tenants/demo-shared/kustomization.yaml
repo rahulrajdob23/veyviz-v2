@@ -1,0 +1,71 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../profiles/env
+  - ../../../cells
+  - ../../../profiles/tenants
+  - ../../../base/connectivity/tiers
+  - ../../../base/connectivity/modes
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      gitops.veyviz.com/environment: stage
+      gitops.veyviz.com/tenant: demo
+      gitops.veyviz.com/cell: shared
+      gitops.veyviz.com/isolation-tier: shared
+      gitops.veyviz.com/scope: tenant
+commonAnnotations:
+  veyviz.io/scaffold: "true"
+  veyviz.io/gitops-entrypoint: tenant-demo-shared
+  veyviz.io/rendered-output: rendered/k8s/stage/shared/demo
+  veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+patches:
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: EnvironmentProfile
+      metadata:
+        name: dev
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: EnvironmentProfile
+      metadata:
+        name: prod
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: CellProfile
+      metadata:
+        name: premium-cell
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: TenantDeploymentProfile
+      metadata:
+        name: acme-premium-cell
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: ConnectivityTierProfile
+      metadata:
+        name: premium-cell
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: ConnectivityModeProfile
+      metadata:
+        name: customer-vpn
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: ConnectivityModeProfile
+      metadata:
+        name: dual
+      $patch: delete
+  - patch: |-
+      apiVersion: veyviz.io/v1alpha1
+      kind: ConnectivityModeProfile
+      metadata:
+        name: public-mtls
+      $patch: delete

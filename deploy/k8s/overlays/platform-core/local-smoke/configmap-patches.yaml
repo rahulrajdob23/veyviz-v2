@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+  annotations:
+    config.veyviz.com/overlay-fill: local-smoke
+data:
+  CONFIG_PROFILE: local-smoke
+  NODE_ENV: development
+  NEXT_PUBLIC_API_BASE: http://api-gateway-core:3001
+  NEXT_PUBLIC_KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
+  NEXT_PUBLIC_DEFAULT_TENANT: local-smoke
+  SECRET_MOUNT_PATH: ""
+  SECRETS_DELIVERY_MODE: local-none
+  WORKLOAD_IDENTITY_REQUIRED: "false"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-gateway-core-config
+  annotations:
+    config.veyviz.com/overlay-fill: local-smoke
+data:
+  CONFIG_PROFILE: local-smoke
+  KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
+  KEYCLOAK_REALM: local-smoke
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: "7001"
+  SECRET_MOUNT_PATH: ""
+  SECRETS_DELIVERY_MODE: local-none
+  WORKLOAD_IDENTITY_REQUIRED: "false"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: topology-service-config
+  annotations:
+    config.veyviz.com/overlay-fill: local-smoke
+data:
+  CONFIG_PROFILE: local-smoke
+  KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
+  KEYCLOAK_REALM: local-smoke
+  MONGO_HOST: local-smoke-mongodb
+  MONGO_PORT: "27017"
+  MONGO_DATABASE: veyviz_local_smoke
+  MONGO_TLS_MODE: disabled
+  REDIS_HOST: local-smoke-redis
+  REDIS_PORT: "6379"
+  REDIS_TLS_MODE: disabled
+  SECRET_MOUNT_PATH: ""
+  SECRETS_DELIVERY_MODE: local-none
+  WORKLOAD_IDENTITY_REQUIRED: "false"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-config
+  annotations:
+    config.veyviz.com/overlay-fill: local-smoke
+data:
+  CONFIG_PROFILE: local-smoke
+  KC_DB: dev-file
+  KC_DB_URL: jdbc:h2:file:/tmp/keycloak-local-smoke
+  CLOUD_SQL_CONNECTION_NAME_REF: local-smoke-none
+  DB_ENDPOINT_HOST: local-smoke-postgres
+  DB_ENDPOINT_PORT: "5432"
+  DB_NAME: keycloak_local_smoke
+  DB_SSL_MODE: disabled
+  SECRETS_DELIVERY_MODE: local-none
+  WORKLOAD_IDENTITY_REQUIRED: "false"

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: veyviz-local-platform-core
+  labels:
+    app.kubernetes.io/name: veyviz-local-platform-core
+    platform.veyviz.com/namespace-role: platform-core-local-smoke
+    gitops.veyviz.com/environment: local
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+  annotations:
+    veyviz.io/local-smoke: "true"
+    foundation.veyviz.com/intent: local-platform-core-workload-placement

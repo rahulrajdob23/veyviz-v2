@@ -1,0 +1,141 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: vernemq
+  labels:
+    app.kubernetes.io/name: vernemq
+    app.kubernetes.io/component: media-plane
+    runtime.veyviz.com/runtime-config-target: acl
+  annotations:
+    runtime.veyviz.com/expected-acl-hash: sha256:pending
+spec:
+  replicas: 1
+  serviceName: vernemq
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vernemq
+      app.kubernetes.io/component: media-plane
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vernemq
+        app.kubernetes.io/component: media-plane
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: vernemq
+          image: vernemq/vernemq:1.13.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DOCKER_VERNEMQ_ACCEPT_EULA
+              value: 'yes'
+            - name: DOCKER_VERNEMQ_ALLOW_ANONYMOUS
+              value: 'on'
+            - name: DOCKER_VERNEMQ_PLUGINS__VMQ_ACL
+              value: 'on'
+            - name: DOCKER_VERNEMQ_VMQ_ACL__ACL_FILE
+              value: /vernemq/etc/runtime-config/vmq.acl
+          ports:
+            - name: mqtts
+              containerPort: 8883
+            - name: mqtt-ws
+              containerPort: 9001
+          volumeMounts:
+            - name: runtime-config-mqtt-acl
+              mountPath: /vernemq/etc/runtime-config
+              readOnly: true
+      volumes:
+        - name: runtime-config-mqtt-acl
+          configMap:
+            name: runtime-config-mqtt-acl
+            items:
+              - key: vmq.acl
+                path: vmq.acl
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-processor
+  labels:
+    app.kubernetes.io/name: cloud-processor
+    app.kubernetes.io/component: media-plane
+    runtime.veyviz.com/runtime-config-target: processor
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloud-processor
+      app.kubernetes.io/component: media-plane
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cloud-processor
+        app.kubernetes.io/component: media-plane
+      annotations:
+        runtime.veyviz.com/processor-manifest-hash: sha256:pending
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: cloud-processor
+          image: cloud-processor:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PROCESSOR_CAMERAS_FILE
+              value: /run/runtime-config/processor-cameras.json
+          volumeMounts:
+            - name: runtime-config-processor-cameras
+              mountPath: /run/runtime-config
+              readOnly: true
+      volumes:
+        - name: runtime-config-processor-cameras
+          configMap:
+            name: runtime-config-processor-cameras
+            items:
+              - key: processor-cameras.json
+                path: processor-cameras.json
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: live-transcoder
+  labels:
+    app.kubernetes.io/name: live-transcoder
+    app.kubernetes.io/component: media-plane
+    runtime.veyviz.com/runtime-config-target: transcoder
+  annotations:
+    runtime.veyviz.com/expected-transcoder-manifest-hash: sha256:pending
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: live-transcoder
+      app.kubernetes.io/component: media-plane
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: live-transcoder
+        app.kubernetes.io/component: media-plane
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: live-transcoder
+          image: live-transcoder:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LIVE_TRANSCODER_CAMERAS_FILE
+              value: /run/runtime-config/live-transcoder-cameras.json
+            - name: LIVE_TRANSCODER_POLL_MS
+              value: '1000'
+          volumeMounts:
+            - name: runtime-config-live-transcoder-cameras
+              mountPath: /run/runtime-config
+              readOnly: true
+      volumes:
+        - name: runtime-config-live-transcoder-cameras
+          configMap:
+            name: runtime-config-live-transcoder-cameras
+            items:
+              - key: live-transcoder-cameras.json
+                path: live-transcoder-cameras.json

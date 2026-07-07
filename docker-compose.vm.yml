@@ -1,0 +1,2046 @@
+services:
+  caddy:
+    image: caddy:2.10.2
+    ports:
+      - '${APP_HTTP_PORT:-80}:80'
+      - '${APP_HTTPS_PORT:-443}:443'
+    environment:
+      APP_HOST: ${APP_HOST}
+      KEYCLOAK_PUBLIC_HOST: ${KEYCLOAK_PUBLIC_HOST}
+      KEYCLOAK_ADMIN_PUBLIC_HOST: ${KEYCLOAK_ADMIN_PUBLIC_HOST}
+      KEYCLOAK_ADMIN_ALLOWED_IPS: ${KEYCLOAK_ADMIN_ALLOWED_IPS}
+      KEYCLOAK_ADMIN_BASIC_AUTH_USER: ${KEYCLOAK_ADMIN_BASIC_AUTH_USER}
+      KEYCLOAK_ADMIN_BASIC_AUTH_HASH: ${KEYCLOAK_ADMIN_BASIC_AUTH_HASH}
+      CADDY_TLS_ISSUER_DIRECTIVE: ${CADDY_TLS_ISSUER_DIRECTIVE}
+      ACME_EMAIL: ${ACME_EMAIL}
+      LOKI_BASIC_AUTH_USER: ${LOKI_BASIC_AUTH_USER}
+      LOKI_BASIC_AUTH_HASH: ${LOKI_BASIC_AUTH_HASH}
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - mqtt_pki:/run/device-ca:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+      - /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - web-tls
+      - api-gateway-core
+      - api-gateway-core-tls
+      - api-gateway-alerts
+      - api-gateway-alerts-tls
+      - mqtt-bridge
+      - mqtt-bridge-tls
+      - keycloak
+      - mediamtx
+      - signaling
+      - signaling-tls
+      - mqtt-pki-init
+      - internal-http-pki-init
+    extra_hosts:
+      - '${APP_HOST}:host-gateway'
+    networks:
+      hub_net:
+        aliases:
+          - caddy
+      obs_net:
+    restart: unless-stopped
+    mem_limit: 96m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  keycloak-admin-proxy:
+    image: caddy:2.10.2
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile']
+    ports:
+      - '127.0.0.1:9443:8080'
+    depends_on:
+      - keycloak
+      - internal-http-pki-init
+    volumes:
+      - ./docker/keycloak-admin-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - keycloak-admin-proxy
+    restart: unless-stopped
+    mem_limit: 64m
+    read_only: true
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  web:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: runner
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE}
+        NEXT_PUBLIC_ALERTS_WS: ${NEXT_PUBLIC_ALERTS_WS}
+        NEXT_PUBLIC_OCCUPANCY_WS: ${NEXT_PUBLIC_OCCUPANCY_WS}
+        NEXT_PUBLIC_BRIDGE_HTTP_BASE: ${NEXT_PUBLIC_BRIDGE_HTTP_BASE}
+        NEXT_PUBLIC_SIGNALING_BASE: ${NEXT_PUBLIC_SIGNALING_BASE}
+        NEXT_PUBLIC_SIGNALING_WS: ${NEXT_PUBLIC_SIGNALING_WS}
+        NEXT_PUBLIC_MEDIA_MTX_WHEP_BASE: ${NEXT_PUBLIC_MEDIA_MTX_WHEP_BASE}
+        NEXT_PUBLIC_MEDIA_MTX_HD_PATH_SUFFIX: ${NEXT_PUBLIC_MEDIA_MTX_HD_PATH_SUFFIX}
+        NEXT_PUBLIC_WHEP_RETRY_MS: ${NEXT_PUBLIC_WHEP_RETRY_MS}
+        NEXT_PUBLIC_WHEP_RETRY_INTERVAL_MS: ${NEXT_PUBLIC_WHEP_RETRY_INTERVAL_MS}
+        NEXT_PUBLIC_WHEP_START_DELAY_MS: ${NEXT_PUBLIC_WHEP_START_DELAY_MS}
+        NEXT_PUBLIC_WHEP_MAX_WAIT_MS: ${NEXT_PUBLIC_WHEP_MAX_WAIT_MS}
+        NEXT_PUBLIC_SD_H264_WHEP_MAX_WAIT_MS: ${NEXT_PUBLIC_SD_H264_WHEP_MAX_WAIT_MS}
+        NEXT_PUBLIC_STREAM_VISIBLE_THRESHOLD: ${NEXT_PUBLIC_STREAM_VISIBLE_THRESHOLD}
+        NEXT_PUBLIC_STREAM_VISIBILITY_ACTIVATE_DELAY_MS: ${NEXT_PUBLIC_STREAM_VISIBILITY_ACTIVATE_DELAY_MS}
+        NEXT_PUBLIC_STREAM_VISIBILITY_RELEASE_GRACE_MS: ${NEXT_PUBLIC_STREAM_VISIBILITY_RELEASE_GRACE_MS}
+        NEXT_PUBLIC_STREAM_TAB_HIDDEN_RELEASE_GRACE_MS: ${NEXT_PUBLIC_STREAM_TAB_HIDDEN_RELEASE_GRACE_MS}
+        NEXT_PUBLIC_WHEP_RECOVERY_INITIAL_DELAY_MS: ${NEXT_PUBLIC_WHEP_RECOVERY_INITIAL_DELAY_MS}
+        NEXT_PUBLIC_WHEP_RECOVERY_INTERVAL_MS: ${NEXT_PUBLIC_WHEP_RECOVERY_INTERVAL_MS}
+        NEXT_PUBLIC_WHEP_RECOVERY_MAX_INTERVAL_MS: ${NEXT_PUBLIC_WHEP_RECOVERY_MAX_INTERVAL_MS}
+        NEXT_PUBLIC_STREAM_POSTER_CAPTURE_INTERVAL_MS: ${NEXT_PUBLIC_STREAM_POSTER_CAPTURE_INTERVAL_MS}
+        NEXT_PUBLIC_STREAM_POSTER_CACHE_TTL_MS: ${NEXT_PUBLIC_STREAM_POSTER_CACHE_TTL_MS}
+        NEXT_PUBLIC_STREAM_POSTER_CACHE_MAX_WIDTH: ${NEXT_PUBLIC_STREAM_POSTER_CACHE_MAX_WIDTH}
+        NEXT_PUBLIC_HD_TTL_SEC: ${NEXT_PUBLIC_HD_TTL_SEC}
+        NEXT_PUBLIC_MSW: ${NEXT_PUBLIC_MSW}
+        NEXT_PUBLIC_SD_WS_BASE: ${NEXT_PUBLIC_SD_WS_BASE}
+        NEXT_PUBLIC_KEYCLOAK_BASE_URL: ${NEXT_PUBLIC_KEYCLOAK_BASE_URL}
+        NEXT_PUBLIC_KEYCLOAK_REALM: ${NEXT_PUBLIC_KEYCLOAK_REALM}
+        NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: ${NEXT_PUBLIC_KEYCLOAK_CLIENT_ID}
+        NEXT_PUBLIC_DEFAULT_TENANT: ${NEXT_PUBLIC_DEFAULT_TENANT}
+        NEXT_PUBLIC_AGENT_ONLINE_THRESHOLD_MS: ${NEXT_PUBLIC_AGENT_ONLINE_THRESHOLD_MS}
+        NEXT_PUBLIC_PTZ_COOLDOWN_MS: ${NEXT_PUBLIC_PTZ_COOLDOWN_MS}
+        NEXT_PUBLIC_PRODUCT_NAME: ${NEXT_PUBLIC_PRODUCT_NAME}
+        NEXT_PUBLIC_MALL_NAME: ${NEXT_PUBLIC_MALL_NAME}
+        NEXT_PUBLIC_MALL_CAPACITY: ${NEXT_PUBLIC_MALL_CAPACITY}
+        NEXT_PUBLIC_FLOORS_JSON: ${NEXT_PUBLIC_FLOORS_JSON}
+        NEXT_PUBLIC_OCCUPANCY_ATTENTION_THRESHOLD: ${NEXT_PUBLIC_OCCUPANCY_ATTENTION_THRESHOLD}
+        NEXT_PUBLIC_OCCUPANCY_CRITICAL_THRESHOLD: ${NEXT_PUBLIC_OCCUPANCY_CRITICAL_THRESHOLD}
+        NEXT_PUBLIC_OCCUPANCY_STALE_MS: ${NEXT_PUBLIC_OCCUPANCY_STALE_MS}
+        NEXT_PUBLIC_USE_CAMERA_REGISTRY: ${NEXT_PUBLIC_USE_CAMERA_REGISTRY}
+        NEXT_PUBLIC_STREAM_DEBUG_OVERLAYS: ${NEXT_PUBLIC_STREAM_DEBUG_OVERLAYS}
+        NEXT_PUBLIC_STREAM_REJECT_LOW_INFO_JPEG: ${NEXT_PUBLIC_STREAM_REJECT_LOW_INFO_JPEG}
+        NEXT_PUBLIC_STREAM_MIN_JPEG_LUMA_STDEV: ${NEXT_PUBLIC_STREAM_MIN_JPEG_LUMA_STDEV}
+        NEXT_PUBLIC_SD_H264_TTL_SEC: ${NEXT_PUBLIC_SD_H264_TTL_SEC}
+        API_BASE_INTERNAL: ${API_BASE_INTERNAL}
+        API_BASE_CORE: ${API_BASE_CORE}
+        API_BASE_ALERTS: ${API_BASE_ALERTS}
+        API_BASE_TOPOLOGY: ${API_BASE_TOPOLOGY}
+        API_BASE_REPORTS: ${API_BASE_REPORTS}
+        MQTT_BRIDGE_INTERNAL_BASE: ${MQTT_BRIDGE_INTERNAL_BASE}
+        MQTT_BRIDGE_API_BASE: ${MQTT_BRIDGE_API_BASE}
+        MEDIA_MTX_WHEP_BASE: ${MEDIA_MTX_WHEP_BASE}
+        APP_HOST: ${APP_HOST}
+        APP_DOMAIN: ${APP_DOMAIN}
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      HOSTNAME: 127.0.0.1
+      PORT: 3000
+      NODE_ENV: production
+      NEXT_BUILD_STANDALONE: 'true'
+      MEDIA_MTX_READ_USER: ${MEDIA_MTX_READ_USER:-viewer}
+      MEDIA_MTX_READ_PASS: ${MEDIA_MTX_READ_PASS}
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+      AUTH_REDIS_URL: ${AUTH_REDIS_URL}
+    depends_on:
+      api-gateway-core:
+        condition: service_started
+      api-gateway-alerts:
+        condition: service_started
+      keycloak:
+        condition: service_started
+      internal-http-pki-init:
+        condition: service_completed_successfully
+      redis-auth:
+        condition: service_healthy
+    extra_hosts:
+      - '${APP_HOST}:host-gateway'
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - web
+    restart: unless-stopped
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/standalone/apps/web/.next/cache
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  web-tls:
+    image: caddy:2.7
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile']
+    network_mode: service:web
+    depends_on:
+      - web
+      - internal-http-pki-init
+    environment:
+      TLS_PROXY_PORT: 3443
+      TLS_PROXY_TARGET_PORT: 3000
+      TLS_PROXY_CERT: /run/internal-http-pki/web.crt
+      TLS_PROXY_KEY: /run/internal-http-pki/web.key
+    volumes:
+      - ./docker/internal-tls-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    restart: unless-stopped
+    mem_limit: 64m
+    read_only: true
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  api-gateway-core:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      API_PORT: 3001
+      API_HOST: 127.0.0.1
+      API_GATEWAY_ROUTE_GROUPS: core,topology,recordings,watchlist,reports,analytics,forensics
+      GATEWAY_INSTANCE_ID: core
+      ALERTS_SERVICE_HOST: alerts-service
+      ALERTS_SERVICE_PORT: 7001
+      RECORDINGS_SERVICE_HOST: recordings-service
+      RECORDINGS_SERVICE_PORT: 7001
+      TOPOLOGY_SERVICE_HOST: topology-service
+      TOPOLOGY_SERVICE_PORT: 7001
+      KEYCLOAK_CLIENT_ID_API: ${KEYCLOAK_CLIENT_ID_API}
+      RTSP_PUBLISH_PUBLIC_BASE: ${RTSP_PUBLISH_PUBLIC_BASE}
+      MEDIA_MTX_RTSP_PUBLIC_BASE: ${MEDIA_MTX_RTSP_PUBLIC_BASE}
+      RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM: ${RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM}
+      MEDIA_MTX_CONTROL_API_BASE: ${MEDIA_MTX_CONTROL_API_BASE:-https://mediamtx:9997}
+      MEDIA_MTX_VIEWER_USERNAME: ${MEDIA_MTX_READ_USER:-viewer}
+      MEDIA_MTX_VIEWER_PASSWORD: ${MEDIA_MTX_READ_PASS}
+      MEDIA_MTX_INTERNAL_READ_CIDRS: ${MEDIA_MTX_INTERNAL_READ_CIDRS:-172.30.0.0/24}
+      SD_H264_TRANSCODE_ENABLED: ${SD_H264_TRANSCODE_ENABLED:-true}
+      LIVE_SD_H264_LEASE_MAX_TTL_SEC: ${LIVE_SD_H264_LEASE_MAX_TTL_SEC:-180}
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      topology-service:
+        condition: service_started
+      alerts-service:
+        condition: service_started
+      recordings-service:
+        condition: service_started
+      watchlist-service:
+        condition: service_started
+      forensics-service:
+        condition: service_started
+      reports-service:
+        condition: service_started
+      analytics-service:
+        condition: service_started
+      mqtt:
+        condition: service_started
+      signaling:
+        condition: service_started
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    # Internal-only by default; use docker-compose.vm.local-override.yml for local host port access.
+    extra_hosts:
+      - '${APP_HOST}:host-gateway'
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - api-gateway-core
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://127.0.0.1:3001/api/healthz',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1));",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 512m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  api-gateway-core-tls:
+    image: caddy:2.7
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile']
+    network_mode: service:api-gateway-core
+    depends_on:
+      - api-gateway-core
+      - internal-http-pki-init
+    environment:
+      TLS_PROXY_PORT: 3443
+      TLS_PROXY_TARGET_PORT: 3001
+      TLS_PROXY_CERT: /run/internal-http-pki/api-gateway-core.crt
+      TLS_PROXY_KEY: /run/internal-http-pki/api-gateway-core.key
+    volumes:
+      - ./docker/internal-tls-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    restart: unless-stopped
+    mem_limit: 64m
+    read_only: true
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  api-gateway-alerts:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      API_PORT: 3001
+      API_HOST: 127.0.0.1
+      API_GATEWAY_ROUTE_GROUPS: alerts
+      GATEWAY_INSTANCE_ID: alerts
+      ALERTS_SERVICE_HOST: alerts-service
+      ALERTS_SERVICE_PORT: 7001
+      RECORDINGS_SERVICE_HOST: recordings-service
+      RECORDINGS_SERVICE_PORT: 7001
+      TOPOLOGY_SERVICE_HOST: topology-service
+      TOPOLOGY_SERVICE_PORT: 7001
+      KEYCLOAK_CLIENT_ID_API: ${KEYCLOAK_CLIENT_ID_API}
+      RTSP_PUBLISH_PUBLIC_BASE: ${RTSP_PUBLISH_PUBLIC_BASE}
+      MEDIA_MTX_RTSP_PUBLIC_BASE: ${MEDIA_MTX_RTSP_PUBLIC_BASE}
+      RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM: ${RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM}
+      MEDIA_MTX_CONTROL_API_BASE: ${MEDIA_MTX_CONTROL_API_BASE:-https://mediamtx:9997}
+      MEDIA_MTX_VIEWER_USERNAME: ${MEDIA_MTX_READ_USER:-viewer}
+      MEDIA_MTX_VIEWER_PASSWORD: ${MEDIA_MTX_READ_PASS}
+      MEDIA_MTX_INTERNAL_READ_CIDRS: ${MEDIA_MTX_INTERNAL_READ_CIDRS:-172.30.0.0/24}
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      topology-service:
+        condition: service_started
+      alerts-service:
+        condition: service_started
+      recordings-service:
+        condition: service_started
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    extra_hosts:
+      - '${APP_HOST}:host-gateway'
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - api-gateway-alerts
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(3001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 512m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  api-gateway-alerts-tls:
+    image: caddy:2.7
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile']
+    network_mode: service:api-gateway-alerts
+    depends_on:
+      - api-gateway-alerts
+      - internal-http-pki-init
+    environment:
+      TLS_PROXY_PORT: 3443
+      TLS_PROXY_TARGET_PORT: 3001
+      TLS_PROXY_CERT: /run/internal-http-pki/api-gateway-alerts.crt
+      TLS_PROXY_KEY: /run/internal-http-pki/api-gateway-alerts.key
+    volumes:
+      - ./docker/internal-tls-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    restart: unless-stopped
+    mem_limit: 64m
+    read_only: true
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  alerts-service:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/alerts/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      ALERTS_HOST: 0.0.0.0
+      ALERTS_PORT: 7001
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - alerts-service
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(7001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  topology-service:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/topology/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      TOPOLOGY_HOST: 0.0.0.0
+      TOPOLOGY_PORT: 7001
+      NODE_OPTIONS: ${TOPOLOGY_NODE_OPTIONS:---max-old-space-size=512}
+      DEVICE_CA_CERT_PATH: /run/device-ca/device-ca.crt
+      DEVICE_CA_KEY_PATH: /run/device-ca/device-ca.key
+      SERVICE_CLIENT_CA_CERT_PATH: /run/device-ca/service-client-ca.crt
+      SERVICE_CLIENT_CA_KEY_PATH: /run/device-ca/service-client-ca.key
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      mqtt-pki-init:
+        condition: service_completed_successfully
+    # Internal-only by default; use docker-compose.vm.local-override.yml for local host port access.
+    volumes:
+      - mqtt_pki:/run/device-ca:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - topology-service
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(7001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: ${TOPOLOGY_CONTAINER_MEM_LIMIT:-768m}
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  recordings-service:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/recordings/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      RECORDINGS_HOST: 0.0.0.0
+      RECORDINGS_PORT: 7001
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - recordings-service
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(7001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  watchlist-service:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/watchlist/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      WATCHLIST_HOST: 0.0.0.0
+      WATCHLIST_PORT: 7001
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      CLAMAV_TIMEOUT_MS: 10000
+      CLAMAV_REQUIRED: 'true'
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      clamav:
+        condition: service_started
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - watchlist-service
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(7001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  integration-dispatcher:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/integration-dispatcher/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - integration-dispatcher
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://127.0.0.1:4012',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1));",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 128m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  forensics-service:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/forensics/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      FORENSICS_HOST: 0.0.0.0
+      FORENSICS_PORT: 7001
+      FORENSICS_REDIS_URL: ${FORENSICS_REDIS_URL}
+      FORENSICS_SEARCH_TTL_MS: ${FORENSICS_SEARCH_TTL_MS:-86400000}
+      FORENSICS_ALLOWED_SOURCE_HOSTS: ${FORENSICS_ALLOWED_SOURCE_HOSTS}
+      FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: ${FORENSICS_ALLOWED_PROCESSOR_BASE_URLS}
+      FORENSICS_PROCESSOR_BASE_URL: ${FORENSICS_PROCESSOR_BASE_URL}
+      FORENSICS_PROCESSOR_CALLBACK_BASE_URL: ${FORENSICS_PROCESSOR_CALLBACK_BASE_URL}
+      FORENSICS_PROCESSOR_TIMEOUT_MS: ${FORENSICS_PROCESSOR_TIMEOUT_MS:-15000}
+      FORENSICS_PROCESSOR_RETRIES: ${FORENSICS_PROCESSOR_RETRIES:-1}
+      FORENSICS_PROCESSOR_BEARER_TOKEN: ${FORENSICS_PROCESSOR_BEARER_TOKEN}
+      FORENSICS_DB_HOST: ${FORENSICS_DB_HOST:-forensics-db}
+      FORENSICS_DB_PORT: ${FORENSICS_DB_PORT:-5432}
+      FORENSICS_DB_NAME: ${FORENSICS_DB_NAME:-forensics}
+      FORENSICS_DB_USER: ${FORENSICS_DB_USER:-forensics}
+      FORENSICS_DB_SSLMODE: ${FORENSICS_DB_SSLMODE:-verify-full}
+      FORENSICS_DB_CA_CERT: /run/internal-http-pki/internal-http-ca.crt
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      forensics-db:
+        condition: service_healthy
+      forensics-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - forensics-service
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(7001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  forensics-db:
+    image: postgres:15-alpine
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      POSTGRES_DB: forensics
+      POSTGRES_USER: forensics
+      POSTGRES_PASSWORD: ${FORENSICS_DB_PASSWORD:?set FORENSICS_DB_PASSWORD for forensics-db}
+    command: ['/bin/sh', '/docker-forensics-db/start-tls.sh']
+    volumes:
+      - forensics_pg_data:/var/lib/postgresql/data
+      - ./docker/forensics-db:/docker-forensics-db:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    depends_on:
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U forensics -d forensics']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      hub_net:
+        aliases:
+          - forensics-db
+    restart: unless-stopped
+    mem_limit: 192m
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  forensics-migrate:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/forensics/Dockerfile
+      target: runner
+    command: ['node', 'dist/persistence/migrate.js']
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      FORENSICS_DB_HOST: ${FORENSICS_DB_HOST:-forensics-db}
+      FORENSICS_DB_PORT: ${FORENSICS_DB_PORT:-5432}
+      FORENSICS_DB_NAME: ${FORENSICS_DB_NAME:-forensics}
+      FORENSICS_DB_USER: ${FORENSICS_DB_USER:-forensics}
+      FORENSICS_DB_SSLMODE: ${FORENSICS_DB_SSLMODE:-verify-full}
+      FORENSICS_DB_CA_CERT: /run/internal-http-pki/internal-http-ca.crt
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      forensics-db:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - forensics-migrate
+    restart: 'no'
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  forensics-mock-processor:
+    image: python:3.12-alpine
+    command:
+      - python
+      - /opt/veyviz/forensics_mock_processor.py
+      - --listen-host
+      - 0.0.0.0
+      - --listen-port
+      - '8765'
+      - --public-base-url
+      - ${FORENSICS_MOCK_PROCESSOR_PUBLIC_BASE_URL:-http://forensics-mock-processor:8765}
+      - --client-cert
+      - /run/service-client/service-client.crt
+      - --client-key
+      - /run/service-client/service-client.key
+      - --ca-cert
+      - /run/internal-http-pki/internal-http-ca.crt
+      - --output
+      - /tmp/forensics_mock_processor_jobs.json
+      - --validate-source-urls
+    depends_on:
+      mqtt-pki-init:
+        condition: service_completed_successfully
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./tools/forensics-mock-processor/forensics_mock_processor.py:/opt/veyviz/forensics_mock_processor.py:ro
+      - ./runtime/forensics-mock-processor:/run/service-client:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - forensics-mock-processor
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=5).getcode()==200 else 1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    mem_limit: 96m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  reports-service:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/reports/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      REPORTS_HOST: 0.0.0.0
+      REPORTS_PORT: 7001
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      CLAMAV_TIMEOUT_MS: 10000
+      CLAMAV_REQUIRED: 'true'
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      clamav:
+        condition: service_started
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - reports-service
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(7001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  analytics-service:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/analytics/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      ANALYTICS_HOST: 0.0.0.0
+      ANALYTICS_PORT: 7001
+      ALERTS_SERVICE_HOST: alerts-service
+      ALERTS_SERVICE_PORT: 7001
+      TOPOLOGY_SERVICE_HOST: topology-service
+      TOPOLOGY_SERVICE_PORT: 7001
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - analytics-service
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(7001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  clamav:
+    image: clamav/clamav:stable
+    environment:
+      CLAMAV_NO_FRESHCLAMD: 'false'
+    volumes:
+      - clamav_data:/var/lib/clamav
+    networks:
+      hub_net:
+        aliases:
+          - clamav
+    restart: unless-stopped
+    # ClamAV database refresh/reload can exceed 1 GiB and leave clamd dead while
+    # the container stays up, so keep enough headroom for signature updates.
+    mem_limit: 2048m
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  mqtt-bridge:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/mqtt-bridge/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      MQTT_BRIDGE_HOST: 0.0.0.0
+      MQTT_URL: ${MQTT_URL_MQTT_BRIDGE:-mqtts://mqtt:8883}
+      MQTT_USERNAME: ${MQTT_USERNAME_MQTT_BRIDGE:-veyviz-bridge}
+      MQTT_PASSWORD: ${MQTT_PASSWORD_INTERNAL:-change-me-strong-password}
+      MQTT_TLS_ENABLED: 'true'
+      MQTT_MTLS_REQUIRED: 'true'
+      MQTT_TLS_CA_CERT_FILE: /run/mqtt-client/device-ca.crt
+      MQTT_TLS_CLIENT_CERT_FILE: /run/mqtt-client/veyviz-bridge.crt
+      MQTT_TLS_CLIENT_KEY_FILE: /run/mqtt-client/veyviz-bridge.key
+      MQTT_TLS_INSECURE_SKIP_VERIFY: 'false'
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mqtt:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - mqtt_pki:/run/mqtt-client:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - mqtt-bridge
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://127.0.0.1:4000/healthz',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1));",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  mqtt-bridge-tls:
+    image: caddy:2.7
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile']
+    depends_on:
+      mqtt-bridge:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    environment:
+      TLS_PROXY_PORT: 4443
+      TLS_PROXY_TARGET_HOST: mqtt-bridge
+      TLS_PROXY_TARGET_PORT: 4000
+      TLS_PROXY_CERT: /run/internal-http-pki/mqtt-bridge.crt
+      TLS_PROXY_KEY: /run/internal-http-pki/mqtt-bridge.key
+    volumes:
+      - ./docker/internal-tls-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - mqtt-bridge-tls
+    restart: unless-stopped
+    mem_limit: 64m
+    read_only: true
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  signaling:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/signaling/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      SIGNALING_HOST: 127.0.0.1
+      SIGNALING_PORT: 5000
+      MQTT_URL: ${MQTT_URL_SIGNALING:-mqtts://mqtt:8883}
+      MQTT_USERNAME: ${MQTT_USERNAME_SIGNALING:-veyviz-signaling}
+      MQTT_PASSWORD: ${MQTT_PASSWORD_INTERNAL:-change-me-strong-password}
+      MQTT_TLS_ENABLED: 'true'
+      MQTT_MTLS_REQUIRED: 'true'
+      MQTT_TLS_CA_CERT_FILE: /run/mqtt-client/device-ca.crt
+      MQTT_TLS_CLIENT_CERT_FILE: /run/mqtt-client/veyviz-signaling.crt
+      MQTT_TLS_CLIENT_KEY_FILE: /run/mqtt-client/veyviz-signaling.key
+      MQTT_TLS_INSECURE_SKIP_VERIFY: 'false'
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      mqtt:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - mqtt_pki:/run/mqtt-client:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - signaling
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(5000,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  signaling-tls:
+    image: caddy:2.7
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile']
+    network_mode: service:signaling
+    depends_on:
+      - signaling
+      - internal-http-pki-init
+    environment:
+      TLS_PROXY_PORT: 5443
+      TLS_PROXY_TARGET_PORT: 5000
+      TLS_PROXY_CERT: /run/internal-http-pki/signaling.crt
+      TLS_PROXY_KEY: /run/internal-http-pki/signaling.key
+    volumes:
+      - ./docker/internal-tls-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    restart: unless-stopped
+    mem_limit: 64m
+    read_only: true
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  cloud-processor:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: services/cloud-processor
+      dockerfile: Dockerfile
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      MQTT_URL: ${MQTT_URL_PROCESSOR:-mqtts://mqtt:8883}
+      MQTT_USERNAME: ${MQTT_USERNAME_PROCESSOR:-veyviz-processor}
+      MQTT_PASSWORD: ${MQTT_PASSWORD_INTERNAL:-change-me-strong-password}
+      MQTT_TLS_ENABLED: 'true'
+      MQTT_TLS_CA_CERT_FILE: /run/mqtt-client/device-ca.crt
+      MQTT_TLS_CLIENT_CERT_FILE: /run/mqtt-client/veyviz-processor.crt
+      MQTT_TLS_CLIENT_KEY_FILE: /run/mqtt-client/veyviz-processor.key
+      MQTT_TLS_INSECURE_SKIP_VERIFY: 'false'
+      MEDIA_MTX_RTSP_BASE: rtsp://${MEDIA_MTX_READ_USER:-viewer}:${MEDIA_MTX_READ_PASS}@mediamtx:8554
+      PROCESSOR_CAMERAS_FILE: ${PROCESSOR_CAMERAS_FILE:-/run/runtime-config/processor-cameras.json}
+      PROCESSOR_MAX_DECODER_WORKERS: ${PROCESSOR_MAX_DECODER_WORKERS:-2}
+      PROCESSOR_RTSP_OPEN_TIMEOUT_SEC: ${PROCESSOR_RTSP_OPEN_TIMEOUT_SEC:-5}
+      PROCESSOR_CAPTURE_TIMEOUT_SEC: ${PROCESSOR_CAPTURE_TIMEOUT_SEC:-10}
+      PROCESSOR_RTSP_MAX_BACKOFF_SEC: ${PROCESSOR_RTSP_MAX_BACKOFF_SEC:-30}
+    depends_on:
+      mqtt:
+        condition: service_healthy
+      mediamtx:
+        condition: service_started
+    volumes:
+      - mqtt_pki:/run/mqtt-client:ro
+      - ./runtime/generated:/run/runtime-config:ro
+    networks:
+      hub_net:
+        aliases:
+          - cloud-processor
+    restart: unless-stopped
+    mem_limit: 384m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  live-transcoder:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: services/live-transcoder
+      dockerfile: Dockerfile
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      LIVE_TRANSCODER_API_BASE: ${LIVE_TRANSCODER_API_BASE:-https://api-gateway-core:3443}
+      LIVE_TRANSCODER_CAMERAS_FILE: ${LIVE_TRANSCODER_CAMERAS_FILE:-/run/runtime-config/live-transcoder-cameras.json}
+      LIVE_TRANSCODER_PUBLISH_RTSP_BASE: ${LIVE_TRANSCODER_PUBLISH_RTSP_BASE:-rtsp://mediamtx:8554}
+      LIVE_TRANSCODER_SOURCE_READY_DEBOUNCE_SEC: ${LIVE_TRANSCODER_SOURCE_READY_DEBOUNCE_SEC:-2}
+      LIVE_TRANSCODER_SOURCE_MISSING_CONFIRM_SEC: ${LIVE_TRANSCODER_SOURCE_MISSING_CONFIRM_SEC:-2}
+      LIVE_TRANSCODER_SOURCE_ABSENCE_GRACE_SEC: ${LIVE_TRANSCODER_SOURCE_ABSENCE_GRACE_SEC:-15}
+      LIVE_TRANSCODER_RETRY_BACKOFF_SEC: ${LIVE_TRANSCODER_RETRY_BACKOFF_SEC:-3}
+      LIVE_TRANSCODER_PROBE_TIMEOUT_SEC: ${LIVE_TRANSCODER_PROBE_TIMEOUT_SEC:-8}
+      LIVE_TRANSCODER_PROBE_RETRY_ATTEMPTS: ${LIVE_TRANSCODER_PROBE_RETRY_ATTEMPTS:-2}
+      LIVE_TRANSCODER_PROBE_RETRY_INTERVAL_SEC: ${LIVE_TRANSCODER_PROBE_RETRY_INTERVAL_SEC:-1}
+      LIVE_TRANSCODER_CA_CERT_FILE: ${LIVE_TRANSCODER_CA_CERT_FILE:-/run/internal-http-pki/internal-http-ca.crt}
+      LIVE_TRANSCODER_MAX_WORKERS: ${LIVE_TRANSCODER_MAX_WORKERS:-5}
+      SD_H264_TRANSCODE_ENABLED: ${SD_H264_TRANSCODE_ENABLED:-true}
+      SD_H264_MAX_ACTIVE_TRANSCODES: ${SD_H264_MAX_ACTIVE_TRANSCODES:-auto}
+      SD_H264_TARGET_FPS: ${SD_H264_TARGET_FPS:-auto}
+      SD_H264_MAX_WIDTH: ${SD_H264_MAX_WIDTH:-source}
+      SD_H264_ADMISSION_POLICY: ${SD_H264_ADMISSION_POLICY:-prefer_video_then_snapshot}
+      MEDIA_MTX_RTSP_BASE: ${MEDIA_MTX_RTSP_BASE:-rtsp://mediamtx:8554}
+      SSL_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
+    depends_on:
+      api-gateway-core:
+        condition: service_healthy
+      mediamtx:
+        condition: service_started
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./runtime/generated:/run/runtime-config:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - live-transcoder
+    restart: unless-stopped
+    mem_limit: 1536m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  runtime-config-refresher:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/runtime-config-refresher/Dockerfile
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+      RUNTIME_CONFIG_REFRESH_POLL_MS: ${RUNTIME_CONFIG_REFRESH_POLL_MS:-2000}
+      RUNTIME_CONFIG_REFRESH_DEBOUNCE_MS: ${RUNTIME_CONFIG_REFRESH_DEBOUNCE_MS:-10000}
+      RUNTIME_CONFIG_REFRESH_MAX_PENDING_MS: ${RUNTIME_CONFIG_REFRESH_MAX_PENDING_MS:-60000}
+      RUNTIME_CONFIG_REFRESH_HTTP_PORT: ${RUNTIME_CONFIG_REFRESH_HTTP_PORT:-4011}
+      RUNTIME_CONFIG_ACL_OUTPUT_PATH: /runtime/vernemq/vmq.acl.generated
+      RUNTIME_CONFIG_PROCESSOR_OUTPUT_PATH: /runtime/generated/processor-cameras.json
+      RUNTIME_CONFIG_TRANSCODER_OUTPUT_PATH: /runtime/generated/live-transcoder-cameras.json
+      SD_H264_TRANSCODE_ENABLED: ${SD_H264_TRANSCODE_ENABLED:-true}
+      SD_H264_SOURCE_PATH_TEMPLATE: ${SD_H264_SOURCE_PATH_TEMPLATE:-tenants/{tenantId}/agents/{agentId}/{cameraId}/sd}
+      SD_H264_TARGET_PATH_TEMPLATE: ${SD_H264_TARGET_PATH_TEMPLATE:-tenants/{tenantId}/agents/{agentId}/{cameraId}/sd_h264}
+      RUNTIME_CONFIG_MQTT_SERVICE: mqtt
+      RUNTIME_CONFIG_PROCESSOR_SERVICE: cloud-processor
+      RUNTIME_CONFIG_TRANSCODER_SERVICE: live-transcoder
+      RUNTIME_CONFIG_DOCKER_SOCKET: /var/run/docker.sock
+    depends_on:
+      mongo:
+        condition: service_healthy
+      mqtt:
+        condition: service_started
+      cloud-processor:
+        condition: service_started
+      live-transcoder:
+        condition: service_started
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./docker/vernemq:/runtime/vernemq
+      - ./runtime/generated:/runtime/generated
+      - /var/run/docker.sock:/var/run/docker.sock
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - runtime-config-refresher
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://127.0.0.1:4011',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1));",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.4
+    command: ['start', '--import-realm']
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak?sslmode=verify-full&sslrootcert=/run/internal-http-pki/internal-http-ca.crt
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USERNAME}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HTTP_ENABLED: 'false'
+      KC_HTTPS_PORT: 8443
+      KC_HTTPS_CERTIFICATE_FILE: /run/internal-http-pki/keycloak.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /run/internal-http-pki/keycloak.key
+      KC_HTTP_RELATIVE_PATH: /keycloak
+      KC_PROXY: edge
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_HOST}
+      KC_HOSTNAME_ADMIN: ${KEYCLOAK_ADMIN_PUBLIC_HOST}
+      KC_HOSTNAME_STRICT: 'false'
+      KC_HOSTNAME_STRICT_HTTPS: ${KC_HOSTNAME_STRICT_HTTPS}
+      KC_HEALTH_ENABLED: 'true'
+      # OPT-01: Re-enable theme caching for production performance
+      KC_SPI_THEME_CACHE_THEMES: 'true'
+      KC_SPI_THEME_CACHE_TEMPLATES: 'true'
+      # OPT-02: Constrain JVM heap to 384 MB (was unbounded ~25% of RAM)
+      JAVA_OPTS_APPEND: '-Xms128m -Xmx384m -Djavax.net.ssl.trustStore=/run/internal-http-pki/internal-http-truststore.jks -Djavax.net.ssl.trustStorePassword=${INTERNAL_HTTP_TRUSTSTORE_PASSWORD:-changeit}'
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    networks:
+      hub_net:
+        aliases:
+          - keycloak
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak/realm-demo.json:/opt/keycloak/data/import/realm-demo.json:ro
+      - ./keycloak/themes:/opt/keycloak/themes:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    restart: unless-stopped
+    mem_limit: 512m
+    healthcheck:
+      test: ['CMD-SHELL', "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8443'"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 12
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  keycloak-demo-user-bootstrap:
+    image: quay.io/keycloak/keycloak:24.0.4
+    entrypoint: ['/bin/sh', '/opt/keycloak/bootstrap-demo-users.sh']
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      KEYCLOAK_SERVER_URL: https://keycloak:8443/keycloak
+      KEYCLOAK_TRUSTSTORE_PATH: /run/internal-http-pki/internal-http-truststore.jks
+      KEYCLOAK_TRUSTSTORE_PASSWORD: ${INTERNAL_HTTP_TRUSTSTORE_PASSWORD:-changeit}
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      hub_net:
+        aliases:
+          - keycloak-demo-user-bootstrap
+    volumes:
+      - ./keycloak/bootstrap-demo-users.sh:/opt/keycloak/bootstrap-demo-users.sh:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    restart: 'no'
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  demo-access-bootstrap:
+    image: node:20-alpine
+    command: ['node', '/opt/veyviz/bootstrap-demo-access.mjs']
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      DEMO_ACCESS_BOOTSTRAP_API_BASE: https://api-gateway-core:3443/api
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      keycloak-demo-user-bootstrap:
+        condition: service_completed_successfully
+      api-gateway-core:
+        condition: service_healthy
+    networks:
+      hub_net:
+        aliases:
+          - demo-access-bootstrap
+    volumes:
+      - ./keycloak/bootstrap-demo-access.mjs:/opt/veyviz/bootstrap-demo-access.mjs:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    restart: 'no'
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  keycloak-db:
+    # OPT-03: Switched from postgres:15 to alpine variant (saves ~400 MB disk)
+    image: postgres:15-alpine
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    command: ['/bin/sh', '/docker-keycloak-db/start-tls.sh']
+    volumes:
+      - keycloak_pg_data:/var/lib/postgresql/data
+      - ./docker/keycloak-db:/docker-keycloak-db:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    depends_on:
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U keycloak -d keycloak']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      hub_net:
+        aliases:
+          - keycloak-db
+    restart: unless-stopped
+    mem_limit: 192m
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  mongo:
+    image: mongo:7
+    # OPT-04: Constrain WiredTiger cache to 0.75 GB (was unbounded ~50% of RAM)
+    command: ['/bin/sh', '/docker-mongo/start-tls.sh']
+    volumes:
+      - mongo_data:/data/db
+      - ./docker/mongo:/docker-mongo:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    depends_on:
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mongosh --tls --tlsCAFile /run/internal-http-pki/internal-http-ca.crt --quiet --eval "try { quit(rs.status().ok === 1 ? 0 : 1); } catch (error) { quit(1); }" || exit 1',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      hub_net:
+        aliases:
+          - mongo
+    restart: unless-stopped
+    mem_limit: 3072m
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  redis:
+    image: redis:7-alpine
+    # Telemetry Redis is sized for the documented live-buffer streams:
+    # 5 streams * 20k entries * ~2 KiB/entry including Redis stream overhead
+    # is about 200 MiB; 512 MiB leaves room for bursts, fragmentation, and
+    # optional detections:* streams until the live Redis census tightens this.
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    command: ['/bin/sh', '/docker-redis/start-tls.sh']
+    volumes:
+      - redis_data:/data
+      - ./docker/redis:/docker-redis:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    depends_on:
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'redis-cli --tls --cacert /run/internal-http-pki/internal-http-ca.crt -a ${REDIS_PASSWORD} ping | grep PONG || exit 1',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    # Bind Redis only to loopback on the VM host, then expose it over the Tailnet
+    # using scripts/configure-hub-tailnet-services.sh. This keeps Redis off the
+    # public internet while still allowing approved AI producers to publish to
+    # img:stream over Tailscale.
+    ports:
+      - '127.0.0.1:${REDIS_TAILNET_BIND_PORT:-16379}:6379'
+    networks:
+      hub_net:
+        aliases:
+          - redis
+    restart: unless-stopped
+    mem_limit: ${REDIS_CONTAINER_MEM_LIMIT:-768m}
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  redis-auth:
+    image: redis:7-alpine
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      REDIS_PASSWORD: ${AUTH_REDIS_PASSWORD}
+      REDIS_MAXMEMORY: ${AUTH_REDIS_MAXMEMORY:-128mb}
+      REDIS_MAXMEMORY_POLICY: ${AUTH_REDIS_MAXMEMORY_POLICY:-volatile-lru}
+      REDIS_TLS_CERT_FILE: /run/internal-http-pki/redis-auth.crt
+      REDIS_TLS_KEY_FILE: /run/internal-http-pki/redis-auth.key
+      REDIS_TLS_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
+      REDIS_OCCUPANCY_WRITER_USERNAME: ''
+      REDIS_OCCUPANCY_WRITER_PASSWORD: ''
+      REDIS_STREAM_WRITER_KEYS: ''
+      REDIS_EXTERNAL_WRITERS_ACL_FILE: /run/redis-acl-writers/disabled.acl
+    command: ['/bin/sh', '/docker-redis/start-tls.sh']
+    volumes:
+      - redis_auth_data:/data
+      - ./docker/redis:/docker-redis:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    depends_on:
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'redis-cli --tls --cacert /run/internal-http-pki/internal-http-ca.crt -a "$$REDIS_PASSWORD" ping | grep PONG || exit 1',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      hub_net:
+        aliases:
+          - redis-auth
+    restart: unless-stopped
+    mem_limit: ${AUTH_REDIS_CONTAINER_MEM_LIMIT:-192m}
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  redis-telemetry-trimmer:
+    build:
+      context: .
+      dockerfile: tools/redis/Dockerfile
+    profiles:
+      - maintenance
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+      REDIS_TRIM_MAXLEN: ${REDIS_TRIM_MAXLEN:-20000}
+      REDIS_TRIM_DRY_RUN: ${REDIS_TRIM_DRY_RUN:-true}
+      REDIS_TRIM_INTERVAL_MS: ${REDIS_TRIM_INTERVAL_MS:-60000}
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - redis-telemetry-trimmer
+    restart: unless-stopped
+    mem_limit: 96m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  mqtt:
+    image: vernemq/vernemq:1.13.0
+    environment:
+      DOCKER_VERNEMQ_ACCEPT_EULA: 'yes'
+      # SEC-08: On the TLS listener, client certificate verification is the auth boundary.
+      # VerneMQ still requires ALLOW_ANONYMOUS=on when no password plugin is active.
+      DOCKER_VERNEMQ_ALLOW_ANONYMOUS: 'on'
+      DOCKER_VERNEMQ_PLUGINS__VMQ_PASSWD: '${MQTT_PASSWORD_AUTH_MODE:-off}'
+      DOCKER_VERNEMQ_PLUGINS__VMQ_ACL: '${MQTT_ACL_MODE:-on}'
+      DOCKER_VERNEMQ_VMQ_PASSWD__PASSWORD_FILE: '/vernemq/etc/vmq.passwd'
+      DOCKER_VERNEMQ_VMQ_ACL__ACL_FILE: '/vernemq/etc/vmq.acl'
+      DOCKER_VERNEMQ_LISTENER__TCP__DEFAULT: '${MQTT_TCP_LISTENER:-127.0.0.1:0}'
+      DOCKER_VERNEMQ_LISTENER__TCP__LOCALHOST: '127.0.0.1:0'
+      DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT: '0.0.0.0:8883'
+      DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__CAFILE: '/vernemq/etc/certs/device-ca.crt'
+      DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__CERTFILE: '/vernemq/etc/certs/mqtt-server.crt'
+      DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__KEYFILE: '/vernemq/etc/certs/mqtt-server.key'
+      DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__REQUIRE_CERTIFICATE: '${MQTT_MTLS_ENFORCE:-on}'
+      DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__USE_IDENTITY_AS_USERNAME: 'on'
+      DOCKER_VERNEMQ_LISTENER__WS__DEFAULT: '0.0.0.0:9001'
+    # SEC-07: MQTT ports are NOT exposed to the public internet.
+    # Edge agents (Raspberry Pi nodes) must connect via the api-gateway proxy
+    # or via a secure Tailscale VPN tunnel for direct broker access.
+    # Bind the TLS listener on loopback so Tailscale Serve can forward to a
+    # stable localhost endpoint instead of an ephemeral Docker bridge IP.
+    ports:
+      - '127.0.0.1:8883:8883'
+    volumes:
+      - mqtt_data:/var/lib/vernemq
+      - mqtt_pki:/vernemq/etc/certs:ro
+      - ./docker/vernemq/vmq.passwd:/vernemq/etc/vmq.passwd:ro
+      - ./docker/vernemq/vmq.acl.generated:/vernemq/etc/vmq.acl:ro
+    depends_on:
+      mqtt-pki-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', '/vernemq/bin/vmq-admin listener show >/dev/null 2>&1']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      hub_net:
+        aliases:
+          - mqtt
+    restart: unless-stopped
+    mem_limit: 384m
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  mqtt-pki-init:
+    image: alpine:3.20
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        apk add --no-cache openssl >/dev/null
+        mkdir -p /pki
+        if [ ! -s /pki/device-ca.key ] || [ ! -s /pki/device-ca.crt ]; then
+          openssl genrsa -out /pki/device-ca.key 4096
+          cat >/tmp/device-ca.cnf <<'EOF'
+        [req]
+        distinguished_name = dn
+        x509_extensions = v3_ca
+        prompt = no
+        [dn]
+        CN = Veyviz Device CA
+        O = Veyviz
+        [v3_ca]
+        basicConstraints = critical,CA:TRUE,pathlen:0
+        keyUsage = critical,keyCertSign,cRLSign
+        subjectKeyIdentifier = hash
+        authorityKeyIdentifier = keyid:always,issuer
+        EOF
+          openssl req -x509 -new -nodes -key /pki/device-ca.key -sha256 -days 3650 \
+            -config /tmp/device-ca.cnf -out /pki/device-ca.crt
+          rm -f /tmp/device-ca.cnf
+        fi
+        if [ ! -s /pki/service-client-ca.key ] || [ ! -s /pki/service-client-ca.crt ]; then
+          openssl genrsa -out /pki/service-client-ca.key 4096
+          cat >/tmp/service-client-ca.cnf <<'EOF'
+        [req]
+        distinguished_name = dn
+        x509_extensions = v3_ca
+        prompt = no
+        [dn]
+        CN = Veyviz Service Client CA
+        O = Veyviz
+        [v3_ca]
+        basicConstraints = critical,CA:TRUE,pathlen:0
+        keyUsage = critical,keyCertSign,cRLSign
+        subjectKeyIdentifier = hash
+        authorityKeyIdentifier = keyid:always,issuer
+        EOF
+          openssl req -x509 -new -nodes -key /pki/service-client-ca.key -sha256 -days 3650 \
+            -config /tmp/service-client-ca.cnf -out /pki/service-client-ca.crt
+          rm -f /tmp/service-client-ca.cnf
+        fi
+        if [ ! -s /pki/mqtt-server.key ] || [ ! -s /pki/mqtt-server.crt ]; then
+          openssl genrsa -out /pki/mqtt-server.key 2048
+          openssl req -new -key /pki/mqtt-server.key -subj "/CN=mqtt/O=Veyviz" \
+            -out /pki/mqtt-server.csr
+          cat >/tmp/mqtt-server.ext <<'EOF'
+        [v3_server]
+        subjectAltName=DNS:mqtt,DNS:localhost,DNS:hub.localtest.me,IP:127.0.0.1
+        extendedKeyUsage=serverAuth
+        keyUsage=digitalSignature,keyEncipherment
+        basicConstraints=CA:FALSE
+        subjectKeyIdentifier=hash
+        authorityKeyIdentifier=keyid,issuer
+        EOF
+          openssl x509 -req -in /pki/mqtt-server.csr -CA /pki/device-ca.crt \
+            -CAkey /pki/device-ca.key -CAcreateserial -out /pki/mqtt-server.crt \
+            -days 825 -sha256 -extfile /tmp/mqtt-server.ext -extensions v3_server
+          rm -f /pki/mqtt-server.csr /tmp/mqtt-server.ext
+        fi
+        issue_client_cert() {
+          name="$$1"
+          if [ -z "$$name" ]; then
+            echo "client cert name is required" >&2
+            exit 1
+          fi
+          if [ ! -s "/pki/$${name}.key" ] || [ ! -s "/pki/$${name}.crt" ]; then
+            openssl genrsa -out "/pki/$${name}.key" 2048
+            openssl req -new -key "/pki/$${name}.key" -subj "/CN=$${name}/O=Veyviz" \
+              -out "/pki/$${name}.csr"
+            cat >/tmp/"$${name}".ext <<'EOF'
+        [v3_client]
+        extendedKeyUsage=clientAuth
+        keyUsage=digitalSignature,keyEncipherment
+        basicConstraints=CA:FALSE
+        subjectKeyIdentifier=hash
+        authorityKeyIdentifier=keyid,issuer
+        EOF
+            openssl x509 -req -in "/pki/$${name}.csr" -CA /pki/device-ca.crt \
+              -CAkey /pki/device-ca.key -CAcreateserial -out "/pki/$${name}.crt" \
+              -days 825 -sha256 -extfile /tmp/"$${name}".ext -extensions v3_client
+            rm -f "/pki/$${name}.csr" /tmp/"$${name}".ext
+          fi
+        }
+        issue_client_cert "veyviz-bridge"
+        issue_client_cert "veyviz-signaling"
+        issue_client_cert "veyviz-processor"
+        cat /pki/device-ca.crt /pki/service-client-ca.crt >/pki/client-ca-bundle.crt
+        # Service key ownership:
+        # - app services run as uid 1000 and need client keys + CA key
+        # - VerneMQ runs as uid 10000 and needs mqtt-server.key
+        chown 1000:1000 /pki/device-ca.key /pki/service-client-ca.key /pki/veyviz-bridge.key /pki/veyviz-signaling.key /pki/veyviz-processor.key
+        chown 10000:10000 /pki/mqtt-server.key
+        chmod 640 /pki/device-ca.key /pki/service-client-ca.key /pki/mqtt-server.key /pki/veyviz-bridge.key /pki/veyviz-signaling.key /pki/veyviz-processor.key
+        chmod 644 /pki/device-ca.crt /pki/service-client-ca.crt /pki/client-ca-bundle.crt /pki/mqtt-server.crt /pki/veyviz-bridge.crt /pki/veyviz-signaling.crt /pki/veyviz-processor.crt
+        ls -l /pki
+    volumes:
+      - mqtt_pki:/pki
+    restart: 'no'
+
+  webrtc-pki-init:
+    image: alpine:3.20
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        apk add --no-cache openssl >/dev/null
+        mkdir -p /pki
+
+        if [ ! -s /pki/webrtc-dtls-ca.key ] || [ ! -s /pki/webrtc-dtls-ca.crt ]; then
+          openssl genrsa -out /pki/webrtc-dtls-ca.key 4096
+          cat >/tmp/webrtc-dtls-ca.cnf <<'EOF'
+        [req]
+        distinguished_name = dn
+        x509_extensions = v3_ca
+        prompt = no
+        [dn]
+        CN = Veyviz WebRTC DTLS CA
+        O = Veyviz
+        [v3_ca]
+        basicConstraints = critical,CA:TRUE,pathlen:0
+        keyUsage = critical,keyCertSign,cRLSign
+        subjectKeyIdentifier = hash
+        authorityKeyIdentifier = keyid:always,issuer
+        EOF
+          openssl req -x509 -new -nodes -key /pki/webrtc-dtls-ca.key -sha256 -days 3650 \
+            -config /tmp/webrtc-dtls-ca.cnf -out /pki/webrtc-dtls-ca.crt
+          rm -f /tmp/webrtc-dtls-ca.cnf
+        fi
+
+        issue_server_cert() {
+          name="$$1"
+          common_name="$$2"
+          san_list="$$3"
+          if [ ! -s "/pki/$${name}.key" ] || [ ! -s "/pki/$${name}.crt" ]; then
+            openssl genrsa -out "/pki/$${name}.key" 2048
+            openssl req -new -key "/pki/$${name}.key" -subj "/CN=$${common_name}/O=Veyviz" \
+              -out "/pki/$${name}.csr"
+            cat >/tmp/"$${name}".ext <<EOF
+        [v3_server]
+        subjectAltName=$${san_list}
+        extendedKeyUsage=serverAuth
+        keyUsage=digitalSignature,keyEncipherment
+        basicConstraints=CA:FALSE
+        subjectKeyIdentifier=hash
+        authorityKeyIdentifier=keyid,issuer
+        EOF
+            openssl x509 -req -in "/pki/$${name}.csr" -CA /pki/webrtc-dtls-ca.crt \
+              -CAkey /pki/webrtc-dtls-ca.key -CAcreateserial -out "/pki/$${name}.crt" \
+              -days 825 -sha256 -extfile /tmp/"$${name}".ext -extensions v3_server
+            rm -f "/pki/$${name}.csr" /tmp/"$${name}".ext
+          fi
+        }
+
+        mediamtx_san="DNS:localhost,DNS:hub.localtest.me,DNS:mediamtx,IP:127.0.0.1"
+        turn_san="DNS:localhost,DNS:hub.localtest.me,DNS:turn,IP:127.0.0.1"
+        if [ -n "${TURN_EXTERNAL_IP:-}" ]; then
+          turn_san="$${turn_san},IP:${TURN_EXTERNAL_IP}"
+        fi
+
+        issue_server_cert "mediamtx-webrtc" "mediamtx" "$${mediamtx_san}"
+        issue_server_cert "turn-webrtc" "turn" "$${turn_san}"
+
+        # Runtime ownership:
+        # - coturn image runs as nobody:nogroup (65534) and must read turn-webrtc.key
+        # - mediamtx image runs as root by default and can read root-owned key material
+        chown 0:0 /pki/webrtc-dtls-ca.key /pki/mediamtx-webrtc.key
+        chown 65534:65534 /pki/turn-webrtc.key
+        chmod 640 /pki/webrtc-dtls-ca.key /pki/mediamtx-webrtc.key /pki/turn-webrtc.key
+        chmod 644 /pki/webrtc-dtls-ca.crt /pki/mediamtx-webrtc.crt /pki/turn-webrtc.crt
+        ls -l /pki
+    environment:
+      TURN_EXTERNAL_IP: ${TURN_EXTERNAL_IP}
+    volumes:
+      - webrtc_pki:/pki
+    restart: 'no'
+
+  internal-http-pki-init:
+    image: alpine:3.20
+    command: ['/bin/sh', '/init.sh']
+    depends_on:
+      webrtc-pki-init:
+        condition: service_completed_successfully
+    environment:
+      INTERNAL_HTTP_TRUSTSTORE_PASSWORD: ${INTERNAL_HTTP_TRUSTSTORE_PASSWORD:-changeit}
+      REDIS_TAILNET_TLS_DNS: ${REDIS_TAILNET_TLS_DNS:-}
+    volumes:
+      - internal_http_pki:/pki
+      - webrtc_pki:/run/webrtc-pki:ro
+    configs:
+      - source: internal-http-pki-init-script
+        target: /init.sh
+    restart: 'no'
+
+  mediamtx:
+    image: bluenviron/mediamtx:1.15.5
+    depends_on:
+      webrtc-pki-init:
+        condition: service_completed_successfully
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    environment:
+      SSL_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
+    volumes:
+      - ${MEDIA_MTX_CONFIG_FILE:-./mediamtx.yml}:/mediamtx.yml:ro
+      - webrtc_pki:/run/webrtc-pki:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    ports:
+      - '127.0.0.1:${MEDIA_MTX_RTSP_HOST_PORT:-8554}:8554/tcp'
+      - '127.0.0.1:${MEDIA_MTX_HLS_HOST_PORT:-8888}:8888/tcp'
+      - '127.0.0.1:${MEDIA_MTX_WHEP_HOST_PORT:-8889}:8889/tcp'
+    networks:
+      hub_net:
+        aliases:
+          - mediamtx
+    restart: unless-stopped
+    mem_limit: 192m
+    read_only: true
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  turn:
+    image: coturn/coturn:4.5.2
+    depends_on:
+      webrtc-pki-init:
+        condition: service_completed_successfully
+    command:
+      - turnserver
+      - -n
+      - --log-file=stdout
+      - --lt-cred-mech
+      - --user=${TURN_USER}:${TURN_PASS}
+      - --realm=${TURN_REALM}
+      - --listening-port=3478
+      - --tls-listening-port=5349
+      - --min-port=49160
+      - --max-port=49200
+      - --external-ip=${TURN_EXTERNAL_IP}
+      - --cert=/run/webrtc-pki/turn-webrtc.crt
+      - --pkey=/run/webrtc-pki/turn-webrtc.key
+      - --no-tlsv1
+      - --no-tlsv1_1
+      - --cipher-list=ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
+      - --ec-curve-name=prime256v1
+      - --no-multicast-peers
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.0.0.0-192.0.0.255
+      - --denied-peer-ip=192.0.2.0-192.0.2.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=198.18.0.0-198.19.255.255
+      - --denied-peer-ip=198.51.100.0-198.51.100.255
+      - --denied-peer-ip=203.0.113.0-203.0.113.255
+      - --denied-peer-ip=224.0.0.0-239.255.255.255
+      - --denied-peer-ip=240.0.0.0-255.255.255.255
+      - --denied-peer-ip=::1
+      - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=ff00::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --fingerprint
+      - --cli-password=${TURN_CLI_PASSWORD}
+    ports:
+      - '3478:3478/udp'
+      - '3478:3478/tcp'
+      - '5349:5349/udp'
+      - '5349:5349/tcp'
+      - '49160-49200:49160-49200/udp'
+    volumes:
+      - webrtc_pki:/run/webrtc-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - turn
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          "test -s /run/webrtc-pki/turn-webrtc.key && test -s /run/webrtc-pki/turn-webrtc.crt && tr '\\000' '\\n' </proc/1/cmdline | grep -q -- '--no-tlsv1_1' && tr '\\000' '\\n' </proc/1/cmdline | grep -q -- '--denied-peer-ip=10.0.0.0-10.255.255.255'",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 192m
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  # -- Observability: Centralized Logging --------------------------
+  loki:
+    image: grafana/loki:2.9.4
+    command: ['-config.file=/etc/loki/local-config.yaml']
+    depends_on:
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./docker/loki/local-config.yaml:/etc/loki/local-config.yaml:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+      - loki_data:/loki
+    networks:
+      - obs_net
+    restart: unless-stopped
+    mem_limit: 256m
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  promtail:
+    image: grafana/promtail:2.9.4
+    command: ['-config.file=/etc/promtail/config.yml']
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./docker/promtail/config.yml:/etc/promtail/config.yml:ro
+      - internal_http_pki:/run/internal-http-pki:ro
+    depends_on:
+      - loki
+      - internal-http-pki-init
+    networks:
+      - obs_net
+    restart: unless-stopped
+    mem_limit: 128m
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  mongo_data:
+  redis_data:
+  redis_auth_data:
+  mqtt_data:
+  mqtt_pki:
+  webrtc_pki:
+  keycloak_data:
+  keycloak_pg_data:
+  forensics_pg_data:
+  caddy_data:
+  caddy_config:
+  loki_data:
+  clamav_data:
+  internal_http_pki:
+
+configs:
+  internal-http-pki-init-script:
+    file: ./docker/internal-http-pki/init.sh
+
+networks:
+  hub_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  obs_net:
+    driver: bridge
+    internal: true

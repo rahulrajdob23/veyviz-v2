@@ -1,0 +1,225 @@
+import 'reflect-metadata';
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
+import { PermissionsGuard } from '../../auth/permissions.guard';
+import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
+import { ROLES_KEY } from '../../auth/roles.decorator';
+import { RolesGuard } from '../../auth/roles.guard';
+import type { RequestUser } from '../../auth/types';
+import { IamController } from './iam.controller';
+
+type ResolverMock = Pick<
+  PermissionsResolverService,
+  | 'resolvePermissions'
+  | 'resolveScopedPermissionsInAnyScope'
+  | 'hasAnyScopedPermission'
+  | 'recordPolicyDecision'
+>;
+
+function requestUser(overrides: Partial<RequestUser>): RequestUser {
+  return {
+    sub: 'user-1',
+    tenantId: 'tenant-a',
+    roles: [],
+    permissions: [],
+    raw: {},
+    ...overrides,
+  } as RequestUser;
+}
+
+function httpContext(user: RequestUser): ExecutionContext {
+  const request = {
+    user,
+    url: '/api/iam/bindings/binding-1',
+    method: 'DELETE',
+    headers: {},
+    params: { bindingId: 'binding-1' },
+    query: {},
+    body: {},
+  };
+
+  return {
+    getClass: () => IamController,
+    getHandler: () => IamController.prototype.deleteBinding,
+    switchToHttp: () => ({
+      getRequest: () => request,
+    }),
+  } as unknown as ExecutionContext;
+}
+
+function createPermissionGuard() {
+  const resolver: ResolverMock = {
+    resolvePermissions: jest.fn().mockResolvedValue([]),
+    resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue([]),
+    hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+    recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+  };
+  return {
+    guard: new PermissionsGuard(
+      new Reflector(),
+      resolver as PermissionsResolverService,
+    ),
+    resolver,
+  };
+}
+
+describe('IamController binding revoke route', () => {
+  const originalAdminBypass = process.env.IAM_ADMIN_PERMISSION_BYPASS;
+  const originalAdminBootstrap = process.env.IAM_ALLOW_ADMIN_IAM_BOOTSTRAP;
+
+  beforeEach(() => {
+    process.env.IAM_ADMIN_PERMISSION_BYPASS = 'false';
+    process.env.IAM_ALLOW_ADMIN_IAM_BOOTSTRAP = 'false';
+  });
+
+  afterAll(() => {
+    process.env.IAM_ADMIN_PERMISSION_BYPASS = originalAdminBypass;
+    process.env.IAM_ALLOW_ADMIN_IAM_BOOTSTRAP = originalAdminBootstrap;
+  });
+
+  it('requires the admin role and iam.bindings.revoke permission', () => {
+    const handler = IamController.prototype.deleteBinding;
+
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual(['admin']);
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual([
+      'iam.bindings.revoke',
+    ]);
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).not.toContain(
+      'iam.bindings.read',
+    );
+  });
+
+  it('rejects revoke permission without the admin role', () => {
+    const rolesGuard = new RolesGuard(new Reflector());
+    const context = httpContext(
+      requestUser({
+        roles: ['operator'],
+        permissions: ['iam.bindings.revoke'],
+      }),
+    );
+
+    expect(() => rolesGuard.canActivate(context)).toThrow(ForbiddenException);
+  });
+
+  it('rejects admin role without revoke permission', async () => {
+    const rolesGuard = new RolesGuard(new Reflector());
+    const { guard } = createPermissionGuard();
+    const context = httpContext(
+      requestUser({
+        roles: ['admin'],
+        permissions: ['iam.bindings.read'],
+      }),
+    );
+
+    expect(rolesGuard.canActivate(context)).toBe(true);
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('allows admin role with revoke permission', async () => {
+    const rolesGuard = new RolesGuard(new Reflector());
+    const { guard } = createPermissionGuard();
+    const context = httpContext(
+      requestUser({
+        roles: ['admin'],
+        permissions: ['iam.bindings.revoke'],
+      }),
+    );
+
+    expect(rolesGuard.canActivate(context)).toBe(true);
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+  });
+});
+
+describe('IamController current access', () => {
+  it('includes Operations Ledger permissions in scoped access checks for navigation', async () => {
+    const resolver: ResolverMock = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolveScopedPermissionsInAnyScope: jest
+        .fn()
+        .mockResolvedValue(['operations.ledger.read']),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    };
+    const controller = new IamController({} as never, resolver as never);
+
+    const result = await controller.currentAccess('demo', {
+      id: 'req-1',
+      headers: {},
+      user: requestUser({
+        sub: 'user-1',
+        principalType: 'user',
+        principalIds: ['user-1'],
+      }),
+    } as never);
+
+    expect(resolver.resolveScopedPermissionsInAnyScope).toHaveBeenCalledWith(
+      'demo',
+      'user',
+      'user-1',
+      expect.arrayContaining([
+        'operations.ledger.read',
+        'operations.rules.read',
+        'operations.context.read',
+        'operations.camera_capability.read',
+        'operations.reports.run',
+      ]),
+      undefined,
+      'req-1',
+    );
+    expect(result.scopedPermissions).toEqual(['operations.ledger.read']);
+  });
+});
+
+describe('IamController account session logout', () => {
+  it('creates a sid/jti revocation when the current user logs out all sessions', async () => {
+    const iamService = {
+      logoutOwnSessions: jest.fn().mockResolvedValue({ success: true }),
+      createRevocation: jest.fn().mockResolvedValue({ revoked: true }),
+    };
+    const resolver: ResolverMock = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    };
+    const controller = new IamController(
+      iamService as never,
+      resolver as never,
+    );
+
+    const result = await controller.logoutOwnSessions(
+      'tenant-a',
+      {
+        user: requestUser({
+          sub: 'user-1',
+          sid: 'sid-1',
+          jti: 'jti-1',
+        }),
+      } as never,
+      { mode: 'all' },
+    );
+
+    expect(iamService.logoutOwnSessions).toHaveBeenCalledWith(
+      'tenant-a',
+      'user-1',
+      'all',
+      undefined,
+    );
+    expect(iamService.createRevocation).toHaveBeenCalledWith(
+      'tenant-a',
+      {
+        sid: 'sid-1',
+        jti: 'jti-1',
+        reason: 'account_session_logout',
+      },
+      'user-1',
+    );
+    expect(result).toEqual({
+      success: true,
+      revocation: { revoked: true },
+    });
+  });
+});

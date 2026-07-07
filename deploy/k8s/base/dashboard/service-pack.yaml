@@ -1,0 +1,86 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: dashboard
+  labels:
+    app.kubernetes.io/name: dashboard
+    app.kubernetes.io/component: service-pack
+spec:
+  id: dashboard
+  version: v1
+  capabilityPackRefs:
+    - dashboard
+  services:
+    - name: web
+      kind: Deployment
+      source: platform-core
+      bindingRef: web
+      state: service-reference
+    - name: api-gateway-core
+      kind: Deployment
+      source: platform-core
+      bindingRef: api-gateway-core
+      state: service-reference
+    - name: topology-service
+      kind: Deployment
+      source: platform-core
+      bindingRef: topology-service
+      state: service-reference
+    - name: alerts-service
+      kind: Deployment
+      source: alerts
+      bindingRef: alerts-service
+      state: service-reference
+    - name: analytics-service
+      kind: Deployment
+      source: analytics
+      bindingRef: analytics-service
+      state: service-reference
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: alerts
+      source: service-pack
+      bindingRef: alerts
+      bindingKind: service-pack
+      state: optional-when-dashboard-alerts-enabled
+    - id: analytics
+      source: service-pack
+      bindingRef: analytics
+      bindingKind: service-pack
+      state: optional-when-dashboard-analytics-enabled
+    - id: managed-mongo
+      source: environment-profile
+      bindingRef: dashboard-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: managed-redis
+      source: environment-profile
+      bindingRef: dashboard-redis
+      bindingKind: redis-endpoint-placeholder
+      state: transient-external-reference
+      durableAuthority: false
+  deployBindingRefs:
+    configRefs:
+      - web-config
+      - api-gateway-core-config
+    serviceAccounts:
+      - web
+      - api-gateway-core
+    workloadIdentityProfile: phase-1-gke-wif
+  tenantDedicatedResources:
+    - tenant-menu-projection
+    - tenant-route-guards
+    - dashboard-query-scope
+  validationChecks:
+    - service-pack-owned-by-enabled-dashboard
+    - menu-projection-capability-backed
+    - dashboard-shared-service-references-present
+    - no-inline-secrets
+    - ingress-deferred-to-connectivity-layer

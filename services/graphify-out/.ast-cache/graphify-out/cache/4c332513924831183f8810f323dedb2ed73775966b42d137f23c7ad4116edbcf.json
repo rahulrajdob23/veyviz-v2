@@ -1,0 +1,173 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_services_alert_taxonomy_maintenance_service_spec_ts",
+      "label": "alert-taxonomy-maintenance.service.spec.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "alert_taxonomy_maintenance_service_spec_buildalerttypemodel",
+      "label": "buildAlertTypeModel()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L138"
+    },
+    {
+      "id": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "label": "buildAlertModel()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L151"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_services_alert_taxonomy_maintenance_service_spec_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_alert_taxonomy_maintenance_service_spec_ts",
+      "target": "alerts_src_services_alert_taxonomy_maintenance_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_alert_taxonomy_maintenance_service_spec_ts",
+      "target": "alert_taxonomy_maintenance_service_spec_buildalerttypemodel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L138",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_alert_taxonomy_maintenance_service_spec_ts",
+      "target": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L151",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalerttypemodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalerttypemodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L141"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalerttypemodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L141"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalerttypemodel",
+      "callee": "mockReturnValue",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L143"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalerttypemodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L143"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalerttypemodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L144"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalerttypemodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L144"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "mockReturnValue",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L155"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L155"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "mockReturnValue",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L156"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L156"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L157"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L157"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "mockResolvedValue",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L162"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L162"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "mockReturnValue",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L166"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L166"
+    },
+    {
+      "caller_nid": "alert_taxonomy_maintenance_service_spec_buildalertmodel",
+      "callee": "fn",
+      "source_file": "alerts\\src\\services\\alert-taxonomy-maintenance.service.spec.ts",
+      "source_location": "L167"
+    }
+  ]
+}

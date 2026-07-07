@@ -1,0 +1,590 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_runtime_config_refresh_service_ts",
+      "label": "runtime-config-refresh.service.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "label": "RuntimeConfigRefreshService",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L27"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L45"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestaclrefresh",
+      "label": ".requestAclRefresh()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L50"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestprocessorrefresh",
+      "label": ".requestProcessorRefresh()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L54"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_requesttranscoderrefresh",
+      "label": ".requestTranscoderRefresh()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L58"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestaclrefreshandwait",
+      "label": ".requestAclRefreshAndWait()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L62"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "label": ".requestRefresh()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "label": ".getState()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L122"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "label": ".waitForAppliedGeneration()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L140"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_targetsapplied",
+      "label": ".targetsApplied()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L174"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_istargetstillpending",
+      "label": ".isTargetStillPending()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L185"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_tosnapshot",
+      "label": ".toSnapshot()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L196"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_cachesnapshot",
+      "label": ".cacheSnapshot()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L222"
+    },
+    {
+      "id": "runtime_config_refresh_service_runtimeconfigrefreshservice_sleep",
+      "label": ".sleep()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L229"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_runtime_config_refresh_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_runtime_config_refresh_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_runtime_config_refresh_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_runtime_config_refresh_service_ts",
+      "target": "topology_src_models_runtime_config_refresh_state_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_runtime_config_refresh_service_ts",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestaclrefresh",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestprocessorrefresh",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L54",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_requesttranscoderrefresh",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L58",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestaclrefreshandwait",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L67",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L122",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L140",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_targetsapplied",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L174",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_istargetstillpending",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L185",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_tosnapshot",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L196",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_cachesnapshot",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L222",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_sleep",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L229",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestaclrefresh",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L51",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestprocessorrefresh",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_requesttranscoderrefresh",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L59",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestaclrefreshandwait",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestaclrefresh",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestaclrefreshandwait",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L64",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L70",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_tosnapshot",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L117",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_cachesnapshot",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L118",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_tosnapshot",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L135",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_cachesnapshot",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L136",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L147",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_targetsapplied",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L153",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_istargetstillpending",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L159",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_sleep",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L165",
+      "weight": 1.0
+    },
+    {
+      "source": "runtime_config_refresh_service_runtimeconfigrefreshservice_targetsapplied",
+      "target": "runtime_config_refresh_service_runtimeconfigrefreshservice_istargetstillpending",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L182",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L98"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L104"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "await this.refreshStateModel\r\n      .findOneAndUpdate(\r\n        { _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID },\r\n        {\r\n          $set: setOps,\r\n          $inc: { generation: 1 },\r\n          $addToSet: { requestedByActions: actionLabel },\r\n          $setOnInsert: setOnInsertOps,\r\n        },\r\n        { upsert: true, new: true, setDefaultsOnInsert: true },\r\n      )\r\n      .lean",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L104"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_requestrefresh",
+      "callee": "findOneAndUpdate",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L104"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "callee": "now",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L123"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L131"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "callee": "await this.refreshStateModel\r\n      .findById(RuntimeConfigRefreshService.GLOBAL_STATE_ID)\r\n      .lean",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L131"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_getstate",
+      "callee": "findById",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L131"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "callee": "now",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L150"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "callee": "now",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L152"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "callee": "join",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L162"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_waitforappliedgeneration",
+      "callee": "join",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L170"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_istargetstillpending",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L189"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_tosnapshot",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L205"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_tosnapshot",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L208"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_tosnapshot",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L208"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_tosnapshot",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L209"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_tosnapshot",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L210"
+    },
+    {
+      "caller_nid": "runtime_config_refresh_service_runtimeconfigrefreshservice_cachesnapshot",
+      "callee": "now",
+      "source_file": "topology\\src\\services\\runtime-config-refresh.service.ts",
+      "source_location": "L224"
+    }
+  ]
+}

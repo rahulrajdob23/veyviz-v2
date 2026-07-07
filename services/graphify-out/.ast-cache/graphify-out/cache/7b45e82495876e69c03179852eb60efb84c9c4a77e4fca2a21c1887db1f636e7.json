@@ -1,0 +1,149 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_services_report_pdf_spec_ts",
+      "label": "report-pdf.spec.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "report_pdf_spec_createreportdata",
+      "label": "createReportData()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L23"
+    },
+    {
+      "id": "report_pdf_spec_createbrowsermock",
+      "label": "createBrowserMock()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L222"
+    }
+  ],
+  "edges": [
+    {
+      "source": "reports_src_services_report_pdf_spec_ts",
+      "target": "playwright",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_spec_ts",
+      "target": "reports_src_services_report_enterprise_html_renderer",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_spec_ts",
+      "target": "reports_src_services_report_pdf_renderer",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_spec_ts",
+      "target": "reports_src_services_report_pdf",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_spec_ts",
+      "target": "report_pdf_spec_createreportdata",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_pdf_spec_ts",
+      "target": "report_pdf_spec_createbrowsermock",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L222",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "mockResolvedValue",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L224"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L224"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "mockResolvedValue",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L225"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L225"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "mockResolvedValue",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L226"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L226"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "from",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L226"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "mockResolvedValue",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L229"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L229"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "mockResolvedValue",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L230"
+    },
+    {
+      "caller_nid": "report_pdf_spec_createbrowsermock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-pdf.spec.ts",
+      "source_location": "L230"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "phase": "5A",
+  "purpose": "Allow DB opt-in runtime wiring for reports and recordings only.",
+  "allowedRuntimeServices": ["reports", "recordings"],
+  "newAllowedRuntimeService": "recordings",
+  "expansionAllowed": true,
+  "sharedMongoFallbackRemoved": false,
+  "productionPromotionApproved": false,
+  "requiredFutureEvidenceFile": "artifacts/architecture/reports-db-opt-in-manual-validation-result.json",
+  "deploymentPerformedByCodex": false,
+  "productionConfigChanged": false,
+  "runtimeWiringChangedByThisPhase": true,
+  "externalContractsChanged": false,
+  "tenantSemanticsChanged": false,
+  "blockedRuntimeServices": [
+    "alerts",
+    "topology",
+    "analytics",
+    "watchlist",
+    "forensics",
+    "lpr",
+    "operations-ledger",
+    "device-identity",
+    "runtime-config",
+    "legal",
+    "policy-audit"
+  ]
+}

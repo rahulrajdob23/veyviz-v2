@@ -1,0 +1,67 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: admin-iam
+  labels:
+    app.kubernetes.io/name: admin-iam
+    app.kubernetes.io/component: service-pack
+spec:
+  id: admin-iam
+  version: v1
+  capabilityPackRefs:
+    - admin-iam
+  services:
+    - name: topology-service
+      kind: Deployment
+      source: platform-core
+      bindingRef: topology-service
+      state: service-reference
+    - name: api-gateway-core
+      kind: Deployment
+      source: platform-core
+      bindingRef: api-gateway-core
+      state: service-reference
+    - name: keycloak
+      kind: Deployment
+      source: platform-core
+      bindingRef: keycloak
+      state: service-reference
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: cloud-sql-keycloak
+      source: environment-profile
+      bindingRef: keycloak-postgres
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: managed-mongo
+      source: environment-profile
+      bindingRef: topology-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+  deployBindingRefs:
+    configRefs:
+      - api-gateway-core-config
+      - topology-service-config
+      - keycloak-config
+    serviceAccounts:
+      - api-gateway-core
+      - topology-service
+      - keycloak
+    workloadIdentityProfile: phase-1-gke-wif
+  tenantDedicatedResources:
+    - keycloak-realm
+    - tenant-iam-bindings
+    - tenant-route-guards
+  validationChecks:
+    - service-pack-owned-by-enabled-admin-iam
+    - human-auth-realm-present
+    - keycloak-service-reference-present
+    - no-inline-secrets
+    - ingress-deferred-to-connectivity-layer

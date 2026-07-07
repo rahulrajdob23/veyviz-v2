@@ -1,0 +1,163 @@
+{
+  "suite": "redis-publisher-single-tenant-external-proof",
+  "ok": true,
+  "runId": "20260705T124320Z",
+  "tlsServername": "veyviz-tenants-redis-publisher.tail4507f4.ts.net",
+  "target": {
+    "connectionRef": "redis-publisher-handoff-redacted-fields",
+    "host": "veyviz-tenants-redis-publisher.tail4507f4.ts.net",
+    "port": "16379",
+    "username": "redis_pukalakkat_test_writer",
+    "db": "0",
+    "tenantId": "pukalakkatt-builders",
+    "wrongTenantId": "kgf-studio",
+    "publisherId": "pukalakkat-test"
+  },
+  "checks": [
+    {
+      "ok": true,
+      "name": "live mutation explicitly enabled",
+      "detail": "Pass --run-live to write canary events."
+    },
+    {
+      "ok": true,
+      "name": "tenant id supplied",
+      "detail": "Pass --tenant-id."
+    },
+    {
+      "ok": true,
+      "name": "wrong tenant id supplied",
+      "detail": "Pass --wrong-tenant-id to prove Redis ACL and bridge tenant rejection."
+    },
+    {
+      "ok": true,
+      "name": "VEYVIZ_REDIS_PUBLISHER_EXTERNAL_URL configured",
+      "detail": "configured=true; credential material redacted"
+    },
+    {
+      "ok": true,
+      "name": "external Redis URL parses",
+      "detail": "parsed=true; credential material redacted"
+    },
+    {
+      "ok": true,
+      "name": "external Redis URL uses rediss",
+      "detail": "scheme=rediss"
+    },
+    {
+      "ok": true,
+      "name": "external Redis URL includes username",
+      "detail": "username=redis_pukalakkat_test_writer"
+    },
+    {
+      "ok": true,
+      "name": "external Redis URL includes password",
+      "detail": "password=<redacted>"
+    },
+    {
+      "ok": true,
+      "name": "VEYVIZ_REDIS_PUBLISHER_CA_CERT_FILE configured",
+      "detail": "caFile=C:\\Users\\rahul\\Downloads\\veyviz-redis-ca (3).crt"
+    },
+    {
+      "ok": true,
+      "name": "expected Redis handoff host supplied",
+      "detail": "veyviz-tenants-redis-publisher.tail4507f4.ts.net"
+    },
+    {
+      "ok": true,
+      "name": "expected Redis handoff port supplied",
+      "detail": "16379"
+    },
+    {
+      "ok": true,
+      "name": "expected Redis handoff username supplied",
+      "detail": "redis_pukalakkat_test_writer"
+    },
+    {
+      "ok": true,
+      "name": "external Redis URL host matches handoff",
+      "detail": "expected=veyviz-tenants-redis-publisher.tail4507f4.ts.net actual=veyviz-tenants-redis-publisher.tail4507f4.ts.net"
+    },
+    {
+      "ok": true,
+      "name": "external Redis URL port matches handoff",
+      "detail": "expected=16379 actual=16379"
+    },
+    {
+      "ok": true,
+      "name": "external Redis URL username matches handoff",
+      "detail": "expected=redis_pukalakkat_test_writer actual=redis_pukalakkat_test_writer"
+    },
+    {
+      "ok": true,
+      "name": "external Redis PING through Tailnet",
+      "detail": "ping=PONG"
+    },
+    {
+      "ok": true,
+      "name": "allowed tenant streams accepted",
+      "detail": "writes=5"
+    },
+    {
+      "ok": true,
+      "name": "Redis ACL denies wrong-tenant and raw streams",
+      "detail": "denials=wrong-tenant:true,raw-stream:true"
+    },
+    {
+      "ok": true,
+      "name": "payload tenant mismatch write accepted for bridge rejection",
+      "detail": "sourceMessageId=1783255401781-0"
+    }
+  ],
+  "failed": [],
+  "writes": [
+    {
+      "externalStream": "tenant:pukalakkatt-builders:img:stream",
+      "internalStream": "img:stream",
+      "sourceMessageId": "1783255401485-0"
+    },
+    {
+      "externalStream": "tenant:pukalakkatt-builders:analytics:footfall",
+      "internalStream": "analytics:footfall",
+      "sourceMessageId": "1783255401526-0"
+    },
+    {
+      "externalStream": "tenant:pukalakkatt-builders:analytics:stream",
+      "internalStream": "analytics:stream",
+      "sourceMessageId": "1783255401565-0"
+    },
+    {
+      "externalStream": "tenant:pukalakkatt-builders:analytics:perimeter",
+      "internalStream": "analytics:perimeter",
+      "sourceMessageId": "1783255401603-0"
+    },
+    {
+      "externalStream": "tenant:pukalakkatt-builders:analytics:lnpr",
+      "internalStream": "analytics:lnpr",
+      "sourceMessageId": "1783255401642-0"
+    }
+  ],
+  "denials": [
+    {
+      "name": "wrong-tenant",
+      "stream": "tenant:kgf-studio:img:stream",
+      "denied": true,
+      "error": "NOPERM No permissions to access a key"
+    },
+    {
+      "name": "raw-stream",
+      "stream": "img:stream",
+      "denied": true,
+      "error": "NOPERM No permissions to access a key"
+    }
+  ],
+  "mismatch": {
+    "sourceMessageId": "1783255401781-0",
+    "sourceStream": "tenant:pukalakkatt-builders:analytics:lnpr",
+    "deadLetterStream": "tenant:pukalakkatt-builders:redis-publisher:dead-letter",
+    "reason": "payload_tenant_mismatch"
+  },
+  "internalForwarding": [],
+  "deadLetter": null
+}

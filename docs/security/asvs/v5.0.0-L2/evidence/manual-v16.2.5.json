@@ -1,0 +1,14 @@
+{
+  "control_id": "V16.2.5",
+  "status": "PASS",
+  "captured_at_utc": "2026-03-24T00:00:00Z",
+  "summary": "Audit redaction is enforced before persistence and the alert taxonomy mutation/backfill path is documented for traceable logging and review.",
+  "evidence": [
+    "services/api-gateway/src/common/audit-redaction.ts",
+    "services/api-gateway/src/common/audit-redaction.spec.ts",
+    "docs/security/logging-inventory.md",
+    "docs/security/validation-and-business-rules.md",
+    "tools/security/asvs/runtime-coverage-check.mjs",
+    "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json#asvs-runtime-coverage.audit.sensitive-context.redacted"
+  ]
+}

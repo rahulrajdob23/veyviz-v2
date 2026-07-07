@@ -1,0 +1,135 @@
+{
+  "phase": "8Z",
+  "objective": "final-product-architecture-rework-status-and-go-no-go",
+  "liveMutationPerformed": false,
+  "phase8BProductMatrixReviewed": true,
+  "phase8CRecordingsRuntimeFixReviewed": true,
+  "phase8DGatewayChokeInventoryReviewed": true,
+  "phase8EAlertsValidationReviewed": true,
+  "phase8FAnalyticsLprLedgerSplitReviewed": true,
+  "phase8GTopologyDeviceRuntimeLegalSplitReviewed": true,
+  "phase8HUiE2eCoverageReviewed": true,
+  "phase8ISecurityLoadBackupDrPacketReviewed": true,
+  "productArchitectureReworkFullyComplete": false,
+  "productionReady": false,
+  "goNoGoDecision": "no-go",
+  "goNoGoApproved": false,
+  "qaRuntimeReadyAfter8C": true,
+  "recordingsRuntimeBlockerFixed": true,
+  "recordingsResidualRisk": "least-privilege recordings DB user is non-durable while QA Mongo uses emptyDir",
+  "apiGatewayChokePointRemoved": false,
+  "apiGatewayChokePointStatus": "critical",
+  "alertsArchitectureFullyValidated": false,
+  "analyticsLprLedgerSplitImplemented": false,
+  "topologyDeviceRuntimeLegalSplitImplemented": false,
+  "productWideE2eCoverageComplete": false,
+  "securityLoadBackupDrExecuted": false,
+  "natsPilotRetained": true,
+  "natsExpansionApproved": false,
+  "jetstreamApproved": false,
+  "cqrsSagaApproved": false,
+  "featureReadiness": [
+    {
+      "feature": "dashboard",
+      "status": "not-ready",
+      "reason": "dashboard-specific tenant authorization and readiness evidence incomplete"
+    },
+    {
+      "feature": "alerts",
+      "status": "not-ready",
+      "reason": "end-to-end alert ingest, Redis fanout, notification, dashboard, websocket, and tenant-negative proof incomplete"
+    },
+    {
+      "feature": "recordings",
+      "status": "partial",
+      "reason": "runtime readiness restored, but media ingest/signed URL/delete/tenant-negative/storage proof still required"
+    },
+    {
+      "feature": "analytics",
+      "status": "not-ready",
+      "reason": "analytics runtime readiness and tenant-negative proof incomplete"
+    },
+    {
+      "feature": "lpr",
+      "status": "not-ready",
+      "reason": "LPR/LNPR ingest and analytics readiness evidence incomplete"
+    },
+    {
+      "feature": "drawing-calibration",
+      "status": "not-ready",
+      "reason": "drawing/calibration runtime and E2E production proof incomplete"
+    },
+    {
+      "feature": "access-control",
+      "status": "not-ready",
+      "reason": "IAM/access-control production regression evidence incomplete"
+    },
+    {
+      "feature": "site-topology",
+      "status": "not-ready",
+      "reason": "topology super-service split and tenant proof incomplete"
+    },
+    {
+      "feature": "settings",
+      "status": "not-ready",
+      "reason": "settings cross-feature production regression evidence incomplete"
+    },
+    {
+      "feature": "watchlist",
+      "status": "not-ready",
+      "reason": "watchlist E2E and external sync production regression evidence incomplete"
+    },
+    {
+      "feature": "forensics",
+      "status": "not-ready",
+      "reason": "forensics external processor/callback/readback production proof incomplete"
+    },
+    {
+      "feature": "reports",
+      "status": "partial",
+      "reason": "reports has the strongest evidence but is not representative of the whole product"
+    },
+    {
+      "feature": "live-video",
+      "status": "not-ready",
+      "reason": "live stream, tickets, MediaMTX, mTLS and tenant negative proof incomplete"
+    },
+    {
+      "feature": "external-ai-service-client-ingest",
+      "status": "not-ready",
+      "reason": "external AI/service-client contract non-regression execution not complete"
+    }
+  ],
+  "remainingArchitectureBlockers": [
+    "API Gateway remains critical choke point",
+    "alerts end-to-end production proof missing",
+    "analytics/LPR/operations-ledger split not implemented",
+    "topology/device-identity/runtime-config/legal/policy-audit split not implemented",
+    "database isolation complete only for reports and recordings",
+    "product-wide E2E coverage incomplete",
+    "security/load/backup/DR execution missing"
+  ],
+  "nextRequiredPhases": [
+    "8J execute product-wide non-mutating E2E readiness suite",
+    "8K execute tenant-negative and auth/permission regression suite",
+    "8L execute load and soak baseline",
+    "8M execute backup/restore and DR validation",
+    "8N API Gateway thinning execution phase",
+    "8P alerts end-to-end remediation and validation",
+    "8Q analytics/LPR/ledger split execution",
+    "8R topology/device/runtime/legal split execution",
+    "8S final production promotion gate"
+  ],
+  "productionPromotionApproved": false,
+  "publicIngressApproved": false,
+  "tenantSemanticsChanged": false,
+  "externalContractsChanged": false,
+  "productionConfigChanged": false,
+  "deploymentManifestChanged": false,
+  "serviceSourceChanged": false,
+  "secretValuesDecoded": false,
+  "secretValuesPrinted": false,
+  "dbMutationPerformed": false,
+  "iamChanged": false,
+  "publicIngressCreated": false
+}

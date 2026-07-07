@@ -1,0 +1,71 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: lnpr
+  labels:
+    app.kubernetes.io/name: lnpr
+    app.kubernetes.io/component: capability-pack
+spec:
+  id: lnpr
+  version: v1
+  menuIds:
+    - lnpr
+    - settings.lnpr
+  routes:
+    humanBrowser:
+      - /lnpr
+      - /settings/lnpr
+      - /api/analytics/lnpr-events
+      - /api/analytics/lnpr-stats
+      - /api/analytics/lpr-visit-sessions
+      - /api/analytics/lpr-visit-summary
+    machine:
+      - /ingest-api/api/lpr/recognitions
+  permissions:
+    human:
+      - analytics.lnpr.read
+      - lpr.policies.read
+      - lpr.settings.configure
+    machine:
+      - lpr.recognitions.ingest
+  authSurface:
+    human:
+      provider: keycloak
+      realmRef: tenant-profile
+      surfaces:
+        - browser-lnpr
+        - browser-lpr-settings
+    machine:
+      provider: service-client
+      separateFromHuman: true
+      canonicalSurfaceRef: external-ingest
+      compatibilitySurfaceRef: analytics-lnpr-redis-stream
+      compatibilityOnly: true
+      allowedIngressKinds:
+        - private-machine-media
+        - public-mtls
+      requiredPermission: lpr.recognitions.ingest
+  servicePackRefs:
+    - lnpr
+  connectivityModes:
+    - tailscale
+    - customer-vpn
+    - dual
+    - public-mtls
+  connectivitySurfaces:
+    - public-https
+    - private-machine-media
+  securitySurfaces:
+    - human-oidc
+    - service-client-machine-ingest-via-external-ingest
+    - workload-identity
+    - secret-manager-delivery
+    - selective-istio-opt-in
+  validationChecks:
+    - lnpr-servicepack-present
+    - lnpr-menu-derived-from-capability
+    - lnpr-browser-routes-bound-to-human-auth
+    - lnpr-machine-ingest-bound-to-service-client-auth
+    - lnpr-redis-stream-bounded-compatibility-only
+    - lnpr-mongodb-authority-placeholder-present
+    - lnpr-redis-not-durable-source-of-truth

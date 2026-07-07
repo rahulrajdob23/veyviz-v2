@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_test_forensics_e2e_spec_ts",
+      "label": "forensics.e2e-spec.ts",
+      "file_type": "code",
+      "source_file": "forensics\\test\\forensics.e2e-spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_test_forensics_e2e_spec_ts",
+      "target": "globals",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\test\\forensics.e2e-spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_test_forensics_e2e_spec_ts",
+      "target": "forensics_src_services_forensics_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\test\\forensics.e2e-spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

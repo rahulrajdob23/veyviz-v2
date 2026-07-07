@@ -1,0 +1,89 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_dto_recordings_dto_ts",
+      "label": "recordings.dto.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "recordings_dto_recordinglistresponsedto",
+      "label": "RecordingListResponseDto",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L19"
+    },
+    {
+      "id": "recordings_dto_recordingsignedurlresponsedto",
+      "label": "RecordingSignedUrlResponseDto",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L55"
+    },
+    {
+      "id": "recordings_dto_recordingmetadataresponsedto",
+      "label": "RecordingMetadataResponseDto",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L67"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_dto_recordings_dto_ts",
+      "target": "nestjs_zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_dto_recordings_dto_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_dto_recordings_dto_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_dto_recordings_dto_ts",
+      "target": "recordings_dto_recordinglistresponsedto",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_dto_recordings_dto_ts",
+      "target": "recordings_dto_recordingsignedurlresponsedto",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_dto_recordings_dto_ts",
+      "target": "recordings_dto_recordingmetadataresponsedto",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\recordings.dto.ts",
+      "source_location": "L67",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

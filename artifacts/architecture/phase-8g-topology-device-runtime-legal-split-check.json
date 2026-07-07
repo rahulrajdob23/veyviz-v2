@@ -1,0 +1,111 @@
+{
+  "phase": "8G",
+  "liveMutationPerformed": false,
+  "currentResponsibilities": [
+    "site topology CRUD and tenant-scoped topology sync",
+    "camera inventory and stream policy persistence",
+    "agent registry, health, and heartbeat ingest",
+    "zones and polygon ROI ownership",
+    "drawing calibration draft, publish, frame, readiness, and AI rule criteria ownership",
+    "device registry, device mappings, bootstrap tokens, mTLS certificates, certificate rotation, revocation, and RTSP publish authorization",
+    "service-client registry, bootstrap tokens, mTLS certificates, certificate rotation, revocation, runtime permissions, and integration subscriptions",
+    "runtime-config refresh requests for ACL, processor, and transcoder targets",
+    "legal document current-version lookup, acceptance status, acceptance writes, and acceptance audit listing",
+    "IAM permission, role, binding, audit, allowed-camera, session history, and revocation commands",
+    "policy audit persistence for security-sensitive decisions"
+  ],
+  "securitySensitiveResponsibilities": [
+    "device certificate authority",
+    "device bootstrap token exchange",
+    "device certificate rotation and revocation",
+    "service-client certificate authority",
+    "service-client bootstrap token exchange",
+    "service-client certificate rotation and revocation",
+    "service-client runtime permission provisioning",
+    "IAM role and binding mutation",
+    "legal acceptance audit trail",
+    "policy audit event persistence",
+    "runtime-config refresh request authority"
+  ],
+  "certificateOwnership": {
+    "currentOwner": "topology-service",
+    "currentEvidence": [
+      "services/topology/src/services/devices.service.ts owns device certificates, bootstrap tokens, revocation, device CA access, and runtime permission setup",
+      "services/topology/src/services/device-ca.service.ts issues device certificates from CSRs",
+      "services/topology/src/models/device-certificate-authority.model.ts, device-certificate.model.ts, device-bootstrap-token.model.ts, and certificate-revocation.model.ts are registered in topology shared-domain imports",
+      "services/topology/src/domains/topology/topology.controller.ts exposes device.csr, device.bootstrap-cert, device.rotate-cert, device.certificate.revoke-active, device.certificate.active, device.certificates.list, and device.ca"
+    ],
+    "targetOwner": "device-identity-service",
+    "splitBoundary": "Move device CA, bootstrap, certificate lifecycle, revocation, active-certificate lookup, and publish authorization identity checks behind a device-identity-service API before changing runtime trust anchors.",
+    "mustNotMoveInPhase8G": true
+  },
+  "serviceClientOwnership": {
+    "currentOwner": "topology-service",
+    "currentEvidence": [
+      "services/topology/src/services/service-clients.service.ts owns service-client registry, bootstrap tokens, CA-backed certificate issuance, certificate rotation, revocation, and runtime permission provisioning",
+      "services/topology/src/models/service-client-registry.model.ts, service-client-certificate-authority.model.ts, service-client-certificate.model.ts, and service-client-bootstrap-token.model.ts are registered in topology shared-domain imports",
+      "services/api-gateway/src/api/service-clients/service-clients.service.ts bridges public service-client routes to topology RPC commands",
+      "services/topology/src/domains/topology/topology.controller.ts exposes service-client.registry.*, service-client.bootstrap-token.issue, service-client.bootstrap-cert, service-client.rotate-cert, service-client.certificates.list, and service-client.certificate.revoke-active"
+    ],
+    "targetOwner": "device-identity-service",
+    "splitBoundary": "Keep public API Gateway route shape stable while extracting service-client registry, onboarding state, CA, bootstrap token, certificate lifecycle, and runtime permission provisioning to device-identity-service.",
+    "mustNotMoveInPhase8G": true
+  },
+  "runtimeConfigOwnership": {
+    "currentOwner": "topology-service request authority plus runtime-config-controller reconciler",
+    "currentEvidence": [
+      "services/topology/src/services/runtime-config-refresh.service.ts selects mongo or k8s backend and requests ACL, processor, and transcoder refreshes",
+      "services/topology/src/models/runtime-config-refresh-state.model.ts remains registered in topology shared-domain imports",
+      "deploy/k8s/base/platform-core/topology-service/configmap.yaml sets RUNTIME_CONFIG_REFRESH_BACKEND=k8s and runtime-config request/status ConfigMap names",
+      "deploy/k8s/base/runtime-config-controller and services/runtime-config-controller own Kubernetes runtime-config reconciliation surfaces"
+    ],
+    "targetOwner": "runtime-config-service",
+    "splitBoundary": "Separate topology event production from runtime target rendering. Runtime-config-service should own request validation, generation state, target rendering, and controller-facing status; topology-inventory-service should emit inventory/calibration changes only.",
+    "mustNotMoveInPhase8G": true
+  },
+  "legalPolicyAuditOwnership": {
+    "currentOwner": "topology-service",
+    "currentEvidence": [
+      "services/topology/src/services/legal.service.ts owns current legal documents, acceptance status, acceptance writes, and acceptance audit listing",
+      "services/topology/src/models/legal-document.model.ts and legal-acceptance.model.ts are registered in topology shared-domain imports",
+      "services/topology/src/services/policy-audit.service.ts owns policy audit persistence",
+      "services/topology/src/models/policy-audit.model.ts is registered in topology shared-domain imports",
+      "services/api-gateway/src/api/legal and apps/web/components/legal bridge legal UX to topology-backed APIs"
+    ],
+    "legalTargetOwner": "legal-service",
+    "policyAuditTargetOwner": "policy-audit-service",
+    "splitBoundary": "Legal-service should own document versions and acceptance records; policy-audit-service should own immutable security audit records with shared correlation IDs.",
+    "firstExtractionReason": "Legal acceptance has a compact, user-facing command surface and fewer runtime trust-anchor dependencies than device or service-client identity.",
+    "mustNotMoveInPhase8G": true
+  },
+  "drawingCalibrationOwnership": {
+    "currentOwner": "topology-service",
+    "currentEvidence": [
+      "services/topology/src/services/camera-calibrations.service.ts owns calibration draft, publish, delete, and topology-sync outbox writes",
+      "services/topology/src/services/camera-calibration-frames.service.ts owns calibration frame metadata and image retrieval",
+      "services/topology/src/services/camera-calibration-readiness.service.ts owns service-client readiness reports for published calibration",
+      "services/topology/src/services/ai-rule-criteria.service.ts owns AI rule criteria sidecars tied to published calibration",
+      "apps/web/components/drawing/VideoCanvasOverlay.tsx consumes calibration, frame, readiness, publish, and criteria APIs"
+    ],
+    "targetOwner": "topology-inventory-service",
+    "splitBoundary": "Keep drawing geometry with topology inventory because it is camera-scoped topology metadata; move only downstream rendered runtime targets to runtime-config-service.",
+    "mustNotMoveInPhase8G": true
+  },
+  "targetServices": [
+    "topology-inventory-service",
+    "device-identity-service",
+    "runtime-config-service",
+    "legal-service",
+    "policy-audit-service"
+  ],
+  "firstExtractionCandidate": "legal-service",
+  "risks": [
+    "Device and service-client certificate extraction can break mTLS trust anchors, publish-ticket flows, bootstrap-token recovery, and certificate rotation if CA material or revocation semantics drift.",
+    "Runtime-config extraction can double-apply or drop ACL, processor, and transcoder refresh requests unless generation ownership and status handoff are defined first.",
+    "Drawing calibration and AI-rule criteria are topology-sync inputs and runtime-config consumers; splitting them from camera inventory too early can orphan topology cursors.",
+    "Policy audit writes are invoked from device, service-client, IAM, and legal decisions; extracting audit storage without correlation and idempotency can reduce forensic value.",
+    "API Gateway currently bridges route groups to topology RPC commands; extraction requires compatibility shims or route-by-route client rewiring to avoid external contract drift.",
+    "Mongo model co-location means data ownership is not yet cleanly separated; collection indexes and migration order need an explicit dual-read or backfill plan."
+  ],
+  "productionReady": false
+}

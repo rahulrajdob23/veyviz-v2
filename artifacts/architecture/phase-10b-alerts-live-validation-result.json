@@ -1,0 +1,186 @@
+{
+  "phase": "10B",
+  "feature": "alerts",
+  "objective": "Non-production alerts live validation",
+  "projectId": "veyviz-qa",
+  "cluster": "veyviz-qa-gke-asia-south1",
+  "context": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+  "namespace": "veyviz-qa",
+  "targetEnvironment": "non-production",
+  "liveMutationPerformed": false,
+  "dbMutationPerformed": false,
+  "publicIngressChanged": false,
+  "productionReady": false,
+  "secretValuesRead": false,
+  "operatorApprovedAlertSeeding": false,
+  "ownedFiles": [
+    "artifacts/architecture/phase-10b-alerts-live-validation-result.json",
+    "docs/architecture/phase-10b-alerts-live-validation-result.md",
+    "tools/architecture/check-phase-10b-alerts-live-validation-result.mjs",
+    "tools/architecture/check-phase-10b-alerts-live-validation-result.test.mjs",
+    "services/alerts/src/health/alerts-health.controller.ts",
+    "services/alerts/src/health/alerts-health.controller.spec.ts",
+    "apps/web/tests/e2e/product-readiness/alerts-tenant-negative.spec.ts"
+  ],
+  "liveInspectionCommands": [
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa get deploy alerts-service api-gateway web watchlist-service -o wide",
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa get pods -o wide",
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa get svc,endpoints",
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa port-forward svc/alerts-service 17001:7001 --address 127.0.0.1",
+    "Nest TCP client sent health.live, health.ready, and health.deep over the temporary localhost port-forward"
+  ],
+  "liveRuntimeInventory": {
+    "alertsServiceDeployment": {
+      "status": "available",
+      "readyReplicas": 1,
+      "imageDigest": "sha256:d25c4016c9d617703cb56db14ab59240bb5e7d5cb5434820f7f268a56b59e462",
+      "serviceType": "ClusterIP",
+      "endpointObserved": true,
+      "tlsEnabled": false
+    },
+    "apiGatewayDeployment": {
+      "status": "available",
+      "readyReplicas": 1,
+      "imageDigest": "sha256:ceb87e3e762288db8047f316fdb4b7b1fa0842485125618bc7f74d5ebeebe0c8",
+      "serviceType": "ClusterIP",
+      "endpointObserved": true,
+      "routeGroups": "reports",
+      "alertsWebsocketEnabled": false
+    },
+    "webDeployment": {
+      "status": "absent"
+    },
+    "watchlistServiceDeployment": {
+      "status": "absent"
+    },
+    "redisService": {
+      "status": "present-for-topology-health-only",
+      "serviceName": "topology-health-redis",
+      "alertsRedisSecretOrUrlObserved": false
+    },
+    "publicIngress": {
+      "status": "absent"
+    }
+  },
+  "alertsTcpHealth": {
+    "live": {
+      "command": "health.live",
+      "transport": "temporary-local-port-forward-to-qa-service",
+      "status": "pass",
+      "kind": "live",
+      "checks": [
+        {
+          "name": "alerts.live",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "alerts-process-running"
+        }
+      ]
+    },
+    "ready": {
+      "command": "health.ready",
+      "transport": "temporary-local-port-forward-to-qa-service",
+      "status": "pass",
+      "kind": "ready",
+      "checks": [
+        {
+          "name": "alerts.ready",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "alerts-process-running"
+        },
+        {
+          "name": "alerts.mongoose",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "mongoose-connected"
+        }
+      ]
+    },
+    "deep": {
+      "command": "health.deep",
+      "transport": "temporary-local-port-forward-to-qa-service",
+      "status": "warn",
+      "kind": "deep",
+      "checks": [
+        {
+          "name": "alerts.deep",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "alerts-process-running"
+        },
+        {
+          "name": "alerts.mongoose",
+          "status": "pass",
+          "criticality": "required",
+          "reasonCode": "mongoose-connected"
+        },
+        {
+          "name": "alerts.notification.deep",
+          "status": "warn",
+          "criticality": "optional",
+          "reasonCode": "alerts-deep-dependency-check-not-implemented"
+        }
+      ]
+    },
+    "phase10aHookDeploymentStatus": "blocked-deployed-qa-alerts-image-does-not-include-10a-readiness-hooks"
+  },
+  "readinessStatuses": [
+    {
+      "id": "redis-fanout",
+      "status": "blocked",
+      "evidence": "QA exposes topology-health-redis only; alerts-service env inspection showed no WATCHLIST_REDIS_URL_FILE, REDIS_URL_FILE, WATCHLIST_REDIS_URL, or REDIS_URL metadata. No alert publish or Redis credential read was performed.",
+      "blocker": "No non-production alerts Redis fanout configuration is deployed on the observed QA target."
+    },
+    {
+      "id": "websocket-route-ownership",
+      "status": "blocked",
+      "evidence": "api-gateway env inspection showed API_GATEWAY_ROUTE_GROUPS=reports and ENABLE_GATEWAY_ALERTS_WS=false. No web deployment or public ingress exists in the QA namespace.",
+      "blocker": "Observed QA gateway does not own /ws/alerts."
+    },
+    {
+      "id": "notification-provider-readiness",
+      "status": "blocked",
+      "evidence": "alerts-service env metadata did not expose ALERTS_TWILIO_ENABLED, ALERTS_EMAIL_ENABLED, or provider readiness env names. Secret values were not read.",
+      "blocker": "No approved QA notification provider metadata is deployed."
+    },
+    {
+      "id": "private-media-signing",
+      "status": "blocked",
+      "evidence": "alerts-service env metadata did not expose GCS_ALERTS_BUCKET, GCS_PROJECT_ID, GOOGLE_CLOUD_PROJECT, GOOGLE_APPLICATION_CREDENTIALS, or GOOGLE_APPLICATION_CREDENTIALS_FILE. No media object was read or signed.",
+      "blocker": "No approved QA private alert media signing metadata is deployed."
+    },
+    {
+      "id": "watchlist-side-effect-readiness",
+      "status": "blocked",
+      "evidence": "watchlist-service deployment and service are absent from the QA namespace; alerts-service env metadata did not expose WATCHLIST_SERVICE_HOST or WATCHLIST_SERVICE_PORT.",
+      "blocker": "No QA watchlist service target is deployed for alerts side-effect validation."
+    },
+    {
+      "id": "tenant-negative-execution",
+      "status": "blocked",
+      "evidence": "web deployment is absent and tenant A/B storage state enablement env vars are unset. The alerts tenant-negative Playwright spec remains skipped by default.",
+      "blocker": "Tenant A/B authenticated non-mutating storage states are not available."
+    }
+  ],
+  "readinessHookRemediation": [
+    "services/alerts deep health now requires complete metadata-only provider/media/watchlist signals before reporting those hooks as pass",
+    "services/alerts deep health still does not print secret values, Redis URLs, internal tokens, mTLS material, or provider credentials"
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-10b-alerts-live-validation-result.test.mjs",
+    "node tools/architecture/check-phase-10b-alerts-live-validation-result.mjs",
+    "pnpm --filter @veyviz/alerts run build",
+    "pnpm --filter @veyviz/alerts run test -- alerts-health.controller.spec.ts --runInBand",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "residualRisks": [
+    "The observed QA alerts image is older than the Phase 10A readiness hook source and does not surface the Redis, websocket, private media, or watchlist deep checks live.",
+    "No non-production web, watchlist, alerts Redis fanout, notification provider, private media signing, or tenant A/B authenticated target was available.",
+    "No alert ingest, alert data seeding, notification dispatch, private media signing request, DB mutation, Redis mutation, public ingress change, or production action was performed."
+  ]
+}

@@ -1,0 +1,37 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: analytics-ingress-boundary
+  labels:
+    app.kubernetes.io/name: analytics
+    app.kubernetes.io/component: network-policy
+    veyviz.io/service-pack-slice: analytics-lnpr
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/public-https-surface: public-https-via-api-gateway-core
+    connectivity.veyviz.com/human-browser-routes: /analytics,/lnpr,/settings/lnpr,/api/analytics
+    connectivity.veyviz.com/machine-routes: /ingest-api/api/lpr/recognitions-via-external-ingest
+    connectivity.veyviz.com/internal-routes: analytics-service-tcp
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: analytics-service
+      app.kubernetes.io/component: analytics
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alerts-service
+      ports:
+        - protocol: TCP
+          port: 7001

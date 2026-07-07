@@ -1,0 +1,71 @@
+# Documentation Map
+
+Use this file as the starting point for the maintained docs in this repo.
+
+## Canonical Docs
+
+### Connector and stream architecture
+
+- `ai-service-hub-integration-manual.md`
+  - consolidated guide for AI services connecting to Hub RTSP, Redis, alerts, recordings, and topology APIs
+- `ai-service-zero-to-live-checklist.md`
+  - exact operator checklist for taking an AI service from zero to live feed
+- `ai-service-occupancy-redis-contract.md`
+  - contract for occupancy and people-count writes to `img:stream`
+- `ai-service-redis-contract.md`
+  - contract for perimeter and footfall analytics writes to Redis analytics streams
+- `external-service-lpr-handoff.md`
+  - exact vendor-facing handoff for live LPR recognition ingest over mTLS, including bootstrap, certificate creation, and the first visible product smoke test
+- `external-service-forensics-handoff.md`
+  - exact vendor-facing handoff for the live forensics processor path, including processor endpoint setup, callback certificate bootstrap, and the first callback smoke test
+- `ai-hd-toggle-architecture.md`
+  - source of truth for `sd`, `hd_ai`, `hd_source`, and `hd_hevc`
+- `connector-pi-deployment-user-guide.md`
+  - primary operator runbook for a new Raspberry Pi connector
+- `connector-enterprise-bootstrap-checklist.md`
+  - certificate bootstrap, enrollment package, and device identity lifecycle
+- `agent-to-mediamtx-setup-manual.md`
+  - RTSP publish paths, MediaMTX behavior, and connector-to-Hub media wiring
+- `customer-connectivity-architecture-and-runbook.md`
+  - when to use Tailscale versus customer-managed private networking
+
+### Hub deployment
+
+- `deploy-vm.md`
+  - primary VM deployment and runtime update guide
+- `platform-migration-change-report-2026-04.md`
+  - migration-facing report of the codebase and runtime changes that Kubernetes and bare-metal packaging teams must preserve
+- `end-to-end-operations-and-uat-guide.md`
+  - single handover for operations setup, UAT, customization knobs, rollout decisions, and the real watchlist/forensics visibility model
+- `ops-and-user-handover.md`
+  - high-level architecture and ownership handover after the HD offload and VM hardening work
+- `forensics-processor-integration-guide.md`
+  - vendor-facing integration guide for the external forensics processor contract, callback identity, websocket update flow, and result visibility rules
+- `user-guide-live-watchlist-forensics.md`
+  - non-technical user guide for Live, Watchlist, and Forensics workflows, including who can see shared watchlist entries and search results
+
+### Identity and machine access
+
+- `iam-access-control-master-manual-human-style.md`
+  - operator-facing explanation of roles, permissions, bindings, and scopes
+- `iam-gcp-inspired-authorization-model.md`
+  - implementation model and scope semantics
+- `oidc-keycloak.md`
+  - OIDC, token, and browser auth behavior
+- `keycloak-admin-host-runbook.md`
+  - how to reach and operate the private Keycloak admin host, including the refined Caddy outer-gate flow and console-entry-only protection
+
+### Local validation harness
+
+- `E:\Quadbridge\Veyviz\AI_MOCKS\testing_v2\README.md`
+  - entry point for the portable external-AI harness, script inventory, and run order
+- `E:\Quadbridge\Veyviz\AI_MOCKS\testing_v2\run-manifest.json`
+  - machine-readable inventory of the currently validated scripts
+- `E:\Quadbridge\Veyviz\AI_MOCKS\testing_v2\run_full_e2e.py`
+  - end-to-end local orchestrator for admin auth, bootstrap, GCS seeding, ingest, sync, mock processor, and UI smoke tests
+
+## Notes
+
+- `deployment-guide.md` is still kept because existing security and ASVS evidence files reference that exact path. Treat `deploy-vm.md` as the primary deployment guide for current work.
+- Use `end-to-end-operations-and-uat-guide.md` when you want one document that explains what changed, how to operate it, how to test it, and what to customize per environment.
+- The old Word copies of customer setup docs were removed. Use the Markdown guides in this folder instead so the repo has a single maintained source of truth.

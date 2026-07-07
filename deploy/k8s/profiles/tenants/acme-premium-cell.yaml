@@ -1,0 +1,106 @@
+apiVersion: veyviz.io/v1alpha1
+kind: TenantDeploymentProfile
+metadata:
+  name: acme-premium-cell
+  labels:
+    isolationTier: premium-cell
+    environmentProfile: prod
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-tenant-deployment-profile.md
+spec:
+  tenant:
+    id: acme
+    displayName: Acme Retail
+    keycloakRealm: acme
+    hosts:
+      - acme.example
+  environmentProfile:
+    name: prod
+    platform: gke-standard-regional
+    region: asia-south1
+    clusterRef: gke-prod-asia-south1-placeholder
+  isolation:
+    tier: premium-cell
+    cellRef: premium-cell
+    namespace: veyviz-prod-acme
+  connectivity:
+    mode: dual
+    ingressClass: istio-selective
+    staticExternalIpRef: acme-control-plane-ip
+  security:
+    workloadIdentity: true
+    secretManager: true
+    humanAuthRealmRef: keycloak/acme
+    machineAuthIssuerRef: service-client/acme
+    machineAuthCaSecretRef: secret-manager/acme-service-client-ca
+  capabilityPacks:
+    - id: platform-core
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - platform-core
+    - id: live-video
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - live-video
+    - id: recordings
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - recordings
+    - id: lnpr
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - lnpr
+    - id: external-ingest
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - external-ingest
+    - id: reports
+      version: v1
+      state: disabled
+      servicePackRefs: []
+  servicePacks:
+    - id: platform-core
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - platform-core
+    - id: live-video
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - live-video
+    - id: recordings
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - recordings
+    - id: lnpr
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - lnpr
+    - id: external-ingest
+      version: v1
+      state: deployed
+      placement: tenant-dedicated
+      capabilityPackRefs:
+        - external-ingest
+  menuProjection:
+    source: capabilityPacks
+    independentConfigAllowed: false
+  validation:
+    denyUnknownCapabilityPacks: true
+    denyUnknownServicePacks: true
+    denyIndependentMenuProjection: true
+    denyServicePackWithoutCapabilityPack: true
+    denyMenuProjectionWithoutCapabilityPack: true

@@ -1,0 +1,118 @@
+{
+  "nodes": [
+    {
+      "id": "recordings_src_db_paginate_ts",
+      "label": "paginate.ts",
+      "file_type": "code",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "paginate_paginate",
+      "label": "paginate()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L30"
+    }
+  ],
+  "edges": [
+    {
+      "source": "recordings_src_db_paginate_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_db_paginate_ts",
+      "target": "paginate_paginate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "max",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "Number",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "min",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "max",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "Number",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "all",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "exec",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "countDocuments",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "exec",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "lean",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "find",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "max",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "paginate_paginate",
+      "callee": "ceil",
+      "source_file": "recordings\\src\\db\\paginate.ts",
+      "source_location": "L58"
+    }
+  ]
+}

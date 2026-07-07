@@ -1,0 +1,53 @@
+import {
+  LprVehiclePolicyBodySchema,
+  LprVisitDecisionCreateSchema,
+} from './lpr.dto';
+
+describe('LPR DTO contracts', () => {
+  it('accepts every first-class visit decision without treating it as policy', () => {
+    for (const decision of [
+      'denied_entry',
+      'authorized_once',
+      'authorized_by_manager',
+      'false_read',
+      'escalated',
+      'resolved',
+    ]) {
+      expect(
+        LprVisitDecisionCreateSchema.parse({
+          decision,
+          notes: `Decision ${decision}`,
+        }),
+      ).toMatchObject({ decision });
+    }
+  });
+
+  it('accepts one-time visit decisions with optional approval context', () => {
+    const result = LprVisitDecisionCreateSchema.parse({
+      decision: 'authorized_once',
+      approvedByName: 'Asha Manager',
+      approvedByRole: 'site-manager',
+      approvalNote: 'Valid delivery for bay 3',
+      approvalExpiresAt: '2026-07-02T13:00:00.000Z',
+      notes: 'One vehicle visit only',
+    });
+
+    expect(result).toMatchObject({
+      decision: 'authorized_once',
+      approvedByName: 'Asha Manager',
+      approvedByRole: 'site-manager',
+      approvalNote: 'Valid delivery for bay 3',
+      approvalExpiresAt: '2026-07-02T13:00:00.000Z',
+      notes: 'One vehicle visit only',
+    });
+  });
+
+  it('does not accept one-time decisions as durable vehicle policy modes', () => {
+    expect(
+      LprVehiclePolicyBodySchema.safeParse({
+        plateText: 'MH12AB7777',
+        mode: 'authorized_once',
+      }).success,
+    ).toBe(false);
+  });
+});

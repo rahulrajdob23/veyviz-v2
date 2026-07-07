@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "veyviz.tenantIsolationFinalProof.v1",
+  "generatedAtUtc": "2026-07-04T20:09:59.894Z",
+  "branch": "codex/fpc-final-go-live-blocker-burn",
+  "head": "08e373d9e4802eca8f0c8290a01bbbe9a31d7f2a",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com"
+  },
+  "result": "PASS",
+  "gates": [
+    {
+      "command": "node tools/security/check-tenant-isolation-worklist.mjs",
+      "result": "passed",
+      "artifact": "artifacts/product-readiness/tenant-isolation-worklist-current.txt"
+    },
+    {
+      "command": "node tools/security/check-tenant-isolation-source.mjs",
+      "result": "passed",
+      "artifact": "artifacts/product-readiness/tenant-isolation-source-current.txt"
+    },
+    {
+      "command": "node tools/security/audit-tenant-isolation-boundary.mjs",
+      "result": "passed",
+      "artifact": "artifacts/product-readiness/tenant-isolation-boundary-current.txt"
+    }
+  ],
+  "fixes": [
+    {
+      "file": "deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml",
+      "proof": "bootstrap MQTT ACL skeleton no longer grants broad tenants/+ before runtime topology"
+    },
+    {
+      "file": "services/alerts/src/app.service.ts",
+      "proof": "AI-rule topology fallback requires returned camera tenantId to equal request tenantId"
+    },
+    {
+      "file": "services/analytics/src/services/analytics.service.ts",
+      "proof": "registry hydration rejects missing or mismatched topology tenantId"
+    },
+    {
+      "file": "services/analytics/src/services/analytics-queries.service.spec.ts",
+      "proof": "LPR visit-decision reload proof covers tenant-qualified reloads"
+    }
+  ],
+  "focusedTests": [
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/alerts exec jest src/alert-idempotency.spec.ts --runInBand",
+      "result": "passed",
+      "artifact": "artifacts/product-readiness/tenant-isolation-alerts-test.txt"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/analytics exec jest src/services/analytics.service.spec.ts --runInBand",
+      "result": "passed",
+      "artifact": "artifacts/product-readiness/tenant-isolation-analytics-service-test.txt"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/analytics exec jest src/services/analytics-queries.service.spec.ts --runInBand",
+      "result": "passed",
+      "artifact": "artifacts/product-readiness/tenant-isolation-analytics-queries-test.txt"
+    }
+  ]
+}

@@ -1,0 +1,478 @@
+{
+  "suite": "vendor-integration-live-safe",
+  "ok": false,
+  "checks": [
+    {
+      "ok": true,
+      "name": "topology webhook mode is valid",
+      "detail": "VEYVIZ_TOPOLOGY_WEBHOOK_MODE must be push or no-push.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "helm release deployed",
+      "detail": "Helm release status must be deployed.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "gateway health",
+      "detail": "GET /api/healthz returns 200.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "webhook policy route is protected",
+      "detail": "Anonymous access to /web-api/integrations/webhook-policy is redirected or rejected.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alert notification routing route is protected",
+      "detail": "Anonymous access to /web-api/alerts/notification-routing is redirected or rejected.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "report recipients route is protected",
+      "detail": "Anonymous access to /web-api/reports/recipients is redirected or rejected.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "service-client watchlist sync route is protected",
+      "detail": "Anonymous access to /web-api/service-clients/:clientId/watchlist-sync is redirected or rejected.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "service-client topology sync route is protected",
+      "detail": "Anonymous access to /web-api/service-clients/:clientId/topology-sync is redirected or rejected.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts-service ready",
+      "detail": "desired=1 updated=1 available=1",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts-service image matches Helm release",
+      "detail": "live=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:4859bfa5794eb5e288d4e74b18e07a15c5e6db74c314174cad5bd01565130c31 helm=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:4859bfa5794eb5e288d4e74b18e07a15c5e6db74c314174cad5bd01565130c31",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "reports-service ready",
+      "detail": "desired=4 updated=4 available=4",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "reports-service image matches Helm release",
+      "detail": "live=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service@sha256:63d1f153c554d1114f3687fc0e713f933f3fe21698d2f3a3560708b010d59bc4 helm=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service@sha256:63d1f153c554d1114f3687fc0e713f933f3fe21698d2f3a3560708b010d59bc4",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "integration-dispatcher ready",
+      "detail": "desired=1 updated=1 available=1",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "integration-dispatcher image matches Helm release",
+      "detail": "live=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher@sha256:c9873e551e1b947c2cc0cf3b79a131cc3ca79bcd149aa1d62b231ad8cd522f39 helm=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher@sha256:c9873e551e1b947c2cc0cf3b79a131cc3ca79bcd149aa1d62b231ad8cd522f39",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "forensics-service ready",
+      "detail": "desired=1 updated=1 available=1",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "forensics-service image matches Helm release",
+      "detail": "live=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service@sha256:0c9d3da60e03b58867d2ee039e0986f921031ee334e67c733e128b040903b905 helm=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service@sha256:0c9d3da60e03b58867d2ee039e0986f921031ee334e67c733e128b040903b905",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "api-gateway-core ready",
+      "detail": "desired=1 updated=1 available=1",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "api-gateway-core image matches Helm release",
+      "detail": "live=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway@sha256:372d1282f68587cc47baf225b35ebe2543a9b603cbb87d76c8050ef5a68b4626 helm=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway@sha256:372d1282f68587cc47baf225b35ebe2543a9b603cbb87d76c8050ef5a68b4626",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "api-gateway-alerts ready",
+      "detail": "desired=1 updated=1 available=1",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "api-gateway-alerts image matches Helm release",
+      "detail": "live=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway@sha256:372d1282f68587cc47baf225b35ebe2543a9b603cbb87d76c8050ef5a68b4626 helm=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway@sha256:372d1282f68587cc47baf225b35ebe2543a9b603cbb87d76c8050ef5a68b4626",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "web ready",
+      "detail": "desired=2 updated=2 available=2",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "web image matches Helm release",
+      "detail": "live=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web@sha256:41c0ebc4c32f344aff46f8c6a151554c2f18bd69d58cdb9f9fa9c8aa942b5ccd helm=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web@sha256:41c0ebc4c32f344aff46f8c6a151554c2f18bd69d58cdb9f9fa9c8aa942b5ccd",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "topology-service-config INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+      "detail": "Expected https://kgfaiservices.veyviz.com.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "topology-service-config INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS safe external HTTPS bases",
+      "detail": "INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS must contain only HTTPS, credential-free, externally routable DNS base URLs.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "topology-service-config TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+      "detail": "Expected https://kgfaiservices.veyviz.com.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "topology-service-config TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS safe external HTTPS bases",
+      "detail": "TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS must contain only HTTPS, credential-free, externally routable DNS base URLs.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "topology-service-config WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+      "detail": "Expected https://kgfaiservices.veyviz.com.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "topology-service-config WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS safe external HTTPS bases",
+      "detail": "WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS must contain only HTTPS, credential-free, externally routable DNS base URLs.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "integration-dispatcher-config INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+      "detail": "Expected https://kgfaiservices.veyviz.com.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "integration-dispatcher-config INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS safe external HTTPS bases",
+      "detail": "INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS must contain only HTTPS, credential-free, externally routable DNS base URLs.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "integration-dispatcher-config TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+      "detail": "Expected https://kgfaiservices.veyviz.com.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "integration-dispatcher-config TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS safe external HTTPS bases",
+      "detail": "TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS must contain only HTTPS, credential-free, externally routable DNS base URLs.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "integration-dispatcher-config WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS",
+      "detail": "Expected https://kgfaiservices.veyviz.com.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "integration-dispatcher-config WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS safe external HTTPS bases",
+      "detail": "WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS must contain only HTTPS, credential-free, externally routable DNS base URLs.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "topology-service-config matches Helm release",
+      "detail": "liveKeys=51 helmKeys=51",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "integration-dispatcher-config matches Helm release",
+      "detail": "liveKeys=25 helmKeys=25",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts-service-config matches Helm release",
+      "detail": "liveKeys=46 helmKeys=46",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "reports-service-config matches Helm release",
+      "detail": "liveKeys=55 helmKeys=55",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "forensics-service-config matches Helm release",
+      "detail": "liveKeys=56 helmKeys=56",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts email enabled",
+      "detail": "ALERTS_EMAIL_ENABLED must be true.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts Twilio enabled",
+      "detail": "ALERTS_TWILIO_ENABLED must be true.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts provider mode live",
+      "detail": "ALERTS_NOTIFICATION_PROVIDER_MODE must be live.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts WhatsApp sender configured",
+      "detail": "Expected whatsapp:+14155238886.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts SMTP_HOST present",
+      "detail": "SMTP_HOST is configured.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts SMTP_FROM present",
+      "detail": "SMTP_FROM is configured.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts SMTP_USER present",
+      "detail": "SMTP_USER is configured.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts TWILIO_ACCOUNT_SID present",
+      "detail": "TWILIO_ACCOUNT_SID is configured.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "reports email enabled",
+      "detail": "REPORT_EMAIL_ENABLED must be true.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "reports SMTP_HOST present",
+      "detail": "SMTP_HOST is configured.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "reports SMTP_FROM present",
+      "detail": "SMTP_FROM is configured.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts SMTP_PASSWORD_FILE mounted",
+      "detail": "SMTP_PASSWORD_FILE env exists.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "alerts TWILIO_AUTH_TOKEN_FILE mounted",
+      "detail": "TWILIO_AUTH_TOKEN_FILE env exists.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "reports SMTP_USER_FILE mounted",
+      "detail": "SMTP_USER_FILE env exists.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "reports SMTP_PASS_FILE mounted",
+      "detail": "SMTP_PASS_FILE env exists.",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "vevyiz-tenants-premium-cell-alerts-twilio-auth-token has enabled version",
+      "detail": "enabledVersions=2",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "vevyiz-tenants-premium-cell-alerts-smtp-password has enabled version",
+      "detail": "enabledVersions=2",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "vevyiz-tenants-premium-cell-reports-smtp-user has enabled version",
+      "detail": "enabledVersions=2",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "vevyiz-tenants-premium-cell-reports-smtp-pass has enabled version",
+      "detail": "enabledVersions=2",
+      "severity": "required"
+    },
+    {
+      "ok": true,
+      "name": "forensics callback route configured",
+      "detail": "Expected https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results.",
+      "severity": "required"
+    },
+    {
+      "ok": false,
+      "name": "forensics processor activation",
+      "detail": "FORENSICS_PROCESSOR_ENABLED must be true before strict live-canary approval.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": false,
+      "name": "Vendor KGF tenant and host contract confirmation evidence",
+      "detail": "Missing VEYVIZ_VENDOR_KGF_CONTRACT_EVIDENCE.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": false,
+      "name": "Service-client bootstrap and tenant-scoped SAN evidence",
+      "detail": "Missing VEYVIZ_SERVICE_CLIENT_BOOTSTRAP_EVIDENCE.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": false,
+      "name": "Wrong-tenant service-client denial evidence",
+      "detail": "Missing VEYVIZ_WRONG_TENANT_DENIAL_EVIDENCE.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": false,
+      "name": "Topology webhook endpoint or no-push decision evidence",
+      "detail": "Missing VEYVIZ_TOPOLOGY_WEBHOOK_ENDPOINT_DECISION_EVIDENCE.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": false,
+      "name": "Watchlist webhook delivery evidence",
+      "detail": "Missing VEYVIZ_WATCHLIST_WEBHOOK_CANARY_EVIDENCE.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": false,
+      "name": "Topology webhook delivery evidence",
+      "detail": "Missing VEYVIZ_TOPOLOGY_WEBHOOK_CANARY_EVIDENCE.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": false,
+      "name": "Alert email delivery evidence",
+      "detail": "Missing VEYVIZ_ALERT_EMAIL_CANARY_EVIDENCE.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": false,
+      "name": "Alert WhatsApp delivery evidence",
+      "detail": "Missing VEYVIZ_ALERT_WHATSAPP_CANARY_EVIDENCE.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": true,
+      "name": "Report SMTP auth preflight evidence",
+      "detail": "Evidence recorded: artifacts/product-readiness/reports-smtp-auth-preflight.json",
+      "severity": "required"
+    },
+    {
+      "ok": false,
+      "name": "Report email delivery evidence",
+      "detail": "Missing VEYVIZ_REPORT_EMAIL_CANARY_EVIDENCE.",
+      "severity": "live-canary"
+    },
+    {
+      "ok": false,
+      "name": "Forensics processor callback evidence",
+      "detail": "Missing VEYVIZ_FORENSICS_PROCESSOR_CANARY_EVIDENCE.",
+      "severity": "live-canary"
+    }
+  ],
+  "pending": [
+    {
+      "name": "Forensics processor activation",
+      "detail": "FORENSICS_PROCESSOR_ENABLED is false. Configure real processor base URL, allowlist, token, and real callback service-client id before processor-backed forensics can be production-active."
+    },
+    {
+      "name": "Vendor KGF tenant and host contract confirmation",
+      "detail": "Set VEYVIZ_VENDOR_KGF_CONTRACT_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    },
+    {
+      "name": "Service-client bootstrap and tenant-scoped SAN",
+      "detail": "Set VEYVIZ_SERVICE_CLIENT_BOOTSTRAP_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    },
+    {
+      "name": "Wrong-tenant service-client denial",
+      "detail": "Set VEYVIZ_WRONG_TENANT_DENIAL_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    },
+    {
+      "name": "Topology webhook endpoint or no-push decision",
+      "detail": "Set VEYVIZ_TOPOLOGY_WEBHOOK_ENDPOINT_DECISION_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    },
+    {
+      "name": "Watchlist webhook delivery",
+      "detail": "Set VEYVIZ_WATCHLIST_WEBHOOK_CANARY_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    },
+    {
+      "name": "Topology webhook delivery",
+      "detail": "Set VEYVIZ_TOPOLOGY_WEBHOOK_CANARY_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    },
+    {
+      "name": "Alert email delivery",
+      "detail": "Set VEYVIZ_ALERT_EMAIL_CANARY_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    },
+    {
+      "name": "Alert WhatsApp delivery",
+      "detail": "Set VEYVIZ_ALERT_WHATSAPP_CANARY_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    },
+    {
+      "name": "Report email delivery",
+      "detail": "Set VEYVIZ_REPORT_EMAIL_CANARY_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    },
+    {
+      "name": "Forensics processor callback",
+      "detail": "Set VEYVIZ_FORENSICS_PROCESSOR_CANARY_EVIDENCE to an evidence URL, ticket ID, or log reference after the live canary passes."
+    }
+  ]
+}

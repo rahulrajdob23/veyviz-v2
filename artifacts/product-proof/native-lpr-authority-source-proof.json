@@ -1,0 +1,103 @@
+{
+  "proofName": "native-lpr-authority-source-proof",
+  "status": "source_verified",
+  "date": "2026-07-04",
+  "worktree": "E:/Quadbridge/Veyviz/codex-worktrees/fpc-native-lpr-authority",
+  "branch": "codex/fpc-native-lpr-authority",
+  "base": "codex/product-readiness-integration",
+  "authorityFlag": {
+    "name": "LPR_SERVICE_AUTHORITY_ENABLED",
+    "defaultBehavior": "analytics_compatibility",
+    "enabledBehavior": "native_lpr_authority",
+    "fallbackFlag": "LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS",
+    "fallbackDefault": "disabled"
+  },
+  "coverage": {
+    "publicApiStable": true,
+    "recognitionIngestNative": true,
+    "visitSessionsNative": true,
+    "vehiclePoliciesNative": true,
+    "visitDecisionsNative": true,
+    "authorityFlagsNative": true,
+    "visitorLogsNative": true,
+    "lprAlertsIntegration": true,
+    "lprOutboxDurableEvents": true,
+    "analyticsCompatibilityRollbackOnly": true,
+    "tenantIsolationSourceProof": true,
+    "dryRunBackfillSourceProof": true,
+    "liveBackfillExecuted": false,
+    "liveRuntimeCutoverExecuted": false,
+    "liveDbMutationExecuted": false
+  },
+  "ledgerBoundary": {
+    "nativeLprDurableOutbox": true,
+    "operationsLedgerDirectNativeTcpCommandFound": true,
+    "decision": "Native LPR records durable decision outbox events and sends visit decisions to operations.ledger.lpr_visit_decision.record; Operations Ledger records a durable lpr.visit_decision_recorded.v1 outbox event."
+  },
+  "filesChanged": [
+    "services/api-gateway/src/api/lpr/lpr-authority-routing.service.ts",
+    "services/api-gateway/src/api/lpr/lpr-authority-routing.service.spec.ts",
+    "services/api-gateway/src/api/lpr/lpr.controller.ts",
+    "services/api-gateway/src/api-domain.module.ts",
+    "services/api-gateway/src/dto/lpr.dto.ts",
+    "services/lpr/src/common/internal-tcp-client.ts",
+    "services/lpr/src/contracts/lpr-command-contracts.ts",
+    "services/lpr/src/contracts/lpr-command-contracts.spec.ts",
+    "services/lpr/src/domains/lpr-authority.service.ts",
+    "services/lpr/src/domains/lpr-authority.service.spec.ts",
+    "services/lpr/src/domains/lpr-recognition-materializer.service.ts",
+    "services/lpr/src/domains/lpr-recognition-materializer.service.spec.ts",
+    "services/lpr/src/domains/lpr-write.controller.ts",
+    "services/lpr/src/domains/lpr-write.controller.spec.ts",
+    "services/lpr/src/lpr.module.ts",
+    "docs/product-readiness/native-lpr-authority-production-proof.md",
+    "artifacts/product-proof/native-lpr-authority-source-proof.json",
+    "artifacts/product-proof/native-lpr-authority-live-proof-template.json"
+  ],
+  "testsRun": [
+    {
+      "command": "npx pnpm@9.12.3 --filter @veyviz/shared run build",
+      "status": "passed"
+    },
+    {
+      "command": "npx pnpm@9.12.3 --filter @veyviz/internal-rpc run build",
+      "status": "passed",
+      "notes": "Required before the API Gateway package build because this isolated worktree had fresh dependencies."
+    },
+    {
+      "command": "npx pnpm@9.12.3 --filter @veyviz/api-gateway test -- --runTestsByPath src/api/lpr/lpr-authority-routing.service.spec.ts src/api/lpr/lpr.controller.spec.ts src/dto/lpr.dto.spec.ts --runInBand",
+      "status": "passed",
+      "notes": "Passed with pre-existing ts-jest warnings about compiling @veyviz/shared dist JS while allowJs is false."
+    },
+    {
+      "command": "npx pnpm@9.12.3 --filter @veyviz/lpr test -- --runTestsByPath src/domains/lpr-authority.service.spec.ts src/domains/lpr-write.controller.spec.ts src/domains/lpr-recognition-materializer.service.spec.ts src/contracts/lpr-command-contracts.spec.ts --runInBand",
+      "status": "passed"
+    },
+    {
+      "command": "npx pnpm@9.12.3 --filter @veyviz/lpr run build",
+      "status": "passed"
+    },
+    {
+      "command": "npx pnpm@9.12.3 --filter @veyviz/api-gateway run build",
+      "status": "passed"
+    },
+    {
+      "command": "node -e \"JSON.parse(require('fs').readFileSync('artifacts/product-proof/native-lpr-authority-source-proof.json','utf8')); JSON.parse(require('fs').readFileSync('artifacts/product-proof/native-lpr-authority-live-proof-template.json','utf8')); console.log('json ok')\"",
+      "status": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "status": "passed"
+    }
+  ],
+  "migrationImpact": {
+    "schemaMigrationRequired": false,
+    "newIndexRequired": false,
+    "productionScaleIndexRecommendation": [
+      "{ tenantId: 1, sourceEventId: 1 } on lnpr_events and lpr_visit_sessions",
+      "{ tenantId: 1, normalizedPlateText: 1 } on lpr_vehicle_policies",
+      "{ tenantId: 1, entryAt: -1 } on lpr_visit_sessions",
+      "outbox idempotency key uniqueness for lpr_outbox_events"
+    ]
+  }
+}

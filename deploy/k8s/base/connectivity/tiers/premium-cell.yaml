@@ -1,0 +1,41 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ConnectivityTierProfile
+metadata:
+  name: premium-cell
+  labels:
+    isolationTier: premium-cell
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  isolationTier: premium-cell
+  implementationState: placeholder-only
+  allowedModes:
+    - tailscale
+    - customer-vpn
+    - dual
+    - public-mtls
+  defaultMode: tailscale
+  publicHttps:
+    gatewayScope: cell-scoped
+    staticExternalIp: optional-dedicated
+    dedicatedStaticExternalIpAllowed: true
+    dedicatedStaticExternalIpScope: public-https-control-plane-only
+    mtlsMachineIngressAllowed: true
+  privateIngress:
+    enabled: true
+    privateAccessGatewayScope: premium-cell
+    customerLanRoutingAllowedAfterReview: true
+    mediaPublishPrivateByDefault: true
+    mqttPrivateByDefault: true
+    redisDirect: false
+  mediaPath:
+    directPullAllowedByDefault: false
+    directPullRequiresRouteReview: true
+    ingest: connector-private-push
+  guardrails:
+    requireTenantScopedNetworkPolicy: true
+    requireRouteInventoryForVpn: true
+    denyPublicRawRtspPublish: true
+    denyPublicRawMqtt: true
+    denyRedisPublicAccess: true

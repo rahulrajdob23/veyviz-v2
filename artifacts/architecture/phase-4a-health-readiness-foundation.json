@@ -1,0 +1,64 @@
+{
+  "phase": "4A-A",
+  "objective": "health-check-api-and-readiness-guardrail-foundation",
+  "foundationOnly": true,
+  "runtimeBehaviorChanged": false,
+  "serviceSourceChanged": false,
+  "deploymentChanged": false,
+  "liveMutationPerformed": false,
+  "productionConfigChanged": false,
+  "tenantSemanticsChanged": false,
+  "externalContractsChanged": false,
+  "natsOrServiceMeshAdded": false,
+  "reportsDbOptInScope": "reports-only",
+  "tenantDataMovedSeededMigratedDeletedOrExported": false,
+  "healthModel": {
+    "liveness": "process-is-running",
+    "readiness": "service-can-safely-receive-traffic",
+    "dependencyReadiness": "required-local-dependencies-available",
+    "deepReadiness": "tenant-safe-application-dependencies-and-contracts-verified"
+  },
+  "requiredFutureHttpPaths": [
+    "/health/live",
+    "/health/ready",
+    "/health/deep"
+  ],
+  "requiredFutureTcpHealthShape": [
+    "cmd: health.live",
+    "cmd: health.ready",
+    "cmd: health.deep"
+  ],
+  "tenantSafetyRules": [
+    "health responses must not expose tenant data",
+    "health checks must not bypass tenant authorization",
+    "tenant-aware deep checks must use synthetic or metadata-only probes",
+    "readiness must not claim cross-tenant visibility",
+    "DB isolation does not replace tenant authorization",
+    "tenant semantics unchanged",
+    "reports DB opt-in remains reports-only",
+    "no tenant data moved, seeded, migrated, deleted, or exported"
+  ],
+  "externalContractRules": [
+    "external AI/service-client/mTLS/Redis contracts must remain unchanged",
+    "external AI services must not call internal Nest TCP services directly",
+    "machine mTLS ingest and private Redis contracts remain separate from internal readiness checks",
+    "health checks must not expose service-client certificates, bootstrap tokens, Redis credentials, or internal tokens"
+  ],
+  "futureImplementationSequence": [
+    "4A-B implement shared health contract types and source-level guardrails only",
+    "4A-C implement reports and api-gateway runtime readiness first",
+    "4A-D implement topology/alerts/recordings readiness after dependency mapping",
+    "4A-E update Kubernetes probes only after runtime endpoints are proven",
+    "4A-F add deep tenant-safe readiness evidence"
+  ],
+  "explicitlyOutOfScope": [
+    "service source changes in 4A-A",
+    "Kubernetes probe changes in 4A-A",
+    "production deployment",
+    "public ingress",
+    "tenant/auth middleware changes",
+    "external contract changes",
+    "NATS implementation",
+    "service mesh implementation"
+  ]
+}

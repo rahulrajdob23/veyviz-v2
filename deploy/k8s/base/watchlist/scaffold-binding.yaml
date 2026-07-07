@@ -1,0 +1,159 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePackScaffoldBinding
+metadata:
+  name: watchlist
+  labels:
+    app.kubernetes.io/name: watchlist
+    app.kubernetes.io/component: scaffold-binding
+    veyviz.io/capability-pack: watchlist
+    veyviz.io/service-pack: watchlist
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+spec:
+  servicePackRef: watchlist
+  capabilityPackRefs:
+    - watchlist
+  foundation:
+    namespaceRole: tenant-or-shared-cell-workload
+    namespaceTemplate: veyviz-<env>-<cell-or-tier>
+    baseNamespaceRefs:
+      - veyviz-shared
+    requiredSurfaces:
+      - namespaces
+      - common-metadata
+  deployBindings:
+    bindingProfileRef: watchlist-config-secret-bindings
+    configRefs:
+      - workload: watchlist-service
+        configMapRef: watchlist-service-config
+        dbEndpointRefs:
+          - watchlist-mongodb
+          - watchlist-redis
+        objectStoreRefs:
+          - watchlist-gcs
+        dependencyRefs:
+          - clamav-upload-scan
+    overlayFillPoints:
+      - image tags or digests
+      - namespace
+      - workload identity google service account annotations
+      - Secret Manager resource names and versions
+      - MongoDB endpoint placeholders
+      - Redis endpoint placeholders
+      - GCS bucket and prefix placeholders
+      - ClamAV upload-scan endpoint placeholders
+      - watchlist sync allowed webhook base URLs
+      - non-secret service discovery values
+  security:
+    workloadIdentity:
+      required: true
+      noServiceAccountJsonKeys: true
+      serviceAccounts:
+        - workload: watchlist-service
+          serviceAccountRef: watchlist-service
+    secretDelivery:
+      sourceOfTruth: google-secret-manager
+      secretValuesInGitOpsAllowed: false
+      refs:
+        - workload: watchlist-service
+          delivery: csi-file-mount
+          placeholderRef: watchlist-service-secret-manager-placeholder
+    dbEndpoints:
+      sourceOfTruth: environment-or-cell-overlay
+      publicDatabaseHostsAllowed: false
+      refs:
+        - workload: watchlist-service
+          endpointRef: watchlist-mongodb
+          durableAuthority: managed-mongodb
+          credentialSecretRef: watchlist-service-secret-manager-placeholder
+        - workload: watchlist-service
+          endpointRef: watchlist-redis
+          durableAuthority: transient-cache-change-stream-only
+          credentialSecretRef: watchlist-service-secret-manager-placeholder
+    objectStores:
+      sourceOfTruth: environment-or-cell-overlay
+      refs:
+        - workload: watchlist-service
+          objectStoreRef: watchlist-gcs
+          durableAuthority: gcs
+          credentialMode: workload-identity
+          bucketValueInBaseAllowed: false
+    uploadScanning:
+      sourceOfTruth: platform-or-cell-overlay
+      refs:
+        - workload: watchlist-service
+          dependencyRef: clamav-upload-scan
+          requiredWhenUploadsEnabled: true
+          publicEndpointAllowed: false
+    istio:
+      defaultInjection: disabled
+      optInOnly: true
+      meshScopes:
+        - workload: watchlist-service
+          scope: watchlist-internal-tcp
+  connectivity:
+    modeSource: TenantDeploymentProfile.spec.connectivity.mode
+    supportedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    publicHttps:
+      surfaceRef: public-https
+      humanBrowserRouteIntents:
+        - watchlist-page-api
+        - watchlist-alert-policy-api
+      machineRouteIntents:
+        - public-mtls-watchlist-sync
+      hostnamesDeferredToOverlays: true
+      staticIpDeferredToOverlays: true
+      mtlsMachineIngressHostSeparateFromBrowser: true
+    privateMachineMedia:
+      surfaceRef: private-machine-media
+      routeIntents:
+        - service-client-watchlist-sync
+      redisDirect: false
+    internalControlPlane:
+      routeIntents:
+        - api-gateway-core-to-watchlist-service-tcp
+    deniedPublicExposure:
+      - redis
+      - mongodb
+      - gcs-bucket-listing
+      - clamav
+      - watchlist-service-tcp
+  storageAuthority:
+    phase1DurableAuthority:
+      people: managed-mongodb
+      faceMetadata: managed-mongodb
+      faceObjects: gcs
+      matches: managed-mongodb
+      subscribers: managed-mongodb
+      syncConfig: managed-mongodb
+      signingSettings: managed-mongodb-or-secret-manager-reference
+    redis:
+      allowedClasses:
+        - cache
+        - stream-replay
+      durableAuthority: false
+      retention: bounded-change-stream-maxlen
+      rebuildSource:
+        - managed-mongodb
+        - gcs
+      acceptanceNote: current Redis-only authority remains phase-1 blocker until service storage is migrated
+  overlayReadiness:
+    envOverlayPatches:
+      - image-tags-or-digests
+      - namespace
+      - workload-identity-gsa-annotation
+      - secret-manager-resource-names
+      - gcs-bucket-and-prefix
+      - mongodb-and-redis-endpoints
+      - clamav-endpoint
+      - watchlist-sync-allowed-webhook-base-urls
+    tenantOverlayPatches:
+      - capability-pack-state
+      - service-pack-state-and-placement
+      - tenant-runtime-config
+      - tenant-route-bindings

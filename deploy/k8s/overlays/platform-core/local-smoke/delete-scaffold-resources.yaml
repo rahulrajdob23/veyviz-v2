@@ -1,0 +1,23 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: platform-core
+$patch: delete
+---
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: platform-core
+$patch: delete
+---
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePackScaffoldBinding
+metadata:
+  name: platform-core
+$patch: delete
+---
+apiVersion: veyviz.io/v1alpha1
+kind: PlatformCoreConfigSecretBindingProfile
+metadata:
+  name: platform-core-config-secret-bindings
+$patch: delete

@@ -1,0 +1,358 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_auth_session_store_ts",
+      "label": "session-store.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "session_store_sessionkey",
+      "label": "sessionKey()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "session_store_sessionttlseconds",
+      "label": "sessionTtlSeconds()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L25"
+    },
+    {
+      "id": "session_store_isclosedredisconnection",
+      "label": "isClosedRedisConnection()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L32"
+    },
+    {
+      "id": "session_store_runrediscommand",
+      "label": "runRedisCommand()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L37"
+    },
+    {
+      "id": "session_store_generateauthsessionhandle",
+      "label": "generateAuthSessionHandle()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L48"
+    },
+    {
+      "id": "session_store_createauthsession",
+      "label": "createAuthSession()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L52"
+    },
+    {
+      "id": "session_store_rotateauthsession",
+      "label": "rotateAuthSession()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L60"
+    },
+    {
+      "id": "session_store_saveauthsession",
+      "label": "saveAuthSession()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L75"
+    },
+    {
+      "id": "session_store_readauthsession",
+      "label": "readAuthSession()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L89"
+    },
+    {
+      "id": "session_store_deleteauthsession",
+      "label": "deleteAuthSession()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L126"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "redis",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_sessionkey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_sessionttlseconds",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_isclosedredisconnection",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_runrediscommand",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_generateauthsessionhandle",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_createauthsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L52",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_rotateauthsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L60",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_saveauthsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L75",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_readauthsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L89",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_session_store_ts",
+      "target": "session_store_deleteauthsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L126",
+      "weight": 1.0
+    },
+    {
+      "source": "session_store_runrediscommand",
+      "target": "session_store_isclosedredisconnection",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "session_store_createauthsession",
+      "target": "session_store_generateauthsessionhandle",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "session_store_createauthsession",
+      "target": "session_store_saveauthsession",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L56",
+      "weight": 1.0
+    },
+    {
+      "source": "session_store_rotateauthsession",
+      "target": "session_store_createauthsession",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L64",
+      "weight": 1.0
+    },
+    {
+      "source": "session_store_rotateauthsession",
+      "target": "session_store_deleteauthsession",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L69",
+      "weight": 1.0
+    },
+    {
+      "source": "session_store_saveauthsession",
+      "target": "session_store_runrediscommand",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L79",
+      "weight": 1.0
+    },
+    {
+      "source": "session_store_readauthsession",
+      "target": "session_store_runrediscommand",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L92",
+      "weight": 1.0
+    },
+    {
+      "source": "session_store_readauthsession",
+      "target": "session_store_deleteauthsession",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L106",
+      "weight": 1.0
+    },
+    {
+      "source": "session_store_deleteauthsession",
+      "target": "session_store_runrediscommand",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L129",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "session_store_sessionttlseconds",
+      "callee": "ceil",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L26"
+    },
+    {
+      "caller_nid": "session_store_sessionttlseconds",
+      "callee": "max",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "session_store_sessionttlseconds",
+      "callee": "now",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "session_store_sessionttlseconds",
+      "callee": "max",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "session_store_isclosedredisconnection",
+      "callee": "String",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L33"
+    },
+    {
+      "caller_nid": "session_store_isclosedredisconnection",
+      "callee": "test",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L34"
+    },
+    {
+      "caller_nid": "session_store_runrediscommand",
+      "callee": "command",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "session_store_runrediscommand",
+      "callee": "getRedis",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "session_store_runrediscommand",
+      "callee": "command",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L44"
+    },
+    {
+      "caller_nid": "session_store_runrediscommand",
+      "callee": "getRedis",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L44"
+    },
+    {
+      "caller_nid": "session_store_generateauthsessionhandle",
+      "callee": "toString",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "session_store_generateauthsessionhandle",
+      "callee": "randomBytes",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "session_store_rotateauthsession",
+      "callee": "trim",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L66"
+    },
+    {
+      "caller_nid": "session_store_readauthsession",
+      "callee": "parse",
+      "source_file": "web\\lib\\auth\\session-store.ts",
+      "source_location": "L98"
+    }
+  ]
+}

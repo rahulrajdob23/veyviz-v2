@@ -1,0 +1,113 @@
+import { Injectable } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import { readFileSync } from 'node:fs';
+import { defaultIfEmpty, firstValueFrom } from 'rxjs';
+import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { recordQueueBreachIngestion } from '../../common/production-observability';
+
+type InternalPayload = {
+  tenantId: string;
+  internalToken?: string;
+  [key: string]: unknown;
+};
+
+type TopologyValidationResult =
+  | {
+      data: {
+        accepted: true;
+        event: Record<string, unknown> & { eventId: string };
+        criteria: Record<string, unknown>;
+      };
+    }
+  | {
+      data: {
+        accepted: false;
+        reason: string;
+        eventId: string;
+      };
+    };
+
+@Injectable()
+export class AiRuleMeasurementsService {
+  private readonly topologyClient: ClientProxy;
+  private readonly analyticsClient: ClientProxy;
+
+  constructor() {
+    this.topologyClient = createInternalTcpClient({
+      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
+      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
+      defaultHost: 'topology-service',
+    });
+    this.analyticsClient = createInternalTcpClient({
+      hostEnvKeys: ['ANALYTICS_SERVICE_HOST', 'ANALYTICS_HOST'],
+      portEnvKeys: ['ANALYTICS_SERVICE_PORT', 'ANALYTICS_PORT'],
+    });
+  }
+
+  async ingest(tenantId: string, body: Record<string, unknown>) {
+    const validation = await firstValueFrom(
+      this.topologyClient.send(
+        { cmd: 'ai-rule-measurements.validate' },
+        this.withInternalToken({ tenantId, body }),
+      ),
+    );
+    const result = validation as TopologyValidationResult;
+    if (!result.data.accepted) {
+      return result;
+    }
+
+    const downstream = await firstValueFrom(
+      this.analyticsClient
+        .send(
+          { cmd: 'analytics.ai_rule_measurements.ingest' },
+          this.withInternalToken({
+            tenantId,
+            body: result.data.event,
+            criteria: result.data.criteria,
+          }),
+        )
+        .pipe(defaultIfEmpty(undefined)),
+    );
+    recordQueueBreachIngestion(result.data.event, 'accepted');
+
+    return {
+      data: {
+        accepted: true,
+        eventId: result.data.event.eventId,
+        downstream: this.unwrapData(downstream),
+      },
+    };
+  }
+
+  private withInternalToken<T extends InternalPayload>(payload: T) {
+    const token = this.resolveInternalServiceToken();
+    if (!token) {
+      throw new Error(
+        'INTERNAL_SERVICE_TOKEN or INTERNAL_SERVICE_TOKEN_FILE is required for internal service calls.',
+      );
+    }
+    return {
+      ...payload,
+      internalToken: token,
+    } as T;
+  }
+
+  private resolveInternalServiceToken() {
+    const direct = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (direct) {
+      return direct;
+    }
+    const filePath = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
+    if (!filePath) {
+      return '';
+    }
+    return readFileSync(filePath, 'utf8').trim();
+  }
+
+  private unwrapData(value: unknown) {
+    if (value && typeof value === 'object' && 'data' in value) {
+      return (value as { data?: unknown }).data;
+    }
+    return value;
+  }
+}

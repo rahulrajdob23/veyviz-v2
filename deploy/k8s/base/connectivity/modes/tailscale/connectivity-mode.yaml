@@ -1,0 +1,49 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ConnectivityModeProfile
+metadata:
+  name: tailscale
+  labels:
+    connectivityMode: tailscale
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  mode: tailscale
+  implementationState: placeholder-only
+  allowedIsolationTiers:
+    - shared
+    - premium-cell
+  defaultFor:
+    - shared
+    - premium-cell
+  pathIntent:
+    primaryPath: tailscale
+    fallbackPathAllowed: false
+    privateAccessGatewayRequired: true
+  publicHttps:
+    browserControlPlane: true
+    connectorBootstrapAllowed: true
+    machineMtlsRequired: false
+    rawRtspPublishAllowed: false
+    rawMqttAllowed: false
+  privateIngress:
+    machineControl: true
+    mediaPublish: true
+    mqtt: true
+    redisDirect: false
+  mediaPath:
+    ingest: connector-private-push
+    directPullAllowedByDefault: false
+    aiRead: private-rtsp-ticket
+    viewerRead: public-whep-with-turn-fallback
+  guardrails:
+    denyConnectorToConnector: true
+    denyConnectorToDatabases: true
+    denyConnectorToRedis: true
+    denyCrossTenantConnectorAccess: true
+    denySharedTierCustomerLanRouting: true
+  deferredImplementation:
+    - tailnet termination pattern
+    - private access gateway service shape
+    - tailnet ACL renderer
+    - enrollment key lifecycle

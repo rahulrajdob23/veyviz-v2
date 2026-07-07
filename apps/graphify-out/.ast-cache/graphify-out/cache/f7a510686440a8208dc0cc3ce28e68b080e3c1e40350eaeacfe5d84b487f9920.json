@@ -1,0 +1,187 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_providers_effective_access_provider_tsx",
+      "label": "effective-access-provider.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "effective_access_provider_fetcheffectiveaccesssummary",
+      "label": "fetchEffectiveAccessSummary()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L26"
+    },
+    {
+      "id": "effective_access_provider_formataccesserror",
+      "label": "formatAccessError()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L38"
+    },
+    {
+      "id": "effective_access_provider_effectiveaccessprovider",
+      "label": "EffectiveAccessProvider()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L45"
+    },
+    {
+      "id": "effective_access_provider_useeffectiveaccesscontext",
+      "label": "useEffectiveAccessContext()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L142"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_providers_effective_access_provider_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_provider_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_provider_tsx",
+      "target": "access_control",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_provider_tsx",
+      "target": "effective_access_cache",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_provider_tsx",
+      "target": "effective_access_provider_fetcheffectiveaccesssummary",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_provider_tsx",
+      "target": "effective_access_provider_formataccesserror",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_provider_tsx",
+      "target": "effective_access_provider_effectiveaccessprovider",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_provider_tsx",
+      "target": "effective_access_provider_useeffectiveaccesscontext",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L142",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "effective_access_provider_fetcheffectiveaccesssummary",
+      "callee": "fetch",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "effective_access_provider_fetcheffectiveaccesssummary",
+      "callee": "json",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "effective_access_provider_formataccesserror",
+      "callee": "trim",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "effective_access_provider_effectiveaccessprovider",
+      "callee": "useSession",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L46"
+    },
+    {
+      "caller_nid": "effective_access_provider_effectiveaccessprovider",
+      "callee": "useMemo",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "effective_access_provider_effectiveaccessprovider",
+      "callee": "useRef",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "effective_access_provider_effectiveaccessprovider",
+      "callee": "useState",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L55"
+    },
+    {
+      "caller_nid": "effective_access_provider_effectiveaccessprovider",
+      "callee": "useCallback",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "effective_access_provider_effectiveaccessprovider",
+      "callee": "useEffect",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L115"
+    },
+    {
+      "caller_nid": "effective_access_provider_effectiveaccessprovider",
+      "callee": "useCallback",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L119"
+    },
+    {
+      "caller_nid": "effective_access_provider_effectiveaccessprovider",
+      "callee": "useMemo",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L126"
+    },
+    {
+      "caller_nid": "effective_access_provider_useeffectiveaccesscontext",
+      "callee": "useContext",
+      "source_file": "web\\components\\providers\\effective-access-provider.tsx",
+      "source_location": "L143"
+    }
+  ]
+}

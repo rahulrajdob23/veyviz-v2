@@ -1,0 +1,23 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: live-transcoder
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/live-transcoder/Dockerfile',
+        '-t',
+        '${_REGISTRY}/live-transcoder:${_TAG}',
+        'services/live-transcoder',
+      ]
+
+images:
+  - ${_REGISTRY}/live-transcoder:${_TAG}

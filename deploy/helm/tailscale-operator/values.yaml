@@ -1,0 +1,7 @@
+tailscale-operator:
+  operatorConfig:
+    hostname: veyviz-tailscale-operator
+    defaultTags:
+      - tag:veyviz-k8s-operator
+  proxyConfig:
+    defaultTags: tag:veyviz-k8s-prod-proxy

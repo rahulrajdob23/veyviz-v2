@@ -1,0 +1,1368 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_services_forensics_store_ts",
+      "label": "forensics.store.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "forensics_store_forensicsstore",
+      "label": "ForensicsStore",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L82"
+    },
+    {
+      "id": "forensics_store_forensicsstore_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L83"
+    },
+    {
+      "id": "forensics_store_forensicsstore_savesearch",
+      "label": ".saveSearch()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L85"
+    },
+    {
+      "id": "forensics_store_forensicsstore_getsearch",
+      "label": ".getSearch()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L93"
+    },
+    {
+      "id": "forensics_store_forensicsstore_updatesearch",
+      "label": ".updateSearch()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L100"
+    },
+    {
+      "id": "forensics_store_forensicsstore_findtimedouttasks",
+      "label": ".findTimedOutTasks()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L142"
+    },
+    {
+      "id": "forensics_store_forensicsstore_withtransaction",
+      "label": ".withTransaction()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L169"
+    },
+    {
+      "id": "forensics_store_forensicsstore_savesearchtx",
+      "label": ".saveSearchTx()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L175"
+    },
+    {
+      "id": "forensics_store_forensicsstore_getsearchtx",
+      "label": ".getSearchTx()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L388"
+    },
+    {
+      "id": "forensics_store_forensicsstore_insertauditentrytx",
+      "label": ".insertAuditEntryTx()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L499"
+    },
+    {
+      "id": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "label": ".insertCallbackEventTx()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L530"
+    },
+    {
+      "id": "forensics_store_forensicsstore_markcallbackeventprocessedtx",
+      "label": ".markCallbackEventProcessedTx()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L595"
+    },
+    {
+      "id": "forensics_store_forensicsstore_createsearchid",
+      "label": ".createSearchId()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L606"
+    },
+    {
+      "id": "forensics_store_forensicsstore_aggregatestatus",
+      "label": ".aggregateStatus()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L610"
+    },
+    {
+      "id": "forensics_store_forensicsstore_flattenresults",
+      "label": ".flattenResults()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L614"
+    },
+    {
+      "id": "forensics_store_aggregateforensicsstatus",
+      "label": "aggregateForensicsStatus()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L619"
+    },
+    {
+      "id": "forensics_store_flattenforensicsresults",
+      "label": "flattenForensicsResults()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L637"
+    },
+    {
+      "id": "forensics_store_parseerrors",
+      "label": "parseErrors()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L654"
+    },
+    {
+      "id": "forensics_store_reconcilesearchrecord",
+      "label": "reconcileSearchRecord()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L661"
+    },
+    {
+      "id": "forensics_store_buildcallbackhistoryfromevents",
+      "label": "buildCallbackHistoryFromEvents()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L706"
+    },
+    {
+      "id": "forensics_store_dedupeerrors",
+      "label": "dedupeErrors()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L719"
+    },
+    {
+      "id": "forensics_store_findtaskidforperson",
+      "label": "findTaskIdForPerson()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L732"
+    },
+    {
+      "id": "forensics_store_clonesearch",
+      "label": "cloneSearch()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L739"
+    },
+    {
+      "id": "forensics_store_isterminalstatus",
+      "label": "isTerminalStatus()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L743"
+    },
+    {
+      "id": "forensics_store_todate",
+      "label": "toDate()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L747"
+    },
+    {
+      "id": "forensics_store_asisostring",
+      "label": "asIsoString()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L752"
+    },
+    {
+      "id": "forensics_store_buildcallbackdedupekey",
+      "label": "buildCallbackDedupeKey()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L757"
+    },
+    {
+      "id": "forensics_store_extractfacerefs",
+      "label": "extractFaceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L778"
+    },
+    {
+      "id": "forensics_store_personforresult",
+      "label": "personForResult()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L817"
+    },
+    {
+      "id": "forensics_store_collectevidenceartifacts",
+      "label": "collectEvidenceArtifacts()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L824"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "node_crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "pg",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_src_callbacks_forensics_callback_event",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_src_orchestrator_forensics_state_machine",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_src_persistence_forensics_db_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_src_read_models_forensics_read_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_src_services_forensics_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_forensicsstore",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L82",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L83",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_savesearch",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L85",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_getsearch",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L93",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_updatesearch",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L100",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_findtimedouttasks",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L142",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_withtransaction",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L169",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_savesearchtx",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L175",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_getsearchtx",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L388",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_insertauditentrytx",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L499",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L530",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_markcallbackeventprocessedtx",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L595",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_createsearchid",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L606",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_aggregatestatus",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L610",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore",
+      "target": "forensics_store_forensicsstore_flattenresults",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L614",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_aggregateforensicsstatus",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L619",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_flattenforensicsresults",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L637",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_parseerrors",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L654",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_reconcilesearchrecord",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L661",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_buildcallbackhistoryfromevents",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L706",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_dedupeerrors",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L719",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_findtaskidforperson",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L732",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_clonesearch",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L739",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_isterminalstatus",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L743",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_todate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L747",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_asisostring",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L752",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_buildcallbackdedupekey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L757",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_extractfacerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L778",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_personforresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L817",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_services_forensics_store_ts",
+      "target": "forensics_store_collectevidenceartifacts",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L824",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearch",
+      "target": "forensics_store_reconcilesearchrecord",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L86",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearch",
+      "target": "forensics_store_forensicsstore_withtransaction",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L87",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearch",
+      "target": "forensics_store_forensicsstore_getsearch",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_updatesearch",
+      "target": "forensics_store_forensicsstore_withtransaction",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L108",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearchtx",
+      "target": "forensics_store_reconcilesearchrecord",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L176",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearchtx",
+      "target": "forensics_store_todate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L213",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearchtx",
+      "target": "forensics_store_isterminalstatus",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L215",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearchtx",
+      "target": "forensics_store_extractfacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L246",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearchtx",
+      "target": "forensics_store_flattenforensicsresults",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L322",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearchtx",
+      "target": "forensics_store_findtaskidforperson",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L345",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearchtx",
+      "target": "forensics_store_collectevidenceartifacts",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L356",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_savesearchtx",
+      "target": "forensics_store_personforresult",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L356",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_getsearchtx",
+      "target": "forensics_store_asisostring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L468",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_getsearchtx",
+      "target": "forensics_store_parseerrors",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L484",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_getsearchtx",
+      "target": "forensics_store_buildcallbackhistoryfromevents",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L489",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "target": "forensics_store_todate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L581",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_aggregatestatus",
+      "target": "forensics_store_aggregateforensicsstatus",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L611",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_forensicsstore_flattenresults",
+      "target": "forensics_store_flattenforensicsresults",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L615",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_reconcilesearchrecord",
+      "target": "forensics_store_flattenforensicsresults",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L679",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_reconcilesearchrecord",
+      "target": "forensics_store_dedupeerrors",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L682",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_store_collectevidenceartifacts",
+      "target": "forensics_store_extractfacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L871",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearch",
+      "callee": "withClient",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_findtimedouttasks",
+      "callee": "await this.db.query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L146"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_findtimedouttasks",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L162"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_withtransaction",
+      "callee": "transaction",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L172"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L177"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L210"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L211"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L212"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L219"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L238"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L242"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "entries",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L245"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L247"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "randomUUID",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L261"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L266"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L267"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L273"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L274"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L308"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L313"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L316"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L321"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "entries",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L323"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L324"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L325"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "randomUUID",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L343"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L353"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L357"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "randomUUID",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L373"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_savesearchtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L381"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "await client.query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L393"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "all",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L417"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L418"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L427"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L436"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L445"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L456"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L464"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L471"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L475"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L478"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L481"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "buildForensicsSearchReadModel",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L487"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_getsearchtx",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L490"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertauditentrytx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L503"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertauditentrytx",
+      "callee": "randomUUID",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L518"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertauditentrytx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L525"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L536"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L536"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L536"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "trim",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L540"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "randomUUID",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L540"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "buildForensicsCallbackDedupeKey",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L541"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L550"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "toISOString",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L581"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L583"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_insertcallbackeventtx",
+      "callee": "toISOString",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L588"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_markcallbackeventprocessedtx",
+      "callee": "query",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L596"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_createsearchid",
+      "callee": "randomUUID",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L607"
+    },
+    {
+      "caller_nid": "forensics_store_forensicsstore_aggregatestatus",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L611"
+    },
+    {
+      "caller_nid": "forensics_store_aggregateforensicsstatus",
+      "callee": "every",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L625"
+    },
+    {
+      "caller_nid": "forensics_store_aggregateforensicsstatus",
+      "callee": "some",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L628"
+    },
+    {
+      "caller_nid": "forensics_store_aggregateforensicsstatus",
+      "callee": "some",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L631"
+    },
+    {
+      "caller_nid": "forensics_store_flattenforensicsresults",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L640"
+    },
+    {
+      "caller_nid": "forensics_store_flattenforensicsresults",
+      "callee": "filter",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L642"
+    },
+    {
+      "caller_nid": "forensics_store_parseerrors",
+      "callee": "isArray",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L655"
+    },
+    {
+      "caller_nid": "forensics_store_parseerrors",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L658"
+    },
+    {
+      "caller_nid": "forensics_store_reconcilesearchrecord",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L664"
+    },
+    {
+      "caller_nid": "forensics_store_reconcilesearchrecord",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L665"
+    },
+    {
+      "caller_nid": "forensics_store_reconcilesearchrecord",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L678"
+    },
+    {
+      "caller_nid": "forensics_store_reconcilesearchrecord",
+      "callee": "deriveSearchAggregateOutcome",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L680"
+    },
+    {
+      "caller_nid": "forensics_store_reconcilesearchrecord",
+      "callee": "derivePublicSearchStatus",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L681"
+    },
+    {
+      "caller_nid": "forensics_store_reconcilesearchrecord",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L685"
+    },
+    {
+      "caller_nid": "forensics_store_reconcilesearchrecord",
+      "callee": "filter",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L685"
+    },
+    {
+      "caller_nid": "forensics_store_reconcilesearchrecord",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L696"
+    },
+    {
+      "caller_nid": "forensics_store_buildcallbackhistoryfromevents",
+      "callee": "buildForensicsCallbackHistorySummary",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L707"
+    },
+    {
+      "caller_nid": "forensics_store_buildcallbackhistoryfromevents",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L708"
+    },
+    {
+      "caller_nid": "forensics_store_dedupeerrors",
+      "callee": "filter",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L721"
+    },
+    {
+      "caller_nid": "forensics_store_findtaskidforperson",
+      "callee": "find",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L736"
+    },
+    {
+      "caller_nid": "forensics_store_clonesearch",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L740"
+    },
+    {
+      "caller_nid": "forensics_store_clonesearch",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L740"
+    },
+    {
+      "caller_nid": "forensics_store_todate",
+      "callee": "isNaN",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L749"
+    },
+    {
+      "caller_nid": "forensics_store_todate",
+      "callee": "getTime",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L749"
+    },
+    {
+      "caller_nid": "forensics_store_asisostring",
+      "callee": "isNaN",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L754"
+    },
+    {
+      "caller_nid": "forensics_store_asisostring",
+      "callee": "getTime",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L754"
+    },
+    {
+      "caller_nid": "forensics_store_asisostring",
+      "callee": "toISOString",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L754"
+    },
+    {
+      "caller_nid": "forensics_store_asisostring",
+      "callee": "toISOString",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L754"
+    },
+    {
+      "caller_nid": "forensics_store_buildcallbackdedupekey",
+      "callee": "join",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L761"
+    },
+    {
+      "caller_nid": "forensics_store_buildcallbackdedupekey",
+      "callee": "sort",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L761"
+    },
+    {
+      "caller_nid": "forensics_store_buildcallbackdedupekey",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L761"
+    },
+    {
+      "caller_nid": "forensics_store_extractfacerefs",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L785"
+    },
+    {
+      "caller_nid": "forensics_store_extractfacerefs",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L796"
+    },
+    {
+      "caller_nid": "forensics_store_personforresult",
+      "callee": "find",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L821"
+    },
+    {
+      "caller_nid": "forensics_store_collectevidenceartifacts",
+      "callee": "map",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L828"
+    },
+    {
+      "caller_nid": "forensics_store_collectevidenceartifacts",
+      "callee": "push",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L832"
+    },
+    {
+      "caller_nid": "forensics_store_collectevidenceartifacts",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L833"
+    },
+    {
+      "caller_nid": "forensics_store_collectevidenceartifacts",
+      "callee": "push",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L845"
+    },
+    {
+      "caller_nid": "forensics_store_collectevidenceartifacts",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L846"
+    },
+    {
+      "caller_nid": "forensics_store_collectevidenceartifacts",
+      "callee": "push",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L858"
+    },
+    {
+      "caller_nid": "forensics_store_collectevidenceartifacts",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L859"
+    },
+    {
+      "caller_nid": "forensics_store_collectevidenceartifacts",
+      "callee": "push",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L875"
+    },
+    {
+      "caller_nid": "forensics_store_collectevidenceartifacts",
+      "callee": "parse",
+      "source_file": "forensics\\src\\services\\forensics.store.ts",
+      "source_location": "L876"
+    }
+  ]
+}

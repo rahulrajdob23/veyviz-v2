@@ -1,0 +1,70 @@
+{
+  "phase": "10G-S",
+  "feature": "alerts",
+  "objective": "alerts-deep-health-live-proof-after-websocket-gateway-proof-flag",
+  "capturedAt": "2026-06-09T19:53:53.334Z",
+  "projectId": "veyviz-qa",
+  "namespace": "veyviz-qa",
+  "targetEnvironment": "pre-onboarding-production-candidate",
+  "liveMutationPerformed": true,
+  "alertsDeploymentPatched": true,
+  "alertsRolloutReady": true,
+  "websocketGatewayProofFlagPresent": true,
+  "websocketGatewayProofEnvName": "ALERTS_WEBSOCKET_GATEWAY_PROOF_CARRIED_FORWARD",
+  "alertsDeepHealthLiveProofExecuted": true,
+  "alertsHealthLive": "pass",
+  "alertsHealthReady": "pass",
+  "alertsHealthDeep": "pass",
+  "remainingWarnings": [],
+  "redisFanoutProofCarriedForward": true,
+  "watchlistProofCarriedForward": true,
+  "websocketGatewayProofCarriedForward": true,
+  "mediaSigningProofCarriedForward": true,
+  "notificationNoSendProofCarriedForward": true,
+  "notificationSent": false,
+  "publicMediaExposed": false,
+  "alertSeedingPerformed": false,
+  "authTenantShortcutUsed": false,
+  "secretValuesPrinted": false,
+  "productionReady": false,
+  "liveHealthProbe": {
+    "transport": "nestjs-tcp",
+    "commands": [
+      "health.live",
+      "health.ready",
+      "health.deep"
+    ],
+    "deepPassingReasonCodes": [
+      "alerts-process-running",
+      "mongoose-connected",
+      "alerts-deep-warnings-classified",
+      "alerts-redis-fanout-config-present",
+      "alerts-websocket-route-ownership-proof-carried-forward",
+      "alerts-notification-provider-config-present",
+      "alerts-private-media-config-present",
+      "alerts-watchlist-side-effect-config-present"
+    ]
+  },
+  "rollbackCommands": [
+    "kubectl rollout undo deployment/alerts-service -n veyviz-qa; kubectl rollout status deployment/alerts-service -n veyviz-qa --timeout=300s"
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-10g-s-alerts-deep-health-live-proof.test.mjs",
+    "node tools/architecture/check-phase-10g-s-alerts-deep-health-live-proof.mjs",
+    "pnpm --filter @veyviz/alerts run build",
+    "pnpm --filter @veyviz/alerts exec jest src/health/alerts-health.controller.spec.ts --runInBand",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "guardrails": [
+    "No alert seeding.",
+    "No real notification sending.",
+    "No public media exposure.",
+    "No auth or tenant shortcut.",
+    "No productionReady=true.",
+    "No secret values printed."
+  ]
+}

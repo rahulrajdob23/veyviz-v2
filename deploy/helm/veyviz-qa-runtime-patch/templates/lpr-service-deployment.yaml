@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lpr-service
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: lpr-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lpr-service
+  template:
+    metadata:
+      annotations:
+        phase.veyviz.com/11f-x-private-db-secret: qa-lpr-mongo-auth
+      labels:
+        app: lpr-service
+    spec:
+      containers:
+        - name: lpr-service
+          image: {{ .Values.lprService.image | quote }}
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - name: LPR_DATABASE_ISOLATION_MODE
+              value: logical-db-per-service
+            - name: LPR_DATABASE_CLUSTER_REF
+              value: temporary-in-cluster-qa-mongo
+            - name: LPR_MONGO_URI_FILE
+              value: /run/secrets/qa-lpr-mongo/MONGO_URI
+            - name: LPR_MONGO_DB
+              value: veyviz_lpr
+            - name: LPR_MONGO_USER
+              value: veyviz_lpr_app
+            - name: LPR_MONGO_PASSWORD_FILE
+              value: /run/secrets/qa-lpr-mongo/MONGO_PASSWORD
+            - name: MONGO_URI_FILE
+              value: /run/secrets/qa-lpr-mongo/MONGO_URI
+            - name: MONGO_DB
+              value: veyviz_lpr
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/qa-runtime/INTERNAL_SERVICE_TOKEN
+            - name: LPR_SYNTHETIC_DISPATCHER_PROOF_ENABLED
+              value: {{ .Values.lprService.syntheticDispatcherProofEnabled | quote }}
+            - name: LPR_SYNTHETIC_READ_MODEL_REBUILD_PROOF_ENABLED
+              value: {{ .Values.lprService.syntheticReadModelRebuildProofEnabled | quote }}
+            - name: LPR_WORKFLOW_DISPATCHER_PROOF_ENABLED
+              value: {{ .Values.lprService.workflowDispatcherProofEnabled | quote }}
+            - name: LPR_WORKFLOW_REPLAY_FAILED_PROOF_ENABLED
+              value: {{ .Values.lprService.workflowReplayFailedProofEnabled | quote }}
+            - name: LPR_READ_MODEL_REBUILD_PROOF_ENABLED
+              value: {{ .Values.lprService.readModelRebuildProofEnabled | quote }}
+            - name: PHASE12K_PROOF_TENANT_ID
+              value: {{ .Values.lprService.phase12kProofTenantId | quote }}
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+          resources:
+            limits:
+              cpu: {{ .Values.lprService.resources.limits.cpu | quote }}
+              memory: {{ .Values.lprService.resources.limits.memory | quote }}
+            requests:
+              cpu: {{ .Values.lprService.resources.requests.cpu | quote }}
+              memory: {{ .Values.lprService.resources.requests.memory | quote }}
+          volumeMounts:
+            - name: qa-lpr-mongo-auth
+              mountPath: /run/secrets/qa-lpr-mongo
+              readOnly: true
+            - name: qa-runtime-internal-token
+              mountPath: /run/secrets/qa-runtime
+              readOnly: true
+      volumes:
+        - name: qa-lpr-mongo-auth
+          secret:
+            secretName: qa-lpr-mongo-auth
+        - name: qa-runtime-internal-token
+          secret:
+            secretName: qa-runtime-internal-token

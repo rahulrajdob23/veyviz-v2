@@ -1,0 +1,158 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_web_api_reports_summary_route_ts",
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "route_ensureauthenticated",
+      "label": "ensureAuthenticated()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L10"
+    },
+    {
+      "id": "route_post",
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L19"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_web_api_reports_summary_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_summary_route_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_summary_route_ts",
+      "target": "locale",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_summary_route_ts",
+      "target": "request_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_summary_route_ts",
+      "target": "request_guards",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_summary_route_ts",
+      "target": "upstream_policy",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_summary_route_ts",
+      "target": "route_ensureauthenticated",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_web_api_reports_summary_route_ts",
+      "target": "route_post",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "route_post",
+      "target": "route_ensureauthenticated",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "route_ensureauthenticated",
+      "callee": "requireRequestAuth",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L11"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "guardMutationRequest",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "trim",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "text",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "fetch",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "withLocaleHeaders",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L33"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "get",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "route_post",
+      "callee": "text",
+      "source_file": "web\\app\\web-api\\reports\\summary\\route.ts",
+      "source_location": "L42"
+    }
+  ]
+}

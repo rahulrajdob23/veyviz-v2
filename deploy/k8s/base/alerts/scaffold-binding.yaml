@@ -1,0 +1,137 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePackScaffoldBinding
+metadata:
+  name: alerts
+  labels:
+    app.kubernetes.io/name: alerts
+    app.kubernetes.io/component: scaffold-binding
+    veyviz.io/capability-pack: alerts
+    veyviz.io/service-pack: alerts
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+spec:
+  servicePackRef: alerts
+  capabilityPackRefs:
+    - alerts
+  foundation:
+    namespaceRole: tenant-or-shared-cell-workload
+    namespaceTemplate: veyviz-<env>-<cell-or-tier>
+    baseNamespaceRefs:
+      - veyviz-shared
+    requiredSurfaces:
+      - namespaces
+      - common-metadata
+  deployBindings:
+    bindingProfileRef: alerts-config-secret-bindings
+    configRefs:
+      - workload: api-gateway-alerts
+        configMapRef: api-gateway-alerts-config
+      - workload: alerts-service
+        configMapRef: alerts-service-config
+        dbEndpointRefs:
+          - alerts-mongodb
+          - alerts-redis
+        objectStoreRefs:
+          - alerts-gcs
+    overlayFillPoints:
+      - image tags or digests
+      - namespace
+      - workload identity google service account annotations
+      - Secret Manager resource names and versions
+      - MongoDB endpoint placeholders
+      - Redis endpoint placeholders
+      - GCS bucket and prefix placeholders
+      - non-secret service discovery values
+  security:
+    workloadIdentity:
+      required: true
+      noServiceAccountJsonKeys: true
+      serviceAccounts:
+        - workload: api-gateway-alerts
+          serviceAccountRef: api-gateway-alerts
+        - workload: alerts-service
+          serviceAccountRef: alerts-service
+    secretDelivery:
+      sourceOfTruth: google-secret-manager
+      secretValuesInGitOpsAllowed: false
+      refs:
+        - workload: api-gateway-alerts
+          delivery: csi-file-mount
+          placeholderRef: api-gateway-alerts-secret-manager-placeholder
+        - workload: alerts-service
+          delivery: csi-file-mount
+          placeholderRef: alerts-service-secret-manager-placeholder
+    dbEndpoints:
+      sourceOfTruth: environment-or-cell-overlay
+      publicDatabaseHostsAllowed: false
+      refs:
+        - workload: alerts-service
+          endpointRef: alerts-mongodb
+          durableAuthority: managed-mongodb
+          credentialSecretRef: alerts-service-secret-manager-placeholder
+        - workload: alerts-service
+          endpointRef: alerts-redis
+          durableAuthority: transient-pubsub-only
+          credentialSecretRef: alerts-service-secret-manager-placeholder
+    objectStores:
+      sourceOfTruth: environment-or-cell-overlay
+      refs:
+        - workload: alerts-service
+          objectStoreRef: alerts-gcs
+          durableAuthority: gcs
+          credentialMode: workload-identity
+          bucketValueInBaseAllowed: false
+    istio:
+      defaultInjection: disabled
+      optInOnly: true
+      meshScopes:
+        - workload: api-gateway-alerts
+          scope: alerts-browser-and-machine-http
+        - workload: alerts-service
+          scope: alerts-internal-tcp
+  connectivity:
+    modeSource: TenantDeploymentProfile.spec.connectivity.mode
+    supportedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    publicHttps:
+      surfaceRef: public-https
+      humanBrowserRouteIntents:
+        - alerts-page-api
+        - alerts-taxonomy-api
+        - alert-types-admin-api
+      machineRouteIntents:
+        - public-mtls-alert-media-ingest
+      hostnamesDeferredToOverlays: true
+      staticIpDeferredToOverlays: true
+      mtlsMachineIngressHostSeparateFromBrowser: true
+    privateMachineMedia:
+      surfaceRef: private-machine-media
+      routeIntents:
+        - service-client-alert-media-ingest
+      rawRtspPublishOwnedByAlerts: false
+      redisDirect: false
+    deniedPublicExposure:
+      - redis
+      - mongodb
+      - gcs-bucket-listing
+      - raw-mqtt
+      - raw-rtsp-publish
+      - alerts-service-tcp
+  overlayReadiness:
+    envOverlayPatches:
+      - image-tags-or-digests
+      - namespace
+      - workload-identity-gsa-annotations
+      - secret-manager-resource-names
+      - ingress-hostnames-and-certificates
+      - gcs-bucket-and-prefix
+      - mongodb-and-redis-endpoints
+    tenantOverlayPatches:
+      - capability-pack-state
+      - service-pack-state-and-placement
+      - tenant-runtime-config
+      - tenant-route-bindings

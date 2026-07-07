@@ -1,0 +1,234 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_providers_effective_access_cache_ts",
+      "label": "effective-access-cache.ts",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "effective_access_cache_normalizescopepart",
+      "label": "normalizeScopePart()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L19"
+    },
+    {
+      "id": "effective_access_cache_buildeffectiveaccessscope",
+      "label": "buildEffectiveAccessScope()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L27"
+    },
+    {
+      "id": "effective_access_cache_peekeffectiveaccesscache",
+      "label": "peekEffectiveAccessCache()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L41"
+    },
+    {
+      "id": "effective_access_cache_seteffectiveaccesscache",
+      "label": "setEffectiveAccessCache()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L45"
+    },
+    {
+      "id": "effective_access_cache_invalidateeffectiveaccesscache",
+      "label": "invalidateEffectiveAccessCache()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L57"
+    },
+    {
+      "id": "effective_access_cache_resolveeffectiveaccesssummary",
+      "label": "resolveEffectiveAccessSummary()",
+      "file_type": "code",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L67"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_providers_effective_access_cache_ts",
+      "target": "next_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_cache_ts",
+      "target": "access_control",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_cache_ts",
+      "target": "effective_access_cache_normalizescopepart",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_cache_ts",
+      "target": "effective_access_cache_buildeffectiveaccessscope",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_cache_ts",
+      "target": "effective_access_cache_peekeffectiveaccesscache",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_cache_ts",
+      "target": "effective_access_cache_seteffectiveaccesscache",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_cache_ts",
+      "target": "effective_access_cache_invalidateeffectiveaccesscache",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L57",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_providers_effective_access_cache_ts",
+      "target": "effective_access_cache_resolveeffectiveaccesssummary",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L67",
+      "weight": 1.0
+    },
+    {
+      "source": "effective_access_cache_buildeffectiveaccessscope",
+      "target": "effective_access_cache_normalizescopepart",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L33",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "effective_access_cache_normalizescopepart",
+      "callee": "isFinite",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "effective_access_cache_normalizescopepart",
+      "callee": "String",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "effective_access_cache_normalizescopepart",
+      "callee": "trim",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "effective_access_cache_buildeffectiveaccessscope",
+      "callee": "toLowerCase",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L36"
+    },
+    {
+      "caller_nid": "effective_access_cache_buildeffectiveaccessscope",
+      "callee": "join",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "effective_access_cache_peekeffectiveaccesscache",
+      "callee": "get",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "effective_access_cache_seteffectiveaccesscache",
+      "callee": "set",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "effective_access_cache_seteffectiveaccesscache",
+      "callee": "now",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "effective_access_cache_invalidateeffectiveaccesscache",
+      "callee": "trim",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "effective_access_cache_invalidateeffectiveaccesscache",
+      "callee": "delete",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L59"
+    },
+    {
+      "caller_nid": "effective_access_cache_invalidateeffectiveaccesscache",
+      "callee": "clear",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "effective_access_cache_resolveeffectiveaccesssummary",
+      "callee": "get",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L72"
+    },
+    {
+      "caller_nid": "effective_access_cache_resolveeffectiveaccesssummary",
+      "callee": "catch",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L82"
+    },
+    {
+      "caller_nid": "effective_access_cache_resolveeffectiveaccesssummary",
+      "callee": "then",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L82"
+    },
+    {
+      "caller_nid": "effective_access_cache_resolveeffectiveaccesssummary",
+      "callee": "fetcher",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L82"
+    },
+    {
+      "caller_nid": "effective_access_cache_resolveeffectiveaccesssummary",
+      "callee": "set",
+      "source_file": "web\\components\\providers\\effective-access-cache.ts",
+      "source_location": "L106"
+    }
+  ]
+}

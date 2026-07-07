@@ -1,0 +1,157 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_internal_live_transcoder_controller_ts",
+      "label": "live-transcoder.controller.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "live_transcoder_controller_livetranscoderinternalcontroller",
+      "label": "LiveTranscoderInternalController",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "live_transcoder_controller_livetranscoderinternalcontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L27"
+    },
+    {
+      "id": "live_transcoder_controller_livetranscoderinternalcontroller_readysources",
+      "label": ".readySources()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L31"
+    },
+    {
+      "id": "live_transcoder_controller_livetranscoderinternalcontroller_publishticket",
+      "label": ".publishTicket()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L47"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_internal_live_transcoder_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_internal_live_transcoder_controller_ts",
+      "target": "swagger",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_internal_live_transcoder_controller_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_internal_live_transcoder_controller_ts",
+      "target": "api_gateway_src_auth_internal_service_guard",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_internal_live_transcoder_controller_ts",
+      "target": "api_gateway_src_services_rtsp_auth_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_internal_live_transcoder_controller_ts",
+      "target": "api_gateway_src_common_zod_pipe",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_internal_live_transcoder_controller_ts",
+      "target": "live_transcoder_controller_livetranscoderinternalcontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_controller_livetranscoderinternalcontroller",
+      "target": "live_transcoder_controller_livetranscoderinternalcontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_controller_livetranscoderinternalcontroller",
+      "target": "live_transcoder_controller_livetranscoderinternalcontroller_readysources",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L31",
+      "weight": 1.0
+    },
+    {
+      "source": "live_transcoder_controller_livetranscoderinternalcontroller",
+      "target": "live_transcoder_controller_livetranscoderinternalcontroller_publishticket",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L47",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "live_transcoder_controller_livetranscoderinternalcontroller_readysources",
+      "callee": "listReadyPublishPaths",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "live_transcoder_controller_livetranscoderinternalcontroller_readysources",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "live_transcoder_controller_livetranscoderinternalcontroller_readysources",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "live_transcoder_controller_livetranscoderinternalcontroller_publishticket",
+      "callee": "issuePublishTicket",
+      "source_file": "api-gateway\\src\\api\\internal\\live-transcoder.controller.ts",
+      "source_location": "L52"
+    }
+  ]
+}

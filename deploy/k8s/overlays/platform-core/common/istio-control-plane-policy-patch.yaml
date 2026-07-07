@@ -1,0 +1,6 @@
+- op: replace
+  path: /spec/allowIntent
+  value:
+    - web-to-api-gateway-core-browser-api
+    - api-gateway-core-to-topology-service
+    - platform-core-services-to-keycloak-jwks-and-token-validation

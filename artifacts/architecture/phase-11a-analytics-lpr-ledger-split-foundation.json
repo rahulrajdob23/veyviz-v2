@@ -1,0 +1,112 @@
+{
+  "phase": "11A",
+  "objective": "analytics-lpr-ledger-split-foundation",
+  "liveMutationPerformed": false,
+  "routeChangesPerformed": false,
+  "dbChangePerformed": false,
+  "redisStreamMutationPerformed": false,
+  "productionReady": false,
+  "internalModules": [
+    {
+      "name": "analytics-core",
+      "owner": "analytics-core-service",
+      "moduleFile": "services/analytics/src/modules/analytics-core.module.ts",
+      "controllerFile": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "compatibilityCommands": [
+        "analytics.perimeters",
+        "analytics.history",
+        "analytics.kpis",
+        "analytics.global_kpis",
+        "analytics.tree_grid",
+        "analytics.unit_history",
+        "analytics.trends",
+        "analytics.floor_traffic",
+        "analytics.infrastructure",
+        "analytics.leaderboards",
+        "analytics.hot_cold_zones",
+        "analytics.conversion",
+        "analytics.directory",
+        "analytics.ai_rule_measurements.ingest",
+        "analytics.delete_perimeter",
+        "analytics.reset_camera"
+      ],
+      "runtimeDependency": "shared AnalyticsRuntimeModule",
+      "boundary": "Owns analytics-core command handlers while preserving current API Gateway route and command contracts."
+    },
+    {
+      "name": "lpr",
+      "owner": "lpr-service",
+      "moduleFile": "services/analytics/src/modules/lpr.module.ts",
+      "controllerFile": "services/analytics/src/domains/lpr/lpr.controller.ts",
+      "compatibilityCommands": [
+        "analytics.lnpr_events",
+        "analytics.lnpr_stats",
+        "analytics.lpr_visit_sessions",
+        "analytics.lpr_visit_session",
+        "analytics.lpr_visit_summary",
+        "analytics.lpr_vehicle_policies.list",
+        "analytics.lpr_vehicle_policies.upsert",
+        "analytics.lpr_vehicle_policies.delete",
+        "analytics.lpr_purposes.list",
+        "analytics.lpr_purposes.replace",
+        "analytics.lpr_visit_sessions.visitor_log",
+        "analytics.lpr_visit_sessions.authority_flag",
+        "analytics.lpr_recognitions.ingest",
+        "analytics.lpr_visit_sessions.rebuild"
+      ],
+      "runtimeDependency": "shared AnalyticsRuntimeModule",
+      "boundary": "Owns LPR and LNPR command handlers behind legacy analytics.* command names until a package and gateway-compatible rename is approved."
+    },
+    {
+      "name": "operations-ledger",
+      "owner": "operations-ledger-service",
+      "moduleFile": "services/analytics/src/modules/operations-ledger.module.ts",
+      "controllerFile": "services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts",
+      "compatibilityCommands": [
+        "operations.ledger.events",
+        "operations.ledger.events.review",
+        "operations.ledger.exceptions.get",
+        "operations.ledger.exceptions.decision",
+        "operations.ledger.areas",
+        "operations.ledger.rules",
+        "operations.ledger.rule_templates",
+        "operations.ledger.rule_instances.create",
+        "operations.ledger.rule_instances.update",
+        "operations.ledger.contexts",
+        "operations.ledger.contexts.create",
+        "operations.ledger.contexts.update",
+        "operations.ledger.camera_capabilities",
+        "operations.ledger.evidence_health",
+        "operations.ledger.camera_capabilities.update",
+        "operations.ledger.area_camera_mappings",
+        "operations.ledger.report_data",
+        "operations.ledger.reports.create",
+        "operations.ledger.reports.get"
+      ],
+      "runtimeDependency": "shared AnalyticsRuntimeModule",
+      "boundary": "Owns operations-ledger command handlers and keeps analytics runtime derivation in-process for this no-behavior-change foundation."
+    }
+  ],
+  "guardrails": [
+    "No API Gateway source or route table was changed.",
+    "No HTTP route name, internal command name, websocket scope, or service-client ingest contract was changed.",
+    "No database migration, model collection name, or durable data schema was changed.",
+    "No Redis stream name, Redis consumer behavior, or stream mutation path was changed.",
+    "No deploy, production config, package manifest, or lockfile was changed.",
+    "The shared AnalyticsRuntimeModule keeps existing providers shared while controllers are separated by target ownership.",
+    "The Phase 11A checker rejects missing command ownership, mutation flags, report gaps, and secret-looking fragments."
+  ],
+  "validationPlan": [
+    "node --test tools/architecture/check-phase-11a-analytics-lpr-ledger-split-foundation.test.mjs",
+    "node tools/architecture/check-phase-11a-analytics-lpr-ledger-split-foundation.mjs",
+    "pnpm --filter @veyviz/analytics exec jest domains/analytics/analytics.service.spec.ts smoke.spec.ts --runInBand",
+    "pnpm --filter @veyviz/analytics run build",
+    "git diff --check"
+  ],
+  "residualRisks": [
+    "LPR still exposes legacy analytics.* compatibility command names until package and gateway changes are allowed.",
+    "Operations-ledger derivation still depends on the shared analytics runtime and needs a replay-safe event contract before service extraction.",
+    "The old mixed controller source remains available for compatibility review but is no longer registered by AnalyticsModule.",
+    "Shared camera, agent, zone, and alert models still live in the shared analytics runtime module until package and schema moves are allowed."
+  ]
+}

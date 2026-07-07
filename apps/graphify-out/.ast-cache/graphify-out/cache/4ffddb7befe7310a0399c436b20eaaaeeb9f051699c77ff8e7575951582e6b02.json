@@ -1,0 +1,976 @@
+{
+  "nodes": [
+    {
+      "id": "web_middleware_ts",
+      "label": "middleware.ts",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "middleware_ispathmatch",
+      "label": "isPathMatch()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L50"
+    },
+    {
+      "id": "middleware_ispublicpathname",
+      "label": "isPublicPathname()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L54"
+    },
+    {
+      "id": "middleware_ismachineliveclientpathname",
+      "label": "isMachineLiveClientPathname()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L58"
+    },
+    {
+      "id": "middleware_isserviceclientsapipathname",
+      "label": "isServiceClientsApiPathname()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L62"
+    },
+    {
+      "id": "middleware_shouldlocalizepath",
+      "label": "shouldLocalizePath()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L66"
+    },
+    {
+      "id": "middleware_parseorigin",
+      "label": "parseOrigin()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L70"
+    },
+    {
+      "id": "middleware_resolveconfiguredorigin",
+      "label": "resolveConfiguredOrigin()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L80"
+    },
+    {
+      "id": "middleware_resolverequestorigin",
+      "label": "resolveRequestOrigin()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L88"
+    },
+    {
+      "id": "middleware_resolveexternalorigin",
+      "label": "resolveExternalOrigin()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L103"
+    },
+    {
+      "id": "middleware_isauthcookievariant",
+      "label": "isAuthCookieVariant()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L107"
+    },
+    {
+      "id": "middleware_clearauthcookies",
+      "label": "clearAuthCookies()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L120"
+    },
+    {
+      "id": "middleware_hasforbiddenqueryparams",
+      "label": "hasForbiddenQueryParams()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L140"
+    },
+    {
+      "id": "middleware_buildlocaleheaders",
+      "label": "buildLocaleHeaders()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L150"
+    },
+    {
+      "id": "middleware_applylocale",
+      "label": "applyLocale()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L158"
+    },
+    {
+      "id": "middleware_continuewithlocale",
+      "label": "continueWithLocale()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L171"
+    },
+    {
+      "id": "middleware_redirectwithlocale",
+      "label": "redirectWithLocale()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L178"
+    },
+    {
+      "id": "middleware_resolvetenant",
+      "label": "resolveTenant()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L190"
+    },
+    {
+      "id": "middleware_resolveactivelocale",
+      "label": "resolveActiveLocale()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L204"
+    },
+    {
+      "id": "middleware_middleware",
+      "label": "middleware()",
+      "file_type": "code",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L222"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_middleware_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "nextauth_token",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "local_e2e_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_ispathmatch",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_ispublicpathname",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L54",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_ismachineliveclientpathname",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L58",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_isserviceclientsapipathname",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_shouldlocalizepath",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L66",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_parseorigin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L70",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_resolveconfiguredorigin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L80",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_resolverequestorigin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L88",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_resolveexternalorigin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L103",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_isauthcookievariant",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L107",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_clearauthcookies",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L120",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_hasforbiddenqueryparams",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L140",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_buildlocaleheaders",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L150",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_applylocale",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L158",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_continuewithlocale",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L171",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_redirectwithlocale",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L178",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_resolvetenant",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L190",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_resolveactivelocale",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L204",
+      "weight": 1.0
+    },
+    {
+      "source": "web_middleware_ts",
+      "target": "middleware_middleware",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L222",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_ismachineliveclientpathname",
+      "target": "middleware_ispathmatch",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L59",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_isserviceclientsapipathname",
+      "target": "middleware_ispathmatch",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_shouldlocalizepath",
+      "target": "middleware_ispathmatch",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L67",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_resolveconfiguredorigin",
+      "target": "middleware_parseorigin",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L82",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_resolveexternalorigin",
+      "target": "middleware_resolveconfiguredorigin",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L104",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_resolveexternalorigin",
+      "target": "middleware_resolverequestorigin",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L104",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_continuewithlocale",
+      "target": "middleware_buildlocaleheaders",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L172",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_continuewithlocale",
+      "target": "middleware_applylocale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L175",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_redirectwithlocale",
+      "target": "middleware_resolveexternalorigin",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L185",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_redirectwithlocale",
+      "target": "middleware_applylocale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L187",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_resolveactivelocale",
+      "target": "middleware_resolvetenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L213",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_hasforbiddenqueryparams",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L228",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_applylocale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L233",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_ismachineliveclientpathname",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L236",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_continuewithlocale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L237",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_isserviceclientsapipathname",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L240",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_resolveactivelocale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L245",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_ispathmatch",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L247",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_redirectwithlocale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L252",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_clearauthcookies",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L253",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_ispublicpathname",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L258",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_shouldlocalizepath",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L259",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_resolvetenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L270",
+      "weight": 1.0
+    },
+    {
+      "source": "middleware_middleware",
+      "target": "middleware_resolveexternalorigin",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L271",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "middleware_ispathmatch",
+      "callee": "startsWith",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "middleware_ispublicpathname",
+      "callee": "some",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L55"
+    },
+    {
+      "caller_nid": "middleware_parseorigin",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "split",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "get",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L91"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "split",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L91"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "get",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L91"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "test",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "split",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "get",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "replace",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "middleware_resolverequestorigin",
+      "callee": "toLowerCase",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "middleware_isauthcookievariant",
+      "callee": "startsWith",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "middleware_isauthcookievariant",
+      "callee": "slice",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L116"
+    },
+    {
+      "caller_nid": "middleware_isauthcookievariant",
+      "callee": "test",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "middleware_clearauthcookies",
+      "callee": "forEach",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L123"
+    },
+    {
+      "caller_nid": "middleware_clearauthcookies",
+      "callee": "forEach",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L129"
+    },
+    {
+      "caller_nid": "middleware_clearauthcookies",
+      "callee": "getAll",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L129"
+    },
+    {
+      "caller_nid": "middleware_clearauthcookies",
+      "callee": "forEach",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "middleware_hasforbiddenqueryparams",
+      "callee": "forEach",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L142"
+    },
+    {
+      "caller_nid": "middleware_buildlocaleheaders",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L152"
+    },
+    {
+      "caller_nid": "middleware_buildlocaleheaders",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L153"
+    },
+    {
+      "caller_nid": "middleware_buildlocaleheaders",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L154"
+    },
+    {
+      "caller_nid": "middleware_applylocale",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L159"
+    },
+    {
+      "caller_nid": "middleware_applylocale",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L160"
+    },
+    {
+      "caller_nid": "middleware_applylocale",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L161"
+    },
+    {
+      "caller_nid": "middleware_applylocale",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L162"
+    },
+    {
+      "caller_nid": "middleware_continuewithlocale",
+      "callee": "next",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "middleware_redirectwithlocale",
+      "callee": "redirect",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L184"
+    },
+    {
+      "caller_nid": "middleware_redirectwithlocale",
+      "callee": "localizePathname",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L185"
+    },
+    {
+      "caller_nid": "middleware_resolvetenant",
+      "callee": "get",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L192"
+    },
+    {
+      "caller_nid": "middleware_resolvetenant",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L195"
+    },
+    {
+      "caller_nid": "middleware_resolvetenant",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L196"
+    },
+    {
+      "caller_nid": "middleware_resolveactivelocale",
+      "callee": "resolveLocalePreference",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L214"
+    },
+    {
+      "caller_nid": "middleware_resolveactivelocale",
+      "callee": "resolveLocaleFromClaims",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L216"
+    },
+    {
+      "caller_nid": "middleware_resolveactivelocale",
+      "callee": "resolveTenantDefaultLocale",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L217"
+    },
+    {
+      "caller_nid": "middleware_resolveactivelocale",
+      "callee": "get",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L218"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "stripLocaleFromPathname",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L224"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "extractLocaleFromPathname",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L225"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "json",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L229"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "readNextAuthToken",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L244"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "get",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L248"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "localizePathname",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L269"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "localizePathname",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L271"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L272"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "localizePathname",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L272"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L274"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "redirect",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L278"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L279"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L283"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L284"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "trim",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L285"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L287"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "redirect",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L288"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L289"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "isLocalE2EAuthEnabled",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L293"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L294"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "redirect",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L295"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L296"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L303"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "redirect",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L304"
+    },
+    {
+      "caller_nid": "middleware_middleware",
+      "callee": "set",
+      "source_file": "web\\middleware.ts",
+      "source_location": "L305"
+    }
+  ]
+}

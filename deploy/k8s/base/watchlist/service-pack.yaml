@@ -1,0 +1,152 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: watchlist
+  labels:
+    app.kubernetes.io/name: watchlist
+    app.kubernetes.io/component: service-pack
+spec:
+  id: watchlist
+  version: v1
+  capabilityPackRefs:
+    - watchlist
+  services:
+    - name: watchlist-service
+      kind: Deployment
+      serviceAccountRef: watchlist-service
+      securitySurface: watchlist-internal-tcp
+      secretDeliveryRefs:
+        - watchlist-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      routeSurfaces:
+        internal:
+          - watchlist.list
+          - watchlist.get
+          - watchlist.create
+          - watchlist.update
+          - watchlist.delete
+          - watchlist.snapshot
+          - watchlist.changes
+          - watchlist.sync-config.get
+          - watchlist.sync-config.upsert
+          - watchlist.ingest_alert_match
+      ports:
+        - name: tcp
+          port: 7001
+  routeConsumers:
+    - name: api-gateway-core
+      source: platform-core
+      routeGroup: watchlist
+      humanBrowserRoutes:
+        - /api/watchlist
+        - /api/watchlist/alert-policy
+      machineRoutes:
+        - /api/watchlist/snapshot
+        - /api/watchlist/changes
+      humanAuthSurface: keycloak-oidc
+      machineAuthSurface: service-client-watchlist-sync
+      serviceClientPurpose: watchlist_sync
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: api-gateway-core
+      source: platform-core
+      bindingRef: api-gateway-core
+      bindingKind: service
+      state: route-consumer
+    - id: keycloak-oidc
+      source: platform-core
+      bindingRef: keycloak
+      bindingKind: service
+      state: service-reference
+    - id: topology-service
+      source: platform-core
+      bindingRef: topology-service
+      bindingKind: service
+      state: service-client-authority-reference
+    - id: watchlist-mongodb
+      source: environment-profile
+      bindingRef: watchlist-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: watchlist-redis
+      source: environment-profile
+      bindingRef: watchlist-redis
+      bindingKind: redis-endpoint-placeholder
+      state: transient-external-reference
+      durableAuthority: false
+    - id: watchlist-gcs
+      source: environment-profile
+      bindingRef: watchlist-gcs
+      bindingKind: object-store-placeholder
+      state: external-reference
+    - id: clamav-upload-scan
+      source: platform-or-cell-shared-service
+      bindingRef: clamav-upload-scan
+      bindingKind: upload-scan-endpoint-placeholder
+      state: optional-until-overlay-enables-required-scan
+  deployBindingRefs:
+    configSecretBindingProfile: watchlist-config-secret-bindings
+    configRefs:
+      - watchlist-service-config
+    serviceAccounts:
+      - watchlist-service
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      secretProviderClasses:
+        - watchlist-service-secret-manager-placeholder
+    dbEndpointPlaceholders:
+      - watchlist-mongodb
+      - watchlist-redis
+    objectStorePlaceholders:
+      - watchlist-gcs
+    dependencyPlaceholders:
+      - clamav-upload-scan
+  tenantDedicatedResources:
+    - service-account
+    - non-secret-config
+    - network-policy
+    - secret-delivery-reference
+    - connectivity-route-intent
+    - object-store-prefix-binding
+    - upload-scan-endpoint-reference
+  foundationRefs:
+    - namespaces
+    - common-metadata
+  securityRefs:
+    workloadIdentity:
+      - watchlist-service
+    secretDelivery:
+      - watchlist-service-secret-manager-placeholder
+    istioSurfaces:
+      - watchlist-internal-tcp
+  connectivityRefs:
+    modes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    ingressSurfaces:
+      - public-https
+      - private-machine-media
+  validationChecks:
+    - service-pack-owned-by-enabled-watchlist
+    - services-render-with-watchlist-labels
+    - shared-api-gateway-watchlist-route-group-documented
+    - browser-and-machine-routes-documented-separately
+    - watchlist-service-not-publicly-exposed
+    - no-inline-secrets
+    - workload-identity-service-account-present
+    - secret-delivery-placeholder-present
+    - mongodb-endpoint-placeholder-present
+    - redis-endpoint-placeholder-present-and-non-durable
+    - gcs-object-store-placeholder-present
+    - upload-scan-endpoint-placeholder-present
+    - ingress-deferred-to-connectivity-layer

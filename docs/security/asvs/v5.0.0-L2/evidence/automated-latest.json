@@ -1,0 +1,429 @@
+{
+  "asvs_version": "5.0.0",
+  "level": 2,
+  "profile": "local",
+  "generated_at_utc": "2026-03-25T17:48:42.278Z",
+  "artifactPath": "docs/security/asvs/v5.0.0-L2/evidence/automated-latest.json",
+  "suites": [
+    {
+      "suite": "asvs-pinned-version",
+      "generatedAtUtc": "2026-03-25T17:48:08.920Z",
+      "version": "5.0.0",
+      "releaseTag": "v5.0.0_release",
+      "results": [
+        {
+          "name": "pinned-assets",
+          "ok": true,
+          "detail": "Pinned OWASP ASVS 5.0.0 assets match manifest."
+        }
+      ]
+    },
+    {
+      "suite": "runtime-slo-security",
+      "generatedAtUtc": "2026-03-25T17:48:09.097Z",
+      "results": [
+        {
+          "name": "gateway-health",
+          "ok": true,
+          "status": 200,
+          "latencyMs": 82,
+          "url": "https://hub.localtest.me/api/healthz",
+          "detail": "status=200, latencyMs=82"
+        },
+        {
+          "name": "login-page",
+          "ok": true,
+          "status": 200,
+          "latencyMs": 29,
+          "url": "https://hub.localtest.me/login",
+          "detail": "status=200, latencyMs=29"
+        },
+        {
+          "name": "bff-browser-block",
+          "ok": true,
+          "status": 404,
+          "latencyMs": 5,
+          "url": "https://hub.localtest.me/api/cameras/registry",
+          "detail": "status=404, latencyMs=5"
+        },
+        {
+          "name": "query-token-rejection",
+          "ok": true,
+          "status": 400,
+          "latencyMs": 13,
+          "url": "https://hub.localtest.me/web-api/alerts?access_token=blocked",
+          "detail": "status=400, latencyMs=13"
+        }
+      ]
+    },
+    {
+      "suite": "production-hardening",
+      "profile": "local",
+      "runtime": true,
+      "generatedAtUtc": "2026-03-25T17:48:09.344Z",
+      "results": [
+        {
+          "name": "caddy.mode-b.api.block",
+          "ok": true,
+          "detail": "Mode B block should exist for edge /api/*"
+        },
+        {
+          "name": "caddy.mode-b.public.api.health",
+          "ok": true,
+          "detail": "Public health routes should stay exposed on edge"
+        },
+        {
+          "name": "caddy.mode-b.public.api.docs.blocked",
+          "ok": true,
+          "detail": "Swagger docs should not be publicly exposed at edge"
+        },
+        {
+          "name": "caddy.mode-b.public.api.metrics.blocked",
+          "ok": true,
+          "detail": "Prometheus metrics should not be publicly exposed at edge"
+        },
+        {
+          "name": "caddy.keycloak.admin.blocked",
+          "ok": true,
+          "detail": "Keycloak admin console should be blocked on public edge"
+        },
+        {
+          "name": "caddy.keycloak.admin.host.restricted",
+          "ok": true,
+          "detail": "Dedicated Keycloak admin host should be protected by an IP allowlist"
+        },
+        {
+          "name": "caddy.keycloak.frame.override",
+          "ok": true,
+          "detail": "Keycloak iframe override should be present"
+        },
+        {
+          "name": "caddy.non-keycloak.frame.deny",
+          "ok": true,
+          "detail": "App routes should deny framing"
+        },
+        {
+          "name": "caddy.security.headers.hsts",
+          "ok": true,
+          "detail": "Strict-Transport-Security should be configured"
+        },
+        {
+          "name": "caddy.security.headers.nosniff",
+          "ok": true,
+          "detail": "X-Content-Type-Options should be configured"
+        },
+        {
+          "name": "caddy.security.headers.referrer-policy",
+          "ok": true,
+          "detail": "Referrer-Policy should be configured"
+        },
+        {
+          "name": "caddy.security.headers.permissions-policy",
+          "ok": true,
+          "detail": "Permissions-Policy should be configured"
+        },
+        {
+          "name": "caddy.security.headers.csp",
+          "ok": true,
+          "detail": "Content-Security-Policy should define base-uri none and object-src none"
+        },
+        {
+          "name": "caddy.security.headers.csp.frame-ancestors",
+          "ok": true,
+          "detail": "CSP should deny framing by default and explicitly scope Keycloak framing"
+        },
+        {
+          "name": "caddy.tls.protocols",
+          "ok": true,
+          "detail": "TLS should explicitly pin TLS 1.2 and TLS 1.3"
+        },
+        {
+          "name": "caddy.tls.ciphers",
+          "ok": true,
+          "detail": "TLS cipher suites should be explicitly pinned to recommended forward-secret suites"
+        },
+        {
+          "name": "caddy.trace.blocked",
+          "ok": true,
+          "detail": "TRACE method should be explicitly disabled"
+        },
+        {
+          "name": "compose.mediamtx.localhost.bindings",
+          "ok": true,
+          "detail": "Media ports should bind to localhost only in local profile"
+        },
+        {
+          "name": "env.BFF_ENFORCE_BROWSER_ONLY",
+          "ok": true,
+          "detail": "Browser should be forced through /web-api in Mode B; actual=true"
+        },
+        {
+          "name": "env.IAM_ALLOW_LEGACY_PERMISSION_KEYS",
+          "ok": true,
+          "detail": "Legacy permission keys must stay disabled; actual=false"
+        },
+        {
+          "name": "env.IAM_ENABLE_PERMISSION_ALIASES",
+          "ok": true,
+          "detail": "Permission alias policy should match profile; actual=false"
+        },
+        {
+          "name": "env.CORS_ALLOWED_ORIGINS",
+          "ok": true,
+          "detail": "should be explicit https origin; actual=https://hub.localtest.me"
+        },
+        {
+          "name": "env.API_TRUSTED_PROXY_CIDRS",
+          "ok": true,
+          "detail": "local profile may omit trusted proxy CIDRs when traffic is direct; actual=missing"
+        },
+        {
+          "name": "env.INTERNAL_SERVICE_TOKEN.strength",
+          "ok": true,
+          "detail": "must not be empty/placeholder/default-like"
+        },
+        {
+          "name": "env.METRICS_INTERNAL_TOKEN.strength",
+          "ok": true,
+          "detail": "must not be empty/placeholder/default-like"
+        },
+        {
+          "name": "env.METRICS_INTERNAL_TOKEN.separate",
+          "ok": true,
+          "detail": "must be dedicated and different from INTERNAL_SERVICE_TOKEN"
+        },
+        {
+          "name": "env.MEDIA_MTX_PUBLISH_PASS.strength",
+          "ok": true,
+          "detail": "publish pass should be strong"
+        },
+        {
+          "name": "env.MEDIA_MTX_READ_PASS.strength",
+          "ok": true,
+          "detail": "read pass should be strong"
+        },
+        {
+          "name": "env.DEVICE_MTLS_ENFORCE.local",
+          "ok": true,
+          "detail": "local profile allows false or true"
+        },
+        {
+          "name": "runtime.gateway.healthz",
+          "ok": true,
+          "detail": "status=200, expected=200"
+        },
+        {
+          "name": "runtime.edge.healthz",
+          "ok": true,
+          "detail": "status=200, expected=200"
+        },
+        {
+          "name": "runtime.edge.api.protected.block",
+          "ok": true,
+          "detail": "status=404, expected=404"
+        },
+        {
+          "name": "runtime.edge.web-api.redirect",
+          "ok": true,
+          "detail": "status=307, expected=302/307"
+        },
+        {
+          "name": "runtime.query-token.block",
+          "ok": true,
+          "detail": "status=400, expected=400"
+        },
+        {
+          "name": "runtime.keycloak.admin.blocked",
+          "ok": true,
+          "detail": "status=403, expected=403/404"
+        },
+        {
+          "name": "runtime.keycloak.realm.reachable",
+          "ok": true,
+          "detail": "status=200, expected=200"
+        },
+        {
+          "name": "runtime.edge.api.docs.block",
+          "ok": true,
+          "detail": "status=404, expected=404"
+        },
+        {
+          "name": "runtime.edge.api.metrics.block",
+          "ok": true,
+          "detail": "status=404, expected=404"
+        },
+        {
+          "name": "runtime.app.route.redirect",
+          "ok": true,
+          "detail": "status=307, expected=302/307"
+        },
+        {
+          "name": "runtime.app.frame.deny",
+          "ok": true,
+          "detail": "x-frame-options=DENY"
+        },
+        {
+          "name": "runtime.app.csp.present",
+          "ok": true,
+          "detail": "content-security-policy=default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-src 'self'; manifest-src 'self'"
+        },
+        {
+          "name": "runtime.app.csp.frame-ancestors",
+          "ok": true,
+          "detail": "content-security-policy=default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-src 'self'; manifest-src 'self'"
+        },
+        {
+          "name": "runtime.trace.blocked",
+          "ok": true,
+          "detail": "status=405, expected=405/404"
+        }
+      ]
+    },
+    {
+      "suite": "secret-hygiene",
+      "generatedAtUtc": "2026-03-25T17:48:09.518Z",
+      "results": [
+        {
+          "name": "secret-hygiene",
+          "ok": true,
+          "detail": "No committed high-risk secrets or non-placeholder secret values found."
+        }
+      ]
+    },
+    {
+      "suite": "docker-build-context",
+      "generatedAtUtc": "2026-03-25T17:48:09.567Z",
+      "results": [
+        {
+          "name": "docker-build-context",
+          "ok": true,
+          "detail": "Docker build context hygiene checks passed."
+        }
+      ]
+    },
+    {
+      "suite": "asvs-runtime-coverage",
+      "generatedAtUtc": "2026-03-25T17:48:14.489Z",
+      "results": [
+        {
+          "name": "cookie.session.secure",
+          "ok": true,
+          "detail": "Session cookie secure=true"
+        },
+        {
+          "name": "cookie.session.samesite",
+          "ok": true,
+          "detail": "Session cookie sameSite=Lax"
+        },
+        {
+          "name": "cookie.session.httponly",
+          "ok": true,
+          "detail": "Session cookie httpOnly=true"
+        },
+        {
+          "name": "csrf.cross-site-mutation.blocked",
+          "ok": true,
+          "detail": "status=403, body={\"error\":\"cross-site mutation request blocked\"}"
+        },
+        {
+          "name": "jwt.malformed-bearer.rejected",
+          "ok": true,
+          "detail": "status=401, body={\"type\":\"https://httpstatuses.com/401\",\"title\":\"UnauthorizedException\",\"status\":401,\"detail\":\"invalid authorization token\",\"instance\":\"/api/iam/roles\"}"
+        },
+        {
+          "name": "audit.auth-reject.logged",
+          "ok": true,
+          "detail": "found auth.bearer.reject requestId=289d70f4-e1fd-4c4e-abc8-21115862ce80"
+        },
+        {
+          "name": "audit.csrf-reject.logged",
+          "ok": true,
+          "detail": "found web.bff.csrf.reject actorId=ced3e1c7-dff7-4e1d-9ead-8755c1d043af"
+        },
+        {
+          "name": "audit.sensitive-context.redacted",
+          "ok": true,
+          "detail": "Audit contexts do not expose forbidden sensitive keys."
+        }
+      ]
+    },
+    {
+      "suite": "asvs-v8-authorization",
+      "generatedAtUtc": "2026-03-25T17:48:22.814Z",
+      "results": [
+        {
+          "name": "permission-guard-enforcement",
+          "ok": true,
+          "detail": "passed"
+        },
+        {
+          "name": "tenant-and-scope-boundaries",
+          "ok": true,
+          "detail": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "asvs-v6-totp-replay",
+      "generatedAtUtc": "2026-03-25T17:48:32.713Z",
+      "results": [
+        {
+          "name": "keycloak.otp.non_reusable.policy",
+          "ok": true,
+          "detail": "otpPolicyCodeReusable=false"
+        },
+        {
+          "name": "totp.replay.rejected",
+          "ok": true,
+          "detail": "first=status=200, access_token=true, refresh_token=true, second=status=401, body=invalid_grant:Invalid user credentials"
+        }
+      ]
+    },
+    {
+      "suite": "asvs-v10-oidc",
+      "generatedAtUtc": "2026-03-25T17:48:42.253Z",
+      "results": [
+        {
+          "name": "bff.tokens.server-only",
+          "ok": true,
+          "detail": "Session payload omits OAuth tokens and the BFF injects the bearer token server-side."
+        },
+        {
+          "name": "oauth.client.pkce-state-nonce",
+          "ok": true,
+          "detail": "NextAuth Keycloak provider requires pkce, state, and nonce."
+        },
+        {
+          "name": "resource-server.jwt.audience-bound",
+          "ok": true,
+          "detail": "passed"
+        },
+        {
+          "name": "oidc.client.user.sub-identity",
+          "ok": true,
+          "detail": "NextAuth derives the relying-party user id from the stable sub claim."
+        },
+        {
+          "name": "oauth.client.password-grant.disabled",
+          "ok": true,
+          "detail": "The interactive hub-web client no longer exposes the password grant in code or in the checked-in Keycloak client config."
+        },
+        {
+          "name": "keycloak.redirect-uri.allowlist",
+          "ok": true,
+          "detail": "hub-web redirect URIs are pre-registered exact values without wildcards."
+        },
+        {
+          "name": "keycloak.confidential-client.backchannel-auth",
+          "ok": true,
+          "detail": "hub-web is a confidential client and server-side token refresh uses the client secret."
+        },
+        {
+          "name": "keycloak.refresh-token.rotation",
+          "ok": true,
+          "detail": "The checked-in Keycloak realm enables refresh token rotation and replay invalidation."
+        }
+      ]
+    }
+  ]
+}

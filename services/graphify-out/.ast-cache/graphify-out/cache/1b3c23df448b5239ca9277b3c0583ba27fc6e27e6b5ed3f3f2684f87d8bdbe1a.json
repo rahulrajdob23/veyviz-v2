@@ -1,0 +1,579 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_services_storage_service_ts",
+      "label": "storage.service.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "storage_service_storageservice",
+      "label": "StorageService",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L10"
+    },
+    {
+      "id": "storage_service_storageservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L17"
+    },
+    {
+      "id": "storage_service_storageservice_isenabled",
+      "label": ".isEnabled()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L59"
+    },
+    {
+      "id": "storage_service_storageservice_uploaddataurl",
+      "label": ".uploadDataUrl()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L63"
+    },
+    {
+      "id": "storage_service_storageservice_signobject",
+      "label": ".signObject()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L98"
+    },
+    {
+      "id": "storage_service_storageservice_inferext",
+      "label": ".inferExt()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L113"
+    },
+    {
+      "id": "storage_service_storageservice_encodekeypath",
+      "label": ".encodeKeyPath()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L121"
+    },
+    {
+      "id": "storage_service_storageservice_buildpublicurl",
+      "label": ".buildPublicUrl()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L129"
+    },
+    {
+      "id": "storage_service_storageservice_buildurl",
+      "label": ".buildUrl()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L151"
+    },
+    {
+      "id": "storage_service_storageservice_deleteobject",
+      "label": ".deleteObject()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L170"
+    },
+    {
+      "id": "storage_service_storageservice_resolveobjectkey",
+      "label": ".resolveObjectKey()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L186"
+    },
+    {
+      "id": "storage_service_storageservice_objectexists",
+      "label": ".objectExists()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L204"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_services_storage_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_storage_service_ts",
+      "target": "storage",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_storage_service_ts",
+      "target": "storage",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_storage_service_ts",
+      "target": "node_crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_storage_service_ts",
+      "target": "alerts_src_utils_storage",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_services_storage_service_ts",
+      "target": "storage_service_storageservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_isenabled",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L59",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_uploaddataurl",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_signobject",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L98",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_inferext",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L113",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_encodekeypath",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L121",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_buildpublicurl",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L129",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_buildurl",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L151",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_deleteobject",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L170",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_resolveobjectkey",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L186",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice",
+      "target": "storage_service_storageservice_objectexists",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L204",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice_uploaddataurl",
+      "target": "storage_service_storageservice_inferext",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L79",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice_uploaddataurl",
+      "target": "storage_service_storageservice_buildurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L94",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice_buildpublicurl",
+      "target": "storage_service_storageservice_encodekeypath",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L131",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice_buildurl",
+      "target": "storage_service_storageservice_buildpublicurl",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L157",
+      "weight": 1.0
+    },
+    {
+      "source": "storage_service_storageservice_resolveobjectkey",
+      "target": "storage_service_storageservice_objectexists",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L195",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "storage_service_storageservice_constructor",
+      "callee": "Boolean",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_constructor",
+      "callee": "Boolean",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_constructor",
+      "callee": "warn",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_constructor",
+      "callee": "warn",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_constructor",
+      "callee": "log",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_constructor",
+      "callee": "test",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_constructor",
+      "callee": "Number",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_isenabled",
+      "callee": "Boolean",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_uploaddataurl",
+      "callee": "match",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_uploaddataurl",
+      "callee": "from",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_uploaddataurl",
+      "callee": "sanitizeObjectKey",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_uploaddataurl",
+      "callee": "replace",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_uploaddataurl",
+      "callee": "sanitizeObjectKey",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_uploaddataurl",
+      "callee": "randomUUID",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L84"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_uploaddataurl",
+      "callee": "bucket",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_uploaddataurl",
+      "callee": "file",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_uploaddataurl",
+      "callee": "save",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L88"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_signobject",
+      "callee": "bucket",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_signobject",
+      "callee": "file",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L103"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_signobject",
+      "callee": "now",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_signobject",
+      "callee": "getSignedUrl",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_inferext",
+      "callee": "includes",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L114"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_inferext",
+      "callee": "includes",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L115"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_inferext",
+      "callee": "includes",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L116"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_inferext",
+      "callee": "includes",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_encodekeypath",
+      "callee": "join",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L122"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_encodekeypath",
+      "callee": "map",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L122"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_encodekeypath",
+      "callee": "filter",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L122"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_encodekeypath",
+      "callee": "split",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L122"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_buildpublicurl",
+      "callee": "replace",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L130"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_buildpublicurl",
+      "callee": "replace",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_buildpublicurl",
+      "callee": "includes",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_buildpublicurl",
+      "callee": "replace",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L136"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_buildpublicurl",
+      "callee": "includes",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L138"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_buildpublicurl",
+      "callee": "replace",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L139"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_buildurl",
+      "callee": "replace",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L156"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_buildurl",
+      "callee": "now",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L162"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_buildurl",
+      "callee": "getSignedUrl",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L163"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_deleteobject",
+      "callee": "delete",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L175"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_deleteobject",
+      "callee": "file",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L175"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_deleteobject",
+      "callee": "bucket",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L175"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_deleteobject",
+      "callee": "warn",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L180"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_resolveobjectkey",
+      "callee": "sanitizeObjectKey",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L190"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_objectexists",
+      "callee": "exists",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L209"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_objectexists",
+      "callee": "file",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L209"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_objectexists",
+      "callee": "bucket",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L209"
+    },
+    {
+      "caller_nid": "storage_service_storageservice_objectexists",
+      "callee": "warn",
+      "source_file": "alerts\\src\\services\\storage.service.ts",
+      "source_location": "L212"
+    }
+  ]
+}

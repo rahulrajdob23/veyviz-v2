@@ -1,0 +1,3548 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_iam_service_ts",
+      "label": "iam.service.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "iam_service_log",
+      "label": "log()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L146"
+    },
+    {
+      "id": "iam_service_elapseddurationms",
+      "label": "elapsedDurationMs()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L162"
+    },
+    {
+      "id": "iam_service_readiamtraceslowms",
+      "label": "readIamTraceSlowMs()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L167"
+    },
+    {
+      "id": "iam_service_shouldtrace",
+      "label": "shouldTrace()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L175"
+    },
+    {
+      "id": "iam_service_normalizepermissionsegment",
+      "label": "normalizePermissionSegment()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L180"
+    },
+    {
+      "id": "iam_service_isvalidpermissionsegment",
+      "label": "isValidPermissionSegment()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L187"
+    },
+    {
+      "id": "iam_service_parsecanonicalpermissionkey",
+      "label": "parseCanonicalPermissionKey()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L191"
+    },
+    {
+      "id": "iam_service_asnonemptystring",
+      "label": "asNonEmptyString()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L258"
+    },
+    {
+      "id": "iam_service_normalizeidlist",
+      "label": "normalizeIdList()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L264"
+    },
+    {
+      "id": "iam_service_normalizestringlist",
+      "label": "normalizeStringList()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L269"
+    },
+    {
+      "id": "iam_service_isplainobject",
+      "label": "isPlainObject()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L274"
+    },
+    {
+      "id": "iam_service_asnonnegativeinteger",
+      "label": "asNonNegativeInteger()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L278"
+    },
+    {
+      "id": "iam_service_resolvelegacypermissionaliases",
+      "label": "resolveLegacyPermissionAliases()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L284"
+    },
+    {
+      "id": "iam_service_resolvecanonicaltolegacyaliases",
+      "label": "resolveCanonicalToLegacyAliases()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L290"
+    },
+    {
+      "id": "iam_service_allowlegacypermissionkeys",
+      "label": "allowLegacyPermissionKeys()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L302"
+    },
+    {
+      "id": "iam_service_allowcustompermissionkeys",
+      "label": "allowCustomPermissionKeys()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L306"
+    },
+    {
+      "id": "iam_service_allowpermissionaliases",
+      "label": "allowPermissionAliases()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L310"
+    },
+    {
+      "id": "iam_service_isknowncanonicalpermission",
+      "label": "isKnownCanonicalPermission()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L314"
+    },
+    {
+      "id": "iam_service_isvalidipv4cidr",
+      "label": "isValidIpv4Cidr()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L322"
+    },
+    {
+      "id": "iam_service_parseipv4",
+      "label": "parseIpv4()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L335"
+    },
+    {
+      "id": "iam_service_ipv4octetstoint",
+      "label": "ipv4OctetsToInt()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L344"
+    },
+    {
+      "id": "iam_service_isipv4incidr",
+      "label": "isIpv4InCidr()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L348"
+    },
+    {
+      "id": "iam_service_readscopeconstraints",
+      "label": "readScopeConstraints()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L362"
+    },
+    {
+      "id": "iam_service_bindingscopeallows",
+      "label": "bindingScopeAllows()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L380"
+    },
+    {
+      "id": "iam_service_constraintsallowcontext",
+      "label": "constraintsAllowContext()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L401"
+    },
+    {
+      "id": "iam_service_iamservice",
+      "label": "IamService",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L475"
+    },
+    {
+      "id": "iam_service_iamservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L476"
+    },
+    {
+      "id": "iam_service_iamservice_getcataloggovernancetenant",
+      "label": ".getCatalogGovernanceTenant()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L488"
+    },
+    {
+      "id": "iam_service_iamservice_catalogmutationenabled",
+      "label": ".catalogMutationEnabled()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L492"
+    },
+    {
+      "id": "iam_service_iamservice_assertcatalogmutationallowed",
+      "label": ".assertCatalogMutationAllowed()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L496"
+    },
+    {
+      "id": "iam_service_iamservice_listpermissions",
+      "label": ".listPermissions()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L510"
+    },
+    {
+      "id": "iam_service_iamservice_upsertpermission",
+      "label": ".upsertPermission()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L519"
+    },
+    {
+      "id": "iam_service_iamservice_deletepermission",
+      "label": ".deletePermission()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L611"
+    },
+    {
+      "id": "iam_service_iamservice_listroles",
+      "label": ".listRoles()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L651"
+    },
+    {
+      "id": "iam_service_iamservice_upsertrole",
+      "label": ".upsertRole()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L708"
+    },
+    {
+      "id": "iam_service_iamservice_deleterole",
+      "label": ".deleteRole()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L824"
+    },
+    {
+      "id": "iam_service_iamservice_withmongotransaction",
+      "label": ".withMongoTransaction()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L857"
+    },
+    {
+      "id": "iam_service_iamservice_istransactionunsupportederror",
+      "label": ".isTransactionUnsupportedError()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L870"
+    },
+    {
+      "id": "iam_service_iamservice_listbindings",
+      "label": ".listBindings()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L875"
+    },
+    {
+      "id": "iam_service_iamservice_upsertbinding",
+      "label": ".upsertBinding()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L884"
+    },
+    {
+      "id": "iam_service_iamservice_deletebinding",
+      "label": ".deleteBinding()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L972"
+    },
+    {
+      "id": "iam_service_iamservice_migratelegacyrolepermissions",
+      "label": ".migrateLegacyRolePermissions()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L985"
+    },
+    {
+      "id": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "label": ".resolveRolePermissionsForValidation()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1083"
+    },
+    {
+      "id": "iam_service_iamservice_validateandnormalizeconstraints",
+      "label": ".validateAndNormalizeConstraints()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1118"
+    },
+    {
+      "id": "iam_service_iamservice_resolveprincipalpermissions",
+      "label": ".resolvePrincipalPermissions()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1297"
+    },
+    {
+      "id": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "label": ".resolveAllowedCameraIdsForPermission()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1408"
+    },
+    {
+      "id": "iam_service_iamservice_hasprincipalpermissioninanyscope",
+      "label": ".hasPrincipalPermissionInAnyScope()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1552"
+    },
+    {
+      "id": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "label": ".resolvePrincipalPermissionsInAnyScope()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1564"
+    },
+    {
+      "id": "iam_service_iamservice_buildpermissionvariants",
+      "label": ".buildPermissionVariants()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1702"
+    },
+    {
+      "id": "iam_service_iamservice_isbuiltinroleid",
+      "label": ".isBuiltInRoleId()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1713"
+    },
+    {
+      "id": "iam_service_iamservice_isimmutablebuiltinrole",
+      "label": ".isImmutableBuiltInRole()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1717"
+    },
+    {
+      "id": "iam_service_iamservice_seedbuiltinroles",
+      "label": ".seedBuiltInRoles()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1724"
+    },
+    {
+      "id": "iam_service_iamservice_ensurepermissioncatalogentry",
+      "label": ".ensurePermissionCatalogEntry()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1820"
+    },
+    {
+      "id": "iam_service_iamservice_resolvebuiltinrolepermissionids",
+      "label": ".resolveBuiltInRolePermissionIds()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1846"
+    },
+    {
+      "id": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "label": ".mergeBuiltInRolePermissions()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1869"
+    },
+    {
+      "id": "iam_service_iamservice_traceauthorizationresolution",
+      "label": ".traceAuthorizationResolution()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1888"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "topology_src_models_iam_permission_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "topology_src_models_iam_role_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "topology_src_models_iam_role_permission_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "topology_src_models_iam_principal_binding_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "topology_src_services_policy_audit_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_log",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L146",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_elapseddurationms",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_readiamtraceslowms",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L167",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_shouldtrace",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L175",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_normalizepermissionsegment",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L180",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_isvalidpermissionsegment",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L187",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_parsecanonicalpermissionkey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L191",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_asnonemptystring",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L258",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_normalizeidlist",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L264",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_normalizestringlist",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L269",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_isplainobject",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L274",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_asnonnegativeinteger",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L278",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_resolvelegacypermissionaliases",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L284",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_resolvecanonicaltolegacyaliases",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L290",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_allowlegacypermissionkeys",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L302",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_allowcustompermissionkeys",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L306",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_allowpermissionaliases",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L310",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_isknowncanonicalpermission",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L314",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_isvalidipv4cidr",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L322",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_parseipv4",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L335",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_ipv4octetstoint",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L344",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_isipv4incidr",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L348",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_readscopeconstraints",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L362",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_bindingscopeallows",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L380",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_constraintsallowcontext",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L401",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_iam_service_ts",
+      "target": "iam_service_iamservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L475",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L476",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_getcataloggovernancetenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L488",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_catalogmutationenabled",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L492",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_assertcatalogmutationallowed",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L496",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listpermissions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L510",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_upsertpermission",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L519",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_deletepermission",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L611",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listroles",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L651",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_upsertrole",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L708",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_deleterole",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L824",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_withmongotransaction",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L857",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_istransactionunsupportederror",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L870",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_listbindings",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L875",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_upsertbinding",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L884",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_deletebinding",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L972",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_migratelegacyrolepermissions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L985",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1083",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_validateandnormalizeconstraints",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1118",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_resolveprincipalpermissions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1297",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1408",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_hasprincipalpermissioninanyscope",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1552",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1564",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_buildpermissionvariants",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1702",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_isbuiltinroleid",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1713",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_isimmutablebuiltinrole",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1717",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_seedbuiltinroles",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1724",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_ensurepermissioncatalogentry",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1820",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_resolvebuiltinrolepermissionids",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1846",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1869",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice",
+      "target": "iam_service_iamservice_traceauthorizationresolution",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1888",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_shouldtrace",
+      "target": "iam_service_readiamtraceslowms",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L176",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_parsecanonicalpermissionkey",
+      "target": "iam_service_isvalidpermissionsegment",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L203",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_normalizestringlist",
+      "target": "iam_service_normalizeidlist",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L270",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_isipv4incidr",
+      "target": "iam_service_isvalidipv4cidr",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L349",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_isipv4incidr",
+      "target": "iam_service_parseipv4",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L350",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_isipv4incidr",
+      "target": "iam_service_ipv4octetstoint",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L357",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_readscopeconstraints",
+      "target": "iam_service_normalizeidlist",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L369",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_bindingscopeallows",
+      "target": "iam_service_asnonemptystring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L386",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_constraintsallowcontext",
+      "target": "iam_service_isplainobject",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L406",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_constraintsallowcontext",
+      "target": "iam_service_readscopeconstraints",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L408",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_constraintsallowcontext",
+      "target": "iam_service_asnonemptystring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L413",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_assertcatalogmutationallowed",
+      "target": "iam_service_iamservice_catalogmutationenabled",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L499",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_assertcatalogmutationallowed",
+      "target": "iam_service_iamservice_getcataloggovernancetenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L502",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_iamservice_assertcatalogmutationallowed",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L520",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_normalizepermissionsegment",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L521",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_allowlegacypermissionkeys",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L524",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_isvalidpermissionsegment",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L528",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_parsecanonicalpermissionkey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L542",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_allowcustompermissionkeys",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L567",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertpermission",
+      "target": "iam_service_isknowncanonicalpermission",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L568",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deletepermission",
+      "target": "iam_service_iamservice_assertcatalogmutationallowed",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L612",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertrole",
+      "target": "iam_service_iamservice_isimmutablebuiltinrole",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L719",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertrole",
+      "target": "iam_service_iamservice_withmongotransaction",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L796",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertrole",
+      "target": "iam_service_iamservice_istransactionunsupportederror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L798",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deleterole",
+      "target": "iam_service_iamservice_isimmutablebuiltinrole",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L830",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deleterole",
+      "target": "iam_service_iamservice_withmongotransaction",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L839",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_deleterole",
+      "target": "iam_service_iamservice_istransactionunsupportederror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L841",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertbinding",
+      "target": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L924",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_upsertbinding",
+      "target": "iam_service_iamservice_validateandnormalizeconstraints",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L926",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_validateandnormalizeconstraints",
+      "target": "iam_service_isplainobject",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1125",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_validateandnormalizeconstraints",
+      "target": "iam_service_asnonemptystring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1141",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_validateandnormalizeconstraints",
+      "target": "iam_service_normalizestringlist",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1147",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_validateandnormalizeconstraints",
+      "target": "iam_service_asnonnegativeinteger",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1247",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveprincipalpermissions",
+      "target": "iam_service_elapseddurationms",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1340",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveprincipalpermissions",
+      "target": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1376",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveprincipalpermissions",
+      "target": "iam_service_iamservice_traceauthorizationresolution",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1385",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "target": "iam_service_elapseddurationms",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1476",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "target": "iam_service_iamservice_buildpermissionvariants",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1497",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "target": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1508",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_hasprincipalpermissioninanyscope",
+      "target": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1560",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "target": "iam_service_elapseddurationms",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1618",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "target": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1646",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_buildpermissionvariants",
+      "target": "iam_service_allowpermissionaliases",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1705",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_buildpermissionvariants",
+      "target": "iam_service_resolvecanonicaltolegacyaliases",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1708",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_buildpermissionvariants",
+      "target": "iam_service_resolvelegacypermissionaliases",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1709",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_isimmutablebuiltinrole",
+      "target": "iam_service_iamservice_isbuiltinroleid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1721",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_seedbuiltinroles",
+      "target": "iam_service_iamservice_traceauthorizationresolution",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1792",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "target": "iam_service_iamservice_resolvebuiltinrolepermissionids",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1878",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_traceauthorizationresolution",
+      "target": "iam_service_elapseddurationms",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1894",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_traceauthorizationresolution",
+      "target": "iam_service_shouldtrace",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1895",
+      "weight": 1.0
+    },
+    {
+      "source": "iam_service_iamservice_traceauthorizationresolution",
+      "target": "iam_service_log",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1899",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "iam_service_log",
+      "callee": "toISOString",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "iam_service_log",
+      "callee": "stringify",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L154"
+    },
+    {
+      "caller_nid": "iam_service_log",
+      "callee": "error",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L156"
+    },
+    {
+      "caller_nid": "iam_service_elapseddurationms",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L163"
+    },
+    {
+      "caller_nid": "iam_service_elapseddurationms",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L163"
+    },
+    {
+      "caller_nid": "iam_service_elapseddurationms",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L164"
+    },
+    {
+      "caller_nid": "iam_service_elapseddurationms",
+      "callee": "toFixed",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L164"
+    },
+    {
+      "caller_nid": "iam_service_readiamtraceslowms",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L168"
+    },
+    {
+      "caller_nid": "iam_service_readiamtraceslowms",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L168"
+    },
+    {
+      "caller_nid": "iam_service_readiamtraceslowms",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L169"
+    },
+    {
+      "caller_nid": "iam_service_normalizepermissionsegment",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "iam_service_normalizepermissionsegment",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "iam_service_isvalidpermissionsegment",
+      "callee": "test",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L188"
+    },
+    {
+      "caller_nid": "iam_service_parsecanonicalpermissionkey",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L194"
+    },
+    {
+      "caller_nid": "iam_service_parsecanonicalpermissionkey",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L194"
+    },
+    {
+      "caller_nid": "iam_service_parsecanonicalpermissionkey",
+      "callee": "split",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L194"
+    },
+    {
+      "caller_nid": "iam_service_parsecanonicalpermissionkey",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L194"
+    },
+    {
+      "caller_nid": "iam_service_parsecanonicalpermissionkey",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L194"
+    },
+    {
+      "caller_nid": "iam_service_asnonemptystring",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L260"
+    },
+    {
+      "caller_nid": "iam_service_normalizeidlist",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L265"
+    },
+    {
+      "caller_nid": "iam_service_normalizeidlist",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L266"
+    },
+    {
+      "caller_nid": "iam_service_normalizeidlist",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L266"
+    },
+    {
+      "caller_nid": "iam_service_isplainobject",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L275"
+    },
+    {
+      "caller_nid": "iam_service_isplainobject",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L275"
+    },
+    {
+      "caller_nid": "iam_service_asnonnegativeinteger",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L279"
+    },
+    {
+      "caller_nid": "iam_service_asnonnegativeinteger",
+      "callee": "isInteger",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L280"
+    },
+    {
+      "caller_nid": "iam_service_resolvelegacypermissionaliases",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L285"
+    },
+    {
+      "caller_nid": "iam_service_resolvelegacypermissionaliases",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L285"
+    },
+    {
+      "caller_nid": "iam_service_resolvecanonicaltolegacyaliases",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L291"
+    },
+    {
+      "caller_nid": "iam_service_resolvecanonicaltolegacyaliases",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L291"
+    },
+    {
+      "caller_nid": "iam_service_resolvecanonicaltolegacyaliases",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L294"
+    },
+    {
+      "caller_nid": "iam_service_resolvecanonicaltolegacyaliases",
+      "callee": "entries",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L294"
+    },
+    {
+      "caller_nid": "iam_service_isknowncanonicalpermission",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L319"
+    },
+    {
+      "caller_nid": "iam_service_isvalidipv4cidr",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L323"
+    },
+    {
+      "caller_nid": "iam_service_isvalidipv4cidr",
+      "callee": "test",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L324"
+    },
+    {
+      "caller_nid": "iam_service_isvalidipv4cidr",
+      "callee": "split",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L325"
+    },
+    {
+      "caller_nid": "iam_service_isvalidipv4cidr",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L326"
+    },
+    {
+      "caller_nid": "iam_service_isvalidipv4cidr",
+      "callee": "isInteger",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L327"
+    },
+    {
+      "caller_nid": "iam_service_isvalidipv4cidr",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L328"
+    },
+    {
+      "caller_nid": "iam_service_isvalidipv4cidr",
+      "callee": "split",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L328"
+    },
+    {
+      "caller_nid": "iam_service_isvalidipv4cidr",
+      "callee": "every",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L331"
+    },
+    {
+      "caller_nid": "iam_service_parseipv4",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L336"
+    },
+    {
+      "caller_nid": "iam_service_parseipv4",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L338"
+    },
+    {
+      "caller_nid": "iam_service_parseipv4",
+      "callee": "split",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L338"
+    },
+    {
+      "caller_nid": "iam_service_parseipv4",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L340"
+    },
+    {
+      "caller_nid": "iam_service_isipv4incidr",
+      "callee": "split",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L352"
+    },
+    {
+      "caller_nid": "iam_service_isipv4incidr",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L353"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L414"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L418"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L422"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "isNaN",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L431"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "getTime",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L431"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "isNaN",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L435"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "getTime",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L435"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L437"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L438"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "toUpperCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L441"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "slice",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L441"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "format",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L441"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L451"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L456"
+    },
+    {
+      "caller_nid": "iam_service_constraintsallowcontext",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L459"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getcataloggovernancetenant",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L489"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_getcataloggovernancetenant",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L489"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_assertcatalogmutationallowed",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L497"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_assertcatalogmutationallowed",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L497"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_assertcatalogmutationallowed",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L498"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listpermissions",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L511"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listpermissions",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L511"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listpermissions",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L511"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listpermissions",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L511"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L526"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L539"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L539"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L539"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L581"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L582"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L586"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "await this.permissionModel\r\n      .findOneAndUpdate({ key }, payload, {\r\n        upsert: true,\r\n        new: true,\r\n        setDefaultsOnInsert: true,\r\n      })\r\n      .lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L586"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "findOneAndUpdate",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L586"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertpermission",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L595"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L613"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L613"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L618"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L618"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L618"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L628"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "deleteMany",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L628"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L631"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "deleteOne",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L631"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletepermission",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L633"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L652"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L652"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L652"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L652"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L657"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L657"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L659"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L659"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L659"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L666"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L672"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L673"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L694"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L694"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listroles",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L702"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L714"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L714"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L714"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "randomUUID",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L714"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L715"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L715"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L715"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L725"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L725"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L729"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L730"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L730"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L735"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L737"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L737"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L737"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L741"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L742"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "join",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L746"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L755"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L758"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L758"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "runUpsert",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L799"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L805"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L805"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L805"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L810"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L815"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertrole",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L820"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleterole",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L825"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleterole",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L826"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleterole",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L826"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleterole",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L826"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleterole",
+      "callee": "runDelete",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L842"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deleterole",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L847"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_withmongotransaction",
+      "callee": "startSession",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L858"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_withmongotransaction",
+      "callee": "withTransaction",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L861"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_withmongotransaction",
+      "callee": "endSession",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L866"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_istransactionunsupportederror",
+      "callee": "stringify",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L871"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_istransactionunsupportederror",
+      "callee": "test",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L872"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listbindings",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L876"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listbindings",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L876"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listbindings",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L876"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_listbindings",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L876"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L890"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L890"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L890"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "randomUUID",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L890"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L891"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L891"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L891"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L894"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L894"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L895"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L895"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L896"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L896"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L896"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L900"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "has",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L906"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "has",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L909"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L919"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L919"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L919"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L944"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "await this.bindingModel\r\n      .findOneAndUpdate({ tenantId, id }, payload, {\r\n        upsert: true,\r\n        new: true,\r\n        setDefaultsOnInsert: true,\r\n      })\r\n      .lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L944"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "findOneAndUpdate",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L944"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_upsertbinding",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L953"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletebinding",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L973"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletebinding",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L974"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletebinding",
+      "callee": "deleteOne",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L974"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_deletebinding",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L975"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L986"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L986"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L986"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L992"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "entries",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1002"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1006"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1021"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1027"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "deleteMany",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1027"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "insertMany",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1030"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1031"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1043"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1043"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1043"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1047"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1048"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "insertMany",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1053"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1054"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_migratelegacyrolepermissions",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1072"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1084"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1084"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1084"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1088"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1088"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1097"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1097"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1097"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1101"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolverolepermissionsforvalidation",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1103"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1130"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "keys",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1130"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "join",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1132"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "has",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1142"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1159"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1177"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "isNaN",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1202"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "getTime",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1202"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "isNaN",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1207"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "getTime",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1207"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "format",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1216"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "DateTimeFormat",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1216"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1221"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1224"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1235"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1269"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1274"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_validateandnormalizeconstraints",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1279"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1304"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1331"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1332"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1332"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1332"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1342"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1343"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1352"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1355"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1355"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1358"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1361"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1362"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1362"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1362"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1368"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1379"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "flatMap",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1382"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "values",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1382"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1383"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1397"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1398"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1399"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissions",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1400"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1421"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1448"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1450"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1450"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1451"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1453"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1453"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1458"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1464"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1467"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1468"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1468"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1468"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1479"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1482"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1483"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1483"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1487"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1490"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1491"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1491"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1491"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1500"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1510"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1513"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1514"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1526"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1530"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1533"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1534"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1535"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1536"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1538"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "add",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1544"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1544"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveallowedcameraidsforpermission",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1549"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1572"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1599"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1601"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1602"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1604"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1604"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1610"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1613"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1614"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1614"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1614"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1621"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "from",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1624"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1624"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1624"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1627"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1630"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1631"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1631"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1631"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1638"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1648"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1651"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1655"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1658"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1659"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolveprincipalpermissionsinanyscope",
+      "callee": "finish",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1699"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_buildpermissionvariants",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1703"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_buildpermissionvariants",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1703"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_buildpermissionvariants",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1708"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_buildpermissionvariants",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1709"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_isbuiltinroleid",
+      "callee": "some",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1714"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_isimmutablebuiltinrole",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1721"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1725"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1726"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "bigint",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1734"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "all",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1736"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1737"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1742"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "updateOne",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1742"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1761"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "deleteMany",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1761"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "all",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1769"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1770"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "reduce",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1788"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1800"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1806"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_seedbuiltinroles",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1814"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_ensurepermissioncatalogentry",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1821"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_ensurepermissioncatalogentry",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1821"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_ensurepermissioncatalogentry",
+      "callee": "split",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1821"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_ensurepermissioncatalogentry",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1829"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_ensurepermissioncatalogentry",
+      "callee": "updateOne",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1829"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolvebuiltinrolepermissionids",
+      "callee": "toLowerCase",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1852"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolvebuiltinrolepermissionids",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1852"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolvebuiltinrolepermissionids",
+      "callee": "add",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1854"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolvebuiltinrolepermissionids",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1858"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolvebuiltinrolepermissionids",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1859"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_resolvebuiltinrolepermissionids",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1866"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1874"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "callee": "get",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1882"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "callee": "forEach",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1883"
+    },
+    {
+      "caller_nid": "iam_service_iamservice_mergebuiltinrolepermissions",
+      "callee": "set",
+      "source_file": "topology\\src\\services\\iam.service.ts",
+      "source_location": "L1884"
+    }
+  ]
+}

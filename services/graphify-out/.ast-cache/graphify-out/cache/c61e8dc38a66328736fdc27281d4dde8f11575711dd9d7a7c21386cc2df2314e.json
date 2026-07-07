@@ -1,0 +1,908 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_cameras_service_ts",
+      "label": "cameras.service.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "cameras_service_camerasservice",
+      "label": "CamerasService",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L33"
+    },
+    {
+      "id": "cameras_service_camerasservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L42"
+    },
+    {
+      "id": "cameras_service_camerasservice_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L56"
+    },
+    {
+      "id": "cameras_service_camerasservice_registry",
+      "label": ".registry()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L77"
+    },
+    {
+      "id": "cameras_service_camerasservice_upsert",
+      "label": ".upsert()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L95"
+    },
+    {
+      "id": "cameras_service_camerasservice_setstreampolicy",
+      "label": ".setStreamPolicy()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L249"
+    },
+    {
+      "id": "cameras_service_camerasservice_delete",
+      "label": ".delete()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L317"
+    },
+    {
+      "id": "cameras_service_camerasservice_toregistry",
+      "label": ".toRegistry()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L366"
+    },
+    {
+      "id": "cameras_service_camerasservice_tostreamstatus",
+      "label": ".toStreamStatus()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L431"
+    },
+    {
+      "id": "cameras_service_camerasservice_hasactivestreamruntime",
+      "label": ".hasActiveStreamRuntime()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L452"
+    },
+    {
+      "id": "cameras_service_camerasservice_buildcapabilitychange",
+      "label": ".buildCapabilityChange()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L460"
+    },
+    {
+      "id": "cameras_service_camerasservice_buildflowrolechange",
+      "label": ".buildFlowRoleChange()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L479"
+    },
+    {
+      "id": "cameras_service_camerasservice_recordcapabilityaudit",
+      "label": ".recordCapabilityAudit()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L496"
+    },
+    {
+      "id": "cameras_service_camerasservice_recordflowroleaudit",
+      "label": ".recordFlowRoleAudit()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L529"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "mongoose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "topology_src_models_camera_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "topology_src_models_livestate_model",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "topology_src_services_ai_camera_registry_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "topology_src_services_policy_audit_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "topology_src_services_runtime_config_refresh_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "topology_src_services_topology_sync_outbox_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_cameras_service_ts",
+      "target": "cameras_service_camerasservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L42",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L56",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_registry",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L77",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_upsert",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L95",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_setstreampolicy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L249",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_delete",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L317",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_toregistry",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L366",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_tostreamstatus",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L431",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_hasactivestreamruntime",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L452",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_buildcapabilitychange",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L460",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_buildflowrolechange",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L479",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_recordcapabilityaudit",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L496",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice",
+      "target": "cameras_service_camerasservice_recordflowroleaudit",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L529",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice_upsert",
+      "target": "cameras_service_camerasservice_recordcapabilityaudit",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L211",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice_upsert",
+      "target": "cameras_service_camerasservice_buildcapabilitychange",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L212",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice_upsert",
+      "target": "cameras_service_camerasservice_recordflowroleaudit",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L220",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice_upsert",
+      "target": "cameras_service_camerasservice_buildflowrolechange",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L225",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice_setstreampolicy",
+      "target": "cameras_service_camerasservice_upsert",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L299",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice_toregistry",
+      "target": "cameras_service_camerasservice_tostreamstatus",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L378",
+      "weight": 1.0
+    },
+    {
+      "source": "cameras_service_camerasservice_tostreamstatus",
+      "target": "cameras_service_camerasservice_hasactivestreamruntime",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L446",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "max",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "min",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "max",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "await this.cameraModel\r\n      .find(filter)\r\n      .sort({ name: 1 })\r\n      .skip(skip)\r\n      .limit(limit)\r\n      .lean",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "limit",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "skip",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_list",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "all",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "sort",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "lean",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "find",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "set",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L84"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "now",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_registry",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L103"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L104"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "replace",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "isArray",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L109"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "map",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "await this.cameraModel.findOne({ tenantId, id }).lean",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L116"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L119"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "includes",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L123"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L123"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L125"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L125"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "now",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L127"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L128"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L133"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L133"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L135"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L136"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L137"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L137"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "Boolean",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L139"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L141"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "trim",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L143"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "String",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L143"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "withTransaction",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L191"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "warn",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L237"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "all",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L241"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "requestProcessorRefresh",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L242"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_upsert",
+      "callee": "requestTranscoderRefresh",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L243"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_setstreampolicy",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L255"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_setstreampolicy",
+      "callee": "await this.cameraModel\r\n      .findOne({\r\n        tenantId,\r\n        $or: [{ id: cameraId }, { cameraId }],\r\n      })\r\n      .lean",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L255"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_setstreampolicy",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L255"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_setstreampolicy",
+      "callee": "now",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L269"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_setstreampolicy",
+      "callee": "withTransaction",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L271"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_setstreampolicy",
+      "callee": "warn",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L302"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_setstreampolicy",
+      "callee": "all",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L309"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_setstreampolicy",
+      "callee": "requestProcessorRefresh",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L310"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_setstreampolicy",
+      "callee": "requestTranscoderRefresh",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L311"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_delete",
+      "callee": "exec",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L318"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_delete",
+      "callee": "await this.cameraModel\r\n      .findOne({\r\n        tenantId,\r\n        $or: [{ id }, { cameraId: id }],\r\n      })\r\n      .lean",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L318"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_delete",
+      "callee": "findOne",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L318"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_delete",
+      "callee": "withTransaction",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L333"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_delete",
+      "callee": "remove",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L350"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_delete",
+      "callee": "warn",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L353"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_delete",
+      "callee": "all",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L356"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_delete",
+      "callee": "requestProcessorRefresh",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L357"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_delete",
+      "callee": "requestTranscoderRefresh",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L358"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_tostreamstatus",
+      "callee": "Number",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L437"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_tostreamstatus",
+      "callee": "isFinite",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L438"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_recordcapabilityaudit",
+      "callee": "filter",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L503"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_recordcapabilityaudit",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L507"
+    },
+    {
+      "caller_nid": "cameras_service_camerasservice_recordflowroleaudit",
+      "callee": "record",
+      "source_file": "topology\\src\\services\\cameras.service.ts",
+      "source_location": "L539"
+    }
+  ]
+}

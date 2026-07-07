@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runtime-config-request
+  labels:
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+    runtime.veyviz.com/surface: request
+data:
+  request.json: |-
+    {
+      "generation": 1,
+      "targets": ["acl", "transcoder"],
+      "requestedAt": "2026-05-17T00:00:00.000Z",
+      "requestedByActions": ["initial-gke-runtime-config"],
+      "mode": "enforce"
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runtime-config-status
+  labels:
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+    runtime.veyviz.com/surface: status
+data:
+  status.json: |-
+    {
+      "observedGeneration": 0,
+      "appliedGeneration": 0,
+      "mode": "enforce",
+      "lastReconcileAt": "1970-01-01T00:00:00.000Z",
+      "targets": {
+        "acl": {
+          "state": "Pending",
+          "message": "runtime-config-controller has not reconciled the initial GKE request"
+        },
+        "transcoder": {
+          "state": "Pending",
+          "message": "runtime-config-controller has not reconciled the initial GKE request"
+        }
+      },
+      "conditions": [
+        {
+          "type": "Ready",
+          "status": "False",
+          "reason": "InitialRequestPending",
+          "message": "Initial GKE runtime config request has not reconciled"
+        }
+      ]
+    }

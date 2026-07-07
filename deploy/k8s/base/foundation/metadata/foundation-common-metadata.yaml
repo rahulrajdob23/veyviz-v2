@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: foundation-common-metadata
+  namespace: veyviz-system
+  labels:
+    app.kubernetes.io/name: foundation-common-metadata
+    app.kubernetes.io/component: metadata-policy
+  annotations:
+    argocd.argoproj.io/sync-wave: "-15"
+    foundation.veyviz.com/intent: common-labels-annotations-and-guardrails
+data:
+  labels.yaml: |
+    requiredResourceLabels:
+      app.kubernetes.io/part-of: veyviz-hub
+      app.kubernetes.io/managed-by: kustomize
+      gitops.veyviz.com/scope: foundation
+      platform.veyviz.com/layer: foundation
+    requiredNamespaceLabels:
+      platform.veyviz.com/namespace-role: required
+      mesh.veyviz.com/default: disabled
+      istio-injection: disabled
+    optionalOverlayLabels:
+      environment.veyviz.com/profile: dev-stage-or-prod
+      platform.veyviz.com/cell: cell-or-tier-alias
+      tenant.veyviz.com/id: tenant-alias
+      connectivity.veyviz.com/mode: tailscale-customer-vpn-dual-or-public-mtls
+  annotations.yaml: |
+    requiredAnnotations:
+      foundation.veyviz.com/source-pack: docs/k8s-migration-supervisor-pack.md
+      foundation.veyviz.com/source-security: docs/adr/ADR-007-security-platform-wif-secrets-istio-velero.md
+    optionalOverlayAnnotations:
+      argocd.argoproj.io/sync-wave: overlay-owned-order
+      secrets.veyviz.com/version-source: secret-manager-version-without-secret-value
+      backup.veyviz.com/restore-evidence: artifact-or-runbook-reference
+  guardrails.yaml: |
+    baseMustNotContain:
+      - real-gcp-project-id
+      - real-cluster-name
+      - real-static-ip
+      - real-dns-zone
+      - real-secret-manager-secret-name
+      - literal-secret-value
+      - service-account-json-key
+      - production-backup-bucket
+    selectorMutation:
+      commonLabelsIncludeSelectors: false
+      reason: keep bootstrap labels from changing workload selectors later

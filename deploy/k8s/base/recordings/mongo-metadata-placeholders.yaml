@@ -1,0 +1,50 @@
+apiVersion: veyviz.io/v1alpha1
+kind: RecordingsMongoMetadataPlaceholderProfile
+metadata:
+  name: recordings-mongo-metadata-placeholders
+  labels:
+    app.kubernetes.io/name: recordings
+    app.kubernetes.io/component: storage-placeholder
+    veyviz.io/service-pack: recordings
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/adr/ADR-004-storage-strategy-phase-1-vs-phase-2.md
+spec:
+  implementationState: placeholder-only
+  ownerWorkload: recordings-service
+  endpointRef: recordings-mongodb
+  durableAuthority: managed-mongodb
+  phase1Role: recording-metadata-and-object-pointers
+  collections:
+    - name: recordings
+      authority: managed-mongodb
+      tenantScoped: true
+      storesObjectPointers: true
+      objectPointerFields:
+        - storageBucket
+        - vaultKey
+        - publicUrl
+  requiredIndexes:
+    - fields:
+        tenantId: 1
+        id: 1
+      unique: true
+    - fields:
+        tenantId: 1
+        cameraId: 1
+        tStart: -1
+    - fields:
+        cameraId: 1
+        tStart: -1
+    - fields:
+        tEnd: -1
+  overlayFillRequired:
+    - MONGO_HOST
+    - MONGO_PORT
+    - MONGO_DB
+    - MONGO_TLS_MODE
+    - MONGO_URI secret manager resource
+  guardrails:
+    realMongoHostsInBaseAllowed: false
+    mongoUriValueInGitAllowed: false
+    fullMongoToPostgresRewriteInScope: false

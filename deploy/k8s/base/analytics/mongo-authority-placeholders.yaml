@@ -1,0 +1,73 @@
+apiVersion: veyviz.io/v1alpha1
+kind: MongoAuthorityBindingProfile
+metadata:
+  name: analytics-mongo-authority-placeholders
+  labels:
+    app.kubernetes.io/name: analytics
+    app.kubernetes.io/component: mongo-authority
+    veyviz.io/service-pack-slice: analytics-lnpr
+  annotations:
+    veyviz.io/scaffold: 'true'
+    storage.veyviz.com/phase-1-authority: managed-mongodb
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  implementationState: placeholder-only
+  ownerWorkload: analytics-service
+  endpointRef: analytics-mongodb
+  durableAuthority: managed-mongodb
+  phase1Collections:
+    - name: perimeters
+      authority: managed-mongodb
+      owner: analytics-service
+      redisRole: none
+    - name: perimeter_events
+      authority: managed-mongodb
+      owner: analytics-service
+      redisRole: transient-ingest-source-before-acceptance
+      retentionHint: mongodb-ttl-index-policy-owned-by-analytics
+    - name: lnpr_events
+      authority: managed-mongodb
+      owner: analytics-service
+      redisRole: transient-lnpr-compatibility-ingest-before-acceptance
+    - name: lpr_visit_sessions
+      authority: managed-mongodb
+      owner: analytics-service
+      redisRole: none
+    - name: lpr_vehicle_policies
+      authority: managed-mongodb
+      owner: analytics-service
+      redisRole: none
+    - name: lpr_purposes
+      authority: managed-mongodb
+      owner: analytics-service
+      redisRole: none
+    - name: cameras_agents_zones_registry_reads
+      authority: managed-mongodb-topology-models
+      owner: topology-service
+      reader: analytics-service
+      redisRole: rebuildable-cache-only-if-added-later
+  acceptedEventRules:
+    - streamRef: analytics-perimeter
+      acceptedDataAuthority: managed-mongodb
+      redisDurableAuthority: false
+    - streamRef: analytics-footfall
+      acceptedDataAuthority: managed-mongodb
+      redisDurableAuthority: false
+    - streamRef: analytics-lnpr-compatibility
+      acceptedDataAuthority: managed-mongodb
+      authorityCollections:
+        - lnpr_events
+        - lpr_visit_sessions
+        - lpr_vehicle_policies
+        - lpr_purposes
+      redisDurableAuthority: false
+  overlayFillRequired:
+    - MONGO_HOST
+    - MONGO_PORT
+    - MONGO_DATABASE
+    - MONGO_URI secret manager resource
+  guardrails:
+    publicMongoEndpointAllowed: false
+    redisAsFallbackDatabaseAllowed: false
+    fullMongoToPostgresRewriteInPhase1Allowed: false
+    tenantContractAuthorityHere: false

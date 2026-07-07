@@ -1,0 +1,125 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_pwa_pwa_status_tsx",
+      "label": "pwa-status.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "pwa_status_handleinstall",
+      "label": "handleInstall()",
+      "file_type": "code",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L23"
+    },
+    {
+      "id": "pwa_status_cn",
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L66"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_pwa_pwa_status_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_pwa_pwa_status_tsx",
+      "target": "lucide_react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_pwa_pwa_status_tsx",
+      "target": "next_intl",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_pwa_pwa_status_tsx",
+      "target": "button",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_pwa_pwa_status_tsx",
+      "target": "utils",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_pwa_pwa_status_tsx",
+      "target": "pwa_provider",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_pwa_pwa_status_tsx",
+      "target": "pwa_status_handleinstall",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_pwa_pwa_status_tsx",
+      "target": "pwa_status_cn",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L66",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "pwa_status_handleinstall",
+      "callee": "setInstalling",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "pwa_status_handleinstall",
+      "callee": "installApp",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L26"
+    },
+    {
+      "caller_nid": "pwa_status_handleinstall",
+      "callee": "setInstalling",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "pwa_status_cn",
+      "callee": "t",
+      "source_file": "web\\components\\pwa\\pwa-status.tsx",
+      "source_location": "L71"
+    }
+  ]
+}

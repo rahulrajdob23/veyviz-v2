@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: veyviz-dev-root
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    veyviz.io/gitops-entrypoint: env-dev
+    veyviz.io/scaffold: "true"
+spec:
+  project: veyviz-dev
+  sources:
+    - repoURL: https://git.example.invalid/veyviz/veyviz-hub.git
+      targetRevision: HEAD
+      path: deploy/k8s/overlays/env/dev
+    - repoURL: https://git.example.invalid/veyviz/veyviz-hub.git
+      targetRevision: HEAD
+      path: rendered/k8s/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: veyviz-dev-platform
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

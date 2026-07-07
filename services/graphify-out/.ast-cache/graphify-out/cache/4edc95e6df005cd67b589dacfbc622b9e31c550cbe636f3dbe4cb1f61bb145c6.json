@@ -1,0 +1,377 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_i18n_app_i18n_service_ts",
+      "label": "app-i18n.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice",
+      "label": "AppI18nService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L47"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L48"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_currentlocale",
+      "label": ".currentLocale()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L50"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_localefromrequest",
+      "label": ".localeFromRequest()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L55"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_t",
+      "label": ".t()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L68"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_messagekeyfromtext",
+      "label": ".messageKeyFromText()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L78"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_translatemessage",
+      "label": ".translateMessage()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L86"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_formatvalidationerrors",
+      "label": ".formatValidationErrors()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L102"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_formatzodissues",
+      "label": ".formatZodIssues()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L118"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_translatezodissue",
+      "label": ".translateZodIssue()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L126"
+    },
+    {
+      "id": "app_i18n_service_appi18nservice_formatissueboundary",
+      "label": ".formatIssueBoundary()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L201"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_i18n_app_i18n_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_app_i18n_service_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_app_i18n_service_ts",
+      "target": "nestjs_i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_app_i18n_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_app_i18n_service_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_app_i18n_service_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_i18n_app_i18n_service_ts",
+      "target": "app_i18n_service_appi18nservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L47",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L48",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_currentlocale",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_localefromrequest",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_t",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L68",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_messagekeyfromtext",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L78",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_translatemessage",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L86",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_formatvalidationerrors",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_formatzodissues",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L118",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_translatezodissue",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L126",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice",
+      "target": "app_i18n_service_appi18nservice_formatissueboundary",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L201",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice_localefromrequest",
+      "target": "app_i18n_service_appi18nservice_currentlocale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice_translatemessage",
+      "target": "app_i18n_service_appi18nservice_t",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L90",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice_translatemessage",
+      "target": "app_i18n_service_appi18nservice_messagekeyfromtext",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L94",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice_translatezodissue",
+      "target": "app_i18n_service_appi18nservice_t",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L130",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice_translatezodissue",
+      "target": "app_i18n_service_appi18nservice_formatissueboundary",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L148",
+      "weight": 1.0
+    },
+    {
+      "source": "app_i18n_service_appi18nservice_translatezodissue",
+      "target": "app_i18n_service_appi18nservice_translatemessage",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L190",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_currentlocale",
+      "callee": "current",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_currentlocale",
+      "callee": "resolveLocale",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L52"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_localefromrequest",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L57"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_localefromrequest",
+      "callee": "resolveLocale",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_localefromrequest",
+      "callee": "split",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_t",
+      "callee": "translate",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_t",
+      "callee": "resolveLocale",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_messagekeyfromtext",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_translatemessage",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L88"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_translatemessage",
+      "callee": "startsWith",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_formatvalidationerrors",
+      "callee": "flatMap",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L103"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_formatzodissues",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L119"
+    },
+    {
+      "caller_nid": "app_i18n_service_appi18nservice_formatissueboundary",
+      "callee": "toString",
+      "source_file": "api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "source_location": "L202"
+    }
+  ]
+}

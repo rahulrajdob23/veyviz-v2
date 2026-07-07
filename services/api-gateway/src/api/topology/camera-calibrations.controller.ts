@@ -1,0 +1,75 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Req,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import {
+  CameraCalibrationDraftInputSchema,
+  type CameraCalibrationDraftInput,
+} from '@veyviz/shared';
+import type { Request } from 'express';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import { Roles } from '../../auth/roles.decorator';
+import { Tenant } from '../../auth/tenant.decorator';
+import type { RequestUser } from '../../auth/types';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { CameraCalibrationsService } from './camera-calibrations.service';
+
+@ApiTags('camera-calibrations')
+@Controller('api/topology/cameras')
+export class CameraCalibrationsController {
+  constructor(private readonly cameraCalibrations: CameraCalibrationsService) {}
+
+  @Get(':registryId/calibration')
+  @Roles('admin', 'viewer')
+  @RequirePermission('topology.polygons.read')
+  get(@Param('registryId') registryId: string, @Tenant() tenantId: string) {
+    return this.cameraCalibrations.get(tenantId, registryId);
+  }
+
+  @Put(':registryId/calibration')
+  @Roles('admin')
+  @RequirePermission('topology.polygons.write')
+  saveDraft(
+    @Param('registryId') registryId: string,
+    @Body(new ZodValidationPipe(CameraCalibrationDraftInputSchema))
+    body: CameraCalibrationDraftInput,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.cameraCalibrations.saveDraft(
+      tenantId,
+      registryId,
+      body,
+      req.user?.sub,
+    );
+  }
+
+  @Post(':registryId/calibration/publish')
+  @Roles('admin')
+  @RequirePermission('topology.polygons.write')
+  publish(
+    @Param('registryId') registryId: string,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.cameraCalibrations.publish(tenantId, registryId, req.user?.sub);
+  }
+
+  @Delete(':registryId/calibration')
+  @Roles('admin')
+  @RequirePermission('topology.polygons.delete')
+  remove(
+    @Param('registryId') registryId: string,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.cameraCalibrations.remove(tenantId, registryId, req.user?.sub);
+  }
+}

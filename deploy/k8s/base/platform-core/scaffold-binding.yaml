@@ -1,0 +1,173 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePackScaffoldBinding
+metadata:
+  name: platform-core
+  labels:
+    app.kubernetes.io/name: platform-core
+    app.kubernetes.io/component: scaffold-binding
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/service-pack: platform-core
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+spec:
+  servicePackRef: platform-core
+  capabilityPackRefs:
+    - platform-core
+  foundation:
+    namespaceRole: tenant-or-shared-cell-workload
+    namespaceTemplate: veyviz-<env>-<cell-or-tier>
+    baseNamespaceRefs:
+      - veyviz-shared
+    requiredSurfaces:
+      - namespaces
+      - common-metadata
+  deployBindings:
+    bindingProfileRef: platform-core-config-secret-bindings
+    configRefs:
+      - workload: web
+        configMapRef: web-config
+      - workload: api-gateway-core
+        configMapRef: api-gateway-core-config
+      - workload: topology-service
+        configMapRef: topology-service-config
+        dbEndpointRefs:
+          - topology-mongodb
+          - topology-redis
+      - workload: device-identity-service
+        configMapRef: device-identity-config
+        dbEndpointRefs:
+          - device-identity-postgres
+      - workload: operations-ledger-service
+        configMapRef: operations-ledger-config
+        dbEndpointRefs:
+          - operations-ledger-mongodb
+      - workload: keycloak
+        configMapRef: keycloak-config
+        dbEndpointRefs:
+          - keycloak-postgres
+    overlayFillPoints:
+      - workload identity google service account annotations
+      - Secret Manager resource names and versions
+      - database endpoint placeholders
+      - non-secret service discovery values
+  security:
+    workloadIdentity:
+      required: true
+      noServiceAccountJsonKeys: true
+      serviceAccounts:
+        - workload: web
+          serviceAccountRef: web
+        - workload: api-gateway-core
+          serviceAccountRef: api-gateway-core
+        - workload: topology-service
+          serviceAccountRef: topology-service
+        - workload: device-identity-service
+          serviceAccountRef: device-identity-service
+        - workload: operations-ledger-service
+          serviceAccountRef: operations-ledger-service
+        - workload: keycloak
+          serviceAccountRef: keycloak
+    secretDelivery:
+      sourceOfTruth: google-secret-manager
+      secretValuesInGitOpsAllowed: false
+      refs:
+        - workload: web
+          delivery: csi-file-mount
+          placeholderRef: web-secret-manager-placeholder
+        - workload: api-gateway-core
+          delivery: csi-file-mount
+          placeholderRef: api-gateway-core-secret-manager-placeholder
+        - workload: topology-service
+          delivery: csi-file-mount
+          placeholderRef: topology-service-secret-manager-placeholder
+        - workload: device-identity-service
+          delivery: csi-file-mount
+          placeholderRef: device-identity-service-secret-manager-placeholder
+        - workload: operations-ledger-service
+          delivery: csi-file-mount
+          placeholderRef: operations-ledger-service-secret-manager-placeholder
+        - workload: keycloak
+          delivery: external-secret-sync
+          placeholderRef: keycloak-secret-sync-placeholder
+    dbEndpoints:
+      sourceOfTruth: environment-or-cell-overlay
+      publicDatabaseHostsAllowed: false
+      refs:
+        - workload: keycloak
+          endpointRef: keycloak-postgres
+          durableAuthority: cloud-sql-postgresql
+          credentialSecretRef: keycloak-secret-sync-placeholder
+        - workload: topology-service
+          endpointRef: topology-mongodb
+          durableAuthority: managed-mongodb
+          credentialSecretRef: topology-service-secret-manager-placeholder
+        - workload: topology-service
+          endpointRef: topology-redis
+          durableAuthority: transient-cache-streams-only
+          credentialSecretRef: topology-service-secret-manager-placeholder
+        - workload: device-identity-service
+          endpointRef: device-identity-postgres
+          durableAuthority: cloud-sql-postgresql
+          credentialSecretRef: device-identity-service-secret-manager-placeholder
+        - workload: operations-ledger-service
+          endpointRef: operations-ledger-mongodb
+          durableAuthority: managed-mongodb
+          credentialSecretRef: operations-ledger-service-secret-manager-placeholder
+    istio:
+      defaultInjection: disabled
+      optInOnly: true
+      meshScopes:
+        - workload: web
+          scope: control-plane-http
+        - workload: api-gateway-core
+          scope: control-plane-http
+        - workload: topology-service
+          scope: control-plane-http
+        - workload: device-identity-service
+          scope: control-plane-http
+        - workload: operations-ledger-service
+          scope: control-plane-http
+        - workload: keycloak
+          scope: keycloak-http
+  connectivity:
+    modeSource: TenantDeploymentProfile.spec.connectivity.mode
+    supportedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    publicHttps:
+      surfaceRef: public-https
+      routeIntents:
+        - web
+        - browser-api
+        - browser-websocket
+        - keycloak-public-oidc
+        - connector-bootstrap
+      hostnamesDeferredToOverlays: true
+      staticIpDeferredToOverlays: true
+    privateMachineMedia:
+      surfaceRef: private-machine-media
+      routeIntents:
+        - connector-machine-control
+      rawRtspPublishOwnedByPlatformCore: false
+      redisDirect: false
+    deniedPublicExposure:
+      - redis
+      - mongodb
+      - postgresql
+      - raw-mqtt
+      - raw-rtsp-publish
+  overlayReadiness:
+    envOverlayPatches:
+      - image-tags-or-digests
+      - namespace
+      - workload-identity-gsa-annotations
+      - secret-manager-resource-names
+      - ingress-hostnames-and-certificates
+    tenantOverlayPatches:
+      - capability-pack-state
+      - service-pack-state-and-placement
+      - tenant-runtime-config
+      - tenant-route-bindings

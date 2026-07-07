@@ -1,0 +1,72 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: watchlist
+  labels:
+    app.kubernetes.io/name: watchlist
+    app.kubernetes.io/component: capability-pack
+spec:
+  id: watchlist
+  version: v1
+  menuIds:
+    - watchlist
+  routes:
+    humanBrowser:
+      - /watchlist
+      - /api/watchlist
+      - /api/watchlist/alert-policy
+      - /web-api/watchlist
+    machine:
+      - /api/watchlist/snapshot
+      - /api/watchlist/changes
+  permissions:
+    human:
+      - watchlist.people.read
+      - watchlist.people.write
+      - watchlist.people.delete
+      - watchlist.alerting.configure
+    machine:
+      - watchlist.sync.read
+  authSurface:
+    human:
+      provider: keycloak
+      realmRef: tenant-profile
+      separateFromMachine: true
+      surfaces:
+        - browser-watchlist
+        - browser-watchlist-alert-policy
+    machine:
+      provider: service-client
+      requestedPurpose: watchlist_sync
+      state: placeholder-only
+      separateFromHuman: true
+      allowedIngressKinds:
+        - private-machine-media
+        - public-mtls
+      requiredPermission: watchlist.sync.read
+  servicePackRefs:
+    - watchlist
+  connectivityModes:
+    - tailscale
+    - customer-vpn
+    - dual
+    - public-mtls
+  connectivitySurfaces:
+    - public-https
+    - private-machine-media
+  securitySurfaces:
+    - human-oidc
+    - service-client-watchlist-sync
+    - workload-identity
+    - secret-manager-delivery
+    - selective-istio-opt-in
+  validationChecks:
+    - watchlist-servicepack-present
+    - watchlist-menu-derived-from-capability
+    - watchlist-browser-routes-bound-to-human-auth
+    - watchlist-sync-routes-bound-to-service-client-auth
+    - watchlist-service-internal-only
+    - watchlist-mongodb-authority-placeholder-present
+    - watchlist-gcs-face-store-placeholder-present
+    - watchlist-redis-non-authoritative-cache-and-change-stream-only
+    - watchlist-upload-scan-dependency-placeholder-present

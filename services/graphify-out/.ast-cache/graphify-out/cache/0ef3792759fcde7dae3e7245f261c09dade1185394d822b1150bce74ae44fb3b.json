@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_modules_shared_domain_imports_ts",
+      "label": "shared-domain-imports.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_modules_shared_domain_imports_ts",
+      "target": "config",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\modules\\shared-domain-imports.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

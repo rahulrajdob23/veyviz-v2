@@ -1,0 +1,10 @@
+apiVersion: v2
+name: veyviz-keda-operator
+description: Source-backed KEDA operator installation for Veyviz event/backlog autoscaling.
+type: application
+version: 0.1.0
+appVersion: "2.16.1"
+dependencies:
+  - name: keda
+    version: "2.16.1"
+    repository: https://kedacore.github.io/charts

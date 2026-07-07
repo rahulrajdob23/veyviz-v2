@@ -1,0 +1,205 @@
+/* v20260406a compact scale override */
+.login-pf body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+}
+
+.login-pf-page {
+  padding: 28px 24px;
+  max-width: 1180px;
+}
+
+.vv-auth-shell {
+  grid-template-columns: minmax(0, 1fr) minmax(390px, 0.8fr);
+  gap: 42px;
+  min-height: calc(100vh - 64px);
+}
+
+.vv-auth-hero {
+  padding: 0 8px;
+}
+
+.vv-hero-lockup {
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.vv-hero-brand {
+  width: min(300px, 100%);
+}
+
+.vv-brand-logo,
+.vv-brand-wordmark {
+  max-width: 274px;
+}
+
+.vv-hero-subbrand {
+  gap: 10px;
+  margin-left: 4px;
+}
+
+.vv-hero-subbrand-primary {
+  font-size: clamp(1.65rem, 2.25vw, 2.35rem);
+  letter-spacing: 0.14em;
+}
+
+.vv-hero-subbrand-secondary {
+  font-size: clamp(1.65rem, 2.25vw, 2.35rem);
+  letter-spacing: 0.16em;
+}
+
+.vv-hero-subtitle {
+  margin-left: 6px;
+  font-size: 0.74rem;
+  letter-spacing: 0.28em;
+}
+
+.vv-hero-copy {
+  max-width: 450px;
+  font-size: clamp(0.98rem, 1.05vw, 1.08rem);
+  line-height: 1.6;
+  margin: 0 0 24px;
+}
+
+.vv-hero-grid {
+  gap: 12px;
+}
+
+.vv-hero-tile {
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+}
+
+.vv-hero-tile-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+
+.vv-hero-tile-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vv-hero-tile h3 {
+  font-size: 0.98rem;
+  margin: 0 0 3px;
+}
+
+.vv-hero-tile p {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.vv-auth-panel {
+  max-width: 430px;
+}
+
+.vv-auth-card {
+  padding: 28px 28px 22px;
+  border-radius: 24px;
+}
+
+.vv-auth-heading h1 {
+  font-size: clamp(1.7rem, 1.95vw, 2rem);
+  margin: 0 0 6px;
+}
+
+.vv-auth-heading p {
+  margin: 0 0 20px;
+  font-size: 0.92rem;
+}
+
+.vv-form {
+  gap: 14px;
+}
+
+.vv-field label {
+  font-size: 0.74rem;
+  margin-bottom: 6px;
+}
+
+.vv-field input {
+  padding: 12px 15px;
+  border-radius: 14px;
+  font-size: 0.96rem;
+}
+
+#kc-form-login .vv-password-input input {
+  padding-right: 46px !important;
+}
+
+#kc-form-login .vv-password-toggle {
+  right: 14px !important;
+}
+
+.vv-actions button {
+  padding: 13px 16px;
+  border-radius: 16px;
+  font-size: 0.97rem;
+}
+
+.vv-checkbox {
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+.vv-links {
+  font-size: 0.84rem;
+}
+
+.vv-card-footer {
+  margin-top: 22px;
+}
+
+.vv-card-footer-brand {
+  padding-top: 18px;
+}
+
+.vv-card-footer-logo {
+  width: min(176px, 54%);
+}
+
+.vv-auth-footer {
+  margin-top: 14px;
+  font-size: 0.68rem;
+}
+
+@media (max-width: 1180px) {
+  .vv-auth-shell {
+    grid-template-columns: minmax(0, 1fr) minmax(348px, 0.82fr);
+    gap: 34px;
+  }
+
+  .vv-brand-logo,
+  .vv-brand-wordmark {
+    max-width: 250px;
+  }
+
+  .vv-hero-subbrand-primary,
+  .vv-hero-subbrand-secondary {
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
+  }
+
+  .vv-hero-copy {
+    max-width: 410px;
+  }
+}
+
+@media (max-width: 980px) {
+  .vv-auth-shell {
+    gap: 28px;
+  }
+}
+
+@media (max-width: 600px) {
+  .vv-auth-card {
+    padding: 24px 20px 22px;
+    border-radius: 22px;
+  }
+
+  .vv-hero-copy {
+    font-size: 1rem;
+  }
+}

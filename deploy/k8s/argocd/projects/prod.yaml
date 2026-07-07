@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: veyviz-prod
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    veyviz.io/scaffold: "true"
+spec:
+  description: Prod environment placeholder for Veyviz Hub GitOps applications.
+  sourceRepos:
+    - https://git.example.invalid/veyviz/veyviz-hub.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+    - server: https://kubernetes.default.svc
+      namespace: veyviz-prod-*
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: veyviz.io
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  orphanedResources:
+    warn: true

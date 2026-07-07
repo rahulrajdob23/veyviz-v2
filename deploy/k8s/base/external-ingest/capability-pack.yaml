@@ -1,0 +1,48 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CapabilityPack
+metadata:
+  name: external-ingest
+  labels:
+    app.kubernetes.io/name: external-ingest
+    app.kubernetes.io/component: capability-pack
+spec:
+  id: external-ingest
+  version: v1
+  menuIds: []
+  routes:
+    - /ingest-api
+    - /ingest-bootstrap
+  permissions:
+    - lpr.recognitions.ingest
+    - media.alert_ingest.ingest
+  authSurface:
+    human:
+      allowed: false
+      provider: none
+    machine:
+      provider: service-client
+      issuerRef: external-ingest-machine-auth
+      mtlsRequired: true
+      tenantBoundClientCertificate: true
+  servicePackRefs:
+    - external-ingest
+  connectivityModes:
+    - customer-vpn
+    - dual
+    - public-mtls
+  connectivitySurfaces:
+    - machine-ingress
+    - private-machine-media
+    - public-https-mtls-only
+  securitySurfaces:
+    - service-client-mtls
+    - machine-auth-ingress
+    - workload-identity
+    - secret-manager-delivery
+    - selective-istio-opt-in
+  validationChecks:
+    - machine-auth-not-human-auth
+    - external-ingest-service-pack-present
+    - ingest-bootstrap-route-machine-only
+    - ingest-api-route-machine-only
+    - no-public-redis-rtsp-mqtt

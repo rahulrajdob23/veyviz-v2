@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_main_ts",
+      "label": "main.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\main.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_main_ts",
+      "target": "forensics_src_bootstrap_microservice",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\main.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_main_ts",
+      "target": "forensics_src_modules_forensics_module",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\main.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

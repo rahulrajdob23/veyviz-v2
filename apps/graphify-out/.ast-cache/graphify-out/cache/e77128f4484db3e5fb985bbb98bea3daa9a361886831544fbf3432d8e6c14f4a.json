@@ -1,0 +1,86 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_locale_login_page_tsx",
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "page_resolveparam",
+      "label": "resolveParam()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L10"
+    },
+    {
+      "id": "page_loginpage",
+      "label": "LoginPage()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L15"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_locale_login_page_tsx",
+      "target": "web_app_locale_login_login_redirect_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_login_page_tsx",
+      "target": "redirect",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_login_page_tsx",
+      "target": "page_resolveparam",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_login_page_tsx",
+      "target": "page_loginpage",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "page_loginpage",
+      "target": "page_resolveparam",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L22",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "page_resolveparam",
+      "callee": "isArray",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L11"
+    },
+    {
+      "caller_nid": "page_loginpage",
+      "callee": "normalizeInternalRedirectPath",
+      "source_file": "web\\app\\[locale]\\login\\page.tsx",
+      "source_location": "L23"
+    }
+  ]
+}

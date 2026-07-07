@@ -1,0 +1,147 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: veyviz-system
+  labels:
+    app.kubernetes.io/name: veyviz-system
+    app.kubernetes.io/component: platform-foundation
+    app.kubernetes.io/managed-by: kustomize
+    foundation.veyviz.com/bootstrap-order: "00"
+    foundation.veyviz.com/recovery-tier: cluster-object
+    platform.veyviz.com/namespace-role: platform-system
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    foundation.veyviz.com/owner: platform-foundation
+    foundation.veyviz.com/intent: platform-controllers-and-shared-operators
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: veyviz-shared
+  labels:
+    app.kubernetes.io/name: veyviz-shared
+    app.kubernetes.io/component: shared-cell-workloads
+    app.kubernetes.io/managed-by: kustomize
+    foundation.veyviz.com/bootstrap-order: "00"
+    foundation.veyviz.com/recovery-tier: cluster-object
+    platform.veyviz.com/namespace-role: shared-cell
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    foundation.veyviz.com/owner: platform-foundation
+    foundation.veyviz.com/intent: shared-tier-workload-placement
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: veyviz-ingress
+  labels:
+    app.kubernetes.io/name: veyviz-ingress
+    app.kubernetes.io/component: ingress-foundation
+    app.kubernetes.io/managed-by: kustomize
+    foundation.veyviz.com/bootstrap-order: "00"
+    foundation.veyviz.com/recovery-tier: cluster-object
+    platform.veyviz.com/namespace-role: ingress
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    foundation.veyviz.com/owner: platform-foundation
+    foundation.veyviz.com/intent: public-and-private-ingress-placement
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cert-manager
+  labels:
+    app.kubernetes.io/name: cert-manager
+    app.kubernetes.io/component: certificate-management
+    app.kubernetes.io/managed-by: kustomize
+    foundation.veyviz.com/bootstrap-order: "00"
+    foundation.veyviz.com/recovery-tier: cluster-object
+    platform.veyviz.com/namespace-role: certificate-management
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    foundation.veyviz.com/owner: platform-foundation
+    foundation.veyviz.com/intent: certificate-controller-placement
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: external-secrets
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/component: secret-delivery
+    app.kubernetes.io/managed-by: kustomize
+    foundation.veyviz.com/bootstrap-order: "00"
+    foundation.veyviz.com/recovery-tier: cluster-object
+    platform.veyviz.com/namespace-role: secret-delivery
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    foundation.veyviz.com/owner: platform-foundation
+    foundation.veyviz.com/intent: external-secrets-controller-placement
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-system
+  labels:
+    app.kubernetes.io/name: istio-system
+    app.kubernetes.io/component: service-mesh-control-plane
+    app.kubernetes.io/managed-by: kustomize
+    foundation.veyviz.com/bootstrap-order: "00"
+    foundation.veyviz.com/recovery-tier: cluster-object
+    platform.veyviz.com/namespace-role: service-mesh-control-plane
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    foundation.veyviz.com/owner: platform-foundation
+    foundation.veyviz.com/intent: optional-istio-control-plane-placement
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: velero
+  labels:
+    app.kubernetes.io/name: velero
+    app.kubernetes.io/component: cluster-recovery
+    app.kubernetes.io/managed-by: kustomize
+    backup.veyviz.com/source-of-truth: cluster-objects-only
+    foundation.veyviz.com/bootstrap-order: "00"
+    foundation.veyviz.com/recovery-tier: cluster-object
+    platform.veyviz.com/namespace-role: cluster-recovery
+    mesh.veyviz.com/default: disabled
+    istio-injection: disabled
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    foundation.veyviz.com/owner: platform-foundation
+    foundation.veyviz.com/intent: cluster-object-recovery-placement

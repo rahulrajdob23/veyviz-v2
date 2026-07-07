@@ -1,0 +1,121 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reports-service
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: reports-service
+      app.kubernetes.io/component: reports
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: reports-service
+        app.kubernetes.io/component: reports
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: reports-internal-tcp
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: reports
+        veyviz.io/service-pack: reports
+      annotations:
+        bindings.veyviz.com/profile: reports-config-secret-bindings
+        config.veyviz.com/configmap-ref: reports-service-config
+        config.veyviz.com/internal-token-contract-version: v2
+        config.veyviz.com/ref-kind: reports-config-ref
+        connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+        connectivity.veyviz.com/internal-routes: reports.run,reports.summary,reports.upload,reports.template_data,reports.template_html,reports.recipients
+        db.veyviz.com/endpoint-refs: reports-mongodb
+        email.veyviz.com/delivery-ref: reports-smtp
+        identity.veyviz.com/service-account-ref: reports-service
+        identity.veyviz.com/service-account-template: <workload>
+        llm.veyviz.com/provider-ref: reports-summary-llm
+        reports.veyviz.com/singleton: 'true'
+        reports.veyviz.com/singleton-reason: scheduled-report-generation-has-no-distributed-lock
+        redis.veyviz.com/durable-authority: forbidden
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: reports-service-secret-manager-placeholder
+        secrets.veyviz.com/resource-name-template: projects/<project-id>/secrets/<secret-prefix>-reports-<name>/versions/<version>
+        storage.veyviz.com/gcs-placeholder-ref: reports-gcs
+        storage.veyviz.com/metadata-authority: managed-mongodb
+        storage.veyviz.com/object-payload-authority: gcs
+        storage.veyviz.com/report-pointer-authority: managed-mongodb
+        upload-scan.veyviz.com/dependency-ref: clamav-upload-scan
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-reports-service@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: reports-service
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: reports-service
+          image: reports-service:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: reports-service-config
+          env:
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: SMTP_USER_FILE
+              value: /run/secrets/veyviz/SMTP_USER
+            - name: SMTP_PASS_FILE
+              value: /run/secrets/veyviz/SMTP_PASS
+            - name: REPORT_SUMMARY_LLM_API_KEY_FILE
+              value: /run/secrets/veyviz/REPORT_SUMMARY_LLM_API_KEY
+          ports:
+            - name: tcp
+              containerPort: 7001
+          readinessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 750m
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: internal-http-pki-placeholder
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: reports-service-secret-manager-placeholder

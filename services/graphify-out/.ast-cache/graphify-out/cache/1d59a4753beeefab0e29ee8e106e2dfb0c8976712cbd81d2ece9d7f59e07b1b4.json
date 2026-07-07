@@ -1,0 +1,41 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_watchlist_watchlist_service_spec_ts",
+      "label": "watchlist.service.spec.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\watchlist\\watchlist.service.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_watchlist_watchlist_service_spec_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\watchlist\\watchlist.service.spec.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_watchlist_watchlist_service_spec_ts",
+      "target": "api_gateway_src_common_internal_tcp_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\watchlist\\watchlist.service.spec.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_watchlist_watchlist_service_spec_ts",
+      "target": "api_gateway_src_api_watchlist_watchlist_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\watchlist\\watchlist.service.spec.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

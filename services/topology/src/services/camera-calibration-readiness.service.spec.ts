@@ -1,0 +1,262 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import type { Model } from 'mongoose';
+import { CameraCalibrationEntity } from '../models/camera-calibration.model';
+import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
+import { CameraEntity } from '../models/camera.model';
+import { CameraCalibrationReadinessService } from './camera-calibration-readiness.service';
+
+function query<T>(value: T) {
+  return {
+    session: jest.fn().mockReturnThis(),
+    sort: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(value),
+  };
+}
+
+describe('CameraCalibrationReadinessService', () => {
+  const camera = {
+    id: 'agent-1-cam-01',
+    tenantId: 'tenant-a',
+    agentId: 'agent-1',
+    cameraId: 'cam-01',
+    siteId: 'site-1',
+    zoneId: 'zone-1',
+    name: 'Entrance Camera',
+    rtspUrl: 'rtsp://must-not-leak',
+  };
+
+  const publishedCalibration = {
+    id: 'agent-1-cam-01:calibration:v7',
+    tenantId: 'tenant-a',
+    registryId: 'agent-1-cam-01',
+    cameraId: 'cam-01',
+    agentId: 'agent-1',
+    siteId: 'site-1',
+    status: 'published',
+    calibrationVersion: 7,
+  };
+
+  const readyPayload = {
+    siteId: 'site-1',
+    agentId: 'agent-1',
+    cameraId: 'cam-01',
+    registryId: 'agent-1-cam-01',
+    status: 'ready',
+    calibrationVersion: 7,
+    topologyCursor: '123',
+    streamVariant: 'hd_ai',
+    checkedAt: '2026-04-27T10:40:00.000Z',
+    errors: [],
+    warnings: [],
+    workerId: 'vendor-ai-worker-1',
+    sourceSystem: 'vendor-ai',
+    modelVersion: 'people-v1',
+  };
+
+  function makeService(input?: {
+    cameraRow?: unknown;
+    publishedRow?: unknown;
+    savedRow?: unknown;
+    listRows?: unknown[];
+  }) {
+    const cameraRow = Object.prototype.hasOwnProperty.call(input ?? {}, 'cameraRow')
+      ? input?.cameraRow
+      : camera;
+    const publishedRow = Object.prototype.hasOwnProperty.call(input ?? {}, 'publishedRow')
+      ? input?.publishedRow
+      : publishedCalibration;
+    const savedRow =
+      input?.savedRow ??
+      ({
+        ...readyPayload,
+        tenantId: 'tenant-a',
+        registryId: 'agent-1-cam-01',
+        receivedAt: new Date('2026-04-27T10:41:00.000Z'),
+      } as Record<string, unknown>);
+    const cameraModel = {
+      findOne: jest.fn().mockReturnValue(query(cameraRow)),
+    };
+    const calibrationModel = {
+      findOne: jest.fn().mockReturnValue(query(publishedRow)),
+    };
+    const readinessModel = {
+      findOneAndUpdate: jest.fn().mockReturnValue(query(savedRow)),
+      find: jest.fn().mockReturnValue(query(input?.listRows ?? [savedRow])),
+    };
+    const service = new CameraCalibrationReadinessService(
+      readinessModel as unknown as Model<CameraCalibrationReadinessEntity>,
+      cameraModel as unknown as Model<CameraEntity>,
+      calibrationModel as unknown as Model<CameraCalibrationEntity>,
+    );
+    return { service, readinessModel, cameraModel, calibrationModel };
+  }
+
+  it('accepts a ready payload for a known camera with matching published calibrationVersion', async () => {
+    const { service, readinessModel } = makeService();
+
+    const result = await service.ingest('tenant-a', readyPayload);
+
+    expect(result.data.status).toBe('ready');
+    expect(readinessModel.findOneAndUpdate).toHaveBeenCalledWith(
+      {
+        tenantId: 'tenant-a',
+        registryId: 'agent-1-cam-01',
+        calibrationVersion: 7,
+        streamVariant: 'hd_ai',
+      },
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          tenantId: 'tenant-a',
+          siteId: 'site-1',
+          agentId: 'agent-1',
+          cameraId: 'cam-01',
+          registryId: 'agent-1-cam-01',
+          status: 'ready',
+          calibrationVersion: 7,
+          receivedAt: expect.any(Date),
+        }),
+      }),
+      expect.objectContaining({ upsert: true, new: true, setDefaultsOnInsert: true }),
+    );
+    expect(JSON.stringify(result)).not.toContain('rtsp://');
+  });
+
+  it('rejects readiness ingest for an unknown registryId', async () => {
+    const { service, readinessModel } = makeService({ cameraRow: null });
+
+    await expect(service.ingest('tenant-a', readyPayload)).rejects.toThrow(NotFoundException);
+    expect(readinessModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a ready payload with the wrong calibrationVersion', async () => {
+    const { service, readinessModel } = makeService();
+
+    await expect(
+      service.ingest('tenant-a', {
+        ...readyPayload,
+        calibrationVersion: 6,
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(readinessModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('accepts blocked readiness with null calibrationVersion when cursor and errors are present', async () => {
+    const blockedPayload = {
+      ...readyPayload,
+      status: 'blocked',
+      calibrationVersion: null,
+      errors: [
+        {
+          code: 'missing_published_entrance_line',
+          field: 'calibration.entranceLines',
+          message: 'No enabled published entrance line exists for this camera.',
+        },
+      ],
+    };
+    const { service, readinessModel } = makeService({
+      savedRow: {
+        ...blockedPayload,
+        tenantId: 'tenant-a',
+        registryId: 'agent-1-cam-01',
+        receivedAt: new Date('2026-04-27T10:41:00.000Z'),
+      },
+    });
+
+    const result = await service.ingest('tenant-a', blockedPayload);
+
+    expect(result.data.status).toBe('blocked');
+    expect(result.data.calibrationVersion).toBeNull();
+    expect(readinessModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        calibrationVersion: null,
+      }),
+      expect.any(Object),
+      expect.any(Object),
+    );
+  });
+
+  it('persists per-rule readiness with criteria and geometry hash echoes', async () => {
+    const ruleReadiness = [
+      {
+        ruleId: 'rule_queue_1',
+        geometryId: 'cal_poly_queue_1',
+        intent: 'queue_zone',
+        status: 'ready',
+        criteriaRevisionId: 'crit-queue-1',
+        criteriaHash: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        aiGeometryHash: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        supportedMetricKinds: ['queue_depth'],
+        checkedAt: '2026-04-27T10:40:00.000Z',
+        errors: [],
+        warnings: [],
+      },
+    ];
+    const { service, readinessModel } = makeService({
+      savedRow: {
+        ...readyPayload,
+        tenantId: 'tenant-a',
+        registryId: 'agent-1-cam-01',
+        ruleReadiness,
+        receivedAt: new Date('2026-04-27T10:41:00.000Z'),
+      },
+    });
+
+    const result = await service.ingest('tenant-a', {
+      ...readyPayload,
+      ruleReadiness,
+    });
+
+    expect(result.data.ruleReadiness).toEqual(ruleReadiness);
+    expect(readinessModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          ruleReadiness,
+        }),
+      }),
+      expect.any(Object),
+    );
+  });
+
+  it('rejects URL-like readiness values before storing AI service reports', async () => {
+    const { service, readinessModel } = makeService();
+
+    await expect(
+      service.ingest('tenant-a', {
+        ...readyPayload,
+        ruleReadiness: [
+          {
+            ruleId: 'rule_queue_1',
+            geometryId: 'cal_poly_queue_1',
+            intent: 'queue_zone',
+            status: 'error',
+            supportedMetricKinds: ['queue_depth'],
+            errors: [
+              {
+                code: 'processor_error',
+                message: 'debug frame at https://example.invalid/frame.jpg',
+              },
+            ],
+          },
+        ],
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(readinessModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('returns latest readiness records for a camera without source URL leakage', async () => {
+    const { service, readinessModel } = makeService();
+
+    const result = await service.getForCamera('tenant-a', 'agent-1-cam-01');
+
+    expect(result.data.latest?.status).toBe('ready');
+    expect(result.data.latestForPublished?.calibrationVersion).toBe(7);
+    expect(readinessModel.find).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      registryId: 'agent-1-cam-01',
+    });
+    expect(JSON.stringify(result)).not.toContain('rtsp://');
+  });
+});

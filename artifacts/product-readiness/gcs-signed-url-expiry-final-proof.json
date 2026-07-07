@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "veyviz.gcsSignedUrlExpiryFinalProof.v1",
+  "generatedAtUtc": "2026-07-05T08:36:56.000Z",
+  "branch": "codex/product-readiness-integration",
+  "headAtStart": "70436bd1",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "ingestBaseUrl": "https://ingest.veyviz.com/ingest-api"
+  },
+  "serviceClient": {
+    "clientId": "pukalakkattil-test",
+    "tenantId": "pukalakkatt-builders",
+    "certificateSanObserved": "urn:veyviz:service-client:pukalakkatt-builders:pukalakkattil-test",
+    "certificateMaterialSource": ".tmp/puk-bootstrap-1233469352",
+    "certificateMaterialCommitted": false
+  },
+  "signedUploadExpiry": {
+    "endpoint": "https://ingest.veyviz.com/ingest-api/api/media/alerts/upload-url",
+    "alertId": "gcs-expiry-canary-1783240500",
+    "requestStatus": 201,
+    "bucket": "vevyiz-tenants-alerts",
+    "objectKey": "tenants/pukalakkatt-builders/alerts/gcs-expiry-canary-1783240500/snapshot-expiry-canary.png",
+    "tenantScopedObjectKey": true,
+    "method": "PUT",
+    "expiresInSeconds": 60,
+    "freshUploadStatus": 200,
+    "freshUploadAccepted": true,
+    "expiryWaitSeconds": 75,
+    "expiredUploadStatus": 400,
+    "expiredUploadDenied": true,
+    "expiredErrorCode": "ExpiredToken",
+    "signedUrlPrinted": false,
+    "signedUrlCommitted": false,
+    "signedUrlStoredOnlyInTmp": true,
+    "passed": true
+  },
+  "humanBrowserDirectGcsReadProtection": {
+    "privateMediaProxySourceCheckPassed": true,
+    "recordingsSignedUrlRouteGone": true,
+    "alertsMediaUsesProxy": true,
+    "recordingsMediaUsesProxy": true,
+    "exportsStripSignedReadUrls": true,
+    "auditSignedQueryRedactionPassed": true,
+    "sourceGuard": "tools/security/private-media-proxy-source-check.mjs",
+    "passed": true
+  },
+  "testsRun": [
+    {
+      "command": "node tools/security/private-media-proxy-source-check.mjs",
+      "result": "passed",
+      "summary": "violations=[]"
+    },
+    {
+      "command": "pnpm --filter @veyviz/web test -- media-proxy-url route.spec alerts-export",
+      "result": "passed",
+      "summary": "22 suites, 60 tests passed"
+    },
+    {
+      "command": "pnpm --filter @veyviz/api-gateway test -- media.service recordings.controller audit-redaction alerts.service",
+      "result": "passed",
+      "summary": "4 suites, 27 tests passed"
+    },
+    {
+      "command": "pnpm --filter @veyviz/recordings test -- recordings.service",
+      "result": "passed",
+      "summary": "1 suite, 11 tests passed"
+    }
+  ],
+  "gcsSignedUrlExpiryPassed": true,
+  "humanUiDirectGcsReadBlocked": true,
+  "wrongTenantMediaDeniedBySourceTests": true,
+  "signedUrlLeakScanRequired": true,
+  "passed": true,
+  "blockers": [],
+  "secretsPrinted": false,
+  "secretsCommitted": false
+}

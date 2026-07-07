@@ -1,0 +1,62 @@
+apiVersion: veyviz.io/v1alpha1
+kind: IngressSurfaceProfile
+metadata:
+  name: public-https
+  labels:
+    ingressSurface: public-https
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-005-connectivity-and-ingress-model.md
+spec:
+  surface: public-https
+  implementationState: placeholder-only
+  exposure: public
+  protocolFamily: https
+  intendedTiers:
+    - shared
+    - premium-cell
+  implementation:
+    gatewayApiImplemented: false
+    ingressControllerImplemented: false
+    certificateAutomationImplemented: false
+    wafPolicyImplemented: false
+  hostnameClasses:
+    - app
+    - custom-app
+    - idp-public
+    - idp-admin-restricted
+    - connector-bootstrap
+    - ingest-mtls
+  allowedRoutes:
+    - web
+    - browser-api
+    - browser-websocket
+    - keycloak-public-oidc
+    - whep-browser-media
+    - connector-bootstrap
+    - machine-ingest-api-mtls-only
+  deniedRoutes:
+    - redis
+    - mongodb
+    - postgresql
+    - raw-mqtt
+    - raw-rtsp-publish
+    - internal-actuator
+    - internal-metrics
+  identity:
+    browserHosts: oidc-or-jwt
+    machineHosts: client-certificate-plus-tenant-authz
+    humanAndMachineAuthSeparate: true
+  tierDefaults:
+    shared:
+      gatewayScope: shared-cell
+      staticExternalIp: shared
+    premium-cell:
+      gatewayScope: cell-scoped
+      staticExternalIp: optional-dedicated-control-plane-only
+  guardrails:
+    httpRedirectToHttpsPlanned: true
+    browserHostsDoNotRequireClientCert: true
+    mtlsRequiresSeparateMachineHostname: true
+    publicRtspPublishDefault: false
+    redisPublicExposure: false

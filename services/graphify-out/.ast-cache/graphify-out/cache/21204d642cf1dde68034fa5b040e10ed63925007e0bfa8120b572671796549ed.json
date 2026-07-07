@@ -1,0 +1,299 @@
+{
+  "nodes": [
+    {
+      "id": "topology_scripts_report_device_camera_conflicts_mjs",
+      "label": "report-device-camera-conflicts.mjs",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L1"
+    },
+    {
+      "id": "report_device_camera_conflicts_clean",
+      "label": "clean()",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L15"
+    },
+    {
+      "id": "report_device_camera_conflicts_unique",
+      "label": "unique()",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L19"
+    },
+    {
+      "id": "report_device_camera_conflicts_runmongojs",
+      "label": "runMongoJs()",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L23"
+    },
+    {
+      "id": "report_device_camera_conflicts_fetchcollection",
+      "label": "fetchCollection()",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L36"
+    },
+    {
+      "id": "report_device_camera_conflicts_run",
+      "label": "run()",
+      "file_type": "code",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L43"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_scripts_report_device_camera_conflicts_mjs",
+      "target": "promises",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_report_device_camera_conflicts_mjs",
+      "target": "node_path",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_report_device_camera_conflicts_mjs",
+      "target": "node_child_process",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_report_device_camera_conflicts_mjs",
+      "target": "report_device_camera_conflicts_clean",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_report_device_camera_conflicts_mjs",
+      "target": "report_device_camera_conflicts_unique",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_report_device_camera_conflicts_mjs",
+      "target": "report_device_camera_conflicts_runmongojs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_report_device_camera_conflicts_mjs",
+      "target": "report_device_camera_conflicts_fetchcollection",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L36",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_scripts_report_device_camera_conflicts_mjs",
+      "target": "report_device_camera_conflicts_run",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L43",
+      "weight": 1.0
+    },
+    {
+      "source": "report_device_camera_conflicts_fetchcollection",
+      "target": "report_device_camera_conflicts_runmongojs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "report_device_camera_conflicts_run",
+      "target": "report_device_camera_conflicts_fetchcollection",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "report_device_camera_conflicts_run",
+      "target": "report_device_camera_conflicts_clean",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L57",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "report_device_camera_conflicts_clean",
+      "callee": "trim",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L16"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_unique",
+      "callee": "filter",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L20"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_runmongojs",
+      "callee": "execFileSync",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_runmongojs",
+      "callee": "filter",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_runmongojs",
+      "callee": "map",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_runmongojs",
+      "callee": "split",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_runmongojs",
+      "callee": "parse",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L33"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_fetchcollection",
+      "callee": "stringify",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L37"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_fetchcollection",
+      "callee": "stringify",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L37"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_fetchcollection",
+      "callee": "stringify",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "set",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "toISOString",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "get",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "push",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "get",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L82"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "set",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L84"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "sort",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "filter",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "values",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "toISOString",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "stringify",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L101"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "mkdir",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L103"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "dirname",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L103"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "writeFile",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L104"
+    },
+    {
+      "caller_nid": "report_device_camera_conflicts_run",
+      "callee": "write",
+      "source_file": "topology\\scripts\\report-device-camera-conflicts.mjs",
+      "source_location": "L106"
+    }
+  ]
+}

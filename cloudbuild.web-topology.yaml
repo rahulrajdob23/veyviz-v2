@@ -1,0 +1,28 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: web-topology-manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: topology-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/topology/Dockerfile',
+        '-t',
+        '${_REGISTRY}/topology-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: web
+    env: ['DOCKER_BUILDKIT=1']
+    args: ['build', '-f', 'apps/web/Dockerfile', '-t', '${_REGISTRY}/web:${_TAG}', '.']
+
+images:
+  - '${_REGISTRY}/topology-service:${_TAG}'
+  - '${_REGISTRY}/web:${_TAG}'

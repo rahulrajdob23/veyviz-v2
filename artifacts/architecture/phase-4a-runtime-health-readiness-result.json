@@ -1,0 +1,76 @@
+{
+  "phase": "4A-C",
+  "objective": "reports-and-api-gateway-runtime-health-readiness-first",
+  "runtimeBehaviorChanged": true,
+  "serviceSourceChanged": true,
+  "runtimeSourceOnly": true,
+  "servicesImplemented": [
+    "reports",
+    "api-gateway"
+  ],
+  "reportsTcpHealthCommands": [
+    "health.live",
+    "health.ready",
+    "health.deep"
+  ],
+  "reportsTcpHealthCommandsImplemented": [
+    "health.live",
+    "health.ready",
+    "health.deep"
+  ],
+  "apiGatewayHttpHealthPaths": [
+    "/health/live",
+    "/health/ready",
+    "/health/deep"
+  ],
+  "apiGatewayHttpHealthPathsImplemented": [
+    "/health/live",
+    "/health/ready",
+    "/health/deep"
+  ],
+  "apiHealthCompatibilityPreserved": true,
+  "apiGatewayBackwardCompatibleHealthPreserved": true,
+  "publicHealthAllowlistExact": true,
+  "apiGatewayPublicPathAllowlistChanged": true,
+  "apiGatewayPublicPathAllowlistChangeScope": [
+    "/health/live",
+    "/health/ready",
+    "/health/deep"
+  ],
+  "deploymentChanged": false,
+  "kubernetesProbeChanged": false,
+  "liveMutationPerformed": false,
+  "productionConfigChanged": false,
+  "tenantSemanticsChanged": false,
+  "externalContractsChanged": false,
+  "tenantAuthMiddlewareChanged": false,
+  "natsOrServiceMeshAdded": false,
+  "reportsContractsWorkspaceDependencyAdded": true,
+  "apiGatewayContractsWorkspaceDependencyAdded": true,
+  "tenantDataMovedSeededMigratedDeletedOrExported": false,
+  "healthResponseContractUsed": true,
+  "tenantSafetyRequired": true,
+  "tenantDataExposed": false,
+  "tenantAuthorizationBypassed": false,
+  "crossTenantVisibilityClaimed": false,
+  "externalContractSafetyRequired": true,
+  "externalContractsChangedByHealth": false,
+  "secretsExposedByHealth": false,
+  "reportsReadyChecksMongooseConnection": true,
+  "reportsDeepChecksReportsDbOptInMetadata": true,
+  "apiGatewayReadyChecksRuntimeConfig": true,
+  "apiGatewayDeepReportsDependencyClaimedReady": false,
+  "inventoryProbe": {
+    "gatewayClientSends": 105,
+    "messagePatterns": 200,
+    "sharedMongoDefaults": 9,
+    "unsafeEnvFallbacks": 0,
+    "requiredExternalDocsMissing": 0,
+    "messagePatternNote": "reports health handlers use shared command constants and are verified by the Phase 4A-C checker"
+  },
+  "futureImplementationSequence": [
+    "4A-D implement topology/alerts/recordings readiness after dependency mapping",
+    "4A-E update Kubernetes probes only after runtime endpoints are proven",
+    "4A-F add deep tenant-safe readiness evidence"
+  ]
+}

@@ -1,0 +1,366 @@
+{{- define "veyviz-hub.name" -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "veyviz-hub.fullname" -}}
+{{- if .Values.fullnameOverride -}}
+{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- printf "%s-%s" .Release.Name (include "veyviz-hub.name" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.labels" -}}
+app.kubernetes.io/name: {{ include "veyviz-hub.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/part-of: veyviz-hub
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+veyviz.io/tenant: {{ .Values.tenant.id | quote }}
+veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
+{{- end -}}
+
+{{- define "veyviz-hub.commonLabels" -}}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/part-of: veyviz-hub
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+veyviz.io/tenant: {{ .Values.tenant.id | quote }}
+veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
+{{- end -}}
+{{- define "veyviz-hub.image" -}}
+{{- $root := .root -}}
+{{- $name := .name -}}
+{{- $default := .default -}}
+{{- $entry := index $root.Values.images $name | default dict -}}
+{{- $registry := trimSuffix "/" ($root.Values.global.imageRegistry | default "") -}}
+{{- $repository := $entry.repository | default (printf "%s/%s" $registry $name) -}}
+{{- if $entry.digest -}}
+{{- printf "%s@%s" $repository $entry.digest -}}
+{{- else if $entry.tag -}}
+{{- printf "%s:%s" $repository $entry.tag -}}
+{{- else -}}
+{{- $default -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.runtimeValue" -}}
+{{- $root := .root -}}
+{{- $name := .name -}}
+{{- $values := $root.Values.runtimePlaceholders | default dict -}}
+{{- if hasKey $values $name -}}
+{{- index $values $name -}}
+{{- else if eq $name "secret-prefix" -}}
+{{- printf "veyviz-%s-%s" (include "veyviz-hub.runtimeValue" (dict "root" $root "name" "env")) (include "veyviz-hub.runtimeValue" (dict "root" $root "name" "cell-or-tier")) -}}
+{{- else -}}
+{{- printf "<%s>" $name -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.keycloakAdminUrl" -}}
+{{- $keycloak := .Values.keycloak | default dict -}}
+{{- $privateAdmin := .Values.keycloakAdminPrivateAccess | default dict -}}
+{{- $machineIngress := .Values.machineIngress | default dict -}}
+{{- $tailscale := $machineIngress.tailscale | default dict -}}
+{{- if $keycloak.adminUrl -}}
+{{- $keycloak.adminUrl -}}
+{{- else if $keycloak.adminHostname -}}
+{{- trimAll "/" $keycloak.adminHostname -}}
+{{- else if and $privateAdmin.enabled $privateAdmin.hostname -}}
+{{- $tailnetDomain := default ($tailscale.tailnetDomain | default "") ($privateAdmin.tailnetDomain | default "") -}}
+{{- if $tailnetDomain -}}
+{{- printf "%s.%s" $privateAdmin.hostname (trimAll "." $tailnetDomain) -}}
+{{- else -}}
+{{- $privateAdmin.hostname -}}
+{{- end -}}
+{{- else -}}
+{{- "" -}}
+{{- end -}}
+{{- end -}}
+{{- define "veyviz-hub.keycloakAdminFrontendUrl" -}}
+{{- $adminHost := include "veyviz-hub.keycloakAdminUrl" . -}}
+{{- $privateAdmin := .Values.keycloakAdminPrivateAccess | default dict -}}
+{{- $scheme := default "https" $privateAdmin.scheme -}}
+{{- if $adminHost -}}
+{{- if or (hasPrefix "http://" $adminHost) (hasPrefix "https://" $adminHost) -}}
+{{- printf "%s/keycloak" (trimSuffix "/keycloak" (trimAll "/" $adminHost)) -}}
+{{- else -}}
+{{- printf "%s://%s/keycloak" $scheme (trimAll "/" $adminHost) -}}
+{{- end -}}
+{{- else -}}
+{{- "" -}}
+{{- end -}}
+{{- end -}}
+{{- define "veyviz-hub.machineIngressRtspPublicBase" -}}
+{{- $machineIngress := .Values.machineIngress | default dict -}}
+{{- $tailscale := $machineIngress.tailscale | default dict -}}
+{{- $runtimeBase := include "veyviz-hub.runtimeValue" (dict "root" . "name" "rtsp-publish-public-base") -}}
+{{- if and $tailscale.enabled $tailscale.rtspPublicBase -}}
+{{- $tailscale.rtspPublicBase -}}
+{{- else if and $tailscale.enabled $tailscale.hostname $tailscale.tailnetDomain -}}
+{{- printf "rtsp://%s.%s:8554" $tailscale.hostname (trimAll "." $tailscale.tailnetDomain) -}}
+{{- else if and $tailscale.enabled $tailscale.hostname -}}
+{{- printf "rtsp://%s:8554" $tailscale.hostname -}}
+{{- else -}}
+{{- $runtimeBase -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.machineIngressMqttPublicUrl" -}}
+{{- $machineIngress := .Values.machineIngress | default dict -}}
+{{- $tailscale := $machineIngress.tailscale | default dict -}}
+{{- if and $tailscale.enabled $tailscale.mqttPublicUrl -}}
+{{- $tailscale.mqttPublicUrl -}}
+{{- else if and $tailscale.enabled $tailscale.hostname $tailscale.tailnetDomain -}}
+{{- printf "mqtts://%s.%s:8883" $tailscale.hostname (trimAll "." $tailscale.tailnetDomain) -}}
+{{- else if and $tailscale.enabled $tailscale.hostname -}}
+{{- printf "mqtts://%s:8883" $tailscale.hostname -}}
+{{- else -}}
+{{- "" -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.defaultTenantRealm" -}}
+{{- include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") -}}
+{{- end -}}
+
+{{- define "veyviz-hub.allowedTenants" -}}
+{{- $tenants := list -}}
+{{- range (.Values.tenantCatalog.tenants | default list) -}}
+{{- $realm := default .id .realm -}}
+{{- if $realm -}}
+{{- $tenants = append $tenants $realm -}}
+{{- end -}}
+{{- end -}}
+{{- if gt (len $tenants) 0 -}}
+{{- join "," $tenants -}}
+{{- else -}}
+{{- include "veyviz-hub.runtimeValue" (dict "root" . "name" "keycloak-allowed-tenants-overlay") -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.realmDisplayName" -}}
+{{- $root := .root -}}
+{{- $realm := .realm -}}
+{{- $displayName := default $root.Values.tenant.displayName "" -}}
+{{- range ($root.Values.tenantCatalog.tenants | default list) -}}
+{{- $tenantRealm := default .id .realm -}}
+{{- if and $tenantRealm (eq $tenantRealm $realm) -}}
+{{- $displayName = default $displayName .displayName -}}
+{{- end -}}
+{{- end -}}
+{{- default $realm $displayName -}}
+{{- end -}}
+
+{{- define "veyviz-hub.tenantMenuConfigJson" -}}
+{{- $menu := dict -}}
+{{- $defaultMenu := .Values.tenantCatalog.defaultMenuConfig | default dict -}}
+{{- if $defaultMenu -}}
+{{- $_ := set $menu "default" $defaultMenu -}}
+{{- end -}}
+{{- $topLevelIds := list "dashboard" "alerts" "watchlist" "analytics" "live" "lnpr" "recordings" "operationsLedger" "forensics" "siteTopology" "iam" "settings" -}}
+{{- range (.Values.tenantCatalog.tenants | default list) -}}
+{{- $realm := default .id .realm -}}
+{{- if $realm -}}
+{{- $entry := deepCopy (.menuConfig | default dict) -}}
+{{- $topLevel := deepCopy (get $entry "topLevel" | default dict) -}}
+{{- range $module, $enabled := (.modules | default dict) -}}
+{{- if has $module $topLevelIds -}}
+{{- $_ := set $topLevel $module $enabled -}}
+{{- end -}}
+{{- end -}}
+{{- if $topLevel -}}
+{{- $_ := set $entry "topLevel" $topLevel -}}
+{{- end -}}
+{{- $_ := set $menu $realm $entry -}}
+{{- end -}}
+{{- end -}}
+{{- toJson $menu -}}
+{{- end -}}
+
+{{- define "veyviz-hub.tenantDiscoveryConfigJson" -}}
+{{- $tenants := list -}}
+{{- range (.Values.tenantCatalog.tenants | default list) -}}
+{{- $realm := default .id .realm -}}
+{{- if $realm -}}
+{{- $discovery := .discovery | default dict -}}
+{{- $emails := get $discovery "emails" | default list -}}
+{{- $emailDomains := get $discovery "emailDomains" | default list -}}
+{{- $entry := dict "realm" $realm "displayName" (default $realm .displayName) "emails" $emails "emailDomains" $emailDomains -}}
+{{- $tenants = append $tenants $entry -}}
+{{- end -}}
+{{- end -}}
+{{- toJson (dict "tenants" $tenants) -}}
+{{- end -}}
+
+{{- define "veyviz-hub.tenantWorkspaceCatalogJson" -}}
+{{- $catalog := dict -}}
+{{- range (.Values.tenantCatalog.tenants | default list) -}}
+{{- $realm := default .id .realm -}}
+{{- if $realm -}}
+{{- $displayName := default $realm .displayName -}}
+{{- $report := .report | default dict -}}
+{{- $siteName := default $displayName (get $report "siteName") -}}
+{{- $_ := set $catalog $realm (dict "displayName" $displayName "siteName" $siteName) -}}
+{{- end -}}
+{{- end -}}
+{{- if and (eq (len $catalog) 0) .Values.tenant.id -}}
+{{- $fallbackDisplayName := default .Values.tenant.id .Values.tenant.displayName -}}
+{{- $_ := set $catalog .Values.tenant.id (dict "displayName" $fallbackDisplayName "siteName" $fallbackDisplayName) -}}
+{{- end -}}
+{{- toJson $catalog -}}
+{{- end -}}
+
+{{- define "veyviz-hub.reportTenantCatalogJson" -}}
+{{- $reports := dict -}}
+{{- range (.Values.tenantCatalog.tenants | default list) -}}
+{{- $realm := default .id .realm -}}
+{{- $report := .report | default dict -}}
+{{- if and $realm $report -}}
+{{- $entry := dict -}}
+{{- range $key, $value := $report -}}
+{{- if kindIs "string" $value -}}
+{{- $_ := set $entry $key $value -}}
+{{- end -}}
+{{- end -}}
+{{- $_ := set $reports $realm $entry -}}
+{{- end -}}
+{{- end -}}
+{{- toJson $reports -}}
+{{- end -}}
+
+{{- define "veyviz-hub.operationsLedgerTenantConfigJson" -}}
+{{- $config := dict -}}
+{{- range (.Values.tenantCatalog.tenants | default list) -}}
+{{- $realm := default .id .realm -}}
+{{- if $realm -}}
+{{- $modules := .modules | default dict -}}
+{{- $services := .services | default dict -}}
+{{- $ops := get $services "operationsLedger" | default dict -}}
+{{- $enabled := true -}}
+{{- if hasKey $modules "operationsLedger" -}}
+{{- $enabled = get $modules "operationsLedger" -}}
+{{- end -}}
+{{- if hasKey $ops "enabled" -}}
+{{- $enabled = get $ops "enabled" -}}
+{{- end -}}
+{{- $entry := dict "enabled" $enabled -}}
+{{- if hasKey $ops "enabledSiteIds" -}}
+{{- $_ := set $entry "enabledSiteIds" (get $ops "enabledSiteIds") -}}
+{{- end -}}
+{{- if hasKey $ops "rulePacks" -}}
+{{- $_ := set $entry "rulePacks" (get $ops "rulePacks") -}}
+{{- end -}}
+{{- if hasKey $ops "identityEnabled" -}}
+{{- $_ := set $entry "identityEnabled" (get $ops "identityEnabled") -}}
+{{- end -}}
+{{- if hasKey $ops "reportsEnabled" -}}
+{{- $_ := set $entry "reportsEnabled" (get $ops "reportsEnabled") -}}
+{{- end -}}
+{{- $_ := set $config $realm $entry -}}
+{{- end -}}
+{{- end -}}
+{{- toJson $config -}}
+{{- end -}}
+
+{{- define "veyviz-hub.effectiveTenantCapabilities" -}}
+{{- $capabilities := deepCopy (.Values.tenant.capabilities | default dict) -}}
+{{- $tenants := .Values.tenantCatalog.tenants | default list -}}
+{{- if gt (len $tenants) 0 -}}
+{{- range $name, $defaultEnabled := $capabilities -}}
+{{- $enabled := false -}}
+{{- range $tenants -}}
+{{- $modules := .modules | default dict -}}
+{{- $tenantEnabled := $defaultEnabled -}}
+{{- if hasKey $modules $name -}}
+{{- $tenantEnabled = get $modules $name -}}
+{{- end -}}
+{{- if $tenantEnabled -}}
+{{- $enabled = true -}}
+{{- end -}}
+{{- end -}}
+{{- $_ := set $capabilities $name $enabled -}}
+{{- end -}}
+{{- end -}}
+{{- toYaml $capabilities -}}
+{{- end -}}
+
+{{- define "veyviz-hub.capabilityEnabled" -}}
+{{- $root := .root -}}
+{{- $capability := .capability -}}
+{{- $capabilities := include "veyviz-hub.effectiveTenantCapabilities" $root | fromYaml -}}
+{{- if hasKey $capabilities $capability -}}
+{{- if get $capabilities $capability -}}true{{- else -}}false{{- end -}}
+{{- else -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.servicePackEnabled" -}}
+{{- $root := .root -}}
+{{- $servicePack := .servicePack -}}
+{{- if or (eq $servicePack "platform-core") (eq $servicePack "external-ingest") -}}
+true
+{{- else if eq $servicePack "analytics" -}}
+{{- $analytics := eq (include "veyviz-hub.capabilityEnabled" (dict "root" $root "capability" "analytics")) "true" -}}
+{{- $lnpr := eq (include "veyviz-hub.capabilityEnabled" (dict "root" $root "capability" "lnpr")) "true" -}}
+{{- $operationsLedger := eq (include "veyviz-hub.capabilityEnabled" (dict "root" $root "capability" "operationsLedger")) "true" -}}
+{{- if or $analytics $lnpr $operationsLedger -}}true{{- else -}}false{{- end -}}
+{{- else -}}
+{{- $servicePackCapabilityMap := dict "alerts" "alerts" "forensics" "forensics" "forensics-migrate" "forensics" "integrations" "integrations" "live-video" "live" "recordings" "recordings" "reports" "reports" "watchlist" "watchlist" -}}
+{{- $capability := get $servicePackCapabilityMap $servicePack -}}
+{{- if $capability -}}
+{{ include "veyviz-hub.capabilityEnabled" (dict "root" $root "capability" $capability) }}
+{{- else -}}
+true
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.apiGatewayCoreRouteGroups" -}}
+{{- $groups := list "core" -}}
+{{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "recordings")) "true" -}}{{- $groups = append $groups "recordings" -}}{{- end -}}
+{{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "watchlist")) "true" -}}{{- $groups = append $groups "watchlist" -}}{{- end -}}
+{{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "forensics")) "true" -}}{{- $groups = append $groups "forensics" -}}{{- end -}}
+{{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "reports")) "true" -}}{{- $groups = append $groups "reports" -}}{{- end -}}
+{{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "siteTopology")) "true" -}}{{- $groups = append $groups "topology" -}}{{- end -}}
+{{- $analytics := eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "analytics")) "true" -}}
+{{- $lnpr := eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "lnpr")) "true" -}}
+{{- $operationsLedger := eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "operationsLedger")) "true" -}}
+{{- if or $analytics $lnpr $operationsLedger -}}{{- $groups = append $groups "analytics" -}}{{- end -}}
+{{- join "," $groups -}}
+{{- end -}}
+
+{{- define "veyviz-hub.vernemqExtraClientCaCertificatesJson" -}}
+{{- $liveVideo := index .Values "liveVideo" | default dict -}}
+{{- $mqtt := index $liveVideo "mqtt" | default dict -}}
+{{- $clientCaBundle := index $mqtt "clientCaBundle" | default dict -}}
+{{- $certs := index $clientCaBundle "extraCertificates" | default list -}}
+{{- toJson $certs -}}
+{{- end -}}
+
+{{- define "veyviz-hub.gsaEmail" -}}
+{{- $root := .root -}}
+{{- $name := .name -}}
+{{- $workloadIdentity := index $root.Values "workloadIdentity" | default dict -}}
+{{- $accounts := index $workloadIdentity "googleServiceAccounts" | default dict -}}
+{{- $deriveAccounts := index $workloadIdentity "deriveGoogleServiceAccounts" | default list -}}
+{{- $explicit := index $accounts $name -}}
+{{- if and $explicit (ne (toString $explicit) "") -}}
+{{- $explicit -}}
+{{- else if not (has $name $deriveAccounts) -}}
+{{- "" -}}
+{{- else -}}
+{{- $project := include "veyviz-hub.runtimeValue" (dict "root" $root "name" "project-id") -}}
+{{- if hasPrefix "<" $project -}}
+{{- printf "<gsa.%s>" $name -}}
+{{- else -}}
+{{- $terraform := index $root.Values "terraform" | default dict -}}
+{{- $prefix := index $terraform "namePrefix" | default "veyviz" -}}
+{{- $base := printf "%s-%s" $prefix $name | replace "_" "-" | trunc 23 | trimSuffix "-" -}}
+{{- $hash := sha1sum $name | trunc 6 -}}
+{{- printf "%s-%s@%s.iam.gserviceaccount.com" $base $hash $project -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+

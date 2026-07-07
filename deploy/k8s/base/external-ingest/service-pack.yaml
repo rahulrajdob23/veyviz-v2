@@ -1,0 +1,149 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: external-ingest
+  labels:
+    app.kubernetes.io/name: external-ingest
+    app.kubernetes.io/component: service-pack
+spec:
+  id: external-ingest
+  version: v1
+  capabilityPackRefs:
+    - external-ingest
+  services:
+    - name: ingest-bootstrap
+      kind: Deployment
+      serviceAccountRef: ingest-bootstrap
+      securitySurface: machine-auth-bootstrap
+      secretDeliveryRefs:
+        - external-ingest-machine-auth-secret-manager-placeholder
+      connectivitySurfaces:
+        - machine-ingress
+      routes:
+        - /ingest-bootstrap
+      ports:
+        - name: http
+          port: 3101
+    - name: ingest-api
+      kind: Deployment
+      serviceAccountRef: ingest-api
+      securitySurface: machine-auth-ingest-api
+      secretDeliveryRefs:
+        - external-ingest-machine-auth-secret-manager-placeholder
+      connectivitySurfaces:
+        - machine-ingress
+      routes:
+        - /ingest-api
+      ports:
+        - name: http
+          port: 3102
+    - name: machine-auth-ingress
+      kind: IngressBindingProfile
+      securitySurface: service-client-mtls
+      connectivitySurfaces:
+        - private-machine-media
+        - public-https-mtls-only
+      browserIngressSeparated: true
+    - name: service-client-ca-bindings
+      kind: ServiceClientCaBindingProfile
+      securitySurface: service-client-ca-placeholder
+      secretDeliveryRefs:
+        - external-ingest-machine-auth-secret-manager-placeholder
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  placementModels:
+    shared:
+      defaultState: shared-reference
+      allowedConnectivityModes:
+        - public-mtls
+      sharedPublicMtlsAllowed: true
+      customerLanRoutingAllowed: false
+      browserHostReuseAllowed: false
+      tenantIsolationAuthority: tenant-bound-certificate-plus-app-authz
+    premium-cell:
+      defaultState: deployed
+      allowedConnectivityModes:
+        - customer-vpn
+        - dual
+        - public-mtls
+      privatePathPreferred: true
+      dedicatedMachineHostnameAllowed: true
+      tenantScopedNetworkPolicyRequired: true
+  sharedDependencies:
+    - id: secret-manager
+      source: environment-profile
+      bindingRef: external-ingest-machine-auth-secret-manager-placeholder
+      bindingKind: secret-delivery-placeholder
+      state: external-reference
+    - id: api-gateway-core
+      source: platform-core
+      bindingRef: api-gateway-core
+      bindingKind: service-ref
+      state: shared-or-tenant-reference
+    - id: api-gateway-alerts
+      source: alerts
+      bindingRef: api-gateway-alerts
+      bindingKind: service-ref-placeholder
+      state: deferred
+  deployBindingRefs:
+    configSecretBindingProfile: external-ingest-config-secret-bindings
+    machineIngressBindingProfile: external-ingest-machine-ingress-binding
+    serviceClientCaBindingProfile: external-ingest-service-client-ca-bindings
+    configRefs:
+      - ingest-bootstrap-config
+      - ingest-api-config
+    serviceAccounts:
+      - ingest-bootstrap
+      - ingest-api
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      secretProviderClasses:
+        - external-ingest-machine-auth-secret-manager-placeholder
+  tenantDedicatedResources:
+    - machine-auth-issuer
+    - service-client-ca-binding
+    - machine-ingress-host-routing
+    - tenant-rate-limit-policy-ref
+    - tenant-network-policy
+    - tenant-audit-log-scope
+  securityRefs:
+    workloadIdentity:
+      - ingest-bootstrap
+      - ingest-api
+    secretDelivery:
+      - external-ingest-machine-auth-secret-manager-placeholder
+    istioSurfaces:
+      - machine-auth-bootstrap
+      - machine-auth-ingest-api
+  connectivityRefs:
+    modes:
+      - customer-vpn
+      - dual
+      - public-mtls
+    ingressSurfaces:
+      - machine-ingress
+      - private-machine-media
+      - public-https-mtls-only
+  validationChecks:
+    - service-pack-owned-by-enabled-external-ingest
+    - machine-auth-route-not-human-auth
+    - ingest-bootstrap-route-not-browser-host
+    - ingest-api-route-not-browser-host
+    - service-client-ca-placeholder-present
+    - no-inline-secrets
+    - no-direct-redis-public-exposure
+    - no-raw-rtsp-or-mqtt-public-exposure
+    - shared-tier-public-mtls-only
+    - premium-cell-private-or-mtls-path
+  guardrails:
+    implementationState: placeholder-only
+    productionReady: false
+    realSecretValuesInGitAllowed: false
+    finalCertLifecycleImplemented: false
+    liveSecretsImplemented: false
+    storageRedesignImplemented: false
+    redisPublicExposureAllowed: false
+    rawRtspPublicExposureAllowed: false
+    rawMqttPublicExposureAllowed: false
+    browserIngressMayTerminateClientCert: false

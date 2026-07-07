@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: runtime-config-controller
+  labels:
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: runtime-config-controller
+      app.kubernetes.io/component: runtime-config
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: runtime-config-controller
+        app.kubernetes.io/component: runtime-config
+        app.kubernetes.io/part-of: veyviz-hub
+    spec:
+      serviceAccountName: runtime-config-controller
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: runtime-config-controller
+          image: runtime-config-controller:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: RUNTIME_CONFIG_CONTROLLER_VERSION
+              value: runtime-config-controller-scaffold
+            - name: RUNTIME_CONFIG_CONTROLLER_RECONCILE_MS
+              value: '30000'
+            - name: RUNTIME_CONFIG_CONTROLLER_HTTP_PORT
+              value: '4012'
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: RUNTIME_CONFIG_K8S_REQUEST_CONFIGMAP
+              value: runtime-config-request
+            - name: RUNTIME_CONFIG_K8S_STATUS_CONFIGMAP
+              value: runtime-config-status
+            - name: MQTT_ACL_INTERNAL_STRICT
+              value: 'true'
+            - name: MQTT_USERNAME_MQTT_BRIDGE
+              value: veyviz-bridge
+            - name: MQTT_USERNAME_SIGNALING
+              value: veyviz-signaling
+            - name: MQTT_USERNAME_PROCESSOR
+              value: veyviz-processor
+            - name: RUNTIME_CONFIG_ACL_RELOAD_GRACE_MS
+              value: '15000'
+            - name: MONGO_URI
+              value: mongodb://<topology-mongodb-host>:<topology-mongodb-port>/<topology-mongodb-database>?directConnection=true
+            - name: MONGO_DB
+              value: <topology-mongodb-database>
+            - name: LIVE_TRANSCODER_SOURCE_PATH_TEMPLATE
+              value: tenants/{tenantId}/agents/{agentId}/{cameraId}/hd_source
+            - name: LIVE_TRANSCODER_TARGET_PATH_TEMPLATE
+              value: tenants/{tenantId}/agents/{agentId}/{cameraId}/hd_hevc
+            - name: LIVE_TRANSCODER_SD_H264_ENABLED
+              value: 'true'
+            - name: LIVE_TRANSCODER_SD_H264_SOURCE_PATH_TEMPLATE
+              value: tenants/{tenantId}/agents/{agentId}/{cameraId}/sd
+            - name: LIVE_TRANSCODER_SD_H264_TARGET_PATH_TEMPLATE
+              value: tenants/{tenantId}/agents/{agentId}/{cameraId}/sd_h264
+          ports:
+            - name: health
+              containerPort: 4012
+          readinessProbe:
+            tcpSocket:
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: health
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL

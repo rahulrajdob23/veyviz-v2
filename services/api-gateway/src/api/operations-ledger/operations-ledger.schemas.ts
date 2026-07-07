@@ -1,0 +1,189 @@
+import { z } from 'zod';
+
+const optionalText = z.string().trim().min(1).optional();
+
+export const OperationsLedgerListEventsQuerySchema = z.object({
+  siteId: optionalText,
+  status: optionalText,
+  areaId: optionalText,
+  from: optionalText,
+  to: optionalText,
+  limit: optionalText,
+});
+
+export type OperationsLedgerListEventsQuery = z.infer<
+  typeof OperationsLedgerListEventsQuerySchema
+>;
+
+export const OperationsLedgerScopeQuerySchema = z.object({
+  siteId: optionalText,
+  areaId: optionalText,
+});
+
+export type OperationsLedgerScopeQuery = z.infer<
+  typeof OperationsLedgerScopeQuerySchema
+>;
+
+export const OperationsLedgerAreaBodySchema = z.object({
+  id: z.string().trim().min(1).max(160),
+  siteId: z.string().trim().min(1).max(160),
+  name: z.string().trim().min(1).max(160),
+  areaType: z.string().trim().min(1).max(80).default('custom'),
+  cameraIds: z.array(z.string().trim().min(1).max(160)).default([]),
+  drawingRefs: z
+    .array(
+      z.object({
+        registryId: z.string().trim().min(1).max(160),
+        calibrationVersion: z.number().int().positive(),
+        lineIds: z.array(z.string().trim().min(1).max(160)).default([]),
+        polygonIds: z.array(z.string().trim().min(1).max(160)).default([]),
+      }),
+    )
+    .default([]),
+  enabledRulePackIds: z.array(z.string().trim().min(1).max(160)).default([]),
+  enabled: z.boolean().default(true),
+});
+
+export type OperationsLedgerAreaBody = z.infer<
+  typeof OperationsLedgerAreaBodySchema
+>;
+
+export const OperationsLedgerReviewBodySchema = z.object({
+  status: z.enum([
+    'reviewing',
+    'authorized',
+    'escalated',
+    'resolved',
+    'false_positive',
+  ]),
+  note: z.string().trim().max(1000).optional(),
+});
+
+export type OperationsLedgerReviewBody = z.infer<
+  typeof OperationsLedgerReviewBodySchema
+>;
+
+export const OperationsLedgerDecisionBodySchema = z.object({
+  decision: z.enum([
+    'assigned_action',
+    'authorized',
+    'resolved',
+    'false_alert',
+    'incident_locked',
+  ]),
+  note: z.string().trim().max(1000).optional(),
+  assignToUserId: z.string().trim().max(160).optional(),
+});
+
+export type OperationsLedgerDecisionBody = z.infer<
+  typeof OperationsLedgerDecisionBodySchema
+>;
+
+export const OperationsLedgerRuleInstanceBodySchema = z.object({
+  siteId: z.string().trim().min(1).max(160),
+  areaId: z.string().trim().min(1).max(160),
+  ruleTemplateId: z.string().trim().min(1).max(160).optional(),
+  rulePackId: z.string().trim().min(1).max(160).optional(),
+  name: z.string().trim().min(1).max(160),
+  enabled: z.boolean().default(false),
+  deployabilityStatus: z
+    .enum([
+      'ready',
+      'needs_published_drawing',
+      'needs_camera',
+      'calibration_mismatch',
+      'evidence_weak',
+      'paused',
+      'requires_dual_approval',
+    ])
+    .default('paused'),
+  financialBasisStatus: z
+    .enum([
+      'not_configured',
+      'rate_configured',
+      'booking_configured',
+      'pos_configured',
+      'manual_formula_approved',
+    ])
+    .default('not_configured'),
+  parameters: z.record(z.unknown()).default({}),
+});
+
+export type OperationsLedgerRuleInstanceBody = z.infer<
+  typeof OperationsLedgerRuleInstanceBodySchema
+>;
+
+export const OperationsLedgerContextBodySchema = z.object({
+  siteId: z.string().trim().min(1).max(160),
+  areaIds: z.array(z.string().trim().min(1).max(160)).default([]),
+  type: z.enum([
+    'cash_handover_window',
+    'maintenance_override',
+    'room_booking',
+    'active_shoot',
+    'shift',
+  ]),
+  label: z.string().trim().min(1).max(160),
+  startsAt: z.string().datetime(),
+  endsAt: z.string().datetime(),
+  timezone: z.string().trim().min(1).max(120),
+  expectedPeopleMin: z.number().int().nonnegative().optional(),
+  expectedPeopleMax: z.number().int().nonnegative().optional(),
+  allowedOccupancy: z.number().int().positive().optional(),
+  vendorName: z.string().trim().max(160).optional(),
+  escalationContact: z.string().trim().max(160).optional(),
+  approvedBy: z.string().trim().max(160).optional(),
+  notes: z.string().trim().max(1000).optional(),
+  enabled: z.boolean().default(true),
+});
+
+export type OperationsLedgerContextBody = z.infer<
+  typeof OperationsLedgerContextBodySchema
+>;
+
+export const OperationsLedgerCameraCapabilityBodySchema = z.object({
+  siteId: z.string().trim().min(1).max(160),
+  detectionEnabled: z.boolean(),
+  trackingEnabled: z.boolean(),
+  faceDetectionEnabled: z.boolean(),
+  faceRecognitionEnabled: z.boolean(),
+  faceEligible: z.boolean(),
+  faceEligibilityReason: z.string().trim().max(240).default(''),
+});
+
+export type OperationsLedgerCameraCapabilityBody = z.infer<
+  typeof OperationsLedgerCameraCapabilityBodySchema
+>;
+
+export const OperationsLedgerReportBodySchema = z.object({
+  siteId: z.string().trim().min(1).max(160),
+  from: z.string().datetime(),
+  to: z.string().datetime(),
+  areaIds: z.array(z.string().trim().min(1).max(160)).default([]),
+  sections: z
+    .array(
+      z.enum([
+        'exceptions',
+        'resolved',
+        'evidence_health',
+        'rule_performance',
+        'billing_pending',
+      ]),
+    )
+    .min(1),
+  delivery: z
+    .object({
+      email: z
+        .object({
+          enabled: z.boolean().optional(),
+          recipients: z.array(z.string().email()).max(100).optional(),
+          useConfiguredRecipients: z.boolean().optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+});
+
+export type OperationsLedgerReportBody = z.infer<
+  typeof OperationsLedgerReportBodySchema
+>;

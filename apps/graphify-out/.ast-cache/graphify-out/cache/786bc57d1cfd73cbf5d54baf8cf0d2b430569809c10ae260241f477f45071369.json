@@ -1,0 +1,59 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_auth_local_e2e_auth_ts",
+      "label": "local-e2e-auth.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\local-e2e-auth.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "local_e2e_auth_islocale2eauthenabled",
+      "label": "isLocalE2EAuthEnabled()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\local-e2e-auth.ts",
+      "source_location": "L40"
+    },
+    {
+      "id": "local_e2e_auth_getlocale2euser",
+      "label": "getLocalE2EUser()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\local-e2e-auth.ts",
+      "source_location": "L44"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_auth_local_e2e_auth_ts",
+      "target": "local_e2e_auth_islocale2eauthenabled",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\local-e2e-auth.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_local_e2e_auth_ts",
+      "target": "local_e2e_auth_getlocale2euser",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\local-e2e-auth.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "local_e2e_auth_getlocale2euser",
+      "callee": "toLowerCase",
+      "source_file": "web\\lib\\auth\\local-e2e-auth.ts",
+      "source_location": "L46"
+    },
+    {
+      "caller_nid": "local_e2e_auth_getlocale2euser",
+      "callee": "trim",
+      "source_file": "web\\lib\\auth\\local-e2e-auth.ts",
+      "source_location": "L46"
+    }
+  ]
+}

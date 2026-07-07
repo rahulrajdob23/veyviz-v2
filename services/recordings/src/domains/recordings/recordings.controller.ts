@@ -1,0 +1,41 @@
+import { Controller } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
+import { RecordingsDomainService } from './recordings.service';
+
+type RecordingsControllerPayload<TMethod extends keyof RecordingsDomainService> =
+  RecordingsDomainService[TMethod] extends (payload: infer TPayload) => unknown ? TPayload : never;
+
+@Controller()
+export class RecordingsDomainController {
+  constructor(private readonly recordingsService: RecordingsDomainService) {}
+
+  @MessagePattern({ cmd: 'recordings.list' })
+  list(@Payload() payload: RecordingsControllerPayload<'list'>) {
+    return this.recordingsService.list(payload);
+  }
+
+  @MessagePattern({ cmd: 'recordings.get' })
+  get(@Payload() payload: RecordingsControllerPayload<'get'>) {
+    return this.recordingsService.get(payload);
+  }
+
+  @MessagePattern({ cmd: 'recordings.signed_url' })
+  signedUrl(@Payload() payload: RecordingsControllerPayload<'signedUrl'>) {
+    return this.recordingsService.signedUrl(payload);
+  }
+
+  @MessagePattern({ cmd: 'recordings.media_metadata' })
+  mediaMetadata(@Payload() payload: RecordingsControllerPayload<'mediaMetadata'>) {
+    return this.recordingsService.mediaMetadata(payload);
+  }
+
+  @MessagePattern({ cmd: 'recordings.delete' })
+  delete(@Payload() payload: RecordingsControllerPayload<'delete'>) {
+    return this.recordingsService.delete(payload);
+  }
+
+  @MessagePattern({ cmd: 'recordings.ingest' })
+  ingest(@Payload() payload: RecordingsControllerPayload<'ingest'>) {
+    return this.recordingsService.ingest(payload);
+  }
+}

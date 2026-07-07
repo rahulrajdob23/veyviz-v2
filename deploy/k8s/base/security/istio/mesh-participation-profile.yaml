@@ -1,0 +1,54 @@
+apiVersion: veyviz.io/v1alpha1
+kind: IstioMeshParticipationProfile
+metadata:
+  name: phase-1-selective-istio
+  labels:
+    securitySurface: selective-istio
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/adr/ADR-007-security-platform-wif-secrets-istio-velero.md
+spec:
+  implementationState: placeholder-only
+  defaultInjection: disabled
+  clusterWideStrictMtlsAllowed: false
+  enabledSurfaces:
+    - name: public-https-control-plane-ingress
+      activation: when-adr-005-or-overlay-selects-istio-ingress
+      controls:
+        - gateway-tls-policy
+        - route-policy
+        - telemetry
+    - name: public-mtls-machine-auth-ingress
+      activation: tenant-connectivity-mode-public-mtls
+      controls:
+        - machine-client-certificate-boundary
+        - separate-policy-from-human-oidc
+    - name: internal-http-control-plane
+      activation: after-smoke-tests-pass
+      workloads:
+        - web
+        - api-gateway-core
+        - topology-service
+        - alerts-service
+        - analytics-service
+        - watchlist-service
+        - recordings-service
+        - reports-service
+        - integration-dispatcher
+      controls:
+        - sidecar-injection
+        - workload-level-peer-authentication
+        - authorization-policy
+    - name: keycloak-http
+      activation: after-login-token-jwks-admin-health-smoke-pass
+      controls:
+        - sidecar-injection
+        - telemetry
+        - narrowly-scoped-authorization-policy
+  excludedSurfaces:
+    - media-plane-rtsp-rtp-webrtc-turn-live-transcoder
+    - vernemq-and-raw-mqtt
+    - redis-mongodb-postgresql-and-managed-database-connectors
+    - runtime-config-controller
+    - clamav-loki-promtail-utilities
+    - customer-site-connectors-and-dvr-nvr-traffic

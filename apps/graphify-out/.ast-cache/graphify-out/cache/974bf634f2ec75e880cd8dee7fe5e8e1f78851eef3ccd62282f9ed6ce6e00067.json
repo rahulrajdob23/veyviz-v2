@@ -1,0 +1,37 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_locale_live_loading_tsx",
+      "label": "loading.tsx",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\live\\loading.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "loading_liveloading",
+      "label": "LiveLoading()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\live\\loading.tsx",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_locale_live_loading_tsx",
+      "target": "loading_liveloading",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\live\\loading.tsx",
+      "source_location": "L1",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "loading_liveloading",
+      "callee": "from",
+      "source_file": "web\\app\\[locale]\\live\\loading.tsx",
+      "source_location": "L4"
+    }
+  ]
+}

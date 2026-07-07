@@ -1,0 +1,58 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alerts-ingress-boundary
+  labels:
+    app.kubernetes.io/name: alerts
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: alerts
+    veyviz.io/service-pack: alerts
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/public-https-surface: public-https
+    connectivity.veyviz.com/private-machine-media-surface: private-machine-media
+    connectivity.veyviz.com/human-browser-routes: /api/alerts,/api/alert-types
+    connectivity.veyviz.com/machine-routes: /api/media/alerts
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: alerts
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 35.191.0.0/16
+        - ipBlock:
+            cidr: 130.211.0.0/22
+      ports:
+        - protocol: TCP
+          port: 3001
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: ingress
+      ports:
+        - protocol: TCP
+          port: 3001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
+      ports:
+        - protocol: TCP
+          port: 3001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-alerts
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: analytics-service
+      ports:
+        - protocol: TCP
+          port: 7001

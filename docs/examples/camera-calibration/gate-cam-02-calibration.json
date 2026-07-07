@@ -1,0 +1,107 @@
+{
+  "description": "Canary published calibration for Full Screen Cinemas Gate Cam 02. Use the calibration object as the draft body before publish.",
+  "expectedIdentity": {
+    "tenantId": "demo",
+    "siteId": "full_screen_cinemas",
+    "agentId": "full_screen_cinemas_ground",
+    "cameraId": "Gate-cam-02",
+    "registryId": "full_screen_cinemas_ground-Gate-cam-02",
+    "zoneId": "full_screen_cinemas_ground-lobby",
+    "calibrationVersion": 1,
+    "topologyCursor": "1842"
+  },
+  "published": {
+    "id": "full_screen_cinemas_ground-Gate-cam-02:calibration:v1",
+    "tenantId": "demo",
+    "registryId": "full_screen_cinemas_ground-Gate-cam-02",
+    "cameraId": "Gate-cam-02",
+    "agentId": "full_screen_cinemas_ground",
+    "siteId": "full_screen_cinemas",
+    "zoneId": "full_screen_cinemas_ground-lobby",
+    "status": "published",
+    "calibrationVersion": 1,
+    "audit": {
+      "createdAt": "2026-04-27T10:37:00.000Z",
+      "createdBy": "operator-1",
+      "updatedAt": "2026-04-27T10:37:00.000Z",
+      "updatedBy": "operator-1",
+      "publishedAt": "2026-04-27T10:37:00.000Z",
+      "publishedBy": "operator-1"
+    }
+  },
+  "calibration": {
+    "schemaVersion": "1",
+    "frame": {
+      "sourceFrameId": "full_screen_cinemas_ground-Gate-cam-02:calibration-frame:canary",
+      "streamVariant": "hd_ai",
+      "width": 1920,
+      "height": 1080,
+      "rotationDegrees": 0,
+      "mirrored": false,
+      "capturedAt": "2026-04-27T10:35:00.000Z",
+      "frameHash": "sha256:canary-frame-hash"
+    },
+    "entranceLines": [
+      {
+        "id": "line_main_entrance",
+        "name": "Main entrance",
+        "enabled": true,
+        "lineType": "entrance",
+        "enterFrom": "bottom",
+        "isMallEntry": true,
+        "isFloorEntry": false,
+        "isPassage": false,
+        "isStallEntry": false,
+        "points": [
+          {
+            "x": 0.22,
+            "y": 0.72
+          },
+          {
+            "x": 0.78,
+            "y": 0.72
+          }
+        ],
+        "priority": 10
+      }
+    ],
+    "perimeterPolygons": [
+      {
+        "id": "polygon_lobby_queue",
+        "name": "Lobby queue",
+        "enabled": true,
+        "areaType": "queue",
+        "isStall": false,
+        "isCommonArea": true,
+        "points": [
+          {
+            "x": 0.18,
+            "y": 0.2
+          },
+          {
+            "x": 0.82,
+            "y": 0.2
+          },
+          {
+            "x": 0.82,
+            "y": 0.68
+          },
+          {
+            "x": 0.18,
+            "y": 0.68
+          }
+        ],
+        "crowd": {
+          "enabled": true,
+          "threshold": 30
+        },
+        "priority": 20
+      }
+    ],
+    "ignoreRegions": [],
+    "detectionGate": {
+      "enabled": false
+    },
+    "validationErrors": []
+  }
+}

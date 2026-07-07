@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    {
+      "id": "web_types_next_metadata_interface_d_ts",
+      "label": "next-metadata-interface.d.ts",
+      "file_type": "code",
+      "source_file": "web\\types\\next-metadata-interface.d.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_types_next_metadata_interface_d_ts",
+      "target": "next",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\types\\next-metadata-interface.d.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

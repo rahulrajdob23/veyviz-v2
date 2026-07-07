@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_services_report_contract_ts",
+      "label": "report-contract.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-contract.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [],
+  "raw_calls": []
+}

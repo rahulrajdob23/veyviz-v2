@@ -1,0 +1,18 @@
+{
+  "requirement_id": "V10.4.7",
+  "status": "N/A",
+  "recorded_at_utc": "2026-03-08T00:00:00Z",
+  "operator": "codex",
+  "environment": "repo-review",
+  "component": "keycloak-client-registration",
+  "method": "manual realm review",
+  "steps": [
+    "Reviewed keycloak/realm-demo.json for any sign of unauthenticated dynamic client registration support.",
+    "Confirmed the current realm export does not document or enable unauthenticated dynamic client registration for this product."
+  ],
+  "artifacts": [
+    "docs/security/asvs/v5.0.0-L2/evidence/v10-oidc-review.md",
+    "keycloak/realm-demo.json"
+  ],
+  "notes": "This requirement is only relevant when the authorization server supports unauthenticated dynamic client registration. That feature is not part of the current product scope."
+}

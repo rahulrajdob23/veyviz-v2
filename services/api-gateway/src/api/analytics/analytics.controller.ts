@@ -1,0 +1,466 @@
+﻿import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { Tenant } from '../../auth/tenant.decorator';
+import { Roles } from '../../auth/roles.decorator';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import { AnalyticsService } from './analytics.service';
+import { Req } from '@nestjs/common';
+import type { Request } from 'express';
+import type { RequestUser } from '../../auth/types';
+
+@ApiTags('analytics')
+@Controller('api/analytics')
+export class AnalyticsController {
+  constructor(private readonly analyticsService: AnalyticsService) {}
+
+  @Get('perimeters')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.perimeters.read')
+  async listPerimeters(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('type') type?: string,
+    @Query('agentId') agentId?: string,
+    @Query('zoneId') zoneId?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.listPerimeters(
+      tenantId,
+      type,
+      agentId,
+      zoneId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('history')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.history.read')
+  async getHistory(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('perimeterId') perimeterId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getHistory(
+      tenantId,
+      perimeterId,
+      from,
+      to,
+      limit,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('kpis')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.kpis.read')
+  async getKpis(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('agentId') agentId?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getKpis(tenantId, agentId, req.user, sourceIp);
+  }
+
+  @Get('global-kpis')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.global_kpis.read')
+  async getGlobalKpis(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('agentId') agentId?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getGlobalKpis(
+      tenantId,
+      agentId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('tree-grid')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.tree_grid.read')
+  async getTreeGrid(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('agentId') agentId?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getTreeGrid(
+      tenantId,
+      agentId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('units/:id/history')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.history.read')
+  async getUnitHistory(
+    @Tenant() tenantId: string,
+    @Param('id') unitId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('range') range?: string,
+    @Query('type') type?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getUnitHistory(
+      tenantId,
+      unitId,
+      range,
+      type,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('camera-analytics/:cameraId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.history.read')
+  async getCameraAnalytics(
+    @Tenant() tenantId: string,
+    @Param('cameraId') cameraId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getCameraAnalytics(
+      tenantId,
+      cameraId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('trends')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.trends.read')
+  async getTrends(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('range') range?: string,
+    @Query('perimeterId') perimeterId?: string,
+    @Query('agentId') agentId?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getTrends(
+      tenantId,
+      range,
+      perimeterId,
+      agentId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('floor-traffic')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.floor_traffic.read')
+  async getFloorTraffic(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getFloorTraffic(tenantId, req.user, sourceIp);
+  }
+
+  @Get('infrastructure')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.infrastructure.read')
+  async getInfrastructure(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('agentId') agentId?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getInfrastructure(
+      tenantId,
+      agentId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('queue-breaches')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.infrastructure.read')
+  async getQueueBreaches(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('siteId') siteId?: string,
+    @Query('floorId') floorId?: string,
+    @Query('agentId') agentId?: string,
+    @Query('zoneId') zoneId?: string,
+    @Query('cameraId') cameraId?: string,
+    @Query('ruleIntent') ruleIntent?: string,
+    @Query('ruleId') ruleId?: string,
+    @Query('geometryId') geometryId?: string,
+    @Query('calibrationVersion') calibrationVersion?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getQueueBreaches(
+      tenantId,
+      {
+        from,
+        to,
+        siteId,
+        floorId,
+        agentId,
+        zoneId,
+        cameraId,
+        ruleIntent,
+        ruleId,
+        geometryId,
+        calibrationVersion,
+      },
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('leaderboards')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.leaderboards.read')
+  async getLeaderboards(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('agentId') agentId?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getLeaderboards(
+      tenantId,
+      agentId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('hot-cold-zones')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.hot_cold_zones.read')
+  async getHotColdZones(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('agentId') agentId?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getHotColdZones(
+      tenantId,
+      agentId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('conversion')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.conversion.read')
+  async getConversion(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('sourceId') sourceId: string,
+    @Query('targetId') targetId: string,
+    @Query('range') range?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getConversion(
+      tenantId,
+      sourceId,
+      targetId,
+      range,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('directory')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.directory.read')
+  async getDirectory(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('agentId') agentId?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getDirectory(
+      tenantId,
+      agentId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('lnpr-events')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  async getLnprEvents(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('cameraId') cameraId?: string,
+    @Query('agentId') agentId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getLnprEvents(
+      tenantId,
+      cameraId,
+      from,
+      to,
+      page,
+      limit,
+      req.user,
+      sourceIp,
+      agentId,
+    );
+  }
+
+  @Get('lnpr-stats')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  async getLnprStats(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('cameraId') cameraId?: string,
+    @Query('agentId') agentId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getLnprStats(
+      tenantId,
+      cameraId,
+      from,
+      to,
+      req.user,
+      sourceIp,
+      agentId,
+    );
+  }
+
+  @Get('lpr-visit-sessions')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  async getLprVisitSessions(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('cameraId') cameraId?: string,
+    @Query('agentId') agentId?: string,
+    @Query('plateText') plateText?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getLprVisitSessions(
+      tenantId,
+      cameraId,
+      plateText,
+      from,
+      to,
+      page,
+      limit,
+      req.user,
+      sourceIp,
+      agentId,
+    );
+  }
+
+  @Get('lpr-visit-sessions/:id')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  async getLprVisitSession(
+    @Tenant() tenantId: string,
+    @Param('id') id: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getLprVisitSession(
+      tenantId,
+      id,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Get('lpr-visit-summary')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  async getLprVisitSummary(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('cameraId') cameraId?: string,
+    @Query('agentId') agentId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getLprVisitSummary(
+      tenantId,
+      cameraId,
+      from,
+      to,
+      req.user,
+      sourceIp,
+      agentId,
+    );
+  }
+
+  @Delete('perimeters/:id')
+  @Roles('admin')
+  @RequirePermission('analytics.perimeters.delete')
+  @HttpCode(204)
+  async deletePerimeter(
+    @Tenant() tenantId: string,
+    @Param('id') id: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.deletePerimeter(
+      tenantId,
+      id,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Post('reset/:cameraId')
+  @Roles('admin')
+  @RequirePermission('analytics.camera_resets.execute')
+  @HttpCode(204)
+  async resetCamera(
+    @Tenant() tenantId: string,
+    @Param('cameraId') cameraId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.resetCamera(
+      tenantId,
+      cameraId,
+      req.user,
+      sourceIp,
+    );
+  }
+}

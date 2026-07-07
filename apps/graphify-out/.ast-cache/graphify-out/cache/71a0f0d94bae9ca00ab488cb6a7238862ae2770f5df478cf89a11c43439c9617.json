@@ -1,0 +1,301 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_pwa_indexed_db_ts",
+      "label": "indexed-db.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "indexed_db_emitstoragechanged",
+      "label": "emitStorageChanged()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L25"
+    },
+    {
+      "id": "indexed_db_opendb",
+      "label": "openDb()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "indexed_db_withstore",
+      "label": "withStore()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L51"
+    },
+    {
+      "id": "indexed_db_getkv",
+      "label": "getKv()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L79"
+    },
+    {
+      "id": "indexed_db_setkv",
+      "label": "setKv()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L88"
+    },
+    {
+      "id": "indexed_db_deletekv",
+      "label": "deleteKv()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L102"
+    },
+    {
+      "id": "indexed_db_listqueuerecords",
+      "label": "listQueueRecords()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L111"
+    },
+    {
+      "id": "indexed_db_putqueuerecord",
+      "label": "putQueueRecord()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L127"
+    },
+    {
+      "id": "indexed_db_removequeuerecord",
+      "label": "removeQueueRecord()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L136"
+    },
+    {
+      "id": "indexed_db_clearpwastorage",
+      "label": "clearPwaStorage()",
+      "file_type": "code",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L145"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_emitstoragechanged",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_opendb",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_withstore",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L51",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_getkv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L79",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_setkv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L88",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_deletekv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_listqueuerecords",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L111",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_putqueuerecord",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L127",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_removequeuerecord",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L136",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_pwa_indexed_db_ts",
+      "target": "indexed_db_clearpwastorage",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L145",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_withstore",
+      "target": "indexed_db_opendb",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L56",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_setkv",
+      "target": "indexed_db_withstore",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L89",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_setkv",
+      "target": "indexed_db_emitstoragechanged",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L99",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_deletekv",
+      "target": "indexed_db_withstore",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L103",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_deletekv",
+      "target": "indexed_db_emitstoragechanged",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L108",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_putqueuerecord",
+      "target": "indexed_db_withstore",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L128",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_putqueuerecord",
+      "target": "indexed_db_emitstoragechanged",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L133",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_removequeuerecord",
+      "target": "indexed_db_withstore",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L137",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_removequeuerecord",
+      "target": "indexed_db_emitstoragechanged",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L142",
+      "weight": 1.0
+    },
+    {
+      "source": "indexed_db_clearpwastorage",
+      "target": "indexed_db_emitstoragechanged",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L155",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "indexed_db_emitstoragechanged",
+      "callee": "dispatchEvent",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "indexed_db_opendb",
+      "callee": "resolve",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "indexed_db_getkv",
+      "callee": "await withStore",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "indexed_db_listqueuerecords",
+      "callee": "await withStore",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L116"
+    },
+    {
+      "caller_nid": "indexed_db_listqueuerecords",
+      "callee": "sort",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L122"
+    },
+    {
+      "caller_nid": "indexed_db_listqueuerecords",
+      "callee": "filter",
+      "source_file": "web\\lib\\pwa\\indexed-db.ts",
+      "source_location": "L122"
+    }
+  ]
+}

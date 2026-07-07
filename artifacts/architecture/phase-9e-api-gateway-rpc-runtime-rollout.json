@@ -1,0 +1,190 @@
+{
+  "phase": "9E",
+  "objective": "api-gateway-rpc-runtime-rollout",
+  "sourceBase": "origin/codex/gke-connector-machine-ingress",
+  "sourceCommit": "0a63d9caad9118bd91f90bf04f60b645ea1c0328",
+  "environment": {
+    "projectId": "veyviz-qa",
+    "cluster": "veyviz-qa-gke-asia-south1",
+    "context": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+    "region": "asia-south1",
+    "namespace": "veyviz-qa",
+    "deployment": "api-gateway",
+    "container": "api-gateway",
+    "serviceExposure": "ClusterIP"
+  },
+  "liveMutationApproved": true,
+  "liveMutationScope": "veyviz-qa only",
+  "apiGatewayImageBuiltAndPushed": true,
+  "apiGatewayDeploymentPatched": true,
+  "apiGatewayRolloutReady": true,
+  "internalRpcAdoptionLive": true,
+  "gatewayHealthLive": "pass",
+  "gatewayHealthReady": "pass",
+  "gatewayHealthDeep": "warn",
+  "publicUrlChanged": false,
+  "tenantSemanticsChanged": false,
+  "productionReady": false,
+  "image": {
+    "name": "api-gateway",
+    "tag": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway:phase-9e-0a63d9c-20260609133440",
+    "digest": "sha256:b2af1c7459b6c0a6a818fcd92b6abf102511295dd591ef7f15e135d88b03af95",
+    "uri": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway@sha256:b2af1c7459b6c0a6a818fcd92b6abf102511295dd591ef7f15e135d88b03af95",
+    "buildCommand": "docker build --file services/api-gateway/Dockerfile --tag asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway:phase-9e-0a63d9c-20260609133440 .",
+    "pushCommand": "docker push asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway:phase-9e-0a63d9c-20260609133440"
+  },
+  "rollout": {
+    "deployment": "api-gateway",
+    "container": "api-gateway",
+    "patchedByDigest": true,
+    "preservedEnv": true,
+    "status": "passed",
+    "command": "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa set image deployment/api-gateway api-gateway=asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway@sha256:b2af1c7459b6c0a6a818fcd92b6abf102511295dd591ef7f15e135d88b03af95",
+    "rolloutStatusCommand": "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa rollout status deployment/api-gateway --timeout=300s",
+    "deploymentRevision": "13",
+    "readyReplicas": 1,
+    "availableReplicas": 1,
+    "observedImage": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway@sha256:b2af1c7459b6c0a6a818fcd92b6abf102511295dd591ef7f15e135d88b03af95",
+    "envNamesObserved": [
+      "NODE_ENV",
+      "API_HOST",
+      "API_PORT",
+      "API_GATEWAY_ROUTE_GROUPS",
+      "CORS_ALLOWED_ORIGINS",
+      "ENABLE_GATEWAY_ALERTS_WS",
+      "INTERNAL_SERVICE_TLS_ENABLED",
+      "REPORTS_SERVICE_HOST",
+      "REPORTS_SERVICE_PORT",
+      "INTERNAL_SERVICE_TOKEN_FILE",
+      "METRICS_INTERNAL_TOKEN_FILE",
+      "WS_TICKET_SECRET",
+      "KEYCLOAK_ISSUER",
+      "KEYCLOAK_CLIENT_ID_API",
+      "KEYCLOAK_JWKS_URL",
+      "KEYCLOAK_BASE_URL",
+      "TENANT_HOST_SUFFIX",
+      "IAM_ADMIN_PERMISSION_BYPASS",
+      "REDIS_URL",
+      "ALERTS_SERVICE_HOST",
+      "ALERTS_SERVICE_PORT",
+      "WATCHLIST_SERVICE_HOST",
+      "WATCHLIST_SERVICE_PORT",
+      "RECORDINGS_SERVICE_HOST",
+      "RECORDINGS_SERVICE_PORT"
+    ]
+  },
+  "health": {
+    "live": {
+      "path": "/health/live",
+      "statusCode": 200,
+      "passed": true,
+      "bodyStatus": "pass",
+      "reasonCode": "api-gateway-process-running"
+    },
+    "ready": {
+      "path": "/health/ready",
+      "statusCode": 200,
+      "passed": true,
+      "bodyStatus": "pass",
+      "requiredChecks": [
+        "api-gateway.ready",
+        "api-gateway.config.cors",
+        "api-gateway.config.internal-service-token",
+        "api-gateway.config.route-groups",
+        "api-gateway.downstream.reports"
+      ]
+    },
+    "deep": {
+      "path": "/health/deep",
+      "statusCode": 200,
+      "passed": true,
+      "bodyStatus": "warn",
+      "warnChecks": [
+        "api-gateway.downstream.reports.deep"
+      ],
+      "warnReasonCode": "reports-deep-check-not-implemented"
+    }
+  },
+  "routeSmoke": {
+    "path": "/api/alert-types",
+    "method": "GET",
+    "authAvailable": false,
+    "statusCode": 401,
+    "result": "auth-blocked-route-present",
+    "notes": [
+      "No operator auth credential was used or read.",
+      "The route returned 401 instead of 404 through the rolled QA image, which is consistent with the public path remaining present behind auth."
+    ]
+  },
+  "validations": {
+    "phase9eCheckerTest": {
+      "command": "node --test tools/architecture/check-phase-9e-api-gateway-rpc-runtime-rollout.test.mjs",
+      "passed": true
+    },
+    "phase9eChecker": {
+      "command": "node tools/architecture/check-phase-9e-api-gateway-rpc-runtime-rollout.mjs",
+      "passed": true
+    },
+    "apiGatewayBuild": {
+      "command": "pnpm --filter @veyviz/api-gateway run build",
+      "passed": true
+    },
+    "internalRpcBuild": {
+      "command": "pnpm --filter @veyviz/internal-rpc run build",
+      "passed": true
+    },
+    "contractsCheck": {
+      "command": "pnpm run contracts:check",
+      "passed": true
+    },
+    "contractsTest": {
+      "command": "pnpm run contracts:test",
+      "passed": true
+    },
+    "secretHygiene": {
+      "command": "node tools/security/secret-hygiene-check.mjs",
+      "passed": true
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "passed": true
+    },
+    "cachedDiffCheck": {
+      "command": "git diff --cached --check",
+      "passed": true
+    }
+  },
+  "commandsRun": [
+    "pnpm install --frozen-lockfile --ignore-scripts",
+    "pnpm --filter @veyviz/contracts run build",
+    "pnpm --filter @veyviz/shared run build",
+    "pnpm --filter @veyviz/internal-rpc run build",
+    "pnpm --filter @veyviz/api-gateway run build",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "docker build --file services/api-gateway/Dockerfile --tag asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway:phase-9e-0a63d9c-20260609133440 .",
+    "docker push asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway:phase-9e-0a63d9c-20260609133440",
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa set image deployment/api-gateway api-gateway=asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway@sha256:b2af1c7459b6c0a6a818fcd92b6abf102511295dd591ef7f15e135d88b03af95",
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa rollout status deployment/api-gateway --timeout=300s",
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa port-forward svc/api-gateway 13001:3001",
+    "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa port-forward svc/api-gateway 13002:3001",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "rollback": {
+    "commands": [
+      "kubectl rollout undo deployment/api-gateway -n veyviz-qa",
+      "kubectl rollout status deployment/api-gateway -n veyviz-qa --timeout=300s"
+    ],
+    "notes": [
+      "Rollback remains scoped to the single veyviz-qa deployment.",
+      "No public URL, auth middleware, tenant middleware, generated client, or production config mutation was performed."
+    ]
+  },
+  "residualRisks": [
+    "gatewayHealthDeep remains warn because api-gateway.downstream.reports.deep is not implemented as a pass-level deep check in this QA runtime shape.",
+    "The alert-types route smoke was unauthenticated by design; it proves route presence through a 401 but does not exercise an authenticated list or mutation flow.",
+    "This rollout updates only the veyviz-qa production-candidate runtime and is not production-ready evidence for broader environments."
+  ]
+}

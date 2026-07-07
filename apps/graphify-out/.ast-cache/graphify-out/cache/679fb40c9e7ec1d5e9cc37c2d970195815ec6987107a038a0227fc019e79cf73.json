@@ -1,0 +1,120 @@
+{
+  "nodes": [
+    {
+      "id": "web_scripts_start_e2e_web_mjs",
+      "label": "start-e2e-web.mjs",
+      "file_type": "code",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L1"
+    },
+    {
+      "id": "start_e2e_web_runcommand",
+      "label": "runCommand()",
+      "file_type": "code",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L13"
+    },
+    {
+      "id": "start_e2e_web_createbuildenv",
+      "label": "createBuildEnv()",
+      "file_type": "code",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L47"
+    },
+    {
+      "id": "start_e2e_web_main",
+      "label": "main()",
+      "file_type": "code",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L53"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_scripts_start_e2e_web_mjs",
+      "target": "node_child_process",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_scripts_start_e2e_web_mjs",
+      "target": "node_path",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_scripts_start_e2e_web_mjs",
+      "target": "node_url",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_scripts_start_e2e_web_mjs",
+      "target": "start_e2e_web_runcommand",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "web_scripts_start_e2e_web_mjs",
+      "target": "start_e2e_web_createbuildenv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L47",
+      "weight": 1.0
+    },
+    {
+      "source": "web_scripts_start_e2e_web_mjs",
+      "target": "start_e2e_web_main",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L53",
+      "weight": 1.0
+    },
+    {
+      "source": "start_e2e_web_main",
+      "target": "start_e2e_web_createbuildenv",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L54",
+      "weight": 1.0
+    },
+    {
+      "source": "start_e2e_web_main",
+      "target": "start_e2e_web_runcommand",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L57",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "start_e2e_web_main",
+      "callee": "on",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "start_e2e_web_main",
+      "callee": "on",
+      "source_file": "web\\scripts\\start-e2e-web.mjs",
+      "source_location": "L72"
+    }
+  ]
+}

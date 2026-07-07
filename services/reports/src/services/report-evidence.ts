@@ -1,0 +1,210 @@
+import type {
+  ReportEvidenceBundle,
+  ReportEvidenceClaim,
+  ReportEvidenceSource,
+  ReportTemplateData,
+} from './report-contract';
+
+const SCHEMA_VERSION = 'veyviz.reportEvidence.v1' as const;
+
+type EvidenceContext = {
+  tenantId: string;
+  site: string;
+  generatedAt: string;
+  from?: string;
+  to?: string;
+};
+
+type EvidenceSeed = Omit<ReportEvidenceSource, 'generatedAt' | 'tenantId' | 'site' | 'window'>;
+type ClaimSeed = Omit<ReportEvidenceClaim, 'status'>;
+
+export function buildReportEvidence(
+  report: ReportTemplateData,
+  context: EvidenceContext,
+): ReportEvidenceBundle {
+  const sourceContext = {
+    generatedAt: context.generatedAt,
+    tenantId: context.tenantId,
+    site: context.site,
+    ...(context.from || context.to
+      ? { window: { from: context.from ?? '', to: context.to ?? '' } }
+      : {}),
+  };
+  const sources = [
+    source(
+      {
+        id: 'E-001',
+        label: 'Camera health snapshot',
+        kind: 'aggregate',
+        fields: ['cameraId', 'status', 'updatedAt'],
+        recordCount: report.kpis.cameraTotal ?? report.analytics.offlineCameras?.length ?? 0,
+        queryRef: 'reports.liveState.cameraHealth',
+      },
+      sourceContext,
+    ),
+    source(
+      {
+        id: 'E-002',
+        label: 'Alert aggregate',
+        kind: 'aggregate',
+        fields: ['category', 'type', 'zoneName', 'floorName', 'ts'],
+        recordCount: report.alerts.total,
+        queryRef: 'reports.alerts.windowAggregate',
+      },
+      sourceContext,
+    ),
+    source(
+      {
+        id: 'E-003',
+        label: 'Footfall aggregate',
+        kind: 'aggregate',
+        fields: ['perimeterId', 'cameraId', 'countIn', 'countOut', 'ts'],
+        recordCount: report.analytics.footfall.entries.length,
+        queryRef: 'reports.perimeterEvents.footfallAggregate',
+      },
+      sourceContext,
+    ),
+    source(
+      {
+        id: 'E-004',
+        label: 'Occupancy aggregate',
+        kind: 'aggregate',
+        fields: ['peopleCount', 'ts', 'cameraId', 'floorId', 'zoneName'],
+        recordCount: report.timeAnalysis.hourly.length,
+        queryRef: 'reports.occupancy.windowAggregate',
+      },
+      sourceContext,
+    ),
+    source(
+      {
+        id: 'E-005',
+        label: 'Report summary facts',
+        kind: 'llm-summary',
+        fields: ['summary.text', 'kpis', 'alerts', 'anomalies'],
+        recordCount: report.summary.text.trim() ? 1 : 0,
+        queryRef: 'reports.summary.facts',
+      },
+      sourceContext,
+    ),
+  ];
+
+  const claims = [
+    claim(
+      {
+        id: 'C-001',
+        text: cameraHealthClaim(report),
+        type: 'metric',
+        evidenceIds: ['E-001'],
+      },
+      sources,
+    ),
+    claim(
+      {
+        id: 'C-002',
+        text: `${report.alerts.total} alert event${report.alerts.total === 1 ? ' was' : 's were'} recorded in the selected window.`,
+        type: 'metric',
+        evidenceIds: ['E-002'],
+      },
+      sources,
+    ),
+    claim(
+      {
+        id: 'C-003',
+        text: `${report.analytics.footfall.totalIn} entr${report.analytics.footfall.totalIn === 1 ? 'y was' : 'ies were'} recorded in the selected window.`,
+        type: 'metric',
+        evidenceIds: ['E-003'],
+      },
+      sources,
+    ),
+    claim(
+      {
+        id: 'C-004',
+        text: occupancyClaim(report),
+        type: 'metric',
+        evidenceIds: ['E-004'],
+      },
+      sources,
+    ),
+    claim(
+      {
+        id: 'C-005',
+        text: 'Executive summary is generated from the report fact set.',
+        type: 'narrative',
+        evidenceIds: ['E-001', 'E-002', 'E-003', 'E-004', 'E-005'],
+      },
+      sources,
+    ),
+  ];
+
+  const coverage = {
+    supported: claims.filter((item) => item.status === 'supported').length,
+    partial: claims.filter((item) => item.status === 'partial').length,
+    unavailable: claims.filter((item) => item.status === 'unavailable').length,
+  };
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    sources,
+    claims,
+    coverage,
+    warnings: validateReportEvidence(sources, claims),
+  };
+}
+
+export function validateReportEvidence(
+  sources: ReportEvidenceSource[],
+  claims: ReportEvidenceClaim[],
+) {
+  const sourceIds = new Set(sources.map((item) => item.id));
+  const warnings: string[] = [];
+
+  for (const claim of claims) {
+    if (claim.status === 'unavailable') {
+      warnings.push(`${claim.id} has no usable evidence source.`);
+    }
+    for (const evidenceId of claim.evidenceIds) {
+      if (!sourceIds.has(evidenceId)) {
+        warnings.push(`${claim.id} references missing evidence source ${evidenceId}.`);
+      }
+    }
+  }
+
+  return warnings;
+}
+
+function source(seed: EvidenceSeed, context: Omit<ReportEvidenceSource, keyof EvidenceSeed>) {
+  return {
+    ...seed,
+    ...context,
+    fields: [...seed.fields],
+  };
+}
+
+function claim(seed: ClaimSeed, sources: ReportEvidenceSource[]): ReportEvidenceClaim {
+  const sourceById = new Map(sources.map((item) => [item.id, item]));
+  const present = seed.evidenceIds
+    .map((id) => sourceById.get(id))
+    .filter((item): item is ReportEvidenceSource => Boolean(item));
+  const hasUsableRecord = present.some((item) => (item.recordCount ?? 0) > 0);
+  const status = present.length === 0 ? 'unavailable' : hasUsableRecord ? 'supported' : 'partial';
+
+  return {
+    ...seed,
+    evidenceIds: [...seed.evidenceIds],
+    status,
+  };
+}
+
+function cameraHealthClaim(report: ReportTemplateData) {
+  const total = report.kpis.cameraTotal ?? 0;
+  const offline = report.kpis.cameraOffline ?? 0;
+  return `${offline} of ${total} cameras were offline at report end.`;
+}
+
+function occupancyClaim(report: ReportTemplateData) {
+  const peak = report.kpis.peakOccupancy;
+  if (peak !== undefined) {
+    return `Peak occupancy reached ${peak} during the selected window.`;
+  }
+  return 'Occupancy data was evaluated for the selected window.';
+}

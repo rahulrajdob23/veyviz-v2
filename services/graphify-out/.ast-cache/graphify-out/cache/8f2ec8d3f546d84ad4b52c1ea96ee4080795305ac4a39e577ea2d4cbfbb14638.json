@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_dto_watchlist_dto_ts",
+      "label": "watchlist.dto.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\dto\\watchlist.dto.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_dto_watchlist_dto_ts",
+      "target": "zod",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\watchlist.dto.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_dto_watchlist_dto_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\dto\\watchlist.dto.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

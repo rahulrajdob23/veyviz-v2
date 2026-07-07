@@ -1,0 +1,107 @@
+{
+  "statusClass": "production-gate-proof",
+  "liveProofPassed": true,
+  "terraformBacked": false,
+  "helmBacked": false,
+  "manualDriftRemaining": false,
+  "durableBackportRequired": false,
+  "blocker": "",
+  "liveMutationType": "diagnostic-only",
+  "phase": "9G-R2",
+  "objective": "authenticated-gateway-rpc-soak-after-legal-acceptance",
+  "createdAt": "2026-06-10T00:00:00.000Z",
+  "authenticatedGatewayRpcSoakExecuted": true,
+  "gatewayPath": "alert-types",
+  "publicProductPath": "https://app.veyviz.com/web-api/alert-types",
+  "apiGatewayTargetPath": "/api/alert-types",
+  "rounds": 60,
+  "requestCount": 60,
+  "authenticatedReadOnlyRouteStatus": "pass",
+  "statusCodes": [
+    200
+  ],
+  "bodyKinds": [
+    "json"
+  ],
+  "http5xxCount": 0,
+  "timeoutCount": 0,
+  "legalPreconditionCount": 0,
+  "p95LatencyMs": 381,
+  "tenantALegalAcceptanceSatisfied": true,
+  "tenantBLegalAcceptanceSatisfied": true,
+  "tenantAProductAccessAllowed": true,
+  "tenantBProductAccessAllowed": true,
+  "secretSafeBrowserFetchHarness": true,
+  "sessionEndpointLandingUsed": true,
+  "gatewayHealthLive": "pass",
+  "gatewayHealthReady": "pass",
+  "gatewayHealthDeep": "pass|warn",
+  "timeoutPolicyObserved": true,
+  "typedErrorEnvelopeObserved": true,
+  "circuitBreakerPolicyObserved": true,
+  "tenantSemanticsChanged": false,
+  "writeMethodsUsed": false,
+  "storageStatesCommitted": false,
+  "secretValuesPrinted": false,
+  "authDisabled": false,
+  "tenantSemanticShortcutAdded": false,
+  "productionReady": false,
+  "samples": [
+    {
+      "round": 1,
+      "statusCode": 200,
+      "durationMs": 687,
+      "bodyKind": "json"
+    },
+    {
+      "round": 2,
+      "statusCode": 200,
+      "durationMs": 374,
+      "bodyKind": "json"
+    },
+    {
+      "round": 3,
+      "statusCode": 200,
+      "durationMs": 146,
+      "bodyKind": "json"
+    },
+    {
+      "round": 4,
+      "statusCode": 200,
+      "durationMs": 170,
+      "bodyKind": "json"
+    },
+    {
+      "round": 5,
+      "statusCode": 200,
+      "durationMs": 158,
+      "bodyKind": "json"
+    }
+  ],
+  "commandsRun": [
+    "real browser/OIDC login for tenant A and tenant B using Kubernetes secret refs without printing values",
+    "browser-side same-origin fetch harness used for authenticated API reads so failure logs do not print Cookie headers",
+    "POST /web-api/legal/accept for tenant A and tenant B",
+    "GET /web-api/legal/me confirmed productAccessAllowed=true and missingDocuments=0",
+    "pnpm --filter @veyviz/web exec playwright test tests/e2e/product-readiness/gateway-alert-types-rpc-soak.spec.ts --project=chromium",
+    "60 read-only GET rounds against https://app.veyviz.com/web-api/alert-types",
+    "GET https://app.veyviz.com/api/healthz",
+    "GET https://app.veyviz.com/health/live",
+    "GET https://app.veyviz.com/health/ready",
+    "GET https://app.veyviz.com/health/deep"
+  ],
+  "validations": {
+    "phase9gR2CheckerTest": {
+      "passed": true,
+      "command": "node --test tools/architecture/check-phase-9g-r2-authenticated-gateway-rpc-soak.test.mjs"
+    },
+    "phase9gR2Checker": {
+      "passed": true,
+      "command": "node tools/architecture/check-phase-9g-r2-authenticated-gateway-rpc-soak.mjs"
+    },
+    "gatewayAlertTypesRpcSoakSpec": {
+      "passed": true,
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/product-readiness/gateway-alert-types-rpc-soak.spec.ts --project=chromium"
+    }
+  }
+}

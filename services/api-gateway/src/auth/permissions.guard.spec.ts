@@ -1,0 +1,602 @@
+import {
+  ForbiddenException,
+  UnauthorizedException,
+  type ExecutionContext,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { PermissionsGuard } from './permissions.guard';
+import { PermissionsResolverService } from './permissions-resolver.service';
+import type { RequestUser } from './types';
+
+function createHttpContext(req: {
+  user?: RequestUser;
+  url?: string;
+  params?: Record<string, unknown>;
+  query?: Record<string, unknown>;
+  body?: Record<string, unknown>;
+  headers?: Record<string, string | string[] | undefined>;
+  socket?: { remoteAddress?: string };
+  ip?: string;
+  method?: string;
+}): ExecutionContext {
+  return {
+    getClass: () => PermissionsGuard,
+    getHandler: () => PermissionsGuard,
+    switchToHttp: () => ({
+      getRequest: () => req,
+    }),
+  } as unknown as ExecutionContext;
+}
+
+function baseUser(input?: Partial<RequestUser>): RequestUser {
+  return {
+    sub: input?.sub ?? 'user-sub',
+    principalType: input?.principalType ?? 'user',
+    tenantId: input?.tenantId ?? 'demo',
+    roles: input?.roles ?? ['viewer'],
+    permissions: input?.permissions ?? [],
+    principalIds: input?.principalIds,
+    email: input?.email,
+    sid: input?.sid,
+    jti: input?.jti,
+    raw: input?.raw ?? {},
+  };
+}
+
+describe('PermissionsGuard', () => {
+  const originalAdminBypass = process.env.IAM_ADMIN_PERMISSION_BYPASS;
+  const originalAdminIamBootstrap = process.env.IAM_ALLOW_ADMIN_IAM_BOOTSTRAP;
+  const originalTrustedProxyCidrs = process.env.API_TRUSTED_PROXY_CIDRS;
+
+  afterEach(() => {
+    process.env.IAM_ADMIN_PERMISSION_BYPASS = originalAdminBypass;
+    process.env.IAM_ALLOW_ADMIN_IAM_BOOTSTRAP = originalAdminIamBootstrap;
+    process.env.API_TRUSTED_PROXY_CIDRS = originalTrustedProxyCidrs;
+  });
+
+  function createGuard(required: string[], resolvedPermissions: string[] = []) {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(required),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue(resolvedPermissions),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+
+    return {
+      guard: new PermissionsGuard(reflector, resolver),
+      resolver,
+    };
+  }
+
+  it('allows when no permission decorator exists on route', async () => {
+    const { guard } = createGuard([]);
+    const context = createHttpContext({
+      user: baseUser(),
+      url: '/api/alerts',
+    });
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+  });
+
+  it('throws unauthorized when request user is missing', async () => {
+    const { guard } = createGuard(['alerts.alerts.read']);
+    const context = createHttpContext({ url: '/api/alerts' });
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it('enforces permissions for admin on non-IAM routes by default', async () => {
+    const { guard } = createGuard(['alerts.alerts.write']);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['admin'], permissions: [] }),
+      url: '/api/alerts',
+    });
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('blocks admin IAM bootstrap path without bound permissions by default', async () => {
+    const { guard } = createGuard(['iam.roles.read']);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['admin'], permissions: [] }),
+      url: '/api/iam/roles',
+    });
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('allows admin IAM bootstrap path when explicit toggle is enabled', async () => {
+    process.env.IAM_ALLOW_ADMIN_IAM_BOOTSTRAP = 'true';
+    const { guard } = createGuard(['iam.roles.read'], ['alerts.alerts.read']);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['admin'], permissions: [] }),
+      url: '/api/iam/roles',
+    });
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+  });
+
+  it('blocks admin IAM bootstrap path when bootstrap toggle is disabled', async () => {
+    process.env.IAM_ALLOW_ADMIN_IAM_BOOTSTRAP = 'false';
+    const { guard } = createGuard(['iam.roles.read']);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['admin'], permissions: [] }),
+      url: '/api/iam/roles',
+    });
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('allows legacy admin bypass only when explicit env toggle is enabled', async () => {
+    process.env.IAM_ADMIN_PERMISSION_BYPASS = 'true';
+    const { guard } = createGuard(['alerts.alerts.write']);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['admin'], permissions: [] }),
+      url: '/api/alerts',
+    });
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+  });
+
+  it('allows when resolved permissions include required permission', async () => {
+    const { guard } = createGuard(
+      ['alerts.alerts.read'],
+      ['alerts.alerts.read'],
+    );
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/alerts',
+    });
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+  });
+
+  it('resolves permissions using client principal type when request identity is a client', async () => {
+    const { guard, resolver } = createGuard(
+      ['alerts.alerts.read'],
+      ['alerts.alerts.read'],
+    );
+    const context = createHttpContext({
+      user: baseUser({
+        sub: 'service-account-ai-service',
+        principalType: 'client',
+        principalIds: ['service-account-ai-service', 'ai-service'],
+      }),
+      url: '/api/alerts',
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect((resolver.resolvePermissions as jest.Mock).mock.calls[0][1]).toBe(
+      'client',
+    );
+  });
+
+  it('allows scope-filtered list routes when principal has required permission in any scope', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(['camera.streams.read']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/live/cameras',
+    });
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+  });
+
+  it('treats alert taxonomy metadata as a scope-aware read route', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(['alerts.alerts.read']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/alerts/taxonomy',
+      method: 'GET',
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'demo',
+      'user',
+      'user-sub',
+      ['alerts.alerts.read'],
+      undefined,
+      expect.any(String),
+    );
+  });
+
+  it('treats operations ledger routes as scope-aware', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(['operations.ledger.read']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/operations-ledger/events?siteId=site-1',
+      method: 'GET',
+      query: { siteId: 'site-1' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'demo',
+      'user',
+      'user-sub',
+      ['operations.ledger.read'],
+      undefined,
+      expect.any(String),
+    );
+  });
+
+  it('treats live rtsp access as a scope-aware route', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(['camera.streams.read']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/live/rtsp-access?agentId=veyviz_mall_floor3&cameraId=cam-01&variant=hd_ai',
+      query: {
+        agentId: 'veyviz_mall_floor3',
+        cameraId: 'cam-01',
+        variant: 'hd_ai',
+      },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+  });
+
+  it('treats live HD status as a target-scoped permission check', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(['camera.streams.read']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/live/hd-status?agentId=agent-1&cameraId=camera-1',
+      method: 'GET',
+      query: { agentId: 'agent-1', cameraId: 'camera-1' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
+    ).toMatchObject({
+      cameraId: 'camera-1',
+    });
+  });
+
+  it('treats AI rule criteria routes as camera-scoped topology checks', async () => {
+    const reflector = {
+      getAllAndOverride: jest
+        .fn()
+        .mockReturnValue(['topology.ai_rule_criteria.read']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest
+        .fn()
+        .mockResolvedValue(['topology.ai_rule_criteria.read']),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/topology/cameras/agent-1-cam-01/ai-rule-criteria',
+      method: 'GET',
+      params: { registryId: 'agent-1-cam-01' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
+    ).toMatchObject({
+      cameraId: 'agent-1-cam-01',
+    });
+  });
+
+  it('rejects camera-targeted AI criteria routes when only another scoped binding exists', async () => {
+    const reflector = {
+      getAllAndOverride: jest
+        .fn()
+        .mockReturnValue(['topology.ai_rule_criteria.read']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/topology/cameras/agent-2-cam-99/ai-rule-criteria',
+      method: 'GET',
+      params: { registryId: 'agent-2-cam-99' },
+    });
+
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
+    ).toMatchObject({
+      cameraId: 'agent-2-cam-99',
+    });
+  });
+
+  it('rejects topology camera routes when the body camera id disagrees with the path camera id', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(['topology.polygons.write']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest
+        .fn()
+        .mockResolvedValue(['topology.polygons.write']),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['admin'], permissions: [] }),
+      url: '/api/topology/cameras/agent-2-cam-99/calibration',
+      method: 'PUT',
+      params: { registryId: 'agent-2-cam-99' },
+      body: { registryId: 'agent-1-cam-01' },
+    });
+
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'GET',
+      '/api/topology/cameras/agent-1-cam-01/calibration',
+      'topology.polygons.read',
+    ],
+    [
+      'PUT',
+      '/api/topology/cameras/agent-1-cam-01/calibration',
+      'topology.polygons.write',
+    ],
+    [
+      'POST',
+      '/api/topology/cameras/agent-1-cam-01/calibration/publish',
+      'topology.polygons.write',
+    ],
+    [
+      'GET',
+      '/api/topology/cameras/agent-1-cam-01/calibration-frame/image?frameId=frame-1',
+      'topology.polygons.read',
+    ],
+    [
+      'GET',
+      '/api/topology/cameras/agent-1-cam-01/calibration-readiness',
+      'topology.polygons.read',
+    ],
+    [
+      'DELETE',
+      '/api/topology/cameras/agent-1-cam-01/calibration',
+      'topology.polygons.delete',
+    ],
+  ])(
+    'treats %s %s as camera-scoped topology permission checks',
+    async (method, url, permission) => {
+      const reflector = {
+        getAllAndOverride: jest.fn().mockReturnValue([permission]),
+      } as unknown as Reflector;
+      const resolver = {
+        resolvePermissions: jest.fn().mockResolvedValue([permission]),
+        hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+        recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+      } as unknown as PermissionsResolverService;
+      const guard = new PermissionsGuard(reflector, resolver);
+      const context = createHttpContext({
+        user: baseUser({ roles: ['admin'], permissions: [] }),
+        url,
+        method,
+        params: { registryId: 'agent-1-cam-01' },
+      });
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+      expect(
+        (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
+      ).toMatchObject({
+        cameraId: 'agent-1-cam-01',
+      });
+    },
+  );
+
+  it('treats service-client calibration readiness callbacks as camera scoped when registryId is in the body', async () => {
+    const reflector = {
+      getAllAndOverride: jest
+        .fn()
+        .mockReturnValue(['topology.calibration_readiness.write']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest
+        .fn()
+        .mockResolvedValue(['topology.calibration_readiness.write']),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({
+        sub: 'ai-calibration-worker',
+        principalType: 'client',
+        roles: ['client'],
+      }),
+      url: '/api/topology/calibration-readiness',
+      method: 'POST',
+      body: { registryId: 'agent-1-cam-01' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
+    ).toMatchObject({
+      cameraId: 'agent-1-cam-01',
+    });
+  });
+
+  it('treats live HD lease creation as a scope-aware route', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(['camera.streams.read']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/live/hd-leases',
+      method: 'POST',
+      body: { agentId: 'agent-1', cameraId: 'camera-1' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
+    ).toMatchObject({
+      cameraId: 'camera-1',
+    });
+  });
+
+  it('treats PTZ camId payloads as target-scoped permission checks', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(['camera.ptz.control']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['admin'], permissions: [] }),
+      url: '/api/live/ptz',
+      method: 'POST',
+      body: { agentId: 'agent-1', camId: 'camera-1', action: 'left' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
+    ).toMatchObject({
+      cameraId: 'camera-1',
+    });
+  });
+
+  it('ignores forwarded IP headers unless the direct caller is trusted', async () => {
+    const { guard, resolver } = createGuard(
+      ['alerts.alerts.read'],
+      ['alerts.alerts.read'],
+    );
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/alerts',
+      headers: {
+        'x-forwarded-for': '203.0.113.10',
+      },
+      socket: { remoteAddress: '::ffff:127.0.0.1' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
+    ).toMatchObject({
+      sourceIp: '127.0.0.1',
+    });
+  });
+
+  it('uses forwarded IP headers only when the direct caller matches trusted proxy CIDRs', async () => {
+    process.env.API_TRUSTED_PROXY_CIDRS = '10.0.0.0/8';
+    const { guard, resolver } = createGuard(
+      ['alerts.alerts.read'],
+      ['alerts.alerts.read'],
+    );
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/alerts',
+      headers: {
+        'x-forwarded-for': '203.0.113.10, 10.0.0.2',
+      },
+      socket: { remoteAddress: '10.1.2.3' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
+    ).toMatchObject({
+      sourceIp: '203.0.113.10',
+    });
+  });
+
+  it('propagates request ids to downstream permission resolution calls', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(['camera.streams.read']),
+    } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }),
+      url: '/api/live/cameras',
+      headers: {
+        'x-request-id': 'req-guard-123',
+      },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect((resolver.resolvePermissions as jest.Mock).mock.calls[0][4]).toBe(
+      'req-guard-123',
+    );
+    expect(
+      (resolver.hasAnyScopedPermission as jest.Mock).mock.calls[0][5],
+    ).toBe('req-guard-123');
+  });
+});

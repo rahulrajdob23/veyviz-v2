@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "recordings_src_main_ts",
+      "label": "main.ts",
+      "file_type": "code",
+      "source_file": "recordings\\src\\main.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "recordings_src_main_ts",
+      "target": "recordings_src_bootstrap_microservice",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\main.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_main_ts",
+      "target": "recordings_src_modules_recordings_module",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\main.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

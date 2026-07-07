@@ -1,0 +1,153 @@
+{
+  "nodes": [
+    {
+      "id": "recordings_src_domains_recordings_recordings_controller_ts",
+      "label": "recordings.controller.ts",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "recordings_controller_recordingsdomaincontroller",
+      "label": "RecordingsDomainController",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L6"
+    },
+    {
+      "id": "recordings_controller_recordingsdomaincontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L7"
+    },
+    {
+      "id": "recordings_controller_recordingsdomaincontroller_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L10"
+    },
+    {
+      "id": "recordings_controller_recordingsdomaincontroller_get",
+      "label": ".get()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L15"
+    },
+    {
+      "id": "recordings_controller_recordingsdomaincontroller_signedurl",
+      "label": ".signedUrl()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "recordings_controller_recordingsdomaincontroller_delete",
+      "label": ".delete()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L25"
+    },
+    {
+      "id": "recordings_controller_recordingsdomaincontroller_ingest",
+      "label": ".ingest()",
+      "file_type": "code",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L30"
+    }
+  ],
+  "edges": [
+    {
+      "source": "recordings_src_domains_recordings_recordings_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_domains_recordings_recordings_controller_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_domains_recordings_recordings_controller_ts",
+      "target": "recordings_src_domains_recordings_recordings_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_src_domains_recordings_recordings_controller_ts",
+      "target": "recordings_controller_recordingsdomaincontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_controller_recordingsdomaincontroller",
+      "target": "recordings_controller_recordingsdomaincontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_controller_recordingsdomaincontroller",
+      "target": "recordings_controller_recordingsdomaincontroller_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_controller_recordingsdomaincontroller",
+      "target": "recordings_controller_recordingsdomaincontroller_get",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_controller_recordingsdomaincontroller",
+      "target": "recordings_controller_recordingsdomaincontroller_signedurl",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_controller_recordingsdomaincontroller",
+      "target": "recordings_controller_recordingsdomaincontroller_delete",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "recordings_controller_recordingsdomaincontroller",
+      "target": "recordings_controller_recordingsdomaincontroller_ingest",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

@@ -1,0 +1,263 @@
+{
+  "nodes": [
+    {
+      "id": "web_tests_e2e_prod_lpr_spec_ts",
+      "label": "prod-lpr.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "prod_lpr_spec_assertprodcreds",
+      "label": "assertProdCreds()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "prod_lpr_spec_collectpageproblems",
+      "label": "collectPageProblems()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L31"
+    },
+    {
+      "id": "prod_lpr_spec_readsession",
+      "label": "readSession()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L55"
+    },
+    {
+      "id": "prod_lpr_spec_signin",
+      "label": "signIn()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L62"
+    },
+    {
+      "id": "prod_lpr_spec_readbodytext",
+      "label": "readBodyText()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L108"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_tests_e2e_prod_lpr_spec_ts",
+      "target": "test",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_prod_lpr_spec_ts",
+      "target": "node_child_process",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_prod_lpr_spec_ts",
+      "target": "node_path",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_prod_lpr_spec_ts",
+      "target": "node_util",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_prod_lpr_spec_ts",
+      "target": "prod_lpr_spec_assertprodcreds",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_prod_lpr_spec_ts",
+      "target": "prod_lpr_spec_collectpageproblems",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L31",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_prod_lpr_spec_ts",
+      "target": "prod_lpr_spec_readsession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_prod_lpr_spec_ts",
+      "target": "prod_lpr_spec_signin",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_prod_lpr_spec_ts",
+      "target": "prod_lpr_spec_readbodytext",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L108",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "prod_lpr_spec_assertprodcreds",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_assertprodcreds",
+      "callee": "expect",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_assertprodcreds",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_assertprodcreds",
+      "callee": "expect",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L28"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_collectpageproblems",
+      "callee": "on",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L33"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_collectpageproblems",
+      "callee": "on",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L36"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_collectpageproblems",
+      "callee": "on",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L47"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_readsession",
+      "callee": "evaluate",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "execFileAsync",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "trim",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L79"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "warn",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "trim",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "parse",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L83"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "addCookies",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L94"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "context",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L94"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "goto",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "toBeTruthy",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_signin",
+      "callee": "poll",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_readbodytext",
+      "callee": "innerText",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L109"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_readbodytext",
+      "callee": "locator",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L109"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_readbodytext",
+      "callee": "trim",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L110"
+    },
+    {
+      "caller_nid": "prod_lpr_spec_readbodytext",
+      "callee": "replace",
+      "source_file": "web\\tests\\e2e\\prod-lpr.spec.ts",
+      "source_location": "L110"
+    }
+  ]
+}

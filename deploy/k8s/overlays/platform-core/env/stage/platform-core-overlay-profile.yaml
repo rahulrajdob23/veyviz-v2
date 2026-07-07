@@ -1,0 +1,82 @@
+apiVersion: veyviz.io/v1alpha1
+kind: PlatformCoreOverlayProfile
+metadata:
+  name: platform-core-stage
+  annotations:
+    veyviz.io/scaffold: "true"
+    veyviz.io/source-doc: docs/k8s-migration-supervisor-pack.md
+spec:
+  scope: environment
+  environmentProfile:
+    name: stage
+    platform: gke-standard-regional
+    cloudProjectRef: <project-id>
+    regionRef: <region>
+  namespace:
+    name: veyviz-stage-platform-core
+    template: veyviz-<env>-platform-core
+  platformCore:
+    capabilityPackRef: platform-core
+    servicePackRef: platform-core
+    workloadRefs:
+      - web
+      - api-gateway-core
+      - topology-service
+      - keycloak
+  foundationRefs:
+    namespaces:
+      - veyviz-stage-platform-core
+      - veyviz-system
+      - veyviz-ingress
+    metadataProfile: foundation-common-metadata
+    secretDeliveryFoundation: external-secrets-secret-manager-foundation
+    istioFoundation: selective-istio-foundation
+  securityRefs:
+    workloadIdentityProfile: phase-1-gke-wif
+    kubernetesServiceAccounts:
+      - web
+      - api-gateway-core
+      - topology-service
+      - keycloak
+    secretDelivery:
+      secretProviderClasses:
+        - web-secret-manager-placeholder
+        - api-gateway-core-secret-manager-placeholder
+        - topology-service-secret-manager-placeholder
+      externalSecrets:
+        - keycloak-secret-sync-placeholder
+    istioProfile: phase-1-selective-istio
+  deployBindingRefs:
+    configSecretBindingProfile: platform-core-config-secret-bindings
+    configMaps:
+      - web-config
+      - api-gateway-core-config
+      - topology-service-config
+      - keycloak-config
+    serviceAccounts:
+      - web
+      - api-gateway-core
+      - topology-service
+      - keycloak
+    workloadIdentityProfile: phase-1-gke-wif
+    dbEndpointPlaceholders:
+      - keycloak-postgres
+      - topology-mongodb
+      - topology-redis
+    overlayFillState: placeholder-only
+  connectivityRefs:
+    modeSource: TenantDeploymentProfile.spec.connectivity.mode
+    allowedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    publicHttpsSurfaceRef: public-https
+    privateMachineMediaSurfaceRef: private-machine-media
+  guardrails:
+    placeholderOnly: true
+    realProjectIdsAllowed: false
+    bucketNamesAllowed: false
+    inlineSecretsAllowed: false
+    liveWorkloadIdentityPrincipalsAllowed: false
+    cloudBootstrapImplemented: false

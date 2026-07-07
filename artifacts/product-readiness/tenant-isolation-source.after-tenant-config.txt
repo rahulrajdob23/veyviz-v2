@@ -1,0 +1,5 @@
+Tenant isolation source gate failed:
+- deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml: bootstrap runtime-config MQTT ACL skeleton must not start with broad tenant wildcards
+- services/alerts/src/app.service.ts: alerts AI-rule topology fallback must require returned cameras to carry the request tenantId
+- services/analytics/src/services/analytics.service.ts: analytics registry hydration must reject missing or mismatched topology tenantId
+- services/analytics/src/services/analytics-queries.service.ts: analytics LPR visit read-after-write reloads must be tenant-qualified (expected 2, found 3)

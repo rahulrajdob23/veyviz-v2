@@ -1,0 +1,547 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_callbacks_forensics_callback_event_ts",
+      "label": "forensics-callback-event.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "forensics_callback_event_normalizeresult",
+      "label": "normalizeResult()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L52"
+    },
+    {
+      "id": "forensics_callback_event_normalizeevidencerefs",
+      "label": "normalizeEvidenceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L95"
+    },
+    {
+      "id": "forensics_callback_event_normalizefacerefs",
+      "label": "normalizeFaceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L174"
+    },
+    {
+      "id": "forensics_callback_event_normalizeforensicscallbackresults",
+      "label": "normalizeForensicsCallbackResults()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L178"
+    },
+    {
+      "id": "forensics_callback_event_normalizeforensicscallbackevent",
+      "label": "normalizeForensicsCallbackEvent()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L238"
+    },
+    {
+      "id": "forensics_callback_event_buildforensicscallbackhistoryitem",
+      "label": "buildForensicsCallbackHistoryItem()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L326"
+    },
+    {
+      "id": "forensics_callback_event_normalizetaskerror",
+      "label": "normalizeTaskError()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L352"
+    },
+    {
+      "id": "forensics_callback_event_dedupeevidencerefs",
+      "label": "dedupeEvidenceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L371"
+    },
+    {
+      "id": "forensics_callback_event_dedupefacerefs",
+      "label": "dedupeFaceRefs()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L386"
+    },
+    {
+      "id": "forensics_callback_event_buildforensicscallbackdedupekey",
+      "label": "buildForensicsCallbackDedupeKey()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L399"
+    },
+    {
+      "id": "forensics_callback_event_normalizeresultsforsignature",
+      "label": "normalizeResultsForSignature()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L420"
+    },
+    {
+      "id": "forensics_callback_event_normalizeforsignature",
+      "label": "normalizeForSignature()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L445"
+    },
+    {
+      "id": "forensics_callback_event_stablestringify",
+      "label": "stableStringify()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L461"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "node_crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_src_services_forensics_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_normalizeresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L52",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_normalizeevidencerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L95",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_normalizefacerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L174",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_normalizeforensicscallbackresults",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L178",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_normalizeforensicscallbackevent",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L238",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_buildforensicscallbackhistoryitem",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L326",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_normalizetaskerror",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L352",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_dedupeevidencerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L371",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_dedupefacerefs",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L386",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_buildforensicscallbackdedupekey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L399",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_normalizeresultsforsignature",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L420",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_normalizeforsignature",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L445",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_callbacks_forensics_callback_event_ts",
+      "target": "forensics_callback_event_stablestringify",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L461",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizeresult",
+      "target": "forensics_callback_event_normalizeevidencerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L57",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizeresult",
+      "target": "forensics_callback_event_normalizefacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L71",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizeevidencerefs",
+      "target": "forensics_callback_event_dedupeevidencerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L171",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizefacerefs",
+      "target": "forensics_callback_event_dedupefacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L175",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizeforensicscallbackresults",
+      "target": "forensics_callback_event_normalizeevidencerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L222",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizeforensicscallbackevent",
+      "target": "forensics_callback_event_normalizeforensicscallbackresults",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L252",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizeforensicscallbackevent",
+      "target": "forensics_callback_event_dedupeevidencerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L269",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizeforensicscallbackevent",
+      "target": "forensics_callback_event_dedupefacerefs",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L274",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizeforensicscallbackevent",
+      "target": "forensics_callback_event_buildforensicscallbackdedupekey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L278",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_normalizeforensicscallbackevent",
+      "target": "forensics_callback_event_normalizetaskerror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L288",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_buildforensicscallbackdedupekey",
+      "target": "forensics_callback_event_stablestringify",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L408",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_buildforensicscallbackdedupekey",
+      "target": "forensics_callback_event_normalizeresultsforsignature",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L412",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_buildforensicscallbackdedupekey",
+      "target": "forensics_callback_event_normalizeforsignature",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L415",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_callback_event_stablestringify",
+      "target": "forensics_callback_event_normalizeforsignature",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L462",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "forensics_callback_event_normalizeevidencerefs",
+      "callee": "map",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeevidencerefs",
+      "callee": "push",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L114"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeevidencerefs",
+      "callee": "push",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L127"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeevidencerefs",
+      "callee": "push",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeevidencerefs",
+      "callee": "push",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L153"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizefacerefs",
+      "callee": "map",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L175"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforensicscallbackresults",
+      "callee": "map",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L190"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforensicscallbackresults",
+      "callee": "trim",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L211"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforensicscallbackresults",
+      "callee": "trim",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L217"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforensicscallbackevent",
+      "callee": "randomUUID",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L243"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforensicscallbackevent",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L272"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforensicscallbackevent",
+      "callee": "flatMap",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L276"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforensicscallbackevent",
+      "callee": "parse",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L305"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforensicscallbackevent",
+      "callee": "toISOString",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L310"
+    },
+    {
+      "caller_nid": "forensics_callback_event_buildforensicscallbackhistoryitem",
+      "callee": "parse",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L330"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizetaskerror",
+      "callee": "parse",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L363"
+    },
+    {
+      "caller_nid": "forensics_callback_event_dedupeevidencerefs",
+      "callee": "filter",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L375"
+    },
+    {
+      "caller_nid": "forensics_callback_event_dedupefacerefs",
+      "callee": "filter",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L388"
+    },
+    {
+      "caller_nid": "forensics_callback_event_buildforensicscallbackdedupekey",
+      "callee": "digest",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L417"
+    },
+    {
+      "caller_nid": "forensics_callback_event_buildforensicscallbackdedupekey",
+      "callee": "update",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L417"
+    },
+    {
+      "caller_nid": "forensics_callback_event_buildforensicscallbackdedupekey",
+      "callee": "createHash",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L417"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeresultsforsignature",
+      "callee": "sort",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L423"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeresultsforsignature",
+      "callee": "map",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L423"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforsignature",
+      "callee": "isArray",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L446"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforsignature",
+      "callee": "map",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L447"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforsignature",
+      "callee": "sort",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L452"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforsignature",
+      "callee": "filter",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L452"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforsignature",
+      "callee": "entries",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L452"
+    },
+    {
+      "caller_nid": "forensics_callback_event_normalizeforsignature",
+      "callee": "reduce",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L455"
+    },
+    {
+      "caller_nid": "forensics_callback_event_stablestringify",
+      "callee": "stringify",
+      "source_file": "forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "source_location": "L462"
+    }
+  ]
+}

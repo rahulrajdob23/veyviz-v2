@@ -1,0 +1,41 @@
+apiVersion: veyviz.io/v1alpha1
+kind: RecordingsSignedUrlPlaceholderProfile
+metadata:
+  name: recordings-signed-url-placeholders
+  labels:
+    app.kubernetes.io/name: recordings
+    app.kubernetes.io/component: signed-url-placeholder
+    veyviz.io/service-pack: recordings
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/adr/ADR-004-storage-strategy-phase-1-vs-phase-2.md,docs/adr/ADR-006-redis-stability-and-eventing-strategy.md
+spec:
+  implementationState: placeholder-only
+  ownerWorkload: recordings-service
+  signedUrlPolicyRef: recordings-signed-url-policy
+  primaryAuthority: gcs-signed-url
+  objectStoreRef: recordings-gcs
+  configKeys:
+    ttlSeconds: SIGNED_URL_TTL_SECONDS
+    cacheTtlSeconds: SIGNED_URL_CACHE_TTL_SECONDS
+    gcsTtlSeconds: GCS_SIGNED_URL_TTL_SEC
+    publicRead: GCS_PUBLIC_READ
+    publicBaseUrl: GCS_PUBLIC_BASE_URL
+  defaults:
+    ttlSeconds: 300
+    cacheTtlSeconds: 30
+    publicRead: false
+  accessModel:
+    browserApiRequests: keycloak-oidc-and-recording-permissions
+    machineMediaIngest: service-client-recordings-ingest
+    directObjectAccess: signed-url-only
+    proxyMediaThroughApi: false
+  legacyVaultFallback:
+    state: placeholder-only
+    enabledInBase: false
+    reason: current service has a Vault fallback, but GCS is the phase 1 recordings object-store authority
+    liveTokenValuesInGitAllowed: false
+  guardrails:
+    signedUrlTtlMustBeExplicitInOverlay: true
+    realSecretValuesInGitAllowed: false
+    publicReadDefaultAllowed: false

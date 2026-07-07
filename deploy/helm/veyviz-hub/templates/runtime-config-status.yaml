@@ -1,0 +1,21 @@
+{{- $runtimeConfig := .Values.runtimeConfig | default dict -}}
+{{- $statusConfigMap := index $runtimeConfig "statusConfigMap" | default dict -}}
+{{- if and .Values.runtimeBundle.enabled (ne (toString (index $statusConfigMap "enabled")) "false") }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runtime-config-status
+  labels:
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/part-of: veyviz-hub
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+    runtime.veyviz.com/surface: status
+    veyviz.io/tenant: {{ .Values.tenant.id | quote }}
+    veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
+  annotations:
+    runtime.veyviz.com/controller-owned-data: "true"
+    runtime.veyviz.com/helm-skeleton: "true"
+{{- end }}

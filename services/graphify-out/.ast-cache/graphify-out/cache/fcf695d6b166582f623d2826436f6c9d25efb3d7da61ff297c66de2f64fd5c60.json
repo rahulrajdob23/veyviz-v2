@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_heartbeat_ingest_contract_spec_ts",
+      "label": "heartbeat-ingest.contract.spec.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\heartbeat-ingest.contract.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_heartbeat_ingest_contract_spec_ts",
+      "target": "topology_src_services_agents_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\heartbeat-ingest.contract.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_heartbeat_ingest_contract_spec_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\heartbeat-ingest.contract.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

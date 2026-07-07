@@ -1,0 +1,317 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: live-video-private-first-boundary
+  labels:
+    app.kubernetes.io/name: live-video
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/public-https-surface: signaling-and-browser-websockets-via-gateway-only
+    connectivity.veyviz.com/private-machine-media-surface: rtsp-mqtt-and-connector-signaling
+    connectivity.veyviz.com/turn-surface: separate-turn-edge-not-public-https
+    connectivity.veyviz.com/redis-public-exposure: 'false'
+    connectivity.veyviz.com/database-public-exposure: 'false'
+    connectivity.veyviz.com/raw-rtsp-public-exposure: 'false'
+    connectivity.veyviz.com/raw-mqtt-public-exposure: 'false'
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: live-video
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 35.191.0.0/16
+        - ipBlock:
+            cidr: 130.211.0.0/22
+      ports:
+        - protocol: TCP
+          port: 4000
+        - protocol: TCP
+          port: 5000
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 5000
+        - protocol: TCP
+          port: 4000
+        - protocol: TCP
+          port: 8889
+        - protocol: TCP
+          port: 9997
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
+      ports:
+        - protocol: TCP
+          port: 8889
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: private-access-gateway
+      ports:
+        - protocol: TCP
+          port: 5000
+        - protocol: TCP
+          port: 8554
+        - protocol: TCP
+          port: 8883
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: machine-ingress
+      ports:
+        - protocol: TCP
+          port: 8554
+        - protocol: TCP
+          port: 8883
+    - from:
+        - podSelector:
+            matchLabels:
+              veyviz.io/service-pack: live-video
+      ports:
+        - protocol: TCP
+          port: 8554
+        - protocol: TCP
+          port: 8883
+        - protocol: TCP
+          port: 8884
+        - protocol: TCP
+          port: 9001
+        - protocol: TCP
+          port: 9997
+        - protocol: UDP
+          port: 3478
+        - protocol: TCP
+          port: 3478
+        - protocol: UDP
+          port: 5349
+        - protocol: TCP
+          port: 5349
+        - protocol: UDP
+          port: 49152
+          endPort: 50175
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: turn-edge
+      ports:
+        - protocol: UDP
+          port: 3478
+        - protocol: TCP
+          port: 3478
+        - protocol: UDP
+          port: 5349
+        - protocol: TCP
+          port: 5349
+        - protocol: UDP
+          port: 49152
+          endPort: 50175
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: UDP
+          port: 3478
+        - protocol: TCP
+          port: 3478
+        - protocol: UDP
+          port: 5349
+        - protocol: TCP
+          port: 5349
+        - protocol: UDP
+          port: 49152
+          endPort: 50175
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: live-video-turn-edge-public-relay-egress
+  labels:
+    app.kubernetes.io/name: turn
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/egress-surface: turn-public-relay-udp-any-peer-port
+    connectivity.veyviz.com/public-https-surface: not-an-ingress-policy
+    connectivity.veyviz.com/turn-relay-port-range: '49152-50175/udp'
+    connectivity.veyviz.com/turn-relay-egress-note: peer destination ports are ICE-chosen, not coturn local relay ports
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: turn
+      app.kubernetes.io/component: live-video
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: UDP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: live-video-egress-boundary
+  labels:
+    app.kubernetes.io/name: live-video
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/egress-surface: dns-internal-control-media-secret-manager-wif-placeholders
+    connectivity.veyviz.com/unrestricted-egress: 'false'
+    connectivity.veyviz.com/real-hosts-in-base: 'false'
+    connectivity.veyviz.com/real-ip-blocks-in-base: 'false'
+    connectivity.veyviz.com/public-https-surface: not-an-ingress-policy
+    connectivity.veyviz.com/private-machine-media-surface: internal-live-video-only
+    connectivity.veyviz.com/turn-surface: separate-turn-edge-overlay-must-plan-peer-egress
+    connectivity.veyviz.com/redis-public-exposure: 'false'
+    connectivity.veyviz.com/database-public-exposure: 'false'
+    connectivity.veyviz.com/raw-rtsp-public-exposure: 'false'
+    connectivity.veyviz.com/raw-mqtt-public-exposure: 'false'
+    secrets.veyviz.com/egress-placeholder: secret-manager-wif-through-overlay-egress-gateway
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: live-video
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <cluster-dns-ip>/32
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: <cluster-pod-cidr>
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: node-local-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: shared-cell
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 3001
+        - protocol: TCP
+          port: 3443
+        - protocol: TCP
+          port: 443
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: shared-cell
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 8443
+        - protocol: TCP
+          port: 443
+    - to:
+        - podSelector:
+            matchLabels:
+              veyviz.io/service-pack: live-video
+      ports:
+        - protocol: TCP
+          port: 4000
+        - protocol: TCP
+          port: 5000
+        - protocol: TCP
+          port: 8554
+        - protocol: TCP
+          port: 8883
+        - protocol: TCP
+          port: 8884
+        - protocol: TCP
+          port: 8889
+        - protocol: TCP
+          port: 9001
+        - protocol: TCP
+          port: 9997
+        - protocol: UDP
+          port: 3478
+        - protocol: TCP
+          port: 3478
+        - protocol: UDP
+          port: 5349
+        - protocol: TCP
+          port: 5349
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              egress.veyviz.com/surface: secret-manager-wif-placeholder
+      ports:
+        - protocol: TCP
+          port: 443
+    - to:
+        - ipBlock:
+            cidr: <live-video-redis-ip>/32
+      ports:
+        - protocol: TCP
+          port: 6379

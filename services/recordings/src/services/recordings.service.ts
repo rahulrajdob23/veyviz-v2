@@ -1,0 +1,445 @@
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { FilterQuery, Model, Types, isValidObjectId } from 'mongoose';
+import { RecordingEntity } from '../models/recording.model';
+import { RecordingListQuery } from '../dto/common';
+import { paginate } from '../db/paginate';
+import { VaultService } from './vault.service';
+import { RecordingListItem } from '../dto/recordings.dto';
+import { StorageService } from './storage.service';
+import { RecordingIngestInput } from '../dto/media.dto';
+import { normalizeId, normalizeString } from '../utils/normalize';
+import { parseGcsUrl, sanitizeObjectKey } from '../utils/storage';
+
+type ScopedRecordingListQuery = RecordingListQuery & {
+  cameraIds?: string[];
+};
+
+@Injectable()
+export class RecordingsService {
+  private readonly logger = new Logger(RecordingsService.name);
+
+  constructor(
+    @InjectModel(RecordingEntity.name)
+    private readonly recordingModel: Model<RecordingEntity>,
+    private readonly vaultService: VaultService,
+    private readonly storage: StorageService,
+  ) {}
+
+  async ingest(dto: RecordingIngestInput, tenantId: string) {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recording ingest');
+    if (!dto?.recordingId) {
+      throw new BadRequestException('recordingId is required');
+    }
+    const cameraId = normalizeId(dto.camera?.id) ?? dto.camera?.id;
+    const floorId = normalizeId(dto.floor?.id) ?? dto.floor?.id;
+    const zoneId = normalizeId(dto.zone?.id) ?? dto.zone?.id;
+    if (!cameraId || !floorId || !zoneId) {
+      throw new BadRequestException('camera.id, floor.id and zone.id are required');
+    }
+    if (dto.time?.start === undefined || dto.time?.end === undefined) {
+      throw new BadRequestException('recording time start/end are required');
+    }
+    if (!dto.media?.bucket || !dto.media?.objectKey) {
+      throw new BadRequestException('media.bucket and media.objectKey are required');
+    }
+
+    const objectKey =
+      sanitizeObjectKey(dto.media.bucket, dto.media.objectKey) ?? dto.media.objectKey;
+    const tenantScopedObjectKey = this.requireTenantScopedObjectKey(
+      normalizedTenantId,
+      dto.media.bucket,
+      objectKey,
+      'recording media',
+    );
+    const publicUrl = this.resolvePublicUrl(
+      normalizedTenantId,
+      dto.media.bucket,
+      tenantScopedObjectKey,
+      dto.media.publicUrl,
+    );
+
+    const doc = await this.recordingModel
+      .findOneAndUpdate(
+        { id: dto.recordingId, tenantId: normalizedTenantId },
+        {
+          tenantId: normalizedTenantId,
+          id: dto.recordingId,
+          cameraId,
+          cameraName: normalizeString(dto.camera?.name) ?? dto.camera.id,
+          floorId,
+          floorName: normalizeString(dto.floor?.name) ?? dto.floor.id,
+          zoneId,
+          zoneName: normalizeString(dto.zone?.name) ?? dto.zone.id,
+          tStart: dto.time.start,
+          tEnd: dto.time.end,
+          vaultKey: tenantScopedObjectKey,
+          storageBucket: dto.media.bucket,
+          publicUrl,
+          durationSeconds: dto.media.durationSeconds,
+          sizeBytes: dto.media.sizeBytes,
+          meta: dto.metadata,
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      )
+      .lean()
+      .exec();
+
+    return { id: doc?.id ?? dto.recordingId };
+  }
+
+  async list(query: ScopedRecordingListQuery, tenantId?: string) {
+    const { page, limit, camera, cameraId, from, to } = query;
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
+
+    const targetCamera = normalizeId(cameraId ?? camera);
+    const filter: FilterQuery<RecordingEntity> = { tenantId: normalizedTenantId };
+
+    if (targetCamera && targetCamera !== 'all') {
+      filter.cameraId = targetCamera;
+    } else if (Array.isArray(query.cameraIds)) {
+      const normalizedCameraIds = query.cameraIds
+        .map((cameraKey) => normalizeId(cameraKey) ?? cameraKey)
+        .filter((cameraKey): cameraKey is string => Boolean(cameraKey));
+      filter.cameraId = normalizedCameraIds.length > 0 ? { $in: normalizedCameraIds } : { $in: [] };
+    }
+
+    if (from) {
+      filter.tEnd = {
+        ...(filter.tEnd as Record<string, unknown> | undefined),
+        $gte: from,
+      };
+    }
+
+    if (to) {
+      filter.tStart = {
+        ...(filter.tStart as Record<string, unknown> | undefined),
+        $lte: to,
+      };
+    }
+
+    const pageResult = await paginate<RecordingEntity>(this.recordingModel, {
+      page,
+      limit,
+      filter,
+      sort: { tStart: -1 },
+    });
+
+    const data = pageResult.data.map((record) =>
+      this.toListItem(record as RecordingEntity & { _id?: Types.ObjectId }),
+    );
+
+    return {
+      data,
+      meta: pageResult.meta,
+    };
+  }
+
+  async getSignedUrl(id: string, ttlSec?: number, tenantId?: string, allowedCameraIds?: string[]) {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
+    const record = await this.findRecording(id, normalizedTenantId);
+    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
+    const objectKey =
+      bucket && record.vaultKey
+        ? await this.resolveTenantScopedStorageObjectKey(
+            normalizedTenantId,
+            bucket,
+            record.vaultKey,
+            'recording media',
+          )
+        : this.requireTenantScopedObjectKey(
+            normalizedTenantId,
+            undefined,
+            record.vaultKey,
+            'recording media',
+          );
+
+    let signed: {
+      url: string;
+      exp: number;
+    } | null = null;
+    if (bucket && objectKey && this.storage.isEnabled()) {
+      try {
+        signed = await this.storage.signObject(bucket, objectKey, ttlSec);
+      } catch (error) {
+        this.logger.warn(
+          `Failed to sign recording ${record.id ?? id} from bucket ${bucket}: ${
+            (error as Error).message
+          }`,
+        );
+      }
+    }
+    if (!signed && record.publicUrl) {
+      this.assertPublicUrlMatchesObject(normalizedTenantId, bucket, objectKey, record.publicUrl);
+      signed = {
+        url: record.publicUrl,
+        exp: Date.now() + 365 * 24 * 60 * 60 * 1000,
+      };
+    }
+    if (!signed) {
+      const resolvedVaultKey = objectKey ?? record.vaultKey;
+      if (!resolvedVaultKey) {
+        throw new BadRequestException(
+          `Recording ${record.id ?? id} does not have a retrievable object key`,
+        );
+      }
+      signed = await this.vaultService.getSignedUrl(resolvedVaultKey, ttlSec);
+    }
+
+    const canonicalId = record.id ?? (record._id ? record._id.toString() : id);
+
+    return {
+      id: canonicalId,
+      signedUrl: signed.url,
+      signedUrlExp: signed.exp,
+    };
+  }
+
+  async getMediaMetadata(id: string, tenantId?: string, allowedCameraIds?: string[]) {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
+    const record = await this.findRecording(id, normalizedTenantId);
+    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
+    if (!bucket) {
+      throw new BadRequestException(`Recording ${record.id ?? id} does not have a storage bucket`);
+    }
+    const objectKey = record.vaultKey
+      ? await this.resolveTenantScopedStorageObjectKey(
+          normalizedTenantId,
+          bucket,
+          record.vaultKey,
+          'recording media',
+        )
+      : undefined;
+    if (!objectKey) {
+      throw new BadRequestException(`Recording ${record.id ?? id} does not have media object key`);
+    }
+    const canonicalId = record.id ?? (record._id ? record._id.toString() : id);
+    return {
+      id: canonicalId,
+      tenantId: normalizedTenantId,
+      cameraId: record.cameraId,
+      bucket,
+      objectKey,
+      contentType: 'video/mp4',
+      fileName: this.fileNameFromObjectKey(objectKey, `${canonicalId}.mp4`),
+    };
+  }
+
+  async get(id: string, tenantId?: string, allowedCameraIds?: string[]) {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
+    const record = await this.findRecording(id, normalizedTenantId);
+    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    return {
+      data: this.toListItem(record),
+    };
+  }
+
+  async getById(id: string, tenantId?: string, allowedCameraIds?: string[]) {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
+    const record = await this.findRecording(id, normalizedTenantId);
+    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    return this.toListItem(record);
+  }
+
+  async delete(id: string, tenantId?: string, allowedCameraIds?: string[]) {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
+    const record = await this.findRecording(id, normalizedTenantId);
+    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
+    const objectKey =
+      bucket && record.vaultKey
+        ? await this.resolveTenantScopedStorageObjectKey(
+            normalizedTenantId,
+            bucket,
+            record.vaultKey,
+            'recording media',
+          )
+        : undefined;
+    if (bucket && objectKey && this.storage.isEnabled()) {
+      try {
+        await this.storage.deleteObject(bucket, objectKey);
+      } catch (error) {
+        this.logger.warn(
+          `Failed to delete recording media ${objectKey}: ${(error as Error).message}`,
+        );
+      }
+    }
+
+    const filter: FilterQuery<RecordingEntity> = record.id
+      ? { tenantId: normalizedTenantId, id: record.id }
+      : { tenantId: normalizedTenantId, _id: record._id };
+    await this.recordingModel.deleteOne(filter);
+    return { deleted: true };
+  }
+
+  private async findRecording(id: string, tenantId?: string) {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
+
+    const filters: FilterQuery<RecordingEntity>[] = [{ id }];
+
+    if (isValidObjectId(id)) {
+      filters.push({
+        _id: new Types.ObjectId(id),
+      } as FilterQuery<RecordingEntity>);
+    }
+
+    const orFilter: FilterQuery<RecordingEntity> =
+      filters.length > 1 ? { $or: filters } : filters[0];
+
+    const filter: FilterQuery<RecordingEntity> = { ...orFilter, tenantId: normalizedTenantId };
+
+    const record = await this.recordingModel.findOne(filter).lean().exec();
+
+    if (!record) {
+      throw new NotFoundException(`Recording ${id} not found`);
+    }
+
+    return record as RecordingEntity & { _id?: Types.ObjectId };
+  }
+
+  private toListItem(record: RecordingEntity & { _id?: Types.ObjectId }): RecordingListItem {
+    const id = this.resolveRecordId(record);
+    const tenantScopedVaultKey = this.isTenantScopedObjectKey(record.tenantId, record.vaultKey)
+      ? record.vaultKey
+      : undefined;
+
+    return {
+      id,
+      cameraId: record.cameraId,
+      cameraName: record.cameraName,
+      floorId: record.floorId,
+      floorName: record.floorName,
+      zoneId: record.zoneId,
+      zoneName: record.zoneName,
+      tStart: record.tStart,
+      tEnd: record.tEnd,
+      vaultKey: tenantScopedVaultKey ?? '',
+      meta: record.meta,
+      hasMedia: Boolean(tenantScopedVaultKey),
+    };
+  }
+
+  private resolveRecordId(record: RecordingEntity & { _id?: Types.ObjectId }) {
+    if (record.id) {
+      return record.id;
+    }
+
+    if (record._id) {
+      return record._id.toString();
+    }
+
+    throw new InternalServerErrorException('Recording is missing identifier metadata');
+  }
+
+  private fileNameFromObjectKey(objectKey: string, fallback: string) {
+    return (
+      objectKey
+        .split('/')
+        .filter(Boolean)
+        .pop()
+        ?.replace(/[^A-Za-z0-9_.-]+/g, '-') || fallback
+    );
+  }
+
+  private ensureCameraAllowed(cameraId: string, allowedCameraIds?: string[]): void {
+    if (!Array.isArray(allowedCameraIds)) {
+      return;
+    }
+    const normalizedAllowedCameraIds = new Set(
+      allowedCameraIds
+        .map((value) => normalizeId(value) ?? value)
+        .filter((value): value is string => Boolean(value)),
+    );
+    const normalizedCameraId = normalizeId(cameraId) ?? cameraId;
+    if (!normalizedAllowedCameraIds.has(normalizedCameraId)) {
+      throw new NotFoundException(`Recording for camera "${cameraId}" not found`);
+    }
+  }
+
+  private requireTenantId(tenantId: string | undefined, context: string) {
+    const normalizedTenantId = tenantId?.trim();
+    if (!normalizedTenantId) {
+      throw new BadRequestException(`tenantId is required for ${context}`);
+    }
+    return normalizedTenantId;
+  }
+
+  private async resolveTenantScopedStorageObjectKey(
+    tenantId: string,
+    bucket: string,
+    rawKey: string,
+    label: string,
+  ) {
+    const objectKey = this.requireTenantScopedObjectKey(tenantId, bucket, rawKey, label);
+    const resolvedObjectKey = await this.storage.resolveObjectKey(bucket, objectKey);
+    return this.requireTenantScopedObjectKey(tenantId, bucket, resolvedObjectKey, label);
+  }
+
+  private requireTenantScopedObjectKey(
+    tenantId: string,
+    bucket: string | undefined,
+    rawKey: string | undefined,
+    label: string,
+  ) {
+    const objectKey = sanitizeObjectKey(bucket, parseGcsUrl(rawKey)?.key ?? rawKey) ?? '';
+    const cleaned = objectKey.replace(/^\/+/, '').replace(/^\.[/\\]+/, '');
+    if (!cleaned || !this.isTenantScopedObjectKey(tenantId, cleaned)) {
+      throw new BadRequestException(`${label} object key is outside tenant scope`);
+    }
+    return cleaned;
+  }
+
+  private resolvePublicUrl(
+    tenantId: string,
+    bucket: string,
+    objectKey: string,
+    publicUrl?: string,
+  ) {
+    if (publicUrl) {
+      this.assertPublicUrlMatchesObject(tenantId, bucket, objectKey, publicUrl);
+      return publicUrl;
+    }
+    return this.storage.buildPublicUrl(bucket, objectKey);
+  }
+
+  private assertPublicUrlMatchesObject(
+    tenantId: string,
+    bucket: string | undefined,
+    objectKey: string | undefined,
+    publicUrl: string,
+  ) {
+    const parsed = parseGcsUrl(publicUrl);
+    if (
+      !bucket ||
+      !objectKey ||
+      !parsed ||
+      parsed.bucket !== bucket ||
+      parsed.key !== objectKey ||
+      !this.isTenantScopedObjectKey(tenantId, parsed.key)
+    ) {
+      throw new BadRequestException(
+        'recording media publicUrl must reference the same tenant-scoped object',
+      );
+    }
+  }
+
+  private isTenantScopedObjectKey(tenantId: string | undefined, objectKey: string | undefined) {
+    const normalizedTenantId = tenantId?.trim();
+    const cleaned = objectKey?.replace(/^\/+/, '').replace(/^\.[/\\]+/, '');
+    if (!normalizedTenantId || !cleaned) {
+      return false;
+    }
+    return (
+      cleaned.startsWith(`tenants/${normalizedTenantId}/`) ||
+      cleaned.startsWith(`${normalizedTenantId}/`)
+    );
+  }
+}

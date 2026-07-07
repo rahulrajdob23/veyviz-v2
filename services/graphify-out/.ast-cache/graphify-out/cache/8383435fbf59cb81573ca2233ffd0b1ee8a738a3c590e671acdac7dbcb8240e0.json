@@ -1,0 +1,138 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_forensics_client_principal_guard_ts",
+      "label": "client-principal.guard.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "client_principal_guard_forensicsclientprincipalguard",
+      "label": "ForensicsClientPrincipalGuard",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L14"
+    },
+    {
+      "id": "client_principal_guard_forensicsclientprincipalguard_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L15"
+    },
+    {
+      "id": "client_principal_guard_forensicsclientprincipalguard_canactivate",
+      "label": ".canActivate()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L17"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_forensics_client_principal_guard_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_forensics_client_principal_guard_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_forensics_client_principal_guard_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_forensics_client_principal_guard_ts",
+      "target": "api_gateway_src_auth_permissions_resolver_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_forensics_client_principal_guard_ts",
+      "target": "api_gateway_src_common_request_audit",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_forensics_client_principal_guard_ts",
+      "target": "client_principal_guard_forensicsclientprincipalguard",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "client_principal_guard_forensicsclientprincipalguard",
+      "target": "client_principal_guard_forensicsclientprincipalguard_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "client_principal_guard_forensicsclientprincipalguard",
+      "target": "client_principal_guard_forensicsclientprincipalguard_canactivate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L17",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "client_principal_guard_forensicsclientprincipalguard_canactivate",
+      "callee": "getRequest",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L18"
+    },
+    {
+      "caller_nid": "client_principal_guard_forensicsclientprincipalguard_canactivate",
+      "callee": "switchToHttp",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L18"
+    },
+    {
+      "caller_nid": "client_principal_guard_forensicsclientprincipalguard_canactivate",
+      "callee": "getRequestAuditMetadata",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L19"
+    },
+    {
+      "caller_nid": "client_principal_guard_forensicsclientprincipalguard_canactivate",
+      "callee": "recordAuditEvent",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "client_principal_guard_forensicsclientprincipalguard_canactivate",
+      "callee": "recordAuditEvent",
+      "source_file": "api-gateway\\src\\api\\forensics\\client-principal.guard.ts",
+      "source_location": "L41"
+    }
+  ]
+}

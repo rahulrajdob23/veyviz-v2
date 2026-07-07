@@ -1,0 +1,290 @@
+{{- if .Values.operationsLedgerSeed.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: operations-ledger-seed-script
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operations-ledger-seed
+data:
+  seed-operations-ledger.mjs: |
+    import { readFileSync } from 'node:fs';
+    import { createRequire } from 'node:module';
+
+    const require = createRequire('/app/package.json');
+    const { MongoClient } = require('mongodb');
+
+    const mongoUri = readSecretFile(requiredEnv('MONGO_URI_FILE'));
+    const analyticsDbName = requiredEnv('ANALYTICS_MONGO_DB');
+    const spec = JSON.parse(requiredEnv('OPERATIONS_LEDGER_SEED_SPEC_JSON'));
+    const now = new Date();
+
+    function requiredEnv(name) {
+      const value = process.env[name]?.trim();
+      if (!value) throw new Error(`${name} is required`);
+      return value;
+    }
+
+    function readSecretFile(filePath) {
+      return readFileSync(filePath, 'utf8').trim();
+    }
+
+    function asArray(value) {
+      return Array.isArray(value) ? value : [];
+    }
+
+    function cleanText(value) {
+      return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+    }
+
+    function textList(value) {
+      return asArray(value).map(cleanText).filter(Boolean);
+    }
+
+    async function upsertMany(collection, rows, uniqueKeys) {
+      if (!rows.length) return { collection: collection.collectionName, count: 0 };
+      const operations = rows.map((row) => {
+        const filter = Object.fromEntries(uniqueKeys.map((key) => [key, row[key]]));
+        return {
+          updateOne: {
+            filter,
+            update: { $set: row },
+            upsert: true,
+          },
+        };
+      });
+      const result = await collection.bulkWrite(operations, { ordered: true });
+      return {
+        collection: collection.collectionName,
+        count: rows.length,
+        matched: result.matchedCount,
+        modified: result.modifiedCount,
+        upserted: result.upsertedCount,
+      };
+    }
+
+    function buildTenantRows(tenant) {
+      const tenantId = cleanText(tenant.tenantId ?? tenant.id);
+      if (!tenantId) throw new Error('operationsLedgerSeed tenantId is required');
+      const metadata = {
+        ...(spec.metadata ?? {}),
+        ...(tenant.metadata ?? {}),
+        managedBy: spec.metadata?.managedBy ?? 'operations-ledger-seed',
+        source: spec.metadata?.source ?? 'helm-operations-ledger-seed',
+      };
+      const rulePacks = textList(tenant.rulePacks);
+      const areas = asArray(tenant.areas).map((area, index) => {
+        const areaId = cleanText(area.id);
+        const siteId = cleanText(area.siteId);
+        if (!areaId || !siteId) {
+          throw new Error(`operationsLedgerSeed area ${index + 1} for ${tenantId} needs id and siteId`);
+        }
+        return {
+          id: areaId,
+          tenantId,
+          siteId,
+          name: cleanText(area.name) ?? areaId,
+          areaType: cleanText(area.areaType) ?? 'custom',
+          cameraIds: textList(area.cameraIds),
+          drawingRefs: asArray(area.drawingRefs),
+          enabledRulePackIds: textList(area.enabledRulePackIds).length
+            ? textList(area.enabledRulePackIds)
+            : rulePacks,
+          enabled: area.enabled !== false,
+          metadata,
+          updatedAt: now,
+        };
+      });
+
+      const rules = areas.flatMap((area) => {
+        const configuredRules = asArray(
+          asArray(tenant.areas).find((entry) => cleanText(entry.id) === area.id)?.rules,
+        );
+        const sourceRules = configuredRules.length
+          ? configuredRules
+          : [
+              {
+                id: `${area.id}-baseline-rule`,
+                rulePackId: area.enabledRulePackIds[0] ?? rulePacks[0] ?? 'controlled_area_entry_outside_window',
+                name: `${area.name} baseline rule`,
+                enabled: false,
+                deployabilityStatus: 'paused',
+                financialBasisStatus: 'not_configured',
+                parameters: {},
+              },
+            ];
+        return sourceRules.map((rule) => ({
+          id: cleanText(rule.id) ?? `${area.id}-baseline-rule`,
+          tenantId,
+          siteId: area.siteId,
+          areaId: area.id,
+          rulePackId:
+            cleanText(rule.rulePackId ?? rule.ruleTemplateId) ??
+            area.enabledRulePackIds[0] ??
+            'controlled_area_entry_outside_window',
+          name: cleanText(rule.name) ?? `${area.name} baseline rule`,
+          enabled: rule.enabled === true,
+          deployabilityStatus: cleanText(rule.deployabilityStatus) ?? 'paused',
+          financialBasisStatus: cleanText(rule.financialBasisStatus) ?? 'not_configured',
+          parameters:
+            typeof rule.parameters === 'object' && rule.parameters !== null ? rule.parameters : {},
+          metadata,
+          updatedAt: now,
+        }));
+      });
+
+      const cameraIdsBySite = new Map();
+      for (const area of areas) {
+        const existing = cameraIdsBySite.get(area.siteId) ?? new Set();
+        for (const cameraId of area.cameraIds) existing.add(cameraId);
+        cameraIdsBySite.set(area.siteId, existing);
+      }
+
+      const capabilities = [];
+      for (const [siteId, cameraIds] of cameraIdsBySite.entries()) {
+        for (const cameraId of cameraIds) {
+          capabilities.push({
+            id: `cap:${tenantId}:${cameraId}`,
+            tenantId,
+            siteId,
+            cameraId,
+            detectionEnabled: true,
+            trackingEnabled: true,
+            faceDetectionEnabled: false,
+            faceRecognitionEnabled: false,
+            faceEligible: false,
+            faceEligibilityReason: 'Seeded operations capability; face recognition requires operator approval.',
+            evidenceHealth: {
+              status: 'warning',
+              reasons: ['seeded_without_live_calibration'],
+              message: 'Operations Ledger area is seeded; publish calibration to strengthen evidence.',
+            },
+            usedByRuleIds: rules.map((rule) => rule.id),
+            updatedAt: now,
+            metadata,
+          });
+        }
+      }
+
+      const mappings = areas.flatMap((area) =>
+        area.cameraIds.map((cameraId, index) => ({
+          id: `${area.id}-camera-${index + 1}`,
+          tenantId,
+          siteId: area.siteId,
+          areaId: area.id,
+          cameraId,
+          role: index === 0 ? 'primary' : 'context',
+          drawingRef: area.drawingRefs[0] ?? {},
+          enabled: true,
+          metadata,
+          updatedAt: now,
+        })),
+      );
+
+      const settings = {
+        tenantId,
+        enabled: tenant.enabled !== false,
+        enabledSiteIds: textList(tenant.enabledSiteIds),
+        rulePacks,
+        identityEnabled: tenant.identityEnabled === true,
+        reportsEnabled: tenant.reportsEnabled !== false,
+        updatedAt: now,
+        updatedBy: spec.metadata?.managedBy ?? 'operations-ledger-seed',
+        metadata,
+      };
+
+      return { settings, areas, rules, capabilities, mappings };
+    }
+
+    const client = new MongoClient(mongoUri, { ignoreUndefined: true });
+    await client.connect();
+    try {
+      const db = client.db(analyticsDbName);
+      const summaries = [];
+      for (const tenant of asArray(spec.tenants)) {
+        const rows = buildTenantRows(tenant);
+        summaries.push(await upsertMany(db.collection('operations_ledger_settings'), [rows.settings], ['tenantId']));
+        summaries.push(await upsertMany(db.collection('operations_areas'), rows.areas, ['tenantId', 'id']));
+        summaries.push(await upsertMany(db.collection('operations_rules'), rows.rules, ['tenantId', 'id']));
+        summaries.push(await upsertMany(db.collection('operations_camera_capabilities'), rows.capabilities, ['tenantId', 'cameraId']));
+        summaries.push(await upsertMany(db.collection('operations_area_camera_mappings'), rows.mappings, ['tenantId', 'id']));
+      }
+      console.log(JSON.stringify({ ok: true, tenantCount: asArray(spec.tenants).length, summaries }, null, 2));
+    } finally {
+      await client.close();
+    }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: operations-ledger-seed
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operations-ledger-seed
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "46"
+spec:
+  backoffLimit: {{ .Values.operationsLedgerSeed.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.operationsLedgerSeed.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "veyviz-hub.labels" . | nindent 8 }}
+        app.kubernetes.io/component: operations-ledger-seed
+    spec:
+      serviceAccountName: topology-service
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: operations-ledger-seed
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "api-gateway" "default" "api-gateway:phase-1-scaffold") }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - node
+            - /scripts/seed-operations-ledger.mjs
+          env:
+            - name: OPERATIONS_LEDGER_SEED_SPEC_JSON
+              value: {{ toJson .Values.operationsLedgerSeed | quote }}
+            - name: MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: ANALYTICS_MONGO_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: analytics-service-config
+                  key: MONGO_DB
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: seed-script
+              mountPath: /scripts
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: seed-script
+          configMap:
+            name: operations-ledger-seed-script
+            defaultMode: 0555
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: topology-service-secret-manager-placeholder
+{{- end }}

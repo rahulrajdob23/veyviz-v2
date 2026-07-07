@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "veyviz.deliveryRuntime.liveProof.v1",
+  "generatedAt": "<fill-after-live-canary>",
+  "approvedEnvironment": "vevyiz-tenants",
+  "runtimeMutationApprovedBy": "<operator-or-ticket>",
+  "deployment": {
+    "performed": false,
+    "release": "vevyiz-tenants",
+    "servicesRestarted": [],
+    "imageDigests": {}
+  },
+  "databaseMigration": {
+    "applied": false,
+    "command": "node tools/migrations/20260704-notification-report-delivery-outbox-indexes.mjs --apply",
+    "rollback": "node tools/migrations/20260704-notification-report-delivery-outbox-indexes.mjs --rollback --apply"
+  },
+  "alertEmailCanary": {
+    "tenantId": "kgf-studio",
+    "sourceDomain": "alerts",
+    "sourceId": "<alert-id>",
+    "channel": "email",
+    "provider": "smtp",
+    "deliveryJobId": "<job-id>",
+    "deliveryAttemptId": "<attempt-id>",
+    "providerMessageId": "<smtp-message-id>",
+    "status": "sent",
+    "recipientMasked": "<masked-recipient>",
+    "recipientHash": "<sha256-hash>"
+  },
+  "alertWhatsappCanary": {
+    "tenantId": "kgf-studio",
+    "sourceDomain": "alerts",
+    "sourceId": "<alert-id>",
+    "channel": "whatsapp",
+    "provider": "twilio",
+    "deliveryJobId": "<job-id>",
+    "deliveryAttemptId": "<attempt-id>",
+    "providerMessageId": "<twilio-sid>",
+    "status": "sent",
+    "recipientMasked": "<masked-recipient>",
+    "recipientHash": "<sha256-hash>"
+  },
+  "reportEmailCanary": {
+    "tenantId": "kgf-studio",
+    "sourceDomain": "reports",
+    "sourceId": "<report-run-id>",
+    "channel": "email",
+    "provider": "smtp",
+    "reportArtifact": {
+      "filename": "<pdf-filename>",
+      "url": "<stored-artifact-url>",
+      "contentType": "application/pdf"
+    },
+    "deliveryJobId": "<job-id>",
+    "deliveryAttemptId": "<attempt-id>",
+    "providerMessageId": "<smtp-message-id>",
+    "status": "sent",
+    "recipientMasked": "<masked-recipient>",
+    "recipientHash": "<sha256-hash>"
+  },
+  "tenantIsolation": {
+    "tenantA": "kgf-studio",
+    "tenantB": "<other-tenant>",
+    "tenantBReadTenantAJobStatus": "<403-or-empty>",
+    "evidenceRef": "<artifact-or-log-ref>"
+  },
+  "runtimeSmoke": {
+    "healthUrl": "https://app.veyviz.com/api/healthz",
+    "status": "<http-status>",
+    "checkedAt": "<timestamp>"
+  },
+  "result": "template"
+}

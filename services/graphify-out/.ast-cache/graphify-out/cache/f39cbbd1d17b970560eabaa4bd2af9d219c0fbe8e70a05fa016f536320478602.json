@@ -1,0 +1,495 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_common_internal_service_jwt_ts",
+      "label": "internal-service-jwt.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "internal_service_jwt_issueinternalservicejwt",
+      "label": "issueInternalServiceJwt()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L59"
+    },
+    {
+      "id": "internal_service_jwt_verifyinternalservicejwt",
+      "label": "verifyInternalServiceJwt()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L92"
+    },
+    {
+      "id": "internal_service_jwt_assertinternalserviceclaims",
+      "label": "assertInternalServiceClaims()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L132"
+    },
+    {
+      "id": "internal_service_jwt_resolvesigningkey",
+      "label": "resolveSigningKey()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L149"
+    },
+    {
+      "id": "internal_service_jwt_resolveverificationkeys",
+      "label": "resolveVerificationKeys()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L170"
+    },
+    {
+      "id": "internal_service_jwt_resolvekeyring",
+      "label": "resolveKeyRing()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L194"
+    },
+    {
+      "id": "internal_service_jwt_parsekeyring",
+      "label": "parseKeyRing()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L231"
+    },
+    {
+      "id": "internal_service_jwt_clampttlseconds",
+      "label": "clampTtlSeconds()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L257"
+    },
+    {
+      "id": "internal_service_jwt_clampclocktoleranceseconds",
+      "label": "clampClockToleranceSeconds()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L264"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "jose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "internal_service_jwt_issueinternalservicejwt",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L59",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "internal_service_jwt_verifyinternalservicejwt",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L92",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "internal_service_jwt_assertinternalserviceclaims",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L132",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "internal_service_jwt_resolvesigningkey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L149",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "internal_service_jwt_resolveverificationkeys",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L170",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "internal_service_jwt_resolvekeyring",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L194",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "internal_service_jwt_parsekeyring",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L231",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "internal_service_jwt_clampttlseconds",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L257",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_service_jwt_ts",
+      "target": "internal_service_jwt_clampclocktoleranceseconds",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L264",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_jwt_issueinternalservicejwt",
+      "target": "internal_service_jwt_resolvesigningkey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_jwt_issueinternalservicejwt",
+      "target": "internal_service_jwt_clampttlseconds",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L68",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_jwt_verifyinternalservicejwt",
+      "target": "internal_service_jwt_resolveverificationkeys",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L98",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_jwt_verifyinternalservicejwt",
+      "target": "internal_service_jwt_clampclocktoleranceseconds",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L107",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_jwt_verifyinternalservicejwt",
+      "target": "internal_service_jwt_assertinternalserviceclaims",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L120",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_jwt_resolvesigningkey",
+      "target": "internal_service_jwt_resolvekeyring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L154",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_jwt_resolveverificationkeys",
+      "target": "internal_service_jwt_resolvekeyring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L178",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_jwt_resolvekeyring",
+      "target": "internal_service_jwt_parsekeyring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L207",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "floor",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "now",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "sign",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "setJti",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "setExpirationTime",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "setIssuedAt",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "setSubject",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "setAudience",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "setIssuer",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "setProtectedHeader",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "internal_service_jwt_issueinternalservicejwt",
+      "callee": "randomUUID",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L88"
+    },
+    {
+      "caller_nid": "internal_service_jwt_verifyinternalservicejwt",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "internal_service_jwt_verifyinternalservicejwt",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "internal_service_jwt_verifyinternalservicejwt",
+      "callee": "decodeProtectedHeader",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "internal_service_jwt_verifyinternalservicejwt",
+      "callee": "jwtVerify",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L113"
+    },
+    {
+      "caller_nid": "internal_service_jwt_assertinternalserviceclaims",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L139"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvesigningkey",
+      "callee": "find",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L159"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolveverificationkeys",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L185"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvekeyring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L200"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvekeyring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L200"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvekeyring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L201"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvekeyring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L202"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvekeyring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L203"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvekeyring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L212"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvekeyring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L213"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvekeyring",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L214"
+    },
+    {
+      "caller_nid": "internal_service_jwt_resolvekeyring",
+      "callee": "encode",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L225"
+    },
+    {
+      "caller_nid": "internal_service_jwt_parsekeyring",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L235"
+    },
+    {
+      "caller_nid": "internal_service_jwt_parsekeyring",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L235"
+    },
+    {
+      "caller_nid": "internal_service_jwt_parsekeyring",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L235"
+    },
+    {
+      "caller_nid": "internal_service_jwt_parsekeyring",
+      "callee": "split",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L235"
+    },
+    {
+      "caller_nid": "internal_service_jwt_clampttlseconds",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L258"
+    },
+    {
+      "caller_nid": "internal_service_jwt_clampttlseconds",
+      "callee": "max",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L261"
+    },
+    {
+      "caller_nid": "internal_service_jwt_clampttlseconds",
+      "callee": "min",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L261"
+    },
+    {
+      "caller_nid": "internal_service_jwt_clampttlseconds",
+      "callee": "floor",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L261"
+    },
+    {
+      "caller_nid": "internal_service_jwt_clampclocktoleranceseconds",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L270"
+    },
+    {
+      "caller_nid": "internal_service_jwt_clampclocktoleranceseconds",
+      "callee": "max",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L273"
+    },
+    {
+      "caller_nid": "internal_service_jwt_clampclocktoleranceseconds",
+      "callee": "min",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L273"
+    },
+    {
+      "caller_nid": "internal_service_jwt_clampclocktoleranceseconds",
+      "callee": "floor",
+      "source_file": "api-gateway\\src\\common\\internal-service-jwt.ts",
+      "source_location": "L273"
+    }
+  ]
+}

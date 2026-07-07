@@ -1,0 +1,430 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_ws_ws_ticket_store_ts",
+      "label": "ws-ticket-store.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "ws_ticket_store_getticketredisclient",
+      "label": "getTicketRedisClient()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L56"
+    },
+    {
+      "id": "ws_ticket_store_consumeticketjtionce",
+      "label": "consumeTicketJtiOnce()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L70"
+    },
+    {
+      "id": "ws_ticket_store_clampttlms",
+      "label": "clampTtlMs()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L104"
+    },
+    {
+      "id": "ws_ticket_store_issuewsticket",
+      "label": "issueWsTicket()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L109"
+    },
+    {
+      "id": "ws_ticket_store_consumewsticket",
+      "label": "consumeWsTicket()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L137"
+    },
+    {
+      "id": "ws_ticket_store_consumewsticketforscopes",
+      "label": "consumeWsTicketForScopes()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L144"
+    },
+    {
+      "id": "ws_ticket_store_iswsticketscope",
+      "label": "isWsTicketScope()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L200"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "ioredis",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "jose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "ws_ticket_store_getticketredisclient",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L56",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "ws_ticket_store_consumeticketjtionce",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L70",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "ws_ticket_store_clampttlms",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L104",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "ws_ticket_store_issuewsticket",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L109",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "ws_ticket_store_consumewsticket",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L137",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "ws_ticket_store_consumewsticketforscopes",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L144",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_ws_ws_ticket_store_ts",
+      "target": "ws_ticket_store_iswsticketscope",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L200",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_store_consumeticketjtionce",
+      "target": "ws_ticket_store_getticketredisclient",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L78",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_store_issuewsticket",
+      "target": "ws_ticket_store_clampttlms",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L115",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_store_consumewsticket",
+      "target": "ws_ticket_store_consumewsticketforscopes",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L141",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_store_consumewsticketforscopes",
+      "target": "ws_ticket_store_iswsticketscope",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L156",
+      "weight": 1.0
+    },
+    {
+      "source": "ws_ticket_store_consumewsticketforscopes",
+      "target": "ws_ticket_store_consumeticketjtionce",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L182",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "ws_ticket_store_getticketredisclient",
+      "callee": "connect",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumeticketjtionce",
+      "callee": "now",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L74"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumeticketjtionce",
+      "callee": "max",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumeticketjtionce",
+      "callee": "Boolean",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumeticketjtionce",
+      "callee": "set",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumeticketjtionce",
+      "callee": "entries",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumeticketjtionce",
+      "callee": "delete",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L91"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumeticketjtionce",
+      "callee": "get",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L95"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumeticketjtionce",
+      "callee": "set",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumeticketjtionce",
+      "callee": "max",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "ws_ticket_store_clampttlms",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "ws_ticket_store_clampttlms",
+      "callee": "max",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "ws_ticket_store_clampttlms",
+      "callee": "min",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "now",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L114"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "floor",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L116"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "floor",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L117"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "sign",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "setJti",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "setExpirationTime",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "setIssuedAt",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "setAudience",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "setIssuer",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "setSubject",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "setProtectedHeader",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L118"
+    },
+    {
+      "caller_nid": "ws_ticket_store_issuewsticket",
+      "callee": "randomUUID",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L131"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "jwtVerify",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L149"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "includes",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L156"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L161"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L162"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L163"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "filter",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L164"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L167"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L170"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L172"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "floor",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L180"
+    },
+    {
+      "caller_nid": "ws_ticket_store_consumewsticketforscopes",
+      "callee": "now",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L181"
+    },
+    {
+      "caller_nid": "ws_ticket_store_iswsticketscope",
+      "callee": "includes",
+      "source_file": "api-gateway\\src\\ws\\ws-ticket-store.ts",
+      "source_location": "L201"
+    }
+  ]
+}

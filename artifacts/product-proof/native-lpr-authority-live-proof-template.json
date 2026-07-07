@@ -1,0 +1,65 @@
+{
+  "proofName": "native-lpr-authority-live-proof-template",
+  "status": "BLOCKED_NOT_EXECUTED_BY_AGENT",
+  "reason": "Agent instructions explicitly prohibited deployment, live DB mutation, runtime cutover, and secret printing.",
+  "authorityFlagToTest": "LPR_SERVICE_AUTHORITY_ENABLED=true",
+  "rollbackFlagToTest": "LPR_SERVICE_AUTHORITY_ENABLED=false",
+  "requiredOperatorInputs": [
+    "approved deployment window",
+    "native LPR service endpoint and health confirmation",
+    "operator-provided admin/viewer test credentials from environment",
+    "approved dry-run backfill scope",
+    "approved rollback test scope"
+  ],
+  "liveProofChecklist": [
+    {
+      "name": "runtime_health",
+      "status": "pending",
+      "expectedEvidence": "LPR service health, API gateway health, and affected service readiness after rollout"
+    },
+    {
+      "name": "flag_false_rollback",
+      "status": "pending",
+      "expectedEvidence": "Public /api/lpr operations route to Analytics compatibility with native flag false"
+    },
+    {
+      "name": "flag_true_native_reads_writes",
+      "status": "pending",
+      "expectedEvidence": "Public /api/lpr policies, purposes, visitor logs, authority flags, visit decisions, and recognition ingest route to native LPR"
+    },
+    {
+      "name": "recognition_to_native_event",
+      "status": "pending",
+      "expectedEvidence": "Recognition ingest produces native lnpr_events, lpr_visit_sessions, and durable LPR outbox rows"
+    },
+    {
+      "name": "policy_decision_semantics",
+      "status": "pending",
+      "expectedEvidence": "denied_entry and authorized_once are visit decisions only; durable vehicle policy changes require policy endpoints"
+    },
+    {
+      "name": "report_export_facts",
+      "status": "pending",
+      "expectedEvidence": "LPR report/export reads summarized facts and does not mutate authority state"
+    },
+    {
+      "name": "dry_run_backfill_parity",
+      "status": "pending",
+      "expectedEvidence": "Scoped dry-run/rebuild parity counts match legacy Analytics facts before any clearExisting run"
+    },
+    {
+      "name": "tenant_isolation",
+      "status": "pending",
+      "expectedEvidence": "Tenant A cannot read or mutate Tenant B native LPR sessions, policies, or outbox events"
+    },
+    {
+      "name": "rollback",
+      "status": "pending",
+      "expectedEvidence": "Removing or setting LPR_SERVICE_AUTHORITY_ENABLED=false restores Analytics compatibility"
+    }
+  ],
+  "secretHandling": {
+    "printSecrets": false,
+    "sourceSecretsRequired": false
+  }
+}

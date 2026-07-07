@@ -1,0 +1,135 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: lnpr
+  labels:
+    app.kubernetes.io/name: lnpr
+    app.kubernetes.io/component: service-pack
+spec:
+  id: lnpr
+  version: v1
+  capabilityPackRefs:
+    - lnpr
+  services:
+    - name: analytics-service
+      kind: Deployment
+      serviceAccountRef: analytics-service
+      securitySurface: analytics-internal-tcp
+      secretDeliveryRefs:
+        - analytics-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      routeSurfaces:
+        humanBrowserViaApiGateway:
+          - /api/analytics/lnpr-events
+          - /api/analytics/lnpr-stats
+          - /api/analytics/lpr-visit-sessions
+          - /api/analytics/lpr-visit-summary
+        machineViaExternalIngest:
+          - /ingest-api/api/lpr/recognitions
+        compatibilityRedisStreams:
+          - analytics:lnpr
+      ports:
+        - name: tcp
+          port: 7001
+    - name: analytics-lnpr-compatibility-placeholders
+      kind: LnprCompatibilityProfile
+      securitySurface: service-client-machine-ingest-via-external-ingest
+      compatibilityOnly: true
+      redisStreamRefs:
+        - analytics-lnpr-compatibility
+      mongoAuthorityRefs:
+        - lnpr-events
+        - lpr-visit-sessions
+        - lpr-policies
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: api-gateway-core
+      source: platform-core
+      bindingRef: api-gateway-core
+      bindingKind: service
+      state: service-reference
+    - id: external-ingest
+      source: service-pack
+      bindingRef: external-ingest
+      bindingKind: service-pack
+      state: canonical-machine-ingest-reference
+    - id: analytics-mongodb
+      source: environment-profile
+      bindingRef: analytics-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: analytics-redis
+      source: environment-profile
+      bindingRef: analytics-redis
+      bindingKind: redis-endpoint-placeholder
+      state: transient-compatibility-reference
+      durableAuthority: false
+  deployBindingRefs:
+    configSecretBindingProfile: analytics-config-secret-bindings
+    mongoAuthorityBindingProfile: analytics-mongo-authority-placeholders
+    redisStreamBindingProfile: analytics-redis-stream-placeholders
+    lnprCompatibilityProfile: analytics-lnpr-compatibility-placeholders
+    configRefs:
+      - analytics-service-config
+    serviceAccounts:
+      - analytics-service
+    workloadIdentityProfile: phase-1-gke-wif
+    secretDelivery:
+      secretProviderClasses:
+        - analytics-service-secret-manager-placeholder
+    dbEndpointPlaceholders:
+      - analytics-mongodb
+      - analytics-redis
+    streamPlaceholders:
+      - analytics-lnpr-compatibility
+  tenantDedicatedResources:
+    - service-account
+    - non-secret-config
+    - network-policy
+    - secret-delivery-reference
+    - lpr-policy-mongo-binding
+    - transient-lnpr-redis-stream-binding
+    - external-ingest-route-intent-reference
+  securityRefs:
+    workloadIdentity:
+      - analytics-service
+    secretDelivery:
+      - analytics-service-secret-manager-placeholder
+    istioSurfaces:
+      - analytics-internal-tcp
+    machineAuth:
+      canonicalSurfaceRef: external-ingest
+      compatibilityRedisWriterAclPlaceholder: analytics-lnpr-redis-writer-acl
+  connectivityRefs:
+    modes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    ingressSurfaces:
+      - public-https
+      - private-machine-media
+      - internal-control-plane
+  validationChecks:
+    - service-pack-owned-by-enabled-lnpr
+    - lnpr-browser-routes-bound-to-human-auth
+    - lnpr-machine-ingest-references-external-ingest
+    - lnpr-redis-stream-bounded-compatibility-only
+    - lnpr-mongodb-authority-placeholder-present
+    - redis-endpoint-placeholder-present-and-non-durable
+    - no-inline-secrets
+    - no-direct-redis-public-exposure
+  guardrails:
+    implementationState: placeholder-only
+    redisDurableAuthorityAllowed: false
+    lnprRedisCompatibilityOnly: true
+    canonicalMachineIngestOwnedByExternalIngest: true
+    duplicateAnalyticsServiceRenderRequiresDedupe: true

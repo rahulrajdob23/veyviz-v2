@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "veyviz.opsAdjustedFinalProofAlias.v1",
+  "generatedAtUtc": "2026-07-05T16:15:00.000Z",
+  "canonicalArtifact": "artifacts/ops-proof/ops-proof-final-adjusted.json",
+  "canonicalDoc": "docs/product-readiness/ops-proof-final-adjusted.md",
+  "restoreDrillDeferredBecauseNoProductionUserData": true,
+  "restoreDrillRequiredBeforeCustomerData": true,
+  "restoreDrillPassed": false,
+  "opsAdjustedHardeningPassed": false,
+  "blockers": [
+    {
+      "id": "MONGO_BACKUP_NOT_PROVEN",
+      "detail": "MongoDB StatefulSet and retained PVC are present, but no scheduled Mongo/native backup cronjob or backup artifact was found."
+    },
+    {
+      "id": "VELERO_NOT_INSTALLED",
+      "detail": "Velero namespace is absent; volume snapshot APIs exist but no Velero schedule, backup, restore, or backup storage location is configured."
+    },
+    {
+      "id": "AUDIT_HASH_CHAIN_LINKS_BROKEN",
+      "detail": "A non-destructive aggregate verifier checked 838337 policy-audit rows across 6 tenants and found 6905 broken hash-chain links. Future write prevention is implemented and tested in source but not yet deployed; existing broken links require an approved repair/backfill decision."
+    }
+  ],
+  "passed": false,
+  "head": "2b540577",
+  "policyAuditSourceFixDeployment": {
+    "sourceFixCommit": "2b540577",
+    "cloudBuildId": "6d98d346-7b5a-49aa-8541-dd1bd0bfdf38",
+    "image": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service@sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581",
+    "digest": "sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581",
+    "signingBuildId": "8d6cb564-c360-4722-a98b-2842f8364839",
+    "signingDescribeArtifact": "artifacts/product-readiness/cloudbuild-signing-policy-audit-service-hash-lock-20260705.describe.json",
+    "rolloutVerified": true,
+    "liveImageVerified": true,
+    "existingBrokenLinksRemain": 6905,
+    "existingBrokenLinksRequireRepairBackfillApproval": true,
+    "deployedThroughHelmRevision": 163,
+    "currentHelmRevision": 167
+  },
+  "deploymentHardeningCommands": [
+    "gcloud builds submit --project=vevyiz-tenants --region=asia-south1 --config=cloudbuild.policy-audit-service.yaml --substitutions=_REGISTRY=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz,_TAG=policy-audit-hash-lock-2b540577",
+    "gcloud builds submit --project=vevyiz-tenants --region=asia-south1 --config=cloudbuild.sign-image.yaml --substitutions=_IMAGE_REF=asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service@sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581",
+    "helm lint deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+    "helm template vevyiz-tenants deploy/helm/veyviz-hub -n vevyiz-tenants -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+    "helm upgrade vevyiz-tenants deploy/helm/veyviz-hub -n vevyiz-tenants -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml --wait --timeout 30m",
+    "kubectl -n vevyiz-tenants rollout status deploy/policy-audit-service --timeout=10m",
+    "kubectl -n vevyiz-tenants get deploy policy-audit-service -o jsonpath='{.spec.template.spec.containers[0].image}'"
+  ],
+  "helmLegacyDefaultCleanup": {
+    "helmRevision": 167,
+    "baseValuesLegacyProjectRemoved": true,
+    "baseValuesLegacyGcsPrefixesRemoved": true,
+    "cloudBuildLegacyRegistryDefaultsRemoved": true,
+    "activeOverlayGlobalProject": "vevyiz-tenants",
+    "activeOverlayImageRegistry": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz",
+    "liveHelmValuesContainSurveillanceDemo": false,
+    "liveHelmValuesContainLegacyPhaseBucket": false,
+    "liveHelmValuesContainLegacyGcsPrefixes": false,
+    "deploymentsReady": {
+      "total": 26,
+      "notReady": []
+    },
+    "operationsLedgerTenantConfig": {
+      "kgf-studio": true,
+      "pukalakkatt-builders": true,
+      "bhive-workspace": false,
+      "indian-oil-corp": false
+    }
+  }
+}

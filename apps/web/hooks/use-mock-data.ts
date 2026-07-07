@@ -1,0 +1,1279 @@
+'use client';
+
+import * as React from 'react';
+import { getSession, useSession } from 'next-auth/react';
+import { performLogout } from '@/lib/logout';
+import { getKv, setKv } from '@/lib/pwa/indexed-db';
+import { buildPwaScope } from '@/lib/pwa/scope';
+import type {
+  AlertListItem,
+  AlertTaxonomyEntry,
+  Camera,
+  CameraRegistryItem,
+  InventoryAgent,
+  InventoryCamera,
+  MallOccupancySnapshot,
+  DashboardHistory,
+  RecordingSegment,
+  SiteNode,
+  WatchlistMatch,
+  WatchlistPerson,
+  WatchlistSummary,
+  WhatsappSubscriber,
+  ZoneRegistryItem,
+} from '@veyviz/shared';
+import { dashboardConfig } from '@/lib/config/dashboard-config';
+import { normalizeId } from '@/lib/normalize-id';
+import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
+import { buildRecordingsQueryString } from '@/lib/recordings-query';
+import {
+  buildAlertTaxonomyMap,
+  normalizeAlertCategoryKey,
+  normalizeAlertTypeKey,
+  type AlertCategory,
+} from '@/lib/alert-taxonomy';
+import { resolveWebSocketUrl } from '@/lib/ws-url';
+import { fetchWsTicket } from '@/lib/ws-ticket';
+import { DASHBOARD_NAV_ACCESS, hasDirectAccess } from '@/lib/access-control';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useFiltersStore } from '@/store/filters';
+
+type FetchState<T> = {
+  data: T;
+  loading: boolean;
+  error: string | null;
+  refetch: () => void;
+};
+
+const OCCUPANCY_WS_URL = resolveWebSocketUrl(
+  process.env.NEXT_PUBLIC_OCCUPANCY_WS ?? process.env.NEXT_PUBLIC_ALERTS_WS ?? '/ws/alerts',
+  '/ws/alerts',
+);
+const CAMERA_REGISTRY_ENABLED = process.env.NEXT_PUBLIC_USE_CAMERA_REGISTRY !== 'off';
+const EMPTY_HISTORY: DashboardHistory = { mall: [], floors: {}, zones: {}, cameras: {} };
+let logoutInProgress = false;
+const MEMORY_READ_CACHE = new Map<string, unknown>();
+const INFLIGHT_READS = new Map<string, Promise<unknown>>();
+
+type FetchError = Error & { status?: number };
+type DataLoaderOptions<T> = {
+  allowCachedFallback?: (error: unknown) => boolean;
+  cacheKey?: string;
+  offlineError?: string;
+  staleError?: string;
+  transformForCache?: (payload: T) => T;
+};
+
+const normalizeArray = <T>(value: unknown): T[] => {
+  if (Array.isArray(value)) return value as T[];
+  if (value && typeof value === 'object') {
+    const obj = value as { items?: unknown; data?: unknown };
+    if (Array.isArray(obj.items)) return obj.items as T[];
+    if (Array.isArray(obj.data)) return obj.data as T[];
+  }
+  return [];
+};
+
+function normalizeCameraDisplayName<T extends { name?: string; cameraId?: string; id?: string }>(
+  camera: T,
+  context?: { siteName?: string | null; floorName?: string | null; zoneName?: string | null },
+) {
+  return humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id, context);
+}
+
+function normalizeLiveCamera(camera: Camera): Camera {
+  const zoneName = humanizeLocationLabel(camera.zoneId, '');
+  const floorName = humanizeLocationLabel(camera.agentId, '');
+  const siteName = humanizeLocationLabel(camera.site, '');
+  return {
+    ...camera,
+    name: normalizeCameraDisplayName(camera, { siteName, floorName, zoneName }),
+  };
+}
+
+function normalizeOccupancySnapshot(snapshot: MallOccupancySnapshot): MallOccupancySnapshot {
+  return {
+    ...snapshot,
+    workspaceName: humanizeLocationLabel(snapshot.workspaceName, dashboardConfig.mallName),
+    mallName: humanizeLocationLabel(snapshot.mallName, dashboardConfig.mallName),
+    floors: snapshot.floors.map((floor) => ({
+      ...floor,
+      name: humanizeLocationLabel(floor.name ?? floor.floorId, 'Floor'),
+      zones: floor.zones.map((zone) => {
+        const zoneName = humanizeLocationLabel(zone.name ?? zone.zoneId, 'Zone');
+        return {
+          ...zone,
+          name: zoneName,
+          cameras: zone.cameras?.map((camera) => ({
+            ...camera,
+            name: humanizeCameraLabel(camera.name ?? camera.cameraId, {
+              floorName: floor.name ?? floor.floorId,
+              zoneName,
+            }),
+          })),
+        };
+      }),
+    })),
+  };
+}
+
+function buildSnapshotFallback(): MallOccupancySnapshot {
+  return {
+    ts: Date.now(),
+    workspaceName: dashboardConfig.mallName,
+    mallName: dashboardConfig.mallName,
+    mallCapacity: dashboardConfig.mallCapacity,
+    peopleCount: 0,
+    camerasOnline: 0,
+    camerasTotal: 0,
+    floors: dashboardConfig.floors.map((floor) => ({
+      floorId: floor.id,
+      name: floor.name,
+      capacity: floor.capacity,
+      peopleCount: 0,
+      camerasLive: 0,
+      camerasTotal: 0,
+      zones: [],
+    })),
+  };
+}
+
+function resolveApiUrl(path: string) {
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path;
+  }
+
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  if (normalized.startsWith('/web-api/')) {
+    return normalized;
+  }
+  if (normalized.startsWith('/api/')) {
+    return `/web-api/${normalized.slice('/api/'.length)}`;
+  }
+  return normalized;
+}
+
+function buildReadCacheKey(scope: string, key: string) {
+  return `read-cache:${scope}:${key}`;
+}
+
+function readMemoryCache<T>(cacheKey: string | null): T | null {
+  if (!cacheKey || !MEMORY_READ_CACHE.has(cacheKey)) {
+    return null;
+  }
+  return MEMORY_READ_CACHE.get(cacheKey) as T;
+}
+
+function isRecoverableDataError(error: unknown) {
+  if (!error || typeof error !== 'object') return true;
+  const status =
+    typeof (error as { status?: unknown }).status === 'number'
+      ? (error as { status: number }).status
+      : undefined;
+  if (typeof status === 'number') {
+    return status >= 500;
+  }
+  const message = (error as Error).message?.toLowerCase() ?? '';
+  return (
+    message.includes('network') ||
+    message.includes('fetch') ||
+    message.includes('offline') ||
+    message.includes('timeout')
+  );
+}
+
+function shouldFallbackToLegacyCameraInventory(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const status =
+    typeof (error as { status?: unknown }).status === 'number'
+      ? (error as { status: number }).status
+      : undefined;
+  return status === 404 || status === 405 || status === 501;
+}
+
+function usePwaScope() {
+  const { data: session } = useSession();
+  return React.useMemo(
+    () => buildPwaScope(session?.tenant, session?.user?.email),
+    [session?.tenant, session?.user?.email],
+  );
+}
+
+async function fetchJson<T>(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+  _accessTokenOverride?: string,
+): Promise<T> {
+  void _accessTokenOverride;
+  const response = await fetch(input, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+  });
+
+  if (response.status === 401 && typeof window !== 'undefined' && !logoutInProgress) {
+    const session = await getSession();
+    if (session?.authMode !== 'local-e2e') {
+      logoutInProgress = true;
+      void performLogout({
+        tenant: session?.tenant ?? undefined,
+        idToken: session?.idToken ?? undefined,
+      });
+    }
+  }
+
+  if (!response.ok) {
+    const error = new Error(`Request failed with status ${response.status}`) as FetchError;
+    error.status = response.status;
+    throw error;
+  }
+
+  return (await response.json()) as T;
+}
+
+function useAccessToken(): string | undefined {
+  return undefined;
+}
+
+function useDataLoader<T>(
+  request: (signal: AbortSignal) => Promise<T>,
+  fallback: T,
+  options?: DataLoaderOptions<T>,
+): FetchState<T> {
+  const scope = usePwaScope();
+  const allowCachedFallbackRef = React.useRef(options?.allowCachedFallback);
+  const offlineErrorRef = React.useRef(options?.offlineError);
+  const staleErrorRef = React.useRef(options?.staleError);
+  const transformForCacheRef = React.useRef(options?.transformForCache);
+
+  allowCachedFallbackRef.current = options?.allowCachedFallback;
+  offlineErrorRef.current = options?.offlineError;
+  staleErrorRef.current = options?.staleError;
+  transformForCacheRef.current = options?.transformForCache;
+
+  const cacheKey = React.useMemo(
+    () => (options?.cacheKey ? buildReadCacheKey(scope, options.cacheKey) : null),
+    [options?.cacheKey, scope],
+  );
+  const initialCachedData = React.useMemo(() => readMemoryCache<T>(cacheKey), [cacheKey]);
+  const [state, setState] = React.useState<FetchState<T>>({
+    data: initialCachedData ?? fallback,
+    loading: initialCachedData === null,
+    error: null,
+    refetch: () => {},
+  });
+  const requestIdRef = React.useRef(0);
+  const abortRef = React.useRef<AbortController | null>(null);
+
+  const fetchData = React.useCallback(async () => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let cachedPayload: T | null = readMemoryCache<T>(cacheKey);
+
+    if (cacheKey) {
+      if (cachedPayload === null) {
+        cachedPayload = await getKv<T>(cacheKey);
+        if (cachedPayload !== null) {
+          MEMORY_READ_CACHE.set(cacheKey, cachedPayload);
+        }
+      }
+      if (controller.signal.aborted || requestId !== requestIdRef.current) {
+        return;
+      }
+      if (cachedPayload !== null) {
+        setState((prev) => ({
+          ...prev,
+          data: cachedPayload as T,
+          error: null,
+          loading: false,
+        }));
+      }
+    }
+
+    if (typeof window !== 'undefined' && !window.navigator.onLine) {
+      if (cachedPayload !== null) {
+        setState((prev) => ({
+          ...prev,
+          data: cachedPayload as T,
+          error: offlineErrorRef.current ?? 'Offline. Showing the last synchronized data.',
+          loading: false,
+        }));
+      } else {
+        setState((prev) => ({
+          ...prev,
+          error: offlineErrorRef.current ?? 'Offline and no cached data is available yet.',
+          loading: false,
+        }));
+      }
+      return;
+    }
+
+    try {
+      setState((prev) => ({
+        ...prev,
+        loading: cachedPayload === null,
+        error: null,
+      }));
+      let pendingRequest: Promise<T>;
+      if (cacheKey) {
+        const existing = INFLIGHT_READS.get(cacheKey) as Promise<T> | undefined;
+        pendingRequest = existing ?? request(new AbortController().signal);
+        if (!existing) {
+          INFLIGHT_READS.set(cacheKey, pendingRequest);
+        }
+      } else {
+        pendingRequest = request(controller.signal);
+      }
+      const payload = await pendingRequest;
+      if (controller.signal.aborted || requestId !== requestIdRef.current) {
+        return;
+      }
+      if (cacheKey) {
+        MEMORY_READ_CACHE.set(cacheKey, payload);
+        const cacheValue = transformForCacheRef.current
+          ? transformForCacheRef.current(payload)
+          : payload;
+        await setKv(cacheKey, cacheValue);
+        MEMORY_READ_CACHE.set(cacheKey, cacheValue);
+      }
+      setState((prev) => ({ ...prev, data: payload, error: null, loading: false }));
+    } catch (error) {
+      if (controller.signal.aborted || requestId !== requestIdRef.current) {
+        return;
+      }
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (process.env.NODE_ENV === 'development') {
+        console.error('[Data Fetch]', error);
+      }
+      const canUseCachedFallback =
+        cachedPayload !== null &&
+        (allowCachedFallbackRef.current?.(error) ?? isRecoverableDataError(error));
+      if (canUseCachedFallback) {
+        setState((prev) => ({
+          ...prev,
+          data: cachedPayload as T,
+          error:
+            staleErrorRef.current ??
+            'Showing the last synchronized data while the live API is unavailable.',
+          loading: false,
+        }));
+        return;
+      }
+      setState((prev) => ({ ...prev, error: message, loading: false }));
+    } finally {
+      if (cacheKey) {
+        INFLIGHT_READS.delete(cacheKey);
+      }
+    }
+  }, [cacheKey, request]);
+
+  React.useEffect(() => {
+    void fetchData();
+    return () => {
+      requestIdRef.current += 1;
+      abortRef.current?.abort();
+    };
+  }, [fetchData]);
+
+  return React.useMemo(
+    () => ({
+      data: state.data,
+      loading: state.loading,
+      error: state.error,
+      refetch: fetchData,
+    }),
+    [state.data, state.loading, state.error, fetchData],
+  );
+}
+
+export function useCameras(options?: {
+  enabled?: boolean;
+  siteId?: string;
+  useGlobalSiteFilter?: boolean;
+}) {
+  const accessToken = useAccessToken();
+  const enabled = options?.enabled ?? true;
+  const globalSiteId = useFiltersStore((state) => state.siteId);
+  const selectedSiteId =
+    options?.siteId ?? (options?.useGlobalSiteFilter === false ? 'all' : globalSiteId);
+  const queryString = React.useMemo(() => {
+    if (!selectedSiteId || selectedSiteId === 'all') {
+      return '';
+    }
+    const params = new URLSearchParams();
+    params.set('siteId', selectedSiteId);
+    return `?${params.toString()}`;
+  }, [selectedSiteId]);
+  const request = React.useCallback(() => {
+    if (!enabled) {
+      return Promise.resolve({
+        items: [] as Camera[],
+      });
+    }
+    return fetchJson<{ data?: Camera[] }>(
+      resolveApiUrl(`/api/live/cameras${queryString}`),
+      {
+        cache: 'no-store',
+      },
+      accessToken,
+    ).then((payload) => ({
+      items: (payload.data ?? []).map(normalizeLiveCamera),
+    }));
+  }, [accessToken, enabled, queryString]);
+
+  const fallback = { items: [] as Camera[] };
+
+  const { data, ...rest } = useDataLoader<{ items: Camera[] }>(request, fallback);
+
+  return { cameras: data.items, ...rest };
+}
+
+export type AlertsFilter = {
+  page?: number;
+  limit?: number;
+  cameraId?: string;
+  type?: string;
+  severity?: string;
+  category?: string;
+  floorId?: string;
+  zoneId?: string;
+  tag?: string;
+  query?: string;
+  from?: number;
+  to?: number;
+};
+
+export type AlertsStatsFilter = {
+  from?: number;
+  to?: number;
+  severity?: string[];
+};
+
+export function useAlerts(filters?: AlertsFilter) {
+  const accessToken = useAccessToken();
+  const shouldIncludeAlertFilter = (value?: string) => {
+    if (!value) return false;
+    const normalized = value.trim().toLowerCase();
+    return normalized.length > 0 && normalized !== 'all';
+  };
+
+  type ApiAlert = {
+    id: string;
+    cameraId: string;
+    cameraName?: string;
+    floorId?: string;
+    floorName?: string;
+    zoneId?: string;
+    zoneName?: string;
+    ts: number | string;
+    type: string;
+    severity: string;
+    status?: string;
+    payload?: Record<string, unknown>;
+    payloadShort?: string;
+    category?: AlertCategory | string;
+    snapshotUrl?: string;
+    watchlistPersonId?: string;
+    alertRecordingUrl?: string;
+    alertTags?: string[];
+  };
+
+  type ApiAlertResponse = {
+    data: ApiAlert[];
+    meta: {
+      page: number;
+      limit: number;
+      total?: number;
+    };
+  };
+
+  const limit = filters?.limit ?? 200;
+  const filterPage = filters?.page ?? 1;
+
+  const queryString = React.useMemo(() => {
+    const params = new URLSearchParams();
+    params.set('page', String(filterPage));
+    params.set('limit', String(limit));
+    if (shouldIncludeAlertFilter(filters?.cameraId)) params.set('cameraId', filters!.cameraId!);
+    if (shouldIncludeAlertFilter(filters?.type)) params.set('type', filters!.type!);
+    if (shouldIncludeAlertFilter(filters?.severity)) params.set('severity', filters!.severity!);
+    if (shouldIncludeAlertFilter(filters?.category)) params.set('category', filters!.category!);
+    if (shouldIncludeAlertFilter(filters?.floorId)) params.set('floorId', filters!.floorId!);
+    if (shouldIncludeAlertFilter(filters?.zoneId)) params.set('zoneId', filters!.zoneId!);
+    if (shouldIncludeAlertFilter(filters?.tag)) params.set('tag', filters!.tag!);
+    if (filters?.query?.trim()) params.set('query', filters.query.trim());
+    if (filters?.from) params.set('from', String(filters.from));
+    if (filters?.to) params.set('to', String(filters.to));
+    return params.toString();
+  }, [filterPage, limit, filters]);
+
+  type AlertsResult = {
+    source: 'api';
+    payload: ApiAlertResponse;
+  };
+
+  const fallback: AlertsResult = {
+    source: 'api',
+    payload: { data: [], meta: { page: 1, limit, total: 0 } },
+  };
+
+  const request = React.useCallback(async (): Promise<AlertsResult> => {
+    const payload = await fetchJson<ApiAlertResponse>(
+      resolveApiUrl(`/api/alerts?${queryString}`),
+      { cache: 'no-store' },
+      accessToken,
+    );
+
+    return { source: 'api', payload };
+  }, [accessToken, queryString]);
+
+  const { data, ...rest } = useDataLoader<AlertsResult>(request, fallback, {
+    cacheKey: `alerts:${queryString || 'default'}`,
+    offlineError: 'Offline. Showing the last synchronized alert list.',
+    staleError: 'Showing the last synchronized alert list while the API is unavailable.',
+    transformForCache: (payload) => ({
+      ...payload,
+      payload: {
+        ...payload.payload,
+        data: payload.payload.data.map((alert) => ({
+          ...alert,
+          alertRecordingUrl: undefined,
+          snapshotUrl: undefined,
+        })),
+      },
+    }),
+  });
+
+  const apiPayload = data.payload;
+  const alerts: AlertListItem[] = apiPayload.data.map((alert) => {
+    const tsDate = typeof alert.ts === 'number' ? new Date(alert.ts) : new Date(alert.ts);
+    const severity = (alert.severity?.toLowerCase() ?? 'low') as AlertListItem['severity'];
+    const normalizedCameraId = normalizeId(alert.cameraId) || alert.cameraId;
+    const normalizedFloorId = normalizeId(alert.floorId);
+    const normalizedZoneId = normalizeId(alert.zoneId);
+    const normalizedWatchlistId = alert.watchlistPersonId
+      ? normalizeId(alert.watchlistPersonId) || alert.watchlistPersonId
+      : undefined;
+
+    const normalizedCategory = normalizeAlertCategoryKey(alert.category);
+    return {
+      id: alert.id,
+      ts: tsDate.toISOString(),
+      cameraId: normalizedCameraId,
+      cameraName: humanizeCameraLabel(alert.cameraName ?? alert.cameraId ?? normalizedCameraId, {
+        floorName: alert.floorName ?? alert.floorId,
+        zoneName: alert.zoneName ?? alert.zoneId,
+      }),
+      floorId: normalizedFloorId || alert.floorId,
+      floorName: humanizeLocationLabel(alert.floorName ?? alert.floorId, ''),
+      zoneId: normalizedZoneId || alert.zoneId,
+      zoneName: humanizeLocationLabel(alert.zoneName ?? alert.zoneId, ''),
+      type: alert.type,
+      severity,
+      category:
+        normalizedCategory === 'operational' || normalizedCategory === 'suspicious'
+          ? normalizedCategory
+          : undefined,
+      payloadShort: alert.payloadShort ?? '',
+      snapshotUrl: alert.snapshotUrl,
+      alertRecordingUrl: alert.alertRecordingUrl,
+      watchlistPersonId: normalizedWatchlistId,
+      alertTags: Array.isArray(alert.alertTags) ? alert.alertTags : undefined,
+      payload: alert.payload ?? {},
+    };
+  });
+
+  return {
+    alerts,
+    page: apiPayload.meta.page ?? 1,
+    pageSize: apiPayload.meta.limit ?? limit,
+    total: apiPayload.meta.total ?? alerts.length,
+    ...rest,
+  };
+}
+
+export function useAlertTaxonomy() {
+  const accessToken = useAccessToken();
+  const fallback = { items: [] as AlertTaxonomyEntry[] };
+
+  const request = React.useCallback(async () => {
+    const payload = await fetchJson<unknown>(
+      resolveApiUrl('/api/alerts/taxonomy'),
+      { cache: 'no-store' },
+      accessToken,
+    );
+
+    return {
+      items: normalizeArray<AlertTaxonomyEntry>(payload).map((entry) => {
+        const normalizedKey = normalizeAlertTypeKey(entry.key) || entry.key;
+        return {
+          ...entry,
+          key: normalizedKey,
+        };
+      }),
+    };
+  }, [accessToken]);
+
+  const { data, loading, error, refetch } = useDataLoader<{ items: AlertTaxonomyEntry[] }>(
+    request,
+    fallback,
+    {
+      cacheKey: 'alerts-taxonomy',
+      offlineError: 'Offline. Showing the last synchronized alert taxonomy.',
+      staleError: 'Showing the last synchronized alert taxonomy while the API is unavailable.',
+    },
+  );
+
+  return {
+    taxonomy: data.items,
+    taxonomyByKey: buildAlertTaxonomyMap(data.items),
+    loading,
+    error,
+    refetch,
+    isTaxonomyTrusted: !loading && error === null,
+  };
+}
+
+export function useAlertsStats(filters?: AlertsStatsFilter) {
+  const accessToken = useAccessToken();
+  type AlertsStatsResponse = {
+    total: number;
+    byFloor: Array<{ floorId: string; floorName?: string; count: number }>;
+    from: number;
+    to: number;
+    severity: string[];
+  };
+
+  const queryString = React.useMemo(() => {
+    const params = new URLSearchParams();
+    if (filters?.from !== undefined) params.set('from', String(filters.from));
+    if (filters?.to !== undefined) params.set('to', String(filters.to));
+    if (filters?.severity?.length) params.set('severity', filters.severity.join(','));
+    return params.toString();
+  }, [filters?.from, filters?.to, filters?.severity]);
+
+  const request = React.useCallback(() => {
+    const suffix = queryString ? `?${queryString}` : '';
+    return fetchJson<AlertsStatsResponse>(
+      resolveApiUrl(`/api/alerts/stats${suffix}`),
+      { cache: 'no-store' },
+      accessToken,
+    );
+  }, [accessToken, queryString]);
+
+  const fallback: AlertsStatsResponse = {
+    total: 0,
+    byFloor: [],
+    from: filters?.from ?? Date.now() - 24 * 60 * 60 * 1000,
+    to: filters?.to ?? Date.now(),
+    severity: filters?.severity ?? ['critical', 'high'],
+  };
+
+  const { data, ...rest } = useDataLoader<AlertsStatsResponse>(request, fallback, {
+    cacheKey: `alerts-stats:${queryString || 'default'}`,
+    offlineError: 'Offline. Showing the last synchronized alert summary.',
+    staleError: 'Showing the last synchronized alert summary while the API is unavailable.',
+  });
+  return { stats: data, ...rest };
+}
+
+export type RecordingsFilter = {
+  cameraId?: string;
+  page?: number;
+  limit?: number;
+  from?: number;
+  to?: number;
+};
+
+export function useRecordings(filters?: RecordingsFilter | string) {
+  const accessToken = useAccessToken();
+
+  // Backwards-compatible: accept a plain cameraId string or a filter object
+  const normalizedFilters: RecordingsFilter =
+    typeof filters === 'string' ? { cameraId: filters } : (filters ?? {});
+
+  const params = buildRecordingsQueryString(normalizedFilters);
+
+  type RawRecording = {
+    id?: string;
+    cameraId?: string;
+    cameraName?: string;
+    floorId?: string;
+    floorName?: string;
+    zoneId?: string;
+    zoneName?: string;
+    tStart?: number;
+    tEnd?: number;
+    vaultKey?: string;
+    meta?: Record<string, unknown>;
+    hasMedia?: boolean;
+  };
+  const request = React.useCallback(() => {
+    return fetchJson<{ data?: RawRecording[] }>(
+      resolveApiUrl(`/api/recordings${params}`),
+      {
+        cache: 'no-store',
+      },
+      accessToken,
+    ).then((payload) => ({
+      items: (payload.data ?? []).map((item) => ({
+        id: item.id ?? '',
+        cameraId: item.cameraId ?? '',
+        cameraName: item.cameraName,
+        floorId: item.floorId,
+        floorName: item.floorName,
+        zoneId: item.zoneId,
+        zoneName: item.zoneName,
+        start: new Date(item.tStart ?? 0).toISOString(),
+        end: new Date(item.tEnd ?? 0).toISOString(),
+        vaultKey: item.vaultKey,
+        hasMedia: item.hasMedia ?? Boolean(item.vaultKey),
+        meta: item.meta ?? {},
+      })),
+    }));
+  }, [accessToken, params]);
+
+  const fallback = { items: [] as RecordingSegment[] };
+
+  const { data, ...rest } = useDataLoader<{ items: RecordingSegment[] }>(request, fallback, {
+    cacheKey: `recordings:${params}`,
+    offlineError: 'Offline. Showing the last synchronized recording metadata.',
+    staleError: 'Showing the last synchronized recording metadata while the API is unavailable.',
+  });
+
+  return { segments: data.items, ...rest };
+}
+
+export function useAgents(options?: { enabled?: boolean }) {
+  const accessToken = useAccessToken();
+  const enabled = options?.enabled ?? true;
+  type RawAgent = {
+    id?: string;
+    _id?: string | { toString(): string };
+    name?: string;
+    siteId?: string;
+    lastSeen?: number | string;
+    version?: string;
+  };
+  const thresholdMs = Number(process.env.NEXT_PUBLIC_AGENT_ONLINE_THRESHOLD_MS || 60000);
+  const request = React.useCallback(async () => {
+    if (!enabled) {
+      return { items: [] as InventoryAgent[] };
+    }
+    try {
+      const payload = await fetchJson<{ data?: RawAgent[] }>(
+        resolveApiUrl('/api/agents?limit=200'),
+        {
+          cache: 'no-store',
+        },
+        accessToken,
+      );
+      const now = Date.now();
+      const rawAgents = normalizeArray<RawAgent>(payload);
+      const items = rawAgents.map((agent) => {
+        const id =
+          agent.id ?? (typeof agent._id === 'string' ? agent._id : (agent._id?.toString?.() ?? ''));
+        const lastSeenRaw =
+          typeof agent.lastSeen === 'string' ? Number(agent.lastSeen) : Number(agent.lastSeen ?? 0);
+        const lastSeen = Number.isFinite(lastSeenRaw) ? lastSeenRaw : 0;
+        const siteId = agent.siteId ?? '';
+        const status = now - lastSeen <= thresholdMs ? ('online' as const) : ('offline' as const);
+        return {
+          id,
+          name: humanizeLocationLabel(agent.name ?? id, 'Agent'),
+          siteId,
+          lastSeen: new Date(lastSeen || 0).toISOString(),
+          version: agent.version ?? 'unknown',
+          status,
+        } satisfies InventoryAgent;
+      });
+      return { items };
+    } catch (error) {
+      const status =
+        typeof (error as { status?: unknown })?.status === 'number'
+          ? (error as { status: number }).status
+          : undefined;
+      if (status === 403) {
+        return { items: [] as InventoryAgent[] };
+      }
+      throw error;
+    }
+  }, [accessToken, enabled, thresholdMs]);
+
+  const fallback = { items: [] as InventoryAgent[] };
+
+  const { data, ...rest } = useDataLoader<{ items: InventoryAgent[] }>(request, fallback, {
+    cacheKey: 'inventory-agents',
+    offlineError: 'Offline. Showing the last synchronized inventory agents.',
+    staleError: 'Showing the last synchronized inventory agents while the API is unavailable.',
+  });
+
+  return { agents: data.items, ...rest };
+}
+
+export function useInventoryCameras(options?: { enabled?: boolean }) {
+  const accessToken = useAccessToken();
+  const enabled = options?.enabled ?? true;
+  type RawCamera = {
+    id?: string;
+    _id?: string | { toString(): string };
+    agentId?: string;
+    cameraId?: string;
+    zoneId?: string;
+    siteId?: string;
+    name?: string;
+    health?: { status?: string };
+    rtspUrl?: string;
+    lnprEnabled?: boolean;
+    gateControlEnabled?: boolean;
+    lnprConfig?: InventoryCamera['lnprConfig'];
+    gateControlConfig?: InventoryCamera['gateControlConfig'];
+  };
+  const fetchLegacy = React.useCallback(async () => {
+    const payload = await fetchJson<{ data?: RawCamera[] }>(
+      resolveApiUrl('/api/cameras?limit=200'),
+      { cache: 'no-store' },
+      accessToken,
+    );
+
+    const rawCameras = normalizeArray<RawCamera>(payload);
+    const items = rawCameras.map((camera) => {
+      const id =
+        camera.id ??
+        (typeof camera._id === 'string' ? camera._id : (camera._id?.toString?.() ?? ''));
+      const status = camera.health?.status === 'healthy' ? 'up' : ('down' as const);
+      const zoneName = humanizeLocationLabel(camera.zoneId, '');
+      const floorName = humanizeLocationLabel(camera.agentId, '');
+      const siteName = humanizeLocationLabel(camera.siteId, '');
+      return {
+        id,
+        name: humanizeCameraLabel(camera.name ?? camera.cameraId ?? id, {
+          siteName,
+          floorName,
+          zoneName,
+        }),
+        agentId: camera.agentId ?? '',
+        cameraId: camera.cameraId ?? id,
+        zoneId: camera.zoneId ?? undefined,
+        site: camera.siteId ?? '',
+        streamStatus: status,
+        permitted: true,
+        rtspUrl: camera.rtspUrl ?? 'rtsp://',
+        lnprEnabled: camera.lnprEnabled === true,
+        gateControlEnabled: camera.gateControlEnabled === true,
+        lnprConfig: camera.lnprConfig,
+        gateControlConfig: camera.gateControlConfig,
+      } satisfies InventoryCamera;
+    });
+    return { items };
+  }, [accessToken]);
+
+  const fetchRegistry = React.useCallback(async () => {
+    try {
+      const payload = await fetchJson<unknown>(
+        resolveApiUrl('/api/cameras/registry'),
+        { cache: 'no-store' },
+        accessToken,
+      );
+
+      const items = normalizeArray<CameraRegistryItem>(payload).map((camera) => {
+        const zoneName = humanizeLocationLabel(camera.zoneId, '');
+        const floorName = humanizeLocationLabel(camera.agentId, '');
+        const siteName = humanizeLocationLabel(camera.site, '');
+        return {
+          ...camera,
+          name: humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id, {
+            siteName,
+            floorName,
+            zoneName,
+          }),
+        };
+      });
+      return { items };
+    } catch (error) {
+      const status =
+        typeof (error as { status?: unknown })?.status === 'number'
+          ? (error as { status: number }).status
+          : undefined;
+      if (status === 403) {
+        return { items: [] as InventoryCamera[] };
+      }
+      throw error;
+    }
+  }, [accessToken]);
+
+  const request = React.useCallback(async () => {
+    if (!enabled) {
+      return { items: [] as InventoryCamera[] };
+    }
+    if (CAMERA_REGISTRY_ENABLED) {
+      try {
+        return await fetchRegistry();
+      } catch (error) {
+        if (!shouldFallbackToLegacyCameraInventory(error)) {
+          throw error;
+        }
+        if (process.env.NODE_ENV !== 'production') {
+          console.warn('[Inventory] registry fetch failed, falling back to legacy endpoint', error);
+        }
+      }
+    }
+
+    return fetchLegacy();
+  }, [enabled, fetchLegacy, fetchRegistry]);
+
+  const fallback = { items: [] as InventoryCamera[] };
+
+  const { data, ...rest } = useDataLoader<{ items: InventoryCamera[] }>(request, fallback, {
+    cacheKey: enabled
+      ? `inventory-cameras:${CAMERA_REGISTRY_ENABLED ? 'registry' : 'legacy'}`
+      : undefined,
+    offlineError: 'Offline. Showing the last synchronized camera inventory.',
+    staleError: 'Showing the last synchronized camera inventory while the API is unavailable.',
+    transformForCache: (payload) => ({
+      items: payload.items.map((camera) => ({
+        ...camera,
+        rtspUrl: '',
+      })),
+    }),
+  });
+
+  return { cameras: data.items, ...rest };
+}
+
+export function useWatchlist() {
+  const accessToken = useAccessToken();
+  type ApiWatchlistResponse = {
+    data?: WatchlistPerson[];
+    items?: WatchlistPerson[];
+    matches?: WatchlistMatch[];
+    whatsapp?: WhatsappSubscriber[];
+    summary?: WatchlistSummary;
+  };
+
+  type WatchlistPayload = {
+    items: WatchlistPerson[];
+    matches: WatchlistMatch[];
+    whatsapp: WhatsappSubscriber[];
+    summary?: WatchlistSummary;
+  };
+
+  const request = React.useCallback(async (): Promise<WatchlistPayload> => {
+    const payload = await fetchJson<ApiWatchlistResponse>(
+      resolveApiUrl('/api/watchlist'),
+      { cache: 'no-store' },
+      accessToken,
+    );
+
+    return {
+      items: normalizeArray<WatchlistPerson>(payload.data ?? payload.items),
+      matches: normalizeArray<WatchlistMatch>(payload.matches),
+      whatsapp: normalizeArray<WhatsappSubscriber>(payload.whatsapp),
+      summary: payload.summary,
+    };
+  }, [accessToken]);
+
+  const fallback: WatchlistPayload = { items: [], matches: [], whatsapp: [], summary: undefined };
+
+  const { data, ...rest } = useDataLoader<WatchlistPayload>(request, fallback);
+
+  return {
+    people: data.items,
+    matches: data.matches,
+    whatsapp: data.whatsapp,
+    summary: data.summary,
+    ...rest,
+  };
+}
+
+export function useSites(options?: { enabled?: boolean }) {
+  const accessToken = useAccessToken();
+  const enabled = options?.enabled ?? true;
+  type RawSite = { id?: string; name?: string; groupId?: string };
+  const request = React.useCallback(async () => {
+    if (!enabled) {
+      return { items: [] as SiteNode[] };
+    }
+    try {
+      const payload = await fetchJson<{ data?: RawSite[] }>(
+        resolveApiUrl('/api/sites'),
+        {
+          cache: 'no-store',
+        },
+        accessToken,
+      );
+      return {
+        items: normalizeArray<RawSite>(payload).map((site) => ({
+          id: site.id ?? '',
+          name: site.name ?? site.id ?? 'Site',
+          children: [],
+        })),
+      };
+    } catch (error) {
+      const status =
+        typeof (error as { status?: unknown })?.status === 'number'
+          ? (error as { status: number }).status
+          : undefined;
+      if (status === 403) {
+        return { items: [] as SiteNode[] };
+      }
+      throw error;
+    }
+  }, [accessToken, enabled]);
+
+  const fallback = { items: [] as SiteNode[] };
+
+  const { data, ...rest } = useDataLoader<{ items: SiteNode[] }>(request, fallback, {
+    cacheKey: enabled ? 'sites' : undefined,
+    offlineError: 'Offline. Showing the last synchronized site list.',
+    staleError: 'Showing the last synchronized site list while the API is unavailable.',
+  });
+
+  return { sites: data.items, ...rest };
+}
+
+export function useZonesRegistry() {
+  const accessToken = useAccessToken();
+  const request = React.useCallback(async () => {
+    try {
+      const payload = await fetchJson<unknown>(
+        resolveApiUrl('/api/zones'),
+        { cache: 'no-store' },
+        accessToken,
+      );
+      return {
+        items: normalizeArray<ZoneRegistryItem>(payload).map((zone) => ({
+          ...zone,
+          name: humanizeLocationLabel(zone.name ?? zone.id, 'Zone'),
+        })),
+      };
+    } catch (error) {
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn('[Zones] registry fetch failed', error);
+      }
+      return { items: [] as ZoneRegistryItem[] };
+    }
+  }, [accessToken]);
+
+  const fallback = { items: [] as ZoneRegistryItem[] };
+  const { data, ...rest } = useDataLoader<{ items: ZoneRegistryItem[] }>(request, fallback, {
+    cacheKey: 'zones',
+    offlineError: 'Offline. Showing the last synchronized zone registry.',
+    staleError: 'Showing the last synchronized zone registry while the API is unavailable.',
+  });
+
+  return { zones: data.items, ...rest };
+}
+
+export function useDashboardSnapshot() {
+  const accessToken = useAccessToken();
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const canUseRealtimeDashboard = hasDirectAccess(access, DASHBOARD_NAV_ACCESS);
+  const scope = usePwaScope();
+  const cacheKey = React.useMemo(() => buildReadCacheKey(scope, 'dashboard-snapshot'), [scope]);
+  const request = React.useCallback(async (): Promise<MallOccupancySnapshot> => {
+    const payload = await fetchJson<{ data?: MallOccupancySnapshot }>(
+      resolveApiUrl('/api/dashboard/snapshot'),
+      { cache: 'no-store' },
+      accessToken,
+    );
+
+    return normalizeOccupancySnapshot(payload.data ?? buildSnapshotFallback());
+  }, [accessToken]);
+
+  const fallback = React.useMemo(() => buildSnapshotFallback(), []);
+  const [snapshot, setSnapshot] = React.useState<MallOccupancySnapshot>(fallback);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const readCachedSnapshot = React.useCallback(async () => {
+    const cached = await getKv<MallOccupancySnapshot>(cacheKey);
+    return cached ? normalizeOccupancySnapshot(cached) : cached;
+  }, [cacheKey]);
+
+  const persistSnapshot = React.useCallback(
+    async (nextSnapshot: MallOccupancySnapshot) => {
+      await setKv(cacheKey, nextSnapshot);
+    },
+    [cacheKey],
+  );
+
+  const fetchSnapshot = React.useCallback(async () => {
+    const cachedSnapshot = await readCachedSnapshot();
+    if (cachedSnapshot) {
+      setSnapshot(cachedSnapshot);
+    }
+
+    if (typeof window !== 'undefined' && !window.navigator.onLine) {
+      if (cachedSnapshot) {
+        setError('Offline. Showing the last synchronized occupancy snapshot.');
+      } else {
+        setError('Offline and no cached occupancy snapshot is available yet.');
+      }
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const data = await request();
+      setSnapshot(data);
+      setError(null);
+      await persistSnapshot(data);
+    } catch (err) {
+      if (cachedSnapshot && isRecoverableDataError(err)) {
+        setSnapshot(cachedSnapshot);
+        setError('Showing the last synchronized occupancy snapshot while the API is unavailable.');
+      } else {
+        const message = err instanceof Error ? err.message : 'Failed to load snapshot';
+        setError(message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [persistSnapshot, readCachedSnapshot, request]);
+
+  React.useEffect(() => {
+    void fetchSnapshot();
+  }, [fetchSnapshot]);
+
+  React.useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !OCCUPANCY_WS_URL ||
+      accessLoading ||
+      !canUseRealtimeDashboard
+    ) {
+      return;
+    }
+    let disposed = false;
+    let connectAttempt = 0;
+    let socket: WebSocket | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const mergeOccupancySnapshot = (
+      prev: MallOccupancySnapshot,
+      next: MallOccupancySnapshot,
+    ): MallOccupancySnapshot => {
+      const prevFloors = new Map(prev.floors.map((floor) => [normalizeId(floor.floorId), floor]));
+      const floors = next.floors.map((floor) => {
+        const prevFloor = prevFloors.get(normalizeId(floor.floorId));
+        if (!prevFloor) return floor;
+        const camerasLive =
+          typeof floor.camerasLive === 'number' ? floor.camerasLive : prevFloor.camerasLive;
+        const camerasTotal =
+          typeof floor.camerasTotal === 'number' ? floor.camerasTotal : prevFloor.camerasTotal;
+        return {
+          ...floor,
+          camerasLive,
+          camerasTotal,
+        };
+      });
+      return {
+        ...next,
+        camerasOnline:
+          typeof next.camerasOnline === 'number' ? next.camerasOnline : prev.camerasOnline,
+        camerasTotal: typeof next.camerasTotal === 'number' ? next.camerasTotal : prev.camerasTotal,
+        floors,
+      };
+    };
+
+    const connect = async () => {
+      const attempt = ++connectAttempt;
+      if (disposed || attempt !== connectAttempt) return;
+
+      const wsUrl = new URL(OCCUPANCY_WS_URL, window.location.href);
+      if (wsUrl.protocol === 'http:') wsUrl.protocol = 'ws:';
+      if (wsUrl.protocol === 'https:') wsUrl.protocol = 'wss:';
+
+      const ticket = await fetchWsTicket('dashboard');
+      if (!ticket || disposed || attempt !== connectAttempt) {
+        return;
+      }
+
+      socket = new WebSocket(wsUrl.toString(), [`ticket.${ticket}`]);
+      socket.onmessage = (event) => {
+        if (disposed || socket === null) {
+          return;
+        }
+        try {
+          const payload = JSON.parse(event.data) as {
+            kind?: string;
+            snapshot?: MallOccupancySnapshot;
+          };
+          if (payload && payload.kind === 'occupancy' && payload.snapshot) {
+            const nextSnapshot = normalizeOccupancySnapshot(payload.snapshot);
+            setSnapshot((prev) => {
+              const merged = mergeOccupancySnapshot(prev, nextSnapshot);
+              void persistSnapshot(merged);
+              return merged;
+            });
+            setError(null);
+            setLoading(false);
+          }
+        } catch (err) {
+          if (process.env.NODE_ENV !== 'production') {
+            console.warn('[Dashboard WS] Failed to parse payload', err);
+          }
+        }
+      };
+      socket.onclose = () => {
+        if (disposed) {
+          return;
+        }
+        if (!retryTimer) {
+          retryTimer = setTimeout(() => {
+            retryTimer = null;
+            connect();
+          }, 5000);
+        }
+      };
+      socket.onerror = () => {
+        socket?.close();
+      };
+    };
+
+    connect();
+
+    return () => {
+      disposed = true;
+      connectAttempt += 1;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+      }
+      socket?.close();
+      socket = null;
+    };
+  }, [accessLoading, canUseRealtimeDashboard, persistSnapshot]);
+
+  return {
+    snapshot,
+    loading,
+    error,
+    refetch: fetchSnapshot,
+  };
+}
+
+export function useDashboardHistory() {
+  const accessToken = useAccessToken();
+  const request = React.useCallback(async (): Promise<DashboardHistory> => {
+    const payload = await fetchJson<{ data?: DashboardHistory }>(
+      resolveApiUrl('/api/dashboard/history'),
+      { cache: 'no-store' },
+      accessToken,
+    );
+    return payload.data ?? EMPTY_HISTORY;
+  }, [accessToken]);
+
+  const { data, ...rest } = useDataLoader<DashboardHistory>(request, EMPTY_HISTORY, {
+    cacheKey: 'dashboard-history',
+    offlineError: 'Offline. Showing the last synchronized dashboard history.',
+    staleError: 'Showing the last synchronized dashboard history while the API is unavailable.',
+  });
+  return { history: data, ...rest };
+}

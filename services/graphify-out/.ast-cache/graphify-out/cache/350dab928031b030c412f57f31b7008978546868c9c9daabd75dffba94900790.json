@@ -1,0 +1,533 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "label": "forensics-dispatch.worker.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker",
+      "label": "ForensicsDispatchWorker",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L23"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L44"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker_onmoduleinit",
+      "label": ".onModuleInit()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L50"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker_onmoduledestroy",
+      "label": ".onModuleDestroy()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L58"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker_drainonce",
+      "label": ".drainOnce()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L65"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "label": ".processClaim()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L89"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker_sweeptimedouttasks",
+      "label": ".sweepTimedOutTasks()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L156"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker_marktasksubmitted",
+      "label": ".markTaskSubmitted()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L182"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker_marktaskfailed",
+      "label": ".markTaskFailed()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L206"
+    },
+    {
+      "id": "forensics_dispatch_worker_forensicsdispatchworker_marktasktimedout",
+      "label": ".markTaskTimedOut()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L237"
+    },
+    {
+      "id": "forensics_dispatch_worker_readpositiveint",
+      "label": "readPositiveInt()",
+      "file_type": "code",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L273"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "target": "forensics_src_services_forensics_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "target": "forensics_src_orchestrator_forensics_state_machine",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "target": "forensics_src_services_processor_adapter_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "target": "forensics_src_orchestrator_forensics_outbox_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "target": "forensics_src_services_forensics_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "target": "forensics_src_services_forensics_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L44",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_onmoduleinit",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L50",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_onmoduledestroy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L58",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_drainonce",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L65",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L89",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_sweeptimedouttasks",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L156",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_marktasksubmitted",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L182",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_marktaskfailed",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L206",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_marktasktimedout",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L237",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_src_workers_forensics_dispatch_worker_ts",
+      "target": "forensics_dispatch_worker_readpositiveint",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L273",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker_onmoduleinit",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_drainonce",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker_drainonce",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L79",
+      "weight": 1.0
+    },
+    {
+      "source": "forensics_dispatch_worker_forensicsdispatchworker_drainonce",
+      "target": "forensics_dispatch_worker_forensicsdispatchworker_sweeptimedouttasks",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L82",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_onmoduleinit",
+      "callee": "setInterval",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_onmoduleinit",
+      "callee": "unref",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L54"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_onmoduledestroy",
+      "callee": "clearInterval",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_drainonce",
+      "callee": "claimDueDispatches",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "submitSearchTask",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L94"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "markDead",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L103"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "updateSearch",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L105"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "warn",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L111"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "String",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L115"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "markRetry",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L122"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "warn",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L123"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "markAccepted",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L130"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "error",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L132"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "String",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L134"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "updateSearch",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L142"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "warn",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L148"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_processclaim",
+      "callee": "String",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L150"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_sweeptimedouttasks",
+      "callee": "toISOString",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L157"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_sweeptimedouttasks",
+      "callee": "now",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L157"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_sweeptimedouttasks",
+      "callee": "findTimedOutTasks",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L158"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_sweeptimedouttasks",
+      "callee": "updateSearch",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L165"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_sweeptimedouttasks",
+      "callee": "warn",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_sweeptimedouttasks",
+      "callee": "String",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L173"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasksubmitted",
+      "callee": "find",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L188"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasksubmitted",
+      "callee": "toISOString",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L195"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasksubmitted",
+      "callee": "aggregateForensicsStatus",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L201"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasksubmitted",
+      "callee": "map",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L201"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktaskfailed",
+      "callee": "find",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L212"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktaskfailed",
+      "callee": "toISOString",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L219"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktaskfailed",
+      "callee": "filter",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L226"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktaskfailed",
+      "callee": "aggregateForensicsStatus",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L232"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktaskfailed",
+      "callee": "map",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L232"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasktimedout",
+      "callee": "find",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L242"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasktimedout",
+      "callee": "normalizeInternalTaskStatus",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L247"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasktimedout",
+      "callee": "isTimeoutEligibleInternalTaskStatus",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L248"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasktimedout",
+      "callee": "toISOString",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L252"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasktimedout",
+      "callee": "filter",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L260"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasktimedout",
+      "callee": "aggregateForensicsStatus",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L267"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_forensicsdispatchworker_marktasktimedout",
+      "callee": "map",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L267"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_readpositiveint",
+      "callee": "Number",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L274"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_readpositiveint",
+      "callee": "isFinite",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L275"
+    },
+    {
+      "caller_nid": "forensics_dispatch_worker_readpositiveint",
+      "callee": "floor",
+      "source_file": "forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "source_location": "L278"
+    }
+  ]
+}

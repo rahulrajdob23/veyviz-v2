@@ -1,0 +1,74 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: veyviz-cell-entrypoints
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    veyviz.io/scaffold: "true"
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - list:
+        elements:
+          - environment: dev
+            cell: shared
+            appProject: veyviz-dev
+            applicationName: veyviz-dev-shared-cell
+            sourcePath: deploy/k8s/overlays/cells/shared
+            renderedSourcePath: rendered/k8s/dev/shared
+            destinationNamespace: veyviz-dev-shared
+          - environment: stage
+            cell: shared
+            appProject: veyviz-stage
+            applicationName: veyviz-stage-shared-cell
+            sourcePath: deploy/k8s/overlays/cells/shared
+            renderedSourcePath: rendered/k8s/stage/shared
+            destinationNamespace: veyviz-stage-shared
+          - environment: stage
+            cell: premium-cell
+            appProject: veyviz-stage
+            applicationName: veyviz-stage-premium-cell
+            sourcePath: deploy/k8s/overlays/cells/premium-cell
+            renderedSourcePath: rendered/k8s/stage/premium-cell
+            destinationNamespace: veyviz-stage-cell
+          - environment: prod
+            cell: shared
+            appProject: veyviz-prod
+            applicationName: veyviz-prod-shared-cell
+            sourcePath: deploy/k8s/overlays/cells/shared
+            renderedSourcePath: rendered/k8s/prod/shared
+            destinationNamespace: veyviz-prod-shared
+          - environment: prod
+            cell: premium-cell
+            appProject: veyviz-prod
+            applicationName: veyviz-prod-premium-cell
+            sourcePath: deploy/k8s/overlays/cells/premium-cell
+            renderedSourcePath: rendered/k8s/prod/premium-cell
+            destinationNamespace: veyviz-prod-cell
+  template:
+    metadata:
+      name: "{{.applicationName}}"
+      labels:
+        app.kubernetes.io/part-of: veyviz-hub
+        gitops.veyviz.com/environment: "{{.environment}}"
+        gitops.veyviz.com/scope: cell
+      annotations:
+        veyviz.io/scaffold: "true"
+    spec:
+      project: "{{.appProject}}"
+      sources:
+        - repoURL: https://git.example.invalid/veyviz/veyviz-hub.git
+          targetRevision: HEAD
+          path: "{{.sourcePath}}"
+        - repoURL: https://git.example.invalid/veyviz/veyviz-hub.git
+          targetRevision: HEAD
+          path: "{{.renderedSourcePath}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{.destinationNamespace}}"
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true

@@ -1,0 +1,62 @@
+{
+  "phase": "9D",
+  "objective": "gateway-internal-rpc-adoption",
+  "gatewayPath": "alert-types",
+  "internalRpcFoundationAdopted": true,
+  "timeoutPolicyUsed": true,
+  "typedErrorEnvelopeUsed": true,
+  "traceMetadataForwarded": true,
+  "circuitBreakerPolicyPrepared": true,
+  "publicUrlChanged": false,
+  "tenantSemanticsChanged": false,
+  "productionReady": false,
+  "sourceFiles": [
+    {
+      "file": "services/api-gateway/src/api/alert-types/alert-types.controller.ts",
+      "purpose": "Preserves the api/alert-types public route and forwards optional HTTP trace headers to the service contract."
+    },
+    {
+      "file": "services/api-gateway/src/api/alert-types/alert-types.service-contract.ts",
+      "purpose": "Extends the existing AlertTypesGatewayContract with optional trace metadata for the internal RPC boundary."
+    },
+    {
+      "file": "services/api-gateway/src/services/alert-types.service.ts",
+      "purpose": "Adopts the 9C internal RPC foundation for all alert-types commands with timeout, typed error envelope, trace, and circuit breaker policy."
+    },
+    {
+      "file": "tools/architecture/check-phase-9d-gateway-internal-rpc-adoption.mjs",
+      "purpose": "Machine-checks Phase 9D evidence and forbidden-change boundaries."
+    }
+  ],
+  "foundationCapabilitiesUsed": [
+    "sendNestTcpInternalRpc now wraps alert-types list, create, load-defaults, update, and delete commands.",
+    "RpcTimeoutPolicy is applied through ALERT_TYPES_INTERNAL_RPC_TIMEOUT_MS with a 3000 ms fallback.",
+    "InternalRpcError instances are converted through toRpcErrorEnvelope before returning an HttpException.",
+    "Trace metadata from traceparent, tracestate, x-request-id, and x-correlation-id is forwarded to the internal RPC request.",
+    "A prepared CircuitBreaker named api-gateway.alert-types is passed to the 9C executor."
+  ],
+  "forbiddenChanges": [
+    "No public URL or route rename.",
+    "No auth middleware changes.",
+    "No tenant middleware changes.",
+    "No generated client changes.",
+    "No deploy or production configuration changes.",
+    "No live mutation."
+  ],
+  "validationCommands": [
+    "node --test tools/architecture/check-phase-9d-gateway-internal-rpc-adoption.test.mjs",
+    "node tools/architecture/check-phase-9d-gateway-internal-rpc-adoption.mjs",
+    "pnpm --filter @veyviz/api-gateway run build",
+    "pnpm --filter @veyviz/api-gateway exec jest --runInBand src/api/alert-types/alert-types.controller.spec.ts",
+    "pnpm --filter @veyviz/internal-rpc run build",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "residualRisks": [
+    "This is a low-risk source adoption and is not production-ready until broader runtime soak and service-specific circuit-breaker tuning are completed.",
+    "Trace propagation is limited to available HTTP headers on the alert-types route and does not introduce a new global tracing middleware."
+  ]
+}

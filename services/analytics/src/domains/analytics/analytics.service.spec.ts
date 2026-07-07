@@ -1,0 +1,276 @@
+import { BadRequestException } from '@nestjs/common';
+import { AnalyticsDomainService } from './analytics.service';
+
+describe('AnalyticsDomainService operations ledger messages', () => {
+  const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+
+  beforeEach(() => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+  });
+
+  afterAll(() => {
+    process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+  });
+
+  function makeService(operationsLedger: Record<string, jest.Mock>) {
+    return new AnalyticsDomainService(
+      {} as never,
+      {} as never,
+      operationsLedger as never,
+      {} as never,
+    );
+  }
+
+  function makeServiceWithRuntime(runtime: Record<string, jest.Mock>) {
+    return new AnalyticsDomainService({} as never, runtime as never, {} as never, {} as never);
+  }
+
+  function makeServiceWithDashboardReadModel(dashboardReadModel: Record<string, jest.Mock>) {
+    return new AnalyticsDomainService(
+      {} as never,
+      {} as never,
+      {} as never,
+      dashboardReadModel as never,
+    );
+  }
+
+  function makeServiceWithQueries(analyticsQueries: Record<string, jest.Mock>) {
+    return new AnalyticsDomainService(
+      analyticsQueries as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+  }
+
+  it('forwards operations ledger event queries with tenant and camera scope', async () => {
+    const operationsLedger = {
+      listEvents: jest.fn().mockResolvedValue([{ id: 'op-1' }]),
+    };
+    const service = makeService(operationsLedger);
+
+    await expect(
+      service.operationsLedgerEvents({
+        internalToken: 'test-token',
+        tenantId: 'tenant-a',
+        siteId: 'fuel-1',
+        status: 'open',
+        allowedCameraIds: ['cam-1'],
+        limit: '50',
+      }),
+    ).resolves.toEqual([{ id: 'op-1' }]);
+
+    expect(operationsLedger.listEvents).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      siteId: 'fuel-1',
+      status: 'open',
+      areaId: undefined,
+      from: undefined,
+      to: undefined,
+      limit: '50',
+      allowedCameraIds: ['cam-1'],
+    });
+  });
+
+  it('requires review status and actor fields before updating an event', async () => {
+    const service = makeService({
+      reviewEvent: jest.fn(),
+    });
+
+    await expect(
+      service.operationsLedgerReviewEvent({
+        internalToken: 'test-token',
+        tenantId: 'tenant-a',
+        eventId: 'op-1',
+        body: { status: 'resolved', actorId: 'user-1' },
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('forwards topology-validated AI rule measurements to the analytics runtime', async () => {
+    const runtime = {
+      ingestAiRuleMeasurement: jest.fn().mockResolvedValue({ data: { persisted: true } }),
+    };
+    const service = makeServiceWithRuntime(runtime);
+
+    await expect(
+      service.analyticsIngestAiRuleMeasurement({
+        internalToken: 'test-token',
+        tenantId: 'tenant-a',
+        body: {
+          eventId: 'evt-queue-1',
+          intent: 'queue_zone',
+        },
+        criteria: {
+          queueDepthThreshold: 10,
+        },
+      }),
+    ).resolves.toEqual({ data: { persisted: true } });
+
+    expect(runtime.ingestAiRuleMeasurement).toHaveBeenCalledWith(
+      'tenant-a',
+      expect.objectContaining({ eventId: 'evt-queue-1' }),
+      expect.objectContaining({ queueDepthThreshold: 10 }),
+    );
+  });
+
+  it('requires an AI rule measurement body', async () => {
+    const service = makeServiceWithRuntime({
+      ingestAiRuleMeasurement: jest.fn(),
+    });
+
+    await expect(
+      service.analyticsIngestAiRuleMeasurement({
+        internalToken: 'test-token',
+        tenantId: 'tenant-a',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('forwards dashboard snapshot reads through analytics-core ownership', async () => {
+    const dashboardReadModel = {
+      getSnapshot: jest.fn().mockResolvedValue({ peopleCount: 12 }),
+    };
+    const service = makeServiceWithDashboardReadModel(dashboardReadModel);
+
+    await expect(
+      service.dashboardSnapshot({
+        internalToken: 'test-token',
+        tenantId: 'tenant-a',
+        authContext: {
+          principalType: 'user',
+          principalIds: ['user-1'],
+          permissionId: 'dashboard.snapshots.read',
+          sourceIp: '10.0.0.5',
+        },
+      }),
+    ).resolves.toEqual({ peopleCount: 12 });
+
+    expect(dashboardReadModel.getSnapshot).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      authContext: {
+        principalType: 'user',
+        principalIds: ['user-1'],
+        permissionId: 'dashboard.snapshots.read',
+        sourceIp: '10.0.0.5',
+      },
+      internalToken: 'test-token',
+    });
+  });
+
+  it('normalizes tenant ids before forwarding analytics reads', async () => {
+    const analyticsQueries = {
+      getHistory: jest.fn().mockResolvedValue({ data: [] }),
+    };
+    const service = makeServiceWithQueries(analyticsQueries);
+
+    await service.analyticsHistory({
+      internalToken: 'test-token',
+      tenantId: ' tenant-a ',
+      perimeterId: 'perimeter-1',
+    });
+
+    expect(analyticsQueries.getHistory).toHaveBeenCalledWith(
+      'tenant-a',
+      'perimeter-1',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    );
+  });
+
+  it('forwards queue breach analytics queries with filters and camera scope', async () => {
+    const analyticsQueries = {
+      getQueueBreaches: jest.fn().mockResolvedValue({ total: 2, openTotal: 1 }),
+    };
+    const service = makeServiceWithQueries(analyticsQueries);
+
+    await expect(
+      service.analyticsQueueBreaches({
+        internalToken: 'test-token',
+        tenantId: ' tenant-a ',
+        query: {
+          from: '1772481600000',
+          to: '1772567999999',
+          siteId: 'site-1',
+          floorId: 'floor-a',
+          zoneId: 'zone-1',
+          cameraId: 'cam-1',
+          ruleIntent: 'queue_zone',
+          ruleId: 'rule-queue-1',
+          geometryId: 'geom-queue-1',
+          calibrationVersion: '12',
+          allowedCameraIds: ['cam-1'],
+        },
+      }),
+    ).resolves.toEqual({ total: 2, openTotal: 1 });
+
+    expect(analyticsQueries.getQueueBreaches).toHaveBeenCalledWith(
+      'tenant-a',
+      expect.objectContaining({
+        ruleIntent: 'queue_zone',
+        ruleId: 'rule-queue-1',
+        geometryId: 'geom-queue-1',
+        calibrationVersion: '12',
+      }),
+      ['cam-1'],
+    );
+  });
+
+  it('rejects blank tenant ids before analytics reads and writes', async () => {
+    const analyticsQueries = {
+      getHistory: jest.fn().mockResolvedValue({ data: [] }),
+      deleteLprVehiclePolicy: jest.fn().mockResolvedValue({ deleted: true }),
+    };
+    const service = makeServiceWithQueries(analyticsQueries);
+
+    await expect(
+      service.analyticsHistory({
+        internalToken: 'test-token',
+        tenantId: '   ',
+        perimeterId: 'perimeter-1',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.analyticsDeleteLprVehiclePolicy({
+        internalToken: 'test-token',
+        tenantId: '',
+        id: 'policy-1',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(analyticsQueries.getHistory).not.toHaveBeenCalled();
+    expect(analyticsQueries.deleteLprVehiclePolicy).not.toHaveBeenCalled();
+  });
+
+  it('forwards one-time LPR visit decisions to the visit-session history service', async () => {
+    const analyticsQueries = {
+      recordLprVisitDecision: jest.fn().mockResolvedValue({ id: 'session-1' }),
+    };
+    const service = makeServiceWithQueries(analyticsQueries);
+
+    await expect(
+      service.analyticsRecordLprVisitDecision({
+        internalToken: 'test-token',
+        tenantId: ' tenant-a ',
+        id: 'session-1',
+        body: {
+          decision: 'authorized_once',
+          approvalNote: 'Manager approved this visit only',
+        },
+        allowedCameraIds: ['cam-1'],
+      }),
+    ).resolves.toEqual({ id: 'session-1' });
+
+    expect(analyticsQueries.recordLprVisitDecision).toHaveBeenCalledWith(
+      'tenant-a',
+      'session-1',
+      {
+        decision: 'authorized_once',
+        approvalNote: 'Manager approved this visit only',
+      },
+      ['cam-1'],
+    );
+  });
+});

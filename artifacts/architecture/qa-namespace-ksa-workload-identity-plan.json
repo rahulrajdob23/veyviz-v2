@@ -1,0 +1,116 @@
+{
+  "phase": "3K-N-PLAN",
+  "capturedAt": "2026-06-05T00:00:00.000Z",
+  "projectId": "veyviz-qa",
+  "projectNumber": "283484529137",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "activeAccountObserved": "quadbridgeltd@gmail.com",
+  "activeProjectObserved": "veyviz-qa",
+  "planOnly": true,
+  "gkeClustersCreated": false,
+  "clusterCredentialsFetched": false,
+  "namespaceCreated": false,
+  "kubernetesServiceAccountsCreated": false,
+  "workloadIdentityBindingsCreated": false,
+  "iamBindingsChanged": false,
+  "kubectlApplyExecuted": false,
+  "deploymentPerformed": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "futureCluster": {
+    "name": "veyviz-qa-gke-asia-south1",
+    "region": "asia-south1",
+    "workloadPool": "veyviz-qa.svc.id.goog"
+  },
+  "plannedNamespace": "veyviz-qa",
+  "plannedKubernetesServiceAccounts": [
+    "reports-service",
+    "api-gateway",
+    "qa-validation-runner",
+    "qa-db-migration-runner"
+  ],
+  "plannedWorkloadIdentityMappings": [
+    {
+      "namespace": "veyviz-qa",
+      "kubernetesServiceAccount": "reports-service",
+      "googleServiceAccount": "veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "executed": false
+    },
+    {
+      "namespace": "veyviz-qa",
+      "kubernetesServiceAccount": "api-gateway",
+      "googleServiceAccount": "veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "executed": false
+    },
+    {
+      "namespace": "veyviz-qa",
+      "kubernetesServiceAccount": "qa-validation-runner",
+      "googleServiceAccount": "veyviz-qa-validation-runner@veyviz-qa.iam.gserviceaccount.com",
+      "executed": false
+    },
+    {
+      "namespace": "veyviz-qa",
+      "kubernetesServiceAccount": "qa-db-migration-runner",
+      "googleServiceAccount": "veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com",
+      "executed": false
+    }
+  ],
+  "kubectlContextSafetyGate": {
+    "currentContextObserved": "gke_surveillance-demo-490508_asia-south1_veyviz-gke-prod-asia-south1",
+    "mutationAllowedWithCurrentContext": false,
+    "futureExpectedContextMustContain": [
+      "veyviz-qa",
+      "veyviz-qa-gke-asia-south1"
+    ]
+  },
+  "defaultServiceAccountPolicy": {
+    "defaultKubernetesServiceAccountAllowedForAppWorkloads": false,
+    "defaultComputeServiceAccountAllowedForAppWorkloads": false
+  },
+  "readOnlyInspection": {
+    "clusterCount": 0,
+    "serviceAccountsObserved": [
+      "283484529137-compute@developer.gserviceaccount.com",
+      "veyviz-qa-validation-runner@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-image-builder@veyviz-qa.iam.gserviceaccount.com",
+      "veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com"
+    ],
+    "projectIamPolicyBindingsObserved": 15,
+    "projectIamPolicyEtag": "BwZTc0g0vy0=",
+    "kubectlContextsObserved": [
+      "gke_surveillance-demo-490508_asia-south1_veyviz-gke-prod-asia-south1",
+      "gke_veyviz-phase-3_asia-south1_veyviz-ai-backend-cluster"
+    ]
+  },
+  "futureNotExecuted": [
+    "NOT EXECUTED: gcloud container clusters get-credentials",
+    "NOT EXECUTED: kubectl create namespace",
+    "NOT EXECUTED: kubectl create serviceaccount",
+    "NOT EXECUTED: kubectl annotate serviceaccount",
+    "NOT EXECUTED: gcloud iam service-accounts add-iam-policy-binding",
+    "NOT EXECUTED: kubectl apply",
+    "NOT EXECUTED: helm upgrade",
+    "NOT EXECUTED: terraform apply"
+  ],
+  "futureNotExecutedCommands": [
+    "NOT EXECUTED: gcloud container clusters get-credentials veyviz-qa-gke-asia-south1 --region=asia-south1 --project=veyviz-qa",
+    "NOT EXECUTED: kubectl create namespace veyviz-qa",
+    "NOT EXECUTED: kubectl create serviceaccount reports-service --namespace=veyviz-qa",
+    "NOT EXECUTED: kubectl create serviceaccount api-gateway --namespace=veyviz-qa",
+    "NOT EXECUTED: kubectl create serviceaccount qa-validation-runner --namespace=veyviz-qa",
+    "NOT EXECUTED: kubectl create serviceaccount qa-db-migration-runner --namespace=veyviz-qa",
+    "NOT EXECUTED: kubectl annotate serviceaccount reports-service --namespace=veyviz-qa iam.gke.io/gcp-service-account=veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com",
+    "NOT EXECUTED: kubectl annotate serviceaccount api-gateway --namespace=veyviz-qa iam.gke.io/gcp-service-account=veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com",
+    "NOT EXECUTED: kubectl annotate serviceaccount qa-validation-runner --namespace=veyviz-qa iam.gke.io/gcp-service-account=veyviz-qa-validation-runner@veyviz-qa.iam.gserviceaccount.com",
+    "NOT EXECUTED: kubectl annotate serviceaccount qa-db-migration-runner --namespace=veyviz-qa iam.gke.io/gcp-service-account=veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com",
+    "NOT EXECUTED: gcloud iam service-accounts add-iam-policy-binding veyviz-qa-reports-runtime@veyviz-qa.iam.gserviceaccount.com --project=veyviz-qa --role=roles/iam.workloadIdentityUser --member=serviceAccount:veyviz-qa.svc.id.goog[veyviz-qa/reports-service]",
+    "NOT EXECUTED: gcloud iam service-accounts add-iam-policy-binding veyviz-qa-api-gateway-runtime@veyviz-qa.iam.gserviceaccount.com --project=veyviz-qa --role=roles/iam.workloadIdentityUser --member=serviceAccount:veyviz-qa.svc.id.goog[veyviz-qa/api-gateway]",
+    "NOT EXECUTED: gcloud iam service-accounts add-iam-policy-binding veyviz-qa-validation-runner@veyviz-qa.iam.gserviceaccount.com --project=veyviz-qa --role=roles/iam.workloadIdentityUser --member=serviceAccount:veyviz-qa.svc.id.goog[veyviz-qa/qa-validation-runner]",
+    "NOT EXECUTED: gcloud iam service-accounts add-iam-policy-binding veyviz-qa-db-migration-runner@veyviz-qa.iam.gserviceaccount.com --project=veyviz-qa --role=roles/iam.workloadIdentityUser --member=serviceAccount:veyviz-qa.svc.id.goog[veyviz-qa/qa-db-migration-runner]"
+  ],
+  "externalContractsChanged": false,
+  "tenantSemanticsChanged": false,
+  "natsOrServiceMeshAdded": false
+}

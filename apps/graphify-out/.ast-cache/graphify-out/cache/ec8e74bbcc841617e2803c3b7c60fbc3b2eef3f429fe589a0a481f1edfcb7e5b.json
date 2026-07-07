@@ -1,0 +1,136 @@
+{
+  "nodes": [
+    {
+      "id": "web_components_layout_app_shell_tsx",
+      "label": "app-shell.tsx",
+      "file_type": "code",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "app_shell_isauthroute",
+      "label": "isAuthRoute()",
+      "file_type": "code",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L17"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "navigation",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "next_intl",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "context_panel",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "sidebar",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "top_bar",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "use_idle_logout",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "i18n",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "shell_context",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "utils",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "web_components_layout_app_shell_tsx",
+      "target": "app_shell_isauthroute",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L17",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "app_shell_isauthroute",
+      "callee": "some",
+      "source_file": "web\\components\\layout\\app-shell.tsx",
+      "source_location": "L19"
+    }
+  ]
+}

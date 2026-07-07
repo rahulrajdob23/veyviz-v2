@@ -1,0 +1,801 @@
+global:
+  gcpProjectId: vevyiz-tenants
+  imageRegistry: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+
+tenant:
+  id: vevyiz-tenants
+  displayName: Veyviz Tenants Production
+  isolationTier: premium-cell
+  createNamespace: true
+  namespace: vevyiz-tenants
+  domains:
+    hub: app.veyviz.com
+  resourceIsolation:
+    namespaceMode: tenant-dedicated
+    redisMode: tenant-dedicated
+    postgresMode: tenant-dedicated
+    mongoMode: tenant-dedicated-database
+    objectStorageMode: tenant-dedicated-bucket
+    servicePackMode: tenant-dedicated
+
+runtimeBundle:
+  profile: default
+  sourceOverlay: deploy/k8s/overlays/env/prod
+
+terraform:
+  namePrefix: vevyiz
+
+runtimeConfig:
+  statusConfigMap:
+    enabled: false
+
+terraformEdgeServices:
+  enabled: true
+
+publicAppIngress:
+  enabled: true
+  name: app-vevyiz-tenants
+  domain: app.veyviz.com
+  staticIpName: vevyiz-tenants-browser-admin-ip
+  managedCertificateName: app-vevyiz-tenants-v2
+  frontendConfigName: app-vevyiz-tenants
+  redirectToHttps: false
+  allowHttp: false
+
+legalService:
+  enabled: true
+  replicas: 1
+  mongoDb: veyviz_legal
+  compatibilityAlias:
+    enabled: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+
+policyAuditService:
+  enabled: true
+  replicas: 1
+  trafficSwitched: true
+  databaseName: veyviz_policy_audit
+  databaseUser: veyviz_policy_audit_app
+  retentionDays: 365
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+
+runtime:
+  apiRateLimitLimit: '12000'
+  forensicsRunMigrations: true
+  webAuthSessionRateLimitLimit: '12000'
+  webBffRateLimitLimit: '12000'
+
+dayOneTopologyBootstrap:
+  enabled: false
+  tenantId: vevyiz-tenants
+  spec:
+    tenantId: vevyiz-tenants
+
+autoscaling:
+  hpa:
+    enabled: true
+    defaults:
+      cpuAverageUtilization: 70
+      memoryAverageUtilization: 80
+      scaleUpStabilizationWindowSeconds: 30
+      scaleDownStabilizationWindowSeconds: 300
+    workloads:
+      web:
+        minReplicas: 1
+        maxReplicas: 10
+      api-gateway-core:
+        minReplicas: 1
+        maxReplicas: 6
+      api-gateway-alerts:
+        minReplicas: 1
+        maxReplicas: 6
+      alerts-service:
+        minReplicas: 1
+        maxReplicas: 6
+      topology-service:
+        minReplicas: 1
+        maxReplicas: 8
+      analytics-service:
+        minReplicas: 1
+        maxReplicas: 6
+      recordings-service:
+        minReplicas: 1
+        maxReplicas: 6
+      watchlist-service:
+        minReplicas: 1
+        maxReplicas: 6
+      reports-service:
+        minReplicas: 1
+        maxReplicas: 4
+      device-identity-service:
+        minReplicas: 1
+        maxReplicas: 4
+      integration-dispatcher:
+        minReplicas: 1
+        maxReplicas: 4
+      lpr-service:
+        minReplicas: 1
+        maxReplicas: 6
+      legal-service:
+        minReplicas: 1
+        maxReplicas: 4
+      policy-audit-service:
+        minReplicas: 1
+        maxReplicas: 4
+      live-transcoder:
+        minReplicas: 1
+        maxReplicas: 8
+        cpuAverageValue: 700m
+        memoryAverageValue: 1024Mi
+      signaling:
+        minReplicas: 1
+        maxReplicas: 4
+        cpuAverageValue: 300m
+        memoryAverageValue: 384Mi
+      mqtt-bridge:
+        minReplicas: 1
+        maxReplicas: 3
+        cpuAverageValue: 300m
+        memoryAverageValue: 384Mi
+      turn:
+        minReplicas: 1
+        maxReplicas: 3
+        cpuAverageValue: 500m
+        memoryAverageValue: 512Mi
+  vpa:
+    enabled: true
+    defaults:
+      updateMode: 'Off'
+      controlledValues: RequestsOnly
+    workloads:
+      mediamtx:
+        updateMode: InPlaceOrRecreate
+        containerName: mediamtx
+        minAllowed:
+          cpu: 50m
+          memory: 128Mi
+        maxAllowed:
+          cpu: '2'
+          memory: 2Gi
+      live-transcoder:
+        updateMode: 'Off'
+        containerName: live-transcoder
+        minAllowed:
+          cpu: 50m
+          memory: 256Mi
+        maxAllowed:
+          cpu: '4'
+          memory: 4Gi
+      signaling:
+        updateMode: 'Off'
+        containerName: signaling
+        minAllowed:
+          cpu: 50m
+          memory: 128Mi
+        maxAllowed:
+          cpu: '1'
+          memory: 1Gi
+      mqtt-bridge:
+        updateMode: 'Off'
+        containerName: mqtt-bridge
+        minAllowed:
+          cpu: 50m
+          memory: 128Mi
+        maxAllowed:
+          cpu: '1'
+          memory: 1Gi
+      turn:
+        updateMode: 'Off'
+        containerName: turn
+        minAllowed:
+          cpu: 50m
+          memory: 128Mi
+        maxAllowed:
+          cpu: '2'
+          memory: 2Gi
+      api-gateway-core:
+        updateMode: 'Off'
+        containerName: api-gateway
+      api-gateway-alerts:
+        updateMode: 'Off'
+        containerName: api-gateway
+      web:
+        updateMode: 'Off'
+        containerName: web
+  keda:
+    enabled: false
+    blocker: no-durable-backlog-metric-exposed-for-qa-preonboarding
+    workloads:
+      integration-dispatcher:
+        enabled: false
+        blocker: no-durable-pending-integration-outbox-metric-exposed
+      operations-ledger-service:
+        enabled: false
+        blocker: no-durable-ledger-outbox-backlog-metric-exposed
+      alerts-service:
+        enabled: false
+        blocker: no-durable-alerts-outbox-backlog-metric-exposed
+      lpr-service:
+        enabled: false
+        blocker: lpr-backlog-metric-exposed-keda-query-backend-not-enabled
+      forensics-service:
+        enabled: false
+        blocker: no-durable-forensics-dispatch-backlog-metric-exposed
+
+mongodb:
+  initJob:
+    enabled: false
+  backup:
+    enabled: true
+    schedule: '17 20 * * *'
+    bucket: vevyiz-tenants-reports
+    prefix: ops-backups/mongodb/vevyiz-tenants
+    serviceAccountName: reports-service
+    restoreDatabase: veyviz_prod_analytics
+    restoreSmokeSuffix: restore_smoke
+    proofJob:
+      enabled: true
+      runId: live-proof-20260707
+      ttlSecondsAfterFinished: 86400
+  nodeSelector:
+    cloud.google.com/machine-family: n2
+  readinessProbe:
+    timeoutSeconds: 15
+    failureThreshold: 6
+  livenessProbe:
+    timeoutSeconds: 15
+    failureThreshold: 6
+  resources:
+    requests:
+      cpu: 50m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  userReconcile:
+    enabled: false
+    users:
+      - name: analytics
+        secretName: vevyiz-tenants-analytics-mongo-auth
+        databaseKey: MONGO_DB
+        usernameKey: MONGO_USER
+        passwordKey: MONGO_PASSWORD
+      - name: lpr
+        secretName: vevyiz-tenants-lpr-mongo-auth
+        databaseKey: MONGO_DB
+        usernameKey: MONGO_USER
+        passwordKey: MONGO_PASSWORD
+
+workloadResources:
+  web:
+    requests:
+      cpu: 150m
+      memory: 384Mi
+    limits:
+      cpu: 1500m
+      memory: 1Gi
+  topologyService:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  analyticsService:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  apiGatewayCore:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  clamav:
+    requests:
+      cpu: 50m
+      memory: 768Mi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  keycloak:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  liveTranscoder:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  vernemq:
+    requests:
+      cpu: 50m
+      memory: 384Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+
+lprService:
+  mongoDb: veyviz_lpr
+  syntheticDispatcherProofEnabled: 'false'
+  syntheticReadModelRebuildProofEnabled: 'false'
+  workflowDispatcherProofEnabled: 'false'
+  workflowReplayFailedProofEnabled: 'false'
+  readModelRebuildProofEnabled: 'false'
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+
+externalSecrets:
+  externalSecretSync:
+    enabled: false
+  clusterSecretStore:
+    enabled: false
+  gkeSecretSync:
+    renderSecretSyncObjects: false
+    csiSecretObjectSync:
+      enabled: true
+      jobTtlSecondsAfterFinished: 300
+      materializer:
+        enabled: true
+        kubectlImage: registry.k8s.io/kubectl:v1.30.0
+        hookWeight: -10
+    rbac:
+      enabled: false
+      serviceAccountName: secrets-store-csi-driver-gke
+      serviceAccountNamespace: kube-system
+    keycloakRuntime:
+      enabled: true
+      serviceAccountName: keycloak
+    webRuntime:
+      enabled: true
+      serviceAccountName: web
+    integrationDispatcherRuntime:
+      enabled: true
+      serviceAccountName: integration-dispatcher
+
+images:
+  cloud-sdk:
+    repository: gcr.io/google.com/cloudsdktool/cloud-sdk
+    digest: sha256:7805e8f25c698ac26606177ae77f1d68a14e6e276570bab4ecbb75de898cb4cb
+  alerts-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service
+    digest: sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b
+  analytics-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service
+    digest: sha256:3b2cf57de6176fac992880e7c9f209c90f162f3e3fd2ec6394479f2a0a76ff01
+  api-gateway:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway
+    digest: sha256:eeeada25c305dd66c2a3c2c10dbda71eb78e24992be845adff5aa8a448fcbddb
+  cloud-processor:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-processor
+    digest: sha256:0ddcac5e811c042fecf8604b21c26b769e53cb8c60017a8f86bb661be341b54b
+  device-identity-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/device-identity-service
+    digest: sha256:0f449424ebac3138dd66bd652807706058f9dd39684ff617ba8b690a96863a6e
+  forensics-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service
+    digest: sha256:c03288ed0e2a84abe8ff3dfd23a413e46e3bdc7ac3298268b13da0efef1d1d12
+  integration-dispatcher:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher
+    digest: sha256:386d677f065201e530e82024f32230a6b24d3e9c8d5f009c792a7d569085fc73
+  keycloak:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak
+    digest: sha256:46187a88ac9f632f66681c7ded510e1416e4044a2c0377097560c81b683374eb
+  lpr-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/lpr-service
+    digest: sha256:bc2fc3fd89857e63bdbbbcdb745631c073db4abca03f90609bfcc93a75ac480e
+  legal-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/legal-service
+    digest: sha256:b32872132fa59c508183682d92c4199c51922ca33479dee162f8f58ffe203a99
+  policy-audit-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service
+    digest: sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581
+  redis-publisher-bridge:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-bridge
+    digest: sha256:3fbb878eb8ef0b09d6412801daf22d9a662ee10e2e1b9ba16ad643dc7c35d08d
+  live-transcoder:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/live-transcoder
+    digest: sha256:7a121aa858d96853fa353dbf624ff36e086f548daadd8c8fcdd43e2e80be1b0a
+  mqtt-bridge:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mqtt-bridge
+    digest: sha256:c590f6427872488fa8e7184834eba1c5c24c47ac003c61a384b2243f2ab7779d
+  operations-ledger-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service
+    digest: sha256:bf9ab805c2b0540f0be5f6e7dc1a9a3402878434e297c1920dec569ada555f8a
+  recordings-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service
+    digest: sha256:c72a0faf287f93e84df5e426e1393436522cfd5e08a33e015846f1a70054f79c
+  reports-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service
+    digest: sha256:4d3c2af9c70a8192cf9b4369e084e5afa9e0c7ebfa742220b24e59507ff2c84c
+  runtime-config-controller:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller
+    digest: sha256:c853106d5079f86a3a1ae77fd5f43f873aef53b1304327a831f59fe00003601d
+  signaling:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/signaling
+    digest: sha256:77bd573e881d81546bb57ba9ddc887b88fb2af2d42c260d7b055c7a0cf248d7c
+  topology-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service
+    digest: sha256:6c3d11b27518ff603440f13cbc6c02474abfba4ad191581930d991bba711a24f
+  watchlist-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service
+    digest: sha256:39c2492619d49bb8d428edc54c697031291f57992f07bffd9875a8097a0909d1
+  web:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web
+    digest: sha256:ded6dc5e1a59d0f87e7eeaa82ce1d7c444fac008431afa23fcb6bb83bc928c37
+
+runtimePlaceholders:
+  secret-prefix: vevyiz-tenants-premium-cell
+  project-id: vevyiz-tenants
+  gcs-project-id: vevyiz-tenants
+  env: qa
+  cell-or-tier: premium-cell
+  version: latest
+  namespace: vevyiz-tenants
+  browser-origin-list: https://app.veyviz.com
+  public-https-browser-origins-overlay: https://app.veyviz.com
+  hub-domain-overlay: app.veyviz.com
+  tenant-realm-overlay: kgf-studio
+  turn-static-ip-name-overlay-only: veyviz-vevyiz-tenants-turn-ip
+  turn-external-ip-overlay-only: 34.100.128.15
+  turn-uris-overlay: turn:34.100.128.15:3478?transport=udp,turn:34.100.128.15:3478?transport=tcp
+  mediamtx-webrtc-turn-url-overlay: turn:34.100.128.15:3478?transport=tcp
+  alerts-service-tls-enabled: 'false'
+  analytics-service-tls-enabled: 'false'
+  topology-service-tls-enabled: 'true'
+  lpr-service-authority-enabled: 'true'
+  lpr-service-authority-fallback-to-analytics: 'false'
+  lpr-service-tls-enabled: 'false'
+  operations-ledger-service-tls-enabled: 'false'
+  recordings-service-tls-enabled: 'false'
+  reports-service-tls-enabled: 'false'
+  watchlist-service-tls-enabled: 'false'
+  forensics-service-tls-enabled: 'false'
+  keycloak-allowed-tenants-overlay: kgf-studio,indian-oil-corp,bhive-workspace,pukalakkatt-builders
+  neg-api-alerts-name: vevyiz-tenants-ingest-api-gateway-alerts
+  neg-api-core-name: vevyiz-tenants-ingest-api-gateway-core
+  neg-keycloak-name: vevyiz-tenants-keycloak
+  neg-web-name: vevyiz-tenants-web
+  neg-signaling-name: vevyiz-tenants-signaling
+  neg-mqtt-bridge-name: vevyiz-tenants-mqtt-bridge
+  integration-sync-allowed-webhook-base-urls: https://kgfaiservices.veyviz.com
+  topology-sync-allowed-webhook-base-urls: https://kgfaiservices.veyviz.com
+  watchlist-sync-allowed-webhook-base-urls: https://kgfaiservices.veyviz.com
+  integration-dispatcher-webhook-egress-cidrs: 8.232.26.9/32
+  report-summary-llm-enabled: 'true'
+  report-summary-llm-model: gpt-4o-mini
+  report-summary-llm-provider: openai
+  report-email-enabled: 'true'
+  alerts-email-enabled: 'true'
+  alerts-twilio-enabled: 'true'
+  alerts-notification-provider-mode: live
+  alerts-smtp-user: 9c0650001@smtp-brevo.com
+  alerts-twilio-account-sid: AC2e9ff10abc1c74dbace39d8b837f06e0
+  alerts-twilio-whatsapp-from: 'whatsapp:+14155238886'
+  smtp-host: smtp-relay.brevo.com
+  smtp-port: '587'
+  smtp-secure: 'false'
+  smtp-from-address: product.services@veyviz.com
+  alerts-gcs-bucket: vevyiz-tenants-alerts
+  recordings-gcs-bucket: vevyiz-tenants-recordings
+  reports-gcs-bucket: vevyiz-tenants-reports
+  watchlist-gcs-bucket: vevyiz-tenants-watchlist
+  keycloak-cloudsql-connection-name: vevyiz-tenants:asia-south1:vevyiz-vevyiz-tenants-keycloak-pg
+  keycloak-postgres-host: 127.0.0.1
+  keycloak-postgres-port: '5432'
+  keycloak-postgres-database: keycloak
+  keycloak-postgres-ssl-mode: disable
+  forensics-cloudsql-connection-name: vevyiz-tenants:asia-south1:vevyiz-vevyiz-tenants-keycloak-pg
+  forensics-cloudsql-private-ip: 10.175.0.5
+  forensics-cloudsql-postgres-host-or-proxy: 10.175.0.5
+  forensics-cloudsql-postgres-port: '5432'
+  topology-sync-outbox-non-transactional-fallback: 'false'
+  phase12k-proof-tenant-id: kgf-studio
+  alerts-synthetic-dispatcher-proof-enabled: 'true'
+  alerts-workflow-dispatcher-proof-enabled: 'true'
+  alerts-workflow-replay-failed-proof-enabled: 'true'
+  analytics-dashboard-projection-rebuild-proof-enabled: 'true'
+
+  topology-redis-host: '10.176.202.147'
+  topology-redis-port: '6379'
+  alerts-redis-host: '10.176.202.147'
+  alerts-redis-port: '6379'
+  analytics-redis-host: '10.176.202.147'
+  analytics-redis-port: '6379'
+  watchlist-redis-host: '10.176.202.147'
+  watchlist-redis-port: '6379'
+  integration-dispatcher-redis-ip: '10.176.202.147'
+  live-video-redis-ip: '10.176.202.147'
+tenantCatalog:
+  tenants:
+    - realm: kgf-studio
+      displayName: Full Screen Cinemas
+      discovery:
+        emails:
+          - kgf@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Full Screen Cinemas Site
+        siteLocation: full-screen-cinemas-vevyiz-tenants
+        preparedFor: Full Screen Cinemas Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: true
+        forensics: true
+        siteTopology: true
+        iam: true
+        settings: true
+    - realm: indian-oil-corp
+      displayName: Chengannur Indian Oil Pump
+      discovery:
+        emails:
+          - indianoil@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Indian Oil Corp Pump Site
+        siteLocation: indian-oil-corp-vevyiz-tenants
+        preparedFor: Chengannur Indian Oil Pump Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: false
+        forensics: false
+        siteTopology: true
+        iam: true
+        settings: true
+    - realm: bhive-workspace
+      displayName: Bhive Workspace
+      discovery:
+        emails:
+          - bhive@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Bhive Workspace Site
+        siteLocation: bhive-workspace-vevyiz-tenants
+        preparedFor: Bhive Workspace Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: false
+        forensics: false
+        siteTopology: true
+        iam: true
+        settings: true
+    - realm: pukalakkatt-builders
+      displayName: Pukalakkatt Builders
+      discovery:
+        emails:
+          - pukalakkatt-builders-admin@veyviz.com
+        emailDomains: []
+      report:
+        siteName: Pukalakkatt Builders Site
+        siteLocation: pukalakkatt-builders-vevyiz-tenants
+        preparedFor: Pukalakkatt Builders Operations
+        siteScope: pre-onboarding
+      modules:
+        dashboard: true
+        alerts: true
+        watchlist: true
+        analytics: true
+        live: true
+        lnpr: true
+        recordings: true
+        operationsLedger: true
+        forensics: false
+        siteTopology: true
+        iam: true
+        settings: true
+
+operationsLedgerSeed:
+  enabled: true
+  metadata:
+    source: helm-production-operations-ledger-seed
+    managedBy: veyviz-helm
+  tenants:
+    - tenantId: kgf-studio
+      enabled: true
+      reportsEnabled: true
+      identityEnabled: false
+      rulePacks:
+        - controlled_area_entry_outside_window
+        - occupancy_above_limit
+        - restricted_area_presence
+      areas:
+        - id: full-screen-cinemas-ground-operations
+          siteId: full-screen-cinemas
+          name: Full Screen Cinemas Ground Operations
+          areaType: studio_floor
+          cameraIds:
+            - full-screen-cinemas-ground-cam-01
+            - full-screen-cinemas-ground-cam-02
+            - full-screen-cinemas-ground-cam-03
+            - full-screen-cinemas-ground-cam-04
+            - full-screen-cinemas-ground-cam-05
+            - cam-01
+            - cam-02
+            - cam-03
+            - cam-04
+            - cam-05
+          enabledRulePackIds:
+            - controlled_area_entry_outside_window
+            - occupancy_above_limit
+          rules:
+            - id: full-screen-cinemas-ground-baseline-occupancy
+              rulePackId: occupancy_above_limit
+              name: Ground floor baseline occupancy monitor
+              enabled: false
+              deployabilityStatus: needs_published_drawing
+              financialBasisStatus: not_configured
+              parameters:
+                maxOccupancy: 50
+    - tenantId: pukalakkatt-builders
+      enabled: true
+      reportsEnabled: true
+      identityEnabled: false
+      rulePacks:
+        - controlled_area_entry_outside_window
+        - occupancy_above_limit
+        - restricted_area_presence
+      areas:
+        - id: pukalakkatt-builders-edappally-operations
+          siteId: pukalakkatt-builders
+          name: Pukalakkatt Builders Edappally Operations
+          areaType: building_floor
+          cameraIds:
+            - pukalakkatt-builders-edappally-cam-01
+            - cam-01
+          enabledRulePackIds:
+            - controlled_area_entry_outside_window
+            - occupancy_above_limit
+          rules:
+            - id: pukalakkatt-builders-edappally-baseline-occupancy
+              rulePackId: occupancy_above_limit
+              name: Edappally baseline occupancy monitor
+              enabled: false
+              deployabilityStatus: needs_published_drawing
+              financialBasisStatus: not_configured
+              parameters:
+                maxOccupancy: 25
+
+keycloakBootstrap:
+  adminUsername: kgf-studio-admin@veyviz.com
+  viewerUsername: kgf-studio-user@veyviz.com
+  sharedViewerUsernames:
+    - rahul.raj@gmail.com
+  lnprDeniedUsername: kgf-studio-lnpr-denied@veyviz.com
+  extraRealms:
+    - realm: indian-oil-corp
+      displayName: Indian Oil Corp Pump Site
+      adminUsername: indianoilcorp-admin@veyviz.com
+      viewerUsername: indianoilcorp-viewer@veyviz.com
+      disabledViewerUsernames:
+        - rahul.raj@gmail.com
+      lnprDeniedUsername: indianoilcorp-lnpr-denied@veyviz.com
+    - realm: bhive-workspace
+      displayName: Bhive Workspace Site
+      adminUsername: bhive-workspace-admin@veyviz.com
+      viewerUsername: bhive-workspace-viewer@veyviz.com
+      disabledViewerUsernames:
+        - rahul.raj@gmail.com
+      lnprDeniedUsername: bhive-workspace-lnpr-denied@veyviz.com
+    - realm: pukalakkatt-builders
+      displayName: Pukalakkatt Builders Site
+      adminUsername: pukalakkatt-builders-admin@veyviz.com
+      viewerUsername: pukalakkatt-builders-viewer@veyviz.com
+      sharedViewerUsernames:
+        - rahul.raj@gmail.com
+      lnprDeniedUsername: pukalakkatt-builders-lnpr-denied@veyviz.com
+
+redisPublisherBridge:
+  enabled: true
+  runtimeRegistry:
+    enabled: true
+
+redisPublisherGateway:
+  enabled: true
+  tailscale:
+    enabled: true
+    hostname: veyviz-tenants-redis-publisher
+    tailnetDomain: tail4507f4.ts.net
+    serviceTag: tag:veyviz-redis-publisher-prod
+    proxyGroupName: ''
+    operatorNamespace: tailscale
+
+machineIngress:
+  tailscale:
+    enabled: true
+    namespace: veyviz-machine-ingress
+    hostname: veyviz-tenants-machine-ingress
+    tailnetDomain: tail4507f4.ts.net
+    rtspPublicBase: rtsp://veyviz-tenants-machine-ingress.tail4507f4.ts.net:8554
+    mqttPublicUrl: mqtts://veyviz-tenants-machine-ingress.tail4507f4.ts.net:8883
+    serviceTag: tag:veyviz-machine-ingress-prod
+    proxyGroupName: veyviz-tenants-machine-ingress
+    proxyGroup:
+      enabled: false
+    proxyTag: tag:veyviz-k8s-prod-proxy
+    operatorNamespace: tailscale
+    proxyReplicas: 2
+
+keycloakAdminPrivateAccess:
+  enabled: true
+  hostname: veyviz-tenants-keycloak-admin
+
+  tailnetDomain: tail4507f4.ts.net
+mediaProofPublisher:
+  enabled: false
+
+workloadIdentity:
+  deriveGoogleServiceAccounts:
+    - alerts-service
+    - analytics-service
+    - api-gateway-alerts
+    - api-gateway-core
+    - cloud-processor
+    - device-identity-service
+    - forensics-service
+    - integration-dispatcher
+    - keycloak
+    - lpr-service
+    - legal-service
+    - policy-audit-service
+    - live-transcoder
+    - mediamtx
+    - mqtt-bridge
+    - operations-ledger-service
+    - recordings-service
+    - reports-service
+    - redis-publisher-bridge
+    - redis-publisher-gateway
+    - runtime-config-controller
+    - signaling
+    - topology-service
+    - turn
+    - vernemq
+    - watchlist-service
+    - web

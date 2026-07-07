@@ -1,0 +1,36 @@
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import {
+  CameraCalibrationReadinessIngestSchema,
+  type CameraCalibrationReadinessIngestInput,
+} from '@veyviz/shared';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import { Roles } from '../../auth/roles.decorator';
+import { ServiceClientPrincipalGuard } from '../../auth/service-client-principal.guard';
+import { Tenant } from '../../auth/tenant.decorator';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { CameraCalibrationReadinessService } from './camera-calibration-readiness.service';
+
+@ApiTags('camera-calibration-readiness')
+@Controller('api/topology')
+export class CameraCalibrationReadinessController {
+  constructor(private readonly readiness: CameraCalibrationReadinessService) {}
+
+  @Post('calibration-readiness')
+  @UseGuards(ServiceClientPrincipalGuard)
+  @RequirePermission('topology.calibration_readiness.write')
+  ingest(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(CameraCalibrationReadinessIngestSchema))
+    body: CameraCalibrationReadinessIngestInput,
+  ) {
+    return this.readiness.ingest(tenantId, body as unknown as Record<string, unknown>);
+  }
+
+  @Get('cameras/:registryId/calibration-readiness')
+  @Roles('admin', 'viewer')
+  @RequirePermission('topology.polygons.read')
+  get(@Tenant() tenantId: string, @Param('registryId') registryId: string) {
+    return this.readiness.get(tenantId, registryId);
+  }
+}

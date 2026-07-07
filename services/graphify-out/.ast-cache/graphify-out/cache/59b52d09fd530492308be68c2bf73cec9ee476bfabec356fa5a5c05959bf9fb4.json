@@ -1,0 +1,268 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_common_internal_tcp_client_ts",
+      "label": "internal-tcp-client.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "internal_tcp_client_createinternaltcpclient",
+      "label": "createInternalTcpClient()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L18"
+    },
+    {
+      "id": "internal_tcp_client_buildinternalservicetlsoptions",
+      "label": "buildInternalServiceTlsOptions()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L37"
+    },
+    {
+      "id": "internal_tcp_client_istlsenabled",
+      "label": "isTlsEnabled()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L62"
+    },
+    {
+      "id": "internal_tcp_client_readtlsenabledenv",
+      "label": "readTlsEnabledEnv()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L67"
+    },
+    {
+      "id": "internal_tcp_client_derivetlsflagkeys",
+      "label": "deriveTlsFlagKeys()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L84"
+    },
+    {
+      "id": "internal_tcp_client_readfirstenv",
+      "label": "readFirstEnv()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L92"
+    },
+    {
+      "id": "internal_tcp_client_readfirstnumberenv",
+      "label": "readFirstNumberEnv()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L102"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "node_fs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "node_tls",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "internal_tcp_client_createinternaltcpclient",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "internal_tcp_client_buildinternalservicetlsoptions",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "internal_tcp_client_istlsenabled",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "internal_tcp_client_readtlsenabledenv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L67",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "internal_tcp_client_derivetlsflagkeys",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L84",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "internal_tcp_client_readfirstenv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L92",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_common_internal_tcp_client_ts",
+      "target": "internal_tcp_client_readfirstnumberenv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_tcp_client_createinternaltcpclient",
+      "target": "internal_tcp_client_readfirstenv",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_tcp_client_createinternaltcpclient",
+      "target": "internal_tcp_client_readfirstnumberenv",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_tcp_client_createinternaltcpclient",
+      "target": "internal_tcp_client_buildinternalservicetlsoptions",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_tcp_client_buildinternalservicetlsoptions",
+      "target": "internal_tcp_client_istlsenabled",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_tcp_client_istlsenabled",
+      "target": "internal_tcp_client_readtlsenabledenv",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_tcp_client_readtlsenabledenv",
+      "target": "internal_tcp_client_derivetlsflagkeys",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L70",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "internal_tcp_client_createinternaltcpclient",
+      "callee": "create",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "internal_tcp_client_buildinternalservicetlsoptions",
+      "callee": "existsSync",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L45"
+    },
+    {
+      "caller_nid": "internal_tcp_client_buildinternalservicetlsoptions",
+      "callee": "readFileSync",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L55"
+    },
+    {
+      "caller_nid": "internal_tcp_client_readtlsenabledenv",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "internal_tcp_client_readtlsenabledenv",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "internal_tcp_client_derivetlsflagkeys",
+      "callee": "map",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "internal_tcp_client_readfirstenv",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L94"
+    },
+    {
+      "caller_nid": "internal_tcp_client_readfirstnumberenv",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L104"
+    },
+    {
+      "caller_nid": "internal_tcp_client_readfirstnumberenv",
+      "callee": "Number",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "internal_tcp_client_readfirstnumberenv",
+      "callee": "isFinite",
+      "source_file": "api-gateway\\src\\common\\internal-tcp-client.ts",
+      "source_location": "L109"
+    }
+  ]
+}

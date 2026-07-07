@@ -1,0 +1,80 @@
+{
+  "date": "2026-07-04",
+  "branch": "codex/fpc-api-gateway-contracts",
+  "base": "codex/product-readiness-integration",
+  "goal": "Harden API Gateway and internal command contracts with shared constants, high-risk schema validation, and contract tests.",
+  "commandsHardened": [
+    "analytics.queue_breaches",
+    "analytics.lnpr_events",
+    "analytics.lnpr_stats",
+    "analytics.lpr_visit_sessions",
+    "analytics.lpr_visit_session",
+    "analytics.lpr_visit_summary",
+    "analytics.lpr_vehicle_policies.list",
+    "analytics.lpr_vehicle_policies.upsert",
+    "analytics.lpr_vehicle_policies.delete",
+    "analytics.lpr_recognitions.ingest",
+    "analytics.lpr_visit_sessions.visitor_log",
+    "analytics.lpr_visit_sessions.decision",
+    "analytics.lpr_visit_sessions.authority_flag",
+    "analytics.lpr_visit_sessions.rebuild",
+    "lpr.lnpr_events",
+    "lpr.lnpr_stats",
+    "lpr.visit_sessions",
+    "lpr.visit_session",
+    "lpr.visit_summary",
+    "lpr.vehicle_policies.list",
+    "lpr.vehicle_policies.upsert",
+    "lpr.vehicle_policies.delete",
+    "lpr.visit_sessions.authority_flag",
+    "operations.ledger.events",
+    "operations.ledger.events.review",
+    "operations.ledger.exceptions.decision",
+    "forensics.searches.start",
+    "forensics.searches.get",
+    "forensics.callbacks.ingest",
+    "reports.run",
+    "reports.send_attachment",
+    "alerts.create",
+    "alerts.notify"
+  ],
+  "remainingCommands": [
+    "No operations.ledger.event_transport.* commands found in source.",
+    "No separate delivery.* internal commands found in source.",
+    "reports.send_attachment and alerts.notify are included in the critical shared contract list but are service-side commands in the current source."
+  ],
+  "publicRouteRename": false,
+  "schemaValidation": {
+    "enabled": true,
+    "module": "libs/contracts/src/api-gateway-commands.ts",
+    "parser": "parseApiGatewayCommandPayload",
+    "coverage": [
+      "tenant envelope",
+      "allowedCameraIds arrays",
+      "object body payloads",
+      "forensics callback status",
+      "report recipient email formats",
+      "operations ledger event/decision IDs"
+    ]
+  },
+  "testsRun": [
+    "node_modules/.bin/tsc.CMD -p libs/contracts/tsconfig.build.json",
+    "node_modules/.bin/tsc.CMD -p libs/shared/tsconfig.build.json",
+    "node_modules/.bin/tsc.CMD -p libs/internal-rpc/tsconfig.build.json",
+    "services/api-gateway/node_modules/.bin/jest.CMD --config services/api-gateway/package.json services/api-gateway/src/common/internal-command-contracts.spec.ts --runInBand",
+    "services/api-gateway/node_modules/.bin/jest.CMD --config services/api-gateway/package.json services/api-gateway/src/api/analytics/analytics.service.spec.ts --runInBand",
+    "services/api-gateway/node_modules/.bin/jest.CMD --config services/api-gateway/package.json services/api-gateway/src/api/forensics/forensics.service.spec.ts --runInBand",
+    "services/api-gateway/node_modules/.bin/jest.CMD --config services/api-gateway/package.json services/api-gateway/src/api/operations-ledger/operations-ledger.service.spec.ts --runInBand",
+    "services/api-gateway/node_modules/.bin/jest.CMD --config services/api-gateway/package.json services/api-gateway/src/api/alerts/alerts.service.spec.ts --runInBand",
+    "services/api-gateway/node_modules/.bin/jest.CMD --config services/api-gateway/package.json services/api-gateway/src/api/reports/reports.controller.spec.ts --runInBand",
+    "node tools/contracts/check-internal-command-catalog.mjs",
+    "node --test tools/contracts/generate-internal-command-catalog.test.mjs tools/contracts/internal-rpc-source.test.mjs tools/contracts/api-gateway-internal-rpc-adapter-source.test.mjs tools/contracts/api-gateway-docker-workspace-deps.test.mjs tools/contracts/api-gateway-alert-types-rpc-migration-source.test.mjs tools/contracts/api-gateway-report-settings-rpc-migration-source.test.mjs",
+    "services/api-gateway/node_modules/.bin/nest.CMD build"
+  ],
+  "knownGaps": [
+    "API Gateway full tsc --noEmit still hits an existing test/app.e2e-spec.ts supertest callable typing issue.",
+    "ts-jest emits existing warnings when transforming built workspace .js package files."
+  ],
+  "deploymentImpact": "No deployment, live runtime mutation, DNS change, Secret Manager change, Docker cleanup, Helm rollout, or Terraform apply.",
+  "rollbackImpact": "Source-only revert of contracts, regenerated catalog, route contract test, docs/artifact, and gateway call-site changes."
+}

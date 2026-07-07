@@ -1,0 +1,240 @@
+{
+  "nodes": [
+    {
+      "id": "watchlist_src_services_upload_security_ts",
+      "label": "upload-security.ts",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "upload_security_chunkbuffer",
+      "label": "chunkBuffer()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L67"
+    },
+    {
+      "id": "upload_security_extractextension",
+      "label": "extractExtension()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L75"
+    },
+    {
+      "id": "upload_security_detectcontenttype",
+      "label": "detectContentType()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L81"
+    },
+    {
+      "id": "upload_security_validateuploaddataurl",
+      "label": "validateUploadDataUrl()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L87"
+    },
+    {
+      "id": "upload_security_scanbufferwithclamav",
+      "label": "scanBufferWithClamAv()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L133"
+    },
+    {
+      "id": "upload_security_clamavconfigfromenv",
+      "label": "clamAvConfigFromEnv()",
+      "file_type": "code",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L203"
+    }
+  ],
+  "edges": [
+    {
+      "source": "watchlist_src_services_upload_security_ts",
+      "target": "node_net",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_services_upload_security_ts",
+      "target": "upload_security_chunkbuffer",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L67",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_services_upload_security_ts",
+      "target": "upload_security_extractextension",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L75",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_services_upload_security_ts",
+      "target": "upload_security_detectcontenttype",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L81",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_services_upload_security_ts",
+      "target": "upload_security_validateuploaddataurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L87",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_services_upload_security_ts",
+      "target": "upload_security_scanbufferwithclamav",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L133",
+      "weight": 1.0
+    },
+    {
+      "source": "watchlist_src_services_upload_security_ts",
+      "target": "upload_security_clamavconfigfromenv",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L203",
+      "weight": 1.0
+    },
+    {
+      "source": "upload_security_validateuploaddataurl",
+      "target": "upload_security_detectcontenttype",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L107",
+      "weight": 1.0
+    },
+    {
+      "source": "upload_security_validateuploaddataurl",
+      "target": "upload_security_extractextension",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L117",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "upload_security_chunkbuffer",
+      "callee": "push",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "upload_security_chunkbuffer",
+      "callee": "subarray",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "upload_security_chunkbuffer",
+      "callee": "min",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "upload_security_extractextension",
+      "callee": "match",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "upload_security_extractextension",
+      "callee": "trim",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "upload_security_extractextension",
+      "callee": "toLowerCase",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L78"
+    },
+    {
+      "caller_nid": "upload_security_detectcontenttype",
+      "callee": "find",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "match",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "toLowerCase",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "includes",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L98"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "from",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "replace",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "upload_security_validateuploaddataurl",
+      "callee": "includes",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L119"
+    },
+    {
+      "caller_nid": "upload_security_scanbufferwithclamav",
+      "callee": "trim",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L138"
+    },
+    {
+      "caller_nid": "upload_security_clamavconfigfromenv",
+      "callee": "Number",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L214"
+    },
+    {
+      "caller_nid": "upload_security_clamavconfigfromenv",
+      "callee": "Number",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L215"
+    },
+    {
+      "caller_nid": "upload_security_clamavconfigfromenv",
+      "callee": "test",
+      "source_file": "watchlist\\src\\services\\upload-security.ts",
+      "source_location": "L216"
+    }
+  ]
+}

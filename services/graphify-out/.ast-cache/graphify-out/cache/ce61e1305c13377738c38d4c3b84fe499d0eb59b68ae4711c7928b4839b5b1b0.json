@@ -1,0 +1,276 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_auth_internal_or_service_client_media_ingest_guard_ts",
+      "label": "internal-or-service-client-media-ingest.guard.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard",
+      "label": "InternalOrServiceClientMediaIngestGuard",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L19"
+    },
+    {
+      "id": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "label": ".canActivate()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L24"
+    },
+    {
+      "id": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_hasvalidinternalservicetoken",
+      "label": ".hasValidInternalServiceToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L71"
+    },
+    {
+      "id": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_resolvepermissionbypath",
+      "label": ".resolvePermissionByPath()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L84"
+    },
+    {
+      "id": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_readheader",
+      "label": ".readHeader()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L96"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_auth_internal_or_service_client_media_ingest_guard_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_internal_or_service_client_media_ingest_guard_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_internal_or_service_client_media_ingest_guard_ts",
+      "target": "api_gateway_src_auth_permission_aliases",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_internal_or_service_client_media_ingest_guard_ts",
+      "target": "api_gateway_src_auth_permissions_resolver_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_internal_or_service_client_media_ingest_guard_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_internal_or_service_client_media_ingest_guard_ts",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_hasvalidinternalservicetoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L71",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_resolvepermissionbypath",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L84",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_readheader",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L96",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_hasvalidinternalservicetoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_readheader",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_resolvepermissionbypath",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L49",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_hasvalidinternalservicetoken",
+      "target": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_readheader",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L80",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "callee": "getRequest",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "callee": "switchToHttp",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "callee": "resolvePermissions",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L55"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "callee": "expandPermissionAliases",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_canactivate",
+      "callee": "has",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_hasvalidinternalservicetoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L74"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_hasvalidinternalservicetoken",
+      "callee": "Boolean",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L81"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_resolvepermissionbypath",
+      "callee": "toLowerCase",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L85"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_resolvepermissionbypath",
+      "callee": "endsWith",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L86"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_resolvepermissionbypath",
+      "callee": "endsWith",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_resolvepermissionbypath",
+      "callee": "endsWith",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L90"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_readheader",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_readheader",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L98"
+    },
+    {
+      "caller_nid": "internal_or_service_client_media_ingest_guard_internalorserviceclientmediaingestguard_readheader",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\auth\\internal-or-service-client-media-ingest.guard.ts",
+      "source_location": "L103"
+    }
+  ]
+}

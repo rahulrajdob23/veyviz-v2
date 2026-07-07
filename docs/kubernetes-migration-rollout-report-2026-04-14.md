@@ -1,0 +1,270 @@
+1. **Change summary**
+- Watchlist is now a first-class live-monitoring workspace, while Forensics remains the historical-search workflow. They share the same person registry.
+- External machine clients now use the dedicated public machine surface:
+  - `ingest-bootstrap` for the first certificate
+  - `ingest-api` for mTLS-protected alerts, recordings, watchlist snapshot sync, watchlist delta sync, and forensics callbacks
+- Live watchlist hits now use `POST /ingest-api/api/media/alerts` with `type=watchlist_match` and appear in Alerts and Watchlist recent matches.
+- Watchlist notification policy is now tied to the main alert taxonomy through `watchlist_match`.
+- Access Control now exposes the Forensics, Watchlist, and service-client permissions from one shared permission catalog, and the immutable app IAM roles `forensics.viewer`, `forensics.operator`, and `forensics.admin` are present.
+- LNPR is now validated as an external Redis-over-tailnet producer flow, and the Redis ACL fallback was fixed so the dedicated external writer can publish to the LNPR stream.
+- The Watchlist page and Forensics page both received live production fixes:
+  - Watchlist action visibility is now permission-correct
+  - Forensics realtime completion now keeps the polling fallback active even when websocket connectivity exists
+
+2. **Reason**
+- The public deployment needed a real machine-to-machine contract instead of overloading browser or internal-only routes.
+- Watchlist and Forensics needed to behave like two connected product workflows instead of one confusing mixed surface.
+- Access Control had permission drift between backend and frontend and needed a shared catalog plus role validation.
+- The rollout needed to be externally provable from outside the VM, including Redis-stream producers, mTLS ingest, watchlist sync, watchlist webhooks, and Forensics UI completion.
+- LNPR and Forensics both had real live issues that required fixes before the rollout could be called externally validated.
+
+3. **Exact files**
+- Shared domain/catalog files:
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\libs\shared\src\domain\permission-catalog.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\libs\shared\src\domain\alert-type.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\libs\shared\src\types.ts`
+- Web app / frontend files:
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\app\[locale]\alerts\page.tsx`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\app\[locale]\analytics\page.tsx`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\app\[locale]\forensics\page.tsx`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\app\[locale]\watchlist\page.tsx`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\app\[locale]\lnpr\page.tsx`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\app\web-api\ws-ticket\route.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\components\iam\iam-page.tsx`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\components\layout\sidebar.tsx`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\components\settings\iam-manager.tsx`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\hooks\use-mock-data.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\hooks\use-lnpr.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\i18n\messages\en.json`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\lib\access-control.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\lib\alert-taxonomy.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\lib\lnpr.ts`
+- API gateway and backend service code:
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\api-domain.module.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\api\alerts\alerts.controller.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\api\alerts\alerts.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\api\forensics\forensics.controller.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\api\forensics\forensics.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\api\watchlist\watchlist.controller.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\api\watchlist\watchlist.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\api\service-clients\service-clients.controller.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\api\service-clients\service-clients.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\auth\oidc.guard.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\auth\permission-aliases.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\auth\internal-or-service-client-media-ingest.guard.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\auth\service-client-mtls-identity.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\ws\realtime-ws.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\alerts\src\app.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\analytics\src\services\analytics.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\analytics\src\services\analytics-queries.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\forensics\src\domains\forensics\forensics.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\forensics\src\services\processor-adapter.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\topology\src\services\iam.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\watchlist\src\services\watchlist.service.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\watchlist\src\services\watchlist.store.ts`
+- Runtime / deploy / env files:
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\.env.vm.example`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\docker-compose.vm.yml`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\docker\caddy\Caddyfile`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\docker\redis\start-tls.sh`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\vm-setup\create-buckets.ps1`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\vm-setup\provision.ps1`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\vm-setup\render-runtime-env.sh`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\vm-setup\start-stack.sh`
+- Docs files:
+  - [ai-service-hub-integration-manual.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/ai-service-hub-integration-manual.md)
+  - [external-service-ingest-guide.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/external-service-ingest-guide.md)
+  - [external-service-ingest-spec.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/external-service-ingest-spec.md)
+  - [forensics-processor-integration-guide.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/forensics-processor-integration-guide.md)
+  - [external-ai-validation-log-2026-04-14.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/external-ai-validation-log-2026-04-14.md)
+  - [deploy-vm.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/deploy-vm.md)
+  - [deployment-guide.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/deployment-guide.md)
+- Test/spec files and external validation scripts:
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\lib\alert-taxonomy.spec.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\auth\permission-aliases.spec.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\auth\service-client-mtls-identity.spec.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\topology\src\services\iam.built-in-roles.spec.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\watchlist\src\services\watchlist.service.spec.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\tools\security\production-hardening-check.mjs`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\README.md`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\run-manifest.json`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\service_client_issue_bootstrap_token.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\service_client_bootstrap.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\service_ingest_e2e.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\service_ingest_negative.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_sync_snapshot_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_sync_delta_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_webhook_e2e.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_match_ingest_e2e.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\dashboard_realtime_playwright_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\analytics_realtime_playwright_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\lnpr_realtime_playwright_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\access_control_catalog_playwright_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_access_control_playwright_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\forensics_realtime_playwright_test.py`
+
+4. **Runtime / migration impact**
+- External machine ingress and service-client PKI:
+  - affects Kubernetes deployment behavior
+  - affects GKE infrastructure assumptions
+  - affects secrets or env vars
+  - affects certificates / identity / auth
+  - affects cutover / restore / rollback
+  - affects validation / test matrix
+- Watchlist workspace split and watchlist alert-policy wiring:
+  - affects Kubernetes deployment behavior
+  - affects certificates / identity / auth
+  - affects storage / database
+  - affects media / websocket / realtime paths
+  - affects validation / test matrix
+- Shared Access Control catalog and immutable forensics roles:
+  - affects Kubernetes deployment behavior
+  - affects certificates / identity / auth
+  - affects validation / test matrix
+- GCS bucket provisioning/defaulting:
+  - affects GKE infrastructure assumptions
+  - affects secrets or env vars
+  - affects storage / database
+  - affects cutover / restore / rollback
+  - affects validation / test matrix
+- Redis occupancy/analytics/LNPR external-writer path:
+  - affects GKE infrastructure assumptions
+  - affects bare-metal assumptions
+  - affects secrets or env vars
+  - affects storage / database / Redis / MQTT
+  - affects media / websocket / realtime paths
+  - affects validation / test matrix
+- VM internal TLS sidecar pattern:
+  - affects Kubernetes deployment behavior
+  - affects bare-metal assumptions
+  - affects cutover / restore / rollback
+
+5. **New or changed config**
+- Added env vars:
+  - `INGEST_API_BASE`
+  - `INGEST_BOOTSTRAP_BASE`
+  - `SERVICE_CLIENT_CA_CERT_PEM`
+  - `SERVICE_CLIENT_CA_KEY_PEM`
+  - `SERVICE_CLIENT_CA_COMMON_NAME`
+  - `SERVICE_CLIENT_CERT_VALIDITY_DAYS`
+  - `SERVICE_CLIENT_BOOTSTRAP_TOKEN_TTL_MINUTES`
+  - `WATCHLIST_CHANGE_STREAM`
+  - `WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS`
+  - `WATCHLIST_SYNC_WEBHOOK_TIMEOUT_MS`
+  - `FORENSICS_ALLOWED_SOURCE_HOSTS`
+  - `NEXT_PUBLIC_FORENSICS_ALLOWED_SOURCE_HOSTS`
+  - `FORENSICS_CALLBACK_CLIENT_ID`
+  - `GCS_PROJECT_ID`
+  - `GCS_ALERTS_BUCKET`
+  - `GCS_WATCHLIST_BUCKET`
+  - `GCS_RECORDINGS_BUCKET`
+  - `GCS_REPORTS_BUCKET`
+  - `REDIS_STREAM_MAXLEN`
+  - `REDIS_STREAM_TRIM_EVERY`
+  - `OCCUPANCY_PERSIST_RAW_EVENTS`
+  - `REDIS_OCCUPANCY_WRITER_USERNAME`
+  - `REDIS_OCCUPANCY_WRITER_PASSWORD`
+  - `GCP_SECRET_REDIS_OCCUPANCY_WRITER_PASSWORD`
+- Removed env vars:
+  - none
+- Renamed env vars:
+  - none, but `WATCHLIST_UPLOAD_STREAM` is now effectively a compatibility alias while `WATCHLIST_CHANGE_STREAM` is the canonical stream
+- Secret changes:
+  - service-client CA material can be supplied by env or secret
+  - watchlist sync signing secret is stored in the sync configuration
+  - Redis occupancy writer secret was added
+  - signed URL generation depends on runtime IAM that can sign tokens
+- Resource sizing changes:
+  - no mandatory production sizing change from this rollout
+  - the compose-level mock forensics processor remains an explicit migration decision, not a required GKE workload
+- Port/probe/path changes:
+  - new public edge paths `/ingest-bootstrap/*` and `/ingest-api/*`
+  - new API routes `/api/service-clients/bootstrap-token`, `/api/watchlist/snapshot`, `/api/watchlist/changes`, `/api/watchlist/alert-policy`
+  - VM/Compose still relies on the internal TLS sidecar listener on `3443`
+
+6. **New operational guarantees or constraints**
+- External machine writes now require verified service-client mTLS plus app IAM permissions; human user tokens are not accepted on the machine routes.
+- Watchlist sync reads require `watchlist.sync.read`; forensics callbacks require `forensics.callbacks.write`; human-initiated forensics search requires `forensics.searches.execute`.
+- `watchlist_match` is now the canonical live watchlist alert type, so watchlist notifications use the main alert taxonomy and settings.
+- Watchlist webhook deliveries are signed, replay-window constrained, and destination-allowlisted.
+- Viewer and operator users can read watchlist policy state, but writes require `watchlist.alerting.configure`.
+- Older service clients issued before `watchlist.sync.read` was added do not inherit that permission automatically; they need rebootstrap or an explicit role update.
+- On the current VM/Compose profile, recreating `web` or `api-gateway-core` requires recreating the matching TLS sidecar too, otherwise the public edge can return `502` even though the main container is healthy.
+- LNPR external publishing now depends on the Redis ACL fallback including the LNPR stream key.
+- Forensics UI completion no longer depends solely on websocket delivery; the polling fallback remains active while a search is running.
+
+7. **Validation evidence**
+- Tests added or changed include the spec files and external validation scripts listed in section 3.
+- Exact spec/test file paths include:
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\apps\web\lib\alert-taxonomy.spec.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\auth\permission-aliases.spec.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\api-gateway\src\auth\service-client-mtls-identity.spec.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\topology\src\services\iam.built-in-roles.spec.ts`
+  - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\services\watchlist\src\services\watchlist.service.spec.ts`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\service_client_issue_bootstrap_token.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\service_ingest_e2e.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_sync_snapshot_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_sync_delta_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_webhook_e2e.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_match_ingest_e2e.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\dashboard_realtime_playwright_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\analytics_realtime_playwright_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\lnpr_realtime_playwright_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\watchlist_access_control_playwright_test.py`
+  - `E:\Quadbridge\Veyviz\AI_MOCKS\Rahul_tests\forensics_realtime_playwright_test.py`
+- Staging/prod verification summary:
+  - no separate staging pass was run for this final sweep
+  - live production verification was run on `https://app.veyviz.com` on April 14, 2026 IST from an external workstation only
+  - verified green paths:
+    - bootstrap token issuance
+    - alert ingest
+    - recording ingest
+    - watchlist snapshot sync
+    - watchlist delta sync
+    - watchlist signed webhook push
+    - live watchlist match ingest
+    - occupancy Redis publish
+    - analytics Redis publish
+    - LNPR Redis publish
+    - Access Control catalog visibility
+    - viewer/operator/admin UI matrix
+    - forensics realtime completion
+    - signed media URL resolution in the UI
+- Known gaps still open:
+  - no blocker remains for the implemented scope
+  - migration note: old service clients need rebootstrap or rebinding if they predate `watchlist.sync.read`
+  - migration note: do not copy the VM Compose `network_mode: service:` sidecar lifecycle literally into Kubernetes
+
+8. **Recommended migration-plan updates**
+- `implementation-plan.md`:
+  - add sections for service-client PKI, `ingest-bootstrap` and `ingest-api`, watchlist snapshot/delta/webhook contracts, `watchlist_match` alert-policy ownership, the Redis external-writer model, the LNPR stream requirement, and the Watchlist/Forensics UI fixes
+- Handoff docs:
+  - use [external-service-ingest-guide.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/external-service-ingest-guide.md) as the environment runbook
+  - use [external-service-ingest-spec.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/external-service-ingest-spec.md) as the contract
+  - include [external-ai-validation-log-2026-04-14.md](/E:/Quadbridge/Veyviz/Veyviz_cctv_app/hub_dashboard/veyviz-hub/docs/external-ai-validation-log-2026-04-14.md) as the operator proof log
+- Spec-kit:
+  - add the watchlist snapshot schema, delta cursor/tombstone model, webhook signature headers, `watchlist_match` taxonomy ownership, built-in role immutability, and the guidance that Kubernetes should use same-Pod sidecars or a clean equivalent instead of the current Compose lifecycle pattern
+- Prompts:
+  - preserve edge strict mode for `/api/*`
+  - expose only explicit ingest routes
+  - keep human and machine auth separate
+  - validate externally rather than from inside the VM or cluster
+  - include Redis private-path validation for occupancy, analytics, and LNPR
+- Acceptance checklist:
+  - bootstrap-token issue
+  - bootstrap-cert exchange
+  - rotate-cert
+  - watchlist snapshot sync
+  - watchlist delta sync
+  - signed watchlist webhook delivery
+  - live `watchlist_match` ingest
+  - generic alert ingest
+  - recording ingest
+  - occupancy Redis publish
+  - analytics Redis publish
+  - LNPR Redis publish
+  - access-control catalog visibility
+  - viewer/operator/admin UI matrix
+  - forensics realtime completion
+  - signed media URL verification
+  - cleanup of temporary validation principals and webhook configuration

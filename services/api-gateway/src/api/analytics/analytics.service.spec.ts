@@ -1,0 +1,607 @@
+jest.mock('../../common/internal-tcp-client', () => ({
+  createInternalTcpClient: jest.fn(),
+}));
+
+import { of } from 'rxjs';
+import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { AnalyticsService } from './analytics.service';
+
+const mockedCreateInternalTcpClient =
+  createInternalTcpClient as jest.MockedFunction<
+    typeof createInternalTcpClient
+  >;
+
+describe('AnalyticsService LNPR access', () => {
+  const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  let analyticsSend: jest.Mock;
+  let lprSend: jest.Mock;
+  let alertsAuthoritySend: jest.Mock;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    analyticsSend = jest.fn().mockReturnValue(of({ ok: true }));
+    lprSend = jest.fn().mockReturnValue(of({ ok: true }));
+    alertsAuthoritySend = jest.fn().mockReturnValue(of({ ok: true }));
+    mockedCreateInternalTcpClient.mockImplementation((config) =>
+      config.hostEnvKeys.some((key) => key.startsWith('LPR_'))
+        ? ({ send: lprSend } as never)
+        : config.hostEnvKeys.includes('ALERTS_SERVICE_HOST')
+          ? ({ send: alertsAuthoritySend } as never)
+          : ({ send: analyticsSend } as never),
+    );
+  });
+
+  afterEach(() => {
+    if (originalInternalToken === undefined) {
+      delete process.env.INTERNAL_SERVICE_TOKEN;
+      return;
+    }
+    process.env.INTERNAL_SERVICE_TOKEN = originalInternalToken;
+  });
+
+  function makeUser() {
+    return {
+      sub: 'user-1',
+      principalIds: ['user-1', 'alias-1'],
+      principalType: 'user',
+      tenantId: 'tenant-a',
+      roles: ['viewer'],
+      permissions: ['ws.tickets.execute'],
+      raw: {},
+    };
+  }
+
+  it('sends lnpr events requests with camera-scoped permission resolution', async () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    };
+    const service = new AnalyticsService(permissionsResolver as never) as any;
+
+    await service.getLnprEvents(
+      'tenant-a',
+      'cam-1',
+      '2026-04-13T00:00:00.000Z',
+      '2026-04-13T23:59:59.999Z',
+      '1',
+      '50',
+      makeUser() as never,
+      '10.0.0.8',
+    );
+
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['user-1', 'alias-1'],
+      'analytics.lnpr.read',
+      '10.0.0.8',
+    );
+    expect(lprSend).not.toHaveBeenCalled();
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.lnpr_events' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        cameraId: 'cam-1',
+        from: '2026-04-13T00:00:00.000Z',
+        to: '2026-04-13T23:59:59.999Z',
+        page: '1',
+        limit: '50',
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('sends lnpr stats requests with camera-scoped permission resolution', async () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue([]),
+    };
+    const service = new AnalyticsService(permissionsResolver as never) as any;
+
+    await service.getLnprStats(
+      'tenant-a',
+      'cam-9',
+      '2026-04-13T00:00:00.000Z',
+      '2026-04-13T23:59:59.999Z',
+      makeUser() as never,
+      '10.0.0.8',
+      'floor-a',
+    );
+
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['user-1', 'alias-1'],
+      'analytics.lnpr.read',
+      '10.0.0.8',
+    );
+    expect(lprSend).not.toHaveBeenCalled();
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.lnpr_stats' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        cameraId: 'cam-9',
+        agentId: 'floor-a',
+        from: '2026-04-13T00:00:00.000Z',
+        to: '2026-04-13T23:59:59.999Z',
+        allowedCameraIds: [],
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('does not configure native LPR traffic for API Gateway read compatibility', () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn(),
+    };
+
+    new AnalyticsService(permissionsResolver as never);
+
+    expect(mockedCreateInternalTcpClient).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        hostEnvKeys: expect.arrayContaining(['LPR_SERVICE_HOST']),
+      }),
+    );
+  });
+
+  it('sends LPR visit session reads through analytics compatibility commands', async () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    };
+    const service = new AnalyticsService(permissionsResolver as never) as any;
+
+    await service.getLprVisitSessions(
+      'tenant-a',
+      'cam-1',
+      'MH12',
+      '2026-04-13T00:00:00.000Z',
+      '2026-04-13T23:59:59.999Z',
+      '1',
+      '20',
+      makeUser() as never,
+      '10.0.0.8',
+      'floor-a',
+    );
+    await service.getLprVisitSession(
+      'tenant-a',
+      'session-1',
+      makeUser() as never,
+      '10.0.0.8',
+    );
+    await service.getLprVisitSummary(
+      'tenant-a',
+      'cam-1',
+      '2026-04-13T00:00:00.000Z',
+      '2026-04-13T23:59:59.999Z',
+      makeUser() as never,
+      '10.0.0.8',
+      'floor-a',
+    );
+
+    expect(lprSend).not.toHaveBeenCalled();
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.lpr_visit_sessions' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        cameraId: 'cam-1',
+        agentId: 'floor-a',
+        plateText: 'MH12',
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.lpr_visit_session' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        id: 'session-1',
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.lpr_visit_summary' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        cameraId: 'cam-1',
+        agentId: 'floor-a',
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('sends LPR purpose and policy reads through analytics compatibility commands', async () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn(),
+    };
+    const service = new AnalyticsService(permissionsResolver as never) as any;
+
+    await service.listLprPurposes('tenant-a');
+    await service.listLprVehiclePolicies('tenant-a', {
+      q: 'MH12',
+      mode: 'monitor',
+      enabled: 'true',
+    });
+
+    expect(lprSend).not.toHaveBeenCalled();
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.lpr_purposes.list' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        internalToken: 'test-internal-token',
+      }),
+    );
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.lpr_vehicle_policies.list' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        query: {
+          q: 'MH12',
+          mode: 'monitor',
+          enabled: 'true',
+        },
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('sends LPR visit decisions through the analytics session command', async () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    };
+    const service = new AnalyticsService(permissionsResolver as never) as any;
+
+    await service.recordLprVisitDecision(
+      'tenant-a',
+      'session-1',
+      {
+        decision: 'escalated',
+        approvalNote: 'Escalated to supervisor review',
+      },
+      makeUser() as never,
+      '10.0.0.8',
+    );
+
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['user-1', 'alias-1'],
+      'lpr.visits.annotate',
+      '10.0.0.8',
+    );
+    expect(lprSend).not.toHaveBeenCalled();
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.lpr_visit_sessions.decision' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        id: 'session-1',
+        body: {
+          decision: 'escalated',
+          approvalNote: 'Escalated to supervisor review',
+        },
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('returns listPerimeters calibration correlation fields from analytics unchanged', async () => {
+    analyticsSend.mockReturnValue(
+      of({
+        items: [
+          {
+            id: 'cam-1_f1',
+            lineCalibrationId: 'cal_line_main_entrance',
+            calibrationVersion: 7,
+            topologyCursor: '123',
+          },
+        ],
+      }),
+    );
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    };
+    const service = new AnalyticsService(permissionsResolver as never);
+
+    await expect(
+      service.listPerimeters(
+        'tenant-a',
+        undefined,
+        undefined,
+        undefined,
+        makeUser() as never,
+      ),
+    ).resolves.toEqual({
+      items: [
+        expect.objectContaining({
+          lineCalibrationId: 'cal_line_main_entrance',
+          calibrationVersion: 7,
+          topologyCursor: '123',
+        }),
+      ],
+    });
+    expect(analyticsSend).toHaveBeenCalledWith(
+      { cmd: 'analytics.perimeters' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        query: expect.objectContaining({
+          allowedCameraIds: ['cam-1'],
+        }),
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('returns history calibration correlation fields from analytics unchanged', async () => {
+    analyticsSend.mockReturnValue(
+      of({
+        items: [
+          {
+            perimeterId: 'cam-1_p1',
+            polygonCalibrationId: 'cal_poly_lobby_density',
+            calibrationVersion: 7,
+            topologyCursor: '123',
+          },
+        ],
+      }),
+    );
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    };
+    const service = new AnalyticsService(permissionsResolver as never);
+
+    await expect(
+      service.getHistory(
+        'tenant-a',
+        'cam-1_p1',
+        undefined,
+        undefined,
+        undefined,
+        makeUser() as never,
+      ),
+    ).resolves.toEqual({
+      items: [
+        expect.objectContaining({
+          polygonCalibrationId: 'cal_poly_lobby_density',
+          calibrationVersion: 7,
+          topologyCursor: '123',
+        }),
+      ],
+    });
+    expect(analyticsSend).toHaveBeenCalledWith(
+      { cmd: 'analytics.history' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        perimeterId: 'cam-1_p1',
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('sends shared camera lens reads through analytics with camera scope', async () => {
+    analyticsSend.mockReturnValue(
+      of({
+        cameraId: 'cam-1',
+        configSummary: { totalPerimeters: 0, totalLines: 0, items: [] },
+        directionalFlow: [],
+        livePerimeters: [],
+        alertDensity: [],
+      }),
+    );
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['floor-a-cam-1']),
+    };
+    const service = new AnalyticsService(permissionsResolver as never);
+
+    await expect(
+      service.getCameraAnalytics(
+        'tenant-a',
+        'floor-a-cam-1',
+        makeUser() as never,
+        '10.0.0.8',
+      ),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        cameraId: 'cam-1',
+      }),
+    );
+
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['user-1', 'alias-1'],
+      'analytics.history.read',
+      '10.0.0.8',
+    );
+    expect(analyticsSend).toHaveBeenCalledWith(
+      { cmd: 'analytics.camera_analytics' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        cameraId: 'floor-a-cam-1',
+        allowedCameraIds: ['floor-a-cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('defaults analytics trends range to day for direct API reads', async () => {
+    analyticsSend.mockReturnValue(of({ range: 'day', data: [] }));
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new AnalyticsService(permissionsResolver as never);
+
+    await expect(
+      service.getTrends(
+        'tenant-a',
+        undefined,
+        undefined,
+        undefined,
+        makeUser() as never,
+      ),
+    ).resolves.toEqual({ range: 'day', data: [] });
+
+    expect(analyticsSend).toHaveBeenCalledWith(
+      { cmd: 'analytics.trends' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        range: 'day',
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('sends queue breach analytics reads with filters and camera scope', async () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    };
+    const service = new AnalyticsService(permissionsResolver as never);
+
+    await service.getQueueBreaches(
+      'tenant-a',
+      {
+        from: '1772481600000',
+        to: '1772567999999',
+        siteId: 'site-1',
+        floorId: 'floor-a',
+        zoneId: 'zone-1',
+        cameraId: 'cam-1',
+        ruleIntent: 'queue_zone',
+        ruleId: 'rule-queue-1',
+        geometryId: 'geom-queue-1',
+        calibrationVersion: '12',
+      },
+      makeUser() as never,
+      '10.0.0.8',
+    );
+
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['user-1', 'alias-1'],
+      'analytics.infrastructure.read',
+      '10.0.0.8',
+    );
+    expect(analyticsSend).toHaveBeenCalledWith(
+      { cmd: 'analytics.queue_breaches' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        query: expect.objectContaining({
+          ruleIntent: 'queue_zone',
+          ruleId: 'rule-queue-1',
+          geometryId: 'geom-queue-1',
+          calibrationVersion: '12',
+          allowedCameraIds: ['cam-1'],
+        }),
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('merges analytics infrastructure with authoritative alert groups from alerts-service', async () => {
+    analyticsSend.mockReturnValue(
+      of({
+        floors: 1,
+        stores: 0,
+        storesPerFloor: 0,
+        alertsByFloor: [],
+        alertsByZone: [],
+      }),
+    );
+    alertsAuthoritySend.mockReturnValue(
+      of({
+        byFloorCategory: [
+          {
+            floorId: 'full-screen-cinemas-ground',
+            floorName: 'Ground floor',
+            category: 'suspicious',
+            count: 8,
+          },
+        ],
+        byZoneCategory: [
+          {
+            zoneId: 'ground-reception',
+            zoneName: 'Ground Reception',
+            category: 'suspicious',
+            count: 8,
+          },
+        ],
+      }),
+    );
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-03']),
+    };
+    const service = new AnalyticsService(permissionsResolver as never);
+
+    await expect(
+      service.getInfrastructure(
+        'kgf-studio',
+        undefined,
+        makeUser() as never,
+        '10.0.0.8',
+      ),
+    ).resolves.toEqual({
+      floors: 1,
+      stores: 0,
+      storesPerFloor: 0,
+      alertsByFloor: [
+        { name: 'Ground floor', category: 'suspicious', count: 8 },
+      ],
+      alertsByZone: [
+        { name: 'Ground Reception', category: 'suspicious', count: 8 },
+      ],
+    });
+
+    expect(analyticsSend).toHaveBeenCalledWith(
+      { cmd: 'analytics.infrastructure' },
+      expect.objectContaining({
+        tenantId: 'kgf-studio',
+        allowedCameraIds: ['cam-03'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+    expect(alertsAuthoritySend).toHaveBeenCalledWith(
+      { cmd: 'alerts.stats' },
+      expect.objectContaining({
+        tenantId: 'kgf-studio',
+        cameraIds: ['cam-03'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it('sends visit-session rebuild commands with the tenant-bound scope', async () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn(),
+    };
+    const service = new AnalyticsService(permissionsResolver as never) as any;
+
+    await service.rebuildLprVisitSessions('tenant-a', {
+      cameraId: 'cam-9',
+      fromTs: 1_776_384_000_000,
+      toTs: 1_776_387_600_000,
+      clearExisting: true,
+      batchSize: 50,
+      createDerivedAlerts: false,
+    });
+
+    expect(permissionsResolver.resolveAllowedCameraIds).not.toHaveBeenCalled();
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.lpr_visit_sessions.rebuild' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        body: {
+          cameraId: 'cam-9',
+          fromTs: 1_776_384_000_000,
+          toTs: 1_776_387_600_000,
+          clearExisting: true,
+          batchSize: 50,
+          createDerivedAlerts: false,
+        },
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+});

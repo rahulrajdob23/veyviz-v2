@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: velero
+  labels:
+    app.kubernetes.io/name: velero
+    app.kubernetes.io/component: backup
+    app.kubernetes.io/part-of: veyviz-hub
+    istio-injection: disabled
+  annotations:
+    veyviz.io/scaffold: "true"
+    backup.veyviz.com/intent: cluster-object-recovery

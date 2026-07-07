@@ -1,0 +1,41 @@
+logLevel: info
+logDestinations: [stdout]
+
+protocols: [tcp]
+rtspAddress: :8554
+hlsAddress: :8888
+webrtc: yes
+webrtcAddress: :8889
+webrtcEncryption: yes
+webrtcServerKey: /run/webrtc-pki/mediamtx-webrtc.key
+webrtcServerCert: /run/webrtc-pki/mediamtx-webrtc.crt
+webrtcAllowOrigin: 'https://hub.localtest.me'
+webrtcLocalUDPAddress: :8000
+webrtcLocalTCPAddress: ''
+webrtcHandshakeTimeout: 10s
+webrtcTrackGatherTimeout: 2s
+webrtcAdditionalHosts:
+  - '127.0.0.1'
+  - 'hub.localtest.me'
+  - '34.100.173.12'
+  - 'app.veyviz.com'
+
+authMethod: http
+authHTTPAddress: https://api-gateway-core:3443/api/internal/rtsp-auth/mediamtx
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+
+pathDefaults:
+  source: publisher
+  overridePublisher: yes
+
+api: yes
+apiAddress: :9997
+apiEncryption: yes
+apiServerKey: /run/internal-http-pki/mediamtx.key
+apiServerCert: /run/internal-http-pki/mediamtx.crt
+
+paths:
+  all_others:

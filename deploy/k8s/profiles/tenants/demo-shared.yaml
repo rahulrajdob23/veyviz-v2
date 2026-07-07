@@ -1,0 +1,92 @@
+apiVersion: veyviz.io/v1alpha1
+kind: TenantDeploymentProfile
+metadata:
+  name: demo-shared
+  labels:
+    isolationTier: shared
+    environmentProfile: stage
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-tenant-deployment-profile.md
+spec:
+  tenant:
+    id: demo
+    displayName: Demo
+    keycloakRealm: demo
+    hosts:
+      - demo.stage.example
+  environmentProfile:
+    name: stage
+    platform: gke-standard-regional
+    region: asia-south1
+    clusterRef: gke-stage-asia-south1-placeholder
+  isolation:
+    tier: shared
+    cellRef: shared
+    namespace: veyviz-stage-shared
+  connectivity:
+    mode: tailscale
+    ingressClass: gke
+  security:
+    workloadIdentity: true
+    secretManager: true
+    humanAuthRealmRef: keycloak/demo
+  capabilityPacks:
+    - id: platform-core
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - platform-core
+    - id: dashboard
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - dashboard
+    - id: alerts
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - alerts
+    - id: analytics
+      version: v1
+      state: enabled
+      servicePackRefs:
+        - analytics
+    - id: forensics
+      version: v1
+      state: disabled
+      servicePackRefs: []
+  servicePacks:
+    - id: platform-core
+      version: v1
+      state: shared-reference
+      placement: shared
+      capabilityPackRefs:
+        - platform-core
+    - id: dashboard
+      version: v1
+      state: shared-reference
+      placement: shared
+      capabilityPackRefs:
+        - dashboard
+    - id: alerts
+      version: v1
+      state: shared-reference
+      placement: shared
+      capabilityPackRefs:
+        - alerts
+    - id: analytics
+      version: v1
+      state: shared-reference
+      placement: shared
+      capabilityPackRefs:
+        - analytics
+  menuProjection:
+    source: capabilityPacks
+    independentConfigAllowed: false
+  validation:
+    denyUnknownCapabilityPacks: true
+    denyUnknownServicePacks: true
+    denyIndependentMenuProjection: true
+    denyServicePackWithoutCapabilityPack: true
+    denyMenuProjectionWithoutCapabilityPack: true

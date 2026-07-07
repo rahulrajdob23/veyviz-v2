@@ -1,0 +1,39 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_live_state_service_spec_ts",
+      "label": "live-state.service.spec.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\live-state.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "live_state_service_spec_makefindresult",
+      "label": "makeFindResult()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\live-state.service.spec.ts",
+      "source_location": "L3"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_live_state_service_spec_ts",
+      "target": "topology_src_services_live_state_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\live-state.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_live_state_service_spec_ts",
+      "target": "live_state_service_spec_makefindresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\live-state.service.spec.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

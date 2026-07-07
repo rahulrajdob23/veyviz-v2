@@ -1,0 +1,2565 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  type OnModuleInit,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { InjectModel } from '@nestjs/mongoose';
+import {
+  OperationsRulePackIdSchema,
+  normalizeOperationsLedgerEventContract,
+  type OperationsLedgerSettings,
+  type OperationsLedgerEventStatus,
+  type OperationsLedgerEventContractEnvelope,
+  type OperationsLedgerEventContractType,
+  type OperationsRulePackId,
+} from '@veyviz/shared';
+import type { Model } from 'mongoose';
+import { assertOperationsLedgerEnabled } from './operations-ledger-module-gate';
+import { computeOperationsEvidenceHealth } from './operations-ledger-evidence';
+import {
+  evaluateOperationsRules,
+  type OperationsContextInput,
+  type OperationsRuleInput,
+} from './operations-ledger-rule-engine';
+import { OperationsAreaCameraMappingEntity } from '../models/operations-area-camera-mapping.model';
+import { OperationsAreaEntity } from '../models/operations-area.model';
+import { OperationsAuditLogEntity } from '../models/operations-audit-log.model';
+import { OperationsCalibrationSyncEntity } from '../models/operations-calibration-sync.model';
+import { OperationsCameraCapabilityEntity } from '../models/operations-camera-capability.model';
+import { OperationsContextEntity } from '../models/operations-context.model';
+import { OperationsDeadLetterEntity } from '../models/operations-dead-letter.model';
+import { OperationsEscalationEntity } from '../models/operations-escalation.model';
+import { OperationsEvidenceHealthSnapshotEntity } from '../models/operations-evidence-health-snapshot.model';
+import { OperationsFinancialBasisEntity } from '../models/operations-financial-basis.model';
+import { OperationsIdentityEnableRequestEntity } from '../models/operations-identity-enable-request.model';
+import { OperationsIngestionCheckpointEntity } from '../models/operations-ingestion-checkpoint.model';
+import { OperationsLedgerEventEntity } from '../models/operations-ledger-event.model';
+import {
+  OperationsLedgerOutboxEventEntity,
+  type OperationsLedgerOutboxStatus,
+} from '../models/operations-ledger-outbox-event.model';
+import { OperationsLedgerSettingsEntity } from '../models/operations-ledger-settings.model';
+import { OperationsNotificationAttemptEntity } from '../models/operations-notification-attempt.model';
+import { OperationsObservationEntity } from '../models/operations-observation.model';
+import { OperationsRetentionPolicyEntity } from '../models/operations-retention-policy.model';
+import { OperationsReportEntity } from '../models/operations-report.model';
+import { OperationsRuleEntity } from '../models/operations-rule.model';
+
+export type OperationsListEventsInput = {
+  tenantId: string;
+  siteId?: string;
+  status?: string;
+  areaId?: string;
+  from?: string;
+  to?: string;
+  allowedCameraIds?: string[];
+  limit?: string;
+};
+
+type LprVisitDecisionInput = {
+  tenantId: string;
+  siteId?: string;
+  zoneId?: string;
+  zoneName?: string;
+  visitId: string;
+  actionId: string;
+  decision: string;
+  decisionLabel: string;
+  reason?: string;
+  plateText: string;
+  cameraId: string;
+  cameraName?: string;
+  actorId?: string;
+  actorDisplayName?: string;
+  occurredAt?: Date;
+  confidence?: number;
+  evidenceRefs?: {
+    snapshotObjectId?: string;
+    clipObjectId?: string;
+    recordingId?: string;
+  };
+  approval?: Record<string, unknown>;
+  sourceEventType?: Extract<
+    OperationsLedgerEventContractType,
+    'lpr.visit_decision_recorded.v1' | 'operations.ledger.decision_recorded.v1'
+  >;
+};
+
+type OperationsLedgerPublishOptions = {
+  replayNow?: boolean;
+};
+
+type OperationsLedgerReplayInput = {
+  tenantId?: string;
+  limit?: number;
+  eventIds?: string[];
+  includeDeadLettered?: boolean;
+};
+
+type OperationsLedgerReplayResult = {
+  processed: number;
+  deadLettered: number;
+  failed: number;
+};
+
+type OperationsCalibrationEventInput = {
+  tenantId: string;
+  siteId: string;
+  zoneId?: string;
+  registryId: string;
+  cameraId: string;
+  calibrationVersion: number;
+  lineIds?: string[];
+  polygonIds?: string[];
+  ignoreRegionIds?: string[];
+  eventId?: string;
+  occurredAt?: string;
+  topologyCursor?: string;
+  calibrationSyncStatus?: string;
+  aiWorkerLoadedCalibrationVersion?: number;
+  lastWorkerAckAt?: string;
+  actorId?: string;
+};
+
+const GENERIC_RULE_TEMPLATES = [
+  {
+    id: 'controlled_area_entry_outside_window',
+    label: 'Entry into controlled area outside allowed window',
+    observationType: 'line_crossing',
+    requiredGeometry: ['lineId'],
+    contextUse: 'allowed_window',
+  },
+  {
+    id: 'controlled_area_entry_during_allowed_window',
+    label: 'Entry into controlled area during approved window',
+    observationType: 'line_crossing',
+    requiredGeometry: ['lineId'],
+    contextUse: 'allowed_window',
+  },
+  {
+    id: 'restricted_area_presence',
+    label: 'Restricted area occupied',
+    observationType: 'occupancy',
+    requiredGeometry: ['polygonId'],
+    contextUse: 'restricted_window',
+  },
+  {
+    id: 'dwell_beyond_threshold',
+    label: 'Area occupied beyond allowed dwell time',
+    observationType: 'dwell',
+    requiredGeometry: ['polygonId'],
+    contextUse: 'threshold',
+  },
+  {
+    id: 'occupancy_above_limit',
+    label: 'Occupancy above configured limit',
+    observationType: 'occupancy',
+    requiredGeometry: ['polygonId'],
+    contextUse: 'occupancy_limit',
+  },
+  {
+    id: 'occupancy_after_context_end',
+    label: 'Area occupied after booking or context end',
+    observationType: 'occupancy',
+    requiredGeometry: ['polygonId'],
+    contextUse: 'ended_context',
+  },
+  {
+    id: 'active_context_restricted_presence',
+    label: 'Restricted area occupied during active operational context',
+    observationType: 'occupancy',
+    requiredGeometry: ['polygonId'],
+    contextUse: 'active_context',
+  },
+  {
+    id: 'selected_camera_identity_required',
+    label: 'Identity required at selected camera',
+    observationType: 'identity_checkpoint',
+    requiredGeometry: ['lineId', 'cameraId'],
+    contextUse: 'identity_policy',
+  },
+] as const;
+
+const DEFAULT_OPERATIONS_RULE_PACKS = [
+  ...OperationsRulePackIdSchema.options,
+] as OperationsRulePackId[];
+const DEAD_LETTER_REDACTED_VALUE = '[redacted]';
+const DEAD_LETTER_SENSITIVE_KEY_PATTERN =
+  /(?:url|uri|password|secret|token|credential|authorization|cookie|api[-_]?key|imagebase64|framebytes|signed)/i;
+
+function listFromEnv(env: NodeJS.ProcessEnv, name: string, fallback: string[] = []) {
+  const raw = String(env[name] ?? '').trim();
+  if (!raw) return fallback;
+  return raw
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+function boolFromEnv(env: NodeJS.ProcessEnv, name: string, fallback: boolean) {
+  const raw = String(env[name] ?? '')
+    .trim()
+    .toLowerCase();
+  if (!raw) return fallback;
+  if (['1', 'true', 'yes', 'on'].includes(raw)) return true;
+  if (['0', 'false', 'no', 'off'].includes(raw)) return false;
+  throw new Error(`Invalid boolean for ${name}`);
+}
+
+function resolveBootstrapTenantId(env: NodeJS.ProcessEnv) {
+  return String(
+    env.OPERATIONS_LEDGER_TENANT_ID ||
+      env.TENANT_ID ||
+      env.KEYCLOAK_REALM ||
+      env.NEXT_PUBLIC_DEFAULT_TENANT ||
+      '',
+  ).trim();
+}
+
+function resolveBootstrapTenantIds(env: NodeJS.ProcessEnv) {
+  const explicitTenantIds = listFromEnv(env, 'OPERATIONS_LEDGER_TENANT_IDS', []);
+  if (explicitTenantIds.length > 0) {
+    return [...new Set(explicitTenantIds)];
+  }
+
+  const tenantId = resolveBootstrapTenantId(env);
+  return tenantId ? [tenantId] : [];
+}
+
+function parseOperationsRulePacks(values: string[]) {
+  return values.map((value) => {
+    const parsed = OperationsRulePackIdSchema.safeParse(value);
+    if (!parsed.success) {
+      throw new Error(`Invalid Operations Ledger rule pack: ${value}`);
+    }
+    return parsed.data;
+  });
+}
+
+type OperationsLedgerBootstrapTenantConfig = {
+  tenantId: string;
+  enabled: boolean;
+  enabledSiteIds: string[];
+  rulePacks: OperationsRulePackId[];
+  identityEnabled: boolean;
+  reportsEnabled: boolean;
+  updatedBy: string;
+};
+
+function boolFromCatalog(value: unknown, fallback: boolean) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (['1', 'true', 'yes', 'on'].includes(normalized)) return true;
+    if (['0', 'false', 'no', 'off'].includes(normalized)) return false;
+  }
+  return fallback;
+}
+
+function stringListFromCatalog(value: unknown, fallback: string[]) {
+  if (Array.isArray(value)) {
+    return value.map((entry) => String(entry).trim()).filter(Boolean);
+  }
+  if (typeof value === 'string') {
+    return value
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+  }
+  return fallback;
+}
+
+function resolveBootstrapTenantConfigs(
+  env: NodeJS.ProcessEnv,
+): OperationsLedgerBootstrapTenantConfig[] {
+  const rawConfig = String(env.OPERATIONS_LEDGER_TENANT_CONFIG_JSON ?? '').trim();
+  const globalRulePacks = parseOperationsRulePacks(
+    listFromEnv(env, 'OPERATIONS_LEDGER_RULE_PACKS', DEFAULT_OPERATIONS_RULE_PACKS),
+  );
+  const globalEnabledSiteIds = listFromEnv(env, 'OPERATIONS_LEDGER_ENABLED_SITE_IDS', []);
+  const globalEnabled = boolFromEnv(env, 'OPERATIONS_LEDGER_ENABLED', true);
+  const globalIdentityEnabled = boolFromEnv(env, 'OPERATIONS_LEDGER_IDENTITY_ENABLED', false);
+  const globalReportsEnabled = boolFromEnv(env, 'OPERATIONS_LEDGER_REPORTS_ENABLED', true);
+  const updatedBy = String(env.OPERATIONS_LEDGER_UPDATED_BY || 'helm-bootstrap').trim();
+
+  if (rawConfig) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawConfig);
+    } catch (error) {
+      throw new Error(`Invalid OPERATIONS_LEDGER_TENANT_CONFIG_JSON: ${(error as Error).message}`);
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('OPERATIONS_LEDGER_TENANT_CONFIG_JSON must be a JSON object');
+    }
+
+    return Object.entries(parsed as Record<string, unknown>)
+      .map(([tenantId, entry]) => {
+        const normalizedTenantId = tenantId.trim();
+        if (!normalizedTenantId || !entry || typeof entry !== 'object' || Array.isArray(entry)) {
+          return null;
+        }
+        const value = entry as Record<string, unknown>;
+        return {
+          tenantId: normalizedTenantId,
+          enabled: boolFromCatalog(value.enabled, globalEnabled),
+          enabledSiteIds: stringListFromCatalog(value.enabledSiteIds, globalEnabledSiteIds),
+          rulePacks: parseOperationsRulePacks(
+            stringListFromCatalog(value.rulePacks, globalRulePacks),
+          ),
+          identityEnabled: boolFromCatalog(value.identityEnabled, globalIdentityEnabled),
+          reportsEnabled: boolFromCatalog(value.reportsEnabled, globalReportsEnabled),
+          updatedBy,
+        };
+      })
+      .filter((entry): entry is OperationsLedgerBootstrapTenantConfig => entry !== null);
+  }
+
+  return resolveBootstrapTenantIds(env).map((tenantId) => ({
+    tenantId,
+    enabled: globalEnabled,
+    enabledSiteIds: globalEnabledSiteIds,
+    rulePacks: globalRulePacks,
+    identityEnabled: globalIdentityEnabled,
+    reportsEnabled: globalReportsEnabled,
+    updatedBy,
+  }));
+}
+
+@Injectable()
+export class OperationsLedgerService implements OnModuleInit {
+  private readonly logger = new Logger(OperationsLedgerService.name);
+
+  constructor(
+    @InjectModel(OperationsLedgerSettingsEntity.name)
+    private readonly settingsModel: Model<OperationsLedgerSettingsEntity>,
+    @InjectModel(OperationsIngestionCheckpointEntity.name)
+    private readonly ingestionCheckpointModel: Model<OperationsIngestionCheckpointEntity>,
+    @InjectModel(OperationsDeadLetterEntity.name)
+    private readonly deadLetterModel: Model<OperationsDeadLetterEntity>,
+    @InjectModel(OperationsLedgerOutboxEventEntity.name)
+    private readonly outboxModel: Model<OperationsLedgerOutboxEventEntity>,
+    @InjectModel(OperationsCalibrationSyncEntity.name)
+    private readonly calibrationSyncModel: Model<OperationsCalibrationSyncEntity>,
+    @InjectModel(OperationsObservationEntity.name)
+    private readonly observationModel: Model<OperationsObservationEntity>,
+    @InjectModel(OperationsAreaEntity.name)
+    private readonly areaModel: Model<OperationsAreaEntity>,
+    @InjectModel(OperationsAreaCameraMappingEntity.name)
+    private readonly mappingModel: Model<OperationsAreaCameraMappingEntity>,
+    @InjectModel(OperationsRuleEntity.name)
+    private readonly ruleModel: Model<OperationsRuleEntity>,
+    @InjectModel(OperationsFinancialBasisEntity.name)
+    private readonly financialBasisModel: Model<OperationsFinancialBasisEntity>,
+    @InjectModel(OperationsContextEntity.name)
+    private readonly contextModel: Model<OperationsContextEntity>,
+    @InjectModel(OperationsCameraCapabilityEntity.name)
+    private readonly capabilityModel: Model<OperationsCameraCapabilityEntity>,
+    @InjectModel(OperationsEvidenceHealthSnapshotEntity.name)
+    private readonly evidenceHealthSnapshotModel: Model<OperationsEvidenceHealthSnapshotEntity>,
+    @InjectModel(OperationsLedgerEventEntity.name)
+    private readonly eventModel: Model<OperationsLedgerEventEntity>,
+    @InjectModel(OperationsEscalationEntity.name)
+    private readonly escalationModel: Model<OperationsEscalationEntity>,
+    @InjectModel(OperationsNotificationAttemptEntity.name)
+    private readonly notificationAttemptModel: Model<OperationsNotificationAttemptEntity>,
+    @InjectModel(OperationsRetentionPolicyEntity.name)
+    private readonly retentionPolicyModel: Model<OperationsRetentionPolicyEntity>,
+    @InjectModel(OperationsIdentityEnableRequestEntity.name)
+    private readonly identityEnableRequestModel: Model<OperationsIdentityEnableRequestEntity>,
+    @InjectModel(OperationsReportEntity.name)
+    private readonly reportModel: Model<OperationsReportEntity>,
+    @InjectModel(OperationsAuditLogEntity.name)
+    private readonly auditModel: Model<OperationsAuditLogEntity>,
+  ) {}
+
+  async onModuleInit() {
+    await this.bootstrapSettingsFromEnv(process.env);
+  }
+
+  private async bootstrapSettingsFromEnv(env: NodeJS.ProcessEnv) {
+    if (!boolFromEnv(env, 'OPERATIONS_LEDGER_BOOTSTRAP_ENABLED', false)) {
+      return;
+    }
+
+    const tenantConfigs = resolveBootstrapTenantConfigs(env);
+    if (tenantConfigs.length === 0) {
+      throw new Error(
+        'OPERATIONS_LEDGER_TENANT_IDS, OPERATIONS_LEDGER_TENANT_ID, TENANT_ID, KEYCLOAK_REALM, or NEXT_PUBLIC_DEFAULT_TENANT is required',
+      );
+    }
+
+    const now = new Date();
+
+    for (const tenantConfig of tenantConfigs) {
+      await this.settingsModel.updateOne(
+        { tenantId: tenantConfig.tenantId },
+        {
+          $setOnInsert: {
+            tenantId: tenantConfig.tenantId,
+            createdAt: now,
+          },
+          $set: {
+            enabled: tenantConfig.enabled,
+            enabledSiteIds: tenantConfig.enabledSiteIds,
+            rulePacks: tenantConfig.rulePacks,
+            identityEnabled: tenantConfig.identityEnabled,
+            reportsEnabled: tenantConfig.reportsEnabled,
+            updatedAt: now,
+            updatedBy: tenantConfig.updatedBy,
+          },
+        },
+        { upsert: true },
+      );
+    }
+  }
+
+  private async getSettingsOrThrow(
+    tenantId: string,
+    siteId?: string,
+    rulePackId?: OperationsRulePackId,
+  ) {
+    const settings = await this.settingsModel.findOne({ tenantId }).lean().exec();
+    assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {
+      siteId,
+      rulePackId,
+    });
+    return settings;
+  }
+
+  async publishAnalyticsEvents(
+    events: Array<Record<string, unknown>>,
+    options: OperationsLedgerPublishOptions = {},
+  ) {
+    const envelopes = events
+      .map((event) => this.toOperationsLedgerEnvelope(event))
+      .filter((event): event is OperationsLedgerEventContractEnvelope => event !== null);
+    await this.publishOperationsLedgerEnvelopes(envelopes);
+
+    if (options.replayNow !== false && envelopes.length > 0) {
+      return this.replayPublishedOutboxEnvelopes(envelopes);
+    }
+
+    return { published: envelopes.length };
+  }
+
+  async publishLprVisitDecision(
+    input: LprVisitDecisionInput,
+    options: OperationsLedgerPublishOptions = {},
+  ) {
+    const occurredAt = (input.occurredAt ?? new Date()).toISOString();
+    const siteId = input.siteId?.trim() || 'unknown-site';
+    const areaId = input.zoneId?.trim() || 'lpr-visit-decisions';
+    const idempotencyKey = `ops-ledger:${input.tenantId}:lpr-visit-decision:${input.actionId}`;
+    const envelope: OperationsLedgerEventContractEnvelope = {
+      eventId: `lpr-visit-decision:${input.actionId}`,
+      eventType: 'lpr.visit_decision_recorded.v1',
+      schemaVersion: 1,
+      tenantId: input.tenantId,
+      sourceService: 'analytics-service',
+      occurredAt,
+      receivedAt: new Date().toISOString(),
+      dedupeKey: idempotencyKey,
+      idempotencyKey,
+      replayKey: idempotencyKey,
+      sourceEventId: input.visitId,
+      action: 'decision_recorded',
+      actor: {
+        type: input.actorId ? 'user' : 'system',
+        id: input.actorId || 'operations-ledger',
+        displayName: input.actorDisplayName,
+      },
+      correlation: {},
+      provenance: {
+        siteId,
+        areaId,
+        cameraId: input.cameraId,
+      },
+      measurement: {
+        confidence: input.confidence,
+        plateText: input.plateText,
+      },
+      evidence: {
+        refs: input.evidenceRefs ?? {},
+        lineage: ['analytics-service', 'operations-ledger'],
+      },
+      payload: {
+        kind: 'lpr_visit_decision',
+        visitId: input.visitId,
+        actionId: input.actionId,
+        decision: input.decision,
+        decisionLabel: input.decisionLabel,
+        reason: input.reason,
+        plateText: input.plateText,
+        cameraName: input.cameraName,
+        zoneName: input.zoneName,
+        approval: input.approval,
+      },
+    };
+
+    await this.publishOperationsLedgerEnvelopes([envelope]);
+    if (options.replayNow === false) {
+      return { published: 1 };
+    }
+    return this.replayPublishedOutboxEnvelopes([envelope]);
+  }
+
+  async publishCalibrationReadinessEvent(
+    input: OperationsCalibrationEventInput,
+    options: OperationsLedgerPublishOptions = {},
+  ) {
+    return this.publishCalibrationEvent(
+      'drawing.calibration_readiness_changed.v1',
+      'calibration_readiness_changed',
+      input,
+      options,
+    );
+  }
+
+  async publishDrawingCalibrationEvent(
+    input: OperationsCalibrationEventInput,
+    options: OperationsLedgerPublishOptions = {},
+  ) {
+    return this.publishCalibrationEvent(
+      'drawing.calibration_published.v1',
+      'calibration_published',
+      input,
+      options,
+    );
+  }
+
+  async replayOperationsLedgerOutbox(
+    input: OperationsLedgerReplayInput = {},
+  ): Promise<OperationsLedgerReplayResult> {
+    const now = new Date();
+    const limit = Math.min(Math.max(Number(input.limit ?? 100), 1), 500);
+    const statuses: OperationsLedgerOutboxStatus[] = input.includeDeadLettered
+      ? ['pending', 'failed', 'dead_lettered']
+      : ['pending', 'failed'];
+    const filter: Record<string, unknown> = {
+      status: { $in: statuses },
+      availableAt: { $lte: now },
+    };
+    if (input.tenantId) filter.tenantId = input.tenantId;
+    if (input.eventIds?.length) filter.eventId = { $in: input.eventIds };
+
+    const rows = (await this.outboxModel
+      .find(filter)
+      .sort({ availableAt: 1, createdAt: 1 })
+      .limit(limit)
+      .lean()
+      .exec()) as Array<OperationsLedgerOutboxEventEntity & { createdAt?: Date }>;
+
+    const result: OperationsLedgerReplayResult = {
+      processed: 0,
+      deadLettered: 0,
+      failed: 0,
+    };
+
+    for (const row of rows) {
+      const tenantId = String(row.tenantId ?? '').trim();
+      const id = String(row.id ?? '').trim();
+      if (!tenantId || !id) {
+        result.failed += 1;
+        continue;
+      }
+
+      await this.outboxModel.updateOne(
+        { tenantId, id },
+        {
+          $set: {
+            status: 'processing',
+            processingStartedAt: now,
+          },
+          $inc: { attempts: 1 },
+        },
+      );
+
+      try {
+        const outcome = await this.consumeOperationsLedgerOutboxEnvelope(row.envelope);
+        if (outcome.deadLettered) {
+          await this.outboxModel.updateOne(
+            { tenantId, id },
+            {
+              $set: {
+                status: 'dead_lettered',
+                deadLetteredAt: new Date(),
+              },
+            },
+          );
+          result.deadLettered += 1;
+        } else {
+          await this.outboxModel.updateOne(
+            { tenantId, id },
+            {
+              $set: {
+                status: 'processed',
+                processedAt: new Date(),
+              },
+              $unset: { lastErrorCode: '', lastErrorMessage: '' },
+            },
+          );
+          result.processed += 1;
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (this.isPermanentOutboxEnvelopeError(error)) {
+          await this.deadLetterOutboxRow(row, error);
+          await this.outboxModel.updateOne(
+            { tenantId, id },
+            {
+              $set: {
+                status: 'dead_lettered',
+                deadLetteredAt: new Date(),
+                lastErrorCode: 'malformed_envelope',
+                lastErrorMessage: message.slice(0, 500),
+              },
+            },
+          );
+          result.deadLettered += 1;
+          continue;
+        }
+
+        await this.outboxModel.updateOne(
+          { tenantId, id },
+          {
+            $set: {
+              status: 'failed',
+              failedAt: new Date(),
+              availableAt: new Date(Date.now() + 60_000),
+              lastErrorCode: 'consumer_error',
+              lastErrorMessage: message.slice(0, 500),
+            },
+          },
+        );
+        result.failed += 1;
+      }
+    }
+
+    return result;
+  }
+
+  private async publishCalibrationEvent(
+    eventType: Extract<
+      OperationsLedgerEventContractType,
+      'drawing.calibration_published.v1' | 'drawing.calibration_readiness_changed.v1'
+    >,
+    action: 'calibration_published' | 'calibration_readiness_changed',
+    input: OperationsCalibrationEventInput,
+    options: OperationsLedgerPublishOptions,
+  ) {
+    const eventId =
+      input.eventId?.trim() ||
+      `${eventType}:${input.tenantId}:${input.registryId}:${input.cameraId}:${input.calibrationVersion}`;
+    const idempotencyKey = `${eventType}:${input.tenantId}:${input.registryId}:${input.cameraId}:${input.calibrationVersion}:${eventId}`;
+    const envelope: OperationsLedgerEventContractEnvelope = {
+      eventId,
+      eventType,
+      schemaVersion: 1,
+      tenantId: input.tenantId,
+      sourceService: 'topology-service',
+      occurredAt: input.occurredAt ?? new Date().toISOString(),
+      receivedAt: new Date().toISOString(),
+      dedupeKey: idempotencyKey,
+      idempotencyKey,
+      replayKey: idempotencyKey,
+      action,
+      actor: {
+        type: 'service',
+        id: input.actorId ?? 'topology-service',
+        role: 'calibration-publisher',
+      },
+      correlation: {},
+      provenance: {
+        siteId: input.siteId,
+        zoneId: input.zoneId,
+        registryId: input.registryId,
+        cameraId: input.cameraId,
+        calibrationVersion: input.calibrationVersion,
+        topologyCursor: input.topologyCursor,
+      },
+      measurement: {
+        calibrationVersion: input.calibrationVersion,
+        aiWorkerLoadedCalibrationVersion: input.aiWorkerLoadedCalibrationVersion,
+      },
+      evidence: {
+        refs: {},
+        lineage: ['topology-service', 'operations-ledger'],
+      },
+      payload: {
+        calibrationSyncStatus: input.calibrationSyncStatus,
+        lastWorkerAckAt: input.lastWorkerAckAt,
+        lineIds: input.lineIds,
+        polygonIds: input.polygonIds,
+        ignoreRegionIds: input.ignoreRegionIds,
+      },
+    };
+
+    await this.publishOperationsLedgerEnvelopes([envelope]);
+    if (options.replayNow === false) {
+      return { published: 1 };
+    }
+    return this.replayPublishedOutboxEnvelopes([envelope]);
+  }
+
+  private async publishOperationsLedgerEnvelopes(
+    envelopes: OperationsLedgerEventContractEnvelope[],
+  ) {
+    const seen = new Set<string>();
+    const now = new Date();
+    for (const envelope of envelopes) {
+      const idempotencyKey = this.outboxIdempotencyKey(envelope);
+      const dedupeKey = `${envelope.tenantId}:${idempotencyKey}`;
+      if (seen.has(dedupeKey)) {
+        continue;
+      }
+      seen.add(dedupeKey);
+      await this.outboxModel.updateOne(
+        {
+          tenantId: envelope.tenantId,
+          idempotencyKey,
+        },
+        {
+          $setOnInsert: {
+            id: randomUUID(),
+            tenantId: envelope.tenantId,
+            eventId: envelope.eventId,
+            eventType: envelope.eventType,
+            sourceService: envelope.sourceService,
+            idempotencyKey,
+            replayKey: envelope.replayKey ?? envelope.dedupeKey,
+            status: 'pending',
+            envelope,
+            attempts: 0,
+            availableAt: now,
+          },
+        },
+        { upsert: true },
+      );
+    }
+  }
+
+  private async replayPublishedOutboxEnvelopes(
+    envelopes: OperationsLedgerEventContractEnvelope[],
+  ): Promise<OperationsLedgerReplayResult> {
+    const byTenant = new Map<string, Set<string>>();
+    for (const envelope of envelopes) {
+      const eventIds = byTenant.get(envelope.tenantId) ?? new Set<string>();
+      eventIds.add(envelope.eventId);
+      byTenant.set(envelope.tenantId, eventIds);
+    }
+
+    const aggregate: OperationsLedgerReplayResult = {
+      processed: 0,
+      deadLettered: 0,
+      failed: 0,
+    };
+    for (const [tenantId, eventIdSet] of byTenant) {
+      const eventIds = Array.from(eventIdSet);
+      for (let index = 0; index < eventIds.length; index += 500) {
+        const batch = eventIds.slice(index, index + 500);
+        const replayed = await this.replayOperationsLedgerOutbox({
+          tenantId,
+          eventIds: batch,
+          limit: batch.length,
+        });
+        aggregate.processed += replayed.processed;
+        aggregate.deadLettered += replayed.deadLettered;
+        aggregate.failed += replayed.failed;
+      }
+    }
+    return aggregate;
+  }
+
+  private async consumeOperationsLedgerOutboxEnvelope(envelopeLike: unknown) {
+    const envelope = normalizeOperationsLedgerEventContract(envelopeLike);
+    if (!envelope) {
+      throw new Error('operations ledger outbox envelope is malformed');
+    }
+
+    if (
+      envelope.eventType === 'operations.ledger.decision_recorded.v1' ||
+      envelope.eventType === 'lpr.visit_decision_recorded.v1'
+    ) {
+      await this.consumeLprDecisionEnvelope(envelope);
+      return { deadLettered: false };
+    }
+
+    if (
+      envelope.eventType === 'drawing.calibration_published.v1' ||
+      envelope.eventType === 'drawing.calibration_readiness_changed.v1'
+    ) {
+      await this.consumeCalibrationEnvelope(envelope);
+      return { deadLettered: false };
+    }
+
+    const evaluated = await this.evaluateAnalyticsEvents([envelope]);
+    return { deadLettered: Number(evaluated.deadLettered ?? 0) > 0 };
+  }
+
+  private async consumeLprDecisionEnvelope(envelope: OperationsLedgerEventContractEnvelope) {
+    const payload = this.eventRecord(envelope.payload);
+    const provenance = this.eventRecord(envelope.provenance);
+    const actor = this.eventRecord(envelope.actor);
+    const sourceEventType =
+      envelope.eventType === 'lpr.visit_decision_recorded.v1'
+        ? 'lpr.visit_decision_recorded.v1'
+        : 'operations.ledger.decision_recorded.v1';
+    if (payload.kind !== 'lpr_visit_decision') {
+      throw new Error('operations ledger decision event payload kind is unsupported');
+    }
+
+    await this.recordLprVisitDecision({
+      tenantId: envelope.tenantId,
+      siteId: this.firstEventText(provenance.siteId),
+      zoneId: this.firstEventText(provenance.areaId),
+      zoneName: this.firstEventText(payload.zoneName),
+      visitId: this.requiredEventText(payload.visitId, 'visitId'),
+      actionId: this.requiredEventText(payload.actionId, 'actionId'),
+      decision: this.requiredEventText(payload.decision, 'decision'),
+      decisionLabel: this.requiredEventText(payload.decisionLabel, 'decisionLabel'),
+      reason: this.firstEventText(payload.reason),
+      plateText: this.requiredEventText(payload.plateText, 'plateText'),
+      cameraId: this.requiredEventText(provenance.cameraId, 'cameraId'),
+      cameraName: this.firstEventText(payload.cameraName),
+      actorId: this.firstEventText(actor.id),
+      actorDisplayName: this.firstEventText(actor.displayName),
+      occurredAt: new Date(envelope.occurredAt),
+      confidence: this.firstEventNumber(envelope.measurement.confidence),
+      evidenceRefs: envelope.evidence.refs,
+      approval: this.eventRecord(payload.approval),
+      sourceEventType,
+    });
+  }
+
+  private async consumeCalibrationEnvelope(envelope: OperationsLedgerEventContractEnvelope) {
+    const provenance = this.eventRecord(envelope.provenance);
+    const payload = this.eventRecord(envelope.payload);
+    const measurement = this.eventRecord(envelope.measurement);
+    const tenantId = envelope.tenantId;
+    const registryId = this.requiredEventText(provenance.registryId, 'registryId');
+    const cameraId = this.requiredEventText(provenance.cameraId, 'cameraId');
+    const siteId = this.requiredEventText(provenance.siteId, 'siteId');
+    const calibrationVersion =
+      this.firstEventNumber(provenance.calibrationVersion, measurement.calibrationVersion) ?? 0;
+    if (!Number.isInteger(calibrationVersion) || calibrationVersion <= 0) {
+      throw new Error('calibrationVersion is required');
+    }
+
+    const workerVersion = this.firstEventNumber(measurement.aiWorkerLoadedCalibrationVersion);
+    const syncStatus =
+      this.firstEventText(payload.calibrationSyncStatus) ??
+      (workerVersion === calibrationVersion ? 'current' : 'pending_worker_update');
+    const lastWorkerAckAtText = this.firstEventText(payload.lastWorkerAckAt);
+    const lastWorkerAckAt = lastWorkerAckAtText ? new Date(lastWorkerAckAtText) : undefined;
+
+    await this.calibrationSyncModel.updateOne(
+      {
+        tenantId,
+        registryId,
+        cameraId,
+      },
+      {
+        $setOnInsert: {
+          tenantId,
+          registryId,
+          cameraId,
+        },
+        $set: {
+          siteId,
+          publishedCalibrationVersion: calibrationVersion,
+          aiWorkerLoadedCalibrationVersion: workerVersion,
+          lastWorkerAckAt,
+          calibrationSyncStatus: syncStatus,
+        },
+      },
+      { upsert: true },
+    );
+
+    if (envelope.eventType === 'drawing.calibration_published.v1') {
+      await this.syncPublishedCalibrationDrawingRefs({
+        tenantId,
+        siteId,
+        registryId,
+        cameraId,
+        calibrationVersion,
+        lineIds: this.eventStringList(payload.lineIds),
+        polygonIds: this.eventStringList(payload.polygonIds),
+        ignoreRegionIds: this.eventStringList(payload.ignoreRegionIds),
+      });
+    }
+  }
+
+  private async syncPublishedCalibrationDrawingRefs(input: {
+    tenantId: string;
+    siteId: string;
+    registryId: string;
+    cameraId: string;
+    calibrationVersion: number;
+    lineIds: string[];
+    polygonIds: string[];
+    ignoreRegionIds: string[];
+  }) {
+    if (
+      input.lineIds.length === 0 &&
+      input.polygonIds.length === 0 &&
+      input.ignoreRegionIds.length === 0
+    ) {
+      return;
+    }
+
+    const areas = (await this.areaModel
+      .find({
+        tenantId: input.tenantId,
+        siteId: input.siteId,
+        enabled: true,
+        cameraIds: { $in: [input.registryId, input.cameraId] },
+      })
+      .lean()
+      .exec()) as OperationsAreaEntity[];
+    const drawingRef = {
+      registryId: input.registryId,
+      calibrationVersion: input.calibrationVersion,
+      lineIds: input.lineIds,
+      polygonIds: input.polygonIds,
+      ignoreRegionIds: input.ignoreRegionIds,
+    };
+    const now = new Date();
+
+    for (const area of areas) {
+      if (!area?.id) continue;
+      const existingRefs = Array.isArray(area.drawingRefs) ? area.drawingRefs : [];
+      const nextRefs = [
+        ...existingRefs.filter(
+          (ref) =>
+            ref.registryId !== input.registryId ||
+            ref.calibrationVersion !== input.calibrationVersion,
+        ),
+        drawingRef,
+      ];
+      await this.areaModel.updateOne(
+        { tenantId: input.tenantId, id: area.id },
+        {
+          $set: {
+            drawingRefs: nextRefs,
+            updatedAt: now,
+          },
+        },
+      );
+
+      const blockedRules = (await this.ruleModel
+        .find({
+          tenantId: input.tenantId,
+          siteId: input.siteId,
+          areaId: area.id,
+          deployabilityStatus: 'needs_published_drawing',
+        })
+        .lean()
+        .exec()) as OperationsRuleEntity[];
+      for (const rule of blockedRules) {
+        if (!rule?.id || rule.deployabilityStatus !== 'needs_published_drawing') continue;
+        await this.ruleModel.updateOne(
+          { tenantId: input.tenantId, id: rule.id },
+          {
+            $set: {
+              deployabilityStatus: 'ready',
+              updatedAt: now,
+            },
+          },
+        );
+      }
+    }
+  }
+
+  private toOperationsLedgerEnvelope(
+    event: Record<string, unknown>,
+  ): OperationsLedgerEventContractEnvelope | null {
+    const existing = normalizeOperationsLedgerEventContract(event);
+    if (existing) return existing;
+
+    const tenantId = this.firstEventText(event.tenantId);
+    const eventType = this.eventContractTypeForLegacyEvent(event);
+    const eventId =
+      this.firstEventText(event.eventId, event.sourceEventId) ??
+      `${eventType}:${this.firstEventText(event.cameraId) ?? 'camera'}:${event.ts ?? Date.now()}`;
+    const sourceStreamName = this.firstEventText(event.sourceStreamName);
+    const sourceMessageId = this.firstEventText(event.sourceMessageId);
+    const dedupeKey =
+      this.firstEventText(event.idempotencyKey, event.dedupeKey, event.replayKey) ??
+      (sourceStreamName && sourceMessageId
+        ? `${sourceStreamName}:${sourceMessageId}:${eventId}`
+        : eventId);
+    const occurredAt = this.occurredAtForEvent(event);
+    if (!tenantId || !eventId || !dedupeKey || !occurredAt) {
+      return null;
+    }
+
+    return normalizeOperationsLedgerEventContract({
+      eventId,
+      eventType,
+      tenantId,
+      sourceService: this.firstEventText(event.sourceService) ?? 'analytics-service',
+      occurredAt,
+      receivedAt: new Date().toISOString(),
+      schemaVersion: 1,
+      dedupeKey,
+      idempotencyKey: this.firstEventText(event.idempotencyKey) ?? dedupeKey,
+      replayKey: this.firstEventText(event.replayKey) ?? dedupeKey,
+      sourceEventId: this.firstEventText(event.sourceEventId, event.eventId),
+      sourceStreamName,
+      sourceMessageId,
+      correlation: {},
+      provenance: {
+        siteId: this.firstEventText(event.siteId),
+        areaId: this.firstEventText(event.areaId),
+        ruleId: this.firstEventText(event.ruleId),
+        cameraId: this.firstEventText(event.cameraId),
+        registryId: this.firstEventText(event.registryId),
+        lineId: this.firstEventText(event.lineId),
+        polygonId: this.firstEventText(event.polygonId),
+        calibrationVersion: this.firstEventNumber(event.calibrationVersion),
+        topologyCursor: this.firstEventText(event.topologyCursor),
+      },
+      measurement: {
+        count: this.firstEventNumber(event.count),
+        countIn: this.firstEventNumber(event.countIn),
+        countOut: this.firstEventNumber(event.countOut),
+        occupancy: this.firstEventNumber(event.occupancy),
+      },
+      evidence: {
+        refs: this.eventRecord(event.evidenceRefs),
+        lineage: ['analytics-service', 'operations-ledger'],
+      },
+      payload: event,
+    });
+  }
+
+  private eventContractTypeForLegacyEvent(
+    event: Record<string, unknown>,
+  ): OperationsLedgerEventContractType {
+    const type = this.firstEventText(event.type, event.kind);
+    const intent = this.firstEventText(event.intent);
+    if (type === 'restricted_zone' || intent === 'restricted_zone') {
+      return 'analytics.restricted_zone_presence.v1';
+    }
+    if (type === 'lpr_plate') return 'lpr.plate_recognized.v1';
+    if (type === 'lpr_policy') return 'lpr.policy_matched.v1';
+    return 'analytics.queue_threshold_breached.v1';
+  }
+
+  private outboxIdempotencyKey(envelope: OperationsLedgerEventContractEnvelope) {
+    return envelope.idempotencyKey || envelope.dedupeKey || envelope.replayKey || envelope.eventId;
+  }
+
+  private occurredAtForEvent(event: Record<string, unknown>) {
+    const explicit = this.firstEventText(event.occurredAt);
+    if (explicit && Number.isFinite(Date.parse(explicit))) {
+      return new Date(explicit).toISOString();
+    }
+    const ts = this.firstEventNumber(event.ts);
+    if (ts !== undefined) {
+      return new Date(ts).toISOString();
+    }
+    return new Date().toISOString();
+  }
+
+  async listEvents(input: OperationsListEventsInput) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    const filter: Record<string, unknown> = { tenantId: input.tenantId };
+    if (input.siteId) filter.siteId = input.siteId;
+    if (input.status) filter.status = input.status;
+    if (input.areaId) filter.areaId = input.areaId;
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    if (input.from || input.to) {
+      filter.occurredAt = {
+        ...(input.from ? { $gte: new Date(input.from) } : {}),
+        ...(input.to ? { $lte: new Date(input.to) } : {}),
+      };
+    }
+    const limit = Math.min(Math.max(Number(input.limit ?? 100), 1), 250);
+    return this.eventModel.find(filter).sort({ occurredAt: -1 }).limit(limit).lean().exec();
+  }
+
+  async listRuleTemplates(input: { tenantId: string; siteId?: string }) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    return GENERIC_RULE_TEMPLATES.map((template) => ({ ...template }));
+  }
+
+  async getException(input: {
+    tenantId: string;
+    exceptionId: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId);
+    const filter: Record<string, unknown> = {
+      tenantId: input.tenantId,
+      id: input.exceptionId,
+    };
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    return this.eventModel.findOne(filter).lean().exec();
+  }
+
+  async reviewEvent(input: {
+    tenantId: string;
+    eventId: string;
+    status: Extract<
+      OperationsLedgerEventStatus,
+      'reviewing' | 'authorized' | 'escalated' | 'resolved' | 'false_positive'
+    >;
+    actorId: string;
+    actorRole: string;
+    note?: string;
+    requestId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId);
+    const reviewedAt = new Date();
+    const filter: Record<string, unknown> = {
+      tenantId: input.tenantId,
+      id: input.eventId,
+    };
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    const event = await this.eventModel
+      .findOneAndUpdate(
+        filter,
+        {
+          $set: {
+            status: input.status,
+            lastUpdatedAt: reviewedAt,
+            lastUpdatedBy: input.actorId,
+            review: {
+              reviewedBy: input.actorId,
+              reviewedAt: reviewedAt.toISOString(),
+              note: input.note,
+            },
+          },
+          $inc: { version: 1 },
+        },
+        { new: true },
+      )
+      .lean()
+      .exec();
+
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-ledger-event',
+      entityId: input.eventId,
+      action: 'event.review',
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      note: input.note,
+      requestId: input.requestId,
+      createdAt: reviewedAt,
+    });
+    return event;
+  }
+
+  async decideException(input: {
+    tenantId: string;
+    exceptionId: string;
+    decision: 'assigned_action' | 'authorized' | 'resolved' | 'false_alert' | 'incident_locked';
+    actorId: string;
+    actorRole: string;
+    note?: string;
+    assignToUserId?: string;
+    requestId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId);
+    const reviewedAt = new Date();
+    const filter: Record<string, unknown> = {
+      tenantId: input.tenantId,
+      id: input.exceptionId,
+    };
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    const event = await this.eventModel
+      .findOneAndUpdate(
+        filter,
+        {
+          $set: {
+            status: input.decision,
+            incidentLocked: input.decision === 'incident_locked',
+            lastUpdatedAt: reviewedAt,
+            lastUpdatedBy: input.actorId,
+            review: {
+              decision: input.decision,
+              reviewedBy: input.actorId,
+              reviewedAt: reviewedAt.toISOString(),
+              note: input.note,
+              assignToUserId: input.assignToUserId,
+            },
+          },
+          $inc: { version: 1 },
+        },
+        { new: true },
+      )
+      .lean()
+      .exec();
+
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-ledger-exception',
+      entityId: input.exceptionId,
+      action: 'exception.decision',
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      note: input.note,
+      requestId: input.requestId,
+      createdAt: reviewedAt,
+    });
+    return event;
+  }
+
+  async recordLprVisitDecision(input: LprVisitDecisionInput) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    const occurredAt = input.occurredAt ?? new Date();
+    const idempotencyKey = `ops-ledger:${input.tenantId}:lpr-visit-decision:${input.actionId}`;
+    const eventId = `op:${input.tenantId}:lpr-visit-decision:${input.actionId}`;
+    const status = this.statusForLprVisitDecision(input.decision);
+    const siteId = input.siteId?.trim() || 'unknown-site';
+    const areaId = input.zoneId?.trim() || 'lpr-visit-decisions';
+    const evidenceRefs = input.evidenceRefs ?? {};
+    const event = {
+      id: eventId,
+      idempotencyKey,
+      tenantId: input.tenantId,
+      siteId,
+      areaId,
+      ruleId: 'lpr.visit_decision',
+      rulePackId: 'selected_camera_identity_required' as OperationsRulePackId,
+      title: `LPR visit decision: ${input.decisionLabel}`,
+      plainLanguageIssue: `Operator recorded ${input.decisionLabel} for vehicle ${input.plateText}.`,
+      limitation:
+        'Manual LPR visit decision; durable vehicle policy is unchanged unless separately edited.',
+      status,
+      occurredAt,
+      cameraId: input.cameraId,
+      measurement: {
+        identityStatus: input.decision === 'false_read' ? 'unmatched' : 'recognized',
+        identityDisplayName: input.plateText,
+        confidence: input.confidence,
+      },
+      evidenceHealth: computeOperationsEvidenceHealth({
+        cameraOnline: true,
+        streamStable: true,
+        clipAvailable: Boolean(evidenceRefs.clipObjectId || evidenceRefs.recordingId),
+        snapshotAvailable: Boolean(evidenceRefs.snapshotObjectId),
+        calibrationMatched: true,
+        aiWorkerCurrent: true,
+        frameDark: false,
+        frameBlurred: false,
+        lensBlocked: false,
+        cameraMovedAfterCalibration: false,
+        warningPeriod: false,
+        timestampDrift: false,
+      }),
+      evidenceRefs,
+      financialBasisStatus: 'not_configured',
+      sourceEventIds: [input.visitId],
+      sourceEventType: input.sourceEventType ?? 'operations.ledger.decision_recorded.v1',
+      observationIds: [],
+      priority:
+        input.decision === 'denied_entry' || input.decision === 'escalated' ? 'high' : 'medium',
+      version: 1,
+      incidentLocked: false,
+      lastUpdatedAt: occurredAt,
+      lastUpdatedBy: input.actorId,
+      review: {
+        decision: input.decision,
+        decisionLabel: input.decisionLabel,
+        reviewedBy: input.actorId,
+        reviewedAt: occurredAt.toISOString(),
+        note: input.reason,
+        visitId: input.visitId,
+        plateText: input.plateText,
+        cameraId: input.cameraId,
+        cameraName: input.cameraName,
+        zoneId: input.zoneId,
+        zoneName: input.zoneName,
+        actorId: input.actorId,
+        actorDisplayName: input.actorDisplayName,
+        approval: input.approval,
+      },
+    };
+
+    await this.eventModel.updateOne(
+      { tenantId: input.tenantId, idempotencyKey },
+      { $setOnInsert: event },
+      { upsert: true },
+    );
+
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-ledger-event',
+      entityId: eventId,
+      action: 'lpr.visit_decision',
+      actorId: input.actorId,
+      actorRole: input.actorDisplayName,
+      note: input.reason,
+      createdAt: occurredAt,
+    });
+
+    return event;
+  }
+
+  async listAreas(input: { tenantId: string; siteId?: string; allowedCameraIds?: string[] }) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    const filter = this.tenantSiteFilter(input);
+    const areaIds = await this.resolveAllowedAreaIds(input);
+    if (Array.isArray(areaIds)) filter.id = { $in: areaIds };
+    return this.areaModel.find(filter).lean().exec();
+  }
+
+  async upsertArea(input: {
+    tenantId: string;
+    body: Record<string, unknown>;
+    actorId: string;
+    actorRole: string;
+    requestId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, String(input.body.siteId ?? ''));
+    const siteId = String(input.body.siteId ?? '').trim();
+    const areaId = String(input.body.id ?? '').trim();
+    if (!siteId || !areaId) {
+      throw new BadRequestException('Operations Ledger area id and siteId are required.');
+    }
+    const cameraIds = Array.isArray(input.body.cameraIds)
+      ? input.body.cameraIds.map(String).filter(Boolean)
+      : [];
+    if (Array.isArray(input.allowedCameraIds)) {
+      const allowed = new Set(input.allowedCameraIds);
+      const deniedCamera = cameraIds.find((cameraId) => !allowed.has(cameraId));
+      if (deniedCamera) {
+        throw new ForbiddenException('Operations scope does not allow this area camera.');
+      }
+    }
+    const now = new Date();
+    const area = await this.areaModel
+      .findOneAndUpdate(
+        { tenantId: input.tenantId, id: areaId },
+        {
+          $set: {
+            siteId,
+            name: String(input.body.name ?? areaId),
+            areaType: String(input.body.areaType ?? 'custom'),
+            cameraIds,
+            drawingRefs: Array.isArray(input.body.drawingRefs) ? input.body.drawingRefs : [],
+            enabledRulePackIds: Array.isArray(input.body.enabledRulePackIds)
+              ? input.body.enabledRulePackIds.map(String).filter(Boolean)
+              : [],
+            enabled: input.body.enabled !== false,
+          },
+        },
+        { new: true, upsert: true },
+      )
+      .lean()
+      .exec();
+
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-area',
+      entityId: areaId,
+      action: 'area.upsert',
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      requestId: input.requestId,
+      createdAt: now,
+    });
+    return area;
+  }
+
+  async listRules(input: {
+    tenantId: string;
+    siteId?: string;
+    areaId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    const filter = this.tenantSiteAreaFilter(input);
+    const areaIds = await this.resolveAllowedAreaIds(input);
+    if (Array.isArray(areaIds)) filter.areaId = { $in: areaIds };
+    return this.ruleModel.find(filter).lean().exec();
+  }
+
+  async createRuleInstance(input: {
+    tenantId: string;
+    body: Record<string, unknown>;
+    actorId: string;
+    actorRole: string;
+    requestId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, String(input.body.siteId ?? ''));
+    await this.assertAreaAllowed({
+      tenantId: input.tenantId,
+      siteId: String(input.body.siteId ?? ''),
+      areaId: String(input.body.areaId ?? ''),
+      allowedCameraIds: input.allowedCameraIds,
+    });
+    const now = new Date();
+    const id = String(input.body.id ?? `rule:${input.tenantId}:${randomUUID()}`);
+    const created = await this.ruleModel.create({
+      id,
+      tenantId: input.tenantId,
+      siteId: String(input.body.siteId),
+      areaId: String(input.body.areaId),
+      rulePackId: String(input.body.rulePackId ?? input.body.ruleTemplateId),
+      name: String(input.body.name ?? 'Operations rule'),
+      enabled: Boolean(input.body.enabled ?? false),
+      deployabilityStatus: String(input.body.deployabilityStatus ?? 'paused'),
+      financialBasisStatus: String(input.body.financialBasisStatus ?? 'not_configured'),
+      parameters:
+        typeof input.body.parameters === 'object' && input.body.parameters !== null
+          ? input.body.parameters
+          : {},
+      createdAt: now,
+      updatedAt: now,
+    });
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-rule',
+      entityId: id,
+      action: 'rule.create',
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      requestId: input.requestId,
+      createdAt: now,
+    });
+    return created;
+  }
+
+  async updateRuleInstance(input: {
+    tenantId: string;
+    ruleId: string;
+    body: Record<string, unknown>;
+    actorId: string;
+    actorRole: string;
+    requestId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, String(input.body.siteId ?? ''));
+    const now = new Date();
+    const existingRule = await this.ruleModel
+      .findOne({ tenantId: input.tenantId, id: input.ruleId })
+      .lean()
+      .exec();
+    await this.assertAreaAllowed({
+      tenantId: input.tenantId,
+      siteId: String(existingRule?.siteId ?? input.body.siteId ?? ''),
+      areaId: String(existingRule?.areaId ?? input.body.areaId ?? ''),
+      allowedCameraIds: input.allowedCameraIds,
+    });
+    const update: Record<string, unknown> = { updatedAt: now };
+    for (const key of [
+      'name',
+      'enabled',
+      'deployabilityStatus',
+      'financialBasisStatus',
+      'parameters',
+    ]) {
+      if (key in input.body) update[key] = input.body[key];
+    }
+    const rule = await this.ruleModel
+      .findOneAndUpdate(
+        { tenantId: input.tenantId, id: input.ruleId },
+        { $set: update },
+        { new: true },
+      )
+      .lean()
+      .exec();
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-rule',
+      entityId: input.ruleId,
+      action: 'rule.update',
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      requestId: input.requestId,
+      createdAt: now,
+    });
+    return rule;
+  }
+
+  async listContexts(input: {
+    tenantId: string;
+    siteId?: string;
+    areaId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    const filter = this.tenantSiteFilter(input);
+    if (input.areaId) filter.areaIds = input.areaId;
+    const areaIds = await this.resolveAllowedAreaIds(input);
+    if (Array.isArray(areaIds)) filter.areaIds = { $in: areaIds };
+    return this.contextModel.find(filter).sort({ startsAt: -1 }).lean().exec();
+  }
+
+  async createContext(input: {
+    tenantId: string;
+    body: Record<string, unknown>;
+    actorId: string;
+    actorRole: string;
+    requestId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, String(input.body.siteId ?? ''));
+    const requestedAreaIds = Array.isArray(input.body.areaIds)
+      ? input.body.areaIds.map(String)
+      : [];
+    await this.assertAllAreasAllowed({
+      tenantId: input.tenantId,
+      siteId: String(input.body.siteId ?? ''),
+      areaIds: requestedAreaIds,
+      allowedCameraIds: input.allowedCameraIds,
+    });
+    const now = new Date();
+    const id = String(input.body.id ?? `ctx:${input.tenantId}:${randomUUID()}`);
+    const context = await this.contextModel.create({
+      id,
+      tenantId: input.tenantId,
+      ...input.body,
+      startsAt: new Date(String(input.body.startsAt)),
+      endsAt: new Date(String(input.body.endsAt)),
+      version: 1,
+    });
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-context',
+      entityId: id,
+      action: 'context.create',
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      requestId: input.requestId,
+      createdAt: now,
+    });
+    return context;
+  }
+
+  async updateContext(input: {
+    tenantId: string;
+    contextId: string;
+    body: Record<string, unknown>;
+    actorId: string;
+    actorRole: string;
+    requestId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, String(input.body.siteId ?? ''));
+    const now = new Date();
+    const existingContext = await this.contextModel
+      .findOne({ tenantId: input.tenantId, id: input.contextId })
+      .lean()
+      .exec();
+    const nextAreaIds = Array.isArray(input.body.areaIds)
+      ? input.body.areaIds.map(String)
+      : Array.isArray(existingContext?.areaIds)
+        ? existingContext.areaIds.map(String)
+        : [];
+    await this.assertAllAreasAllowed({
+      tenantId: input.tenantId,
+      siteId: String(existingContext?.siteId ?? input.body.siteId ?? ''),
+      areaIds: nextAreaIds,
+      allowedCameraIds: input.allowedCameraIds,
+    });
+    const context = await this.contextModel
+      .findOneAndUpdate(
+        { tenantId: input.tenantId, id: input.contextId },
+        {
+          $set: {
+            ...input.body,
+            startsAt: new Date(String(input.body.startsAt)),
+            endsAt: new Date(String(input.body.endsAt)),
+          },
+          $inc: { version: 1 },
+        },
+        { new: true },
+      )
+      .lean()
+      .exec();
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-context',
+      entityId: input.contextId,
+      action: 'context.update',
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      requestId: input.requestId,
+      createdAt: now,
+    });
+    return context;
+  }
+
+  async listCameraCapabilities(input: {
+    tenantId: string;
+    siteId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    const filter = this.tenantSiteFilter(input);
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    return this.capabilityModel.find(filter).lean().exec();
+  }
+
+  async listEvidenceHealth(input: {
+    tenantId: string;
+    siteId?: string;
+    areaId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    const filter = this.tenantSiteFilter(input);
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    const capabilities = await this.capabilityModel.find(filter).lean().exec();
+    return capabilities.map((capability) => ({
+      id: capability.id,
+      tenantId: capability.tenantId,
+      siteId: capability.siteId,
+      cameraId: capability.cameraId,
+      evidenceHealth: capability.evidenceHealth,
+      updatedAt: capability.updatedAt,
+    }));
+  }
+
+  async updateCameraCapability(input: {
+    tenantId: string;
+    cameraId: string;
+    body: Record<string, unknown>;
+    actorId: string;
+    actorRole: string;
+    requestId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, String(input.body.siteId ?? ''));
+    const now = new Date();
+    const filter: Record<string, unknown> = {
+      tenantId: input.tenantId,
+      cameraId: input.cameraId,
+    };
+    if (Array.isArray(input.allowedCameraIds) && !input.allowedCameraIds.includes(input.cameraId)) {
+      throw new ForbiddenException('Operations scope does not allow this camera.');
+    }
+    const capability = await this.capabilityModel
+      .findOneAndUpdate(
+        filter,
+        {
+          $set: {
+            ...input.body,
+            updatedAt: now,
+          },
+          $setOnInsert: {
+            id: `cap:${input.tenantId}:${input.cameraId}`,
+            tenantId: input.tenantId,
+            cameraId: input.cameraId,
+            evidenceHealth: {
+              status: 'warning',
+              reasons: [],
+              message: 'Evidence health has not been audited yet.',
+            },
+            usedByRuleIds: [],
+          },
+        },
+        { new: true, upsert: true },
+      )
+      .lean()
+      .exec();
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-camera-capability',
+      entityId: input.cameraId,
+      action: 'camera_capability.update',
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      requestId: input.requestId,
+      createdAt: now,
+    });
+    return capability;
+  }
+
+  async listAreaCameraMappings(input: {
+    tenantId: string;
+    siteId?: string;
+    areaId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    const filter = this.tenantSiteAreaFilter(input);
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    return this.mappingModel.find(filter).lean().exec();
+  }
+
+  async getReportData(input: {
+    tenantId: string;
+    siteId?: string;
+    areaId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    return this.listEvents({
+      tenantId: input.tenantId,
+      siteId: input.siteId,
+      areaId: input.areaId,
+      limit: '250',
+      allowedCameraIds: input.allowedCameraIds,
+    });
+  }
+
+  async createReport(input: {
+    tenantId: string;
+    body: {
+      siteId: string;
+      from: string;
+      to: string;
+      areaIds?: string[];
+      sections: string[];
+      delivery?: Record<string, unknown>;
+    };
+    actorId: string;
+    actorRole: string;
+    requestId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    await this.getSettingsOrThrow(input.tenantId, input.body.siteId);
+    if (input.body.areaIds?.length) {
+      await this.assertAllAreasAllowed({
+        tenantId: input.tenantId,
+        siteId: input.body.siteId,
+        areaIds: input.body.areaIds,
+        allowedCameraIds: input.allowedCameraIds,
+      });
+    }
+    let events = await this.listEvents({
+      tenantId: input.tenantId,
+      siteId: input.body.siteId,
+      from: input.body.from,
+      to: input.body.to,
+      limit: '250',
+      allowedCameraIds: input.allowedCameraIds,
+    });
+    const reportAreaIds = new Set(input.body.areaIds ?? []);
+    if (reportAreaIds.size > 0) {
+      events = events.filter((event) => reportAreaIds.has(String(event.areaId)));
+    }
+    const openEvents = events.filter((event) => event.status === 'open');
+    const weakEvidence = events.filter(
+      (event) => String(event.evidenceHealth?.status ?? '') === 'weak',
+    );
+    const billingPending = events.filter(
+      (event) => String(event.financialBasisStatus ?? '') === 'not_configured',
+    );
+    const now = new Date();
+    const report = await this.reportModel.create({
+      id: `ops-report:${input.tenantId}:${randomUUID()}`,
+      tenantId: input.tenantId,
+      siteId: input.body.siteId,
+      module: 'operations_ledger',
+      from: new Date(input.body.from),
+      to: new Date(input.body.to),
+      areaIds: input.body.areaIds ?? [],
+      sections: input.body.sections,
+      delivery: input.body.delivery ?? {},
+      scopedCameraIds: input.allowedCameraIds,
+      preview: {
+        totalExceptions: events.length,
+        openExceptions: openEvents.length,
+        resolvedExceptions: events.filter((event) => event.status === 'resolved').length,
+        weakEvidence: weakEvidence.length,
+        billingPending: billingPending.length,
+        amountStatus: billingPending.length > 0 ? 'not_configured' : 'configured_or_not_applicable',
+      },
+      status: 'preview_ready',
+      createdBy: input.actorId,
+      createdAt: now,
+    });
+    await this.auditModel.create({
+      tenantId: input.tenantId,
+      entityType: 'operations-report',
+      entityId: report.id,
+      action: 'report.create',
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      requestId: input.requestId,
+      createdAt: now,
+    });
+    return report;
+  }
+
+  async getReport(input: { tenantId: string; reportId: string; allowedCameraIds?: string[] }) {
+    await this.getSettingsOrThrow(input.tenantId);
+    const filter: Record<string, unknown> = {
+      tenantId: input.tenantId,
+      id: input.reportId,
+    };
+    const report = await this.reportModel.findOne(filter).lean().exec();
+    if (!Array.isArray(input.allowedCameraIds)) {
+      return report;
+    }
+    if (!report) {
+      return report;
+    }
+    const scopedCameraIds = Array.isArray(report.scopedCameraIds)
+      ? report.scopedCameraIds.map(String)
+      : [];
+    const allowed = new Set(input.allowedCameraIds);
+    if (
+      scopedCameraIds.length === 0 ||
+      scopedCameraIds.some((cameraId) => !allowed.has(cameraId))
+    ) {
+      throw new ForbiddenException('Operations scope does not allow this report.');
+    }
+    return report;
+  }
+
+  async assertFinancialBasisAllowsAmount(input: {
+    tenantId: string;
+    siteId: string;
+    ruleId: string;
+  }) {
+    const basis = await this.financialBasisModel
+      .findOne({
+        tenantId: input.tenantId,
+        siteId: input.siteId,
+        ruleId: input.ruleId,
+      })
+      .lean()
+      .exec();
+    if (!basis || basis.status === 'not_configured' || basis.basisType === 'none') {
+      throw new ForbiddenException('Financial basis is not configured for this operations rule.');
+    }
+    return basis;
+  }
+
+  async storeObservation(input: Partial<OperationsObservationEntity> & { tenantId: string }) {
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    return this.observationModel.create(input);
+  }
+
+  async evaluateAnalyticsEvents(events: Array<Record<string, unknown>>) {
+    void this.calibrationSyncModel;
+    void this.evidenceHealthSnapshotModel;
+    void this.escalationModel;
+    void this.notificationAttemptModel;
+    void this.retentionPolicyModel;
+    void this.identityEnableRequestModel;
+    if (events.length === 0) return { inserted: 0 };
+    const normalizedEvents = events.map((event) => this.normalizeAnalyticsLedgerEvent(event));
+    const tenantIds = Array.from(
+      new Set(normalizedEvents.map((event) => String(event.tenantId ?? '')).filter(Boolean)),
+    );
+    let inserted = 0;
+    let deadLettered = 0;
+
+    for (const tenantId of tenantIds) {
+      try {
+        const settings = await this.settingsModel.findOne({ tenantId }).lean().exec();
+        if (!settings?.enabled) continue;
+
+        const tenantEvents = await this.filterUnprocessedEvents(
+          tenantId,
+          normalizedEvents.filter((event) => event.tenantId === tenantId),
+        );
+        if (tenantEvents.length === 0) continue;
+        const areas = await this.areaModel.find({ tenantId, enabled: true }).lean().exec();
+        const rules = await this.ruleModel.find({ tenantId, enabled: true }).lean().exec();
+        const contexts = await this.contextModel.find({ tenantId, enabled: true }).lean().exec();
+        const contextInputs = this.toRuleEngineContexts(contexts as OperationsContextEntity[]);
+        const output: Record<string, unknown>[] = [];
+
+        for (const event of tenantEvents) {
+          const correlation = this.resolveAnalyticsCalibrationCorrelation(
+            event,
+            areas as OperationsAreaEntity[],
+          );
+          if (!correlation.accepted) {
+            deadLettered += await this.deadLetterEvents(
+              tenantId,
+              [event],
+              new Error(correlation.reason),
+            );
+            continue;
+          }
+          const {
+            area,
+            cameraId,
+            registryId,
+            calibrationVersion,
+            topologyCursor,
+            lineId,
+            polygonId,
+          } = correlation;
+          const observedAt = new Date(Number(event.ts ?? Date.now()));
+          const source = this.buildEventSource(tenantId, event);
+          const eventEvidenceRefs =
+            typeof event.evidenceRefs === 'object' && event.evidenceRefs !== null
+              ? (event.evidenceRefs as Record<string, unknown>)
+              : {};
+          const observedOccupancy =
+            typeof event.occupancy === 'number'
+              ? event.occupancy
+              : typeof event.count === 'number'
+                ? event.count
+                : undefined;
+          const evidenceHealth = computeOperationsEvidenceHealth({
+            cameraOnline: true,
+            streamStable: true,
+            clipAvailable: Boolean(
+              event.recordingUrl ||
+                event.alertRecordingUrl ||
+                eventEvidenceRefs.clipObjectId ||
+                eventEvidenceRefs.recordingId,
+            ),
+            snapshotAvailable: Boolean(event.snapshotUrl || eventEvidenceRefs.snapshotObjectId),
+            calibrationMatched: true,
+            aiWorkerCurrent: true,
+            frameDark: false,
+            frameBlurred: false,
+            lensBlocked: false,
+            cameraMovedAfterCalibration: false,
+            warningPeriod: false,
+            timestampDrift: false,
+          });
+          const observationIdempotencyKey = `${source.idempotencyKey}:observation:${lineId ?? polygonId ?? cameraId}`;
+          const observationId = `obs:${observationIdempotencyKey}`;
+
+          await this.observationModel.updateOne(
+            { tenantId, idempotencyKey: observationIdempotencyKey },
+            {
+              $setOnInsert: {
+                id: observationId,
+                tenantId,
+                siteId: String(event.siteId ?? ''),
+                cameraId,
+                observedAt,
+                observationType: lineId
+                  ? 'line_crossing'
+                  : polygonId
+                    ? 'occupancy'
+                    : 'tracking_count',
+                registryId,
+                lineId,
+                polygonId,
+                calibrationVersion,
+                topologyCursor,
+                measurement: {
+                  count: typeof event.count === 'number' ? event.count : undefined,
+                  countIn: Number(event.countIn ?? 0),
+                  countOut: Number(event.countOut ?? 0),
+                  occupancy: observedOccupancy,
+                },
+                evidenceRefs: eventEvidenceRefs,
+                sourceEventId: typeof event.eventId === 'string' ? event.eventId : undefined,
+                sourceStreamName: source.sourceStreamName,
+                sourceMessageId: source.sourceMessageId,
+                idempotencyKey: observationIdempotencyKey,
+              },
+            },
+            { upsert: true },
+          );
+
+          const evaluated = evaluateOperationsRules({
+            event: {
+              tenantId,
+              siteId: String(event.siteId ?? area.siteId),
+              areaId: area.id,
+              cameraId,
+              registryId,
+              calibrationVersion,
+              occurredAt: observedAt.toISOString(),
+              lineId,
+              polygonId,
+              countIn: Number(event.countIn ?? 0),
+              countOut: Number(event.countOut ?? 0),
+              occupancy: observedOccupancy,
+            },
+            rules: this.toRuleEngineRules(rules as OperationsRuleEntity[], area.id),
+            contexts: contextInputs,
+          });
+
+          for (const result of evaluated) {
+            const eventIdempotencyKey = `${source.idempotencyKey}:event:${result.ruleId}`;
+            const evidenceNeedsReview =
+              result.status === 'open' && evidenceHealth.status === 'weak';
+            output.push({
+              id: `op:${tenantId}:${result.ruleId}:${event.eventId ?? event.sourceEventId ?? event.ts}`,
+              idempotencyKey: eventIdempotencyKey,
+              tenantId,
+              siteId: String(event.siteId ?? area.siteId),
+              areaId: area.id,
+              ruleId: result.ruleId,
+              rulePackId: result.rulePackId,
+              title: result.title,
+              plainLanguageIssue: result.plainLanguageIssue,
+              limitation: result.limitation,
+              status: evidenceNeedsReview ? 'reviewing' : result.status,
+              occurredAt: observedAt,
+              cameraId,
+              registryId,
+              lineId,
+              polygonId,
+              calibrationVersion,
+              topologyCursor,
+              measurement: {
+                count: event.count,
+                countIn: event.countIn,
+                countOut: event.countOut,
+                occupancy: observedOccupancy,
+              },
+              evidenceHealth,
+              evidenceRefs: eventEvidenceRefs,
+              financialBasisStatus: result.financialBasisStatus,
+              sourceEventIds: [String(event.eventId ?? event.sourceEventId ?? event.ts)],
+              observationIds: [observationId],
+              sourceStreamName: source.sourceStreamName,
+              sourceMessageId: source.sourceMessageId,
+              review: evidenceNeedsReview
+                ? {
+                    note: 'Evidence needs review before this exception is acted on.',
+                    evidenceNeedsReview: true,
+                  }
+                : {},
+            });
+          }
+        }
+
+        if (output.length > 0) {
+          const result = await this.eventModel.bulkWrite(
+            output.map((event) => ({
+              updateOne: {
+                filter: {
+                  tenantId: event.tenantId,
+                  idempotencyKey: event.idempotencyKey,
+                },
+                update: { $setOnInsert: event },
+                upsert: true,
+              },
+            })),
+            { ordered: false },
+          );
+          inserted += Number(result.upsertedCount ?? 0);
+        }
+
+        await this.markEventsProcessed(tenantId, tenantEvents);
+      } catch (error) {
+        deadLettered += await this.deadLetterEvents(
+          tenantId,
+          normalizedEvents.filter((event) => event.tenantId === tenantId),
+          error,
+        );
+      }
+    }
+
+    return { inserted, deadLettered };
+  }
+
+  private normalizeAnalyticsLedgerEvent(event: Record<string, unknown>) {
+    const contract = normalizeOperationsLedgerEventContract(event);
+    if (!contract) return event;
+
+    const payload = this.eventRecord(contract.payload);
+    const provenance = this.eventRecord(contract.provenance);
+    const measurement = this.eventRecord(contract.measurement);
+    const evidence = this.eventRecord(contract.evidence);
+    const evidenceRefs = this.eventRecord(evidence.refs);
+    const occurredAt = Date.parse(contract.occurredAt);
+    const normalized: Record<string, unknown> = {
+      ...payload,
+      tenantId: contract.tenantId,
+      siteId: this.firstEventText(provenance.siteId, payload.siteId),
+      cameraId: this.firstEventText(provenance.cameraId, payload.cameraId),
+      registryId: this.firstEventText(provenance.registryId, payload.registryId),
+      calibrationVersion: this.firstEventNumber(
+        provenance.calibrationVersion,
+        payload.calibrationVersion,
+      ),
+      topologyCursor: this.firstEventText(provenance.topologyCursor, payload.topologyCursor),
+      lineId: this.firstEventText(provenance.lineId, payload.lineId),
+      polygonId: this.firstEventText(provenance.polygonId, payload.polygonId),
+      ruleId: this.firstEventText(provenance.ruleId, payload.ruleId),
+      eventId: contract.eventId,
+      sourceEventId: contract.sourceEventId,
+      sourceStreamName: contract.sourceStreamName,
+      sourceMessageId: contract.sourceMessageId,
+      dedupeKey: contract.dedupeKey,
+      idempotencyKey: contract.idempotencyKey,
+      replayKey: contract.replayKey,
+      type: this.analyticsTypeForEventContract(contract, payload.type),
+      count: this.firstEventNumber(measurement.count, payload.count),
+      countIn: this.firstEventNumber(measurement.countIn, payload.countIn),
+      countOut: this.firstEventNumber(measurement.countOut, payload.countOut),
+      occupancy: this.firstEventNumber(measurement.occupancy, payload.occupancy),
+      ts: Number.isFinite(occurredAt) ? occurredAt : payload.ts,
+      evidenceRefs,
+    };
+
+    return normalized;
+  }
+
+  private resolveAnalyticsCalibrationCorrelation(
+    event: Record<string, unknown>,
+    areas: OperationsAreaEntity[],
+  ):
+    | {
+        accepted: true;
+        area: OperationsAreaEntity;
+        cameraId: string;
+        registryId: string;
+        calibrationVersion: number;
+        topologyCursor: string;
+        lineId?: string;
+        polygonId?: string;
+      }
+    | { accepted: false; reason: string } {
+    const cameraId = this.eventText(event.cameraId);
+    if (!cameraId)
+      return { accepted: false, reason: 'analytics calibration event missing cameraId' };
+
+    const registryId = this.eventText(event.registryId);
+    if (!registryId) {
+      return { accepted: false, reason: 'analytics calibration event missing registryId' };
+    }
+
+    const calibrationVersion = this.eventPositiveInteger(event.calibrationVersion);
+    if (!calibrationVersion) {
+      return {
+        accepted: false,
+        reason: 'analytics calibration event missing calibrationVersion',
+      };
+    }
+
+    const topologyCursor = this.eventText(event.topologyCursor);
+    if (!topologyCursor) {
+      return { accepted: false, reason: 'analytics calibration event missing topologyCursor' };
+    }
+
+    const lineId = this.eventText(event.lineId);
+    const polygonId = this.eventText(event.polygonId);
+    if (!lineId && !polygonId) {
+      return {
+        accepted: false,
+        reason: 'analytics calibration event missing lineId or polygonId',
+      };
+    }
+
+    const area = areas.find(
+      (candidate) =>
+        Array.isArray(candidate.cameraIds) &&
+        candidate.cameraIds.includes(cameraId) &&
+        Array.isArray(candidate.drawingRefs) &&
+        candidate.drawingRefs.some((ref) => {
+          const lineIds = this.eventStringList(ref.lineIds);
+          const polygonIds = this.eventStringList(ref.polygonIds);
+          return (
+            ref.registryId === registryId &&
+            ref.calibrationVersion === calibrationVersion &&
+            ((lineId && lineIds.includes(lineId)) || (polygonId && polygonIds.includes(polygonId)))
+          );
+        }),
+    );
+
+    if (!area?.id) {
+      return {
+        accepted: false,
+        reason:
+          'analytics calibration event does not match an enabled operations area drawing reference',
+      };
+    }
+
+    return {
+      accepted: true,
+      area,
+      cameraId,
+      registryId,
+      calibrationVersion,
+      topologyCursor,
+      lineId,
+      polygonId,
+    };
+  }
+
+  private eventText(value: unknown): string | undefined {
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
+  private requiredEventText(value: unknown, fieldName: string): string {
+    const text = this.eventText(value);
+    if (!text) {
+      throw new Error(`${fieldName} is required`);
+    }
+    return text;
+  }
+
+  private eventPositiveInteger(value: unknown): number | undefined {
+    return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
+  }
+
+  private eventNumber(value: unknown): number | undefined {
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  }
+
+  private firstEventText(...values: unknown[]): string | undefined {
+    for (const value of values) {
+      const text = this.eventText(value);
+      if (text) return text;
+    }
+    return undefined;
+  }
+
+  private firstEventNumber(...values: unknown[]): number | undefined {
+    for (const value of values) {
+      const numberValue = this.eventNumber(value);
+      if (numberValue !== undefined) return numberValue;
+    }
+    return undefined;
+  }
+
+  private eventRecord(value: unknown): Record<string, unknown> {
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  }
+
+  private eventStringList(value: unknown): string[] {
+    return Array.isArray(value)
+      ? value.filter(
+          (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0,
+        )
+      : [];
+  }
+
+  private analyticsTypeForEventContract(
+    contract: OperationsLedgerEventContractEnvelope,
+    payloadType: unknown,
+  ) {
+    const explicitType = this.eventText(payloadType);
+    if (explicitType) return explicitType;
+    if (contract.eventType === 'analytics.queue_threshold_breached.v1') return 'queue_data';
+    if (contract.eventType === 'analytics.restricted_zone_presence.v1') return 'restricted_zone';
+    if (contract.eventType === 'lpr.plate_recognized.v1') return 'lpr_plate';
+    if (contract.eventType === 'lpr.policy_matched.v1') return 'lpr_policy';
+    return contract.eventType;
+  }
+
+  private statusForLprVisitDecision(decision: string): OperationsLedgerEventStatus {
+    if (decision === 'authorized_once' || decision === 'authorized_by_manager') return 'authorized';
+    if (decision === 'false_read') return 'false_positive';
+    if (decision === 'resolved') return 'resolved';
+    if (decision === 'escalated' || decision === 'denied_entry') return 'escalated';
+    return 'reviewing';
+  }
+
+  private tenantSiteFilter(input: { tenantId: string; siteId?: string }) {
+    const filter: Record<string, unknown> = { tenantId: input.tenantId };
+    if (input.siteId) filter.siteId = input.siteId;
+    return filter;
+  }
+
+  private buildEventSource(tenantId: string, event: Record<string, unknown>) {
+    const sourceStreamName =
+      typeof event.sourceStreamName === 'string' && event.sourceStreamName.trim()
+        ? event.sourceStreamName.trim()
+        : undefined;
+    const sourceMessageId =
+      typeof event.sourceMessageId === 'string' && event.sourceMessageId.trim()
+        ? event.sourceMessageId.trim()
+        : undefined;
+    const eventId = String(
+      event.eventId ??
+        event.sourceEventId ??
+        `${event.type ?? 'analytics'}:${event.cameraId ?? 'camera'}:${event.ts ?? 'ts'}`,
+    );
+    return {
+      sourceStreamName,
+      sourceMessageId,
+      idempotencyKey:
+        sourceStreamName && sourceMessageId
+          ? `ops-ledger:${tenantId}:stream:${sourceStreamName}:${sourceMessageId}:${eventId}`
+          : `ops-ledger:${tenantId}:event:${eventId}`,
+    };
+  }
+
+  private async filterUnprocessedEvents(tenantId: string, events: Array<Record<string, unknown>>) {
+    const result: Array<Record<string, unknown>> = [];
+    const checked = new Map<string, boolean>();
+    const seen = new Set<string>();
+    for (const event of events) {
+      const source = this.buildEventSource(tenantId, event);
+      const replayKey =
+        source.sourceStreamName && source.sourceMessageId
+          ? `stream:${source.sourceStreamName}:${source.sourceMessageId}`
+          : source.idempotencyKey;
+      if (seen.has(replayKey)) {
+        continue;
+      }
+      seen.add(replayKey);
+      if (!source.sourceStreamName || !source.sourceMessageId) {
+        result.push(event);
+        continue;
+      }
+      const checkpointKey = `ops-ledger:${tenantId}:checkpoint:${source.sourceStreamName}:${source.sourceMessageId}`;
+      let processed = checked.get(checkpointKey);
+      if (processed === undefined) {
+        const checkpoint = await this.ingestionCheckpointModel
+          .findOne({
+            tenantId,
+            sourceStreamName: source.sourceStreamName,
+            sourceMessageId: source.sourceMessageId,
+          })
+          .lean()
+          .exec();
+        processed = Boolean(checkpoint && !Array.isArray(checkpoint));
+        checked.set(checkpointKey, processed);
+      }
+      if (!processed) {
+        result.push(event);
+      }
+    }
+    return result;
+  }
+
+  private async markEventsProcessed(tenantId: string, events: Array<Record<string, unknown>>) {
+    const now = new Date();
+    const seen = new Set<string>();
+    for (const event of events) {
+      const source = this.buildEventSource(tenantId, event);
+      if (!source.sourceStreamName || !source.sourceMessageId) {
+        continue;
+      }
+      const idempotencyKey = `ops-ledger:${tenantId}:checkpoint:${source.sourceStreamName}:${source.sourceMessageId}`;
+      if (seen.has(idempotencyKey)) {
+        continue;
+      }
+      seen.add(idempotencyKey);
+      await this.ingestionCheckpointModel.updateOne(
+        {
+          tenantId,
+          sourceStreamName: source.sourceStreamName,
+          sourceMessageId: source.sourceMessageId,
+        },
+        {
+          $setOnInsert: {
+            tenantId,
+            sourceStreamName: source.sourceStreamName,
+            sourceMessageId: source.sourceMessageId,
+            idempotencyKey,
+            processedAt: now,
+            retryCount: 0,
+          },
+        },
+        { upsert: true },
+      );
+    }
+  }
+
+  private async deadLetterEvents(
+    tenantId: string,
+    events: Array<Record<string, unknown>>,
+    error: unknown,
+  ) {
+    const message = error instanceof Error ? error.message : String(error);
+    const now = new Date();
+    for (const event of events) {
+      const source = this.buildEventSource(tenantId, event);
+      await this.deadLetterModel.create({
+        tenantId,
+        sourceStreamName: source.sourceStreamName ?? 'unknown',
+        sourceMessageId:
+          source.sourceMessageId ??
+          String(event.eventId ?? event.sourceEventId ?? event.ts ?? randomUUID()),
+        payload: this.redactDeadLetterPayload(event) as Record<string, unknown>,
+        deadLetterReason: message,
+        retryCount: 0,
+        createdAt: now,
+      });
+      this.logger.warn(
+        JSON.stringify({
+          service: 'analytics',
+          event: 'metric_event',
+          metric: 'operations_ledger_dead_letters_total',
+          source: 'analytics_ingest',
+          reason: error instanceof Error ? error.name : typeof error,
+          count: 1,
+        }),
+      );
+    }
+    return events.length;
+  }
+
+  private async deadLetterOutboxRow(
+    row: OperationsLedgerOutboxEventEntity & { createdAt?: Date },
+    error: unknown,
+  ) {
+    const tenantId = this.requiredEventText(row.tenantId, 'tenantId');
+    const message = error instanceof Error ? error.message : String(error);
+    await this.deadLetterModel.create({
+      tenantId,
+      sourceStreamName: 'operations-ledger-outbox',
+      sourceMessageId: this.firstEventText(row.idempotencyKey, row.eventId, row.id) ?? randomUUID(),
+      payload: this.redactDeadLetterPayload(row.envelope) as Record<string, unknown>,
+      deadLetterReason: message,
+      retryCount: Number(row.attempts ?? 0),
+      createdAt: new Date(),
+    });
+    this.logger.warn(
+      JSON.stringify({
+        service: 'analytics',
+        event: 'metric_event',
+        metric: 'operations_ledger_dead_letters_total',
+        source: 'operations_ledger_outbox',
+        reason: error instanceof Error ? error.name : typeof error,
+        count: 1,
+      }),
+    );
+  }
+
+  private isPermanentOutboxEnvelopeError(error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    return (
+      message.includes('operations ledger outbox envelope is malformed') ||
+      message.includes('payload kind is unsupported') ||
+      message.includes(' is required')
+    );
+  }
+
+  private redactDeadLetterPayload(value: unknown, depth = 0): unknown {
+    if (depth > 8) return '[max-depth]';
+    if (Array.isArray(value)) {
+      return value.map((entry) => this.redactDeadLetterPayload(entry, depth + 1));
+    }
+    if (!value || typeof value !== 'object') return value;
+
+    const output: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      output[key] = DEAD_LETTER_SENSITIVE_KEY_PATTERN.test(key)
+        ? DEAD_LETTER_REDACTED_VALUE
+        : this.redactDeadLetterPayload(entry, depth + 1);
+    }
+    return output;
+  }
+
+  private tenantSiteAreaFilter(input: { tenantId: string; siteId?: string; areaId?: string }) {
+    const filter = this.tenantSiteFilter(input);
+    if (input.areaId) filter.areaId = input.areaId;
+    return filter;
+  }
+
+  private applyAllowedCameraFilter(filter: Record<string, unknown>, allowedCameraIds?: string[]) {
+    if (Array.isArray(allowedCameraIds)) {
+      filter.cameraId = { $in: allowedCameraIds };
+    }
+  }
+
+  private async resolveAllowedAreaIds(input: {
+    tenantId: string;
+    siteId?: string;
+    areaId?: string;
+    allowedCameraIds?: string[];
+  }): Promise<string[] | undefined> {
+    if (!Array.isArray(input.allowedCameraIds)) {
+      return undefined;
+    }
+    if (input.allowedCameraIds.length === 0) {
+      return [];
+    }
+    const filter = this.tenantSiteAreaFilter(input);
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    const mappings = (await this.mappingModel.find(filter).lean().exec()) as Array<{
+      areaId?: string;
+    }>;
+    const areaFilter = this.tenantSiteFilter(input);
+    if (input.areaId) areaFilter.id = input.areaId;
+    areaFilter.cameraIds = { $in: input.allowedCameraIds };
+    const areas = (await this.areaModel.find(areaFilter).lean().exec()) as Array<{
+      id?: string;
+    }>;
+    return Array.from(
+      new Set(
+        [...mappings.map((mapping) => mapping.areaId), ...areas.map((area) => area.id)]
+          .map((areaId) => areaId?.trim())
+          .filter((areaId): areaId is string => Boolean(areaId)),
+      ),
+    );
+  }
+
+  private async assertAreaAllowed(input: {
+    tenantId: string;
+    siteId?: string;
+    areaId?: string;
+    allowedCameraIds?: string[];
+  }) {
+    if (!Array.isArray(input.allowedCameraIds)) {
+      return;
+    }
+    if (!input.areaId || input.allowedCameraIds.length === 0) {
+      throw new ForbiddenException('Operations scope does not allow this area.');
+    }
+    const allowedAreaIds = await this.resolveAllowedAreaIds(input);
+    if (!allowedAreaIds?.includes(input.areaId)) {
+      throw new ForbiddenException('Operations scope does not allow this area.');
+    }
+  }
+
+  private async assertAllAreasAllowed(input: {
+    tenantId: string;
+    siteId?: string;
+    areaIds: string[];
+    allowedCameraIds?: string[];
+  }) {
+    if (!Array.isArray(input.allowedCameraIds)) {
+      return;
+    }
+    if (input.allowedCameraIds.length === 0) {
+      throw new ForbiddenException('Operations scope does not allow this area.');
+    }
+    const requestedAreaIds = input.areaIds.map((areaId) => areaId?.trim()).filter(Boolean);
+    if (requestedAreaIds.length === 0) {
+      throw new ForbiddenException('Operations scope requires at least one area.');
+    }
+    const allowedAreaIds = await this.resolveAllowedAreaIds({
+      tenantId: input.tenantId,
+      siteId: input.siteId,
+      allowedCameraIds: input.allowedCameraIds,
+    });
+    if (!requestedAreaIds.every((areaId) => allowedAreaIds?.includes(areaId))) {
+      throw new ForbiddenException('Operations scope does not allow this area.');
+    }
+  }
+
+  private toRuleEngineRules(rules: OperationsRuleEntity[], areaId: string): OperationsRuleInput[] {
+    const engineRules: OperationsRuleInput[] = [];
+    for (const rule of rules) {
+      if (rule.areaId !== areaId) continue;
+      const parsedRulePack = OperationsRulePackIdSchema.safeParse(rule.rulePackId);
+      if (!parsedRulePack.success) continue;
+      engineRules.push({
+        id: rule.id,
+        rulePackId: parsedRulePack.data,
+        areaId: rule.areaId,
+        enabled: Boolean(rule.enabled),
+        deployabilityStatus: String(rule.deployabilityStatus),
+        financialBasisStatus: String(rule.financialBasisStatus),
+        parameters: rule.parameters ?? {},
+      });
+    }
+    return engineRules;
+  }
+
+  private toRuleEngineContexts(contexts: OperationsContextEntity[]): OperationsContextInput[] {
+    return contexts.map((context) => ({
+      id: context.id,
+      type: context.type,
+      areaIds: Array.isArray(context.areaIds) ? context.areaIds : [],
+      startsAt: this.toIsoString(context.startsAt),
+      endsAt: this.toIsoString(context.endsAt),
+      label: context.label,
+    }));
+  }
+
+  private toIsoString(value: unknown) {
+    if (value instanceof Date) return value.toISOString();
+    const date = new Date(String(value ?? ''));
+    return Number.isFinite(date.getTime()) ? date.toISOString() : new Date(0).toISOString();
+  }
+}

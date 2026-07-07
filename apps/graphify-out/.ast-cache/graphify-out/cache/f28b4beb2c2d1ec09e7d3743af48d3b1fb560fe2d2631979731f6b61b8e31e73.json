@@ -1,0 +1,184 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_locale_devices_page_tsx",
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "page_pretty",
+      "label": "pretty()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L143"
+    },
+    {
+      "id": "page_parseresponsejson",
+      "label": "parseResponseJson()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L151"
+    },
+    {
+      "id": "page_seterror",
+      "label": "setError()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L315"
+    },
+    {
+      "id": "page_if",
+      "label": "if()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L523"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "react",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "button",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "input",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "access_denied_state",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "access_control",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "use_effective_access",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "page_pretty",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L143",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "page_parseresponsejson",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L151",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "page_seterror",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L315",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "page_if",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L523",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_devices_page_tsx",
+      "target": "page_if",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L645",
+      "weight": 1.0
+    },
+    {
+      "source": "page_if",
+      "target": "page_seterror",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L524",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "page_pretty",
+      "callee": "stringify",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "page_pretty",
+      "callee": "String",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "page_parseresponsejson",
+      "callee": "text",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L152"
+    },
+    {
+      "caller_nid": "page_parseresponsejson",
+      "callee": "parse",
+      "source_file": "web\\app\\[locale]\\devices\\page.tsx",
+      "source_location": "L153"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - capability-pack.yaml
+  - service-pack.yaml
+  - config-secret-bindings.yaml
+  - external-secret-placeholders.yaml
+  - network-policy.yaml
+  - integration-dispatcher
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/capability-pack: integrations
+      veyviz.io/service-pack: integrations
+commonAnnotations:
+  veyviz.io/scaffold: 'true'
+  veyviz.io/source-doc: docs/gke-vm-helper-container-elimination.md,docs/adr/ADR-002-capability-pack-deployment-model.md,docs/adr/ADR-006-redis-stability-and-eventing-strategy.md

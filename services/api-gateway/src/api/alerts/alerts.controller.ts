@@ -1,0 +1,107 @@
+import { Body, Controller, Get, Post, Put, Query } from '@nestjs/common';
+import { Req } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import {
+  AlertCreateInput,
+  AlertCreateSchema,
+  AlertsListQuery,
+  AlertsListQuerySchema,
+} from '../../dto/common';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { AlertsService } from './alerts.service';
+import { Tenant } from '../../auth/tenant.decorator';
+import { Roles } from '../../auth/roles.decorator';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import type { Request } from 'express';
+import type { RequestUser } from '../../auth/types';
+import { z } from 'zod';
+
+const NotificationRoutingSchema = z.object({
+  recipients: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(160),
+        label: z.string().trim().min(1).max(160),
+        contact: z.string().trim().min(1).max(320),
+        channel: z.enum(['email', 'whatsapp']),
+      }),
+    )
+    .max(100),
+});
+
+type NotificationRoutingInput = z.infer<typeof NotificationRoutingSchema>;
+
+@ApiTags('alerts')
+@Controller('api/alerts')
+export class AlertsController {
+  constructor(private readonly alertsService: AlertsService) {}
+
+  @Get()
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.alerts.read')
+  list(
+    @Query(new ZodValidationPipe(AlertsListQuerySchema))
+    query: AlertsListQuery,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.alertsService.list(query, tenantId, req.user, sourceIp);
+  }
+
+  @Get('taxonomy')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.alerts.read')
+  taxonomy(@Tenant() tenantId: string) {
+    return this.alertsService.taxonomy(tenantId);
+  }
+
+  @Get('notification-routing')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.types.configure')
+  notificationRouting(@Tenant() tenantId: string) {
+    return this.alertsService.getNotificationRouting(tenantId);
+  }
+
+  @Put('notification-routing')
+  @Roles('admin')
+  @RequirePermission('alerts.types.configure')
+  setNotificationRouting(
+    @Body(new ZodValidationPipe(NotificationRoutingSchema))
+    body: NotificationRoutingInput,
+    @Tenant() tenantId: string,
+  ) {
+    return this.alertsService.setNotificationRouting(tenantId, body);
+  }
+
+  @Get('stats')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.stats.read')
+  stats(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('severity') severity?: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.alertsService.stats({
+      tenantId,
+      from,
+      to,
+      severity,
+      user: req.user,
+      sourceIp,
+    });
+  }
+
+  @Post()
+  @RequirePermission('alerts.alerts.write')
+  create(
+    @Body(new ZodValidationPipe(AlertCreateSchema))
+    body: AlertCreateInput,
+    @Tenant() tenantId: string,
+  ) {
+    return this.alertsService.create(body, tenantId);
+  }
+}

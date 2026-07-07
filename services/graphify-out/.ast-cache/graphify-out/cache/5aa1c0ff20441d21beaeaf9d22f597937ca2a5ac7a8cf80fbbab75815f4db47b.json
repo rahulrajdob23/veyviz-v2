@@ -1,0 +1,2415 @@
+{
+  "nodes": [
+    {
+      "id": "mqtt_bridge_src_index_ts",
+      "label": "index.ts",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "index_normalizegatewaybase",
+      "label": "normalizeGatewayBase()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L34"
+    },
+    {
+      "id": "index_readoptionalfile",
+      "label": "readOptionalFile()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L89"
+    },
+    {
+      "id": "index_buildmqtttlsoptions",
+      "label": "buildMqttTlsOptions()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L102"
+    },
+    {
+      "id": "index_clampwsticketttlms",
+      "label": "clampWsTicketTtlMs()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L138"
+    },
+    {
+      "id": "index_consumeticketjtionce",
+      "label": "consumeTicketJtiOnce()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L143"
+    },
+    {
+      "id": "index_issuewsticket",
+      "label": "issueWsTicket()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L162"
+    },
+    {
+      "id": "index_consumewsticket",
+      "label": "consumeWsTicket()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L186"
+    },
+    {
+      "id": "index_corsoriginfor",
+      "label": "corsOriginFor()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L249"
+    },
+    {
+      "id": "index_applycorsheaders",
+      "label": "applyCorsHeaders()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L257"
+    },
+    {
+      "id": "index_hastokeninquery",
+      "label": "hasTokenInQuery()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L282"
+    },
+    {
+      "id": "index_extractbearertoken",
+      "label": "extractBearerToken()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L298"
+    },
+    {
+      "id": "index_headervalue",
+      "label": "headerValue()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L305"
+    },
+    {
+      "id": "index_hasvalidinternaltoken",
+      "label": "hasValidInternalToken()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L315"
+    },
+    {
+      "id": "index_publishmqtt",
+      "label": "publishMqtt()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L319"
+    },
+    {
+      "id": "index_extractwsauthfromprotocol",
+      "label": "extractWsAuthFromProtocol()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L335"
+    },
+    {
+      "id": "index_getwsauth",
+      "label": "getWsAuth()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L360"
+    },
+    {
+      "id": "index_rejectupgrade",
+      "label": "rejectUpgrade()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L366"
+    },
+    {
+      "id": "index_getservicejwt",
+      "label": "getServiceJwt()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L383"
+    },
+    {
+      "id": "index_ptzratekey",
+      "label": "ptzRateKey()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L420"
+    },
+    {
+      "id": "index_livestatekey",
+      "label": "liveStateKey()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L426"
+    },
+    {
+      "id": "index_isredisready",
+      "label": "isRedisReady()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L430"
+    },
+    {
+      "id": "index_requireredisstate",
+      "label": "requireRedisState()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L434"
+    },
+    {
+      "id": "index_ensureredispublisher",
+      "label": "ensureRedisPublisher()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L441"
+    },
+    {
+      "id": "index_log",
+      "label": "log()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L462"
+    },
+    {
+      "id": "index_loadptzstate",
+      "label": "loadPtzState()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L480"
+    },
+    {
+      "id": "index_saveptzstate",
+      "label": "savePtzState()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L502"
+    },
+    {
+      "id": "index_shouldpostlivestate",
+      "label": "shouldPostLiveState()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L522"
+    },
+    {
+      "id": "index_sdkey",
+      "label": "sdKey()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L565"
+    },
+    {
+      "id": "index_scopedkey",
+      "label": "scopedKey()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L569"
+    },
+    {
+      "id": "index_normalizetenantid",
+      "label": "normalizeTenantId()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L573"
+    },
+    {
+      "id": "index_extracttenantidfromrecord",
+      "label": "extractTenantIdFromRecord()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L577"
+    },
+    {
+      "id": "index_framechannel",
+      "label": "frameChannel()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L586"
+    },
+    {
+      "id": "index_parseframechannel",
+      "label": "parseFrameChannel()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L590"
+    },
+    {
+      "id": "index_picksdkey",
+      "label": "pickSdKey()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L606"
+    },
+    {
+      "id": "index_simplelru",
+      "label": "SimpleLRU",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L615"
+    },
+    {
+      "id": "index_simplelru_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L617"
+    },
+    {
+      "id": "index_simplelru_get",
+      "label": ".get()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L618"
+    },
+    {
+      "id": "index_simplelru_set",
+      "label": ".set()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L626"
+    },
+    {
+      "id": "index_postlivestate",
+      "label": "postLiveState()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L639"
+    },
+    {
+      "id": "index_parsejsonobject",
+      "label": "parseJsonObject()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L748"
+    },
+    {
+      "id": "index_sanitizemetriclabel",
+      "label": "sanitizeMetricLabel()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L761"
+    },
+    {
+      "id": "index_readdevicemappingmeta",
+      "label": "readDeviceMappingMeta()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L771"
+    },
+    {
+      "id": "index_summarizeerrorreason",
+      "label": "summarizeErrorReason()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L792"
+    },
+    {
+      "id": "index_applydevicemappingmetricsfromresponse",
+      "label": "applyDeviceMappingMetricsFromResponse()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L804"
+    },
+    {
+      "id": "index_handleupgrade",
+      "label": "handleUpgrade()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1287"
+    },
+    {
+      "id": "index_enqueueframe",
+      "label": "enqueueFrame()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1357"
+    },
+    {
+      "id": "index_flush",
+      "label": "flush()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1368"
+    },
+    {
+      "id": "index_publishframebroadcast",
+      "label": "publishFrameBroadcast()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1379"
+    },
+    {
+      "id": "index_publishstatebroadcast",
+      "label": "publishStateBroadcast()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1402"
+    },
+    {
+      "id": "index_broadcaststatetolocalclients",
+      "label": "broadcastStateToLocalClients()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1414"
+    },
+    {
+      "id": "index_setsdclientcount",
+      "label": "setSdClientCount()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1424"
+    },
+    {
+      "id": "index_adjustframesubscription",
+      "label": "adjustFrameSubscription()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1429"
+    },
+    {
+      "id": "index_firststring",
+      "label": "firstString()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1569"
+    },
+    {
+      "id": "index_tonumber",
+      "label": "toNumber()",
+      "file_type": "code",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1637"
+    }
+  ],
+  "edges": [
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "config",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "http",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "stream",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "ws",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "mqtt",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "prom_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "ioredis",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "node_fs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "jose",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_normalizegatewaybase",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_readoptionalfile",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L89",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_buildmqtttlsoptions",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L102",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_clampwsticketttlms",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L138",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_consumeticketjtionce",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L143",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_issuewsticket",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_consumewsticket",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L186",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_corsoriginfor",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L249",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_applycorsheaders",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L257",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_hastokeninquery",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L282",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_extractbearertoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L298",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_headervalue",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L305",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_hasvalidinternaltoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L315",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_publishmqtt",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L319",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_extractwsauthfromprotocol",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L335",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_getwsauth",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L360",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_rejectupgrade",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L366",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_getservicejwt",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L383",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_ptzratekey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L420",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_livestatekey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L426",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_isredisready",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L430",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_requireredisstate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L434",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_ensureredispublisher",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L441",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_log",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L462",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_loadptzstate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L480",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_saveptzstate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L502",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_shouldpostlivestate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L522",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_sdkey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L565",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_scopedkey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L569",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_normalizetenantid",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L573",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_extracttenantidfromrecord",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L577",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_framechannel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L586",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_parseframechannel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L590",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_picksdkey",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L606",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_simplelru",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L615",
+      "weight": 1.0
+    },
+    {
+      "source": "index_simplelru",
+      "target": "index_simplelru_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L617",
+      "weight": 1.0
+    },
+    {
+      "source": "index_simplelru",
+      "target": "index_simplelru_get",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L618",
+      "weight": 1.0
+    },
+    {
+      "source": "index_simplelru",
+      "target": "index_simplelru_set",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L626",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_postlivestate",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L639",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_parsejsonobject",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L748",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_sanitizemetriclabel",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L761",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_readdevicemappingmeta",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L771",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_summarizeerrorreason",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L792",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_applydevicemappingmetricsfromresponse",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L804",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_handleupgrade",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1287",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_enqueueframe",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1357",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_flush",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1368",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_publishframebroadcast",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1379",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_publishstatebroadcast",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1402",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_broadcaststatetolocalclients",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1414",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_setsdclientcount",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1424",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_adjustframesubscription",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1429",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_firststring",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1569",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_firststring",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1635",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_tonumber",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1637",
+      "weight": 1.0
+    },
+    {
+      "source": "mqtt_bridge_src_index_ts",
+      "target": "index_firststring",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1702",
+      "weight": 1.0
+    },
+    {
+      "source": "index_buildmqtttlsoptions",
+      "target": "index_readoptionalfile",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L105",
+      "weight": 1.0
+    },
+    {
+      "source": "index_consumeticketjtionce",
+      "target": "index_simplelru_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L150",
+      "weight": 1.0
+    },
+    {
+      "source": "index_consumeticketjtionce",
+      "target": "index_simplelru_set",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L158",
+      "weight": 1.0
+    },
+    {
+      "source": "index_issuewsticket",
+      "target": "index_clampwsticketttlms",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L167",
+      "weight": 1.0
+    },
+    {
+      "source": "index_issuewsticket",
+      "target": "index_normalizetenantid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L172",
+      "weight": 1.0
+    },
+    {
+      "source": "index_consumewsticket",
+      "target": "index_consumeticketjtionce",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L199",
+      "weight": 1.0
+    },
+    {
+      "source": "index_consumewsticket",
+      "target": "index_normalizetenantid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L205",
+      "weight": 1.0
+    },
+    {
+      "source": "index_applycorsheaders",
+      "target": "index_corsoriginfor",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L262",
+      "weight": 1.0
+    },
+    {
+      "source": "index_hasvalidinternaltoken",
+      "target": "index_headervalue",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L316",
+      "weight": 1.0
+    },
+    {
+      "source": "index_getwsauth",
+      "target": "index_extractbearertoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L361",
+      "weight": 1.0
+    },
+    {
+      "source": "index_getwsauth",
+      "target": "index_extractwsauthfromprotocol",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L363",
+      "weight": 1.0
+    },
+    {
+      "source": "index_getservicejwt",
+      "target": "index_log",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L409",
+      "weight": 1.0
+    },
+    {
+      "source": "index_requireredisstate",
+      "target": "index_isredisready",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L435",
+      "weight": 1.0
+    },
+    {
+      "source": "index_ensureredispublisher",
+      "target": "index_isredisready",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L442",
+      "weight": 1.0
+    },
+    {
+      "source": "index_loadptzstate",
+      "target": "index_requireredisstate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L485",
+      "weight": 1.0
+    },
+    {
+      "source": "index_loadptzstate",
+      "target": "index_simplelru_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L488",
+      "weight": 1.0
+    },
+    {
+      "source": "index_loadptzstate",
+      "target": "index_ptzratekey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L488",
+      "weight": 1.0
+    },
+    {
+      "source": "index_saveptzstate",
+      "target": "index_requireredisstate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L507",
+      "weight": 1.0
+    },
+    {
+      "source": "index_saveptzstate",
+      "target": "index_simplelru_set",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L509",
+      "weight": 1.0
+    },
+    {
+      "source": "index_saveptzstate",
+      "target": "index_ptzratekey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L510",
+      "weight": 1.0
+    },
+    {
+      "source": "index_saveptzstate",
+      "target": "index_log",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L517",
+      "weight": 1.0
+    },
+    {
+      "source": "index_shouldpostlivestate",
+      "target": "index_requireredisstate",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L529",
+      "weight": 1.0
+    },
+    {
+      "source": "index_shouldpostlivestate",
+      "target": "index_livestatekey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L532",
+      "weight": 1.0
+    },
+    {
+      "source": "index_shouldpostlivestate",
+      "target": "index_simplelru_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L533",
+      "weight": 1.0
+    },
+    {
+      "source": "index_shouldpostlivestate",
+      "target": "index_simplelru_set",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L538",
+      "weight": 1.0
+    },
+    {
+      "source": "index_extracttenantidfromrecord",
+      "target": "index_normalizetenantid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L583",
+      "weight": 1.0
+    },
+    {
+      "source": "index_extracttenantidfromrecord",
+      "target": "index_firststring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L583",
+      "weight": 1.0
+    },
+    {
+      "source": "index_picksdkey",
+      "target": "index_simplelru_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L607",
+      "weight": 1.0
+    },
+    {
+      "source": "index_picksdkey",
+      "target": "index_sdkey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L611",
+      "weight": 1.0
+    },
+    {
+      "source": "index_simplelru_get",
+      "target": "index_simplelru_set",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L622",
+      "weight": 1.0
+    },
+    {
+      "source": "index_postlivestate",
+      "target": "index_getservicejwt",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L654",
+      "weight": 1.0
+    },
+    {
+      "source": "index_postlivestate",
+      "target": "index_parsejsonobject",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L678",
+      "weight": 1.0
+    },
+    {
+      "source": "index_postlivestate",
+      "target": "index_applydevicemappingmetricsfromresponse",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L679",
+      "weight": 1.0
+    },
+    {
+      "source": "index_postlivestate",
+      "target": "index_summarizeerrorreason",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L687",
+      "weight": 1.0
+    },
+    {
+      "source": "index_postlivestate",
+      "target": "index_log",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L693",
+      "weight": 1.0
+    },
+    {
+      "source": "index_applydevicemappingmetricsfromresponse",
+      "target": "index_readdevicemappingmeta",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L809",
+      "weight": 1.0
+    },
+    {
+      "source": "index_applydevicemappingmetricsfromresponse",
+      "target": "index_sanitizemetriclabel",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L810",
+      "weight": 1.0
+    },
+    {
+      "source": "index_applydevicemappingmetricsfromresponse",
+      "target": "index_summarizeerrorreason",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L816",
+      "weight": 1.0
+    },
+    {
+      "source": "index_enqueueframe",
+      "target": "index_simplelru_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1358",
+      "weight": 1.0
+    },
+    {
+      "source": "index_enqueueframe",
+      "target": "index_simplelru_set",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1364",
+      "weight": 1.0
+    },
+    {
+      "source": "index_enqueueframe",
+      "target": "index_flush",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1365",
+      "weight": 1.0
+    },
+    {
+      "source": "index_flush",
+      "target": "index_simplelru_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1369",
+      "weight": 1.0
+    },
+    {
+      "source": "index_publishframebroadcast",
+      "target": "index_ensureredispublisher",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1387",
+      "weight": 1.0
+    },
+    {
+      "source": "index_publishframebroadcast",
+      "target": "index_normalizetenantid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1388",
+      "weight": 1.0
+    },
+    {
+      "source": "index_publishframebroadcast",
+      "target": "index_framechannel",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1399",
+      "weight": 1.0
+    },
+    {
+      "source": "index_publishstatebroadcast",
+      "target": "index_ensureredispublisher",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1403",
+      "weight": 1.0
+    },
+    {
+      "source": "index_publishstatebroadcast",
+      "target": "index_normalizetenantid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1404",
+      "weight": 1.0
+    },
+    {
+      "source": "index_broadcaststatetolocalclients",
+      "target": "index_normalizetenantid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1415",
+      "weight": 1.0
+    },
+    {
+      "source": "index_setsdclientcount",
+      "target": "index_simplelru_set",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1426",
+      "weight": 1.0
+    },
+    {
+      "source": "index_adjustframesubscription",
+      "target": "index_normalizetenantid",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1430",
+      "weight": 1.0
+    },
+    {
+      "source": "index_adjustframesubscription",
+      "target": "index_scopedkey",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1431",
+      "weight": 1.0
+    },
+    {
+      "source": "index_adjustframesubscription",
+      "target": "index_simplelru_get",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1432",
+      "weight": 1.0
+    },
+    {
+      "source": "index_adjustframesubscription",
+      "target": "index_simplelru_set",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1435",
+      "weight": 1.0
+    },
+    {
+      "source": "index_adjustframesubscription",
+      "target": "index_framechannel",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1443",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "index_normalizegatewaybase",
+      "callee": "replace",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L35"
+    },
+    {
+      "caller_nid": "index_readoptionalfile",
+      "callee": "readFileSync",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "index_readoptionalfile",
+      "callee": "String",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "index_clampwsticketttlms",
+      "callee": "isFinite",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L139"
+    },
+    {
+      "caller_nid": "index_clampwsticketttlms",
+      "callee": "max",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "index_clampwsticketttlms",
+      "callee": "min",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "index_clampwsticketttlms",
+      "callee": "floor",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L140"
+    },
+    {
+      "caller_nid": "index_consumeticketjtionce",
+      "callee": "now",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L144"
+    },
+    {
+      "caller_nid": "index_consumeticketjtionce",
+      "callee": "entries",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L145"
+    },
+    {
+      "caller_nid": "index_consumeticketjtionce",
+      "callee": "delete",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L147"
+    },
+    {
+      "caller_nid": "index_consumeticketjtionce",
+      "callee": "isFinite",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L155"
+    },
+    {
+      "caller_nid": "index_consumeticketjtionce",
+      "callee": "floor",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L156"
+    },
+    {
+      "caller_nid": "index_consumeticketjtionce",
+      "callee": "max",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L158"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "now",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L168"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "floor",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L169"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "floor",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L170"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "sign",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "setJti",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "setExpirationTime",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "setIssuedAt",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "setAudience",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "setIssuer",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "setSubject",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "setProtectedHeader",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L171"
+    },
+    {
+      "caller_nid": "index_issuewsticket",
+      "callee": "randomUUID",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "index_consumewsticket",
+      "callee": "jwtVerify",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L191"
+    },
+    {
+      "caller_nid": "index_consumewsticket",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L197"
+    },
+    {
+      "caller_nid": "index_consumewsticket",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L204"
+    },
+    {
+      "caller_nid": "index_consumewsticket",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L207"
+    },
+    {
+      "caller_nid": "index_consumewsticket",
+      "callee": "filter",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L208"
+    },
+    {
+      "caller_nid": "index_corsoriginfor",
+      "callee": "includes",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L254"
+    },
+    {
+      "caller_nid": "index_applycorsheaders",
+      "callee": "setHeader",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L266"
+    },
+    {
+      "caller_nid": "index_applycorsheaders",
+      "callee": "setHeader",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L268"
+    },
+    {
+      "caller_nid": "index_applycorsheaders",
+      "callee": "setHeader",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L270"
+    },
+    {
+      "caller_nid": "index_applycorsheaders",
+      "callee": "setHeader",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L272"
+    },
+    {
+      "caller_nid": "index_applycorsheaders",
+      "callee": "setHeader",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L273"
+    },
+    {
+      "caller_nid": "index_applycorsheaders",
+      "callee": "setHeader",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L277"
+    },
+    {
+      "caller_nid": "index_hastokeninquery",
+      "callee": "split",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L283"
+    },
+    {
+      "caller_nid": "index_hastokeninquery",
+      "callee": "has",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L288"
+    },
+    {
+      "caller_nid": "index_hastokeninquery",
+      "callee": "toLowerCase",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L288"
+    },
+    {
+      "caller_nid": "index_extractbearertoken",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L299"
+    },
+    {
+      "caller_nid": "index_extractbearertoken",
+      "callee": "match",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L301"
+    },
+    {
+      "caller_nid": "index_extractbearertoken",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L302"
+    },
+    {
+      "caller_nid": "index_headervalue",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L306"
+    },
+    {
+      "caller_nid": "index_headervalue",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L307"
+    },
+    {
+      "caller_nid": "index_headervalue",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L312"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L336"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L344"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "startsWith",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L345"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "toLowerCase",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L345"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L346"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "slice",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L346"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L351"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "startsWith",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L352"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "toLowerCase",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L352"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L353"
+    },
+    {
+      "caller_nid": "index_extractwsauthfromprotocol",
+      "callee": "slice",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L353"
+    },
+    {
+      "caller_nid": "index_rejectupgrade",
+      "callee": "stringify",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L367"
+    },
+    {
+      "caller_nid": "index_rejectupgrade",
+      "callee": "write",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L368"
+    },
+    {
+      "caller_nid": "index_rejectupgrade",
+      "callee": "destroy",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L371"
+    },
+    {
+      "caller_nid": "index_getservicejwt",
+      "callee": "now",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L384"
+    },
+    {
+      "caller_nid": "index_getservicejwt",
+      "callee": "fetch",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L393"
+    },
+    {
+      "caller_nid": "index_getservicejwt",
+      "callee": "text",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L403"
+    },
+    {
+      "caller_nid": "index_getservicejwt",
+      "callee": "json",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L406"
+    },
+    {
+      "caller_nid": "index_getservicejwt",
+      "callee": "String",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L412"
+    },
+    {
+      "caller_nid": "index_log",
+      "callee": "toISOString",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L464"
+    },
+    {
+      "caller_nid": "index_log",
+      "callee": "stringify",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L470"
+    },
+    {
+      "caller_nid": "index_log",
+      "callee": "error",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L472"
+    },
+    {
+      "caller_nid": "index_log",
+      "callee": "warn",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L474"
+    },
+    {
+      "caller_nid": "index_loadptzstate",
+      "callee": "parse",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L492"
+    },
+    {
+      "caller_nid": "index_loadptzstate",
+      "callee": "isFinite",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L493"
+    },
+    {
+      "caller_nid": "index_loadptzstate",
+      "callee": "isFinite",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L493"
+    },
+    {
+      "caller_nid": "index_loadptzstate",
+      "callee": "isFinite",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L493"
+    },
+    {
+      "caller_nid": "index_saveptzstate",
+      "callee": "stringify",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L511"
+    },
+    {
+      "caller_nid": "index_saveptzstate",
+      "callee": "max",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L513"
+    },
+    {
+      "caller_nid": "index_saveptzstate",
+      "callee": "String",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L516"
+    },
+    {
+      "caller_nid": "index_shouldpostlivestate",
+      "callee": "now",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L527"
+    },
+    {
+      "caller_nid": "index_shouldpostlivestate",
+      "callee": "Number",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L528"
+    },
+    {
+      "caller_nid": "index_shouldpostlivestate",
+      "callee": "Number",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L534"
+    },
+    {
+      "caller_nid": "index_shouldpostlivestate",
+      "callee": "isFinite",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L535"
+    },
+    {
+      "caller_nid": "index_shouldpostlivestate",
+      "callee": "String",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L538"
+    },
+    {
+      "caller_nid": "index_normalizetenantid",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L574"
+    },
+    {
+      "caller_nid": "index_framechannel",
+      "callee": "encodeURIComponent",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L587"
+    },
+    {
+      "caller_nid": "index_framechannel",
+      "callee": "encodeURIComponent",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L587"
+    },
+    {
+      "caller_nid": "index_parseframechannel",
+      "callee": "startsWith",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L592"
+    },
+    {
+      "caller_nid": "index_parseframechannel",
+      "callee": "slice",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L593"
+    },
+    {
+      "caller_nid": "index_parseframechannel",
+      "callee": "indexOf",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L594"
+    },
+    {
+      "caller_nid": "index_parseframechannel",
+      "callee": "decodeURIComponent",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L598"
+    },
+    {
+      "caller_nid": "index_parseframechannel",
+      "callee": "slice",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L598"
+    },
+    {
+      "caller_nid": "index_parseframechannel",
+      "callee": "decodeURIComponent",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L599"
+    },
+    {
+      "caller_nid": "index_parseframechannel",
+      "callee": "slice",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L599"
+    },
+    {
+      "caller_nid": "index_picksdkey",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L607"
+    },
+    {
+      "caller_nid": "index_picksdkey",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L609"
+    },
+    {
+      "caller_nid": "index_picksdkey",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L610"
+    },
+    {
+      "caller_nid": "index_simplelru_get",
+      "callee": "delete",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L621"
+    },
+    {
+      "caller_nid": "index_simplelru_set",
+      "callee": "has",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L627"
+    },
+    {
+      "caller_nid": "index_simplelru_set",
+      "callee": "delete",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L627"
+    },
+    {
+      "caller_nid": "index_simplelru_set",
+      "callee": "next",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L630"
+    },
+    {
+      "caller_nid": "index_simplelru_set",
+      "callee": "keys",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L630"
+    },
+    {
+      "caller_nid": "index_simplelru_set",
+      "callee": "delete",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L632"
+    },
+    {
+      "caller_nid": "index_postlivestate",
+      "callee": "fetch",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L660"
+    },
+    {
+      "caller_nid": "index_postlivestate",
+      "callee": "stringify",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L663"
+    },
+    {
+      "caller_nid": "index_postlivestate",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L669"
+    },
+    {
+      "caller_nid": "index_postlivestate",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L671"
+    },
+    {
+      "caller_nid": "index_postlivestate",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L673"
+    },
+    {
+      "caller_nid": "index_postlivestate",
+      "callee": "text",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L677"
+    },
+    {
+      "caller_nid": "index_postlivestate",
+      "callee": "String",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L692"
+    },
+    {
+      "caller_nid": "index_parsejsonobject",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L749"
+    },
+    {
+      "caller_nid": "index_parsejsonobject",
+      "callee": "parse",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L751"
+    },
+    {
+      "caller_nid": "index_parsejsonobject",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L752"
+    },
+    {
+      "caller_nid": "index_sanitizemetriclabel",
+      "callee": "replace",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L762"
+    },
+    {
+      "caller_nid": "index_sanitizemetriclabel",
+      "callee": "replace",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L762"
+    },
+    {
+      "caller_nid": "index_sanitizemetriclabel",
+      "callee": "toLowerCase",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L762"
+    },
+    {
+      "caller_nid": "index_sanitizemetriclabel",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L762"
+    },
+    {
+      "caller_nid": "index_sanitizemetriclabel",
+      "callee": "slice",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L768"
+    },
+    {
+      "caller_nid": "index_readdevicemappingmeta",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L778"
+    },
+    {
+      "caller_nid": "index_readdevicemappingmeta",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L780"
+    },
+    {
+      "caller_nid": "index_readdevicemappingmeta",
+      "callee": "toLowerCase",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L783"
+    },
+    {
+      "caller_nid": "index_readdevicemappingmeta",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L783"
+    },
+    {
+      "caller_nid": "index_readdevicemappingmeta",
+      "callee": "toLowerCase",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L784"
+    },
+    {
+      "caller_nid": "index_readdevicemappingmeta",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L784"
+    },
+    {
+      "caller_nid": "index_readdevicemappingmeta",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L786"
+    },
+    {
+      "caller_nid": "index_readdevicemappingmeta",
+      "callee": "toLowerCase",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L787"
+    },
+    {
+      "caller_nid": "index_readdevicemappingmeta",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L787"
+    },
+    {
+      "caller_nid": "index_summarizeerrorreason",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L795"
+    },
+    {
+      "caller_nid": "index_summarizeerrorreason",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L795"
+    },
+    {
+      "caller_nid": "index_summarizeerrorreason",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L797"
+    },
+    {
+      "caller_nid": "index_summarizeerrorreason",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L797"
+    },
+    {
+      "caller_nid": "index_summarizeerrorreason",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L798"
+    },
+    {
+      "caller_nid": "index_summarizeerrorreason",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L800"
+    },
+    {
+      "caller_nid": "index_summarizeerrorreason",
+      "callee": "trim",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L800"
+    },
+    {
+      "caller_nid": "index_applydevicemappingmetricsfromresponse",
+      "callee": "inc",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L812"
+    },
+    {
+      "caller_nid": "index_applydevicemappingmetricsfromresponse",
+      "callee": "toLowerCase",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L816"
+    },
+    {
+      "caller_nid": "index_applydevicemappingmetricsfromresponse",
+      "callee": "inc",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L820"
+    },
+    {
+      "caller_nid": "index_enqueueframe",
+      "callee": "push",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1359"
+    },
+    {
+      "caller_nid": "index_enqueueframe",
+      "callee": "shift",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1361"
+    },
+    {
+      "caller_nid": "index_enqueueframe",
+      "callee": "inc",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1362"
+    },
+    {
+      "caller_nid": "index_flush",
+      "callee": "shift",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1371"
+    },
+    {
+      "caller_nid": "index_flush",
+      "callee": "send",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1372"
+    },
+    {
+      "caller_nid": "index_publishframebroadcast",
+      "callee": "toString",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1396"
+    },
+    {
+      "caller_nid": "index_publishframebroadcast",
+      "callee": "now",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1397"
+    },
+    {
+      "caller_nid": "index_publishframebroadcast",
+      "callee": "publish",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1399"
+    },
+    {
+      "caller_nid": "index_publishframebroadcast",
+      "callee": "stringify",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1399"
+    },
+    {
+      "caller_nid": "index_publishstatebroadcast",
+      "callee": "now",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1409"
+    },
+    {
+      "caller_nid": "index_publishstatebroadcast",
+      "callee": "publish",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1411"
+    },
+    {
+      "caller_nid": "index_publishstatebroadcast",
+      "callee": "stringify",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1411"
+    },
+    {
+      "caller_nid": "index_broadcaststatetolocalclients",
+      "callee": "send",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1420"
+    },
+    {
+      "caller_nid": "index_setsdclientcount",
+      "callee": "max",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1425"
+    },
+    {
+      "caller_nid": "index_adjustframesubscription",
+      "callee": "delete",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1437"
+    },
+    {
+      "caller_nid": "index_adjustframesubscription",
+      "callee": "catch",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1442"
+    },
+    {
+      "caller_nid": "index_adjustframesubscription",
+      "callee": "subscribe",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1442"
+    },
+    {
+      "caller_nid": "index_adjustframesubscription",
+      "callee": "catch",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1454"
+    },
+    {
+      "caller_nid": "index_adjustframesubscription",
+      "callee": "unsubscribe",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1454"
+    },
+    {
+      "caller_nid": "index_firststring",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1570"
+    },
+    {
+      "caller_nid": "index_firststring",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1636"
+    },
+    {
+      "caller_nid": "index_tonumber",
+      "callee": "Number",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1637"
+    },
+    {
+      "caller_nid": "index_firststring",
+      "callee": "isArray",
+      "source_file": "mqtt-bridge\\src\\index.ts",
+      "source_location": "L1703"
+    }
+  ]
+}

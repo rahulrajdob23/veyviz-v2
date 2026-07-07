@@ -1,0 +1,18 @@
+runtimePlaceholders:
+  media-proof-publisher-enabled: 'true'
+
+mediaProofPublisher:
+  enabled: true
+  agentId: full_screen_cinemas_ground
+  cameraIds:
+    - Gate-cam-01
+    - Gate-cam-02
+    - Gate-cam-03
+    - Gate-cam-04
+  variants:
+    - sd
+    - hd_source
+  refreshSeconds: 300
+  frameRate: 10
+  width: 640
+  height: 360

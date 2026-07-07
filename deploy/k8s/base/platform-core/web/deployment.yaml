@@ -1,0 +1,121 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+      app.kubernetes.io/component: platform-core
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web
+        app.kubernetes.io/component: platform-core
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: control-plane-http
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: platform-core
+        veyviz.io/service-pack: platform-core
+      annotations:
+        bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        config.veyviz.com/configmap-ref: web-config
+        config.veyviz.com/public-ws-config-version: v1
+        config.veyviz.com/ref-kind: platform-core-config-ref
+        connectivity.veyviz.com/public-https-routes: web
+        db.veyviz.com/direct-endpoint-refs: none
+        identity.veyviz.com/service-account-ref: web
+        identity.veyviz.com/service-account-template: <workload>
+        secrets.veyviz.com/delivery: csi-file-mount-and-secret-sync-placeholder
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: web-secret-manager-placeholder
+        secrets.veyviz.com/resource-name-template: projects/<project-id>/secrets/<secret-prefix>-web-<name>/versions/<version>
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-web@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: web
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: web:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: web-config
+          env:
+            - name: NEXTAUTH_SECRET_FILE
+              value: /run/secrets/veyviz/NEXTAUTH_SECRET
+            - name: NEXTAUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: web-runtime-secrets
+                  key: NEXTAUTH_SECRET
+            - name: TURN_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: web-runtime-secrets
+                  key: TURN_PASS
+            - name: TURN_STATIC_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: web-runtime-secrets
+                  key: TURN_STATIC_AUTH_SECRET
+            - name: OIDC_CLIENT_SECRET_FILE
+              value: /run/secrets/veyviz/OIDC_CLIENT_SECRET
+            - name: AUTH_REDIS_URL_FILE
+              value: /run/secrets/veyviz/AUTH_REDIS_URL
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: next-cache
+              mountPath: /app/standalone/apps/web/.next/cache
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: next-cache
+          emptyDir: {}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: web-secret-manager-placeholder

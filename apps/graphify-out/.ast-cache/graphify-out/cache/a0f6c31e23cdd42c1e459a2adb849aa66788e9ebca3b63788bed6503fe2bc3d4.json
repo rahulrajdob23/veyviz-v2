@@ -1,0 +1,46 @@
+{
+  "nodes": [
+    {
+      "id": "web_app_locale_dashboard_page_tsx",
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\dashboard\\page.tsx",
+      "source_location": "L1"
+    },
+    {
+      "id": "page_dashboardaliaspage",
+      "label": "DashboardAliasPage()",
+      "file_type": "code",
+      "source_file": "web\\app\\[locale]\\dashboard\\page.tsx",
+      "source_location": "L3"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_app_locale_dashboard_page_tsx",
+      "target": "navigation",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\dashboard\\page.tsx",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_app_locale_dashboard_page_tsx",
+      "target": "page_dashboardaliaspage",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\app\\[locale]\\dashboard\\page.tsx",
+      "source_location": "L3",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "page_dashboardaliaspage",
+      "callee": "redirect",
+      "source_file": "web\\app\\[locale]\\dashboard\\page.tsx",
+      "source_location": "L9"
+    }
+  ]
+}

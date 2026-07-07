@@ -1,0 +1,456 @@
+{
+  "asvs_version": "5.0.0",
+  "level": 2,
+  "suites": [
+    {
+      "id": "asvs-pinned-version",
+      "name": "Pinned ASVS release verification",
+      "command": "node tools/security/asvs/verify-pinned-version.mjs --json",
+      "checks": [
+        {
+          "name": "pinned-assets",
+          "requirements": [],
+          "codeRefs": [
+            "tools/security/asvs/pinned/v5.0.0/manifest.json"
+          ],
+          "notes": "Ensures the assessment is anchored to the expected OWASP ASVS release."
+        }
+      ]
+    },
+    {
+      "id": "runtime-slo-security",
+      "name": "Runtime SLO security smoke",
+      "command": "node tools/quality/runtime-slo-security-check.mjs --json",
+      "checks": [
+        {
+          "name": "gateway-health",
+          "requirements": [],
+          "codeRefs": [
+            "tools/quality/runtime-slo-security-check.mjs"
+          ],
+          "notes": "Operational health signal only."
+        },
+        {
+          "name": "login-page",
+          "requirements": [],
+          "codeRefs": [
+            "tools/quality/runtime-slo-security-check.mjs"
+          ],
+          "notes": "Operational reachability signal only."
+        },
+        {
+          "name": "bff-browser-block",
+          "requirements": [
+            "V8.3.1"
+          ],
+          "codeRefs": [
+            "tools/quality/runtime-slo-security-check.mjs",
+            "apps/web/app/web-api/[...path]/route.ts"
+          ],
+          "notes": "Confirms the browser cannot directly use protected gateway endpoints."
+        },
+        {
+          "name": "query-token-rejection",
+          "requirements": [
+            "V14.2.1"
+          ],
+          "codeRefs": [
+            "tools/quality/runtime-slo-security-check.mjs",
+            "apps/web/app/web-api/[...path]/route.ts"
+          ],
+          "notes": "Rejects sensitive token material in query strings."
+        }
+      ]
+    },
+    {
+      "id": "production-hardening",
+      "name": "Production hardening checks",
+      "command": "node tools/security/production-hardening-check.mjs --profile=local --runtime --json",
+      "checks": [
+        {
+          "name": "caddy.keycloak.admin.blocked",
+          "requirements": [
+            "V8.2.1"
+          ],
+          "codeRefs": [
+            "tools/security/production-hardening-check.mjs",
+            "docker/caddy/Caddyfile"
+          ],
+          "notes": "Public edge must not expose the Keycloak admin surface."
+        },
+        {
+          "name": "caddy.security.headers.hsts",
+          "requirements": [
+            "V3.4.1"
+          ],
+          "codeRefs": [
+            "tools/security/production-hardening-check.mjs",
+            "docker/caddy/Caddyfile"
+          ],
+          "notes": "Checks HSTS configuration at the edge."
+        },
+        {
+          "name": "caddy.security.headers.nosniff",
+          "requirements": [
+            "V3.4.4"
+          ],
+          "codeRefs": [
+            "tools/security/production-hardening-check.mjs",
+            "docker/caddy/Caddyfile"
+          ],
+          "notes": "Checks X-Content-Type-Options: nosniff at the edge."
+        },
+        {
+          "name": "caddy.security.headers.referrer-policy",
+          "requirements": [
+            "V3.4.5"
+          ],
+          "codeRefs": [
+            "tools/security/production-hardening-check.mjs",
+            "docker/caddy/Caddyfile"
+          ],
+          "notes": "Checks Referrer-Policy at the edge."
+        },
+        {
+          "name": "env.CORS_ALLOWED_ORIGINS",
+          "requirements": [
+            "V3.4.2"
+          ],
+          "codeRefs": [
+            "tools/security/production-hardening-check.mjs",
+            ".env.local.vm"
+          ],
+          "notes": "Requires explicit origin allowlists rather than wildcards."
+        },
+        {
+          "name": "env.API_TRUSTED_PROXY_CIDRS",
+          "requirements": [
+            "V4.1.3",
+            "V15.3.4"
+          ],
+          "codeRefs": [
+            "tools/security/production-hardening-check.mjs",
+            "services/api-gateway/src/auth/permissions.guard.ts"
+          ],
+          "notes": "Restricts trust in forwarded-IP headers to known proxies."
+        },
+        {
+          "name": "runtime.edge.api.protected.block",
+          "requirements": [
+            "V8.3.1"
+          ],
+          "codeRefs": [
+            "tools/security/production-hardening-check.mjs",
+            "docker/caddy/Caddyfile"
+          ],
+          "notes": "Checks that direct edge access to internal API routes is blocked."
+        },
+        {
+          "name": "runtime.query-token.block",
+          "requirements": [
+            "V14.2.1"
+          ],
+          "codeRefs": [
+            "tools/security/production-hardening-check.mjs",
+            "apps/web/app/web-api/[...path]/route.ts"
+          ],
+          "notes": "Checks that tokens in URL query strings are rejected at runtime."
+        },
+        {
+          "name": "runtime.keycloak.admin.blocked",
+          "requirements": [
+            "V8.2.1"
+          ],
+          "codeRefs": [
+            "tools/security/production-hardening-check.mjs",
+            "docker/caddy/Caddyfile"
+          ],
+          "notes": "Confirms the blocked admin route at runtime."
+        }
+      ]
+    },
+    {
+      "id": "secret-hygiene",
+      "name": "Secret hygiene",
+      "command": "node tools/security/secret-hygiene-check.mjs --json",
+      "checks": [
+        {
+          "name": "secret-hygiene",
+          "requirements": [],
+          "codeRefs": [
+            "tools/security/secret-hygiene-check.mjs"
+          ],
+          "notes": "Important hygiene check, but not mapped to a single ASVS v5 control."
+        }
+      ]
+    },
+    {
+      "id": "docker-build-context",
+      "name": "Docker build context hygiene",
+      "command": "node tools/security/docker-build-context-check.mjs --json",
+      "checks": [
+        {
+          "name": "docker-build-context",
+          "requirements": [],
+          "codeRefs": [
+            "tools/security/docker-build-context-check.mjs"
+          ],
+          "notes": "Defense-in-depth supply chain hygiene, not mapped to a single ASVS row."
+        }
+      ]
+    },
+    {
+      "id": "asvs-runtime-coverage",
+      "name": "ASVS runtime coverage",
+      "command": "node tools/security/asvs/runtime-coverage-check.mjs --json",
+      "checks": [
+        {
+          "name": "cookie.session.secure",
+          "requirements": [
+            "V3.3.1"
+          ],
+          "codeRefs": [
+            "tools/security/asvs/runtime-coverage-check.mjs",
+            "apps/web/pages/api/auth/[...nextauth].ts"
+          ],
+          "notes": "Checks the authenticated session cookie is marked Secure."
+        },
+        {
+          "name": "cookie.session.samesite",
+          "requirements": [
+            "V3.3.2"
+          ],
+          "codeRefs": [
+            "tools/security/asvs/runtime-coverage-check.mjs",
+            "apps/web/pages/api/auth/[...nextauth].ts"
+          ],
+          "notes": "Checks the authenticated session cookie carries SameSite."
+        },
+        {
+          "name": "cookie.session.httponly",
+          "requirements": [
+            "V3.3.4"
+          ],
+          "codeRefs": [
+            "tools/security/asvs/runtime-coverage-check.mjs",
+            "apps/web/pages/api/auth/[...nextauth].ts"
+          ],
+          "notes": "Checks the authenticated session cookie is HttpOnly."
+        },
+        {
+          "name": "csrf.cross-site-mutation.blocked",
+          "requirements": [
+            "V3.5.1",
+            "V3.5.2",
+            "V3.5.3"
+          ],
+          "codeRefs": [
+            "tools/security/asvs/runtime-coverage-check.mjs",
+            "apps/web/app/web-api/[...path]/route.ts"
+          ],
+          "notes": "Checks that cross-site state-changing requests are rejected."
+        },
+        {
+          "name": "jwt.malformed-bearer.rejected",
+          "requirements": [
+            "V6.8.2"
+          ],
+          "codeRefs": [
+            "tools/security/asvs/runtime-coverage-check.mjs",
+            "services/api-gateway/src/auth/oidc.guard.ts"
+          ],
+          "notes": "Checks malformed bearer tokens are rejected."
+        },
+        {
+          "name": "audit.auth-reject.logged",
+          "requirements": [
+            "V16.3.1"
+          ],
+          "codeRefs": [
+            "tools/security/asvs/runtime-coverage-check.mjs",
+            "services/api-gateway/src/auth/oidc.guard.ts"
+          ],
+          "notes": "Checks authentication rejection events are written to the audit stream."
+        },
+        {
+          "name": "audit.csrf-reject.logged",
+          "requirements": [
+            "V16.2.1",
+            "V16.3.2"
+          ],
+          "codeRefs": [
+            "tools/security/asvs/runtime-coverage-check.mjs",
+            "apps/web/app/web-api/[...path]/route.ts",
+            "services/api-gateway/src/api/internal/audit.controller.ts"
+          ],
+          "notes": "Checks the web-layer CSRF deny event is centrally audited with useful metadata."
+        },
+        {
+          "name": "audit.sensitive-context.redacted",
+          "requirements": [
+            "V16.2.5"
+          ],
+          "codeRefs": [
+            "tools/security/asvs/runtime-coverage-check.mjs",
+            "services/api-gateway/src/common/audit-redaction.ts",
+            "services/api-gateway/src/common/audit-redaction.spec.ts"
+          ],
+          "notes": "Checks that audit event context does not include forbidden sensitive keys such as passwords, tokens, or cookies."
+        }
+      ]
+    },
+    {
+      "id": "asvs-v8-authorization",
+      "name": "ASVS V8 authorization checks",
+      "command": "node tools/security/asvs/v8-authorization-check.mjs --json",
+      "checks": [
+        {
+          "name": "permission-guard-enforcement",
+          "requirements": [
+            "V8.2.1",
+            "V8.3.1"
+          ],
+          "codeRefs": [
+            "services/api-gateway/src/auth/permissions.guard.ts",
+            "services/api-gateway/src/auth/permissions.guard.spec.ts"
+          ],
+          "notes": "Verifies explicit permission enforcement happens in the gateway service layer."
+        },
+        {
+          "name": "tenant-and-scope-boundaries",
+          "requirements": [
+            "V8.2.2",
+            "V8.4.1"
+          ],
+          "codeRefs": [
+            "services/topology/src/services/tenant-isolation-upserts.spec.ts",
+            "services/topology/src/services/iam.authorization.scope.spec.ts",
+            "services/topology/src/services/iam.service.ts",
+            "services/topology/src/domains/topology/topology.service.ts"
+          ],
+          "notes": "Verifies tenant-safe persistence filters and scope-constrained object authorization."
+        }
+      ]
+    },
+    {
+      "id": "asvs-v6-totp-replay",
+      "name": "ASVS V6 TOTP replay proof",
+      "command": "node tools/security/asvs/v6-totp-replay-proof.mjs --json",
+      "checks": [
+        {
+          "name": "totp.replay.rejected",
+          "requirements": [
+            "V6.5.1"
+          ],
+          "codeRefs": [
+            "tools/security/asvs/v6-totp-replay-proof.mjs",
+            "keycloak/realm-demo.json"
+          ],
+          "notes": "Creates a temporary OTP-backed user, obtains one successful password plus TOTP grant, and proves the same TOTP code is rejected on replay in the same time window."
+        }
+      ]
+    },
+    {
+      "id": "asvs-v10-oidc",
+      "name": "ASVS V10 OAuth and OIDC checks",
+      "command": "node tools/security/asvs/v10-oidc-check.mjs --json",
+      "checks": [
+        {
+          "name": "bff.tokens.server-only",
+          "requirements": [
+            "V10.1.1"
+          ],
+          "codeRefs": [
+            "apps/web/pages/api/auth/[...nextauth].ts",
+            "apps/web/app/web-api/[...path]/route.ts",
+            "tools/security/asvs/v10-oidc-check.mjs"
+          ],
+          "notes": "Verifies OAuth tokens stay server-side and the BFF injects the bearer token on internal API calls."
+        },
+        {
+          "name": "oauth.client.pkce-state-nonce",
+          "requirements": [
+            "V10.1.2",
+            "V10.2.1",
+            "V10.5.1"
+          ],
+          "codeRefs": [
+            "apps/web/pages/api/auth/[...nextauth].ts",
+            "tools/security/asvs/v10-oidc-check.mjs"
+          ],
+          "notes": "Verifies the OIDC client requires PKCE, state, and nonce checks on the Keycloak provider."
+        },
+        {
+          "name": "resource-server.jwt.audience-bound",
+          "requirements": [
+            "V10.3.1"
+          ],
+          "codeRefs": [
+            "services/api-gateway/src/auth/oidc.guard.ts",
+            "services/api-gateway/src/auth/oidc.guard.spec.ts",
+            "tools/security/asvs/v10-oidc-check.mjs"
+          ],
+          "notes": "Verifies the gateway validates bearer tokens against the configured issuer, audience, and RS256 allowlist."
+        },
+        {
+          "name": "oidc.client.user.sub-identity",
+          "requirements": [
+            "V10.5.2"
+          ],
+          "codeRefs": [
+            "apps/web/pages/api/auth/[...nextauth].ts",
+            "tools/security/asvs/v10-oidc-check.mjs"
+          ],
+          "notes": "Verifies the relying party maps users from the stable sub claim rather than mutable identifiers."
+        },
+        {
+          "name": "keycloak.redirect-uri.allowlist",
+          "requirements": [
+            "V10.4.1"
+          ],
+          "codeRefs": [
+            "keycloak/realm-demo.json",
+            "tools/security/asvs/v10-oidc-check.mjs"
+          ],
+          "notes": "Verifies the Keycloak hub-web client uses pre-registered exact redirect URIs without wildcards."
+        },
+        {
+          "name": "keycloak.confidential-client.backchannel-auth",
+          "requirements": [
+            "V10.4.10"
+          ],
+          "codeRefs": [
+            "keycloak/realm-demo.json",
+            "apps/web/pages/api/auth/[...nextauth].ts",
+            "tools/security/asvs/v10-oidc-check.mjs"
+          ],
+          "notes": "Verifies the confidential OIDC client authenticates server-side token refresh requests with a client secret."
+        },
+        {
+          "name": "oauth.client.password-grant.disabled",
+          "requirements": [
+            "V10.4.4"
+          ],
+          "codeRefs": [
+            "apps/web/app/login/login-client.tsx",
+            "apps/web/pages/api/auth/[...nextauth].ts",
+            "keycloak/realm-demo.json",
+            "tools/security/asvs/v10-oidc-check.mjs"
+          ],
+          "notes": "Verifies the interactive browser client no longer exposes a password-grant path and the checked-in Keycloak hub-web client has direct access grants disabled."
+        },
+        {
+          "name": "keycloak.refresh-token.rotation",
+          "requirements": [
+            "V10.4.5"
+          ],
+          "codeRefs": [
+            "keycloak/realm-demo.json",
+            "tools/security/asvs/v10-oidc-check.mjs"
+          ],
+          "notes": "Verifies the checked-in Keycloak realm enables refresh token rotation and replay invalidation."
+        }
+      ]
+    }
+  ]
+}

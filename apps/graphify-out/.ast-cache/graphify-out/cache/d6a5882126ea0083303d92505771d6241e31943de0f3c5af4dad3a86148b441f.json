@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {
+      "id": "web_i18n_messages_iam_ts",
+      "label": "iam.ts",
+      "file_type": "code",
+      "source_file": "web\\i18n\\messages\\iam.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [],
+  "raw_calls": []
+}

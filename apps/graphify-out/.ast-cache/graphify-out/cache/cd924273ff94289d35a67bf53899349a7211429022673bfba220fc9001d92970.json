@@ -1,0 +1,245 @@
+{
+  "nodes": [
+    {
+      "id": "web_tests_e2e_tenant_menu_spec_ts",
+      "label": "tenant-menu.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "tenant_menu_spec_createaccesssummary",
+      "label": "createAccessSummary()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L4"
+    },
+    {
+      "id": "tenant_menu_spec_installforensicswebsocketstub",
+      "label": "installForensicsWebSocketStub()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L335"
+    },
+    {
+      "id": "tenant_menu_spec_mocktenantmenuapis",
+      "label": "mockTenantMenuApis()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L366"
+    },
+    {
+      "id": "tenant_menu_spec_openinventory",
+      "label": "openInventory()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L445"
+    },
+    {
+      "id": "tenant_menu_spec_mockforensicssearchapis",
+      "label": "mockForensicsSearchApis()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L456"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_tests_e2e_tenant_menu_spec_ts",
+      "target": "test",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_tenant_menu_spec_ts",
+      "target": "local_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_tenant_menu_spec_ts",
+      "target": "tenant_menu_spec_createaccesssummary",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_tenant_menu_spec_ts",
+      "target": "tenant_menu_spec_installforensicswebsocketstub",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L335",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_tenant_menu_spec_ts",
+      "target": "tenant_menu_spec_mocktenantmenuapis",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L366",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_tenant_menu_spec_ts",
+      "target": "tenant_menu_spec_openinventory",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L445",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_tenant_menu_spec_ts",
+      "target": "tenant_menu_spec_mockforensicssearchapis",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L456",
+      "weight": 1.0
+    },
+    {
+      "source": "tenant_menu_spec_mocktenantmenuapis",
+      "target": "tenant_menu_spec_installforensicswebsocketstub",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L371",
+      "weight": 1.0
+    },
+    {
+      "source": "tenant_menu_spec_openinventory",
+      "target": "tenant_menu_spec_mocktenantmenuapis",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L446",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "tenant_menu_spec_installforensicswebsocketstub",
+      "callee": "addInitScript",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L336"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mocktenantmenuapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L373"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mocktenantmenuapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L381"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mocktenantmenuapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L389"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mocktenantmenuapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L397"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mocktenantmenuapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L405"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mocktenantmenuapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L413"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mocktenantmenuapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L421"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mocktenantmenuapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L430"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_openinventory",
+      "callee": "seedLocalSession",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L447"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_openinventory",
+      "callee": "context",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L447"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_openinventory",
+      "callee": "goto",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L448"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_openinventory",
+      "callee": "toHaveURL",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L449"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_openinventory",
+      "callee": "expect",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L449"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_openinventory",
+      "callee": "toBeVisible",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L450"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_openinventory",
+      "callee": "expect",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L450"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_openinventory",
+      "callee": "getByRole",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L450"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mockforensicssearchapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L457"
+    },
+    {
+      "caller_nid": "tenant_menu_spec_mockforensicssearchapis",
+      "callee": "route",
+      "source_file": "web\\tests\\e2e\\tenant-menu.spec.ts",
+      "source_location": "L475"
+    }
+  ]
+}

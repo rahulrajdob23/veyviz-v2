@@ -1,0 +1,103 @@
+{
+  "phase": "12A",
+  "title": "Topology/device/runtime/legal split foundation",
+  "liveMutationPerformed": false,
+  "productionReady": false,
+  "externalRouteChanged": false,
+  "mtlsOrCertificateBehaviorChanged": false,
+  "firstExtractionCandidate": "legal-service",
+  "currentService": "topology-service",
+  "targetBoundaries": [
+    "legal-service",
+    "policy-audit-service",
+    "device-identity-service",
+    "runtime-config-service"
+  ],
+  "boundaries": {
+    "legal": {
+      "currentOwner": "topology-service",
+      "targetOwner": "legal-service",
+      "modulePath": "services/topology/src/modules/legal-boundary.module.ts",
+      "exports": [
+        "LegalService"
+      ],
+      "requestAuthority": [
+        "current required document lookup",
+        "principal acceptance status",
+        "required document acceptance writes",
+        "legal acceptance audit listing"
+      ],
+      "phase12AChange": "Internal Nest module boundary only; no external route, persistence, or product access behavior changed."
+    },
+    "policyAudit": {
+      "currentOwner": "topology-service",
+      "targetOwner": "policy-audit-service",
+      "modulePath": "services/topology/src/modules/policy-audit-boundary.module.ts",
+      "exports": [
+        "PolicyAuditService"
+      ],
+      "requestAuthority": [
+        "security audit event persistence",
+        "audit hash chaining",
+        "tenant audit listing"
+      ],
+      "phase12AChange": "Internal Nest module boundary only; writers still call the same topology-owned service instance."
+    },
+    "deviceIdentity": {
+      "currentOwner": "topology-service",
+      "targetOwner": "device-identity-service",
+      "modulePath": "services/topology/src/modules/device-identity-boundary.module.ts",
+      "exports": [
+        "DevicesService",
+        "DeviceCaService",
+        "ServiceClientsService",
+        "ServiceClientCaService",
+        "IntegrationSubscriptionsService"
+      ],
+      "requestAuthority": [
+        "device registry and mapping decisions",
+        "device bootstrap tokens",
+        "device mTLS certificate lifecycle",
+        "service-client registry and scoped runtime permissions",
+        "service-client mTLS certificate lifecycle"
+      ],
+      "phase12AChange": "Internal Nest module boundary only; CA material, certificate issuance, rotation, revocation, and mTLS semantics remain unchanged."
+    },
+    "runtimeConfig": {
+      "currentOwner": "topology-service request authority",
+      "targetOwner": "runtime-config-service",
+      "reconcilerOwner": "runtime-config-controller",
+      "modulePath": "services/topology/src/modules/runtime-config-boundary.module.ts",
+      "exports": [
+        "RuntimeConfigRefreshService"
+      ],
+      "requestAuthority": [
+        "ACL refresh request generation",
+        "processor refresh request generation",
+        "transcoder refresh request generation",
+        "applied-generation wait/read handoff"
+      ],
+      "phase12AChange": "Internal Nest module boundary only; runtime-config-controller remains the reconciler and no live runtime target was mutated."
+    }
+  },
+  "sourceBoundaries": [
+    "services/topology/src/modules/legal-boundary.module.ts",
+    "services/topology/src/modules/policy-audit-boundary.module.ts",
+    "services/topology/src/modules/device-identity-boundary.module.ts",
+    "services/topology/src/modules/runtime-config-boundary.module.ts",
+    "services/topology/src/modules/topology.module.ts"
+  ],
+  "guardrails": [
+    "No live mutation.",
+    "No external route change.",
+    "No mTLS or certificate behavior change.",
+    "No cert material, Secret, IAM, deploy, API Gateway, package, or production config edits.",
+    "Legal-service is the preferred first extraction candidate."
+  ],
+  "residualRisks": [
+    "Boundary modules still share topology-service Mongo model registration, so extraction needs a future data ownership and migration plan.",
+    "Policy audit remains a shared dependency of device identity and future legal decisions; correlation and idempotency must be preserved before service split.",
+    "Runtime-config request authority is separated from the reconciler only by module boundary; cross-service handoff still needs a contract before extraction.",
+    "Device identity extraction remains high risk because certificate authorities, bootstrap tokens, publish authorization, and revocation semantics are security sensitive."
+  ]
+}

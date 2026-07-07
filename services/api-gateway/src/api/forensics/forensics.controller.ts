@@ -1,0 +1,107 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { Tenant } from '../../auth/tenant.decorator';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import {
+  ForensicsCallbackInput,
+  ForensicsCallbackSchema,
+  ForensicsSearchParams,
+  ForensicsSearchParamsSchema,
+  ForensicsSearchRequestSchema,
+  ForensicsSearchRequestInput,
+  ForensicsSearchStatusDto,
+} from '../../dto/forensics.dto';
+import { ForensicsClientPrincipalGuard } from './client-principal.guard';
+import { ForensicsService } from './forensics.service';
+import type { Request } from 'express';
+import type { RequestUser } from '../../auth/types';
+
+@ApiTags('forensics')
+@Controller('api/forensics')
+export class ForensicsController {
+  constructor(private readonly forensicsService: ForensicsService) {}
+
+  @Post('searches')
+  @RequirePermission('forensics.searches.execute')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Start a tenant-scoped forensics search' })
+  @ApiOkResponse({ type: ForensicsSearchStatusDto })
+  startSearch(
+    @Body(new ZodValidationPipe(ForensicsSearchRequestSchema))
+    body: ForensicsSearchRequestInput,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.forensicsService.startSearch(body, tenantId, req.user, sourceIp);
+  }
+
+  @Get('searches/:id')
+  @RequirePermission('forensics.searches.read')
+  @ApiOperation({ summary: 'Fetch forensics search status and results' })
+  @ApiOkResponse({ type: ForensicsSearchStatusDto })
+  getStatus(
+    @Param(new ZodValidationPipe(ForensicsSearchParamsSchema))
+    params: ForensicsSearchParams,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.forensicsService.getStatus(
+      params.id,
+      tenantId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Post('webhook')
+  @RequirePermission('forensics.callbacks.write')
+  @UseGuards(ForensicsClientPrincipalGuard)
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Accept processor callbacks forensics search jobs' })
+  handleWebhook(
+    @Body(new ZodValidationPipe(ForensicsCallbackSchema))
+    body: ForensicsCallbackInput,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.forensicsService.handleCallback(
+      body,
+      tenantId,
+      req.user,
+      sourceIp,
+    );
+  }
+
+  @Post('callbacks/search-results')
+  @RequirePermission('forensics.callbacks.write')
+  @UseGuards(ForensicsClientPrincipalGuard)
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Accept processor callbacks for forensics search jobs' })
+  handleCallback(
+    @Body(new ZodValidationPipe(ForensicsCallbackSchema))
+    body: ForensicsCallbackInput,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.forensicsService.handleCallback(
+      body,
+      tenantId,
+      req.user,
+      sourceIp,
+    );
+  }
+}

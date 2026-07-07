@@ -1,0 +1,92 @@
+{
+  "phase": "12E",
+  "title": "Legal service live health rollout",
+  "targetEnvironment": {
+    "projectId": "veyviz-qa",
+    "region": "asia-south1",
+    "cluster": "veyviz-qa-gke-asia-south1",
+    "namespace": "veyviz-qa",
+    "kubectlContext": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1"
+  },
+  "targetService": "legal-service",
+  "runtimeOwnerBefore": "topology-service",
+  "runtimeOwnerAfter": "topology-service",
+  "liveMutationPerformed": true,
+  "mutationScope": "veyviz-qa only",
+  "image": {
+    "repository": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/legal-service",
+    "tag": "phase-12e-0a63d9c",
+    "digest": "sha256:02dd042e2ee343cf2ab21ae46e0173058b4dbf556a9ea16c5be685a3dc7b999a",
+    "buildCommand": "docker build --file .tmp/phase-12e-legal-live-health.Dockerfile --tag asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/legal-service:phase-12e-0a63d9c .",
+    "pushCommand": "docker push asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/legal-service:phase-12e-0a63d9c"
+  },
+  "kubernetes": {
+    "deployment": "legal-service",
+    "service": "legal-service",
+    "serviceType": "ClusterIP",
+    "publicIngressCreated": false,
+    "apiGatewayRouteSwitched": false,
+    "topologyTrafficSwitched": false,
+    "databaseMigrationPerformed": false,
+    "policyAuditBehaviorChanged": false,
+    "customerDataAccessed": false,
+    "ports": {
+      "http": 3000
+    },
+    "rollback": [
+      "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa delete deployment/legal-service",
+      "kubectl --context gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1 -n veyviz-qa delete service/legal-service"
+    ]
+  },
+  "healthProof": {
+    "live": {
+      "url": "http://legal-service.veyviz-qa.svc.cluster.local:3000/health/live",
+      "statusCode": 200,
+      "serviceId": "legal",
+      "kind": "live",
+      "status": "pass"
+    },
+    "ready": {
+      "url": "http://legal-service.veyviz-qa.svc.cluster.local:3000/health/ready",
+      "statusCode": 200,
+      "serviceId": "legal",
+      "kind": "ready",
+      "status": "warn"
+    },
+    "deep": {
+      "url": "http://legal-service.veyviz-qa.svc.cluster.local:3000/health/deep",
+      "statusCode": 200,
+      "serviceId": "legal",
+      "kind": "deep",
+      "status": "warn"
+    }
+  },
+  "guardrails": [
+    "Build and push legal-service image only.",
+    "Create deployment/legal-service only.",
+    "Create service/legal-service as private ClusterIP only.",
+    "Do not switch topology legal command traffic.",
+    "Do not switch API Gateway legal routes.",
+    "Do not run database migrations.",
+    "Do not create public ingress.",
+    "Do not access customer data.",
+    "Do not change policy-audit behavior."
+  ],
+  "validation": [
+    "node --test tools/architecture/check-phase-12e-legal-live-health-rollout.test.mjs",
+    "node tools/architecture/check-phase-12e-legal-live-health-rollout.mjs",
+    "pnpm --filter @veyviz/legal run build",
+    "pnpm --filter @veyviz/legal run test",
+    "pnpm run contracts:check",
+    "pnpm run contracts:test",
+    "node tools/security/secret-hygiene-check.mjs",
+    "git diff --check",
+    "git diff --cached --check"
+  ],
+  "residualRisks": [
+    "The live QA legal-service deployment is a private health/runtime proof only.",
+    "Topology-service remains the active legal command and legal model runtime owner.",
+    "API Gateway continues to use the existing legal topology path.",
+    "Future extraction still needs approved traffic routing, compatibility, migration, and rollback plans."
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "phase": "4A-E-A",
+  "objective": "qa-health-enabled-image-rollout-and-live-endpoint-evidence",
+  "projectId": "veyviz-qa",
+  "cluster": "veyviz-qa-gke-asia-south1",
+  "namespace": "veyviz-qa",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "sourceCommitUsedForImages": "4bfee4e74b98cd1199b7eb7a5c9b2dfe6ff16da3",
+  "sourceCommitShort": "4bfee4e74b98",
+  "liveMutationPerformed": true,
+  "mutationScope": "qa-api-gateway-and-reports-image-rollout-only",
+  "servicesRolledOut": ["api-gateway", "reports"],
+  "imagesBuiltAndPushed": ["api-gateway", "reports"],
+  "imagesPinnedByDigest": true,
+  "latestTagUsed": false,
+  "imageReferences": {
+    "apiGateway": {
+      "tag": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway:qa-health-4bfee4e74b98",
+      "digest": "sha256:ceb87e3e762288db8047f316fdb4b7b1fa0842485125618bc7f74d5ebeebe0c8",
+      "pinnedReference": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway@sha256:ceb87e3e762288db8047f316fdb4b7b1fa0842485125618bc7f74d5ebeebe0c8"
+    },
+    "reports": {
+      "tag": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/reports:qa-health-4bfee4e74b98",
+      "digest": "sha256:cd6441250c97ff9f264c80295ee3022fca85310360166b68ba9c6593654d6166",
+      "pinnedReference": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/reports@sha256:cd6441250c97ff9f264c80295ee3022fca85310360166b68ba9c6593654d6166"
+    }
+  },
+  "apiGatewayDeploymentPatched": true,
+  "reportsDeploymentPatched": true,
+  "apiGatewayRolloutReady": true,
+  "reportsRolloutReady": true,
+  "kubernetesProbeChanged": false,
+  "ingressCreated": false,
+  "loadBalancerServiceCreated": false,
+  "nodePortServiceCreated": false,
+  "serviceExposureChanged": false,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "tenantSemanticsChanged": false,
+  "externalContractsChanged": false,
+  "natsOrServiceMeshAdded": false,
+  "apiGatewayHealth": {
+    "apiHealthCompatibilityStatus": 200,
+    "liveStatus": 200,
+    "readyStatus": 200,
+    "deepStatus": 200
+  },
+  "reportsTcpHealth": {
+    "liveStatus": "pass",
+    "readyStatus": "pass",
+    "deepStatus": "pass",
+    "databaseConfigReasonCode": "reports-db-opt-in-config-present",
+    "tenantSafetyFalseFieldsPresent": true,
+    "externalContractSafetyFalseFieldsPresent": true
+  },
+  "topologyAlertsRecordingsNotRolledOutInThisPhase": true,
+  "reportsDeploymentEnvAliasRemediationApplied": true,
+  "reportsDeploymentEnvAliasRemediationScope": [
+    "REPORTS_MONGO_URI_FILE",
+    "REPORTS_MONGO_DB",
+    "REPORTS_MONGO_USER",
+    "REPORTS_MONGO_PASSWORD_FILE"
+  ],
+  "reportsSourceChangedForRemediation": false,
+  "apiGatewayPatchedForRemediation": false,
+  "rollbackPerformedBeforeRemediation": false,
+  "reportsDeepStatusAfterRemediation": "pass",
+  "reportsDatabaseConfigReasonCodeAfterRemediation": "reports-db-opt-in-config-present",
+  "secretValuesPrinted": false,
+  "tenantDataQueried": false,
+  "rollbackNote": "No rollback was performed before remediation. Rollback remains limited to reports-service only if the alias patch or reports health validation regresses.",
+  "futureImplementationSequence": [
+    "4A-E-B update QA Kubernetes probes for api-gateway and reports only after this evidence is approved",
+    "4A-E-C deploy/prove topology alerts recordings health endpoints before probe changes for those services",
+    "4A-F add deep tenant-safe readiness evidence"
+  ]
+}

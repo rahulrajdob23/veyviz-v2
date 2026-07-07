@@ -1,0 +1,97 @@
+apiGateway:
+  image: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway@sha256:ce7a1c11a94864d719ccfdc812bb8dd821a1959f5c74fd8bb61ad6d310942c33
+
+lprService:
+  image: asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/lpr-service@sha256:26dc70e9c1e0738d86674adb1c1238589d343e51b9ceb0505dea144024a1dc48
+  resources:
+    requests:
+      cpu: 250m
+      memory: 384Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  phase12kProofTenantId: qa-tenant-a
+  syntheticDispatcherProofEnabled: 'true'
+  syntheticReadModelRebuildProofEnabled: 'true'
+  workflowDispatcherProofEnabled: 'true'
+  workflowReplayFailedProofEnabled: 'true'
+  readModelRebuildProofEnabled: 'true'
+
+services:
+  web:
+    annotations:
+      cloud.google.com/app-protocols: '{"http":"HTTP"}'
+      cloud.google.com/neg: '{"ingress":true,"exposed_ports":{"3000":{"name":"veyviz-qa-web"}}}'
+    ports:
+      - name: http
+        port: 3000
+        targetPort: http
+    selector:
+      app.kubernetes.io/component: phase-8jk-y-auth-bootstrap
+      app.kubernetes.io/name: web
+  keycloak:
+    annotations:
+      cloud.google.com/app-protocols: '{"http":"HTTP"}'
+      cloud.google.com/neg: '{"ingress":true}'
+    ports:
+      - name: http
+        port: 8080
+        targetPort: http
+    selector:
+      app.kubernetes.io/component: phase-8jk-z-auth-bootstrap
+      app.kubernetes.io/name: keycloak
+  alerts-service:
+    ports:
+      - name: tcp
+        port: 7001
+        targetPort: tcp
+    selector:
+      app.kubernetes.io/name: alerts-service
+  analytics-service:
+    ports:
+      - name: http
+        port: 3000
+        targetPort: http
+      - name: tcp
+        port: 7001
+        targetPort: tcp
+    selector:
+      app.kubernetes.io/name: analytics-service
+  topology-service:
+    ports:
+      - name: http
+        port: 7001
+        targetPort: tcp
+    selector:
+      app.kubernetes.io/name: topology-service
+  operations-ledger-service:
+    ports:
+      - name: http
+        port: 3000
+        targetPort: http
+      - name: tcp
+        port: 7001
+        targetPort: tcp
+    selector:
+      app.kubernetes.io/name: operations-ledger-service
+  reports-service:
+    ports:
+      - name: tcp
+        port: 7001
+        targetPort: tcp
+    selector:
+      app.kubernetes.io/name: reports-service
+  recordings-service:
+    ports:
+      - name: tcp
+        port: 7001
+        targetPort: tcp
+    selector:
+      app.kubernetes.io/name: recordings-service
+  watchlist-service:
+    ports:
+      - name: tcp
+        port: 7001
+        targetPort: tcp
+    selector:
+      app.kubernetes.io/name: watchlist-service

@@ -1,0 +1,93 @@
+{
+  "nodes": [
+    {
+      "id": "analytics_src_modules_analytics_module_ts",
+      "label": "analytics.module.ts",
+      "file_type": "code",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "analytics_module_analyticsmodule",
+      "label": "AnalyticsModule",
+      "file_type": "code",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L19"
+    }
+  ],
+  "edges": [
+    {
+      "source": "analytics_src_modules_analytics_module_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_analytics_module_ts",
+      "target": "analytics_src_modules_shared_domain_imports",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_analytics_module_ts",
+      "target": "analytics_src_domains_analytics_analytics_controller",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_analytics_module_ts",
+      "target": "analytics_src_domains_analytics_analytics_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_analytics_module_ts",
+      "target": "analytics_src_services_analytics_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_analytics_module_ts",
+      "target": "analytics_src_services_analytics_queries_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_analytics_module_ts",
+      "target": "analytics_src_ws_realtime_ws_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_modules_analytics_module_ts",
+      "target": "analytics_module_analyticsmodule",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\modules\\analytics.module.ts",
+      "source_location": "L19",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

@@ -1,0 +1,135 @@
+{
+  "nodes": [
+    {
+      "id": "topology_src_services_devices_mapping_conflicts_spec_ts",
+      "label": "devices.mapping-conflicts.spec.ts",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "devices_mapping_conflicts_spec_execresult",
+      "label": "execResult()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L4"
+    },
+    {
+      "id": "devices_mapping_conflicts_spec_leanexecresult",
+      "label": "leanExecResult()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L8"
+    },
+    {
+      "id": "devices_mapping_conflicts_spec_sortleanexecresult",
+      "label": "sortLeanExecResult()",
+      "file_type": "code",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L12"
+    }
+  ],
+  "edges": [
+    {
+      "source": "topology_src_services_devices_mapping_conflicts_spec_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_devices_mapping_conflicts_spec_ts",
+      "target": "topology_src_services_devices_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_devices_mapping_conflicts_spec_ts",
+      "target": "devices_mapping_conflicts_spec_execresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_devices_mapping_conflicts_spec_ts",
+      "target": "devices_mapping_conflicts_spec_leanexecresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "topology_src_services_devices_mapping_conflicts_spec_ts",
+      "target": "devices_mapping_conflicts_spec_sortleanexecresult",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "devices_mapping_conflicts_spec_leanexecresult",
+      "target": "devices_mapping_conflicts_spec_execresult",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "devices_mapping_conflicts_spec_sortleanexecresult",
+      "target": "devices_mapping_conflicts_spec_leanexecresult",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "devices_mapping_conflicts_spec_execresult",
+      "callee": "mockResolvedValue",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L5"
+    },
+    {
+      "caller_nid": "devices_mapping_conflicts_spec_execresult",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L5"
+    },
+    {
+      "caller_nid": "devices_mapping_conflicts_spec_leanexecresult",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L9"
+    },
+    {
+      "caller_nid": "devices_mapping_conflicts_spec_leanexecresult",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L9"
+    },
+    {
+      "caller_nid": "devices_mapping_conflicts_spec_sortleanexecresult",
+      "callee": "mockReturnValue",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L13"
+    },
+    {
+      "caller_nid": "devices_mapping_conflicts_spec_sortleanexecresult",
+      "callee": "fn",
+      "source_file": "topology\\src\\services\\devices.mapping-conflicts.spec.ts",
+      "source_location": "L13"
+    }
+  ]
+}

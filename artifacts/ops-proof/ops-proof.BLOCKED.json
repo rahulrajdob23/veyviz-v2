@@ -1,0 +1,206 @@
+{
+  "schemaVersion": "veyviz.opsProofBlocked.v1",
+  "artifactId": "ops-proof-blocked-20260704-agent11",
+  "createdAt": "2026-07-04T10:55:00+05:30",
+  "agent": "Agent 11 Ops Proof",
+  "environment": "vevyiz-tenants",
+  "namespace": "vevyiz-tenants",
+  "branch": "codex/fpc-ops-proof",
+  "approvalState": {
+    "restoreApprovalProvided": false,
+    "helmRollbackApprovalProvided": false,
+    "terraformApplyApprovalProvided": false,
+    "auditTamperDrillApprovalProvided": false,
+    "signedUrlExpiryLiveProbeApprovalProvided": false,
+    "kubectlMutationApprovalProvided": false,
+    "directDbMutationApprovalProvided": false,
+    "providerLiveCanaryApprovalProvided": false,
+    "productionSeedApprovalProvided": false
+  },
+  "blockedItems": [
+    {
+      "id": "OBS-LIVE-METRICS-TOKEN-001",
+      "area": "Observability proof",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Operator-provided METRICS_INTERNAL_TOKEN or approved internal probe path for vevyiz-tenants.",
+      "blockedReason": "Source metrics endpoint and GKE monitoring posture are present, but live protected /metrics token acceptance and scrape proof were not collected."
+    },
+    {
+      "id": "DB-TERRAFORM-SECRET-VERSION-001",
+      "area": "DB ownership / Terraform safety",
+      "status": "blocked",
+      "owner": "Infrastructure owner",
+      "requiredInput": "Decision to rotate, preserve/adopt, import, or otherwise cleanly manage four provider Secret Manager versions before Terraform apply.",
+      "blockedReason": "Wave 1 DB proof classified the vevyiz-tenants Terraform plan as replacing provider credential secret versions.",
+      "resources": [
+        "vevyiz-tenants-premium-cell-alerts-smtp-password",
+        "vevyiz-tenants-premium-cell-alerts-twilio-auth-token",
+        "vevyiz-tenants-premium-cell-reports-smtp-pass",
+        "vevyiz-tenants-premium-cell-reports-smtp-user"
+      ]
+    },
+    {
+      "id": "DB-MIGRATION-APPLY-001",
+      "area": "DB ownership / migration apply",
+      "status": "blocked",
+      "owner": "Service owners",
+      "requiredInput": "Approved service-owned DB URI/DB names and approved migration apply window.",
+      "blockedReason": "Required delivery/LPR/Ledger indexes and migrations are source-present but were not approved for live apply."
+    },
+    {
+      "id": "DB-FULL-RESTORE-001",
+      "area": "DB restore proof",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Approved disposable restore target or clone for every production DB authority, plus counts/hashes validation.",
+      "blockedReason": "Existing restore evidence is partial/pre-onboarding scoped and does not prove full production DB restore for vevyiz-tenants."
+    },
+    {
+      "id": "OPS-MONGO-BACKUP-001",
+      "area": "Mongo backup evidence",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Production Mongo backup mechanism, backup ID or schedule, and non-secret evidence location.",
+      "safeNextCommand": "kubectl -n vevyiz-tenants get cronjob,job -o wide plus approved backup-system native listing.",
+      "blockedReason": "Live MongoDB has retained PVC posture in prior proof, but no scheduled/native backup proof was found."
+    },
+    {
+      "id": "OPS-CLOUDSQL-RESTORE-001",
+      "area": "Cloud SQL restore target and drill",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Disposable Cloud SQL restore instance, selected backup ID, validation smoke, and approval.",
+      "mutatingCommandRequiresApproval": "gcloud sql backups restore <backup-id> --restore-instance=<target> --backup-instance=vevyiz-vevyiz-tenants-keycloak-pg --project=vevyiz-tenants",
+      "blockedReason": "Cloud SQL backups and PITR are proven, but restore is not approved and no target was supplied."
+    },
+    {
+      "id": "OPS-CLOUDSQL-DELETION-PROTECTION-001",
+      "area": "Cloud SQL deletion protection",
+      "status": "blocked",
+      "owner": "Infrastructure owner",
+      "requiredInput": "Approved Terraform plan/apply or documented production exception.",
+      "blockedReason": "Live Cloud SQL settings.deletionProtectionEnabled is false while deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json intends true."
+    },
+    {
+      "id": "OPS-RESTORE-TARGET-001",
+      "area": "Disposable restore target",
+      "status": "blocked",
+      "owner": "Incident commander or Platform/SRE",
+      "requiredInput": "Approved disposable namespace/project, restore target names, allowed object prefixes, source backup IDs, and validation checklist.",
+      "safeNextCommand": "Fill docs/k8s-backup-restore-proof-plan.md approval and target placeholders before any restore command.",
+      "blockedReason": "No disposable target exists for restore drills."
+    },
+    {
+      "id": "OPS-HELM-ROLLBACK-001",
+      "area": "Helm rollback proof",
+      "status": "blocked",
+      "owner": "Release owner",
+      "requiredInput": "Approved target revision and rollback/re-forward plan.",
+      "mutatingCommandRequiresApproval": "helm rollback vevyiz-tenants <revision> -n vevyiz-tenants --wait",
+      "blockedReason": "Helm history metadata is partial proof only; rollback execution was not approved."
+    },
+    {
+      "id": "OPS-TERRAFORM-ROLLBACK-001",
+      "area": "Terraform rollback proof",
+      "status": "blocked",
+      "owner": "Infrastructure owner",
+      "requiredInput": "Reviewed rollback change, plan output, approver, maintenance window, and apply approval.",
+      "mutatingCommandRequiresApproval": "terraform -chdir=deploy/terraform/envs/prod apply <reviewed-plan>",
+      "blockedReason": "Terraform validation exists in prior proof, but plan/apply rollback was not approved."
+    },
+    {
+      "id": "OPS-AUDIT-TAMPER-001",
+      "area": "Audit tamper drill",
+      "status": "blocked",
+      "owner": "Security/SRE",
+      "requiredInput": "Approved read-only hash-chain verifier or controlled audit insert/tamper drill boundary.",
+      "safeNextCommand": "Run a redacted hash-chain verifier against policy_audit_entries without exposing tenant rows or secrets.",
+      "blockedReason": "Retention and hash-chain source are proven, but no live tamper drill was approved."
+    },
+    {
+      "id": "OPS-SIGNED-URL-EXPIRY-001",
+      "area": "Signed URL expiry negative test",
+      "status": "blocked",
+      "owner": "AppSec/SRE",
+      "requiredInput": "Approved sample object IDs and a safe proof command that redacts signed URL query strings.",
+      "safeNextCommand": "Generate an approved signed URL, wait past expiry, and record only status/headers with query string redacted.",
+      "blockedReason": "Source TTL contract is present, but live negative expiry probe was not approved."
+    },
+    {
+      "id": "OPS-TENANT-ISOLATION-001",
+      "area": "Tenant isolation release gate",
+      "status": "blocked",
+      "owner": "Product engineering",
+      "requiredInput": "Fix source and boundary gate failures, then rerun tenant isolation gates.",
+      "safeNextCommand": "node tools/security/check-tenant-isolation-source.mjs; node tools/security/audit-tenant-isolation-boundary.mjs",
+      "blockedReason": "Current source and boundary tenant isolation gates fail.",
+      "failures": [
+        "deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml: bootstrap runtime-config MQTT ACL skeleton must not start with broad tenant wildcards",
+        "services/alerts/src/app.service.ts: alerts AI-rule topology fallback must require returned cameras to carry the request tenantId",
+        "services/analytics/src/services/analytics.service.ts: analytics registry hydration must reject missing or mismatched topology tenantId",
+        "services/analytics/src/services/analytics-queries.service.ts: analytics LPR visit read-after-write reloads must be tenant-qualified",
+        "deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml: pukalakkatt-builders must have operationsLedger=false and forensics=false"
+      ]
+    },
+    {
+      "id": "OPS-VELERO-001",
+      "area": "Velero posture",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Installed Velero posture or an approved replacement cluster-object backup proof.",
+      "safeNextCommand": "kubectl -n velero get schedule,backupstoragelocation,backup,restore -o wide",
+      "blockedReason": "Velero namespace, CRDs, schedules, and CLI were not available in the live proof context."
+    },
+    {
+      "id": "OPS-GCS-OBJECT-RESTORE-001",
+      "area": "GCS object restore/readback",
+      "status": "blocked",
+      "owner": "Platform/SRE",
+      "requiredInput": "Approved sample object generations, restore prefix, checksum expectation, and application readback path.",
+      "mutatingCommandRequiresApproval": "gcloud storage cp gs://<bucket>/<object>#<generation> gs://<bucket>/<approved-restore-prefix>/<object>",
+      "blockedReason": "Bucket posture is partially proven, but no object restore/readback drill was approved."
+    },
+    {
+      "id": "LEDGER-LIVE-REPLAY-001",
+      "area": "Operations Ledger replay/backfill",
+      "status": "blocked",
+      "owner": "Ledger runtime owner",
+      "requiredInput": "Approved live replay/backfill scope, tenant, internal token source, and non-secret output capture.",
+      "safeNextCommand": "node tools/operations-ledger/replay-outbox.mjs --tenant <approved-tenant> --limit <n>",
+      "blockedReason": "Source and in-memory replay proofs pass, but no live vevyiz-tenants replay/backfill was approved or run."
+    },
+    {
+      "id": "NATIVE-LPR-LIVE-OPS-001",
+      "area": "Native LPR operations readiness",
+      "status": "blocked",
+      "owner": "Native LPR owner",
+      "requiredInput": "Approved deployment, live backfill dry-run scope, parity reads, tenant-isolation check, and rollback rehearsal.",
+      "blockedReason": "Native LPR source proof passes, but live operations proof remains blocked."
+    },
+    {
+      "id": "FORENSICS-LIVE-PROCESSOR-001",
+      "area": "Forensics live processor proof",
+      "status": "blocked",
+      "owner": "Forensics owner / Platform",
+      "requiredInput": "Approved production processor URL, allowlist, Secret-backed token wiring, callback client, and live callback canary.",
+      "blockedReason": "Mock canary passes and token metadata exists, but Helm keeps the processor disabled with placeholder URL and no live callback proof exists."
+    }
+  ],
+  "closureDecision": {
+    "status": "blocked",
+    "finalDecisionImpact": "NO_GO",
+    "reason": "No production GO is possible until the blocked operations proof items are resolved with approved live evidence in vevyiz-tenants."
+  },
+  "noForbiddenMutationConfirmation": {
+    "terraformApplyExecuted": false,
+    "helmUpgradeInstallExecuted": false,
+    "helmRollbackExecuted": false,
+    "kubectlMutationExecuted": false,
+    "directDbMutationExecuted": false,
+    "restoreExecuted": false,
+    "secretValuesReadOrPrinted": false,
+    "providerLiveCanaryExecuted": false,
+    "forbiddenProjectUsed": false
+  }
+}

@@ -1,0 +1,1230 @@
+'use client';
+
+/* eslint-disable @next/next/no-img-element */
+
+import * as React from 'react';
+import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
+import { AccessDeniedState } from '@/components/access-denied-state';
+import { MenuRouteGate } from '@/components/layout/menu-route-gate';
+import { useMenuConfig } from '@/components/providers/menu-config-provider';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useToast } from '@/hooks/use-toast';
+import { useAgents, useInventoryCameras, useSites, useWatchlist } from '@/hooks/use-mock-data';
+import {
+  FORENSICS_SEARCH_ACCESS,
+  WATCHLIST_ALERTING_ACCESS,
+  WATCHLIST_MANAGEMENT_ACCESS,
+  WATCHLIST_READ_ACCESS,
+  hasAccess,
+} from '@/lib/access-control';
+import { getFirstAllowedTopLevelRoute, getFirstEnabledTopLevelRoute } from '@/lib/menu-config';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from '@/components/ui/drawer';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import WatchlistPersonEditorSheet from '@/components/watchlist/watchlist-person-editor-sheet';
+import { AlertScopePicker } from '@/components/alerts/alert-scope-picker';
+import { WeekdaySelector, type WeekdayNumber } from '@/components/scheduling/weekday-selector';
+import {
+  formatTimestamp,
+  getInitials,
+  joinCommaList,
+  normalizeWatchlistPolicyDays,
+  requestJson,
+  splitCommaList,
+  WATCHLIST_POLICY_DAYS,
+  type WatchlistEditorSubmitValues,
+} from '@/components/watchlist/watchlist-utils';
+import type {
+  AlertSeverity,
+  AlertTypeScope,
+  WatchlistAlertPolicy,
+  WatchlistMatch,
+  WatchlistPerson,
+  WatchlistRiskLevel,
+} from '@veyviz/shared';
+
+type WatchlistAlertPolicyResponse = {
+  data?: WatchlistAlertPolicy;
+};
+
+function severityTone(value: WatchlistRiskLevel) {
+  if (value === 'high') return 'destructive' as const;
+  if (value === 'medium') return 'outline' as const;
+  return 'secondary' as const;
+}
+
+function matchCountLabel(count: number) {
+  return `${count} match${count === 1 ? '' : 'es'}`;
+}
+
+function formatConfidence(value?: number) {
+  if (typeof value !== 'number') {
+    return 'Unscored';
+  }
+  return `${(value * 100).toFixed(0)}%`;
+}
+
+function faceCount(person: WatchlistPerson) {
+  return Math.max(person.photoCount, person.attachments?.length ?? 0);
+}
+
+function useCompactContextSurface() {
+  const [compact, setCompact] = React.useState(false);
+
+  React.useEffect(() => {
+    const query = window.matchMedia('(max-width: 1279px)');
+    const update = () => setCompact(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  return compact;
+}
+
+function PersonAvatar({ person }: { person: WatchlistPerson }) {
+  const firstFace = person.attachments?.[0];
+  if (firstFace?.url) {
+    return (
+      <img
+        src={firstFace.url}
+        alt={`${person.name} face preview`}
+        className="h-10 w-10 rounded-lg border object-cover"
+      />
+    );
+  }
+
+  return (
+    <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-semibold">
+      {getInitials(person.name)}
+    </div>
+  );
+}
+
+function PersonContextContent({
+  person,
+  matches,
+  canManageWatchlist,
+  canDeleteWatchlist,
+  canConfigureAlerting,
+  canRunForensics,
+  onEdit,
+  onDelete,
+  onAlertPolicy,
+  onRunForensics,
+}: {
+  person: WatchlistPerson;
+  matches: WatchlistMatch[];
+  canManageWatchlist: boolean;
+  canDeleteWatchlist: boolean;
+  canConfigureAlerting: boolean;
+  canRunForensics: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  onAlertPolicy: () => void;
+  onRunForensics: () => void;
+}) {
+  const t = useTranslations('watchlist.workspace');
+
+  return (
+    <div className="space-y-4 p-4">
+      <div className="flex items-start gap-3">
+        <PersonAvatar person={person} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-semibold leading-tight">{person.name}</p>
+            <Badge variant={severityTone(person.riskLevel)}>{person.riskLevel}</Badge>
+            <Badge variant={person.enabled ? 'outline' : 'secondary'}>
+              {person.enabled ? t('status.enabled') : t('status.disabled')}
+            </Badge>
+          </div>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {t('personContext.lastSeen', { value: formatTimestamp(person.lastSeenAt) })}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+        <span className="text-muted-foreground">{t('fields.watchlist')}</span>
+        <span className="font-medium">
+          {person.tags?.length ? person.tags.join(', ') : t('defaults.defaultWatchlist')}
+        </span>
+        <span className="text-muted-foreground">{t('fields.threshold')}</span>
+        <span className="font-medium">{formatConfidence(person.similarityThreshold)}</span>
+        <span className="text-muted-foreground">{t('fields.facePhotos')}</span>
+        <span className="font-medium">{faceCount(person)}</span>
+        <span className="text-muted-foreground">{t('fields.recentMatches')}</span>
+        <span className="font-medium">{matchCountLabel(matches.length)}</span>
+      </div>
+
+      {person.notes ? (
+        <div className="bg-muted/20 rounded-lg border p-3 text-sm">
+          <p className="text-muted-foreground text-xs font-medium uppercase">{t('fields.notes')}</p>
+          <p className="mt-1">{person.notes}</p>
+        </div>
+      ) : (
+        <div className="text-muted-foreground rounded-lg border border-dashed p-3 text-sm">
+          {t('personContext.noNotes')}
+        </div>
+      )}
+
+      {matches.length ? (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{t('personContext.recentLiveMatches')}</p>
+          {matches.slice(0, 3).map((match) => (
+            <div key={match.id} className="rounded-lg border p-3 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-medium">{match.cameraName}</p>
+                  <p className="text-muted-foreground text-xs">
+                    {match.site} | {formatTimestamp(match.ts)}
+                  </p>
+                </div>
+                <Badge variant="outline">{formatConfidence(match.similarity)}</Badge>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="grid gap-2 border-t pt-3">
+        {canManageWatchlist ? (
+          <Button type="button" variant="outline" onClick={onEdit}>
+            {t('actions.editProfile')}
+          </Button>
+        ) : null}
+        {canDeleteWatchlist ? (
+          <Button type="button" variant="destructive" onClick={onDelete}>
+            {t('actions.delete')}
+          </Button>
+        ) : null}
+        {canConfigureAlerting ? (
+          <Button type="button" variant="outline" onClick={onAlertPolicy}>
+            {t('actions.alertPolicy')}
+          </Button>
+        ) : null}
+        {canRunForensics ? (
+          <Button
+            type="button"
+            onClick={onRunForensics}
+            data-testid="watchlist-person-run-forensics"
+          >
+            {t('actions.runForensics')}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function MatchContextContent({
+  match,
+  person,
+  canRunForensics,
+  onOpenPerson,
+  onRunForensics,
+}: {
+  match: WatchlistMatch;
+  person: WatchlistPerson | null;
+  canRunForensics: boolean;
+  onOpenPerson: () => void;
+  onRunForensics: () => void;
+}) {
+  const t = useTranslations('watchlist.workspace');
+
+  return (
+    <div className="space-y-4 p-4">
+      <div className="flex items-start gap-3">
+        {person ? <PersonAvatar person={person} /> : null}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-semibold">{person?.name ?? match.personId}</p>
+            {person ? (
+              <Badge variant={severityTone(person.riskLevel)}>{person.riskLevel}</Badge>
+            ) : null}
+            <Badge variant="outline">{formatConfidence(match.similarity)}</Badge>
+            {match.ackedAt ? (
+              <Badge variant="secondary">{t('status.acked')}</Badge>
+            ) : (
+              <Badge>{t('status.new')}</Badge>
+            )}
+          </div>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {t('matchContext.faceMatch', { value: formatTimestamp(match.ts) })}
+          </p>
+        </div>
+      </div>
+
+      {match.snapshotUrl ? (
+        <a
+          href={match.snapshotUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="block overflow-hidden rounded-lg border"
+        >
+          <img
+            src={match.snapshotUrl}
+            alt={t('matchContext.evidenceAlt', { name: person?.name ?? t('matchContext.match') })}
+            className="h-40 w-full object-cover"
+          />
+        </a>
+      ) : (
+        <div className="text-muted-foreground rounded-lg border border-dashed p-8 text-sm">
+          {t('matchContext.noSnapshot')}
+        </div>
+      )}
+
+      <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+        <span className="text-muted-foreground">{t('fields.cameraSource')}</span>
+        <span className="font-medium">{match.cameraName}</span>
+        <span className="text-muted-foreground">{t('fields.siteZone')}</span>
+        <span className="font-medium">{match.site || t('defaults.notProvided')}</span>
+        <span className="text-muted-foreground">{t('fields.detected')}</span>
+        <span className="font-medium">{formatTimestamp(match.ts)}</span>
+        <span className="text-muted-foreground">{t('fields.watchlist')}</span>
+        <span className="font-medium">
+          {person?.tags?.length ? person.tags.join(', ') : t('defaults.defaultWatchlist')}
+        </span>
+      </div>
+
+      <div className="grid gap-2 border-t pt-3">
+        {match.snapshotUrl ? (
+          <Button type="button" variant="outline" asChild>
+            <a href={match.snapshotUrl} target="_blank" rel="noreferrer">
+              {t('actions.viewEvidence')}
+            </a>
+          </Button>
+        ) : null}
+        <Button type="button" variant="outline" onClick={onOpenPerson}>
+          {t('actions.openPerson')}
+        </Button>
+        {canRunForensics ? (
+          <Button
+            type="button"
+            onClick={onRunForensics}
+            data-testid="watchlist-match-run-forensics"
+          >
+            {t('actions.runForensics')}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export default function WatchlistWorkspace() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const t = useTranslations('watchlist.workspace');
+  const menuConfig = useMenuConfig();
+  const { toast } = useToast();
+  const compactContextSurface = useCompactContextSurface();
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const { people, matches, summary, loading, error, refetch } = useWatchlist();
+  const watchlistReadable = hasAccess(access, WATCHLIST_READ_ACCESS);
+  const canManageWatchlist =
+    menuConfig.forensicsFeatures.watchlistManagement &&
+    hasAccess(access, WATCHLIST_MANAGEMENT_ACCESS);
+  const canDeleteWatchlist =
+    menuConfig.forensicsFeatures.watchlistManagement &&
+    hasAccess(access, { any: ['watchlist.people.delete'] });
+  const canRunForensics =
+    menuConfig.forensicsFeatures.search && hasAccess(access, FORENSICS_SEARCH_ACCESS);
+  const canConfigureAlerting = hasAccess(access, WATCHLIST_ALERTING_ACCESS);
+  const { sites } = useSites({ enabled: canConfigureAlerting });
+  const { agents } = useAgents({ enabled: canConfigureAlerting });
+  const { cameras: inventoryCameras } = useInventoryCameras({ enabled: canConfigureAlerting });
+  const redirectRoute = React.useMemo(
+    () =>
+      getFirstAllowedTopLevelRoute(menuConfig, access) ?? getFirstEnabledTopLevelRoute(menuConfig),
+    [access, menuConfig],
+  );
+
+  const [selectedPersonId, setSelectedPersonId] = React.useState<string | null>(null);
+  const [personContextId, setPersonContextId] = React.useState<string | null>(null);
+  const [matchContextId, setMatchContextId] = React.useState<string | null>(null);
+  const [policyOpen, setPolicyOpen] = React.useState(false);
+  const [policyLoading, setPolicyLoading] = React.useState(false);
+  const [policySaving, setPolicySaving] = React.useState(false);
+  const [policyEnabled, setPolicyEnabled] = React.useState(true);
+  const [policySeverity, setPolicySeverity] = React.useState<AlertSeverity>('high');
+  const [policyAlertTypeKey, setPolicyAlertTypeKey] = React.useState('watchlist_match');
+  const [policyScope, setPolicyScope] = React.useState<AlertTypeScope | undefined>();
+  const [policyTimezone, setPolicyTimezone] = React.useState('UTC');
+  const [policyStart, setPolicyStart] = React.useState('00:00');
+  const [policyEnd, setPolicyEnd] = React.useState('23:59');
+  const [policyDays, setPolicyDays] = React.useState<WeekdayNumber[]>(WATCHLIST_POLICY_DAYS);
+  const [policyTags, setPolicyTags] = React.useState('');
+  const [policyWhatsapp, setPolicyWhatsapp] = React.useState('');
+  const [policyEmail, setPolicyEmail] = React.useState('');
+  const [editorOpen, setEditorOpen] = React.useState(false);
+  const [editorMode, setEditorMode] = React.useState<'create' | 'edit'>('create');
+  const [editorSaving, setEditorSaving] = React.useState(false);
+  const [deleteTarget, setDeleteTarget] = React.useState<WatchlistPerson | null>(null);
+  const [watchlistQuery, setWatchlistQuery] = React.useState('');
+  const [watchlistScope, setWatchlistScope] = React.useState('all');
+
+  React.useEffect(() => {
+    const requestedPersonId = searchParams?.get('personId')?.trim();
+    if (!requestedPersonId || !people.some((person) => person.id === requestedPersonId)) {
+      return;
+    }
+    setSelectedPersonId(requestedPersonId);
+    setPersonContextId(requestedPersonId);
+  }, [people, searchParams]);
+
+  React.useEffect(() => {
+    if (accessLoading) {
+      return;
+    }
+    if (watchlistReadable || !redirectRoute) {
+      return;
+    }
+    router.replace(redirectRoute);
+  }, [accessLoading, redirectRoute, router, watchlistReadable]);
+
+  React.useEffect(() => {
+    if (!watchlistReadable) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        setPolicyLoading(true);
+        const response = await requestJson<WatchlistAlertPolicyResponse>(
+          '/web-api/watchlist/alert-policy',
+        );
+        if (cancelled) return;
+        const policy = response.data;
+        if (!policy) return;
+        const firstWindow = policy.schedule?.windows?.[0];
+        setPolicyEnabled(policy.enabled);
+        setPolicySeverity((policy.severity ?? policy.defaultSeverity) as AlertSeverity);
+        setPolicyAlertTypeKey(policy.alertTypeKey ?? 'watchlist_match');
+        setPolicyScope(policy.scope);
+        setPolicyTimezone(policy.schedule?.timezone ?? 'UTC');
+        setPolicyStart(firstWindow?.start ?? '00:00');
+        setPolicyEnd(firstWindow?.end ?? '23:59');
+        setPolicyDays(normalizeWatchlistPolicyDays(firstWindow?.days));
+        setPolicyTags(joinCommaList(policy.alertTags));
+        setPolicyWhatsapp(joinCommaList(policy.notifications?.whatsapp));
+        setPolicyEmail(joinCommaList(policy.notifications?.email));
+      } catch (fetchError) {
+        if (!cancelled) {
+          console.warn('Watchlist alert policy load failed', fetchError);
+        }
+      } finally {
+        if (!cancelled) {
+          setPolicyLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [watchlistReadable]);
+
+  const personById = React.useMemo(
+    () => new Map(people.map((person) => [person.id, person] as const)),
+    [people],
+  );
+  const recentMatches = React.useMemo(
+    () => [...matches].sort((left, right) => Date.parse(right.ts) - Date.parse(left.ts)),
+    [matches],
+  );
+  const matchById = React.useMemo(
+    () => new Map(recentMatches.map((match) => [match.id, match] as const)),
+    [recentMatches],
+  );
+  const matchCounts = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const match of matches) {
+      counts.set(match.personId, (counts.get(match.personId) ?? 0) + 1);
+    }
+    return counts;
+  }, [matches]);
+  const latestMatchByPerson = React.useMemo(() => {
+    const latest = new Map<string, WatchlistMatch>();
+    for (const match of recentMatches) {
+      if (!latest.has(match.personId)) {
+        latest.set(match.personId, match);
+      }
+    }
+    return latest;
+  }, [recentMatches]);
+
+  const selectedPerson = selectedPersonId ? (personById.get(selectedPersonId) ?? null) : null;
+  const contextPerson = personContextId ? (personById.get(personContextId) ?? null) : null;
+  const contextPersonMatches = contextPerson
+    ? recentMatches.filter((match) => match.personId === contextPerson.id)
+    : [];
+  const contextMatch = matchContextId ? (matchById.get(matchContextId) ?? null) : null;
+  const contextMatchPerson = contextMatch ? (personById.get(contextMatch.personId) ?? null) : null;
+  const totalPeople = summary?.total ?? people.length;
+  const activePeople = summary?.active ?? people.filter((person) => person.enabled).length;
+  const flaggedToday = summary?.flaggedToday ?? matches.length;
+  const highConfidenceMatches = React.useMemo(
+    () =>
+      matches.filter((match) => typeof match.similarity === 'number' && match.similarity >= 0.9)
+        .length,
+    [matches],
+  );
+  const visiblePeople = React.useMemo(() => {
+    const query = watchlistQuery.trim().toLowerCase();
+    return people.filter((person) => {
+      if (watchlistScope === 'active' && !person.enabled) return false;
+      if (watchlistScope === 'high' && person.riskLevel !== 'high') return false;
+      if (!query) return true;
+      return (
+        person.name.toLowerCase().includes(query) ||
+        person.riskLevel.toLowerCase().includes(query) ||
+        (person.notes ?? '').toLowerCase().includes(query) ||
+        (person.tags ?? []).some((tag) => tag.toLowerCase().includes(query))
+      );
+    });
+  }, [people, watchlistQuery, watchlistScope]);
+  const visibleRecentMatches = React.useMemo(() => {
+    const query = watchlistQuery.trim().toLowerCase();
+    if (!query) return recentMatches;
+    return recentMatches.filter((match) => {
+      const person = personById.get(match.personId);
+      return (
+        (person?.name ?? match.personId).toLowerCase().includes(query) ||
+        match.cameraName.toLowerCase().includes(query) ||
+        (match.site ?? '').toLowerCase().includes(query)
+      );
+    });
+  }, [personById, recentMatches, watchlistQuery]);
+
+  if (!accessLoading && !watchlistReadable) {
+    return (
+      <MenuRouteGate menuId="watchlist">
+        <AccessDeniedState
+          title={t('accessDenied.title')}
+          message={t('accessDenied.message')}
+          actionLabel={t('accessDenied.action')}
+          actionHref={redirectRoute ?? '/'}
+        />
+      </MenuRouteGate>
+    );
+  }
+
+  const openCreate = () => {
+    setEditorMode('create');
+    setEditorOpen(true);
+  };
+
+  const openEdit = (person: WatchlistPerson) => {
+    setSelectedPersonId(person.id);
+    setEditorMode('edit');
+    setEditorOpen(true);
+  };
+
+  const handleCreateOrUpdate = async (values: WatchlistEditorSubmitValues) => {
+    try {
+      setEditorSaving(true);
+      if (editorMode === 'create') {
+        const response = await requestJson<{ data: WatchlistPerson }>('/web-api/watchlist', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: values.name,
+            riskLevel: values.riskLevel,
+            enabled: values.enabled,
+            similarityThreshold: values.similarityThreshold,
+            notes: values.notes,
+            tags: values.tags,
+            alertPolicy: values.alertPolicy,
+            faces: values.newFaces.map((face) => ({
+              id: face.id,
+              label: face.label,
+              dataUrl: face.dataUrl,
+            })),
+          }),
+        });
+        setSelectedPersonId(response.data.id);
+        setPersonContextId(response.data.id);
+        toast({
+          title: t('toasts.created.title'),
+          description: t('toasts.created.description', { name: response.data.name }),
+        });
+      } else if (selectedPerson) {
+        const response = await requestJson<{ data: WatchlistPerson }>(
+          `/web-api/watchlist/${encodeURIComponent(selectedPerson.id)}`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify({
+              name: values.name,
+              riskLevel: values.riskLevel,
+              enabled: values.enabled,
+              similarityThreshold: values.similarityThreshold,
+              notes: values.notes,
+              tags: values.tags,
+              alertPolicy: values.alertPolicy,
+              facesToAdd: values.newFaces.length
+                ? values.newFaces.map((face) => ({
+                    id: face.id,
+                    label: face.label,
+                    dataUrl: face.dataUrl,
+                  }))
+                : undefined,
+              faceIdsToRemove: values.removedFaceIds.length ? values.removedFaceIds : undefined,
+            }),
+          },
+        );
+        setSelectedPersonId(response.data.id);
+        setPersonContextId(response.data.id);
+        toast({
+          title: t('toasts.updated.title'),
+          description: t('toasts.updated.description', { name: response.data.name }),
+        });
+      }
+      setEditorOpen(false);
+      await refetch();
+    } catch (saveError) {
+      toast({
+        title:
+          editorMode === 'create' ? t('toasts.createFailed.title') : t('toasts.updateFailed.title'),
+        description: saveError instanceof Error ? saveError.message : t('errors.unknown'),
+        variant: 'destructive',
+      });
+    } finally {
+      setEditorSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      setEditorSaving(true);
+      await requestJson<{ deleted: boolean }>(
+        `/web-api/watchlist/${encodeURIComponent(deleteTarget.id)}`,
+        { method: 'DELETE' },
+      );
+      toast({
+        title: t('toasts.deleted.title'),
+        description: t('toasts.deleted.description', { name: deleteTarget.name }),
+      });
+      if (selectedPersonId === deleteTarget.id) {
+        setSelectedPersonId(null);
+      }
+      if (personContextId === deleteTarget.id) {
+        setPersonContextId(null);
+      }
+      setDeleteTarget(null);
+      await refetch();
+    } catch (deleteError) {
+      toast({
+        title: t('toasts.deleteFailed.title'),
+        description: deleteError instanceof Error ? deleteError.message : t('errors.unknown'),
+        variant: 'destructive',
+      });
+    } finally {
+      setEditorSaving(false);
+    }
+  };
+
+  const savePolicy = async () => {
+    try {
+      setPolicySaving(true);
+      const alertTags = splitCommaList(policyTags);
+      await requestJson('/web-api/watchlist/alert-policy', {
+        method: 'PUT',
+        body: JSON.stringify({
+          enabled: policyEnabled,
+          defaultSeverity: policySeverity,
+          severity: policySeverity,
+          alertTypeKey: policyAlertTypeKey.trim() || 'watchlist_match',
+          scope: policyScope,
+          schedule: {
+            timezone: policyTimezone.trim() || 'UTC',
+            windows: [
+              {
+                days: normalizeWatchlistPolicyDays(policyDays),
+                start: policyStart,
+                end: policyEnd,
+              },
+            ],
+          },
+          alertTags: alertTags.length ? alertTags : undefined,
+          notifications: {
+            whatsapp: splitCommaList(policyWhatsapp),
+            email: splitCommaList(policyEmail),
+          },
+        }),
+      });
+      toast({
+        title: t('toasts.policySaved.title'),
+        description: t('toasts.policySaved.description'),
+      });
+      setPolicyOpen(false);
+    } catch (saveError) {
+      toast({
+        title: t('toasts.policyFailed.title'),
+        description: saveError instanceof Error ? saveError.message : t('errors.unknown'),
+        variant: 'destructive',
+      });
+    } finally {
+      setPolicySaving(false);
+    }
+  };
+
+  const openForensicsForPerson = (personId: string) => {
+    router.push(`/forensics?personId=${encodeURIComponent(personId)}`);
+  };
+
+  return (
+    <MenuRouteGate menuId="watchlist">
+      <div className="space-y-4 p-3 md:p-5">
+        <div className="flex flex-col gap-3 border-b pb-3 xl:flex-row xl:items-center xl:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+            <p className="text-muted-foreground text-sm">{t('description')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => refetch()}>
+              {t('actions.refresh')}
+            </Button>
+            {canConfigureAlerting ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setPolicyOpen(true)}
+                data-testid="watchlist-alert-policy-entry"
+              >
+                {t('actions.alertPolicy')}
+              </Button>
+            ) : null}
+            {canManageWatchlist ? (
+              <Button size="sm" onClick={openCreate}>
+                {t('actions.addPerson')}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="bg-card text-card-foreground grid overflow-hidden rounded-lg border shadow-sm sm:grid-cols-4">
+          {[
+            [t('stats.people'), totalPeople],
+            [t('stats.active'), activePeople],
+            [t('stats.liveMatches'), flaggedToday],
+            [t('stats.highConfidence'), highConfidenceMatches],
+          ].map(([label, value]) => (
+            <div
+              key={label}
+              className="border-b p-3 text-center last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0"
+            >
+              <div className="text-xl font-semibold leading-none">{value}</div>
+              <div className="text-muted-foreground mt-1 text-[11px] font-medium">{label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_190px]">
+          <Input
+            value={watchlistQuery}
+            onChange={(event) => setWatchlistQuery(event.target.value)}
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.placeholder')}
+            className="h-9"
+          />
+          <Select value={watchlistScope} onValueChange={setWatchlistScope}>
+            <SelectTrigger className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('filters.all')}</SelectItem>
+              <SelectItem value="active">{t('filters.active')}</SelectItem>
+              <SelectItem value="high">{t('filters.highRisk')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {error ? (
+          <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border p-3 text-sm">
+            {error}
+          </div>
+        ) : null}
+
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <section
+            data-testid="watchlist-people-section"
+            className="bg-card text-card-foreground overflow-hidden rounded-lg border shadow-sm"
+          >
+            <div className="flex items-center justify-between border-b px-4 py-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold">{t('people.title')}</h2>
+                <Badge variant="outline">{visiblePeople.length}</Badge>
+              </div>
+            </div>
+            <div className="bg-muted/25 text-muted-foreground hidden grid-cols-[minmax(180px,1.45fr)_minmax(120px,1fr)_80px_88px_100px_40px] gap-3 border-b px-4 py-2 text-[11px] font-semibold uppercase md:grid">
+              <span>{t('people.columns.name')}</span>
+              <span>{t('people.columns.watchlist')}</span>
+              <span>{t('people.columns.risk')}</span>
+              <span>{t('people.columns.status')}</span>
+              <span>{t('people.columns.lastSeen')}</span>
+              <span></span>
+            </div>
+            <div className="divide-y">
+              {loading ? (
+                <p className="text-muted-foreground p-4 text-sm">{t('people.loading')}</p>
+              ) : null}
+              {!loading && people.length === 0 ? (
+                <div className="text-muted-foreground p-4 text-sm">
+                  {t('people.empty')}
+                  {canManageWatchlist ? (
+                    <div className="mt-3">
+                      <Button size="sm" onClick={openCreate}>
+                        {t('actions.addFirstPerson')}
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              {!loading && people.length > 0 && visiblePeople.length === 0 ? (
+                <p className="text-muted-foreground p-4 text-sm">{t('people.noMatches')}</p>
+              ) : null}
+              {visiblePeople.map((person) => {
+                const latestMatch = latestMatchByPerson.get(person.id);
+                return (
+                  <button
+                    key={person.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPersonId(person.id);
+                      setPersonContextId(person.id);
+                    }}
+                    data-testid={`watchlist-person-row-${person.id}`}
+                    className="hover:bg-muted/35 focus-visible:ring-ring grid w-full gap-2 px-4 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 md:grid-cols-[minmax(180px,1.45fr)_minmax(120px,1fr)_80px_88px_100px_40px] md:items-center"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <PersonAvatar person={person} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{person.name}</p>
+                        <p className="text-muted-foreground truncate text-xs">
+                          {latestMatch
+                            ? `${formatTimestamp(latestMatch.ts)} · ${latestMatch.cameraName}`
+                            : t('people.noRecentLiveMatch')}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="truncate text-sm">
+                      {person.tags?.length
+                        ? person.tags.join(', ')
+                        : t('defaults.defaultWatchlist')}
+                    </p>
+                    <Badge className="w-fit" variant={severityTone(person.riskLevel)}>
+                      {person.riskLevel}
+                    </Badge>
+                    <Badge className="w-fit" variant={person.enabled ? 'outline' : 'secondary'}>
+                      {person.enabled ? t('status.enabled') : t('status.disabled')}
+                    </Badge>
+                    <div className="text-muted-foreground text-sm">
+                      {formatTimestamp(person.lastSeenAt)}
+                      <span className="block text-xs">
+                        {matchCountLabel(matchCounts.get(person.id) ?? 0)}
+                      </span>
+                    </div>
+                    <span className="text-muted-foreground md:justify-self-end" aria-hidden>
+                      ...
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section
+            data-testid="watchlist-matches-section"
+            className="bg-card text-card-foreground overflow-hidden rounded-lg border shadow-sm"
+          >
+            <div className="flex items-center justify-between border-b px-4 py-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold">{t('matches.title')}</h2>
+                <Badge variant="outline">{visibleRecentMatches.length}</Badge>
+              </div>
+            </div>
+            <div className="bg-muted/25 text-muted-foreground hidden grid-cols-[74px_minmax(150px,1fr)_minmax(130px,1fr)_70px_86px_40px] gap-3 border-b px-4 py-2 text-[11px] font-semibold uppercase md:grid">
+              <span>{t('matches.columns.time')}</span>
+              <span>{t('matches.columns.person')}</span>
+              <span>{t('fields.cameraSource')}</span>
+              <span>{t('matches.columns.type')}</span>
+              <span>{t('matches.columns.confidence')}</span>
+              <span></span>
+            </div>
+            <div className="divide-y">
+              {visibleRecentMatches.length === 0 ? (
+                <div className="text-muted-foreground p-4 text-sm">{t('matches.empty')}</div>
+              ) : null}
+              {visibleRecentMatches.map((match) => {
+                const person = personById.get(match.personId);
+                return (
+                  <button
+                    key={match.id}
+                    type="button"
+                    onClick={() => setMatchContextId(match.id)}
+                    data-testid={`watchlist-match-row-${match.id}`}
+                    className="hover:bg-muted/35 focus-visible:ring-ring grid w-full gap-2 px-4 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 md:grid-cols-[74px_minmax(150px,1fr)_minmax(130px,1fr)_70px_86px_40px] md:items-center"
+                  >
+                    <div className="text-sm font-medium">{formatTimestamp(match.ts)}</div>
+                    <div className="flex min-w-0 items-center gap-2">
+                      {person ? <PersonAvatar person={person} /> : null}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">
+                          {person?.name ?? match.personId}
+                        </p>
+                        <p className="text-muted-foreground truncate text-xs">
+                          {person?.tags?.length
+                            ? person.tags.join(', ')
+                            : t('defaults.defaultWatchlist')}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="truncate text-sm">
+                      {match.cameraName}
+                      <span className="text-muted-foreground block text-xs">
+                        {match.site || t('defaults.siteNotAvailable')}
+                      </span>
+                    </p>
+                    <span className="text-muted-foreground text-sm">{t('matches.face')}</span>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline">{formatConfidence(match.similarity)}</Badge>
+                      {match.ackedAt ? (
+                        <Badge variant="secondary">{t('status.acked')}</Badge>
+                      ) : (
+                        <Badge>{t('status.new')}</Badge>
+                      )}
+                    </div>
+                    <span className="text-muted-foreground md:justify-self-end" aria-hidden>
+                      ...
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {contextPerson && !compactContextSurface ? (
+          <Dialog
+            open={Boolean(contextPerson)}
+            onOpenChange={(open) => !open && setPersonContextId(null)}
+          >
+            <DialogContent
+              data-testid="watchlist-person-context"
+              data-layout="desktop-dialog"
+              className="gap-0 p-0 sm:max-w-[380px]"
+            >
+              <DialogHeader className="border-b p-4">
+                <DialogTitle>{t('personDetails.title')}</DialogTitle>
+                <DialogDescription>{t('personDetails.description')}</DialogDescription>
+              </DialogHeader>
+              <PersonContextContent
+                person={contextPerson}
+                matches={contextPersonMatches}
+                canManageWatchlist={canManageWatchlist}
+                canDeleteWatchlist={canDeleteWatchlist}
+                canConfigureAlerting={canConfigureAlerting}
+                canRunForensics={canRunForensics}
+                onEdit={() => openEdit(contextPerson)}
+                onDelete={() => {
+                  setDeleteTarget(contextPerson);
+                  setPersonContextId(null);
+                }}
+                onAlertPolicy={() => setPolicyOpen(true)}
+                onRunForensics={() => openForensicsForPerson(contextPerson.id)}
+              />
+            </DialogContent>
+          </Dialog>
+        ) : null}
+
+        {contextPerson && compactContextSurface ? (
+          <Drawer
+            open={Boolean(contextPerson)}
+            onOpenChange={(open) => !open && setPersonContextId(null)}
+          >
+            <DrawerContent
+              side="bottom"
+              data-testid="watchlist-person-context"
+              data-layout="bottom-sheet"
+              className="max-h-[85vh] overflow-y-auto"
+            >
+              <DrawerHeader>
+                <DrawerTitle>{t('personDetails.title')}</DrawerTitle>
+                <DrawerDescription>{t('personDetails.description')}</DrawerDescription>
+              </DrawerHeader>
+              <PersonContextContent
+                person={contextPerson}
+                matches={contextPersonMatches}
+                canManageWatchlist={canManageWatchlist}
+                canDeleteWatchlist={canDeleteWatchlist}
+                canConfigureAlerting={canConfigureAlerting}
+                canRunForensics={canRunForensics}
+                onEdit={() => openEdit(contextPerson)}
+                onDelete={() => {
+                  setDeleteTarget(contextPerson);
+                  setPersonContextId(null);
+                }}
+                onAlertPolicy={() => setPolicyOpen(true)}
+                onRunForensics={() => openForensicsForPerson(contextPerson.id)}
+              />
+            </DrawerContent>
+          </Drawer>
+        ) : null}
+
+        {contextMatch ? (
+          <Drawer
+            open={Boolean(contextMatch)}
+            onOpenChange={(open) => !open && setMatchContextId(null)}
+          >
+            <DrawerContent
+              side={compactContextSurface ? 'bottom' : 'right'}
+              data-testid="watchlist-match-context"
+              data-layout={compactContextSurface ? 'bottom-sheet' : 'desktop-drawer'}
+              className={
+                compactContextSurface
+                  ? 'max-h-[85vh] overflow-y-auto'
+                  : 'overflow-y-auto sm:max-w-lg'
+              }
+            >
+              <DrawerHeader>
+                <DrawerTitle>{t('matchDetails.title')}</DrawerTitle>
+                <DrawerDescription>{t('matchDetails.description')}</DrawerDescription>
+              </DrawerHeader>
+              <MatchContextContent
+                match={contextMatch}
+                person={contextMatchPerson}
+                canRunForensics={canRunForensics}
+                onOpenPerson={() => {
+                  setMatchContextId(null);
+                  setSelectedPersonId(contextMatch.personId);
+                  setPersonContextId(contextMatch.personId);
+                }}
+                onRunForensics={() => openForensicsForPerson(contextMatch.personId)}
+              />
+            </DrawerContent>
+          </Drawer>
+        ) : null}
+
+        <Dialog open={policyOpen} onOpenChange={setPolicyOpen}>
+          <DialogContent className="max-h-[min(92vh,760px)] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{t('policy.title')}</DialogTitle>
+              <DialogDescription>{t('policy.description')}</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="watchlist-policy-enabled">{t('policy.enabled')}</Label>
+                <Select
+                  value={policyEnabled ? 'enabled' : 'disabled'}
+                  onValueChange={(value) => setPolicyEnabled(value === 'enabled')}
+                  disabled={!canConfigureAlerting || policyLoading || policySaving}
+                >
+                  <SelectTrigger id="watchlist-policy-enabled">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="enabled">{t('status.enabled')}</SelectItem>
+                    <SelectItem value="disabled">{t('status.disabled')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="watchlist-policy-severity">{t('policy.defaultSeverity')}</Label>
+                <Select
+                  value={policySeverity}
+                  onValueChange={(value) => setPolicySeverity(value as AlertSeverity)}
+                  disabled={!canConfigureAlerting || policyLoading || policySaving}
+                >
+                  <SelectTrigger id="watchlist-policy-severity">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">{t('risk.low')}</SelectItem>
+                    <SelectItem value="medium">{t('risk.medium')}</SelectItem>
+                    <SelectItem value="high">{t('risk.high')}</SelectItem>
+                    <SelectItem value="critical">{t('risk.critical')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="watchlist-policy-alert-type">{t('policy.alertTypeKey')}</Label>
+                <Input
+                  id="watchlist-policy-alert-type"
+                  value={policyAlertTypeKey}
+                  onChange={(event) => setPolicyAlertTypeKey(event.target.value)}
+                  placeholder="watchlist_match"
+                  disabled={!canConfigureAlerting || policyLoading || policySaving}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="watchlist-policy-tags">{t('policy.alertTags')}</Label>
+                <Input
+                  id="watchlist-policy-tags"
+                  value={policyTags}
+                  onChange={(event) => setPolicyTags(event.target.value)}
+                  placeholder={t('policy.alertTagsPlaceholder')}
+                  disabled={!canConfigureAlerting || policyLoading || policySaving}
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <AlertScopePicker
+                  scope={policyScope}
+                  onChange={setPolicyScope}
+                  sites={sites}
+                  agents={agents}
+                  cameras={inventoryCameras}
+                  label={t('policy.cameraScope')}
+                  disabled={!canConfigureAlerting || policyLoading || policySaving}
+                  testId="watchlist-policy-scope"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="watchlist-policy-timezone">{t('policy.timezone')}</Label>
+                <Input
+                  id="watchlist-policy-timezone"
+                  value={policyTimezone}
+                  onChange={(event) => setPolicyTimezone(event.target.value)}
+                  placeholder={t('policy.timezonePlaceholder')}
+                  disabled={!canConfigureAlerting || policyLoading || policySaving}
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <WeekdaySelector
+                  label={t('policy.activeDays')}
+                  selectedDays={policyDays}
+                  onChange={setPolicyDays}
+                  disabled={!canConfigureAlerting || policyLoading || policySaving}
+                  testId="watchlist-policy-days"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="watchlist-policy-start">{t('policy.activeStart')}</Label>
+                  <Input
+                    id="watchlist-policy-start"
+                    type="time"
+                    value={policyStart}
+                    onChange={(event) => setPolicyStart(event.target.value)}
+                    disabled={!canConfigureAlerting || policyLoading || policySaving}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="watchlist-policy-end">{t('policy.activeEnd')}</Label>
+                  <Input
+                    id="watchlist-policy-end"
+                    type="time"
+                    value={policyEnd}
+                    onChange={(event) => setPolicyEnd(event.target.value)}
+                    disabled={!canConfigureAlerting || policyLoading || policySaving}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="watchlist-policy-whatsapp">{t('policy.whatsappRecipients')}</Label>
+                <Input
+                  id="watchlist-policy-whatsapp"
+                  value={policyWhatsapp}
+                  onChange={(event) => setPolicyWhatsapp(event.target.value)}
+                  placeholder={t('policy.whatsappPlaceholder')}
+                  disabled={!canConfigureAlerting || policyLoading || policySaving}
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="watchlist-policy-email">{t('policy.emailRecipients')}</Label>
+                <Textarea
+                  id="watchlist-policy-email"
+                  value={policyEmail}
+                  onChange={(event) => setPolicyEmail(event.target.value)}
+                  placeholder={t('policy.emailPlaceholder')}
+                  rows={3}
+                  disabled={!canConfigureAlerting || policyLoading || policySaving}
+                />
+              </div>
+              <Button
+                className="sm:col-span-2 sm:w-fit"
+                onClick={() => void savePolicy()}
+                disabled={!canConfigureAlerting || policyLoading || policySaving}
+              >
+                {policySaving ? t('policy.saving') : t('policy.save')}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        <WatchlistPersonEditorSheet
+          open={editorOpen}
+          mode={editorMode}
+          person={editorMode === 'edit' ? selectedPerson : null}
+          saving={editorSaving}
+          canManage={canManageWatchlist}
+          onOpenChange={(open) => {
+            setEditorOpen(open);
+            if (!open) {
+              setEditorMode('create');
+            }
+          }}
+          onSubmit={handleCreateOrUpdate}
+          scopeOptions={{ sites, agents, cameras: inventoryCameras }}
+        />
+
+        <Dialog
+          open={deleteTarget !== null}
+          onOpenChange={(open) => !open && setDeleteTarget(null)}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t('deleteDialog.title')}</DialogTitle>
+              <DialogDescription>
+                {t('deleteDialog.description', {
+                  name: deleteTarget?.name ?? t('deleteDialog.selectedPerson'),
+                })}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setDeleteTarget(null)}
+                disabled={editorSaving}
+              >
+                {t('actions.cancel')}
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => void handleDelete()}
+                disabled={editorSaving}
+              >
+                {editorSaving ? t('deleteDialog.deleting') : t('deleteDialog.deletePerson')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </MenuRouteGate>
+  );
+}

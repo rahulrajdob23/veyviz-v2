@@ -1,0 +1,39 @@
+{
+  "name": "@veyviz/redis-publisher-bridge",
+  "version": "0.0.1",
+  "description": "Tenant-safe Redis publisher bridge for external Veyviz integrations",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "start:prod": "node dist/main.js",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@nestjs/microservices": "^10.4.5",
+    "@veyviz/shared": "workspace:*",
+    "ioredis": "^5.4.1",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.12",
+    "@types/node": "^22.7.5",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.6.3"
+  },
+  "jest": {
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": "ts-jest"
+    },
+    "testEnvironment": "node"
+  }
+}

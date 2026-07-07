@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "veyviz.liveProviderCanaryFinal.v1",
+  "generatedAtUtc": "2026-07-04T20:09:59.894Z",
+  "branch": "codex/fpc-final-go-live-blocker-burn",
+  "head": "08e373d9e4802eca8f0c8290a01bbbe9a31d7f2a",
+  "environment": {
+    "project": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "appBaseUrl": "https://app.veyviz.com",
+    "ingestBaseUrl": "https://ingest.veyviz.com"
+  },
+  "result": "BLOCKED",
+  "liveSafePassed": true,
+  "strictLiveCanaryPassed": false,
+  "strictExitCode": 1,
+  "runtimeProviderConfig": {
+    "emailEnabled": true,
+    "twilioEnabled": true,
+    "reportsEmailEnabled": true,
+    "secretManagerMetadataObserved": true
+  },
+  "liveProviderCanaryExecuted": false,
+  "providerMessageIdsOrRequestIdsCaptured": [],
+  "missingApprovedInputs": [
+    "service-client live canary username/password source",
+    "service-client certificate file",
+    "service-client key file",
+    "cameraId/floorId/zoneId matrix",
+    "provider evidence refs for alert email, WhatsApp, report email, SMTP auth preflight",
+    "webhook signing secret and receiver-side evidence refs"
+  ],
+  "ownerInputsReceivedButNotCommitted": [
+    "Brevo SMTP credentials",
+    "Twilio credentials",
+    "canary recipients"
+  ],
+  "secretHandling": {
+    "rawProviderSecretsCommitted": false,
+    "rawProviderSecretsPrinted": false,
+    "secretPayloadsRead": false
+  }
+}

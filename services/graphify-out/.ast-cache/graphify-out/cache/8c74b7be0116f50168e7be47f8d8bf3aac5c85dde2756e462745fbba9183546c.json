@@ -1,0 +1,275 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_services_report_settings_service_ts",
+      "label": "report-settings.service.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "report_settings_service_reportsettingsservice",
+      "label": "ReportSettingsService",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L60"
+    },
+    {
+      "id": "report_settings_service_reportsettingsservice_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L63"
+    },
+    {
+      "id": "report_settings_service_reportsettingsservice_withinternaltoken",
+      "label": ".withInternalToken()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L70"
+    },
+    {
+      "id": "report_settings_service_reportsettingsservice_getsettings",
+      "label": ".getSettings()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L83"
+    },
+    {
+      "id": "report_settings_service_reportsettingsservice_setsettings",
+      "label": ".setSettings()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L93"
+    },
+    {
+      "id": "report_settings_service_reportsettingsservice_getemails",
+      "label": ".getEmails()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L112"
+    },
+    {
+      "id": "report_settings_service_reportsettingsservice_setemails",
+      "label": ".setEmails()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L116"
+    },
+    {
+      "id": "report_settings_service_reportsettingsservice_requiretenant",
+      "label": ".requireTenant()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L120"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_services_report_settings_service_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_report_settings_service_ts",
+      "target": "microservices",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_report_settings_service_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_report_settings_service_ts",
+      "target": "api_gateway_src_common_internal_tcp_client",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_services_report_settings_service_ts",
+      "target": "report_settings_service_reportsettingsservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L60",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice",
+      "target": "report_settings_service_reportsettingsservice_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice",
+      "target": "report_settings_service_reportsettingsservice_withinternaltoken",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L70",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice",
+      "target": "report_settings_service_reportsettingsservice_getsettings",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L83",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice",
+      "target": "report_settings_service_reportsettingsservice_setsettings",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L93",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice",
+      "target": "report_settings_service_reportsettingsservice_getemails",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L112",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice",
+      "target": "report_settings_service_reportsettingsservice_setemails",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L116",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice",
+      "target": "report_settings_service_reportsettingsservice_requiretenant",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L120",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice_getsettings",
+      "target": "report_settings_service_reportsettingsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L84",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice_getsettings",
+      "target": "report_settings_service_reportsettingsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L85",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice_setsettings",
+      "target": "report_settings_service_reportsettingsservice_requiretenant",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L97",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice_setsettings",
+      "target": "report_settings_service_reportsettingsservice_withinternaltoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L98",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice_getemails",
+      "target": "report_settings_service_reportsettingsservice_getsettings",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L113",
+      "weight": 1.0
+    },
+    {
+      "source": "report_settings_service_reportsettingsservice_setemails",
+      "target": "report_settings_service_reportsettingsservice_setsettings",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L117",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "report_settings_service_reportsettingsservice_constructor",
+      "callee": "createInternalTcpClient",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "report_settings_service_reportsettingsservice_withinternaltoken",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "report_settings_service_reportsettingsservice_getsettings",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L88"
+    },
+    {
+      "caller_nid": "report_settings_service_reportsettingsservice_getsettings",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "report_settings_service_reportsettingsservice_setsettings",
+      "callee": "firstValueFrom",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L107"
+    },
+    {
+      "caller_nid": "report_settings_service_reportsettingsservice_setsettings",
+      "callee": "send",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L108"
+    },
+    {
+      "caller_nid": "report_settings_service_reportsettingsservice_requiretenant",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\services\\report-settings.service.ts",
+      "source_location": "L121"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: reports-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/reports/Dockerfile',
+        '-t',
+        '${_REGISTRY}/reports-service:${_TAG}',
+        '.',
+      ]
+
+images:
+  - ${_REGISTRY}/reports-service:${_TAG}

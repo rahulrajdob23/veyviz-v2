@@ -1,0 +1,461 @@
+import { ReportsService } from '../reports.service';
+
+type AnyDoc = Record<string, any>;
+
+const HOUR_MS = 60 * 60 * 1000;
+
+export const FIXED_NOW = Date.UTC(2026, 2, 25, 12, 0, 0);
+export const FIXED_FROM = FIXED_NOW - HOUR_MS;
+export const FIXED_PREVIOUS = FIXED_FROM - HOUR_MS;
+
+export const DEFAULT_REPORT_FIXTURE_DOCS = {
+  agentDocs: [
+    {
+      id: 'floor-a',
+      tenantId: 'tenant-1',
+      name: 'Floor A',
+      siteId: 'site-a',
+      capacity: 10,
+    },
+    {
+      id: 'floor-b',
+      tenantId: 'tenant-1',
+      name: 'Floor B',
+      siteId: 'site-b',
+      capacity: 90,
+    },
+  ],
+  cameraDocs: [
+    {
+      id: 'floor-a-cam-a',
+      tenantId: 'tenant-1',
+      agentId: 'floor-a',
+      cameraId: 'cam-a-1',
+      siteId: 'site-a',
+      name: 'A Cam 1',
+      rtspUrl: 'rtsp://example/a',
+    },
+    {
+      id: 'floor-b-cam-b',
+      tenantId: 'tenant-1',
+      agentId: 'floor-b',
+      cameraId: 'cam-b-1',
+      siteId: 'site-b',
+      name: 'B Cam 1',
+      rtspUrl: 'rtsp://example/b',
+    },
+  ],
+  occupancyDocs: [
+    {
+      tenantId: 'tenant-1',
+      cameraId: 'cam-a-1',
+      floorId: 'floor-a',
+      zoneName: 'A Zone',
+      peopleCount: 12,
+      ts: FIXED_FROM + 10 * 60 * 1000,
+    },
+    {
+      tenantId: 'tenant-1',
+      cameraId: 'cam-a-1',
+      floorId: 'floor-a',
+      zoneName: 'A Zone',
+      peopleCount: 6,
+      ts: FIXED_PREVIOUS + 10 * 60 * 1000,
+    },
+  ],
+  alertDocs: [
+    {
+      tenantId: 'tenant-1',
+      cameraId: 'cam-a-1',
+      agentId: 'floor-a',
+      siteId: 'site-a',
+      floorId: 'floor-a',
+      floorName: 'Floor A',
+      zoneId: 'zone-a',
+      zoneName: 'A Zone',
+      category: 'operational',
+      type: 'motion',
+      severity: 'high',
+      message: 'A alert',
+      ts: FIXED_FROM + 15 * 60 * 1000,
+    },
+    {
+      tenantId: 'tenant-1',
+      cameraId: 'cam-b-1',
+      agentId: 'floor-b',
+      siteId: 'site-b',
+      floorId: 'floor-b',
+      floorName: 'Floor B',
+      zoneId: 'zone-b',
+      zoneName: 'B Zone',
+      category: 'suspicious',
+      type: 'motion',
+      severity: 'critical',
+      message: 'B alert',
+      ts: FIXED_FROM + 15 * 60 * 1000,
+    },
+  ],
+  liveStateDocs: [
+    {
+      tenantId: 'tenant-1',
+      cameraId: 'cam-a-1',
+      status: 'online',
+      updatedAt: FIXED_NOW - 20 * 60 * 1000,
+    },
+    {
+      tenantId: 'tenant-1',
+      cameraId: 'cam-a-1',
+      status: 'offline',
+      updatedAt: FIXED_NOW - 5 * 60 * 1000,
+    },
+    {
+      tenantId: 'tenant-1',
+      cameraId: 'cam-b-1',
+      status: 'offline',
+      updatedAt: FIXED_NOW - 5 * 60 * 1000,
+    },
+  ],
+  perimeterDocs: [
+    {
+      id: 'footfall-a',
+      slug: 'footfall-a',
+      label: 'A Footfall',
+      tenantId: 'tenant-1',
+      agentId: 'floor-a',
+      cameraId: 'cam-a-1',
+      type: 'footfall',
+      totalIn: 100,
+      totalOut: 30,
+      category: 'entry',
+      is_passage: true,
+      latestCount: 6,
+    },
+    {
+      id: 'perimeter-a',
+      slug: 'perimeter-a',
+      label: 'A Zone',
+      tenantId: 'tenant-1',
+      agentId: 'floor-a',
+      cameraId: 'cam-a-1',
+      type: 'perimeter',
+      latestCount: 14,
+    },
+    {
+      id: 'footfall-b',
+      slug: 'footfall-b',
+      label: 'B Footfall',
+      tenantId: 'tenant-1',
+      agentId: 'floor-b',
+      cameraId: 'cam-b-1',
+      type: 'footfall',
+      totalIn: 200,
+      totalOut: 55,
+      category: 'store',
+      is_stall_entry: true,
+      latestCount: 9,
+    },
+    {
+      id: 'perimeter-b',
+      slug: 'perimeter-b',
+      label: 'B Zone',
+      tenantId: 'tenant-1',
+      agentId: 'floor-b',
+      cameraId: 'cam-b-1',
+      type: 'perimeter',
+      latestCount: 24,
+    },
+  ],
+  perimeterEventDocs: [
+    {
+      tenantId: 'tenant-1',
+      perimeterId: 'footfall-a',
+      slug: 'footfall-a',
+      type: 'footfall',
+      agentId: 'floor-a',
+      cameraId: 'cam-a-1',
+      count: 8,
+      countIn: 5,
+      countOut: 2,
+      ts: FIXED_FROM + 25 * 60 * 1000,
+    },
+    {
+      tenantId: 'tenant-1',
+      perimeterId: 'footfall-a',
+      slug: 'footfall-a',
+      type: 'footfall',
+      agentId: 'floor-a',
+      cameraId: 'cam-a-1',
+      count: 10,
+      countIn: 7,
+      countOut: 3,
+      ts: FIXED_FROM + 45 * 60 * 1000,
+    },
+    {
+      tenantId: 'tenant-1',
+      perimeterId: 'perimeter-a',
+      slug: 'perimeter-a',
+      type: 'perimeter',
+      agentId: 'floor-a',
+      cameraId: 'cam-a-1',
+      count: 14,
+      ts: FIXED_FROM + 30 * 60 * 1000,
+    },
+    {
+      tenantId: 'tenant-1',
+      perimeterId: 'footfall-b',
+      slug: 'footfall-b',
+      type: 'footfall',
+      agentId: 'floor-b',
+      cameraId: 'cam-b-1',
+      count: 22,
+      countIn: 18,
+      countOut: 4,
+      ts: FIXED_FROM + 25 * 60 * 1000,
+    },
+    {
+      tenantId: 'tenant-1',
+      perimeterId: 'perimeter-b',
+      slug: 'perimeter-b',
+      type: 'perimeter',
+      agentId: 'floor-b',
+      cameraId: 'cam-b-1',
+      count: 33,
+      ts: FIXED_FROM + 30 * 60 * 1000,
+    },
+  ],
+  recordingsDocs: [
+    {
+      id: 'rec-a',
+      tenantId: 'tenant-1',
+      cameraId: 'cam-a-1',
+      floorId: 'floor-a',
+      tStart: FIXED_FROM + 1_000,
+      tEnd: FIXED_FROM + 2_000,
+      vaultKey: 'a',
+    },
+    {
+      id: 'rec-b',
+      tenantId: 'tenant-1',
+      cameraId: 'cam-b-1',
+      floorId: 'floor-b',
+      tStart: FIXED_FROM + 1_000,
+      tEnd: FIXED_FROM + 2_000,
+      vaultKey: 'b',
+    },
+  ],
+} as const;
+
+export type ReportsServiceFixtureOptions = {
+  now?: number;
+  summaryText?: string | null;
+  agentDocs?: AnyDoc[];
+  cameraDocs?: AnyDoc[];
+  occupancyDocs?: AnyDoc[];
+  alertDocs?: AnyDoc[];
+  liveStateDocs?: AnyDoc[];
+  perimeterDocs?: AnyDoc[];
+  perimeterEventDocs?: AnyDoc[];
+  recordingsDocs?: AnyDoc[];
+};
+
+function cloneDocs<T extends AnyDoc>(docs: ReadonlyArray<T>): T[] {
+  return docs.map((doc) => ({ ...doc }));
+}
+
+function isPlainObject(value: unknown): value is Record<string, any> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function matchesQuery(doc: AnyDoc, query: AnyDoc): boolean {
+  if (!query || Object.keys(query).length === 0) return true;
+
+  return Object.entries(query).every(([key, value]) => {
+    if (key === '$or') {
+      return Array.isArray(value) && value.some((clause: AnyDoc) => matchesQuery(doc, clause));
+    }
+
+    const actual = doc[key];
+    if (isPlainObject(value)) {
+      if (Array.isArray((value as AnyDoc).$in)) {
+        return (value as AnyDoc).$in.includes(actual);
+      }
+      const hasRange = '$gte' in value || '$gt' in value || '$lte' in value || '$lt' in value;
+      if (hasRange) {
+        const minInclusive = (value as AnyDoc).$gte;
+        const minExclusive = (value as AnyDoc).$gt;
+        const maxInclusive = (value as AnyDoc).$lte;
+        const maxExclusive = (value as AnyDoc).$lt;
+        const minOkay =
+          minInclusive !== undefined
+            ? actual >= minInclusive
+            : minExclusive !== undefined
+              ? actual > minExclusive
+              : true;
+        const maxOkay =
+          maxInclusive !== undefined
+            ? actual <= maxInclusive
+            : maxExclusive !== undefined
+              ? actual < maxExclusive
+              : true;
+        return minOkay && maxOkay;
+      }
+    }
+
+    return actual === value;
+  });
+}
+
+function aggregateResult(type: string, pipeline: AnyDoc[], docs: AnyDoc[]) {
+  const matchStage = pipeline.find((stage) => stage.$match)?.$match ?? {};
+  const matched = docs.filter((doc) => matchesQuery(doc, matchStage));
+
+  if (type === 'occupancy') {
+    const groups = new Map<
+      string,
+      { floorId: string; hour: string; sum: number; count: number; peak: number }
+    >();
+    matched.forEach((doc) => {
+      const hour = new Date(doc.ts).toISOString().slice(0, 13) + ':00:00Z';
+      const key = `${doc.floorId}|${hour}`;
+      const current = groups.get(key) ?? {
+        floorId: doc.floorId,
+        hour,
+        sum: 0,
+        count: 0,
+        peak: 0,
+      };
+      current.sum += doc.peopleCount ?? 0;
+      current.count += 1;
+      current.peak = Math.max(current.peak, doc.peopleCount ?? 0);
+      groups.set(key, current);
+    });
+    return Array.from(groups.values()).map((group) => ({
+      _id: { floorId: group.floorId, hour: group.hour },
+      avg: group.count ? group.sum / group.count : 0,
+      peak: group.peak,
+    }));
+  }
+
+  if (type === 'alerts') {
+    const groups = new Map<string, { category?: string; severity?: string; count: number }>();
+    matched.forEach((doc) => {
+      const key = `${doc.category ?? ''}|${doc.severity ?? ''}`;
+      const current = groups.get(key) ?? {
+        category: doc.category,
+        severity: doc.severity,
+        count: 0,
+      };
+      current.count += 1;
+      groups.set(key, current);
+    });
+    return Array.from(groups.values()).map((group) => ({
+      _id: { category: group.category, severity: group.severity },
+      count: group.count,
+    }));
+  }
+
+  if (type === 'liveState') {
+    const groups = new Map<string, number>();
+    matched.forEach((doc) => {
+      groups.set(doc.status, (groups.get(doc.status) ?? 0) + 1);
+    });
+    return Array.from(groups.entries()).map(([status, count]) => ({
+      _id: status,
+      count,
+    }));
+  }
+
+  if (type === 'recordings') {
+    return [{ _id: null, total: matched.length }];
+  }
+
+  return matched;
+}
+
+function makeModelMock(type: string, docs: AnyDoc[]) {
+  const findCalls: AnyDoc[] = [];
+  const aggregateCalls: AnyDoc[][] = [];
+  const model = {
+    find: jest.fn((query: AnyDoc = {}) => {
+      findCalls.push(query);
+      const chain = {
+        select: jest.fn(() => chain),
+        lean: jest.fn(() => chain),
+        exec: jest.fn(async () => docs.filter((doc) => matchesQuery(doc, query))),
+      };
+      return chain;
+    }),
+    aggregate: jest.fn((pipeline: AnyDoc[]) => {
+      aggregateCalls.push(pipeline);
+      return {
+        exec: jest.fn(async () => aggregateResult(type, pipeline, docs)),
+      };
+    }),
+  };
+
+  return { model, findCalls, aggregateCalls };
+}
+
+export function createReportsServiceFixture(options: ReportsServiceFixtureOptions = {}) {
+  const agentDocs = cloneDocs(options.agentDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.agentDocs);
+  const cameraDocs = cloneDocs(options.cameraDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.cameraDocs);
+  const occupancyDocs = cloneDocs(options.occupancyDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.occupancyDocs);
+  const alertDocs = cloneDocs(options.alertDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.alertDocs);
+  const liveStateDocs = cloneDocs(options.liveStateDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.liveStateDocs);
+  const perimeterDocs = cloneDocs(options.perimeterDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.perimeterDocs);
+  const perimeterEventDocs = cloneDocs(
+    options.perimeterEventDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.perimeterEventDocs,
+  );
+  const recordingsDocs = cloneDocs(options.recordingsDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.recordingsDocs);
+
+  const occupancy = makeModelMock('occupancy', occupancyDocs);
+  const alerts = makeModelMock('alerts', alertDocs);
+  const liveStates = makeModelMock('liveState', liveStateDocs);
+  const recordings = makeModelMock('recordings', recordingsDocs);
+  const agents = makeModelMock('agents', agentDocs);
+  const cameras = makeModelMock('cameras', cameraDocs);
+  const perimeters = makeModelMock('perimeters', perimeterDocs);
+  const perimeterEvents = makeModelMock('perimeterEvents', perimeterEventDocs);
+
+  const reportSummaryLlm = {
+    generateSummary: jest.fn(async (): Promise<string | null> => options.summaryText ?? null),
+  };
+
+  const service = new ReportsService(
+    occupancy.model as any,
+    alerts.model as any,
+    liveStates.model as any,
+    recordings.model as any,
+    agents.model as any,
+    cameras.model as any,
+    perimeters.model as any,
+    perimeterEvents.model as any,
+    {} as any,
+    {} as any,
+    reportSummaryLlm as any,
+  );
+
+  return {
+    now: options.now ?? FIXED_NOW,
+    service,
+    reportSummaryLlm,
+    occupancy,
+    alerts,
+    liveStates,
+    recordings,
+    agents,
+    cameras,
+    perimeters,
+    perimeterEvents,
+    docs: {
+      agentDocs,
+      cameraDocs,
+      occupancyDocs,
+      alertDocs,
+      liveStateDocs,
+      perimeterDocs,
+      perimeterEventDocs,
+      recordingsDocs,
+    },
+  };
+}

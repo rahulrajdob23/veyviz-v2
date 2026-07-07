@@ -1,0 +1,140 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-core-ingress-boundary
+  labels:
+    app.kubernetes.io/name: platform-core
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/service-pack: platform-core
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/public-https-surface: public-https
+    connectivity.veyviz.com/private-machine-media-surface: private-machine-media
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: platform-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 35.191.0.0/16
+        - ipBlock:
+            cidr: 130.211.0.0/22
+      ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 3001
+        - protocol: TCP
+          port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: ingress
+      ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 3001
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
+      ports:
+        - protocol: TCP
+          port: 3001
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 7001
+        - protocol: TCP
+          port: 7012
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: operations-ledger-service
+      ports:
+        - protocol: TCP
+          port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-alerts
+      ports:
+        - protocol: TCP
+          port: 7001
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: analytics-service
+      ports:
+        - protocol: TCP
+          port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alerts-service
+      ports:
+        - protocol: TCP
+          port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
+              veyviz.io/service-pack: live-video
+      ports:
+        - protocol: TCP
+          port: 3001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: identity-bootstrap
+      ports:
+        - protocol: TCP
+          port: 3001
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-core-keycloak-token-ingress-from-mqtt-bridge
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/service-pack: platform-core
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/private-machine-media-surface: mqtt-bridge-service-token-only
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+      veyviz.io/service-pack: platform-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mqtt-bridge
+              app.kubernetes.io/component: live-video
+      ports:
+        - protocol: TCP
+          port: 8080

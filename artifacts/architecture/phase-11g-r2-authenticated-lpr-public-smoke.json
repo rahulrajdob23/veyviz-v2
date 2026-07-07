@@ -1,0 +1,53 @@
+{
+  "statusClass": "source-guardrail-no-live-proof",
+  "liveProofPassed": false,
+  "terraformBacked": false,
+  "helmBacked": false,
+  "manualDriftRemaining": false,
+  "durableBackportRequired": false,
+  "blocker": "Authenticated LPR public smoke was not rerun for this no-deploy source verification.",
+  "liveMutationType": "not-run-no-deploy",
+  "phase": "11G-R2",
+  "objective": "preserve-authenticated-lpr-public-smoke-harness-without-current-live-rerun",
+  "createdAt": "2026-07-03T05:45:00.000Z",
+  "authenticatedLprPublicSmokeExecuted": false,
+  "lprTrafficSwitched": false,
+  "lprServiceTargetUsed": false,
+  "lprPrivateDbUsed": false,
+  "legacyAnalyticsCompatibilityPreserved": true,
+  "writeMethodsUsed": false,
+  "tenantAuthPreserved": true,
+  "routeSmokeStatus": "not-run-no-deploy",
+  "routesPassed": [],
+  "routesFailed": [],
+  "apiGatewayReturnedTypedResponse": false,
+  "webHtml404Observed": false,
+  "oidcMismatchObserved": false,
+  "legalPreconditionObserved": false,
+  "tenantALegalAcceptanceSatisfied": false,
+  "secretSafeBrowserFetchHarness": true,
+  "sessionEndpointLandingUsed": true,
+  "secretValuesPrinted": false,
+  "storageStatesCommitted": false,
+  "productionReady": false,
+  "routeResults": [],
+  "commandsRun": [
+    "not run in this no-deploy product-readiness source verification",
+    "source checker confirms the authenticated smoke harness still uses browser-side same-origin fetch and includes legal acceptance handling",
+    "live smoke must be rerun after an approved Helm/Terraform/Cloud Build rollout"
+  ],
+  "validations": {
+    "phase11gR2CheckerTest": {
+      "passed": true,
+      "command": "node --test tools/architecture/check-phase-11g-r2-authenticated-lpr-public-smoke.test.mjs"
+    },
+    "phase11gR2Checker": {
+      "passed": true,
+      "command": "node tools/architecture/check-phase-11g-r2-authenticated-lpr-public-smoke.mjs"
+    },
+    "lprPublicSmokeSpec": {
+      "passed": false,
+      "command": "not run in this no-deploy product-readiness source verification"
+    }
+  }
+}

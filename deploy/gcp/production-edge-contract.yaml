@@ -1,0 +1,80 @@
+apiVersion: infrastructure.veyviz.com/v1alpha1
+kind: ProductionGlobalEdgeContract
+metadata:
+  name: veyviz-prod-asia-global-edge
+  annotations:
+    veyviz.io/source-doc: docs/gke-production-day-one-parity-plan.md
+spec:
+  region: asia-south1
+  browserAdminEdge:
+    addressName: veyviz-prod-browser-admin-global-ip
+    address: 34.98.80.50
+    loadBalancer: global-external-application-load-balancer
+    owner: gke-gateway
+    hosts:
+      - hub.veyviz.com
+      - idp-admin.veyviz.com
+    routes:
+      - host: hub.veyviz.com
+        surface: browser
+        backend: gke-gateway-web-api-keycloak-public-oidc
+      - host: idp-admin.veyviz.com
+        surface: restricted-admin
+        backend: gke-gateway-keycloak-admin
+        requiredControls:
+          - cloud-armor-admin-allowlist
+          - identity-aware-proxy-or-equivalent-admin-gate
+  machineIngestEdge:
+    addressName: veyviz-prod-ingest-global-ip
+    address: 35.201.126.219
+    host: ingest.veyviz.com
+    loadBalancer: global-external-application-load-balancer
+    owner: manually-managed-gcp-alb
+    tls:
+      certificateManagerTrustConfigRequired: true
+      serverTlsPolicyClientValidation: REJECT_INVALID
+      overwriteSpoofedCertificateHeaders: true
+      verifiedHeaders:
+        verified: x-client-cert-verified
+        fingerprint: x-client-cert-fingerprint
+        derBase64: x-client-cert-der-base64
+        pem: x-client-cert-pem
+        subject: x-client-cert-subject
+        tenant: x-client-cert-tenant
+    routes:
+      - name: service-client-bootstrap
+        pathPrefix: /ingest-bootstrap
+        stripPrefix: true
+        backendServiceRef: api-gateway-core
+        backendPort: 3001
+      - name: device-connector-bootstrap
+        pathPrefix: /connector-bootstrap
+        stripPrefix: true
+        backendServiceRef: api-gateway-core
+        backendPort: 3001
+      - name: service-client-api
+        pathPrefix: /ingest-api
+        stripPrefix: true
+        backendServiceRef: api-gateway-core
+        backendPort: 3001
+      - name: device-connector-api
+        pathPrefix: /connector-api
+        stripPrefix: true
+        backendServiceRef: api-gateway-core
+        backendPort: 3001
+      - name: alert-media-ingest
+        pathPrefix: /ingest-api/api/media/alerts
+        stripPrefix: /ingest-api
+        backendServiceRef: api-gateway-alerts
+        backendPort: 3001
+      - name: recording-media-ingest
+        pathPrefix: /ingest-api/api/media/recordings
+        stripPrefix: /ingest-api
+        backendServiceRef: api-gateway-core
+        backendPort: 3001
+    deniedPublicBackends:
+      - redis
+      - mongodb
+      - postgresql
+      - mqtt
+      - rtsp

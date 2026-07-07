@@ -1,0 +1,785 @@
+import { BadRequestException } from '@nestjs/common';
+import { mkdtemp, rm, writeFile } from 'fs/promises';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import Redis from 'ioredis';
+import { RedisPublisherAccessService } from './redis-publisher-access.service';
+
+jest.mock('ioredis', () => jest.fn());
+
+const execResult = <T>(value: T) => ({
+  exec: jest.fn().mockResolvedValue(value),
+});
+
+const leanExecResult = <T>(value: T) => ({
+  lean: jest.fn().mockReturnValue(execResult(value)),
+});
+
+const sortLeanExecResult = <T>(value: T) => ({
+  sort: jest.fn().mockReturnValue(leanExecResult(value)),
+});
+
+describe('RedisPublisherAccessService', () => {
+  const audit = {
+    record: jest.fn(),
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (Redis as unknown as jest.Mock).mockReset();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('creates a publisher with a safe username and one-time password without storing plaintext', async () => {
+    let createdRecord: Record<string, unknown> | undefined;
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(null)),
+      create: jest.fn().mockImplementation(async (record) => {
+        createdRecord = record;
+        return {
+          ...record,
+          createdAt: new Date('2026-04-28T00:00:00Z'),
+          updatedAt: new Date('2026-04-28T00:00:00Z'),
+        };
+      }),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const result = await service.create(
+      'demo',
+      {
+        publisherId: 'Vendor AI Prod',
+        displayName: 'Vendor AI Production',
+        allowedStreams: ['img:stream', 'analytics:footfall'],
+      },
+      'admin-user',
+    );
+
+    expect(result.data.publisher.username).toBe('redis_vendor_ai_prod_writer');
+    expect(result.data.oneTimePassword).toMatch(/^[A-Za-z0-9_-]{32,}$/);
+    expect(result.data.publisher).not.toHaveProperty('passwordSha256Hex');
+    expect(createdRecord).toEqual(
+      expect.objectContaining({
+        tenantId: 'demo',
+        publisherId: 'Vendor AI Prod',
+        username: 'redis_vendor_ai_prod_writer',
+        passwordSha256Hex: expect.stringMatching(/^[a-f0-9]{64}$/),
+        allowedStreams: ['img:stream', 'analytics:footfall'],
+        allowedCommands: ['+xadd', '+ping', '+hello'],
+      }),
+    );
+    expect(JSON.stringify(createdRecord)).not.toContain(result.data.oneTimePassword);
+  });
+
+  it('rejects unknown Redis stream names', async () => {
+    const service = new RedisPublisherAccessService(
+      {
+        findOne: jest.fn().mockReturnValue(leanExecResult(null)),
+      } as never,
+      audit as never,
+    );
+
+    await expect(
+      service.create(
+        'demo',
+        {
+          publisherId: 'vendor-ai',
+          displayName: 'Vendor AI',
+          allowedStreams: ['analytics:unknown'],
+        },
+        'admin-user',
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('rotates passwords by returning a new one-time password and storing only a new Redis ACL hash', async () => {
+    const existing = {
+      tenantId: 'demo',
+      publisherId: 'vendor-ai',
+      displayName: 'Vendor AI',
+      status: 'active',
+      username: 'redis_vendor_ai_writer',
+      passwordSha256Hex: 'a'.repeat(64),
+      allowedStreams: ['img:stream'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+    };
+    let update: Record<string, unknown> | undefined;
+    const model = {
+      findOne: jest.fn().mockReturnValueOnce(leanExecResult(existing)),
+      findOneAndUpdate: jest.fn().mockImplementation((_filter, patch) => {
+        update = patch.$set;
+        return leanExecResult({
+          ...existing,
+          ...patch.$set,
+        });
+      }),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const result = await service.rotatePassword('demo', 'vendor-ai', 'admin-user');
+
+    expect(result.data.oneTimePassword).toMatch(/^[A-Za-z0-9_-]{32,}$/);
+    expect(update).toEqual(
+      expect.objectContaining({
+        passwordSha256Hex: expect.stringMatching(/^[a-f0-9]{64}$/),
+        lastRotatedBy: 'admin-user',
+      }),
+    );
+    expect(update?.passwordSha256Hex).not.toBe(existing.passwordSha256Hex);
+    expect(JSON.stringify(update)).not.toContain(result.data.oneTimePassword);
+  });
+
+  it('builds ACL fragment lines for active, non-expired publishers with Redis SHA-256 hash syntax only', async () => {
+    const model = {
+      find: jest.fn().mockReturnValue(
+        sortLeanExecResult([
+          {
+            tenantId: 'demo',
+            publisherId: 'vendor-ai',
+            displayName: 'Vendor AI',
+            status: 'active',
+            username: 'redis_vendor_ai_writer',
+            passwordSha256Hex: 'b'.repeat(64),
+            allowedStreams: ['img:stream', 'analytics:footfall'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+            expiresAt: new Date('2036-01-01T00:00:00.000Z'),
+          },
+          {
+            tenantId: 'demo',
+            publisherId: 'expired-ai',
+            displayName: 'Expired AI',
+            status: 'active',
+            username: 'redis_expired_ai_writer',
+            passwordSha256Hex: 'e'.repeat(64),
+            allowedStreams: ['analytics:lnpr'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+            expiresAt: new Date('2020-01-01T00:00:00.000Z'),
+          },
+          {
+            tenantId: 'demo',
+            publisherId: 'boundary-ai',
+            displayName: 'Boundary AI',
+            status: 'active',
+            username: 'redis_boundary_ai_writer',
+            passwordSha256Hex: 'd'.repeat(64),
+            allowedStreams: ['analytics:lnpr'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+            expiresAt: new Date('2026-05-03T10:00:00.000Z'),
+          },
+          {
+            tenantId: 'demo',
+            publisherId: 'revoked-ai',
+            displayName: 'Revoked AI',
+            status: 'revoked',
+            username: 'redis_revoked_ai_writer',
+            passwordSha256Hex: 'c'.repeat(64),
+            allowedStreams: ['analytics:lnpr'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+          },
+        ]),
+      ),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+    jest.useFakeTimers().setSystemTime(new Date('2026-05-03T10:00:00.000Z'));
+
+    const result = await service.buildAclUsers('demo');
+
+    expect(result.data.aclFragment).toContain(
+      `user redis_vendor_ai_writer on #${'b'.repeat(64)} ~tenant:demo:img:stream ~tenant:demo:analytics:footfall +xadd +ping +hello`,
+    );
+    expect(result.data.aclFragment).not.toContain(' ~img:stream ');
+    expect(result.data.aclFragment).not.toContain(' ~analytics:footfall ');
+    expect(result.data.aclFragment).not.toContain('>plaintext');
+    expect(result.data.aclFragment).not.toContain('redis_expired_ai_writer');
+    expect(result.data.aclFragment).not.toContain('redis_boundary_ai_writer');
+    expect(result.data.aclFragment).not.toContain('redis_revoked_ai_writer');
+  });
+
+  it('builds a cell runtime registry across tenants for the bridge without revoked or expired publishers', async () => {
+    const model = {
+      find: jest.fn().mockReturnValue(
+        sortLeanExecResult([
+          {
+            tenantId: 'kgf-studio',
+            publisherId: 'kgf-ai',
+            displayName: 'KGF AI',
+            status: 'active',
+            username: 'redis_kgf_ai_writer',
+            passwordSha256Hex: 'a'.repeat(64),
+            allowedStreams: ['analytics:lnpr'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+          },
+          {
+            tenantId: 'pukalakkatt-builders',
+            publisherId: 'pb-ai',
+            displayName: 'Pukalakkatt AI',
+            status: 'active',
+            username: 'redis_pb_ai_writer',
+            passwordSha256Hex: 'b'.repeat(64),
+            allowedStreams: ['img:stream'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+          },
+          {
+            tenantId: 'kgf-studio',
+            publisherId: 'revoked-ai',
+            displayName: 'Revoked AI',
+            status: 'revoked',
+            username: 'redis_revoked_ai_writer',
+            passwordSha256Hex: 'c'.repeat(64),
+            allowedStreams: ['img:stream'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+          },
+          {
+            tenantId: 'indian-oil-corp',
+            publisherId: 'expired-ai',
+            displayName: 'Expired AI',
+            status: 'active',
+            username: 'redis_expired_ai_writer',
+            passwordSha256Hex: 'd'.repeat(64),
+            allowedStreams: ['analytics:footfall'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+            expiresAt: new Date('2020-01-01T00:00:00.000Z'),
+          },
+        ]),
+      ),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const result = await service.buildRuntimeRegistry();
+
+    expect(model.find).toHaveBeenCalledWith({});
+    expect(result.data.publishers).toEqual([
+      {
+        tenantId: 'kgf-studio',
+        publisherId: 'kgf-ai',
+        username: 'redis_kgf_ai_writer',
+        status: 'active',
+        allowedStreams: ['analytics:lnpr'],
+      },
+      {
+        tenantId: 'pukalakkatt-builders',
+        publisherId: 'pb-ai',
+        username: 'redis_pb_ai_writer',
+        status: 'active',
+        allowedStreams: ['img:stream'],
+      },
+    ]);
+    expect(result.data.aclFragment).toContain(
+      `user redis_kgf_ai_writer on #${'a'.repeat(64)} ~tenant:kgf-studio:analytics:lnpr +xadd +ping +hello`,
+    );
+    expect(result.data.aclFragment).toContain(
+      `user redis_pb_ai_writer on #${'b'.repeat(64)} ~tenant:pukalakkatt-builders:img:stream +xadd +ping +hello`,
+    );
+    expect(result.data.aclFragment).not.toContain('~analytics:lnpr');
+    expect(result.data.aclFragment).not.toContain('redis_revoked_ai_writer');
+    expect(result.data.aclFragment).not.toContain('redis_expired_ai_writer');
+  });
+
+  it('reports Redis publisher runtime as registered but inactive until the data plane is enabled', async () => {
+    const existing = {
+      tenantId: 'demo',
+      publisherId: 'vendor-ai',
+      displayName: 'Vendor AI',
+      status: 'active',
+      username: 'redis_vendor_ai_writer',
+      passwordSha256Hex: 'a'.repeat(64),
+      allowedStreams: ['analytics:lnpr'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+    };
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(existing)),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const result = await service.getRuntimeStatus('demo', 'vendor-ai');
+
+    expect(result.data).toEqual(
+      expect.objectContaining({
+        tenantId: 'demo',
+        publisherId: 'vendor-ai',
+        username: 'redis_vendor_ai_writer',
+        state: 'registered_inactive',
+        reasonCode: 'redis_publisher_data_plane_inactive',
+        dataPlaneEnabled: false,
+        gatewayReachable: false,
+        aclStatus: 'not_applicable',
+        allowedStreams: ['analytics:lnpr'],
+      }),
+    );
+  });
+
+  it('returns Redis handoff metadata with runtime status before the gateway and ACL runtime are ready', async () => {
+    const existing = {
+      tenantId: 'demo',
+      publisherId: 'vendor-ai',
+      displayName: 'Vendor AI',
+      status: 'active',
+      username: 'redis_vendor_ai_writer',
+      passwordSha256Hex: 'a'.repeat(64),
+      allowedStreams: ['analytics:lnpr'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+    };
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(existing)),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const result = await service.getHandoffMetadata('demo', 'vendor-ai');
+
+    expect(result.data).toEqual(
+      expect.objectContaining({
+        tenantId: 'demo',
+        publisherId: 'vendor-ai',
+        username: 'redis_vendor_ai_writer',
+        redisHost: 'redis.example.test',
+        redisPort: 16379,
+        redisDb: 0,
+        allowedStreams: ['analytics:lnpr'],
+        redisUrlExample:
+          'rediss://redis_vendor_ai_writer:<shown-once-password>@redis.example.test:16379/0',
+        runtimeStatus: expect.objectContaining({
+          state: 'registered_inactive',
+          reasonCode: 'redis_publisher_data_plane_inactive',
+        }),
+      }),
+    );
+  });
+
+  it('deletes a tenant-scoped Redis publisher record for operator cleanup', async () => {
+    const existing = {
+      tenantId: 'demo',
+      publisherId: 'test-ai',
+      displayName: 'Test AI',
+      status: 'revoked',
+      username: 'redis_test_ai_writer',
+      passwordSha256Hex: 'a'.repeat(64),
+      allowedStreams: ['img:stream'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+    };
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(existing)),
+      deleteOne: jest.fn().mockReturnValue(execResult({ deletedCount: 1 })),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const result = await service.delete('demo', 'test-ai', 'admin-user');
+
+    expect(model.deleteOne).toHaveBeenCalledWith({
+      tenantId: 'demo',
+      publisherId: 'test-ai',
+    });
+    expect(result.data).toEqual(
+      expect.objectContaining({
+        tenantId: 'demo',
+        publisherId: 'test-ai',
+        username: 'redis_test_ai_writer',
+      }),
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'demo',
+        actorId: 'admin-user',
+        action: 'redis-publisher.delete',
+        context: { publisherId: 'test-ai' },
+      }),
+    );
+  });
+
+  it('returns ready runtime status only when data plane, gateway, and ACL are active', async () => {
+    const original = {
+      REDIS_PUBLISHER_DATA_PLANE_ACTIVE: process.env.REDIS_PUBLISHER_DATA_PLANE_ACTIVE,
+      REDIS_PUBLISHER_GATEWAY_REACHABLE: process.env.REDIS_PUBLISHER_GATEWAY_REACHABLE,
+      REDIS_PUBLISHER_ACL_STATUS: process.env.REDIS_PUBLISHER_ACL_STATUS,
+      REDIS_EXTERNAL_HOST: process.env.REDIS_EXTERNAL_HOST,
+      REDIS_EXTERNAL_PORT: process.env.REDIS_EXTERNAL_PORT,
+    };
+    const existing = {
+      tenantId: 'demo',
+      publisherId: 'vendor-ai',
+      displayName: 'Vendor AI',
+      status: 'active',
+      username: 'redis_vendor_ai_writer',
+      passwordSha256Hex: 'a'.repeat(64),
+      allowedStreams: ['analytics:lnpr'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+    };
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(existing)),
+    };
+    process.env.REDIS_PUBLISHER_DATA_PLANE_ACTIVE = 'true';
+    process.env.REDIS_PUBLISHER_GATEWAY_REACHABLE = 'true';
+    process.env.REDIS_PUBLISHER_ACL_STATUS = 'applied';
+    process.env.REDIS_EXTERNAL_HOST = 'veyviz-tenants-redis-publisher.tail4507f4.ts.net';
+    process.env.REDIS_EXTERNAL_PORT = '16379';
+    try {
+      const service = new RedisPublisherAccessService(model as never, audit as never);
+
+      const status = await service.getRuntimeStatus('demo', 'vendor-ai');
+      const handoff = await service.getHandoffMetadata('demo', 'vendor-ai');
+
+      expect(status.data).toEqual(
+        expect.objectContaining({
+          state: 'ready',
+          reasonCode: 'redis_publisher_ready',
+          dataPlaneEnabled: true,
+          gatewayReachable: true,
+          aclStatus: 'applied',
+          gatewayHost: 'veyviz-tenants-redis-publisher.tail4507f4.ts.net',
+          gatewayPort: 16379,
+        }),
+      );
+      expect(handoff.data.redisHost).toBe('veyviz-tenants-redis-publisher.tail4507f4.ts.net');
+    } finally {
+      for (const [key, value] of Object.entries(original)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
+  it('blocks Redis publisher canary without customer-visible writes until runtime is ready', async () => {
+    const existing = {
+      tenantId: 'demo',
+      publisherId: 'vendor-ai',
+      displayName: 'Vendor AI',
+      status: 'active',
+      username: 'redis_vendor_ai_writer',
+      passwordSha256Hex: 'a'.repeat(64),
+      allowedStreams: ['analytics:lnpr'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+    };
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(existing)),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const result = await service.runCanary('demo', 'vendor-ai');
+
+    expect(result.data).toEqual(
+      expect.objectContaining({
+        tenantId: 'demo',
+        publisherId: 'vendor-ai',
+        status: 'blocked',
+        reasonCode: 'redis_publisher_data_plane_inactive',
+        customerVisibleWrite: false,
+      }),
+    );
+  });
+
+  it('blocks Redis publisher canary when no temporary Redis URL is supplied after runtime is ready', async () => {
+    const original = {
+      REDIS_PUBLISHER_DATA_PLANE_ACTIVE: process.env.REDIS_PUBLISHER_DATA_PLANE_ACTIVE,
+      REDIS_PUBLISHER_GATEWAY_REACHABLE: process.env.REDIS_PUBLISHER_GATEWAY_REACHABLE,
+      REDIS_PUBLISHER_ACL_STATUS: process.env.REDIS_PUBLISHER_ACL_STATUS,
+    };
+    process.env.REDIS_PUBLISHER_DATA_PLANE_ACTIVE = 'true';
+    process.env.REDIS_PUBLISHER_GATEWAY_REACHABLE = 'true';
+    process.env.REDIS_PUBLISHER_ACL_STATUS = 'applied';
+    try {
+      const existing = {
+        tenantId: 'demo',
+        publisherId: 'vendor-ai',
+        displayName: 'Vendor AI',
+        status: 'active',
+        username: 'redis_vendor_ai_writer',
+        passwordSha256Hex: 'a'.repeat(64),
+        allowedStreams: ['analytics:lnpr'],
+        allowedCommands: ['+xadd', '+ping', '+hello'],
+        redisDb: 0,
+      };
+      const model = {
+        findOne: jest.fn().mockReturnValue(leanExecResult(existing)),
+      };
+      const service = new RedisPublisherAccessService(model as never, audit as never);
+
+      const result = await service.runCanary('demo', 'vendor-ai');
+
+      expect(result.data).toEqual(
+        expect.objectContaining({
+          status: 'blocked',
+          reasonCode: 'redis_publisher_canary_writer_not_configured',
+          customerVisibleWrite: false,
+        }),
+      );
+      expect(Redis).not.toHaveBeenCalled();
+    } finally {
+      for (const [key, value] of Object.entries(original)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
+  it('runs a non-customer-visible Redis PING canary with a matching temporary handoff URL', async () => {
+    const original = {
+      REDIS_PUBLISHER_DATA_PLANE_ACTIVE: process.env.REDIS_PUBLISHER_DATA_PLANE_ACTIVE,
+      REDIS_PUBLISHER_GATEWAY_REACHABLE: process.env.REDIS_PUBLISHER_GATEWAY_REACHABLE,
+      REDIS_PUBLISHER_ACL_STATUS: process.env.REDIS_PUBLISHER_ACL_STATUS,
+      REDIS_EXTERNAL_HOST: process.env.REDIS_EXTERNAL_HOST,
+      REDIS_EXTERNAL_PORT: process.env.REDIS_EXTERNAL_PORT,
+      REDIS_EXTERNAL_CA_CERT_FILE: process.env.REDIS_EXTERNAL_CA_CERT_FILE,
+      REDIS_PUBLISHER_GATEWAY_SERVICE_HOST: process.env.REDIS_PUBLISHER_GATEWAY_SERVICE_HOST,
+      REDIS_PUBLISHER_GATEWAY_SERVICE_PORT_REDIS:
+        process.env.REDIS_PUBLISHER_GATEWAY_SERVICE_PORT_REDIS,
+    };
+    const tempDir = await mkdtemp(join(tmpdir(), 'veyviz-redis-canary-'));
+    const caPath = join(tempDir, 'internal-http-ca.crt');
+    await writeFile(
+      caPath,
+      '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n',
+      'utf8',
+    );
+    process.env.REDIS_PUBLISHER_DATA_PLANE_ACTIVE = 'true';
+    process.env.REDIS_PUBLISHER_GATEWAY_REACHABLE = 'true';
+    process.env.REDIS_PUBLISHER_ACL_STATUS = 'applied';
+    process.env.REDIS_EXTERNAL_HOST = 'veyviz-tenants-redis-publisher.tail4507f4.ts.net';
+    process.env.REDIS_EXTERNAL_PORT = '16379';
+    process.env.REDIS_EXTERNAL_CA_CERT_FILE = caPath;
+    process.env.REDIS_PUBLISHER_GATEWAY_SERVICE_HOST = '10.53.13.209';
+    process.env.REDIS_PUBLISHER_GATEWAY_SERVICE_PORT_REDIS = '6379';
+    const redisClient = {
+      connect: jest.fn().mockResolvedValue(undefined),
+      ping: jest.fn().mockResolvedValue('PONG'),
+      disconnect: jest.fn(),
+    };
+    (Redis as unknown as jest.Mock).mockReturnValue(redisClient);
+    try {
+      const existing = {
+        tenantId: 'demo',
+        publisherId: 'vendor-ai',
+        displayName: 'Vendor AI',
+        status: 'active',
+        username: 'redis_vendor_ai_writer',
+        passwordSha256Hex: 'a'.repeat(64),
+        allowedStreams: ['analytics:lnpr'],
+        allowedCommands: ['+xadd', '+ping', '+hello'],
+        redisDb: 0,
+      };
+      const model = {
+        findOne: jest.fn().mockReturnValue(leanExecResult(existing)),
+      };
+      const service = new RedisPublisherAccessService(model as never, audit as never);
+
+      const result = await service.runCanary('demo', 'vendor-ai', {
+        redisUrl:
+          'rediss://redis_vendor_ai_writer:one-time-password@veyviz-tenants-redis-publisher.tail4507f4.ts.net:16379/0',
+      });
+
+      expect(result.data).toEqual(
+        expect.objectContaining({
+          status: 'passed',
+          reasonCode: 'redis_publisher_canary_ping_passed',
+          customerVisibleWrite: false,
+        }),
+      );
+      expect(Redis).toHaveBeenCalledWith(
+        'rediss://redis_vendor_ai_writer:one-time-password@10.53.13.209:6379/0',
+        expect.objectContaining({
+          tls: expect.objectContaining({
+            ca: expect.stringContaining('BEGIN CERTIFICATE'),
+            servername: 'redis-publisher-gateway',
+          }),
+        }),
+      );
+      expect(redisClient.connect).toHaveBeenCalled();
+      expect(redisClient.ping).toHaveBeenCalled();
+      expect(redisClient.disconnect).toHaveBeenCalled();
+    } finally {
+      for (const [key, value] of Object.entries(original)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects a temporary Redis canary URL for a different publisher before connecting', async () => {
+    const original = {
+      REDIS_PUBLISHER_DATA_PLANE_ACTIVE: process.env.REDIS_PUBLISHER_DATA_PLANE_ACTIVE,
+      REDIS_PUBLISHER_GATEWAY_REACHABLE: process.env.REDIS_PUBLISHER_GATEWAY_REACHABLE,
+      REDIS_PUBLISHER_ACL_STATUS: process.env.REDIS_PUBLISHER_ACL_STATUS,
+    };
+    process.env.REDIS_PUBLISHER_DATA_PLANE_ACTIVE = 'true';
+    process.env.REDIS_PUBLISHER_GATEWAY_REACHABLE = 'true';
+    process.env.REDIS_PUBLISHER_ACL_STATUS = 'applied';
+    try {
+      const existing = {
+        tenantId: 'demo',
+        publisherId: 'vendor-ai',
+        displayName: 'Vendor AI',
+        status: 'active',
+        username: 'redis_vendor_ai_writer',
+        passwordSha256Hex: 'a'.repeat(64),
+        allowedStreams: ['analytics:lnpr'],
+        allowedCommands: ['+xadd', '+ping', '+hello'],
+        redisDb: 0,
+      };
+      const model = {
+        findOne: jest.fn().mockReturnValue(leanExecResult(existing)),
+      };
+      const service = new RedisPublisherAccessService(model as never, audit as never);
+
+      await expect(
+        service.runCanary('demo', 'vendor-ai', {
+          redisUrl: 'rediss://redis_other_writer:secret@example.test:16379/0',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(Redis).not.toHaveBeenCalled();
+    } finally {
+      for (const [key, value] of Object.entries(original)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
+  it('returns an empty bridge registry when no active publisher exists', async () => {
+    const model = {
+      find: jest.fn().mockReturnValue(
+        sortLeanExecResult([
+          {
+            tenantId: 'demo',
+            publisherId: 'revoked-ai',
+            displayName: 'Revoked AI',
+            status: 'revoked',
+            username: 'redis_revoked_ai_writer',
+            passwordSha256Hex: 'c'.repeat(64),
+            allowedStreams: ['img:stream'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+          },
+        ]),
+      ),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const result = await service.buildRuntimeRegistry();
+
+    expect(result.data).toEqual({
+      aclFragment: '',
+      publishers: [],
+    });
+  });
+
+  it('returns the public Redis CA certificate without private key material', async () => {
+    const originalPath = process.env.REDIS_EXTERNAL_CA_CERT_FILE;
+    const originalFilename = process.env.REDIS_EXTERNAL_CA_CERT_FILENAME;
+    const tempDir = await mkdtemp(join(tmpdir(), 'veyviz-redis-ca-'));
+    const caPath = join(tempDir, 'internal-http-ca.crt');
+    await writeFile(
+      caPath,
+      '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n',
+      'utf8',
+    );
+    process.env.REDIS_EXTERNAL_CA_CERT_FILE = caPath;
+    process.env.REDIS_EXTERNAL_CA_CERT_FILENAME = 'veyviz-redis-ca.crt';
+    try {
+      const service = new RedisPublisherAccessService({} as never, audit as never);
+
+      const result = await service.getCaCertificate('demo');
+
+      expect(result.data).toEqual(
+        expect.objectContaining({
+          filename: 'veyviz-redis-ca.crt',
+          pem: '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n',
+          sha256Hex: expect.stringMatching(/^[a-f0-9]{64}$/),
+        }),
+      );
+      expect(result.data.pem).not.toMatch(/PRIVATE KEY/);
+    } finally {
+      if (originalPath === undefined) delete process.env.REDIS_EXTERNAL_CA_CERT_FILE;
+      else process.env.REDIS_EXTERNAL_CA_CERT_FILE = originalPath;
+      if (originalFilename === undefined) delete process.env.REDIS_EXTERNAL_CA_CERT_FILENAME;
+      else process.env.REDIS_EXTERNAL_CA_CERT_FILENAME = originalFilename;
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects Redis CA certificate files that contain private keys', async () => {
+    const originalPath = process.env.REDIS_EXTERNAL_CA_CERT_FILE;
+    const tempDir = await mkdtemp(join(tmpdir(), 'veyviz-redis-ca-'));
+    const caPath = join(tempDir, 'bad-ca.crt');
+    await writeFile(
+      caPath,
+      [
+        '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n-----BEGIN ',
+        'PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY-----\n',
+      ].join(''),
+      'utf8',
+    );
+    process.env.REDIS_EXTERNAL_CA_CERT_FILE = caPath;
+    try {
+      const service = new RedisPublisherAccessService({} as never, audit as never);
+
+      await expect(service.getCaCertificate('demo')).rejects.toThrow(BadRequestException);
+    } finally {
+      if (originalPath === undefined) delete process.env.REDIS_EXTERNAL_CA_CERT_FILE;
+      else process.env.REDIS_EXTERNAL_CA_CERT_FILE = originalPath;
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('revokes and reactivates publisher access without changing the password hash', async () => {
+    const existing = {
+      tenantId: 'demo',
+      publisherId: 'vendor-ai',
+      displayName: 'Vendor AI',
+      status: 'active',
+      username: 'redis_vendor_ai_writer',
+      passwordSha256Hex: 'd'.repeat(64),
+      allowedStreams: ['img:stream'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+    };
+    const updates: Array<Record<string, unknown>> = [];
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(existing)),
+      findOneAndUpdate: jest.fn().mockImplementation((_filter, patch) => {
+        updates.push(patch);
+        return leanExecResult({
+          ...existing,
+          ...patch.$set,
+        });
+      }),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const revoked = await service.revoke('demo', 'vendor-ai', 'admin-user');
+    const reactivated = await service.reactivate('demo', 'vendor-ai', 'admin-user');
+
+    expect(revoked.data.status).toBe('revoked');
+    expect(reactivated.data.status).toBe('active');
+    expect(updates[0]).toEqual(
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'revoked',
+          revokedBy: 'admin-user',
+        }),
+      }),
+    );
+    expect(updates[1]).toEqual(
+      expect.objectContaining({
+        $set: expect.objectContaining({ status: 'active' }),
+        $unset: { revokedAt: '', revokedBy: '' },
+      }),
+    );
+    expect(JSON.stringify(updates)).not.toContain('shown-once');
+  });
+});

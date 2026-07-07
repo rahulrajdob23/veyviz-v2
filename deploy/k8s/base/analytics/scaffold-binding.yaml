@@ -1,0 +1,139 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePackScaffoldBinding
+metadata:
+  name: analytics
+  labels:
+    app.kubernetes.io/name: analytics
+    app.kubernetes.io/component: scaffold-binding
+    veyviz.io/service-pack-slice: analytics-lnpr
+  annotations:
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+spec:
+  servicePackRefs:
+    - analytics
+    - lnpr
+  capabilityPackRefs:
+    - analytics
+    - lnpr
+  foundation:
+    namespaceRole: tenant-or-shared-cell-workload
+    namespaceTemplate: veyviz-<env>-<cell-or-tier>
+    baseNamespaceRefs:
+      - veyviz-shared
+    requiredSurfaces:
+      - namespaces
+      - common-metadata
+  deployBindings:
+    bindingProfileRef: analytics-config-secret-bindings
+    mongoAuthorityBindingProfileRef: analytics-mongo-authority-placeholders
+    redisStreamBindingProfileRef: analytics-redis-stream-placeholders
+    lnprCompatibilityProfileRef: analytics-lnpr-compatibility-placeholders
+    configRefs:
+      - workload: analytics-service
+        configMapRef: analytics-service-config
+        dbEndpointRefs:
+          - analytics-mongodb
+          - analytics-redis
+        redisStreamRefs:
+          - analytics-perimeter
+          - analytics-footfall
+          - analytics-combined-optional
+          - analytics-lnpr-compatibility
+        mongoAuthorityRefs:
+          - analytics-history
+          - lnpr-events
+          - lpr-visit-sessions
+          - lpr-policies
+    overlayFillPoints:
+      - image tags or digests
+      - namespace
+      - workload identity google service account annotation
+      - Secret Manager resource names and versions
+      - MongoDB endpoint placeholders
+      - Redis endpoint placeholders
+      - Redis stream maxlen or trim enforcement values
+      - non-secret service discovery values
+  security:
+    workloadIdentity:
+      required: true
+      noServiceAccountJsonKeys: true
+      serviceAccounts:
+        - workload: analytics-service
+          serviceAccountRef: analytics-service
+    secretDelivery:
+      sourceOfTruth: google-secret-manager
+      secretValuesInGitOpsAllowed: false
+      refs:
+        - workload: analytics-service
+          delivery: csi-file-mount
+          placeholderRef: analytics-service-secret-manager-placeholder
+    dbEndpoints:
+      sourceOfTruth: environment-or-cell-overlay
+      publicDatabaseHostsAllowed: false
+      refs:
+        - workload: analytics-service
+          endpointRef: analytics-mongodb
+          durableAuthority: managed-mongodb
+          credentialSecretRef: analytics-service-secret-manager-placeholder
+        - workload: analytics-service
+          endpointRef: analytics-redis
+          durableAuthority: transient-bounded-streams-only
+          credentialSecretRef: analytics-service-secret-manager-placeholder
+    redisStreams:
+      sourceOfTruth: producer-contract-and-runtime-trim
+      redisDurableAuthority: false
+      refs:
+        - analytics-perimeter
+        - analytics-footfall
+        - analytics-combined-optional
+        - analytics-lnpr-compatibility
+    istio:
+      defaultInjection: disabled
+      optInOnly: true
+      meshScopes:
+        - workload: analytics-service
+          scope: analytics-internal-tcp
+  connectivity:
+    modeSource: TenantDeploymentProfile.spec.connectivity.mode
+    supportedModes:
+      - tailscale
+      - customer-vpn
+      - dual
+      - public-mtls
+    publicHttps:
+      surfaceRef: public-https
+      humanBrowserRouteIntents:
+        - analytics-page
+        - lnpr-page
+        - lpr-settings
+        - analytics-api-via-api-gateway-core
+      hostnamesDeferredToOverlays: true
+      staticIpDeferredToOverlays: true
+    privateMachineMedia:
+      surfaceRef: private-machine-media
+      routeIntents:
+        - external-ingest-lpr-recognitions
+      directRedisIngress: false
+      rawRtspPublishOwnedByAnalytics: false
+    deniedPublicExposure:
+      - redis
+      - mongodb
+      - analytics-service-tcp
+      - redis-stream-direct-writer
+      - raw-mqtt
+      - raw-rtsp-publish
+  overlayReadiness:
+    envOverlayPatches:
+      - image-tags-or-digests
+      - namespace
+      - workload-identity-gsa-annotation
+      - secret-manager-resource-names
+      - mongodb-and-redis-endpoints
+      - redis-stream-retention-values
+    tenantOverlayPatches:
+      - capability-pack-state
+      - service-pack-state-and-placement
+      - tenant-runtime-config
+      - tenant-route-bindings
+      - lnpr-compatibility-enabled-only-for-approved-legacy-producers

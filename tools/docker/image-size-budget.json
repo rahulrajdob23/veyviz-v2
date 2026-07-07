@@ -1,0 +1,49 @@
+{
+  "unit": "MB",
+  "images": [
+    {
+      "name": "local/veyviz-web",
+      "maxMb": 380
+    },
+    {
+      "name": "local/veyviz-api-gateway-core",
+      "maxMb": 280
+    },
+    {
+      "name": "local/veyviz-alerts-service",
+      "maxMb": 260
+    },
+    {
+      "name": "local/veyviz-topology-service",
+      "maxMb": 300
+    },
+    {
+      "name": "local/veyviz-recordings-service",
+      "maxMb": 260
+    },
+    {
+      "name": "local/veyviz-watchlist-service",
+      "maxMb": 260
+    },
+    {
+      "name": "local/veyviz-reports-service",
+      "maxMb": 280
+    },
+    {
+      "name": "local/veyviz-analytics-service",
+      "maxMb": 280
+    },
+    {
+      "name": "local/veyviz-mqtt-bridge",
+      "maxMb": 230
+    },
+    {
+      "name": "local/veyviz-signaling",
+      "maxMb": 230
+    },
+    {
+      "name": "local/veyviz-cloud-processor",
+      "maxMb": 760
+    }
+  ]
+}

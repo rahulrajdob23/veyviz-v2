@@ -1,0 +1,35 @@
+{
+  "suite": "vendor-provider-smtp-auth-check",
+  "ok": true,
+  "failureKind": null,
+  "host": "smtp-relay.brevo.com",
+  "port": 587,
+  "secure": false,
+  "credentialSources": {
+    "user": "VEYVIZ_REPORTS_SMTP_USER",
+    "pass": "VEYVIZ_REPORTS_SMTP_PASS"
+  },
+  "checks": [
+    {
+      "ok": true,
+      "name": "smtp host configured",
+      "detail": "SMTP host is configured."
+    },
+    {
+      "ok": true,
+      "name": "smtp user configured",
+      "detail": "SMTP username source is configured."
+    },
+    {
+      "ok": true,
+      "name": "smtp password configured",
+      "detail": "SMTP password source is configured."
+    },
+    {
+      "ok": true,
+      "name": "smtp auth verify",
+      "detail": "SMTP provider accepted non-sending auth verification."
+    }
+  ],
+  "failed": []
+}

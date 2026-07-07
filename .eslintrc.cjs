@@ -1,0 +1,74 @@
+module.exports = {
+  root: true,
+  ignorePatterns: [
+    'node_modules',
+    'dist',
+    '.next',
+    'coverage',
+    'pnpm-lock.yaml',
+    'prettier.config.mjs',
+  ],
+  env: {
+    es2021: true,
+  },
+  overrides: [
+    {
+      files: ['apps/web/**/*.{ts,tsx}'],
+      extends: ['next/core-web-vitals', 'plugin:@typescript-eslint/recommended', 'prettier'],
+      parser: '@typescript-eslint/parser',
+      parserOptions: {
+        project: 'apps/web/tsconfig.json',
+        tsconfigRootDir: __dirname,
+      },
+      settings: {
+        next: {
+          rootDir: ['apps/web/'],
+        },
+      },
+      rules: {},
+    },
+    {
+      files: ['services/**/*.{ts,tsx}', 'libs/**/*.{ts,tsx}'],
+      excludedFiles: ['**/*.d.ts'],
+      extends: ['plugin:@typescript-eslint/recommended', 'prettier'],
+      parser: '@typescript-eslint/parser',
+      parserOptions: {
+        tsconfigRootDir: __dirname,
+        project: [
+          'services/api-gateway/tsconfig.json',
+          'services/alerts/tsconfig.json',
+          'services/topology/tsconfig.json',
+          'services/recordings/tsconfig.json',
+          'services/reports/tsconfig.json',
+          'services/analytics/tsconfig.json',
+          'services/lpr/tsconfig.json',
+          'services/legal/tsconfig.json',
+          'services/policy-audit/tsconfig.json',
+          'services/operations-ledger/tsconfig.json',
+          'services/device-identity/tsconfig.json',
+          'services/forensics/tsconfig.json',
+          'services/redis-publisher-bridge/tsconfig.json',
+          'services/watchlist/tsconfig.json',
+          'services/mqtt-bridge/tsconfig.json',
+          'services/signaling/tsconfig.json',
+          'services/runtime-config-controller/tsconfig.json',
+          'libs/contracts/tsconfig.json',
+          'libs/data-authority/tsconfig.json',
+          'libs/shared/tsconfig.json',
+          'libs/runtime-config/tsconfig.json',
+        ],
+      },
+      env: {
+        node: true,
+      },
+      rules: {
+        '@typescript-eslint/no-unused-vars': [
+          'warn',
+          { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+        ],
+        '@typescript-eslint/no-explicit-any': 'warn',
+        '@typescript-eslint/no-unsafe-function-type': 'warn',
+      },
+    },
+  ],
+};

@@ -1,0 +1,128 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_live_live_service_spec_ts",
+      "label": "live.service.spec.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "live_service_spec_baseuser",
+      "label": "baseUser()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L6"
+    },
+    {
+      "id": "live_service_spec_createservice",
+      "label": "createService()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L22"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_live_live_service_spec_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_live_live_service_spec_ts",
+      "target": "rxjs",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_live_live_service_spec_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_live_live_service_spec_ts",
+      "target": "api_gateway_src_api_live_live_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_live_live_service_spec_ts",
+      "target": "live_service_spec_baseuser",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_live_live_service_spec_ts",
+      "target": "live_service_spec_createservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_live_live_service_spec_ts",
+      "target": "live_service_spec_createservice",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L303",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "live_service_spec_createservice",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L24"
+    },
+    {
+      "caller_nid": "live_service_spec_createservice",
+      "callee": "mockResolvedValue",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "live_service_spec_createservice",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "live_service_spec_createservice",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L305"
+    },
+    {
+      "caller_nid": "live_service_spec_createservice",
+      "callee": "mockResolvedValue",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L306"
+    },
+    {
+      "caller_nid": "live_service_spec_createservice",
+      "callee": "fn",
+      "source_file": "api-gateway\\src\\api\\live\\live.service.spec.ts",
+      "source_location": "L306"
+    }
+  ]
+}

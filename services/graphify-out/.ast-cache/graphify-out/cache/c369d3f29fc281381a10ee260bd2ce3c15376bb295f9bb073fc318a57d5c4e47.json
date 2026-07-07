@@ -1,0 +1,126 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_auth_internal_service_guard_ts",
+      "label": "internal-service.guard.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "internal_service_guard_internalserviceguard",
+      "label": "InternalServiceGuard",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L13"
+    },
+    {
+      "id": "internal_service_guard_internalserviceguard_canactivate",
+      "label": ".canActivate()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L14"
+    },
+    {
+      "id": "internal_service_guard_internalserviceguard_extractheader",
+      "label": ".extractHeader()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L38"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_auth_internal_service_guard_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_internal_service_guard_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_auth_internal_service_guard_ts",
+      "target": "internal_service_guard_internalserviceguard",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_guard_internalserviceguard",
+      "target": "internal_service_guard_internalserviceguard_canactivate",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_guard_internalserviceguard",
+      "target": "internal_service_guard_internalserviceguard_extractheader",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_service_guard_internalserviceguard_canactivate",
+      "target": "internal_service_guard_internalserviceguard_extractheader",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L28",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "internal_service_guard_internalserviceguard_canactivate",
+      "callee": "getRequest",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "internal_service_guard_internalserviceguard_canactivate",
+      "callee": "switchToHttp",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L15"
+    },
+    {
+      "caller_nid": "internal_service_guard_internalserviceguard_canactivate",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "internal_service_guard_internalserviceguard_extractheader",
+      "callee": "isArray",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "internal_service_guard_internalserviceguard_extractheader",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "internal_service_guard_internalserviceguard_extractheader",
+      "callee": "trim",
+      "source_file": "api-gateway\\src\\auth\\internal-service.guard.ts",
+      "source_location": "L47"
+    }
+  ]
+}

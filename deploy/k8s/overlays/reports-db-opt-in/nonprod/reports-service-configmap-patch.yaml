@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reports-service-config
+  annotations:
+    veyviz.io/not-production: 'true'
+    db.veyviz.com/reports-opt-in-validation: nonprod-only
+    db.veyviz.com/runtime-cutover-approved: 'false'
+data:
+  REPORTS_DATABASE_CONFIG_OPT_IN: 'true'
+  REPORTS_DATABASE_ISOLATION_MODE: logical-db-per-service
+  REPORTS_DATABASE_CLUSTER_REF: shared-managed-mongodb
+  REPORTS_MONGO_URI_FILE: /run/secrets/veyviz/reports-mongo-uri
+  REPORTS_MONGO_DB: veyviz_reports
+  REPORTS_MONGO_USER: veyviz_reports_app
+  REPORTS_MONGO_PASSWORD_FILE: /run/secrets/veyviz/reports-mongo-password

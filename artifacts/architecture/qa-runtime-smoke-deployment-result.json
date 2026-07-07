@@ -1,0 +1,62 @@
+{
+  "phase": "3K-V-STD",
+  "capturedAt": "2026-06-05T04:55:00.000Z",
+  "projectId": "veyviz-qa",
+  "cluster": "veyviz-qa-gke-asia-south1",
+  "namespace": "veyviz-qa",
+  "expectedAccount": "quadbridgeltd@gmail.com",
+  "activeAccountObserved": "quadbridgeltd@gmail.com",
+  "activeProjectObserved": "veyviz-qa",
+  "kubectlContext": "gke_veyviz-qa_asia-south1_veyviz-qa-gke-asia-south1",
+  "mutationScope": "deploy-internal-qa-reports-api-gateway-runtime-smoke",
+  "runtimeMode": "internal-clusterip-smoke",
+  "redFirstEvidence": {
+    "apiGatewayInitialRolloutReady": false,
+    "apiGatewayInitialFailure": "missing WS_TICKET_SECRET at module import",
+    "remediation": "rotated QA runtime secret and added WS_TICKET_SECRET as a secret-backed environment variable on the QA API Gateway Deployment",
+    "apiGatewayRolloutReadyAfterRemediation": true
+  },
+  "temporaryQaMongoCreatedOrVerified": true,
+  "reportsDbMode": "temporary-in-cluster-mongo-for-qa-validation-only",
+  "reportsDbOptInEnabled": true,
+  "kubernetesSecretsCreatedOrVerified": [
+    "qa-runtime-internal-token",
+    "qa-reports-mongo-auth"
+  ],
+  "statefulSetsCreatedOrVerified": ["qa-reports-mongo"],
+  "deploymentsCreatedOrVerified": ["reports-service", "api-gateway"],
+  "servicesCreatedOrVerified": [
+    "qa-reports-mongo",
+    "reports-service",
+    "api-gateway"
+  ],
+  "serviceTypes": {
+    "qa-reports-mongo": "ClusterIP",
+    "reports-service": "ClusterIP",
+    "api-gateway": "ClusterIP"
+  },
+  "ingressCreated": false,
+  "loadBalancerServiceCreated": false,
+  "nodePortServiceCreated": false,
+  "reportsImage": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/reports@sha256:c0f63b764d776a4514c9a87ccf75b73afcdaf3965d0bba8f931f8c6f2962287d",
+  "apiGatewayImage": "asia-south1-docker.pkg.dev/veyviz-qa/veyviz-qa/api-gateway@sha256:88575c4f22f56ef93138b1dffaba2de856a65a6dce523b84785c6146b06aa75d",
+  "latestTagUsed": false,
+  "reportsRolloutReady": true,
+  "apiGatewayRolloutReady": true,
+  "mongoRolloutReady": true,
+  "apiGatewayHealthStatus": 200,
+  "protectedReportsApiSmokeSkipped": true,
+  "protectedReportsApiSmokeSkipReason": "valid QA auth token not available in this phase",
+  "workloadIdentityStillMapped": true,
+  "productionConfigChanged": false,
+  "serviceSourceChanged": false,
+  "externalContractsChanged": false,
+  "tenantSemanticsChanged": false,
+  "natsOrServiceMeshAdded": false,
+  "remainingBeforeRuntimeValidation": [
+    "provide valid QA user/service auth for protected reports API smoke",
+    "run tenant negative tests",
+    "capture reports DB opt-in validation evidence",
+    "decide public ingress or internal-only validation path"
+  ]
+}

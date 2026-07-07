@@ -1,0 +1,76 @@
+{
+  "nodes": [
+    {
+      "id": "reports_src_services_report_settings_service_spec_ts",
+      "label": "report-settings.service.spec.ts",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "report_settings_service_spec_createmodelmock",
+      "label": "createModelMock()",
+      "file_type": "code",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L3"
+    }
+  ],
+  "edges": [
+    {
+      "source": "reports_src_services_report_settings_service_spec_ts",
+      "target": "reports_src_services_report_settings_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "reports_src_services_report_settings_service_spec_ts",
+      "target": "report_settings_service_spec_createmodelmock",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "report_settings_service_spec_createmodelmock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L4"
+    },
+    {
+      "caller_nid": "report_settings_service_spec_createmodelmock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L5"
+    },
+    {
+      "caller_nid": "report_settings_service_spec_createmodelmock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L6"
+    },
+    {
+      "caller_nid": "report_settings_service_spec_createmodelmock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L9"
+    },
+    {
+      "caller_nid": "report_settings_service_spec_createmodelmock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L12"
+    },
+    {
+      "caller_nid": "report_settings_service_spec_createmodelmock",
+      "callee": "fn",
+      "source_file": "reports\\src\\services\\report-settings.service.spec.ts",
+      "source_location": "L17"
+    }
+  ]
+}

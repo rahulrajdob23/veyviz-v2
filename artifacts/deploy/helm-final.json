@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "veyviz.deploy.helmFinal.v1",
+  "capturedAtUtc": "2026-07-04T10:16:22.625Z",
+  "branch": "codex/fpc-deploy",
+  "commit": "49113f148dfc0d2600bf4ba0088940040c795654",
+  "approvedEnvironment": {
+    "projectId": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "cluster": "vevyiz-tenants-gke-asia-south1",
+    "region": "asia-south1",
+    "registry": "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz"
+  },
+  "digestOverlay": "artifacts/deploy/fpc-cloudbuild-image-digests.values.yaml",
+  "releaseBeforeDeploy": {
+    "name": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "revision": "149",
+    "status": "deployed",
+    "updated": "2026-07-03 12:51:32.2459183 +0530 IST",
+    "chart": "veyviz-hub-0.1.0",
+    "appVersion": "1.0.0"
+  },
+  "commands": [
+    {
+      "command": "helm lint deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml -f artifacts/deploy/fpc-cloudbuild-image-digests.values.yaml",
+      "exitCode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "helm template vevyiz-tenants deploy/helm/veyviz-hub -n vevyiz-tenants -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml -f artifacts/deploy/fpc-cloudbuild-image-digests.values.yaml",
+      "exitCode": 0,
+      "status": "passed",
+      "renderedLines": 17391
+    },
+    {
+      "command": "node tools/deploy/validate-helm-runtime-chart.mjs -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml -f artifacts/deploy/fpc-cloudbuild-image-digests.values.yaml --require-digests",
+      "exitCode": 1,
+      "status": "failed",
+      "reason": "external/support images are still tag-based or not mirrored by digest",
+      "nonDigestImages": [
+        "docker.io/library/haproxy:2.9-alpine",
+        "clamav/clamav:stable",
+        "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.18.3",
+        "bluenviron/mediamtx:1.15.5",
+        "coturn/coturn:4.5.2",
+        "mongo:7",
+        "vernemq/vernemq:1.13.0",
+        "registry.k8s.io/kubectl:v1.30.0"
+      ]
+    }
+  ],
+  "upgrade": {
+    "executed": false,
+    "reason": "Helm upgrade/install blocked because Terraform plan is not clean and production digest validation fails for external/support images."
+  },
+  "guardrails": {
+    "localDockerBuild": false,
+    "localDockerPush": false,
+    "terraformApply": false,
+    "helmUpgradeOrInstall": false,
+    "kubectlApplyEditPatchDelete": false,
+    "manualGcpConsoleEdit": false,
+    "manualSecretManagerEdit": false,
+    "secretValuesPrinted": false,
+    "directDbMutation": false,
+    "forbiddenProjectUsed": false
+  }
+}

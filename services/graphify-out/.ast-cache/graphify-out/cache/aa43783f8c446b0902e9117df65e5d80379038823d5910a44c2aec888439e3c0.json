@@ -1,0 +1,197 @@
+{
+  "nodes": [
+    {
+      "id": "alerts_src_i18n_alert_i18n_ts",
+      "label": "alert-i18n.ts",
+      "file_type": "code",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "alert_i18n_readlocalehint",
+      "label": "readLocaleHint()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L29"
+    },
+    {
+      "id": "alert_i18n_resolvelocalefromvalue",
+      "label": "resolveLocaleFromValue()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L37"
+    },
+    {
+      "id": "alert_i18n_extractlocalecandidates",
+      "label": "extractLocaleCandidates()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L45"
+    },
+    {
+      "id": "alert_i18n_resolvealertlocale",
+      "label": "resolveAlertLocale()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L82"
+    },
+    {
+      "id": "alert_i18n_createalerti18n",
+      "label": "createAlertI18n()",
+      "file_type": "code",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L94"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alerts_src_i18n_alert_i18n_ts",
+      "target": "alerts_src_i18n_ar_alert",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_i18n_alert_i18n_ts",
+      "target": "alerts_src_i18n_en_alert",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_i18n_alert_i18n_ts",
+      "target": "alert_i18n_readlocalehint",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_i18n_alert_i18n_ts",
+      "target": "alert_i18n_resolvelocalefromvalue",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_i18n_alert_i18n_ts",
+      "target": "alert_i18n_extractlocalecandidates",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L45",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_i18n_alert_i18n_ts",
+      "target": "alert_i18n_resolvealertlocale",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L82",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_src_i18n_alert_i18n_ts",
+      "target": "alert_i18n_createalerti18n",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L94",
+      "weight": 1.0
+    },
+    {
+      "source": "alert_i18n_resolvelocalefromvalue",
+      "target": "alert_i18n_readlocalehint",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L38",
+      "weight": 1.0
+    },
+    {
+      "source": "alert_i18n_resolvealertlocale",
+      "target": "alert_i18n_extractlocalecandidates",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L85",
+      "weight": 1.0
+    },
+    {
+      "source": "alert_i18n_resolvealertlocale",
+      "target": "alert_i18n_resolvelocalefromvalue",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L86",
+      "weight": 1.0
+    },
+    {
+      "source": "alert_i18n_createalerti18n",
+      "target": "alert_i18n_resolvealertlocale",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L95",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "alert_i18n_readlocalehint",
+      "callee": "toLowerCase",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "alert_i18n_readlocalehint",
+      "callee": "trim",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "alert_i18n_resolvelocalefromvalue",
+      "callee": "startsWith",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L40"
+    },
+    {
+      "caller_nid": "alert_i18n_resolvelocalefromvalue",
+      "callee": "startsWith",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L41"
+    },
+    {
+      "caller_nid": "alert_i18n_extractlocalecandidates",
+      "callee": "isArray",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L52"
+    },
+    {
+      "caller_nid": "alert_i18n_extractlocalecandidates",
+      "callee": "flatMap",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L53"
+    },
+    {
+      "caller_nid": "alert_i18n_extractlocalecandidates",
+      "callee": "filter",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "alert_i18n_extractlocalecandidates",
+      "callee": "filter",
+      "source_file": "alerts\\src\\i18n\\alert-i18n.ts",
+      "source_location": "L60"
+    }
+  ]
+}

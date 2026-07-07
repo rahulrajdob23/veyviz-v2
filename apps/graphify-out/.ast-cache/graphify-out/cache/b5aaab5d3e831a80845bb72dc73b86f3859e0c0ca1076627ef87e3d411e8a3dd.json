@@ -1,0 +1,57 @@
+{
+  "nodes": [
+    {
+      "id": "web_tests_e2e_inventory_lnpr_settings_spec_ts",
+      "label": "inventory-lnpr-settings.spec.ts",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\inventory-lnpr-settings.spec.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "inventory_lnpr_settings_spec_createaccesssummary",
+      "label": "createAccessSummary()",
+      "file_type": "code",
+      "source_file": "web\\tests\\e2e\\inventory-lnpr-settings.spec.ts",
+      "source_location": "L5"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_tests_e2e_inventory_lnpr_settings_spec_ts",
+      "target": "test",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\inventory-lnpr-settings.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_inventory_lnpr_settings_spec_ts",
+      "target": "shared",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\inventory-lnpr-settings.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_inventory_lnpr_settings_spec_ts",
+      "target": "local_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\inventory-lnpr-settings.spec.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_tests_e2e_inventory_lnpr_settings_spec_ts",
+      "target": "inventory_lnpr_settings_spec_createaccesssummary",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\tests\\e2e\\inventory-lnpr-settings.spec.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

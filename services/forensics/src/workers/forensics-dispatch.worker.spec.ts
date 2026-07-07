@@ -1,0 +1,269 @@
+import { ForensicsDispatchWorker } from './forensics-dispatch.worker';
+import { type ForensicsSearchRecord } from '../services/forensics.types';
+
+describe('ForensicsDispatchWorker', () => {
+  const originalEnv = { ...process.env };
+  let currentSearch: ForensicsSearchRecord | undefined;
+
+  const store = {
+    findTimedOutTasks: jest.fn(async () => []),
+    updateSearch: jest.fn(async (_tenantId, _searchId, mutator) => {
+      currentSearch = mutator(
+        currentSearch ?? {
+          id: 'search-1',
+          tenantId: 'tenant-a',
+          status: 'queued' as const,
+          createdAt: '2026-04-09T00:00:00.000Z',
+          updatedAt: '2026-04-09T00:00:00.000Z',
+          source: {
+            type: 'approvedUrl',
+            url: 'https://allowed.example.com/video.mp4',
+          },
+          people: [
+            {
+              personId: 'person-1',
+              personName: 'Person 1',
+              faceUrl: 'https://allowed.example.com/face.jpg',
+            },
+          ],
+          tasks: [
+            {
+              taskId: 'task-1',
+              personId: 'person-1',
+              personName: 'Person 1',
+              status: 'queued' as const,
+              internalStatus: 'dispatch_pending' as const,
+              acceptedAt: '2026-04-09T00:00:00.000Z',
+              submittedAt: '2026-04-09T00:00:00.000Z',
+              updatedAt: '2026-04-09T00:00:00.000Z',
+            },
+          ],
+          results: [],
+          errors: [],
+        },
+      );
+      return currentSearch;
+    }),
+  };
+
+  const outbox = {
+    claimDueDispatches: jest.fn(),
+    markAccepted: jest.fn(),
+    markRetry: jest.fn(),
+    markDead: jest.fn(),
+  };
+
+  const processor = {
+    isEnabled: jest.fn(() => true),
+    submitSearchTask: jest.fn(),
+  };
+
+  const processorConfig = {
+    resolveProcessorEndpointUrl: jest.fn(async () => 'https://processor.example.com/api/search'),
+  };
+
+  const requireCurrentSearch = () => {
+    if (!currentSearch) {
+      throw new Error('expected current search to be updated');
+    }
+    return currentSearch;
+  };
+
+  beforeEach(() => {
+    process.env = {
+      ...originalEnv,
+      FORENSICS_DISPATCH_POLL_MS: '1000',
+      FORENSICS_DISPATCH_BATCH_SIZE: '10',
+      FORENSICS_DISPATCH_MAX_ATTEMPTS: '3',
+      FORENSICS_DISPATCH_INITIAL_BACKOFF_MS: '250',
+      FORENSICS_DISPATCH_MAX_BACKOFF_MS: '1000',
+    };
+    currentSearch = undefined;
+    jest.clearAllMocks();
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it('marks accepted dispatches running only after the processor accepts them', async () => {
+    const worker = new ForensicsDispatchWorker(
+      outbox as never,
+      processorConfig as never,
+      processor as never,
+      store as never,
+    );
+
+    outbox.claimDueDispatches.mockResolvedValueOnce([
+      {
+        id: 'dispatch-1',
+        tenantId: 'tenant-a',
+        searchId: 'search-1',
+        taskId: 'task-1',
+        personId: 'person-1',
+        status: 'processing',
+        attemptCount: 1,
+        maxAttempts: 3,
+        createdAt: '2026-04-09T00:00:00.000Z',
+        updatedAt: '2026-04-09T00:00:00.000Z',
+        nextAttemptAt: Date.now(),
+        request: {
+          searchId: 'search-1',
+          taskId: 'task-1',
+          tenantId: 'tenant-a',
+          callbackUrl: 'https://hub.example.com/ingest-api/api/forensics/callbacks/search-results',
+          source: {
+            type: 'approvedUrl',
+            url: 'https://allowed.example.com/video.mp4',
+          },
+          person: {
+            personId: 'person-1',
+            personName: 'Person 1',
+            faceUrl: 'https://allowed.example.com/face.jpg',
+          },
+        },
+      },
+    ]);
+    outbox.claimDueDispatches.mockResolvedValueOnce([]);
+    processor.submitSearchTask.mockResolvedValueOnce({
+      accepted: true,
+      externalJobId: 'job-1',
+    });
+
+    await worker.drainOnce();
+
+    expect(processor.submitSearchTask).toHaveBeenCalledTimes(1);
+    expect(outbox.markAccepted).toHaveBeenCalledTimes(1);
+    expect(store.updateSearch).toHaveBeenCalledTimes(1);
+    const search = requireCurrentSearch();
+    expect(search.tasks[0].status).toBe('queued');
+    expect(search.tasks[0].internalStatus).toBe('submitted');
+    expect(search.tasks[0].processorJobId).toBe('job-1');
+  });
+
+  it('backs off and retries when the processor rejects a dispatch', async () => {
+    const worker = new ForensicsDispatchWorker(
+      outbox as never,
+      processorConfig as never,
+      processor as never,
+      store as never,
+    );
+
+    outbox.claimDueDispatches.mockResolvedValueOnce([
+      {
+        id: 'dispatch-2',
+        tenantId: 'tenant-a',
+        searchId: 'search-1',
+        taskId: 'task-1',
+        personId: 'person-1',
+        status: 'processing',
+        attemptCount: 1,
+        maxAttempts: 3,
+        createdAt: '2026-04-09T00:00:00.000Z',
+        updatedAt: '2026-04-09T00:00:00.000Z',
+        nextAttemptAt: Date.now(),
+        request: {
+          searchId: 'search-1',
+          taskId: 'task-1',
+          tenantId: 'tenant-a',
+          callbackUrl: 'https://hub.example.com/ingest-api/api/forensics/callbacks/search-results',
+          source: {
+            type: 'approvedUrl',
+            url: 'https://allowed.example.com/video.mp4',
+          },
+          person: {
+            personId: 'person-1',
+            personName: 'Person 1',
+            faceUrl: 'https://allowed.example.com/face.jpg',
+          },
+        },
+      },
+    ]);
+    outbox.claimDueDispatches.mockResolvedValueOnce([]);
+    processor.submitSearchTask.mockRejectedValueOnce(new Error('processor unavailable'));
+
+    await worker.drainOnce();
+
+    expect(processor.submitSearchTask).toHaveBeenCalledTimes(1);
+    expect(outbox.markRetry).toHaveBeenCalledTimes(1);
+    expect(outbox.markDead).not.toHaveBeenCalled();
+    expect(store.updateSearch).not.toHaveBeenCalled();
+  });
+
+  it('marks submitted tasks timed out when callbacks never arrive before the timeout window', async () => {
+    process.env.FORENSICS_TASK_TIMEOUT_MS = '1000';
+    const worker = new ForensicsDispatchWorker(
+      outbox as never,
+      processorConfig as never,
+      processor as never,
+      store as never,
+    );
+
+    currentSearch = {
+      id: 'search-1',
+      tenantId: 'tenant-a',
+      status: 'queued' as const,
+      createdAt: '2026-04-09T00:00:00.000Z',
+      updatedAt: '2026-04-09T00:00:00.000Z',
+      source: {
+        type: 'approvedUrl',
+        url: 'https://allowed.example.com/video.mp4',
+      },
+      people: [
+        {
+          personId: 'person-1',
+          personName: 'Person 1',
+          faceUrl: 'https://allowed.example.com/face.jpg',
+        },
+      ],
+      tasks: [
+        {
+          taskId: 'task-1',
+          personId: 'person-1',
+          personName: 'Person 1',
+          status: 'queued' as const,
+          internalStatus: 'submitted' as const,
+          acceptedAt: '2026-04-09T00:00:00.000Z',
+          submittedAt: '2026-04-09T00:00:00.000Z',
+          updatedAt: '2026-04-09T00:00:00.000Z',
+          processorJobId: 'job-1',
+        },
+      ],
+      results: [],
+      errors: [],
+    };
+    outbox.claimDueDispatches.mockResolvedValueOnce([]);
+    store.findTimedOutTasks.mockResolvedValueOnce([
+      {
+        tenantId: 'tenant-a',
+        searchId: 'search-1',
+        taskId: 'task-1',
+      },
+    ]);
+
+    await worker.drainOnce();
+
+    expect(store.findTimedOutTasks).toHaveBeenCalledTimes(1);
+    const search = requireCurrentSearch();
+    expect(search.tasks[0].internalStatus).toBe('timed_out');
+    expect(search.tasks[0].status).toBe('error');
+    expect(search.tasks[0].timedOutAt).toBeDefined();
+    expect(search.errors[0]?.message).toBe('processor callback timed out');
+  });
+
+  it('does not claim dispatches while processor integration is disabled', async () => {
+    processor.isEnabled.mockReturnValueOnce(false);
+    const worker = new ForensicsDispatchWorker(
+      outbox as never,
+      processorConfig as never,
+      processor as never,
+      store as never,
+    );
+
+    const processed = await worker.drainOnce();
+
+    expect(processed).toBe(0);
+    expect(outbox.claimDueDispatches).not.toHaveBeenCalled();
+    expect(processor.submitSearchTask).not.toHaveBeenCalled();
+  });
+});

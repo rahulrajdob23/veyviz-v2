@@ -1,0 +1,23 @@
+# syntax=docker/dockerfile:1.7
+FROM node:20-alpine AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+ENV HUSKY=0
+RUN corepack enable pnpm
+
+FROM base AS builder
+WORKDIR /app
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY services/integration-dispatcher/package.json services/integration-dispatcher/package.json
+ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+  pnpm install ${PNPM_INSTALL_OPTIONS} --filter @veyviz/integration-dispatcher...
+COPY services/integration-dispatcher ./services/integration-dispatcher
+RUN pnpm --filter @veyviz/integration-dispatcher deploy --prod /out
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /out ./
+EXPOSE 4012
+CMD ["node", "src/main.mjs"]

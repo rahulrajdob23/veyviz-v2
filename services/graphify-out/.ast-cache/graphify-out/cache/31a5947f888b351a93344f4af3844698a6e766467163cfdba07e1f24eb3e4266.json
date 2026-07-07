@@ -1,0 +1,160 @@
+{
+  "nodes": [
+    {
+      "id": "analytics_src_domains_internal_auth_ts",
+      "label": "internal-auth.ts",
+      "file_type": "code",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "internal_auth_requireinternalservicetoken",
+      "label": "requireInternalServiceToken()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L9"
+    },
+    {
+      "id": "internal_auth_normalizetoken",
+      "label": "normalizeToken()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "internal_auth_hashtoken",
+      "label": "hashToken()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L30"
+    },
+    {
+      "id": "internal_auth_getinternalservicetoken",
+      "label": "getInternalServiceToken()",
+      "file_type": "code",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L34"
+    }
+  ],
+  "edges": [
+    {
+      "source": "analytics_src_domains_internal_auth_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_domains_internal_auth_ts",
+      "target": "crypto",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_domains_internal_auth_ts",
+      "target": "internal_auth_requireinternalservicetoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_domains_internal_auth_ts",
+      "target": "internal_auth_normalizetoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_domains_internal_auth_ts",
+      "target": "internal_auth_hashtoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "analytics_src_domains_internal_auth_ts",
+      "target": "internal_auth_getinternalservicetoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_auth_requireinternalservicetoken",
+      "target": "internal_auth_getinternalservicetoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_auth_requireinternalservicetoken",
+      "target": "internal_auth_normalizetoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "internal_auth_requireinternalservicetoken",
+      "target": "internal_auth_hashtoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L18",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "internal_auth_requireinternalservicetoken",
+      "callee": "timingSafeEqual",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L21"
+    },
+    {
+      "caller_nid": "internal_auth_normalizetoken",
+      "callee": "trim",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "internal_auth_hashtoken",
+      "callee": "digest",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "internal_auth_hashtoken",
+      "callee": "update",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "internal_auth_hashtoken",
+      "callee": "createHash",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L31"
+    },
+    {
+      "caller_nid": "internal_auth_getinternalservicetoken",
+      "callee": "trim",
+      "source_file": "analytics\\src\\domains\\internal-auth.ts",
+      "source_location": "L35"
+    }
+  ]
+}

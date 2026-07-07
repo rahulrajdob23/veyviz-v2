@@ -1,0 +1,19 @@
+{
+  "requirement_id": "V8.1.2",
+  "status": "N/A",
+  "recorded_at_utc": "2026-03-08T00:00:00Z",
+  "operator": "codex",
+  "environment": "repo-review",
+  "component": "authorization-documentation",
+  "method": "manual scope review",
+  "steps": [
+    "Reviewed the documented IAM permission taxonomy and constraints model.",
+    "Reviewed representative API controllers and confirmed permissions are modeled at resource-operation level, not per field.",
+    "Confirmed the current product does not define a field-level authorization feature or field-specific permission catalog."
+  ],
+  "artifacts": [
+    "docs/security/asvs/v5.0.0-L2/evidence/v8-authorization-review.md",
+    "docs/iam-gcp-inspired-authorization-model.md"
+  ],
+  "notes": "The current product does not implement field-level authorization semantics. This ASVS row is out of scope for the present authorization model and is therefore recorded as N/A."
+}

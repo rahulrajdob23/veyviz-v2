@@ -1,0 +1,278 @@
+{
+  "nodes": [
+    {
+      "id": "web_lib_auth_request_auth_ts",
+      "label": "request-auth.ts",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "request_auth_unauthorizedresponse",
+      "label": "unauthorizedResponse()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L24"
+    },
+    {
+      "id": "request_auth_normalizedstring",
+      "label": "normalizedString()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L28"
+    },
+    {
+      "id": "request_auth_sessionhandlefromtoken",
+      "label": "sessionHandleFromToken()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L32"
+    },
+    {
+      "id": "request_auth_allowlegacyaccesstokenfallback",
+      "label": "allowLegacyAccessTokenFallback()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L36"
+    },
+    {
+      "id": "request_auth_requirerequestauth",
+      "label": "requireRequestAuth()",
+      "file_type": "code",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L40"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "server",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "jwt",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "session_store",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "keycloak",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "nextauth_token",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L6",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "local_e2e_auth",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "request_auth_unauthorizedresponse",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "request_auth_normalizedstring",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L28",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "request_auth_sessionhandlefromtoken",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "request_auth_allowlegacyaccesstokenfallback",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L36",
+      "weight": 1.0
+    },
+    {
+      "source": "web_lib_auth_request_auth_ts",
+      "target": "request_auth_requirerequestauth",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L40",
+      "weight": 1.0
+    },
+    {
+      "source": "request_auth_sessionhandlefromtoken",
+      "target": "request_auth_normalizedstring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "request_auth_allowlegacyaccesstokenfallback",
+      "target": "request_auth_normalizedstring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L37",
+      "weight": 1.0
+    },
+    {
+      "source": "request_auth_requirerequestauth",
+      "target": "request_auth_unauthorizedresponse",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L46",
+      "weight": 1.0
+    },
+    {
+      "source": "request_auth_requirerequestauth",
+      "target": "request_auth_normalizedstring",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L49",
+      "weight": 1.0
+    },
+    {
+      "source": "request_auth_requirerequestauth",
+      "target": "request_auth_sessionhandlefromtoken",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "request_auth_requirerequestauth",
+      "target": "request_auth_allowlegacyaccesstokenfallback",
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L92",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "request_auth_unauthorizedresponse",
+      "callee": "json",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "request_auth_normalizedstring",
+      "callee": "trim",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L29"
+    },
+    {
+      "caller_nid": "request_auth_allowlegacyaccesstokenfallback",
+      "callee": "isLocalE2EAuthEnabled",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L37"
+    },
+    {
+      "caller_nid": "request_auth_requirerequestauth",
+      "callee": "readNextAuthToken",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L43"
+    },
+    {
+      "caller_nid": "request_auth_requirerequestauth",
+      "callee": "isArray",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "request_auth_requirerequestauth",
+      "callee": "filter",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L52"
+    },
+    {
+      "caller_nid": "request_auth_requirerequestauth",
+      "callee": "readAuthSession",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "request_auth_requirerequestauth",
+      "callee": "now",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "request_auth_requirerequestauth",
+      "callee": "refreshStoredAuthSession",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L66"
+    },
+    {
+      "caller_nid": "request_auth_requirerequestauth",
+      "callee": "json",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "request_auth_requirerequestauth",
+      "callee": "saveAuthSession",
+      "source_file": "web\\lib\\auth\\request-auth.ts",
+      "source_location": "L76"
+    }
+  ]
+}

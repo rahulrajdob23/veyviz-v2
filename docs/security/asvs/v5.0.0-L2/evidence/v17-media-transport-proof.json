@@ -1,0 +1,130 @@
+{
+  "generated_at_utc": "2026-03-24T16:40:54.537Z",
+  "scope": [
+    "V17.2.2",
+    "V17.2.3",
+    "V17.2.4"
+  ],
+  "checks": [
+    {
+      "id": "mediamtx.webrtc.encryption.enabled",
+      "ok": true,
+      "evidence": "mediamtx.yml contains webrtcEncryption: yes",
+      "blocker": null
+    },
+    {
+      "id": "mediamtx.webrtc.server.key.cert.pinned",
+      "ok": true,
+      "evidence": "mediamtx.yml pins DTLS key/cert mount paths",
+      "blocker": null
+    },
+    {
+      "id": "turn.config.secure.flags.present",
+      "ok": true,
+      "evidence": "docker-compose.vm.yml includes required TURN hardening flags",
+      "blocker": null
+    },
+    {
+      "id": "runtime.turn.container.running",
+      "ok": false,
+      "evidence": "inspect running=false",
+      "blocker": "Start turn container before runtime verification."
+    },
+    {
+      "id": "runtime.webrtc.negotiated.srtp.profile.asserted",
+      "ok": true,
+      "evidence": "{\"pre\":{\"label\":\"pre\",\"connectionState\":\"connected\",\"iceState\":\"connected\",\"framesDecoded\":0,\"framesReceived\":0,\"bytesReceived\":2546,\"packetsLost\":0,\"ssrc\":2525904352,\"srtpCipher\":\"AES_CM_128_HMAC_SHA1_80\",\"dtlsCipher\":\"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256\",\"selectedCandidatePairId\":\"CPCSeCal75_9IM5YqLV\"},\"postMalformed\":{\"label\":\"post_malformed\",\"connectionState\":\"connected\",\"iceState\":\"connected\",\"framesDecoded\":107,\"framesReceived\":107,\"bytesReceived\":188284,\"packetsLost\":0,\"ssrc\":2525904352,\"srtpCipher\":\"AES_CM_128_HMAC_SHA1_80\",\"dtlsCipher\":\"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256\",\"selectedCandidatePairId\":\"CPCSeCal75_9IM5YqLV\"}}",
+      "blocker": null
+    },
+    {
+      "id": "runtime.webrtc.forged.srtp.like.traffic.rejected",
+      "ok": true,
+      "evidence": "{\"pre\":{\"label\":\"pre\",\"connectionState\":\"connected\",\"iceState\":\"connected\",\"framesDecoded\":0,\"framesReceived\":0,\"bytesReceived\":2546,\"packetsLost\":0,\"ssrc\":2525904352,\"srtpCipher\":\"AES_CM_128_HMAC_SHA1_80\",\"dtlsCipher\":\"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256\",\"selectedCandidatePairId\":\"CPCSeCal75_9IM5YqLV\"},\"postForged\":{\"label\":\"post_forged\",\"connectionState\":\"connected\",\"iceState\":\"connected\",\"framesDecoded\":47,\"framesReceived\":47,\"bytesReceived\":96889,\"packetsLost\":0,\"ssrc\":2525904352,\"srtpCipher\":\"AES_CM_128_HMAC_SHA1_80\",\"dtlsCipher\":\"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256\",\"selectedCandidatePairId\":\"CPCSeCal75_9IM5YqLV\"}}",
+      "blocker": null
+    },
+    {
+      "id": "runtime.webrtc.malformed.udp.resilient",
+      "ok": true,
+      "evidence": "{\"postForged\":{\"label\":\"post_forged\",\"connectionState\":\"connected\",\"iceState\":\"connected\",\"framesDecoded\":47,\"framesReceived\":47,\"bytesReceived\":96889,\"packetsLost\":0,\"ssrc\":2525904352,\"srtpCipher\":\"AES_CM_128_HMAC_SHA1_80\",\"dtlsCipher\":\"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256\",\"selectedCandidatePairId\":\"CPCSeCal75_9IM5YqLV\"},\"postMalformed\":{\"label\":\"post_malformed\",\"connectionState\":\"connected\",\"iceState\":\"connected\",\"framesDecoded\":107,\"framesReceived\":107,\"bytesReceived\":188284,\"packetsLost\":0,\"ssrc\":2525904352,\"srtpCipher\":\"AES_CM_128_HMAC_SHA1_80\",\"dtlsCipher\":\"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256\",\"selectedCandidatePairId\":\"CPCSeCal75_9IM5YqLV\"},\"logFailures\":[]}",
+      "blocker": null
+    }
+  ],
+  "liveProof": {
+    "ok": true,
+    "pre": {
+      "label": "pre",
+      "connectionState": "connected",
+      "iceState": "connected",
+      "framesDecoded": 0,
+      "framesReceived": 0,
+      "bytesReceived": 2546,
+      "packetsLost": 0,
+      "ssrc": 2525904352,
+      "srtpCipher": "AES_CM_128_HMAC_SHA1_80",
+      "dtlsCipher": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+      "selectedCandidatePairId": "CPCSeCal75_9IM5YqLV"
+    },
+    "postForged": {
+      "label": "post_forged",
+      "connectionState": "connected",
+      "iceState": "connected",
+      "framesDecoded": 47,
+      "framesReceived": 47,
+      "bytesReceived": 96889,
+      "packetsLost": 0,
+      "ssrc": 2525904352,
+      "srtpCipher": "AES_CM_128_HMAC_SHA1_80",
+      "dtlsCipher": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+      "selectedCandidatePairId": "CPCSeCal75_9IM5YqLV"
+    },
+    "postMalformed": {
+      "label": "post_malformed",
+      "connectionState": "connected",
+      "iceState": "connected",
+      "framesDecoded": 107,
+      "framesReceived": 107,
+      "bytesReceived": 188284,
+      "packetsLost": 0,
+      "ssrc": 2525904352,
+      "srtpCipher": "AES_CM_128_HMAC_SHA1_80",
+      "dtlsCipher": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+      "selectedCandidatePairId": "CPCSeCal75_9IM5YqLV"
+    },
+    "logTail": [
+      "2026/03/24 16:40:35 INF [RTSP] [conn 172.30.0.1:62894] opened",
+      "2026/03/24 16:40:35 INF [RTSP] [session 01abda11] created by 172.30.0.1:62894",
+      "2026/03/24 16:40:35 INF [RTSP] [session 01abda11] is publishing to path 'agents/asvs-v17/cam-01/hd_hevc', 1 track (H264)",
+      "2026/03/24 16:40:36 INF [RTSP] [conn 172.30.0.8:51322] opened",
+      "2026/03/24 16:40:36 INF [RTSP] [conn 172.30.0.8:51322] closed: no one is publishing to path 'agents/demo_floor1/cam-01/sd'",
+      "2026/03/24 16:40:39 INF [RTSP] [conn 172.30.0.8:53170] opened",
+      "2026/03/24 16:40:39 INF [RTSP] [conn 172.30.0.8:53170] closed: no one is publishing to path 'agents/demo_floor1/cam-01/sd'",
+      "2026/03/24 16:40:42 INF [RTSP] [conn 172.30.0.8:53178] opened",
+      "2026/03/24 16:40:42 INF [RTSP] [conn 172.30.0.8:53178] closed: no one is publishing to path 'agents/demo_floor1/cam-01/sd'",
+      "2026/03/24 16:40:45 INF [RTSP] [conn 172.30.0.8:53188] opened",
+      "2026/03/24 16:40:45 INF [RTSP] [conn 172.30.0.8:53188] closed: no one is publishing to path 'agents/demo_floor1/cam-01/sd'",
+      "2026/03/24 16:40:46 INF [WebRTC] [session 9024cbf8] created by 172.30.0.1:55902",
+      "2026/03/24 16:40:46 INF [WebRTC] [session 9024cbf8] peer connection established, local candidate: host/udp/172.30.0.14/8000, remote candidate: prflx/udp/172.30.0.1/56183",
+      "2026/03/24 16:40:46 INF [WebRTC] [session 9024cbf8] is reading from path 'agents/asvs-v17/cam-01/hd_hevc', 1 track (H264)",
+      "2026/03/24 16:40:48 INF [RTSP] [conn 172.30.0.8:53194] opened",
+      "2026/03/24 16:40:48 INF [RTSP] [conn 172.30.0.8:53194] closed: no one is publishing to path 'agents/demo_floor1/cam-01/sd'",
+      "2026/03/24 16:40:51 INF [RTSP] [conn 172.30.0.8:49106] opened",
+      "2026/03/24 16:40:51 INF [RTSP] [conn 172.30.0.8:49106] closed: no one is publishing to path 'agents/demo_floor1/cam-01/sd'"
+    ],
+    "logFailures": [],
+    "ffmpegOutput": [
+      "[vist#0:0/wrapped_avframe @ 000001e297f419c0] Resumed reading at pts 0.000 with rate 1.050 after a lag of 0.500s"
+    ],
+    "checks": {
+      "negotiatedCipherOk": true,
+      "forgedRejectedOk": true,
+      "malformedResilientOk": true
+    }
+  },
+  "unresolved": [],
+  "summary": {
+    "total_checks": 7,
+    "passed_checks": 6,
+    "failed_checks": 1,
+    "failed_target_checks": 0
+  }
+}

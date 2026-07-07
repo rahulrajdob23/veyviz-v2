@@ -1,0 +1,209 @@
+{
+  "nodes": [
+    {
+      "id": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "label": "alerts.controller.ts",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "alerts_controller_alertscontroller",
+      "label": "AlertsController",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L20"
+    },
+    {
+      "id": "alerts_controller_alertscontroller_constructor",
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L21"
+    },
+    {
+      "id": "alerts_controller_alertscontroller_list",
+      "label": ".list()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L26"
+    },
+    {
+      "id": "alerts_controller_alertscontroller_taxonomy",
+      "label": ".taxonomy()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L39"
+    },
+    {
+      "id": "alerts_controller_alertscontroller_stats",
+      "label": ".stats()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L46"
+    },
+    {
+      "id": "alerts_controller_alertscontroller_create",
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L66"
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "swagger",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "api_gateway_src_dto_common",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "api_gateway_src_common_zod_pipe",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "api_gateway_src_api_alerts_alerts_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "api_gateway_src_auth_tenant_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "api_gateway_src_auth_roles_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "api_gateway_src_auth_permissions_decorator",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "express",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "api_gateway_src_auth_types",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "api_gateway_src_api_alerts_alerts_controller_ts",
+      "target": "alerts_controller_alertscontroller",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_controller_alertscontroller",
+      "target": "alerts_controller_alertscontroller_constructor",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_controller_alertscontroller",
+      "target": "alerts_controller_alertscontroller_list",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L26",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_controller_alertscontroller",
+      "target": "alerts_controller_alertscontroller_taxonomy",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L39",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_controller_alertscontroller",
+      "target": "alerts_controller_alertscontroller_stats",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L46",
+      "weight": 1.0
+    },
+    {
+      "source": "alerts_controller_alertscontroller",
+      "target": "alerts_controller_alertscontroller_create",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "api-gateway\\src\\api\\alerts\\alerts.controller.ts",
+      "source_location": "L66",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}

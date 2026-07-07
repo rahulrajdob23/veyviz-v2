@@ -1,0 +1,74 @@
+apiVersion: veyviz.io/v1alpha1
+kind: ServicePack
+metadata:
+  name: site-topology
+  labels:
+    app.kubernetes.io/name: site-topology
+    app.kubernetes.io/component: service-pack
+spec:
+  id: site-topology
+  version: v1
+  capabilityPackRefs:
+    - site-topology
+  services:
+    - name: topology-service
+      kind: Deployment
+      source: platform-core
+      bindingRef: topology-service
+      state: service-reference
+    - name: mqtt-bridge
+      kind: Deployment
+      source: live-video
+      bindingRef: mqtt-bridge
+      state: service-reference
+    - name: vernemq
+      kind: StatefulSet
+      source: live-video
+      bindingRef: vernemq
+      state: service-reference
+    - name: mediamtx
+      kind: Deployment
+      source: live-video
+      bindingRef: mediamtx
+      state: service-reference
+  allowedPlacements:
+    - shared
+    - tenant-dedicated
+  sharedDependencies:
+    - id: platform-core
+      source: service-pack
+      bindingRef: platform-core
+      bindingKind: service-pack
+      state: required
+    - id: live-video
+      source: service-pack
+      bindingRef: live-video
+      bindingKind: service-pack
+      state: optional-media-dependency
+    - id: managed-mongo
+      source: environment-profile
+      bindingRef: topology-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
+    - id: managed-redis
+      source: environment-profile
+      bindingRef: topology-redis
+      bindingKind: redis-endpoint-placeholder
+      state: transient-external-reference
+      durableAuthority: false
+  deployBindingRefs:
+    configRefs:
+      - topology-service-config
+    serviceAccounts:
+      - topology-service
+    workloadIdentityProfile: phase-1-gke-wif
+  tenantDedicatedResources:
+    - tenant-inventory-scope
+    - tenant-device-route-scope
+    - topology-query-scope
+  validationChecks:
+    - service-pack-owned-by-enabled-site-topology
+    - topology-scope-present
+    - media-service-references-documented
+    - no-inline-secrets
+    - ingress-deferred-to-connectivity-layer

@@ -1,0 +1,36 @@
+apiVersion: veyviz.io/v1alpha1
+kind: CellProfile
+metadata:
+  name: shared
+  labels:
+    isolationTier: shared
+  annotations:
+    veyviz.io/scaffold: "true"
+spec:
+  target:
+    platform: gke-standard-regional
+  placement:
+    isolationTier: shared
+    namespacePrefix: veyviz-shared
+    allowedServicePackPlacements:
+      - shared
+  servicePackDefaults:
+    state: shared-reference
+    placement: shared
+  connectivity:
+    defaultMode: tailscale
+    ingressClass: gke
+    allowedModes:
+      - tailscale
+      - public-mtls
+  runtimeConfigController:
+    defaultMode: shadow
+  security:
+    workloadIdentity: true
+    secretManager: true
+    istioInjectionDefault: disabled
+  guardrails:
+    denyInlineSecrets: true
+    denyRedisDurableAuthority: true
+    denyDisabledCapabilityResources: true
+    denyCustomerLanRouting: true

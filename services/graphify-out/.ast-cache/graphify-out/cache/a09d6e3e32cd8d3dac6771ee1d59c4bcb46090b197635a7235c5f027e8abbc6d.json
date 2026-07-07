@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    {
+      "id": "forensics_src_services_processor_adapter_service_spec_ts",
+      "label": "processor-adapter.service.spec.ts",
+      "file_type": "code",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.spec.ts",
+      "source_location": "L1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "forensics_src_services_processor_adapter_service_spec_ts",
+      "target": "forensics_src_services_processor_adapter_service",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "forensics\\src\\services\\processor-adapter.service.spec.ts",
+      "source_location": "L1",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": []
+}
