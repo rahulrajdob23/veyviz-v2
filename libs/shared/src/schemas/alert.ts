@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { AlertCategorySchema, AlertTypeSchema, SeveritySchema } from '../domain/enums';
+import { MobileNotificationRecipientSchema } from '../domain/alert-type';
 
 export const alertLevelSchema = z.enum(['info', 'warning', 'critical']);
 
@@ -25,6 +26,7 @@ export const alertEventSchema = z.object({
     .object({
       whatsapp: z.array(z.string()).optional(),
       email: z.array(z.string()).optional(),
+      mobile: z.array(MobileNotificationRecipientSchema).optional(),
     })
     .optional(),
   locale: z.string().min(1).optional(),

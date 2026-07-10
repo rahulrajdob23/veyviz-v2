@@ -29,6 +29,7 @@ import { DeviceIdentityBoundaryModule } from './device-identity-boundary.module'
 import { LegalBoundaryModule } from './legal-boundary.module';
 import { PolicyAuditBoundaryModule } from './policy-audit-boundary.module';
 import { RuntimeConfigBoundaryModule } from './runtime-config-boundary.module';
+import { MobileSessionsService } from '../services/mobile-sessions.service';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { RuntimeConfigBoundaryModule } from './runtime-config-boundary.module';
     TopologySyncService,
     TopologySyncOutboxService,
     RedisPublisherAccessService,
+    MobileSessionsService,
     DayOneTopologyBootstrapService,
     TopologyDomainService,
   ],

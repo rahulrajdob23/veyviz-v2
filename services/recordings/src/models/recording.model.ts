@@ -15,6 +15,9 @@ export class RecordingEntity {
   @Prop()
   cameraName?: string;
 
+  @Prop({ index: true })
+  siteId?: string;
+
   @Prop({ required: true, index: true })
   tStart!: number;
 
@@ -62,4 +65,7 @@ export const RecordingSchema = SchemaFactory.createForClass(RecordingEntity);
 RecordingSchema.index({ tenantId: 1, id: 1 }, { unique: true });
 RecordingSchema.index({ cameraId: 1, tStart: -1 });
 RecordingSchema.index({ tenantId: 1, cameraId: 1, tStart: -1 });
+RecordingSchema.index({ tenantId: 1, siteId: 1, tStart: -1 });
+RecordingSchema.index({ tenantId: 1, floorId: 1, tStart: -1 });
+RecordingSchema.index({ tenantId: 1, zoneId: 1, tStart: -1 });
 RecordingSchema.index({ tEnd: -1 });

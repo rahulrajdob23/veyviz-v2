@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Veyviz SOC Portal - Sign In</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container": "#1d2023",
+                    "outline": "#8b919d",
+                    "on-secondary-container": "#b1b5bf",
+                    "secondary-fixed": "#dee2ec",
+                    "on-background": "#e1e2e7",
+                    "surface-bright": "#37393d",
+                    "tertiary-fixed": "#ffddaf",
+                    "on-tertiary-container": "#4f3400",
+                    "tertiary-container": "#da9600",
+                    "warning": "#E3B341",
+                    "on-error": "#690005",
+                    "inverse-on-surface": "#2e3134",
+                    "surface-container-high": "#272a2e",
+                    "surface-container-lowest": "#0b0e11",
+                    "on-tertiary": "#432c00",
+                    "tertiary": "#ffba42",
+                    "on-tertiary-fixed-variant": "#614000",
+                    "error": "#ffb4ab",
+                    "surface-container-low": "#191c1f",
+                    "background": "#111417",
+                    "border-muted": "#30363D",
+                    "inverse-primary": "#0060aa",
+                    "secondary-fixed-dim": "#c2c7d0",
+                    "on-error-container": "#ffdad6",
+                    "primary-fixed": "#d3e4ff",
+                    "on-secondary": "#2c3138",
+                    "text-primary": "#F0F6FC",
+                    "surface-dim": "#111417",
+                    "on-surface": "#e1e2e7",
+                    "surface-container-highest": "#323538",
+                    "surface-tint": "#a2c9ff",
+                    "surface-variant": "#323538",
+                    "critical": "#F85149",
+                    "secondary": "#c2c7d0",
+                    "on-primary-fixed-variant": "#004882",
+                    "outline-variant": "#414752",
+                    "primary": "#a2c9ff",
+                    "tertiary-fixed-dim": "#ffba42",
+                    "inverse-surface": "#e1e2e7",
+                    "on-secondary-fixed": "#171c23",
+                    "on-primary-fixed": "#001c38",
+                    "on-tertiary-fixed": "#281800",
+                    "primary-container": "#58a6ff",
+                    "error-container": "#93000a",
+                    "success": "#3FB950",
+                    "on-surface-variant": "#c0c7d4",
+                    "on-primary": "#00315c",
+                    "text-secondary": "#8B949E",
+                    "on-primary-container": "#003a6b",
+                    "on-secondary-fixed-variant": "#42474f",
+                    "secondary-container": "#42474f",
+                    "surface": "#111417",
+                    "primary-fixed-dim": "#a2c9ff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "unit": "4px",
+                    "stack-lg": "24px",
+                    "gutter-mobile": "16px",
+                    "gutter-tablet": "24px",
+                    "margin-screen": "16px",
+                    "stack-sm": "8px",
+                    "stack-md": "16px"
+            },
+            "fontFamily": {
+                    "body-md": ["Inter"],
+                    "mono-label-lg": ["JetBrains Mono"],
+                    "headline-lg-mobile": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "mono-label-sm": ["JetBrains Mono"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "mono-label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "-0.02em", "fontWeight": "500"}],
+                    "headline-lg-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "mono-label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #0B0E11; /* Level 0 Base */
+            color: #E1E2E7;
+            overflow-x: hidden;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        /* Custom Tonal Layers */
+        .surface-level-1 { background-color: #161B22; border: 1px solid #30363D; }
+        .surface-level-2 { background-color: #1C2128; }
+        
+        .status-glow {
+            box-shadow: 0 0 15px -5px rgba(63, 185, 80, 0.2);
+        }
+        
+        .scanline {
+            width: 100%;
+            height: 1px;
+            background: rgba(88, 166, 255, 0.05);
+            position: absolute;
+            animation: scan 8s linear infinite;
+        }
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="flex flex-col min-h-screen selection:bg-primary selection:text-on-primary">
+<!-- Atmospheric Background Overlay -->
+<div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+<div class="scanline"></div>
+<div class="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary/20 via-transparent to-transparent"></div>
+</div>
+<!-- Main Content Canvas -->
+<main class="flex-grow flex items-center justify-center p-gutter-mobile relative z-10">
+<div class="w-full max-w-[420px] animate-in fade-in slide-in-from-bottom-4 duration-700">
+<!-- Logo & Identity Section -->
+<div class="flex flex-col items-center mb-stack-lg text-center">
+<div class="mb-stack-md p-unit bg-surface-container rounded-lg border border-border-muted shadow-lg">
+<span class="material-symbols-outlined text-primary text-[48px]" style="font-variation-settings: 'FILL' 1;">
+                        security
+                    </span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-primary tracking-tight">Veyviz</h1>
+<p class="font-mono-label-sm text-mono-label-sm text-text-secondary uppercase tracking-widest mt-unit">Security Operations Center Portal</p>
+</div>
+<!-- Login Card -->
+<div class="surface-level-1 p-8 rounded-xl shadow-2xl relative overflow-hidden">
+<!-- Subtle top accent line -->
+<div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-primary/50 to-transparent"></div>
+<form class="space-y-stack-lg" onsubmit="event.preventDefault();">
+<!-- Operator ID Field -->
+<div class="space-y-unit">
+<label class="font-mono-label-sm text-mono-label-sm text-on-surface-variant flex items-center gap-2" for="operator-id">
+<span class="material-symbols-outlined text-[14px]">badge</span>
+                            OPERATOR ID / EMAIL
+                        </label>
+<div class="relative group">
+<input class="w-full bg-surface-container-lowest border border-border-muted rounded-lg px-4 py-3 font-body-md text-body-md text-on-surface focus:ring-1 focus:ring-primary focus:border-primary transition-all placeholder:text-outline-variant outline-none" id="operator-id" name="operator-id" placeholder="OP-XXXX-XXXX" type="text"/>
+</div>
+</div>
+<!-- Authorization Key Field -->
+<div class="space-y-unit">
+<div class="flex justify-between items-center">
+<label class="font-mono-label-sm text-mono-label-sm text-on-surface-variant flex items-center gap-2" for="auth-key">
+<span class="material-symbols-outlined text-[14px]">key</span>
+                                AUTHORIZATION KEY
+                            </label>
+<button class="text-mono-label-sm text-primary hover:underline transition-all" type="button">RECOVER</button>
+</div>
+<div class="relative group">
+<input class="w-full bg-surface-container-lowest border border-border-muted rounded-lg px-4 py-3 font-body-md text-body-md text-on-surface focus:ring-1 focus:ring-primary focus:border-primary transition-all placeholder:text-outline-variant outline-none" id="auth-key" name="auth-key" placeholder="••••••••••••" type="password"/>
+</div>
+</div>
+<!-- Actions -->
+<div class="pt-stack-sm space-y-stack-md">
+<button class="w-full h-12 bg-primary-container text-on-primary-container font-headline-md text-headline-md rounded-lg hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2" type="submit">
+<span>Sign In</span>
+<span class="material-symbols-outlined">login</span>
+</button>
+<div class="relative flex items-center py-2">
+<div class="flex-grow border-t border-border-muted"></div>
+<span class="flex-shrink mx-4 font-mono-label-sm text-mono-label-sm text-outline-variant">OR ACCESS VIA</span>
+<div class="flex-grow border-t border-border-muted"></div>
+</div>
+<button class="w-full h-12 border border-border-muted text-text-primary font-body-lg text-body-lg rounded-lg hover:bg-surface-container-highest active:scale-[0.98] transition-all flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">hub</span>
+                            Use SSO
+                        </button>
+</div>
+</form>
+</div>
+<!-- Footer Info -->
+<div class="mt-stack-lg flex flex-col items-center gap-stack-md">
+<!-- System Status Indicator -->
+<div class="inline-flex items-center gap-stack-sm px-stack-md py-stack-sm bg-surface-container rounded-full border border-border-muted status-glow">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
+</span>
+<span class="font-mono-label-sm text-mono-label-sm text-on-surface-variant">System Status: <span class="text-success">Optimal</span></span>
+</div>
+<!-- Footer Links -->
+<nav class="flex gap-stack-lg text-mono-label-sm text-mono-label-sm text-text-secondary">
+<a class="hover:text-primary transition-colors" href="#">Terms of Service</a>
+<span class="opacity-30">|</span>
+<a class="hover:text-primary transition-colors" href="#">Privacy Policy</a>
+</nav>
+<p class="text-mono-label-sm text-mono-label-sm text-outline-variant opacity-50 mt-unit">
+                    © 2024 Veyviz Intelligence Systems. All rights reserved.
+                </p>
+</div>
+</div>
+</main>
+<!-- Side Decoration (Web Only) -->
+<div class="hidden lg:block fixed left-gutter-tablet bottom-gutter-tablet z-20">
+<div class="space-y-unit opacity-40">
+<div class="font-mono-label-sm text-primary text-[10px] tracking-widest">LOC: 40.7128° N, 74.0060° W</div>
+<div class="font-mono-label-sm text-outline text-[10px] tracking-widest" id="live-timer">TIME: 14:02:44 UTC</div>
+</div>
+</div>
+<div class="hidden lg:block fixed right-gutter-tablet bottom-gutter-tablet z-20">
+<div class="flex items-end gap-2 opacity-20">
+<div class="w-1 h-4 bg-primary"></div>
+<div class="w-1 h-6 bg-primary"></div>
+<div class="w-1 h-3 bg-primary"></div>
+<div class="w-1 h-8 bg-primary"></div>
+<div class="w-1 h-5 bg-primary"></div>
+</div>
+</div>
+<script>
+        // Micro-interaction: Live Clock for authenticity
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toISOString().split('T')[1].split('.')[0];
+            const timerElement = document.getElementById('live-timer');
+            if(timerElement) {
+                timerElement.textContent = `TIME: ${timeString} UTC`;
+            }
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Subtle input focus interaction
+        const inputs = document.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                input.parentElement.closest('.surface-level-1').style.borderColor = '#58A6FF';
+                input.parentElement.closest('.surface-level-1').style.transition = 'border-color 0.3s ease';
+            });
+            input.addEventListener('blur', () => {
+                input.parentElement.closest('.surface-level-1').style.borderColor = '#30363D';
+            });
+        });
+    </script>
+</body></html>

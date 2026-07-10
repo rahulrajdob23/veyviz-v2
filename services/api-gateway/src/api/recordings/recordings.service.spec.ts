@@ -112,6 +112,63 @@ describe('RecordingsService', () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it('uses recording export permission scope for mobile export metadata lookups', async () => {
+    const close = jest.fn();
+    const send = jest.fn().mockReturnValue(
+      of({
+        data: {
+          id: 'recording-1',
+          cameraId: 'cam-export',
+        },
+      }),
+    );
+    mockedCreateInternalTcpClient.mockReturnValue({ send, close } as never);
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-export']),
+    };
+    const service = new RecordingsService(permissionsResolver as never);
+    const user = {
+      sub: 'user-1',
+      tenantId: 'tenant-a',
+      principalType: 'user' as const,
+      roles: ['viewer'],
+      permissions: ['recording.signed_urls.export'],
+      raw: {},
+    };
+
+    await expect(
+      service.getMetadataForMobileExport(
+        'recording-1',
+        'tenant-a',
+        user,
+        '127.0.0.1',
+      ),
+    ).resolves.toEqual({
+      data: {
+        id: 'recording-1',
+        cameraId: 'cam-export',
+      },
+    });
+
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['user-1'],
+      'recording.signed_urls.export',
+      '127.0.0.1',
+    );
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'recordings.get' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        id: 'recording-1',
+        allowedCameraIds: ['cam-export'],
+        internalToken: 'test-token',
+      }),
+    );
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it('creates a fresh recordings RPC client for each request', async () => {
     const firstClient = {
       send: jest.fn().mockReturnValue(
@@ -161,6 +218,79 @@ describe('RecordingsService', () => {
         internalToken: 'test-token',
       }),
     );
+  });
+
+  it('intersects requested recording camera scope with permission scope', async () => {
+    const close = jest.fn();
+    const send = jest
+      .fn()
+      .mockReturnValue(
+        of({ data: [], meta: { page: 1, limit: 50, total: 0 } }),
+      );
+    mockedCreateInternalTcpClient.mockReturnValue({ send, close } as never);
+    const service = new RecordingsService({
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-2', 'cam-3']),
+    } as never);
+
+    await service.list(
+      {
+        page: 1,
+        limit: 50,
+        cameraIds: ['cam-1', 'cam-2'],
+        siteId: 'site-a',
+        floorId: 'floor-1',
+        zoneId: 'zone-1',
+      },
+      'tenant-a',
+      {
+        sub: 'user-1',
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        roles: ['viewer'],
+        permissions: ['recording.files.read'],
+        raw: {},
+      },
+    );
+
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'recordings.list' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        query: expect.objectContaining({
+          cameraIds: ['cam-2'],
+          siteId: 'site-a',
+          floorId: 'floor-1',
+          zoneId: 'zone-1',
+        }),
+      }),
+    );
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not send a recording list RPC for a camera outside permission scope', async () => {
+    const send = jest.fn();
+    mockedCreateInternalTcpClient.mockReturnValue({
+      send,
+      close: jest.fn(),
+    } as never);
+    const service = new RecordingsService({
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-allowed']),
+    } as never);
+
+    await expect(
+      service.list({ page: 1, limit: 25, cameraId: 'cam-denied' }, 'tenant-a', {
+        sub: 'user-1',
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        roles: ['viewer'],
+        permissions: ['recording.files.read'],
+        raw: {},
+      }),
+    ).resolves.toEqual({
+      data: [],
+      meta: { page: 1, limit: 25, total: 0 },
+    });
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('closes recordings RPC clients even when the service closes the socket', async () => {

@@ -182,6 +182,60 @@ export class StorageService {
     }
   }
 
+  async copyObject(
+    sourceBucketName: string,
+    sourceObjectKey: string,
+    destinationBucketName: string,
+    destinationObjectKey: string,
+  ) {
+    if (!this.storage) {
+      throw new Error('Storage not configured');
+    }
+    const source = this.storage.bucket(sourceBucketName).file(sourceObjectKey);
+    const destination = this.storage.bucket(destinationBucketName).file(destinationObjectKey);
+    await source.copy(destination, {
+      contentType: 'video/mp4',
+      metadata: {
+        cacheControl: 'private, no-store',
+      },
+    });
+    return {
+      bucket: destinationBucketName,
+      objectKey: destinationObjectKey,
+    };
+  }
+
+  async downloadObjectToFile(bucketName: string, objectKey: string, destinationPath: string) {
+    if (!this.storage) {
+      throw new Error('Storage not configured');
+    }
+    await this.storage.bucket(bucketName).file(objectKey).download({
+      destination: destinationPath,
+    });
+  }
+
+  async uploadFile(
+    bucketName: string,
+    objectKey: string,
+    sourcePath: string,
+    contentType = 'application/octet-stream',
+  ) {
+    if (!this.storage) {
+      throw new Error('Storage not configured');
+    }
+    await this.storage.bucket(bucketName).upload(sourcePath, {
+      destination: objectKey,
+      contentType,
+      gzip: false,
+      resumable: false,
+      predefinedAcl: undefined,
+      metadata: {
+        cacheControl: 'private, no-store',
+      },
+    });
+    return { bucket: bucketName, objectKey };
+  }
+
   async resolveObjectKey(bucketName: string, rawKey?: string | null) {
     if (!rawKey) {
       return undefined;

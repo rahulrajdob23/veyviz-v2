@@ -20,7 +20,7 @@ describe('alerts service boundary', () => {
     expect(moduleSource.includes('WatchlistStore')).toBe(false);
   });
 
-  it('exposes only alert and alert-type message patterns', () => {
+  it('exposes only alert-owned message patterns', () => {
     const source = fs.readFileSync(controllerPath, 'utf8');
     const cmdRegex = /cmd:\s*'([^']+)'/g;
     const commands: string[] = [];
@@ -28,8 +28,15 @@ describe('alerts service boundary', () => {
     while ((match = cmdRegex.exec(source)) !== null) {
       commands.push(match[1]);
     }
+    const alertOwnedCommands = new Set([
+      'notification-routing.get',
+      'notification-routing.set',
+    ]);
     const invalid = commands.filter(
-      (cmd) => !cmd.startsWith('alerts.') && !cmd.startsWith('alert-types.'),
+      (cmd) =>
+        !cmd.startsWith('alerts.') &&
+        !cmd.startsWith('alert-types.') &&
+        !alertOwnedCommands.has(cmd),
     );
     expect(invalid).toEqual([]);
   });

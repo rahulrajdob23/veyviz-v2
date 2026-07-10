@@ -132,3 +132,6 @@ unattended_baggage_ux_preview.html
 apps/web/playwright-report/index.html
 .playwright-mcp/*
 .worktrees/
+apps/mobile/.expo/
+apps/mobile/android/
+apps/mobile/ios/

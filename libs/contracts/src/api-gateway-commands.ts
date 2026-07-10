@@ -192,6 +192,7 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     sendAttachment: 'reports.send_attachment',
   },
   alerts: {
+    acknowledge: 'alerts.acknowledge',
     create: 'alerts.create',
     notify: 'alerts.notify',
   },
@@ -236,6 +237,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest,
   API_GATEWAY_INTERNAL_COMMANDS.reports.run,
   API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment,
+  API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.create,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.notify,
 ] as const satisfies readonly InternalCommandName[];
@@ -303,6 +305,10 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest]: forensicsCallbackSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.run]: reportRunSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment]: reportAttachmentSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge]: scopedEnvelopeSchema.extend({
+    id: nonEmptyStringSchema,
+    body: objectBodySchema.optional(),
+  }),
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.create]: alertPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.notify]: alertPayloadSchema,
 } satisfies Partial<Record<InternalCommandName, z.ZodTypeAny>>;

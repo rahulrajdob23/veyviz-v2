@@ -69,6 +69,8 @@ const PUBLIC_PATHS = new Set([
   '/api/healthz',
   '/api/device/bootstrap-cert',
   '/api/legal/public/current',
+  '/api/mobile/v1/auth/login',
+  '/api/mobile/v1/auth/refresh',
   '/api/service-clients/bootstrap-cert',
 ]);
 const INTERNAL_BYPASS_PATHS = new Set([

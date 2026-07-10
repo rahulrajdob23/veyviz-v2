@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { randomUUID } from 'node:crypto';
 import type {
   ServiceClientAdminStatus,
   ServiceClientCertificateStatus,
@@ -31,6 +32,7 @@ import { LegalService } from '../../services/legal.service';
 import { DevicesService } from '../../services/devices.service';
 import { PolicyAuditService } from '../../services/policy-audit.service';
 import { SessionRevocationsService } from '../../services/session-revocations.service';
+import { MobileSessionsService } from '../../services/mobile-sessions.service';
 import { TopologySyncService } from '../../services/topology-sync.service';
 import { IntegrationSubscriptionsService } from '../../services/integration-subscriptions.service';
 import { ServiceClientsService } from '../../services/service-clients.service';
@@ -38,6 +40,7 @@ import { requireInternalServiceToken, type InternalMessage } from '../internal-a
 import { ServiceClientBootstrapTokenEntity } from '../../models/service-client-bootstrap-token.model';
 import { ServiceClientCertificateEntity } from '../../models/service-client-certificate.model';
 import { ServiceClientRegistryEntity } from '../../models/service-client-registry.model';
+import { MobileNotificationEntity } from '../../models/mobile-notification.model';
 
 type AgentsListMessage = InternalMessage & {
   query: Record<string, unknown>;
@@ -305,8 +308,11 @@ export class TopologyDomainService {
     private readonly serviceClientCertificateModel: import('mongoose').Model<ServiceClientCertificateEntity>,
     @InjectModel(ServiceClientBootstrapTokenEntity.name)
     private readonly serviceClientBootstrapTokenModel: import('mongoose').Model<ServiceClientBootstrapTokenEntity>,
+    @InjectModel(MobileNotificationEntity.name)
+    private readonly mobileNotificationModel: import('mongoose').Model<MobileNotificationEntity>,
     private readonly policyAudit: PolicyAuditService,
     private readonly revocations: SessionRevocationsService = undefined as unknown as SessionRevocationsService,
+    private readonly mobileSessions: MobileSessionsService = undefined as unknown as MobileSessionsService,
     private readonly topologySync: TopologySyncService = undefined as unknown as TopologySyncService,
     private readonly integrationSubscriptions: IntegrationSubscriptionsService = undefined as unknown as IntegrationSubscriptionsService,
     private readonly cameraCalibrationFrames: CameraCalibrationFramesService = undefined as unknown as CameraCalibrationFramesService,
@@ -1831,6 +1837,690 @@ export class TopologyDomainService {
     );
   }
 
+  async mobileSessionCreate(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    return this.mobileSessions.createSession({
+      tenantId,
+      principalSub: payload.body.principalSub as string,
+      sessionId: payload.body.sessionId as string,
+      refreshTokenHash: payload.body.refreshTokenHash as string,
+      refreshExpiresAt: payload.body.refreshExpiresAt as string | undefined,
+      device: payload.body.device as Record<string, unknown>,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileSessionVerifyRefresh(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    return this.mobileSessions.verifyRefreshSession({
+      tenantId,
+      sessionId: payload.body.sessionId as string,
+      deviceId: payload.body.deviceId as string,
+      presentedRefreshTokenHash: payload.body.presentedRefreshTokenHash as string,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileSessionRotateRefresh(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    return this.mobileSessions.rotateRefreshSession({
+      tenantId,
+      sessionId: payload.body.sessionId as string,
+      deviceId: payload.body.deviceId as string,
+      nextRefreshTokenHash: payload.body.nextRefreshTokenHash as string,
+      refreshExpiresAt: payload.body.refreshExpiresAt as string | undefined,
+      accessExpiresAt: payload.body.accessExpiresAt as string | undefined,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileSessionRevoke(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      actorId?: string;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    return this.mobileSessions.revokeSession({
+      tenantId,
+      sessionId: payload.body.sessionId as string,
+      deviceId: payload.body.deviceId as string | undefined,
+      actorId: payload.actorId,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileSessionRevokePrincipal(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      actorId?: string;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    return this.mobileSessions.revokeAllSessions({
+      tenantId,
+      principalSub: payload.body.principalSub as string,
+      exceptSessionId: payload.body.exceptSessionId as string | undefined,
+      actorId: payload.actorId,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileDevicesList(
+    payload: InternalMessage & {
+      query?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.listDevices({
+      tenantId,
+      principalSub: payload.query?.principalSub as string,
+      limit: payload.query?.limit,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePushRecipientsList(
+    payload: InternalMessage & {
+      id?: string;
+      query?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.listPushRecipientsForNotification({
+      tenantId,
+      notificationId: payload.id,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePushDeliveryRequest(
+    payload: InternalMessage & {
+      id?: string;
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.requestPushDelivery({
+      tenantId,
+      notificationId: payload.id,
+      idempotencyKey: payload.body?.idempotencyKey,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePushDeliveryClaim(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    return this.mobileSessions.claimPushDelivery({
+      workerId: payload.body?.workerId as string | undefined,
+      leaseSeconds: payload.body?.leaseSeconds,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePushDeliveryComplete(
+    payload: InternalMessage & {
+      id?: string;
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.completePushDelivery({
+      tenantId,
+      jobId: payload.id,
+      workerId: payload.body?.workerId as string | undefined,
+      recipientCount: payload.body?.recipientCount,
+      fcmCount: payload.body?.fcmCount,
+      apnsCount: payload.body?.apnsCount,
+      sentCount: payload.body?.sentCount,
+      failedCount: payload.body?.failedCount,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePushDeliveryFail(
+    payload: InternalMessage & {
+      id?: string;
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.failPushDelivery({
+      tenantId,
+      jobId: payload.id,
+      workerId: payload.body?.workerId as string | undefined,
+      reason: payload.body?.reason,
+      retryable: payload.body?.retryable,
+      retryAfterSeconds: payload.body?.retryAfterSeconds,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileDeviceRegister(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.body || typeof payload.body !== 'object') {
+      throw new BadRequestException('body is required');
+    }
+    return this.mobileSessions.registerDevice({
+      tenantId,
+      principalSub: payload.body.principalSub as string,
+      device: payload.body.device as Record<string, unknown>,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileDeviceUnregister(
+    payload: InternalMessage & {
+      id?: string;
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.unregisterDevice({
+      tenantId,
+      principalSub: payload.body?.principalSub as string,
+      deviceId: payload.id,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePreferenceGet(
+    payload: InternalMessage & {
+      query?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.getPreference({
+      tenantId,
+      principalSub: payload.query?.principalSub as string,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePreferenceUpsert(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.upsertPreference({
+      tenantId,
+      principalSub: payload.body?.principalSub as string,
+      selectedSiteId: payload.body?.selectedSiteId,
+      selectedFloorId: payload.body?.selectedFloorId,
+      notificationPrefs: payload.body?.notificationPrefs,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePinsList(
+    payload: InternalMessage & {
+      query?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.listPins({
+      tenantId,
+      principalSub: payload.query?.principalSub as string,
+      targetType: payload.query?.targetType,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePinUpsert(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.upsertPin({
+      tenantId,
+      principalSub: payload.body?.principalSub as string,
+      targetType: payload.body?.targetType,
+      targetId: payload.body?.targetId,
+      displayOrder: payload.body?.displayOrder,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobilePinDelete(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.deletePin({
+      tenantId,
+      principalSub: payload.body?.principalSub as string,
+      targetType: payload.body?.targetType,
+      targetId: payload.body?.targetId,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileNotificationsList(
+    payload: InternalMessage & {
+      query?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.listNotifications({
+      tenantId,
+      principalSub: payload.query?.principalSub as string,
+      limit: payload.query?.limit,
+      cursor: payload.query?.cursor,
+      unreadOnly: payload.query?.unreadOnly,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileNotificationUpsert(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload.body || typeof payload.body !== 'object' || Array.isArray(payload.body)) {
+      throw new BadRequestException('body is required');
+    }
+
+    const body = payload.body;
+    this.assertMobileNotificationUpsertFields(body);
+    const recipientTenantId = this.requireBoundedString(
+      body.recipientTenantId,
+      'recipientTenantId',
+      128,
+    );
+    if (recipientTenantId !== tenantId) {
+      throw new BadRequestException('recipient tenant does not match notification tenant');
+    }
+
+    const principalSub = this.requireBoundedString(body.principalSub, 'principalSub', 256);
+    const dedupeKey = this.requireBoundedString(body.dedupeKey, 'dedupeKey', 256);
+    const type = this.requireBoundedString(body.type, 'type', 96);
+    this.assertMobileNotificationOpaqueValueSafe(dedupeKey, 'dedupeKey');
+    if (!/^[a-z][a-z0-9._-]*$/i.test(type)) {
+      throw new BadRequestException('type is invalid');
+    }
+    const title = this.requireBoundedString(body.title, 'title', 160);
+    const notificationBody = this.optionalBoundedString(body.body, 'body', 500);
+    const resourceType = this.requireMobileNotificationResourceType(body.resourceType);
+    const resourceId = this.requireBoundedString(body.resourceId, 'resourceId', 256);
+    this.assertMobileNotificationResourceIdSafe(resourceId);
+    const expiresAt = this.readMobileNotificationExpiry(body.expiresAt);
+    this.assertMobileNotificationTextSafe(title, 'title');
+    if (notificationBody) {
+      this.assertMobileNotificationTextSafe(notificationBody, 'body');
+    }
+
+    const notificationId = `mob_notif_${randomUUID()}`;
+    const filter = { tenantId, principalSub, dedupeKey };
+    let row: MobileNotificationEntity | null;
+    try {
+      row = (await this.mobileNotificationModel
+        .findOneAndUpdate(
+          filter,
+          {
+            $setOnInsert: {
+              tenantId,
+              principalSub,
+              notificationId,
+              type,
+              title,
+              ...(notificationBody ? { body: notificationBody } : {}),
+              resourceType,
+              resourceId,
+              dedupeKey,
+              expiresAt,
+            },
+          },
+          { upsert: true, new: true, setDefaultsOnInsert: true },
+        )
+        .lean()
+        .exec()) as MobileNotificationEntity | null;
+    } catch (error) {
+      const mongoError = error as { code?: number };
+      if (mongoError.code !== 11000) {
+        throw error;
+      }
+      row = (await this.mobileNotificationModel
+        .findOne(filter)
+        .lean()
+        .exec()) as MobileNotificationEntity | null;
+    }
+    if (!row?.notificationId?.trim()) {
+      throw new ConflictException('notification upsert did not resolve a row');
+    }
+
+    const deduplicated = row.notificationId !== notificationId;
+    await this.policyAudit.record({
+      tenantId,
+      actorId: principalSub,
+      action: 'mobile.notification.upsert',
+      decision: 'allow',
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+      writeSource: 'topology-service',
+      context: {
+        notificationId: row.notificationId,
+        resourceType,
+        resourceId,
+        deduplicated,
+      },
+    });
+
+    return {
+      data: {
+        notificationId: row.notificationId,
+        type: row.type,
+        title: row.title,
+        body: row.body,
+        resourceType: row.resourceType,
+        resourceId: row.resourceId,
+        deduplicated,
+      },
+    };
+  }
+
+  async mobileNotificationGet(
+    payload: InternalMessage & {
+      id?: string;
+      query?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.getNotification({
+      tenantId,
+      principalSub: payload.query?.principalSub as string,
+      notificationId: payload.id,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileNotificationsRead(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.markNotificationsRead({
+      tenantId,
+      principalSub: payload.body?.principalSub as string,
+      notificationIds: payload.body?.notificationIds,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileRecordingExportRequest(
+    payload: InternalMessage & {
+      id?: string;
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.requestRecordingExport({
+      tenantId,
+      principalSub: payload.body?.principalSub as string,
+      recordingId: payload.id,
+      cameraId: payload.body?.cameraId,
+      idempotencyKey: payload.body?.idempotencyKey,
+      format: payload.body?.format,
+      includeWatermark: payload.body?.includeWatermark,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileRecordingExportGet(
+    payload: InternalMessage & {
+      id?: string;
+      query?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.getRecordingExport({
+      tenantId,
+      principalSub: payload.query?.principalSub as string,
+      recordingId: payload.query?.recordingId as string,
+      jobId: payload.id,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileRecordingExportDownload(
+    payload: InternalMessage & {
+      id?: string;
+      query?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.mobileSessions.getRecordingExportDownload({
+      tenantId,
+      principalSub: payload.query?.principalSub as string,
+      recordingId: payload.query?.recordingId as string,
+      jobId: payload.id,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileRecordingExportClaim(
+    payload: InternalMessage & {
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    return this.mobileSessions.claimRecordingExport({
+      workerId: payload.body?.workerId as string,
+      leaseSeconds: payload.body?.leaseSeconds,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileRecordingExportComplete(
+    payload: InternalMessage & {
+      id?: string;
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    return this.mobileSessions.completeRecordingExport({
+      tenantId: payload.body?.tenantId as string,
+      recordingId: payload.body?.recordingId as string,
+      jobId: payload.id,
+      workerId: payload.body?.workerId as string,
+      exportObjectRef: payload.body?.exportObjectRef,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
+  async mobileRecordingExportFail(
+    payload: InternalMessage & {
+      id?: string;
+      body?: Record<string, unknown>;
+      sourceIp?: string;
+      userAgent?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    return this.mobileSessions.failRecordingExport({
+      tenantId: payload.body?.tenantId as string,
+      recordingId: payload.body?.recordingId as string,
+      jobId: payload.id,
+      workerId: payload.body?.workerId as string,
+      reason: payload.body?.reason,
+      retryable: payload.body?.retryable,
+      retryAfterSeconds: payload.body?.retryAfterSeconds,
+      requestId: payload.requestId,
+      sourceIp: payload.sourceIp,
+      userAgent: payload.userAgent,
+    });
+  }
+
   async deviceEnroll(payload: DeviceMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
@@ -2562,6 +3252,103 @@ export class TopologyDomainService {
   private readRequestId(payload: { requestId?: string }) {
     const requestId = typeof payload.requestId === 'string' ? payload.requestId.trim() : '';
     return requestId || undefined;
+  }
+
+  private assertMobileNotificationUpsertFields(body: Record<string, unknown>) {
+    const allowedFields = new Set([
+      'recipientTenantId',
+      'principalSub',
+      'dedupeKey',
+      'type',
+      'title',
+      'body',
+      'resourceType',
+      'resourceId',
+      'expiresAt',
+    ]);
+    const unsupported = Object.keys(body).filter((field) => !allowedFields.has(field));
+    if (unsupported.length > 0) {
+      throw new BadRequestException(`unsupported notification fields: ${unsupported.join(', ')}`);
+    }
+  }
+
+  private requireBoundedString(value: unknown, fieldName: string, maxLength: number) {
+    const normalized = typeof value === 'string' ? value.trim() : '';
+    if (!normalized) {
+      throw new BadRequestException(`${fieldName} is required`);
+    }
+    if (normalized.length > maxLength || /[\u0000-\u001f\u007f]/.test(normalized)) {
+      throw new BadRequestException(`${fieldName} is invalid`);
+    }
+    return normalized;
+  }
+
+  private optionalBoundedString(value: unknown, fieldName: string, maxLength: number) {
+    if (value === undefined || value === null || value === '') {
+      return undefined;
+    }
+    return this.requireBoundedString(value, fieldName, maxLength);
+  }
+
+  private requireMobileNotificationResourceType(
+    value: unknown,
+  ): MobileNotificationEntity['resourceType'] {
+    if (
+      value !== 'alert' &&
+      value !== 'camera' &&
+      value !== 'recording' &&
+      value !== 'lnpr' &&
+      value !== 'site'
+    ) {
+      throw new BadRequestException('resourceType is invalid');
+    }
+    return value;
+  }
+
+  private readMobileNotificationExpiry(value: unknown) {
+    const now = Date.now();
+    const expiresAt =
+      value === undefined
+        ? new Date(now + 30 * 24 * 60 * 60 * 1000)
+        : new Date(
+            typeof value === 'string' || typeof value === 'number' || value instanceof Date
+              ? value
+              : Number.NaN,
+          );
+    const maxExpiry = now + 90 * 24 * 60 * 60 * 1000;
+    if (
+      !Number.isFinite(expiresAt.getTime()) ||
+      expiresAt.getTime() <= now ||
+      expiresAt.getTime() > maxExpiry
+    ) {
+      throw new BadRequestException('expiresAt must be in the future and within 90 days');
+    }
+    return expiresAt;
+  }
+
+  private assertMobileNotificationResourceIdSafe(resourceId: string) {
+    this.assertMobileNotificationOpaqueValueSafe(resourceId, 'resourceId');
+  }
+
+  private assertMobileNotificationOpaqueValueSafe(value: string, fieldName: string) {
+    if (
+      /(?:https?|rtsp|rtsps|gs|s3):\/\//i.test(value) ||
+      /\/(?:web-api|api\/media)\//i.test(value)
+    ) {
+      throw new BadRequestException(`${fieldName} must be an opaque identifier`);
+    }
+  }
+
+  private assertMobileNotificationTextSafe(value: string, fieldName: string) {
+    const containsUrlOrMediaPath =
+      /(?:https?|rtsp|rtsps|gs|s3):\/\//i.test(value) || /\/(?:web-api|api\/media)\//i.test(value);
+    const containsLabeledPlate =
+      /\b(?:license\s+plate|plate)\s*(?:number|no\.?|text|id)?\s*[:=#-]\s*[a-z0-9-]{3,}/i.test(
+        value,
+      );
+    if (containsUrlOrMediaPath || containsLabeledPlate) {
+      throw new BadRequestException(`${fieldName} contains forbidden notification data`);
+    }
   }
 
   private readOptionalPositiveInteger(value: unknown, fieldName: string) {

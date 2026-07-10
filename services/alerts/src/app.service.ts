@@ -67,8 +67,10 @@ type AlertsListQuery = {
   limit: number;
   cameraId?: string;
   cameraIds?: string[];
+  siteId?: string;
   type?: string;
   severity?: string;
+  status?: string;
   category?: string;
   floorId?: string;
   zoneId?: string;
@@ -76,6 +78,13 @@ type AlertsListQuery = {
   query?: string;
   from?: number;
   to?: number;
+};
+
+type AlertAcknowledgeInput = {
+  actorId?: string;
+  actorDisplayName?: string;
+  note?: string;
+  idempotencyKey?: string;
 };
 
 type TenantAlertEvent = {
@@ -120,6 +129,8 @@ const AI_RULE_ALERT_TYPES = new Set([
 const BUILT_IN_ALERT_TYPES = new Set(
   DEFAULT_ALERT_TYPES.map((entry) => entry.key),
 );
+
+const MAX_MOBILE_NOTIFICATION_RECIPIENTS = 25;
 
 const truncatePayload = (
   payload?: Record<string, unknown>,
@@ -169,6 +180,9 @@ const severityToLevel = (severity: string) => {
 
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const trimString = (value: unknown) =>
+  typeof value === 'string' && value.trim() ? value.trim() : undefined;
 
 const resolveAlertsRedisUrl = () =>
   resolveSecretEnvValue({
@@ -954,6 +968,14 @@ export class AppService {
         filter.severity = severityFilter;
       }
     }
+    const siteFilter = normalizeId(query.siteId);
+    if (siteFilter && siteFilter !== 'all') {
+      filter.siteId = siteFilter;
+    }
+    const statusFilter = normalizeId(query.status);
+    if (statusFilter && statusFilter !== 'all') {
+      filter.status = statusFilter;
+    }
     const categoryFilter = normalizeId(query.category);
     if (categoryFilter && categoryFilter !== 'all') {
       filter.category = categoryFilter;
@@ -998,7 +1020,7 @@ export class AppService {
     const total = await this.alertModel.countDocuments(filter);
     const data = await this.alertModel
       .find(filter)
-      .sort({ ts: -1 })
+      .sort({ ts: -1, id: -1, _id: -1 })
       .skip((query.page - 1) * query.limit)
       .limit(query.limit)
       .lean();
@@ -1008,6 +1030,7 @@ export class AppService {
         id: alert.id ?? alert._id?.toString?.(),
         cameraId: alert.cameraId,
         cameraName: alert.cameraName ?? alert.cameraId,
+        siteId: alert.siteId,
         floorId: alert.floorId,
         floorName: alert.floorName,
         zoneId: alert.zoneId,
@@ -1016,6 +1039,7 @@ export class AppService {
         type: alert.type,
         category: alert.category,
         severity: alert.severity,
+        status: alert.status,
         payloadShort: truncatePayload(alert.payload, alert),
         alertTags: this.sanitizeTags(
           alert.alertTags ??
@@ -1085,6 +1109,45 @@ export class AppService {
           : `${id}-snapshot.jpg`,
       ),
     };
+  }
+
+  async acknowledge(
+    id: string,
+    tenantId: string,
+    input: AlertAcknowledgeInput = {},
+    allowedCameraIds?: string[],
+  ) {
+    const normalizedTenantId = tenantId?.trim();
+    const normalizedId = id?.trim();
+    if (!normalizedTenantId) {
+      throw new BadRequestException('tenantId is required');
+    }
+    if (!normalizedId) {
+      throw new BadRequestException('id is required');
+    }
+
+    const alert = await this.findAlert(normalizedId, normalizedTenantId);
+    this.ensureCameraAllowed(alert.cameraId, allowedCameraIds);
+    if (alert.status === 'ack') {
+      return this.serializeAcknowledgedAlert(alert, normalizedId);
+    }
+
+    const acknowledgedAt = Date.now();
+    await this.alertModel.updateOne(
+      { _id: alert._id, tenantId: normalizedTenantId },
+      {
+        $set: {
+          status: 'ack',
+          acknowledgedAt,
+          acknowledgedBy: trimString(input.actorId),
+          acknowledgedByDisplayName: trimString(input.actorDisplayName),
+          acknowledgeNote: trimString(input.note),
+          acknowledgeIdempotencyKey: trimString(input.idempotencyKey),
+        },
+      },
+    );
+    const updated = await this.findAlert(normalizedId, normalizedTenantId);
+    return this.serializeAcknowledgedAlert(updated, normalizedId);
   }
 
   async stats(params: {
@@ -1277,6 +1340,12 @@ export class AppService {
       );
     });
 
+    await this.produceMobileNotifications(tenantId, event).catch((error) => {
+      this.logger.warn(
+        `Mobile notification repository dispatch failed for alert ${event.id}: ${(error as Error).message}`,
+      );
+    });
+
     await Promise.all([
       this.publishAlertEvent(tenantId, {
         id: event.id,
@@ -1303,6 +1372,106 @@ export class AppService {
     ]);
 
     return { acknowledged: true, alertId: event.id };
+  }
+
+  private async produceMobileNotifications(
+    tenantId: string,
+    event: AlertEvent,
+  ) {
+    const recipients = this.resolveMobileNotificationRecipients(
+      tenantId,
+      event,
+    );
+    if (recipients.length === 0) {
+      return;
+    }
+
+    const authenticatedEnvelope = this.withInternalToken({ tenantId });
+    const results = await Promise.allSettled(
+      recipients.map(async (principalSub) => {
+        const upsertResult = await firstValueFrom(
+          this.topologyClient.send(
+            { cmd: 'mobile.notification.upsert' },
+            {
+              ...authenticatedEnvelope,
+              body: {
+                recipientTenantId: tenantId,
+                principalSub,
+                dedupeKey: `alert:${event.id}`,
+                type: 'alert',
+                title: 'Veyviz alert',
+                body: `A ${event.severity} alert is ready for review.`,
+                resourceType: 'alert',
+                resourceId: event.id,
+              },
+            },
+          ),
+        );
+        const notificationId = this.readMobileNotificationId(upsertResult);
+        if (!notificationId || process.env.MOBILE_PUSH_ENABLED !== 'true') {
+          return;
+        }
+        await firstValueFrom(
+          this.topologyClient.send(
+            { cmd: 'mobile.push.delivery.request' },
+            {
+              ...authenticatedEnvelope,
+              id: notificationId,
+              body: { idempotencyKey: `alert:${event.id}` },
+            },
+          ),
+        );
+      }),
+    );
+
+    const failedCount = results.filter(
+      (result) => result.status === 'rejected',
+    ).length;
+    if (failedCount > 0) {
+      this.logger.warn(
+        `Mobile notification repository dispatch failed for alert ${event.id}: ${failedCount} recipient(s) failed`,
+      );
+    }
+  }
+
+  private resolveMobileNotificationRecipients(
+    tenantId: string,
+    event: AlertEvent,
+  ) {
+    const configured = event.notifications?.mobile ?? [];
+    if (configured.length > MAX_MOBILE_NOTIFICATION_RECIPIENTS) {
+      this.logger.warn(
+        `Mobile notification repository dispatch skipped for alert ${event.id}: recipient bound exceeded`,
+      );
+      return [];
+    }
+
+    const recipients = new Set<string>();
+    for (const recipient of configured) {
+      if (typeof recipient === 'string') {
+        const principalSub = recipient.trim();
+        if (principalSub) recipients.add(principalSub);
+        continue;
+      }
+      const recipientTenantId = recipient.tenantId?.trim();
+      const principalSub = recipient.principalSub?.trim();
+      if (recipientTenantId === tenantId && principalSub) {
+        recipients.add(principalSub);
+      }
+    }
+    return Array.from(recipients);
+  }
+
+  private readMobileNotificationId(value: unknown) {
+    const response = value as {
+      notificationId?: unknown;
+      data?: { notificationId?: unknown };
+    };
+    const notificationId =
+      response?.data?.notificationId ?? response?.notificationId;
+    return typeof notificationId === 'string' && notificationId.trim()
+      ? notificationId.trim()
+      : undefined;
   }
 
   private async publishAlertEvent(
@@ -1448,6 +1617,26 @@ export class AppService {
       throw new NotFoundException(`Alert ${id} not found`);
     }
     return alert as AlertEntity & { _id?: Types.ObjectId };
+  }
+
+  private serializeAcknowledgedAlert(
+    alert: AlertEntity & { _id?: Types.ObjectId },
+    fallbackId: string,
+  ) {
+    return {
+      id: alert.id ?? alert._id?.toString?.() ?? fallbackId,
+      cameraId: alert.cameraId,
+      siteId: alert.siteId,
+      zoneId: alert.zoneId,
+      floorId: alert.floorId,
+      type: alert.type,
+      severity: alert.severity,
+      status: alert.status,
+      acknowledgedAt: alert.acknowledgedAt,
+      acknowledgedBy: alert.acknowledgedBy,
+      acknowledgedByDisplayName: alert.acknowledgedByDisplayName,
+      acknowledgeNote: alert.acknowledgeNote,
+    };
   }
 
   private ensureCameraAllowed(cameraId: string, allowedCameraIds?: string[]) {

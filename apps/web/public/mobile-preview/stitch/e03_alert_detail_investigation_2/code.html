@@ -1,0 +1,292 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Alert Detail - Intrusion Detection</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-error-container": "#ffdad6",
+                        "tertiary-fixed": "#ffddaf",
+                        "surface-tint": "#a2c9ff",
+                        "on-secondary-fixed": "#171c23",
+                        "on-background": "#e1e2e7",
+                        "on-surface-variant": "#c0c7d4",
+                        "surface-bright": "#37393d",
+                        "primary-fixed": "#d3e4ff",
+                        "surface-dim": "#111417",
+                        "text-secondary": "#8B949E",
+                        "secondary": "#c2c7d0",
+                        "primary": "#a2c9ff",
+                        "success": "#3FB950",
+                        "secondary-fixed": "#dee2ec",
+                        "on-primary-container": "#003a6b",
+                        "tertiary-fixed-dim": "#ffba42",
+                        "on-secondary-container": "#b1b5bf",
+                        "on-tertiary-fixed-variant": "#614000",
+                        "inverse-surface": "#e1e2e7",
+                        "surface-container-lowest": "#0b0e11",
+                        "on-primary-fixed-variant": "#004882",
+                        "surface-container-highest": "#323538",
+                        "primary-fixed-dim": "#a2c9ff",
+                        "border-muted": "#30363D",
+                        "warning": "#E3B341",
+                        "on-secondary-fixed-variant": "#42474f",
+                        "on-error": "#690005",
+                        "background": "#111417",
+                        "text-primary": "#F0F6FC",
+                        "on-tertiary": "#432c00",
+                        "on-surface": "#e1e2e7",
+                        "secondary-fixed-dim": "#c2c7d0",
+                        "on-tertiary-container": "#4f3400",
+                        "surface-container": "#1d2023",
+                        "on-primary-fixed": "#001c38",
+                        "inverse-primary": "#0060aa",
+                        "tertiary-container": "#da9600",
+                        "surface-variant": "#323538",
+                        "surface-container-low": "#191c1f",
+                        "surface": "#111417",
+                        "on-secondary": "#2c3138",
+                        "tertiary": "#ffba42",
+                        "error-container": "#93000a",
+                        "critical": "#F85149",
+                        "on-tertiary-fixed": "#281800",
+                        "inverse-on-surface": "#2e3134",
+                        "error": "#ffb4ab",
+                        "surface-container-high": "#272a2e",
+                        "outline": "#8b919d",
+                        "on-primary": "#00315c",
+                        "secondary-container": "#42474f",
+                        "primary-container": "#58a6ff",
+                        "outline-variant": "#414752"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "unit": "4px",
+                        "stack-sm": "8px",
+                        "gutter-mobile": "16px",
+                        "margin-screen": "16px",
+                        "stack-lg": "24px",
+                        "gutter-tablet": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "mono-label-sm": ["JetBrains Mono"],
+                        "headline-lg": ["Inter"],
+                        "mono-label-lg": ["JetBrains Mono"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "mono-label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                        "mono-label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "-0.02em", "fontWeight": "500"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            background-color: #0b0e11;
+            color: #e1e2e7;
+            -webkit-font-smoothing: antialiased;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #111417;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #30363D;
+            border-radius: 10px;
+        }
+        .status-glow {
+            box-shadow: 0 0 15px -5px rgba(248, 81, 73, 0.4);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-body-md text-body-md selection:bg-primary/30">
+<!-- Top AppBar -->
+<header class="fixed top-0 w-full z-50 bg-surface-container border-b border-outline-variant flex justify-between items-center px-gutter-mobile h-14">
+<div class="flex items-center gap-3">
+<button class="transition-colors duration-200 active:scale-95 text-on-surface-variant hover:bg-surface-variant p-2 rounded-full">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md-mobile text-primary font-bold">Alert Detail</h1>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-1 px-2 py-0.5 bg-critical/10 border border-critical/20 rounded">
+<span class="w-2 h-2 rounded-full bg-critical animate-pulse"></span>
+<span class="font-mono-label-sm text-mono-label-sm text-critical uppercase">CRITICAL</span>
+</div>
+<div class="px-2 py-0.5 bg-surface-variant border border-outline-variant rounded">
+<span class="font-mono-label-sm text-mono-label-sm text-on-surface-variant uppercase">NEW</span>
+</div>
+</div>
+</header>
+<main class="pt-20 pb-24 px-gutter-mobile max-w-3xl mx-auto space-y-stack-lg">
+<!-- Header Section -->
+<section class="space-y-stack-sm">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-text-primary">Intrusion Detection</h2>
+<div class="flex items-center gap-2 p-3 bg-surface-container border border-border-muted rounded-lg w-fit">
+<span class="material-symbols-outlined text-primary text-[20px]">shield</span>
+<span class="font-mono-label-sm text-mono-label-sm text-on-surface">HQ &gt; Perimeter Gate 4</span>
+<span class="material-symbols-outlined text-text-secondary text-[16px]">expand_more</span>
+</div>
+</section>
+<!-- Stats Grid -->
+<section class="grid grid-cols-2 gap-stack-md">
+<div class="space-y-1">
+<p class="font-mono-label-sm text-mono-label-sm text-text-secondary uppercase">Timestamp</p>
+<p class="font-headline-md text-headline-md text-text-primary tracking-tight">08:42:15</p>
+</div>
+<div class="space-y-1">
+<p class="font-mono-label-sm text-mono-label-sm text-critical uppercase">SLA Countdown</p>
+<div class="flex items-baseline gap-1">
+<p class="font-headline-md text-headline-md text-critical tabular-nums" id="sla-timer">04:58</p>
+<span class="font-body-md text-body-md text-critical/60">remaining</span>
+</div>
+</div>
+</section>
+<!-- Evidence Preview Card -->
+<section class="relative group">
+<div class="aspect-video bg-surface-container border border-border-muted rounded-xl overflow-hidden relative status-glow">
+<img class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" data-alt="A grainy, high-contrast security camera feed showing a dark perimeter fence at night. The lighting is dim with harsh shadows cast by distant site lights. A digital green bounding box highlights a moving shape near the gate. The overall mood is tense and clinical, reflecting a high-stakes security operations center interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAU9f5Nuqc8j4KGCRzHr92006kfRWI6hV5TEz9WmtQa0McWSc3wK3YO_X0P1DPU-yts71YQ50oFvz9Uri8EgEza2yn_TtnCDZlOqKqvGnGSv9NBTZ570_EjPKkRVStUGdZEnYok-BruWPg6GXoa1U-kqgjx-6_cKr_30S7HtBg1tkBRuPA1PJWxaCoTOn5Lr3Ir2Ta7SRtbflTgitNhCDt3rgju2Np1jhdZJIeYidyYOWPbGntQiuip">
+<!-- Camera Overlay -->
+<div class="absolute inset-0 p-4 flex flex-col justify-between pointer-events-none">
+<div class="flex justify-between items-start">
+<div class="bg-black/60 px-2 py-1 rounded backdrop-blur-sm border border-white/10">
+<p class="font-mono-label-sm text-mono-label-sm text-white">CAM-04 | GATE-4_NORTH</p>
+</div>
+<div class="flex items-center gap-2 bg-black/60 px-2 py-1 rounded backdrop-blur-sm border border-white/10">
+<span class="w-2 h-2 rounded-full bg-success"></span>
+<span class="font-mono-label-sm text-mono-label-sm text-white">LIVE FEED</span>
+</div>
+</div>
+<div class="flex justify-center">
+<button class="pointer-events-auto bg-primary text-on-primary-container px-6 py-2.5 rounded-lg font-bold flex items-center gap-2 transition-transform active:scale-95 shadow-xl">
+<span class="material-symbols-outlined">play_arrow</span>
+                            Review Evidence
+                        </button>
+</div>
+<div class="bg-black/60 px-2 py-1 rounded backdrop-blur-sm border border-white/10 self-end">
+<p class="font-mono-label-sm text-mono-label-sm text-white tabular-nums">REC: 00:04:12</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Event Timeline -->
+<section class="bg-surface-container border border-border-muted rounded-xl overflow-hidden">
+<div class="p-4 border-b border-border-muted flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">history</span>
+<h3 class="font-headline-md text-headline-md text-text-primary">Event Timeline</h3>
+</div>
+<div class="p-4 space-y-6 relative">
+<!-- Vertical Line -->
+<div class="absolute left-6 top-8 bottom-8 w-px bg-border-muted"></div>
+<!-- Timeline Item 1 -->
+<div class="relative pl-8 space-y-1">
+<div class="absolute left-[-5px] top-1.5 w-2.5 h-2.5 rounded-full bg-primary border-2 border-background"></div>
+<p class="font-mono-label-sm text-mono-label-sm text-text-secondary">08:42:15</p>
+<p class="font-body-lg text-body-lg font-semibold text-text-primary">Alert Generated</p>
+<p class="text-on-surface-variant text-body-md leading-relaxed">
+                        System detected anomalous motion pattern matching intrusion signature at Perimeter Gate 4.
+                    </p>
+</div>
+<!-- Timeline Item 2 - Phase 2 Reference -->
+<div class="relative pl-8 space-y-1 opacity-40">
+<div class="absolute left-[-5px] top-1.5 w-2.5 h-2.5 rounded-full bg-border-muted border-2 border-background"></div>
+<div class="flex items-center gap-2">
+<p class="font-body-lg text-body-lg font-semibold text-text-primary">Investigation Notes</p>
+<span class="bg-surface-variant px-1.5 py-0.5 rounded text-[10px] font-bold text-on-surface-variant tracking-wider uppercase">Phase 2</span>
+</div>
+<p class="text-on-surface-variant text-body-md italic italic">
+                        Field investigation data and operator commentary will be available in the next system update.
+                    </p>
+</div>
+</div>
+</section>
+<!-- Bottom Navigation Spacer -->
+<div class="h-24"></div>
+</main>
+<!-- Bottom Navigation Bar (Persistent Shell) -->
+<nav class="fixed bottom-0 w-full z-50 h-16 bg-surface-container border-t border-outline-variant flex justify-around items-center px-2">
+<a class="flex flex-col items-center justify-center text-text-secondary transition-transform duration-150 active:scale-90 hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">videocam</span>
+<span class="font-mono-label-sm text-mono-label-sm">Live</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary font-bold transition-transform duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined">warning</span>
+<span class="font-mono-label-sm text-mono-label-sm">Alerts</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary transition-transform duration-150 active:scale-90 hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-mono-label-sm text-mono-label-sm">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary transition-transform duration-150 active:scale-90 hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-mono-label-sm text-mono-label-sm">LPR</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary transition-transform duration-150 active:scale-90 hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">history</span>
+<span class="font-mono-label-sm text-mono-label-sm">Recordings</span>
+</a>
+</nav>
+<script>
+        // Simple SLA Timer Countdown logic
+        let timeLeft = 298; // 4:58 in seconds
+        const timerElement = document.getElementById('sla-timer');
+
+        function updateTimer() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            if (timeLeft > 0) {
+                timeLeft--;
+            } else {
+                timerElement.classList.add('animate-pulse');
+            }
+        }
+
+        setInterval(updateTimer, 1000);
+
+        // Navigation interaction simulations
+        document.querySelectorAll('nav a').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                // Basic state swap simulation
+                document.querySelectorAll('nav a').forEach(l => {
+                    l.className = "flex flex-col items-center justify-center text-text-secondary transition-transform duration-150 active:scale-90 hover:text-on-surface";
+                });
+                link.className = "flex flex-col items-center justify-center text-primary font-bold transition-transform duration-150 active:scale-90";
+            });
+        });
+    </script>
+</body></html>

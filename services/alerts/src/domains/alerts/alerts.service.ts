@@ -85,6 +85,17 @@ type AlertMediaMetadataMessage = InternalMessage & {
   allowedCameraIds?: string[];
 };
 
+type AlertAcknowledgeMessage = InternalMessage & {
+  id: string;
+  body?: {
+    actorId?: string;
+    actorDisplayName?: string;
+    note?: string;
+    idempotencyKey?: string;
+  };
+  allowedCameraIds?: string[];
+};
+
 @Injectable()
 export class AlertsDomainService {
   constructor(
@@ -206,6 +217,22 @@ export class AlertsDomainService {
       payload.id,
       tenantId,
       kind,
+      Array.isArray(payload.allowedCameraIds)
+        ? payload.allowedCameraIds
+        : undefined,
+    );
+  }
+
+  async acknowledge(payload: AlertAcknowledgeMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.id) {
+      throw new BadRequestException('id is required');
+    }
+    return this.appService.acknowledge(
+      payload.id,
+      tenantId,
+      payload.body ?? {},
       Array.isArray(payload.allowedCameraIds)
         ? payload.allowedCameraIds
         : undefined,

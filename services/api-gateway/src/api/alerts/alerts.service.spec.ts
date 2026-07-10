@@ -189,4 +189,137 @@ describe('AlertsService taxonomy catalog', () => {
     expect(serialized).not.toContain('GoogleAccessId');
     expect(serialized).not.toContain('Expires=1780000900');
   });
+
+  it('intersects requested alert camera scope with permission scope', async () => {
+    const send = jest
+      .fn()
+      .mockReturnValue(
+        of({ data: [], meta: { page: 1, limit: 50, total: 0 } }),
+      );
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-2', 'cam-3']),
+    };
+    const service = new AlertsService(
+      permissionsResolver as never,
+      { currentLocale: jest.fn().mockReturnValue('en') } as never,
+      { list: jest.fn() } as never,
+    );
+
+    await service.list(
+      { page: 1, limit: 50, cameraIds: ['cam-1', 'cam-2'] },
+      'tenant-a',
+      {
+        sub: 'user-1',
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        roles: ['viewer'],
+        permissions: ['alerts.alerts.read'],
+        raw: {},
+      },
+      '127.0.0.1',
+    );
+
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'alerts.list' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        query: expect.objectContaining({ cameraIds: ['cam-2'] }),
+      }),
+    );
+  });
+
+  it('fails alert list camera scope closed for an authenticated user without principal ids', async () => {
+    const send = jest.fn();
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const permissionsResolver = { resolveAllowedCameraIds: jest.fn() };
+    const service = new AlertsService(
+      permissionsResolver as never,
+      { currentLocale: jest.fn().mockReturnValue('en') } as never,
+      { list: jest.fn() } as never,
+    );
+
+    await expect(
+      service.list({ page: 1, limit: 50 }, 'tenant-a', {
+        sub: ' ',
+        tenantId: 'tenant-a',
+        roles: ['viewer'],
+        permissions: ['alerts.alerts.read'],
+        raw: {},
+      }),
+    ).resolves.toEqual({
+      data: [],
+      meta: { page: 1, limit: 50, total: 0 },
+    });
+    expect(permissionsResolver.resolveAllowedCameraIds).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('acknowledges alerts through a scoped internal RPC command', async () => {
+    const send = jest.fn().mockReturnValue(
+      of({
+        id: 'alert-1',
+        status: 'ack',
+        cameraId: 'cam-1',
+      }),
+    );
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    };
+    const service = new AlertsService(
+      permissionsResolver as never,
+      { currentLocale: jest.fn().mockReturnValue('en') } as never,
+      { list: jest.fn() } as never,
+    );
+    const user = {
+      sub: 'operator-1',
+      email: 'operator@example.test',
+      tenantId: 'tenant-a',
+      principalType: 'user' as const,
+      roles: ['viewer'],
+      permissions: ['alerts.alerts.write'],
+      raw: {},
+    };
+
+    const result = await service.acknowledge(
+      'alert-1',
+      'tenant-a',
+      {
+        idempotencyKey: 'ack-alert-1',
+        note: 'Seen on mobile',
+      },
+      user,
+      '127.0.0.1',
+    );
+
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['operator-1'],
+      'alerts.alerts.write',
+      '127.0.0.1',
+    );
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'alerts.acknowledge' },
+      {
+        tenantId: 'tenant-a',
+        id: 'alert-1',
+        body: {
+          note: 'Seen on mobile',
+          idempotencyKey: 'ack-alert-1',
+          actorId: 'operator-1',
+          actorDisplayName: 'operator@example.test',
+        },
+        allowedCameraIds: ['cam-1'],
+        locale: 'en',
+        internalToken: 'test-internal-token',
+      },
+    );
+    expect(result).toEqual({
+      id: 'alert-1',
+      status: 'ack',
+      cameraId: 'cam-1',
+    });
+  });
 });

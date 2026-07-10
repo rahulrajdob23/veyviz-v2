@@ -14,6 +14,9 @@ type RecordingsListQuery = {
   camera?: string;
   cameraId?: string;
   cameraIds?: string[];
+  siteId?: string;
+  floorId?: string;
+  zoneId?: string;
   from?: number;
   to?: number;
 };
@@ -98,24 +101,26 @@ export class RecordingsService {
       user,
       sourceIp,
     );
-    if (allowedCameraIds && (query.cameraId || query.camera)) {
-      const requestedCameraId = (query.cameraId ?? query.camera)?.trim();
-      if (requestedCameraId && !allowedCameraIds.includes(requestedCameraId)) {
-        return {
-          data: [],
-          meta: {
-            page: query.page,
-            limit: query.limit,
-            total: 0,
-          },
-        };
-      }
+    const requestedCameraId = query.cameraId ?? query.camera;
+    const scopedCameraIds = this.intersectCameraScope(
+      requestedCameraId ? [requestedCameraId] : query.cameraIds,
+      allowedCameraIds,
+    );
+    if (scopedCameraIds?.length === 0) {
+      return {
+        data: [],
+        meta: {
+          page: query.page,
+          limit: query.limit,
+          total: 0,
+        },
+      };
     }
     const payload: RecordingsListMessage = this.withInternalToken({
       tenantId: this.requireTenant(tenantId),
       query: {
         ...query,
-        cameraIds: allowedCameraIds,
+        cameraIds: scopedCameraIds,
       },
     });
     return this.sendRecordings('recordings.list', payload);
@@ -152,6 +157,26 @@ export class RecordingsService {
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
       'recording.files.read',
+      user,
+      sourceIp,
+    );
+    const payload: RecordingGetMessage = this.withInternalToken({
+      tenantId: this.requireTenant(tenantId),
+      id,
+      allowedCameraIds,
+    });
+    return this.sendRecordings('recordings.get', payload);
+  }
+
+  async getMetadataForMobileExport(
+    id: string,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const allowedCameraIds = await this.resolveAllowedCameraIds(
+      tenantId,
+      'recording.signed_urls.export',
       user,
       sourceIp,
     );
@@ -242,6 +267,30 @@ export class RecordingsService {
         [user.sub, ...(user.principalIds ?? [])]
           .map((value) => value?.trim())
           .filter((value): value is string => Boolean(value)),
+      ),
+    );
+  }
+
+  private intersectCameraScope(
+    requestedCameraIds: string[] | undefined,
+    allowedCameraIds: string[] | undefined,
+  ) {
+    const requested = this.normalizeCameraIds(requestedCameraIds);
+    const allowed = this.normalizeCameraIds(allowedCameraIds);
+    if (allowedCameraIds === undefined) {
+      return requestedCameraIds === undefined ? undefined : requested;
+    }
+    if (requestedCameraIds === undefined) return allowed;
+    const allowedSet = new Set(allowed);
+    return requested.filter((cameraId) => allowedSet.has(cameraId));
+  }
+
+  private normalizeCameraIds(cameraIds?: string[]) {
+    return Array.from(
+      new Set(
+        (cameraIds ?? [])
+          .map((cameraId) => cameraId?.trim())
+          .filter((cameraId): cameraId is string => Boolean(cameraId)),
       ),
     );
   }

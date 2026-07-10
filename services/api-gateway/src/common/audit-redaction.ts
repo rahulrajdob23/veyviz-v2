@@ -23,10 +23,37 @@ const REDACTED_KEYS = [
   'full_name',
   'address',
   'dob',
+  'plate_text',
+  'platetext',
+  'license_plate',
+  'licenseplate',
+  'plate_number',
+  'platenumber',
+  'vehicle_plate',
+  'vehicleplate',
   'signed_url',
   'signedurl',
   'signed_read_url',
   'signedreadurl',
+  'storage_ref',
+  'storageref',
+  'storage_object_ref',
+  'storageobjectref',
+  'storage_key',
+  'storagekey',
+  'object_key',
+  'objectkey',
+  'bucket',
+  'gcs_key',
+  'gcskey',
+  's3_key',
+  's3key',
+  'media_url',
+  'mediaurl',
+  'playback_url',
+  'playbackurl',
+  'stream_url',
+  'streamurl',
 ];
 
 const MAX_DEPTH = 8;
@@ -40,7 +67,13 @@ const EMBEDDED_TOKEN_PATTERN =
   /\b(access_token|id_token|refresh_token|token|authorization|api_key)=([^\s"'`&;,]+)/gi;
 const EMBEDDED_GCS_SIGNED_QUERY_PATTERN =
   /\b(X-Goog-[A-Za-z0-9_-]+|GoogleAccessId|Signature|Expires)=([^\s"'`&;,]+)/gi;
+const EMBEDDED_PLATE_QUERY_PATTERN =
+  /\b(plateText|licensePlate|plateNumber|vehiclePlate)=([^\s"'`&;,]+)/gi;
+const EMBEDDED_PLATE_JSON_PATTERN =
+  /"(plateText|licensePlate|plateNumber|vehiclePlate)"\s*:\s*"[^"]*"/gi;
 const SECRET_WORD_PATTERN = /\b(password|passphrase|client_secret|secret)\b/i;
+const PRIVATE_MEDIA_TRANSPORT_PATTERN =
+  /\b(?:rtsp|rtmp):\/\/|mediamtx|gs:\/\/|s3:\/\/|storage\.googleapis\.com|s3[.-][a-z0-9-]+\.amazonaws\.com/i;
 
 function normalizeKey(key: string): string {
   return key.trim().toLowerCase();
@@ -84,10 +117,15 @@ function redactSensitiveString(value: string): string {
   if (SECRET_WORD_PATTERN.test(value)) {
     return '[REDACTED]';
   }
+  if (PRIVATE_MEDIA_TRANSPORT_PATTERN.test(value)) {
+    return '[REDACTED]';
+  }
   return value
     .replace(EMBEDDED_BEARER_PATTERN, 'Bearer [REDACTED]')
     .replace(EMBEDDED_TOKEN_PATTERN, '$1=[REDACTED]')
-    .replace(EMBEDDED_GCS_SIGNED_QUERY_PATTERN, '$1=[REDACTED]');
+    .replace(EMBEDDED_GCS_SIGNED_QUERY_PATTERN, '$1=[REDACTED]')
+    .replace(EMBEDDED_PLATE_QUERY_PATTERN, '$1=[REDACTED]')
+    .replace(EMBEDDED_PLATE_JSON_PATTERN, '"$1":"[REDACTED]"');
 }
 
 function redactInternal(value: unknown, depth: number): unknown {

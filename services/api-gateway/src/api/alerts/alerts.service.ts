@@ -32,6 +32,11 @@ type InternalMessage = {
   [key: string]: unknown;
 };
 
+type AlertAcknowledgeBody = {
+  note?: string;
+  idempotencyKey?: string;
+};
+
 @Injectable()
 export class AlertsService {
   private readonly alertsClient: ClientProxy;
@@ -61,7 +66,7 @@ export class AlertsService {
   }
 
   async list(
-    query: AlertsListQuery,
+    query: AlertsListQuery & { cameraIds?: string[] },
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
@@ -72,18 +77,19 @@ export class AlertsService {
       user,
       sourceIp,
     );
-    if (allowedCameraIds && query.cameraId) {
-      const normalizedRequestedCameraId = query.cameraId.trim();
-      if (!allowedCameraIds.includes(normalizedRequestedCameraId)) {
-        return {
-          data: [],
-          meta: {
-            page: query.page,
-            limit: query.limit,
-            total: 0,
-          },
-        };
-      }
+    const scopedCameraIds = this.intersectCameraScope(
+      query.cameraId ? [query.cameraId] : query.cameraIds,
+      allowedCameraIds,
+    );
+    if (scopedCameraIds?.length === 0) {
+      return {
+        data: [],
+        meta: {
+          page: query.page,
+          limit: query.limit,
+          total: 0,
+        },
+      };
     }
     const response = await firstValueFrom(
       this.alertsClient.send(
@@ -92,7 +98,7 @@ export class AlertsService {
           tenantId: this.requireTenant(tenantId),
           query: {
             ...query,
-            cameraIds: allowedCameraIds,
+            cameraIds: scopedCameraIds,
           },
           locale: this.appI18n.currentLocale(),
         }),
@@ -133,6 +139,41 @@ export class AlertsService {
           cameraIds: allowedCameraIds,
           locale: this.appI18n.currentLocale(),
         }),
+      ),
+    );
+  }
+
+  async acknowledge(
+    id: string,
+    tenantId: string,
+    body: AlertAcknowledgeBody,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const allowedCameraIds = await this.resolveAllowedCameraIds(
+      tenantId,
+      'alerts.alerts.write',
+      user,
+      sourceIp,
+    );
+    return firstValueFrom(
+      this.alertsClient.send(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge },
+        this.withContractPayload(
+          API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge,
+          {
+            tenantId: this.requireTenant(tenantId),
+            id,
+            body: {
+              note: body.note,
+              idempotencyKey: body.idempotencyKey,
+              actorId: user?.sub,
+              actorDisplayName: user?.email ?? user?.sub,
+            },
+            allowedCameraIds,
+            locale: this.appI18n.currentLocale(),
+          },
+        ),
       ),
     );
   }
@@ -228,9 +269,10 @@ export class AlertsService {
     sourceIp?: string,
   ): Promise<string[] | undefined> {
     const principalIds = this.getPrincipalIds(user);
-    if (!user || principalIds.length === 0) {
+    if (!user) {
       return undefined;
     }
+    if (principalIds.length === 0) return [];
     return this.permissionsResolver.resolveAllowedCameraIds(
       this.requireTenant(tenantId),
       user.principalType ?? 'user',
@@ -247,6 +289,30 @@ export class AlertsService {
         [user.sub, ...(user.principalIds ?? [])]
           .map((value) => value?.trim())
           .filter((value): value is string => Boolean(value)),
+      ),
+    );
+  }
+
+  private intersectCameraScope(
+    requestedCameraIds: string[] | undefined,
+    allowedCameraIds: string[] | undefined,
+  ) {
+    const requested = this.normalizeCameraIds(requestedCameraIds);
+    const allowed = this.normalizeCameraIds(allowedCameraIds);
+    if (allowedCameraIds === undefined) {
+      return requestedCameraIds === undefined ? undefined : requested;
+    }
+    if (requestedCameraIds === undefined) return allowed;
+    const allowedSet = new Set(allowed);
+    return requested.filter((cameraId) => allowedSet.has(cameraId));
+  }
+
+  private normalizeCameraIds(cameraIds?: string[]) {
+    return Array.from(
+      new Set(
+        (cameraIds ?? [])
+          .map((cameraId) => cameraId?.trim())
+          .filter((cameraId): cameraId is string => Boolean(cameraId)),
       ),
     );
   }

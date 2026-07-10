@@ -18,10 +18,21 @@ export const AlertTypeScopeSchema = z
   })
   .partial();
 
+export const MobileNotificationRecipientSchema = z.union([
+  z.string().trim().min(1).max(256),
+  z
+    .object({
+      tenantId: IdSchema,
+      principalSub: z.string().trim().min(1).max(256),
+    })
+    .strict(),
+]);
+
 export const AlertTypeNotificationsSchema = z
   .object({
     whatsapp: z.array(z.string()).optional(),
     email: z.array(z.string().email()).optional(),
+    mobile: z.array(MobileNotificationRecipientSchema).optional(),
   })
   .partial()
   .optional();
@@ -78,6 +89,7 @@ export const AlertTaxonomyEntrySchema = AlertTypeDefinitionSchema.pick({
 
 export type AlertTypeScope = z.infer<typeof AlertTypeScopeSchema>;
 export type AlertTypeNotifications = z.infer<typeof AlertTypeNotificationsSchema>;
+export type MobileNotificationRecipient = z.infer<typeof MobileNotificationRecipientSchema>;
 export type AlertPolicySchedule = z.infer<typeof AlertPolicyScheduleSchema>;
 export type AlertTypeDefinition = z.infer<typeof AlertTypeDefinitionSchema>;
 export type AlertTaxonomyEntry = z.infer<typeof AlertTaxonomyEntrySchema>;

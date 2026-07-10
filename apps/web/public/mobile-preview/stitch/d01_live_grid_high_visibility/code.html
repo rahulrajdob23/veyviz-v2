@@ -1,0 +1,298 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>D01 Live Grid - High Visibility</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-error-container": "#ffdad6",
+                    "tertiary-fixed": "#ffddaf",
+                    "surface-tint": "#a2c9ff",
+                    "on-secondary-fixed": "#171c23",
+                    "on-background": "#e1e2e7",
+                    "on-surface-variant": "#c0c7d4",
+                    "surface-bright": "#37393d",
+                    "primary-fixed": "#d3e4ff",
+                    "surface-dim": "#111417",
+                    "text-secondary": "#8B949E",
+                    "secondary": "#c2c7d0",
+                    "primary": "#a2c9ff",
+                    "success": "#3FB950",
+                    "secondary-fixed": "#dee2ec",
+                    "on-primary-container": "#003a6b",
+                    "tertiary-fixed-dim": "#ffba42",
+                    "on-secondary-container": "#b1b5bf",
+                    "on-tertiary-fixed-variant": "#614000",
+                    "inverse-surface": "#e1e2e7",
+                    "surface-container-lowest": "#0b0e11",
+                    "on-primary-fixed-variant": "#004882",
+                    "surface-container-highest": "#323538",
+                    "primary-fixed-dim": "#a2c9ff",
+                    "border-muted": "#30363D",
+                    "warning": "#E3B341",
+                    "on-secondary-fixed-variant": "#42474f",
+                    "on-error": "#690005",
+                    "background": "#111417",
+                    "text-primary": "#F0F6FC",
+                    "on-tertiary": "#432c00",
+                    "on-surface": "#e1e2e7",
+                    "secondary-fixed-dim": "#c2c7d0",
+                    "on-tertiary-container": "#4f3400",
+                    "surface-container": "#1d2023",
+                    "on-primary-fixed": "#001c38",
+                    "inverse-primary": "#0060aa",
+                    "tertiary-container": "#da9600",
+                    "surface-variant": "#323538",
+                    "surface-container-low": "#191c1f",
+                    "surface": "#111417",
+                    "on-secondary": "#2c3138",
+                    "tertiary": "#ffba42",
+                    "error-container": "#93000a",
+                    "critical": "#F85149",
+                    "on-tertiary-fixed": "#281800",
+                    "inverse-on-surface": "#2e3134",
+                    "error": "#ffb4ab",
+                    "surface-container-high": "#272a2e",
+                    "outline": "#8b919d",
+                    "on-primary": "#00315c",
+                    "secondary-container": "#42474f",
+                    "primary-container": "#58a6ff",
+                    "outline-variant": "#414752"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "stack-md": "16px",
+                    "unit": "4px",
+                    "stack-sm": "8px",
+                    "gutter-mobile": "16px",
+                    "margin-screen": "16px",
+                    "stack-lg": "24px",
+                    "gutter-tablet": "24px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "mono-label-sm": ["JetBrains Mono"],
+                    "headline-lg": ["Inter"],
+                    "mono-label-lg": ["JetBrains Mono"],
+                    "body-md": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "mono-label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "mono-label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "-0.02em", "fontWeight": "500"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #0b0e11;
+            color: #e1e2e7;
+        }
+        .feed-card {
+            border: 1px solid #30363D;
+            transition: border-color 0.2s ease;
+        }
+        .feed-card:hover {
+            border-color: #58A6FF;
+        }
+        .glow-critical {
+            box-shadow: 0 0 15px rgba(248, 81, 73, 0.15);
+        }
+        .glow-warning {
+            box-shadow: 0 0 15px rgba(227, 179, 65, 0.15);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+<!-- TopAppBar -->
+<header class="bg-surface-container dark:bg-surface-container fixed top-0 w-full z-50 border-b border-outline-variant dark:border-outline-variant flex justify-between items-center px-gutter-mobile h-14">
+<a class="flex items-center gap-stack-sm hover:opacity-80 transition-opacity" href="{{DATA:SCREEN:SCREEN_58}}">
+<span class="material-symbols-outlined text-primary dark:text-primary">shield</span>
+<h1 class="font-headline-md text-headline-md-mobile font-bold text-primary dark:text-primary">HQ &gt; SECTOR A</h1>
+</a>
+<div class="flex items-center gap-3">
+<a class="text-on-surface-variant hover:bg-surface-variant p-1.5 rounded-full transition-colors flex items-center justify-center" href="{{DATA:SCREEN:SCREEN_65}}">
+<span class="material-symbols-outlined">search</span>
+</a>
+<a class="text-on-surface-variant hover:bg-surface-variant p-1.5 rounded-full transition-colors flex items-center justify-center" href="{{DATA:SCREEN:SCREEN_97}}">
+<span class="material-symbols-outlined">filter_list</span>
+</a>
+<button class="relative transition-colors duration-200 active:scale-95 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-variant p-1.5 rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-critical rounded-full border-2 border-surface-container"></span>
+</button>
+<a class="text-on-surface-variant hover:bg-surface-variant p-1.5 rounded-full transition-colors flex items-center justify-center" href="{{DATA:SCREEN:SCREEN_34}}">
+<span class="material-symbols-outlined">account_circle</span>
+</a>
+</div>
+</header>
+<main class="flex-1 mt-14 mb-16 overflow-y-auto px-4 py-6">
+<!-- Controls Bar -->
+<div class="flex items-center gap-3 mb-6">
+<button class="flex items-center gap-2 bg-surface-container-high border border-border-muted px-4 py-2 rounded-lg text-primary hover:bg-surface-variant transition-all">
+<span class="font-body-md">Floor 2</span>
+<span class="material-symbols-outlined text-sm">expand_more</span>
+</button>
+<button class="bg-surface-container-high border border-border-muted px-4 py-2 rounded-lg text-text-primary hover:bg-surface-variant transition-all font-body-md">
+                All Zones
+            </button>
+</div>
+<!-- Zone: Entrance -->
+<section class="mb-8">
+<div class="flex items-center justify-between border-b border-border-muted pb-2 mb-4">
+<h2 class="font-headline-md text-headline-md text-text-primary">Zone: Entrance</h2>
+<span class="font-mono-label-sm text-success flex items-center gap-1">
+<span class="w-2 h-2 bg-success rounded-full"></span> 2 ONLINE
+                </span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- CAM-ENT-01 -->
+<a class="block feed-card bg-surface-container-low rounded-xl overflow-hidden relative group" href="{{DATA:SCREEN:SCREEN_93}}">
+<div class="aspect-video relative">
+<div class="absolute top-3 left-3 z-10 bg-black/60 backdrop-blur-md px-2 py-1 rounded text-white font-mono-label-sm">CAM-ENT-01</div>
+<div class="absolute top-3 right-3 z-10 bg-black/60 backdrop-blur-md px-2 py-1 rounded flex items-center gap-1.5">
+<span class="w-2 h-2 bg-success rounded-full animate-pulse"></span>
+<span class="text-success font-mono-label-sm">LIVE</span>
+</div>
+<img class="w-full h-full object-cover" data-alt="A security camera view of a modern corporate lobby with sleek charcoal walls, polished dark marble floors reflecting linear overhead lights, and a few blurred people passing through electronic turnstiles. The lighting is cool-toned and clinical, characteristic of a high-security operations center." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDutPviouVxR1lr696_tuSYRCnQ03qkvOEGgUu3aVmlZqFM4a6U3ZvdiqgLqvlEis-4ELcHhRQaaxS7nWUJuLGBVGgSeVAP0F17Vr2EZAe79A7txfc5rdE6C-IWhNC58NHN8NR5hAqDhr5gDPZeg7r8Iqz0CWbyuDR4kXQzDsqEqyGaUt1t2YDRBNDWMhPSDUoFFivhrioNIGvQuReNTy1ORFkH9DN1IEA-N6yWnP9eWdPWnVDmTkxQ">
+<div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+<span class="material-symbols-outlined text-white text-4xl">fullscreen</span>
+</div>
+</div>
+</a>
+<!-- CAM-ENT-02 -->
+<a class="block feed-card bg-surface-container-low rounded-xl overflow-hidden relative group" href="{{DATA:SCREEN:SCREEN_93}}">
+<div class="aspect-video relative">
+<div class="absolute top-3 left-3 z-10 bg-black/60 backdrop-blur-md px-2 py-1 rounded text-white font-mono-label-sm">CAM-ENT-02</div>
+<div class="absolute top-3 right-3 z-10 bg-black/60 backdrop-blur-md px-2 py-1 rounded flex items-center gap-1.5">
+<span class="w-2 h-2 bg-success rounded-full animate-pulse"></span>
+<span class="text-success font-mono-label-sm">LIVE</span>
+</div>
+<img class="w-full h-full object-cover" data-alt="External night-time security camera shot of a building entrance labeled West Wing. The environment is dark with cold artificial lighting from wall-mounted lamps casting long shadows on the concrete walkway and metal handrails. The mood is silent and vigilant, matching the Disciplined Sentinel brand." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDgHUBhn1WOUkU_BXRN8JbLUmbsPXd56nWpCaFT6nyU2WXnVOAXZS_7M7h5G7FFLGkc8Ry0LXOgewI_zS9yeRUPqOy6m_kanQkErpfQNQsf0YxIe_aGrkveVXCn6oIHOA1ih_BrWIl6yBNYU2BNmLMMEdOT7pCypmpYC0kjrCxy3jxeYXcSXJilOEKV4mSCug9Po9wneyjvMKqNl2dV7Jh4n0b_LrmrqRaJNdV65pdbIr3JZoiqyAnE">
+<!-- Thumbnail Strip (Mimicking UI) -->
+<div class="absolute bottom-2 left-2 right-2 flex gap-1 h-12">
+<div class="flex-1 bg-black/40 border border-white/10 rounded overflow-hidden"><img class="w-full h-full object-cover opacity-60" data-alt="Small thumbnail of hallway view" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAcmOfSTYAFMlh_Pla7L_INPxKr9zpeORjFsPj75sfeppBAcW1DWwwfKsb14F_-NNzLF7lzKKYlPsurJfNeYPJ7SeoVdZhNrABDHWHl9BN0Z26rfBF707taXHg1UqqfUXOUr4EMkjgvF22kUSVnZVGzESH9VfoPP9KDxvGZTl02ldpsW523YWRkmrKO7qw_K-q7o7saLlxAZVcQfBfbzhEqNfyIZQqW4BeSnI6RkrZ057LmnpcP9LXS"></div>
+<div class="flex-1 bg-black/40 border border-white/10 rounded overflow-hidden"><img class="w-full h-full object-cover opacity-60" data-alt="Small thumbnail of parking area" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsI7SPuSNnQdmop6BpFHagYzSBWTmUkR03tZ5g5SsoREF3Rnvpb9hbeJJJ6EXbAdTVdnzSHbdtI_LE_x-ltsZbh_bMSU8udkChJJjFuOG-Qd63IqGzbAAMfVJbUWAeD2gX-elLCeSaUtcCXVVfXK9TdmCyb3_PwioO5EepoiNWfOuXaTeHApu3rzsBrRlKlvDZCBgf4to2GMGm23PgehInECxWOLOSNqmVn74qhBzcBJvhKInXt3H1"></div>
+<div class="flex-1 bg-black/40 border border-white/10 rounded overflow-hidden"><img class="w-full h-full object-cover opacity-60" data-alt="Small thumbnail of side door" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCP7suumtOB68BEipFKqGMXMtPm2rJRumZ3sE0jaiDxNRWFI6QUzNdjHye2L3dOfsvBXauATQyXoReGFfjbptMskX8glQr9OXXVOsLDvVDCC6GKI7AbbtF2OQDRmjEt_rGd7-TNKG1COxPgcZfwP5OnBzhT9_jv59SQZll8BSniTB9WyVaadgHHGOx4foSAzJeJDiSw30XjrYlFCrl_6tpc48PS3d4qGlofSunSKMJIZs5ODgAOLTOp"></div>
+<div class="flex-1 bg-black/40 border border-white/10 rounded overflow-hidden"><img class="w-full h-full object-cover opacity-60" data-alt="Small thumbnail of rooftop" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA3yZ1ZbD58sXt7uRyg6YInQ-xjsqV4gYCF42g1ShEJMKCW1fXLNm34S2EWPkfHO3kzedS_cUIAMLkMc474Bx_UK-wkLJ_TQTSlRcnlv2g67hPa9hosRkrOeNhT3O8AAEuzDAsFn_OA0EIHAAy9Bgac2chnSOw250WJO-9MGYSRiwKCWggGTzpDxr1X_SvY6IoFdDJlkenPRgo9UQg8p-wanLjCpYxHw7oJRjHPqWN6L5XaF9sdGLOL"></div>
+</div>
+</div>
+</a>
+</div>
+</section>
+<!-- Zone: Secure Corridor -->
+<section class="mb-8">
+<div class="flex items-center justify-between border-b border-border-muted pb-2 mb-4">
+<h2 class="font-headline-md text-headline-md text-text-primary">Zone: Secure Corridor</h2>
+<span class="font-mono-label-sm text-critical flex items-center gap-1">
+<span class="w-2 h-2 bg-critical rounded-full"></span> 1 OFFLINE
+                </span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- CAM-COR-01 (OFFLINE) -->
+<a class="block feed-card bg-surface-container-low rounded-xl overflow-hidden border-critical border-opacity-50 glow-critical" href="{{DATA:SCREEN:SCREEN_93}}">
+<div class="aspect-video flex flex-col items-center justify-center bg-black/40 p-6 text-center">
+<span class="material-symbols-outlined text-critical text-5xl mb-4">videocam_off</span>
+<div class="font-mono-label-lg text-text-primary mb-1">CAM-COR-01</div>
+<div class="flex items-center gap-1.5 mb-6">
+<span class="w-2 h-2 bg-critical rounded-full"></span>
+<span class="text-critical font-mono-label-sm uppercase">Offline</span>
+</div>
+<button class="flex items-center gap-2 bg-surface-container-highest border border-border-muted px-6 py-2.5 rounded-lg text-primary hover:bg-surface-variant active:scale-95 transition-all font-mono-label-sm">
+<span class="material-symbols-outlined text-sm">refresh</span>
+                            RETRY CONNECTION
+                        </button>
+</div>
+</a>
+<!-- CAM-COR-02 (MOTION ALERT) -->
+<a class="block feed-card bg-surface-container-low rounded-xl overflow-hidden border-warning border-opacity-80 glow-warning relative group" href="{{DATA:SCREEN:SCREEN_93}}">
+</a><div class="aspect-video relative"><a class="block feed-card bg-surface-container-low rounded-xl overflow-hidden border-warning border-opacity-80 glow-warning relative group" href="{{DATA:SCREEN:SCREEN_93}}">
+<div class="absolute top-3 left-3 z-10 bg-black/60 backdrop-blur-md px-2 py-1 rounded text-white font-mono-label-sm">CAM-COR-02</div>
+</a><a class="absolute top-3 right-3 z-20 bg-warning text-surface-container-lowest px-2 py-1 rounded-sm flex items-center gap-1.5 hover:opacity-90 transition-opacity" href="{{DATA:SCREEN:SCREEN_66}}">
+<span class="w-2 h-2 bg-surface-container-lowest rounded-full animate-pulse"></span>
+<span class="font-mono-label-sm font-bold uppercase">Motion Alert</span>
+</a>
+<img class="w-full h-full object-cover" data-alt="A stark industrial hallway security camera feed showing a deep perspective down a corridor with heavy metal doors on both sides. A lone figure in security attire is captured by a yellow motion detection bounding box in the center of the frame. High-contrast dark mode aesthetic with fluorescent overhead lighting strips." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDzGkpas_vwUedts24vltAsVV0Ww_kFQdhiQgb_T-ieexA_jyasyHYmgRoLBIgaz6J1tZ_twwZig887YgJV0EoZnZrdqIE37HDmcMQPo0ETxJgXdF7Gg2-MeRPaYN3u9e__W00TjTATa0HKGiuUgc7_iMMkJ_TVI1XFkEFzYm05yMpleygjNRaBUSExROy17nwBSVUKgaQFROzm1CY-3zyBMZ9kC31g7g3mmW2gdy3crHUVRbEhJAru">
+<!-- Overlay Bounding Box (Visualized) -->
+<div class="absolute top-[40%] left-[45%] w-[10%] h-[30%] border-2 border-warning shadow-[0_0_10px_rgba(227,179,65,0.5)]"></div>
+</div>
+</div>
+</section>
+<!-- System Health Bar (Ambient Indicator) -->
+<div class="fixed top-14 left-0 w-full h-[2px] bg-success z-[49] opacity-40"></div>
+</main>
+<!-- BottomNavBar -->
+<nav class="bg-surface-container dark:bg-surface-container fixed bottom-0 w-full z-50 h-16 border-t border-outline-variant dark:border-outline-variant flex justify-around items-center px-2">
+<!-- Live (Active) -->
+<a class="flex flex-col items-center justify-center text-primary dark:text-primary font-bold transition-transform duration-150 active:scale-90" href="{{DATA:SCREEN:SCREEN_91}}">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">videocam</span>
+<span class="font-mono-label-sm text-mono-label-sm">Live</span>
+</a>
+<!-- Alerts -->
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary transition-transform duration-150 active:scale-90 hover:text-on-surface dark:hover:text-on-surface" href="{{DATA:SCREEN:SCREEN_92}}">
+<span class="material-symbols-outlined">warning</span>
+<span class="font-mono-label-sm text-mono-label-sm">Alerts</span>
+</a>
+<!-- Dashboard -->
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary transition-transform duration-150 active:scale-90 hover:text-on-surface dark:hover:text-on-surface" href="{{DATA:SCREEN:SCREEN_2}}">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-mono-label-sm text-mono-label-sm">Dashboard</span>
+</a>
+<!-- LPR -->
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary transition-transform duration-150 active:scale-90 hover:text-on-surface dark:hover:text-on-surface" href="{{DATA:SCREEN:SCREEN_94}}">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-mono-label-sm text-mono-label-sm">LPR</span>
+</a>
+<!-- Recordings -->
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary transition-transform duration-150 active:scale-90 hover:text-on-surface dark:hover:text-on-surface" href="{{DATA:SCREEN:SCREEN_96}}">
+<span class="material-symbols-outlined">history</span>
+<span class="font-mono-label-sm text-mono-label-sm">Recordings</span>
+</a>
+</nav>
+<script>
+        // Micro-interactions for refresh button simulation
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                if (this.textContent.includes('RETRY')) {
+                    e.preventDefault();
+                    const icon = this.querySelector('.material-symbols-outlined');
+                    icon.classList.add('animate-spin');
+                    const originalText = this.innerHTML;
+                    this.textContent = 'CONNECTING...';
+                    setTimeout(() => {
+                        this.innerHTML = originalText;
+                        icon.classList.remove('animate-spin');
+                    }, 1500);
+                }
+            });
+        });
+    </script>
+</body></html>

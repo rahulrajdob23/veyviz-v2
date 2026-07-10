@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { AlertCategorySchema, AlertTypeSchema, SeveritySchema } from './enums';
 import { IdSchema } from './ids';
+import { MobileNotificationRecipientSchema } from './alert-type';
 
 export const AlertPayloadSchema = z
   .object({
@@ -42,6 +43,7 @@ export const AlertSchema = z.object({
     .object({
       whatsapp: z.array(z.string()).optional(),
       email: z.array(z.string()).optional(),
+      mobile: z.array(MobileNotificationRecipientSchema).optional(),
     })
     .optional(),
   extras: z.record(z.any()).optional(),

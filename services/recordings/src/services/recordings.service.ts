@@ -40,6 +40,9 @@ export class RecordingsService {
     const cameraId = normalizeId(dto.camera?.id) ?? dto.camera?.id;
     const floorId = normalizeId(dto.floor?.id) ?? dto.floor?.id;
     const zoneId = normalizeId(dto.zone?.id) ?? dto.zone?.id;
+    const siteId = normalizeId(
+      typeof dto.metadata?.siteId === 'string' ? dto.metadata.siteId : undefined,
+    );
     if (!cameraId || !floorId || !zoneId) {
       throw new BadRequestException('camera.id, floor.id and zone.id are required');
     }
@@ -73,6 +76,7 @@ export class RecordingsService {
           id: dto.recordingId,
           cameraId,
           cameraName: normalizeString(dto.camera?.name) ?? dto.camera.id,
+          siteId,
           floorId,
           floorName: normalizeString(dto.floor?.name) ?? dto.floor.id,
           zoneId,
@@ -110,14 +114,27 @@ export class RecordingsService {
       filter.cameraId = normalizedCameraIds.length > 0 ? { $in: normalizedCameraIds } : { $in: [] };
     }
 
-    if (from) {
+    const siteId = normalizeId(query.siteId);
+    if (siteId && siteId !== 'all') {
+      filter.siteId = siteId;
+    }
+    const floorId = normalizeId(query.floorId);
+    if (floorId && floorId !== 'all') {
+      filter.floorId = floorId;
+    }
+    const zoneId = normalizeId(query.zoneId);
+    if (zoneId && zoneId !== 'all') {
+      filter.zoneId = zoneId;
+    }
+
+    if (from !== undefined) {
       filter.tEnd = {
         ...(filter.tEnd as Record<string, unknown> | undefined),
         $gte: from,
       };
     }
 
-    if (to) {
+    if (to !== undefined) {
       filter.tStart = {
         ...(filter.tStart as Record<string, unknown> | undefined),
         $lte: to,
@@ -128,7 +145,7 @@ export class RecordingsService {
       page,
       limit,
       filter,
-      sort: { tStart: -1 },
+      sort: { tStart: -1, id: -1 },
     });
 
     const data = pageResult.data.map((record) =>

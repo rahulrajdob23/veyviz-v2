@@ -85,6 +85,21 @@ export class AlertEntity {
 
   @Prop({ required: true, default: 'new' })
   status!: string;
+
+  @Prop()
+  acknowledgedAt?: number;
+
+  @Prop()
+  acknowledgedBy?: string;
+
+  @Prop()
+  acknowledgedByDisplayName?: string;
+
+  @Prop()
+  acknowledgeNote?: string;
+
+  @Prop()
+  acknowledgeIdempotencyKey?: string;
 }
 
 export type AlertDocument = HydratedDocument<AlertEntity>;

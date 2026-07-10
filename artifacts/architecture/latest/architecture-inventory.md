@@ -10,12 +10,12 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 
 | Metric | Count |
 | --- | --- |
-| Services | 20 |
-| MessagePattern commands | 310 |
-| Gateway direct client.send commands | 72 |
+| Services | 21 |
+| MessagePattern commands | 348 |
+| Gateway direct client.send commands | 69 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
 | Shared Mongo default findings | 10 |
-| Loose @Payload() types | 2 |
+| Loose @Payload() types | 1 |
 | TCP-only health check findings | 22 |
 
 
@@ -31,6 +31,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | integration-dispatcher | @veyviz/integration-dispatcher | yes | yes |
 | legal | @veyviz/legal | yes | yes |
 | lpr | @veyviz/lpr | yes | yes |
+| mobile | @veyviz/mobile | no | no |
 | mqtt-bridge | @veyviz/mqtt-bridge | yes | no |
 | operations-ledger | @veyviz/operations-ledger | yes | yes |
 | policy-audit | @veyviz/policy-audit | yes | yes |
@@ -49,20 +50,20 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 
 | File | Command count |
 | --- | --- |
-| services/topology/src/domains/topology/topology.controller.ts | 104 |
-| services/analytics/src/domains/analytics/analytics.controller.ts | 52 |
-| services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts | 20 |
-| services/operations-ledger/src/operations-ledger-command.controller.ts | 19 |
-| services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 17 |
+| services/topology/src/domains/topology/topology.controller.ts | 131 |
+| services/analytics/src/domains/analytics/analytics.controller.ts | 54 |
+| services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts | 22 |
+| services/operations-ledger/src/operations-ledger-command.controller.ts | 22 |
+| services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 18 |
+| services/alerts/src/domains/alerts/alerts.controller.ts | 15 |
 | services/analytics/src/domains/lpr/lpr.controller.ts | 15 |
-| services/alerts/src/domains/alerts/alerts.controller.ts | 13 |
 | services/topology/src/domains/topology/redis-publisher-access.controller.ts | 13 |
 | services/watchlist/src/domains/watchlist/watchlist.controller.ts | 11 |
 | services/reports/src/domains/reports/reports.controller.ts | 9 |
 | services/lpr/src/domains/lpr-write.controller.ts | 8 |
 | services/lpr/src/domains/lpr-read.controller.ts | 7 |
 | services/policy-audit/src/policy-audit.controller.ts | 6 |
-| services/recordings/src/domains/recordings/recordings.controller.ts | 5 |
+| services/recordings/src/domains/recordings/recordings.controller.ts | 6 |
 | services/legal/src/domains/legal.controller.ts | 4 |
 | services/legal/src/legal-command.controller.ts | 4 |
 | services/forensics/src/domains/forensics/forensics.controller.ts | 3 |
@@ -87,9 +88,11 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | alert-types.list | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alert-types.load-defaults | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alert-types.update | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.acknowledge | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.create | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.ingest | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.list | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.media_metadata | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notify | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.stats | services/alerts/src/domains/alerts/alerts.controller.ts |
 | analytics.ai_rule_measurements.ingest | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
@@ -149,6 +152,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | analytics.operations_ledger_outbox.replay | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | analytics.perimeters | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.perimeters | services/analytics/src/domains/analytics/analytics.controller.ts |
+| analytics.queue_breaches | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.queue_breaches | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.reset_camera | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.reset_camera | services/analytics/src/domains/analytics/analytics.controller.ts |
@@ -260,6 +264,33 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | lpr.visit_sessions.rebuild | services/lpr/src/domains/lpr-write.controller.ts |
 | lpr.visit_sessions.visitor_log | services/lpr/src/domains/lpr-write.controller.ts |
 | lpr.visit_summary | services/lpr/src/domains/lpr-read.controller.ts |
+| mobile.device.register | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.device.unregister | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.devices.list | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.notification.get | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.notifications.list | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.notifications.read | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.pin.delete | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.pin.upsert | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.pins.list | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.preference.get | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.preference.upsert | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.push.delivery.claim | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.push.delivery.complete | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.push.delivery.fail | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.push.delivery.request | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.push.recipients.list | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.recording-export.claim | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.recording-export.complete | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.recording-export.download | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.recording-export.fail | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.recording-export.get | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.recording-export.request | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.session.create | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.session.revoke | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.session.revoke-principal | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.session.rotate-refresh | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.session.verify-refresh | services/topology/src/domains/topology/topology.controller.ts |
 | notification-routing.get | services/alerts/src/domains/alerts/alerts.controller.ts |
 | notification-routing.set | services/alerts/src/domains/alerts/alerts.controller.ts |
 | operations.ledger.area_camera_mappings | services/analytics/src/domains/analytics/analytics.controller.ts |
@@ -268,6 +299,12 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | operations.ledger.areas | services/analytics/src/domains/analytics/analytics.controller.ts |
 | operations.ledger.areas | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.areas | services/operations-ledger/src/operations-ledger-command.controller.ts |
+| operations.ledger.areas.upsert | services/analytics/src/domains/analytics/analytics.controller.ts |
+| operations.ledger.areas.upsert | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
+| operations.ledger.areas.upsert | services/operations-ledger/src/operations-ledger-command.controller.ts |
+| operations.ledger.calibration_published | services/analytics/src/domains/analytics/analytics.controller.ts |
+| operations.ledger.calibration_published | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
+| operations.ledger.calibration_published | services/operations-ledger/src/operations-ledger-command.controller.ts |
 | operations.ledger.camera_capabilities | services/analytics/src/domains/analytics/analytics.controller.ts |
 | operations.ledger.camera_capabilities | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.camera_capabilities | services/operations-ledger/src/operations-ledger-command.controller.ts |
@@ -298,6 +335,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | operations.ledger.exceptions.get | services/analytics/src/domains/analytics/analytics.controller.ts |
 | operations.ledger.exceptions.get | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.exceptions.get | services/operations-ledger/src/operations-ledger-command.controller.ts |
+| operations.ledger.lpr_visit_decision.record | services/operations-ledger/src/operations-ledger-command.controller.ts |
 | operations.ledger.report_data | services/analytics/src/domains/analytics/analytics.controller.ts |
 | operations.ledger.report_data | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.report_data | services/operations-ledger/src/operations-ledger-command.controller.ts |
@@ -331,6 +369,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | recordings.get | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.ingest | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.list | services/recordings/src/domains/recordings/recordings.controller.ts |
+| recordings.media_metadata | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.signed_url | services/recordings/src/domains/recordings/recordings.controller.ts |
 | redis-publisher-access.acl-fragment | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
 | redis-publisher-access.ca-certificate | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
@@ -393,7 +432,6 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/api-gateway/src/api/agents/agents.service.ts | 4 |
 | services/api-gateway/src/api/alerts/alerts.service.ts | 4 |
 | services/api-gateway/src/api/polygons/polygons.service.ts | 4 |
-| services/api-gateway/src/api/topology/camera-calibrations.service.ts | 4 |
 | services/api-gateway/src/auth/permissions-resolver.service.ts | 4 |
 | services/api-gateway/src/services/reports.service.ts | 4 |
 | services/api-gateway/src/api/dashboard/dashboard.service.ts | 3 |
@@ -409,6 +447,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/api-gateway/src/api/heartbeats/heartbeats.service.ts | 1 |
 | services/api-gateway/src/api/live/live-state.service.ts | 1 |
 | services/api-gateway/src/api/live/live.service.ts | 1 |
+| services/api-gateway/src/api/topology/camera-calibrations.service.ts | 1 |
 | services/api-gateway/src/services/report-settings.service.ts | 1 |
 
 
@@ -445,10 +484,6 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | camera-calibration-frame.image | services/api-gateway/src/api/topology/camera-calibration-frames.service.ts |
 | camera-calibration-readiness.get | services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts |
 | camera-calibration-readiness.ingest | services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts |
-| camera-calibration.delete | services/api-gateway/src/api/topology/camera-calibrations.service.ts |
-| camera-calibration.draft.save | services/api-gateway/src/api/topology/camera-calibrations.service.ts |
-| camera-calibration.get | services/api-gateway/src/api/topology/camera-calibrations.service.ts |
-| camera-calibration.publish | services/api-gateway/src/api/topology/camera-calibrations.service.ts |
 | cameras.delete | services/api-gateway/src/api/cameras/cameras.service.ts |
 | cameras.list | services/api-gateway/src/api/cameras/cameras.service.ts |
 | cameras.list | services/api-gateway/src/api/cameras/cameras.service.ts |
@@ -471,6 +506,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | live.cameras | services/api-gateway/src/api/live/live.service.ts |
 | notification-routing.get | services/api-gateway/src/api/alerts/alerts.service.ts |
 | notification-routing.set | services/api-gateway/src/api/alerts/alerts.service.ts |
+| operations.ledger.calibration_published | services/api-gateway/src/api/topology/camera-calibrations.service.ts |
 | polygons.delete | services/api-gateway/src/api/polygons/polygons.service.ts |
 | polygons.list | services/api-gateway/src/api/polygons/polygons.service.ts |
 | polygons.replace | services/api-gateway/src/api/polygons/polygons.service.ts |
@@ -515,7 +551,6 @@ _None found._
 
 | File | any payloads | Record<string, unknown> payloads |
 | --- | --- | --- |
-| services/recordings/src/domains/recordings/recordings.controller.ts | 5 | 0 |
 | services/reports/src/domains/reports/reports.controller.ts | 0 | 6 |
 
 

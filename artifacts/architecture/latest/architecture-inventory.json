@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-04T08:56:28.498Z",
+  "generatedAt": "2026-07-08T19:36:56.782Z",
   "services": [
     {
       "id": "alerts",
@@ -56,6 +56,13 @@
       "packageName": "@veyviz/lpr",
       "hasDockerfile": true,
       "hasMainTs": true
+    },
+    {
+      "id": "mobile",
+      "path": "apps/mobile",
+      "packageName": "@veyviz/mobile",
+      "hasDockerfile": false,
+      "hasMainTs": false
     },
     {
       "id": "mqtt-bridge",
@@ -205,6 +212,10 @@
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.acknowledge"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.create"
     },
     {
@@ -214,6 +225,10 @@
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.list"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.media_metadata"
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
@@ -450,6 +465,10 @@
     {
       "file": "services/analytics/src/domains/analytics/analytics.controller.ts",
       "command": "analytics.perimeters"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "command": "analytics.queue_breaches"
     },
     {
       "file": "services/analytics/src/domains/analytics/analytics.controller.ts",
@@ -896,6 +915,114 @@
       "command": "lpr.visit_summary"
     },
     {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.device.register"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.device.unregister"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.devices.list"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.notification.get"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.notifications.list"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.notifications.read"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.pin.delete"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.pin.upsert"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.pins.list"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.preference.get"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.preference.upsert"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.push.delivery.claim"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.push.delivery.complete"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.push.delivery.fail"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.push.delivery.request"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.push.recipients.list"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.recording-export.claim"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.recording-export.complete"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.recording-export.download"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.recording-export.fail"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.recording-export.get"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.recording-export.request"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.session.create"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.session.revoke"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.session.revoke-principal"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.session.rotate-refresh"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "mobile.session.verify-refresh"
+    },
+    {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "notification-routing.get"
     },
@@ -929,6 +1056,30 @@
     },
     {
       "file": "services/analytics/src/domains/analytics/analytics.controller.ts",
+      "command": "operations.ledger.areas.upsert"
+    },
+    {
+      "file": "services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts",
+      "command": "operations.ledger.areas.upsert"
+    },
+    {
+      "file": "services/operations-ledger/src/operations-ledger-command.controller.ts",
+      "command": "operations.ledger.areas.upsert"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics/analytics.controller.ts",
+      "command": "operations.ledger.calibration_published"
+    },
+    {
+      "file": "services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts",
+      "command": "operations.ledger.calibration_published"
+    },
+    {
+      "file": "services/operations-ledger/src/operations-ledger-command.controller.ts",
+      "command": "operations.ledger.calibration_published"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics/analytics.controller.ts",
       "command": "operations.ledger.camera_capabilities"
     },
     {
@@ -1046,6 +1197,10 @@
     {
       "file": "services/operations-ledger/src/operations-ledger-command.controller.ts",
       "command": "operations.ledger.exceptions.get"
+    },
+    {
+      "file": "services/operations-ledger/src/operations-ledger-command.controller.ts",
+      "command": "operations.ledger.lpr_visit_decision.record"
     },
     {
       "file": "services/analytics/src/domains/analytics/analytics.controller.ts",
@@ -1178,6 +1333,10 @@
     {
       "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
       "command": "recordings.list"
+    },
+    {
+      "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "command": "recordings.media_metadata"
     },
     {
       "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
@@ -1502,22 +1661,6 @@
       "command": "camera-calibration-readiness.ingest"
     },
     {
-      "file": "services/api-gateway/src/api/topology/camera-calibrations.service.ts",
-      "command": "camera-calibration.delete"
-    },
-    {
-      "file": "services/api-gateway/src/api/topology/camera-calibrations.service.ts",
-      "command": "camera-calibration.draft.save"
-    },
-    {
-      "file": "services/api-gateway/src/api/topology/camera-calibrations.service.ts",
-      "command": "camera-calibration.get"
-    },
-    {
-      "file": "services/api-gateway/src/api/topology/camera-calibrations.service.ts",
-      "command": "camera-calibration.publish"
-    },
-    {
       "file": "services/api-gateway/src/api/cameras/cameras.service.ts",
       "command": "cameras.delete"
     },
@@ -1604,6 +1747,10 @@
     {
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
       "command": "notification-routing.set"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/camera-calibrations.service.ts",
+      "command": "operations.ledger.calibration_published"
     },
     {
       "file": "services/api-gateway/src/api/polygons/polygons.service.ts",
@@ -1728,11 +1875,6 @@
     }
   ],
   "loosePayloadTypes": [
-    {
-      "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
-      "anyPayloadMatches": 5,
-      "recordPayloadMatches": 0
-    },
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
       "anyPayloadMatches": 0,

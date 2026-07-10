@@ -318,7 +318,7 @@ true
 {{- end -}}
 
 {{- define "veyviz-hub.apiGatewayCoreRouteGroups" -}}
-{{- $groups := list "core" -}}
+{{- $groups := list "core" "mobile" -}}
 {{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "recordings")) "true" -}}{{- $groups = append $groups "recordings" -}}{{- end -}}
 {{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "watchlist")) "true" -}}{{- $groups = append $groups "watchlist" -}}{{- end -}}
 {{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "forensics")) "true" -}}{{- $groups = append $groups "forensics" -}}{{- end -}}

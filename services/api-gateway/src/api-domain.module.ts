@@ -91,9 +91,29 @@ import { RedisLiveHdLeaseStore } from './services/live-hd-lease-redis.store';
 import { RedisLiveSdTranscodeLeaseStore } from './services/live-sd-transcode-lease-redis.store';
 import { AppI18nService } from './i18n/app-i18n.service';
 import { StorageService } from './services/storage.service';
+import { MobileAuthController } from './api/mobile/mobile-auth.controller';
+import { MobileAuthService } from './api/mobile/mobile-auth.service';
+import { MobileCoreController } from './api/mobile/mobile-core.controller';
+import { MobileCoreService } from './api/mobile/mobile-core.service';
+import { MobileOperationsController } from './api/mobile/mobile-operations.controller';
+import { MobileOperationsService } from './api/mobile/mobile-operations.service';
+import { MobileDevicesController } from './api/mobile/mobile-devices.controller';
+import { MobileDevicesService } from './api/mobile/mobile-devices.service';
+import { MobileFeatureFlagsService } from './api/mobile/mobile-feature-flags.service';
+import { MobilePriorityService } from './api/mobile/mobile-priority.service';
+import { MobileCameraGroupsService } from './api/mobile/mobile-camera-groups.service';
+import { MobileDashboardComposerService } from './api/mobile/mobile-dashboard-composer.service';
+import { MobileStreamTokenService } from './api/mobile/mobile-stream-token.service';
+import { MobileWhepProxyService } from './api/mobile/mobile-whep-proxy.service';
+import { MobileRecordingPlaybackService } from './api/mobile/mobile-recording-playback.service';
+import { MobileRecordingExportsService } from './api/mobile/mobile-recording-exports.service';
+import { MobileAnalyticsSummaryService } from './api/mobile/mobile-analytics-summary.service';
+import { MobilePushFanoutService } from './api/mobile/mobile-push-fanout.service';
+import { MobilePushDeliveryWorkerService } from './api/mobile/mobile-push-delivery-worker.service';
 
 type RouteGroup =
   | 'core'
+  | 'mobile'
   | 'alerts'
   | 'recordings'
   | 'watchlist'
@@ -110,6 +130,7 @@ type RouteBundle = {
 
 const KNOWN_GROUPS: RouteGroup[] = [
   'core',
+  'mobile',
   'alerts',
   'recordings',
   'watchlist',
@@ -140,6 +161,46 @@ const CORE_BUNDLE: RouteBundle = {
     RedisLiveHdLeaseStore,
     RedisLiveSdTranscodeLeaseStore,
     RtspAuthService,
+  ],
+};
+
+const MOBILE_BUNDLE: RouteBundle = {
+  controllers: [
+    MobileAuthController,
+    MobileCoreController,
+    MobileOperationsController,
+    MobileDevicesController,
+  ],
+  providers: [
+    MobileAuthService,
+    MobileCoreService,
+    MobileOperationsService,
+    MobileDevicesService,
+    MobileFeatureFlagsService,
+    MobilePriorityService,
+    MobileCameraGroupsService,
+    MobileDashboardComposerService,
+    MobileStreamTokenService,
+    MobileWhepProxyService,
+    MobileRecordingPlaybackService,
+    MobileRecordingExportsService,
+    MobileAnalyticsSummaryService,
+    MobilePushFanoutService,
+    MobilePushDeliveryWorkerService,
+    SitesService,
+    DashboardService,
+    AlertsService,
+    CamerasService,
+    RecordingsService,
+    LiveService,
+    MediaService,
+    StorageService,
+    RtspAuthService,
+    LprAuthorityRoutingService,
+    AnalyticsService,
+    PermissionsResolverService,
+    AlertTypesService,
+    AppI18nService,
   ],
 };
 
@@ -263,7 +324,7 @@ function parseRouteGroups(): RouteGroup[] {
   const raw = process.env.API_GATEWAY_ROUTE_GROUPS?.trim();
   if (!raw) {
     throw new Error(
-      'API_GATEWAY_ROUTE_GROUPS is required. Use one of: core, alerts, recordings, watchlist, forensics, reports, topology, analytics, all.',
+      `API_GATEWAY_ROUTE_GROUPS is required. Use one of: ${KNOWN_GROUPS.join(', ')}, all.`,
     );
   }
 
@@ -279,7 +340,7 @@ function parseRouteGroups(): RouteGroup[] {
 
   if (!unique.length) {
     throw new Error(
-      'API_GATEWAY_ROUTE_GROUPS must include at least one valid group: core, alerts, recordings, watchlist, forensics, reports, topology, analytics, all.',
+      `API_GATEWAY_ROUTE_GROUPS must include at least one valid group: ${KNOWN_GROUPS.join(', ')}, all.`,
     );
   }
 
@@ -300,6 +361,7 @@ export function buildRouteBundle(groups: RouteGroup[]): RouteBundle {
   const selectedProviders: Type<unknown>[] = [];
 
   const includeCore = groups.includes('core');
+  const includeMobile = groups.includes('mobile');
   const includeAlerts = groups.includes('alerts');
   const includeRecordings = groups.includes('recordings');
   const includeWatchlist = groups.includes('watchlist');
@@ -311,6 +373,10 @@ export function buildRouteBundle(groups: RouteGroup[]): RouteBundle {
   if (includeCore) {
     selectedControllers.push(...CORE_BUNDLE.controllers);
     selectedProviders.push(...CORE_BUNDLE.providers);
+  }
+  if (includeMobile) {
+    selectedControllers.push(...MOBILE_BUNDLE.controllers);
+    selectedProviders.push(...MOBILE_BUNDLE.providers);
   }
   if (includeAlerts) {
     selectedControllers.push(...ALERTS_BUNDLE.controllers);

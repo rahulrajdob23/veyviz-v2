@@ -19,6 +19,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Camera,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   Area,
@@ -512,7 +513,7 @@ function KpiCard({
 }: {
   title: string;
   value: string | number;
-  icon: React.ElementType;
+  icon: LucideIcon;
   subtext: React.ReactNode;
   color: 'purple' | 'emerald' | 'cyan' | 'amber';
 }) {

@@ -49,6 +49,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Radio,
+  type LucideIcon,
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -357,7 +358,7 @@ function StatCard({
 }: {
   label: string;
   value: number | string;
-  icon: React.ElementType;
+  icon: LucideIcon;
   color: string;
   subtitle?: string;
 }) {

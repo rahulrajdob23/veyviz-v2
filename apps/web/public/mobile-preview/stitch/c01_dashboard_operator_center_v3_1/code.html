@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Operator Center - Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-error-container": "#ffdad6",
+                        "tertiary-fixed": "#ffddaf",
+                        "surface-tint": "#a2c9ff",
+                        "on-secondary-fixed": "#171c23",
+                        "on-background": "#e1e2e7",
+                        "on-surface-variant": "#c0c7d4",
+                        "surface-bright": "#37393d",
+                        "primary-fixed": "#d3e4ff",
+                        "surface-dim": "#111417",
+                        "text-secondary": "#8B949E",
+                        "secondary": "#c2c7d0",
+                        "primary": "#a2c9ff",
+                        "success": "#3FB950",
+                        "secondary-fixed": "#dee2ec",
+                        "on-primary-container": "#003a6b",
+                        "tertiary-fixed-dim": "#ffba42",
+                        "on-secondary-container": "#b1b5bf",
+                        "on-tertiary-fixed-variant": "#614000",
+                        "inverse-surface": "#e1e2e7",
+                        "surface-container-lowest": "#0b0e11",
+                        "on-primary-fixed-variant": "#004882",
+                        "surface-container-highest": "#323538",
+                        "primary-fixed-dim": "#a2c9ff",
+                        "border-muted": "#30363D",
+                        "warning": "#E3B341",
+                        "on-secondary-fixed-variant": "#42474f",
+                        "on-error": "#690005",
+                        "background": "#111417",
+                        "text-primary": "#F0F6FC",
+                        "on-tertiary": "#432c00",
+                        "on-surface": "#e1e2e7",
+                        "secondary-fixed-dim": "#c2c7d0",
+                        "on-tertiary-container": "#4f3400",
+                        "surface-container": "#1d2023",
+                        "on-primary-fixed": "#001c38",
+                        "inverse-primary": "#0060aa",
+                        "tertiary-container": "#da9600",
+                        "surface-variant": "#323538",
+                        "surface-container-low": "#191c1f",
+                        "surface": "#111417",
+                        "on-secondary": "#2c3138",
+                        "tertiary": "#ffba42",
+                        "error-container": "#93000a",
+                        "critical": "#F85149",
+                        "on-tertiary-fixed": "#281800",
+                        "inverse-on-surface": "#2e3134",
+                        "error": "#ffb4ab",
+                        "surface-container-high": "#272a2e",
+                        "outline": "#8b919d",
+                        "on-primary": "#00315c",
+                        "secondary-container": "#42474f",
+                        "primary-container": "#58a6ff",
+                        "outline-variant": "#414752"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "unit": "4px",
+                        "stack-sm": "8px",
+                        "gutter-mobile": "16px",
+                        "margin-screen": "16px",
+                        "stack-lg": "24px",
+                        "gutter-tablet": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "mono-label-sm": ["JetBrains Mono"],
+                        "headline-lg": ["Inter"],
+                        "mono-label-lg": ["JetBrains Mono"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "mono-label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                        "mono-label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "-0.02em", "fontWeight": "500"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #0b0e11;
+            color: #e1e2e7;
+            -webkit-font-smoothing: antialiased;
+        }
+        .scanline-overlay {
+            background: linear-gradient(to bottom, rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="font-body-md text-body-md pb-20">
+<!-- Top App Bar -->
+<header class="fixed top-0 w-full z-50 bg-surface-container border-b border-outline-variant flex justify-between items-center px-gutter-mobile h-14">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" data-icon="shield">shield</span>
+<h1 class="font-headline-md text-headline-md-mobile font-bold text-primary tracking-tight">HQ &gt; SECTOR A</h1>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-border-muted rounded-lg">
+<div class="w-2 h-2 rounded-full bg-critical animate-pulse"></div>
+<span class="font-mono-label-sm text-mono-label-sm text-critical uppercase">DEFCON 3</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant transition-colors duration-200 active:scale-95 hover:bg-surface-variant p-2 rounded-full" data-icon="notifications">notifications</span>
+</div>
+</header>
+<main class="mt-14 px-gutter-mobile space-y-stack-lg pt-4">
+<!-- System Health Ribbon -->
+<div class="flex justify-between items-center border-b border-border-muted pb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-success text-[18px] opacity-70" data-icon="sensors">sensors</span>
+<span class="font-mono-label-sm text-mono-label-sm text-success">SYSTEM HEALTH: OPTIMAL</span>
+</div>
+<span class="font-mono-label-sm text-mono-label-sm text-text-secondary uppercase">Last Sync: 00:00:02</span>
+</div>
+<!-- Critical Now Section -->
+<section class="space-y-stack-md">
+<div class="flex justify-between items-end">
+<h2 class="font-headline-md text-headline-md-mobile text-text-primary">Critical Now</h2>
+<span class="px-2 py-0.5 bg-error-container text-on-error-container font-mono-label-sm text-mono-label-sm rounded uppercase tracking-wider">2 Alerts</span>
+</div>
+<!-- Full-width Alert Card -->
+<div class="bg-surface-container-low border-l-4 border-l-critical border border-border-muted p-stack-md rounded-lg shadow-sm relative overflow-hidden">
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-2 text-critical">
+<span class="material-symbols-outlined fill" data-icon="warning" style="font-variation-settings: 'FILL' 1;">warning</span>
+<span class="font-mono-label-lg text-mono-label-lg uppercase font-bold tracking-widest">Unauthorized Access</span>
+</div>
+<span class="font-mono-label-sm text-mono-label-sm text-text-secondary">08:42:15</span>
+</div>
+<div class="flex gap-stack-md mb-stack-md">
+<div class="relative w-28 h-28 flex-shrink-0 bg-surface-container-highest rounded border border-border-muted overflow-hidden">
+<div class="scanline-overlay absolute inset-0 z-10"></div>
+<img class="w-full h-full object-cover grayscale brightness-75 contrast-125" data-alt="A gritty, high-contrast security camera still image showing a dark industrial perimeter gate with motion-blurred shadows and harsh spotlighting. The aesthetic is monochromatic with a slight blue tint, reflecting a professional SOC interface. CCTV overlay text and a tracking box around a suspicious figure are visible." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbkLPBqlhPbFK29Ln7wce5Wvju0g9pzoOBsccUTQGf7FbOyT2hsswILDqNpZj9cJv_qeZHP0-QfF3gySktgmLgY3ZRMijbLmQKXCyxRz3ZQ4HpvQ40M7QymTOqH3HuG3A-15Y8AtKR6LpCDTqUKWkw1-GuJI8phgMG13GUD26b-tjC4zIeO_tsKBcW-Dkil8mqlWnFLZDyy1aEKbD8IVjGleo6k8szDPnYCSJkspvlzcA9Jj3bezf8"/>
+<div class="absolute bottom-1 right-1 bg-background/80 px-1 rounded">
+<span class="font-mono-label-sm text-[10px] text-on-surface">CAM-04</span>
+</div>
+</div>
+<div class="space-y-1">
+<h3 class="font-body-lg text-body-lg text-text-primary font-semibold">Perimeter Gate 4 Breach</h3>
+<p class="text-text-secondary text-body-md leading-relaxed">Motion detected in restricted zone alpha after hours. Target profile matched: Unknown Human.</p>
+</div>
+</div>
+<div class="flex gap-2">
+<button class="flex-grow bg-critical text-surface-container-lowest font-headline-md text-[14px] py-3 rounded uppercase font-bold transition-transform duration-150 active:scale-[0.98]">
+                        Review Footage
+                    </button>
+<button class="w-14 h-12 flex items-center justify-center border border-border-muted rounded hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-text-primary" data-icon="check">check</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Live Status / Site Health Summary -->
+<section class="grid grid-cols-3 gap-0 bg-surface-container border border-border-muted rounded-lg overflow-hidden">
+<div class="flex flex-col items-center justify-center py-stack-md border-r border-border-muted">
+<span class="font-headline-lg text-headline-lg text-success">124</span>
+<span class="font-mono-label-sm text-mono-label-sm text-success uppercase mt-1">Online Cams</span>
+</div>
+<div class="flex flex-col items-center justify-center py-stack-md border-r border-border-muted">
+<span class="font-headline-lg text-headline-lg text-warning">2</span>
+<span class="font-mono-label-sm text-mono-label-sm text-warning uppercase mt-1">Offline</span>
+</div>
+<div class="flex flex-col items-center justify-center py-stack-md">
+<span class="font-headline-lg text-headline-lg text-text-primary">3</span>
+<span class="font-mono-label-sm text-mono-label-sm text-text-secondary uppercase mt-1">Incidents</span>
+</div>
+</section>
+<!-- Active Feeds -->
+<section class="space-y-stack-md">
+<div class="flex justify-between items-end">
+<h2 class="font-headline-md text-headline-md-mobile text-text-primary">Active Feeds</h2>
+<button class="font-mono-label-sm text-mono-label-sm text-primary uppercase flex items-center gap-1">
+                    View All (124)
+                    <span class="material-symbols-outlined text-[14px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+<div class="grid grid-cols-2 gap-stack-sm">
+<div class="relative aspect-video rounded-lg overflow-hidden border border-border-muted group">
+<div class="scanline-overlay absolute inset-0 z-10"></div>
+<img class="w-full h-full object-cover" data-alt="Security camera footage of a high-tech corporate building lobby with dark marble floors and sleek architectural lighting. A few silhouettes of employees are walking through turnstiles. The mood is calm, modern, and high-security with a cool blue-grey color grade." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpPFOyGLEJfHX5wrXeEUDHQFoDUpPPnnqX3V0lFkneAecOh_-wgfVBx7l4iQPqOfMHm0v7z8av74a_k8TRcdobOL8INleI62GwGJpVwzYwc_vn1VZDX3y4Q7Dc22Uda5J3Yj-l0B5SmEEvCrhKO7iRuf8G68bQSYugLU2FKD95J4qCvPrleqlT9Y2dgWySxaybofUiw_fetxgzZn30EgXx0eUPxl5Nekz_TVG7mF1ljyAc5Xg0YrOS"/>
+<div class="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-0.5 bg-background/60 backdrop-blur-md rounded border border-white/10 z-20">
+<div class="w-1.5 h-1.5 rounded-full bg-success"></div>
+<span class="font-mono-label-sm text-[10px] text-on-surface uppercase font-bold">Main Entrance</span>
+</div>
+</div>
+<div class="relative aspect-video rounded-lg overflow-hidden border border-border-muted group">
+<div class="scanline-overlay absolute inset-0 z-10"></div>
+<img class="w-full h-full object-cover" data-alt="CCTV view of a dimly lit loading dock area with heavy metal roll-up doors and stacked industrial containers. The lighting is sparse, creating deep shadows. Rain streaks are visible on the camera lens, adding a sense of realism and atmosphere to the security monitoring aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuArY68P3ochWhuG-dKLj7cInYJyrAeJVHvHlo7_8jLUBaPRY43y2ZXil81DqtZq6CRRMp1K1_HpeLWw18zr0GCjMuazCSU3fb2PRHVMY3WRhGeC0ofo9udCAK0NwKNgKb3mwdkUMCcmrivdMoC3vkKfY6RnJFzcNt_yJE_4DAhkrpOwVwEerPoJWHhwcFXHoLX7MIQVNWwfVO-zXaOEVkRJ_JOiGktOAMO5YAplId-l9MqCDDv4wtbq"/>
+<div class="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-0.5 bg-background/60 backdrop-blur-md rounded border border-white/10 z-20">
+<div class="w-1.5 h-1.5 rounded-full bg-success"></div>
+<span class="font-mono-label-sm text-[10px] text-on-surface uppercase font-bold">Loading Dock A</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Active Incidents List -->
+<section class="bg-surface-container border border-border-muted rounded-lg divide-y divide-border-muted">
+<div class="p-4 flex justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-text-secondary" data-icon="list_alt">list_alt</span>
+<h3 class="font-mono-label-lg text-mono-label-lg uppercase tracking-wider">Active Incidents</h3>
+</div>
+<span class="font-mono-label-sm text-mono-label-sm bg-surface-container-highest px-2 py-0.5 rounded border border-border-muted">3 OPEN</span>
+</div>
+<div class="p-4 flex justify-between items-center group active:bg-surface-variant transition-colors">
+<div>
+<h4 class="text-text-primary font-medium">Suspicious Vehicle Loitering</h4>
+<p class="text-text-secondary text-mono-label-sm">ZONE C - 15m elapsed</p>
+</div>
+<button class="text-primary font-mono-label-sm text-mono-label-sm font-bold uppercase hover:underline">Update</button>
+</div>
+<div class="p-4 flex justify-between items-center group active:bg-surface-variant transition-colors">
+<div>
+<h4 class="text-text-primary font-medium">Propped Door Alert</h4>
+<p class="text-text-secondary text-mono-label-sm">WEST WING - 22m elapsed</p>
+</div>
+<button class="text-primary font-mono-label-sm text-mono-label-sm font-bold uppercase hover:underline">Update</button>
+</div>
+</section>
+<!-- LNPR Hits -->
+<section class="space-y-stack-md">
+<h2 class="font-mono-label-lg text-mono-label-lg uppercase tracking-widest text-text-secondary">Operational Analytics</h2>
+<div class="flex gap-stack-sm overflow-x-auto pb-4 scrollbar-hide no-scrollbar px-1" style="-ms-overflow-style: none; scrollbar-width: none;"><button class="flex-shrink-0 w-32 bg-surface-container-low border border-border-muted p-3 rounded-lg flex flex-col items-center gap-2 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-primary text-[24px]" data-icon="insights">insights</span>
+<div class="flex flex-col items-center">
+<span class="font-mono-label-sm text-mono-label-sm text-text-primary uppercase">Overview</span>
+<span class="text-[10px] text-text-secondary uppercase">System-wide trends</span>
+</div>
+</button>
+<button class="flex-shrink-0 w-32 bg-surface-container-low border border-border-muted p-3 rounded-lg flex flex-col items-center gap-2 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-primary text-[24px]" data-icon="analytics">analytics</span>
+<span class="font-mono-label-sm text-mono-label-sm text-text-primary uppercase">Alerts</span>
+</button>
+<button class="flex-shrink-0 w-32 bg-surface-container-low border border-border-muted p-3 rounded-lg flex flex-col items-center gap-2 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-primary text-[24px]" data-icon="database">database</span>
+<span class="font-mono-label-sm text-mono-label-sm text-text-primary uppercase">LNPR</span>
+</button>
+<button class="flex-shrink-0 w-32 bg-surface-container-low border border-border-muted p-3 rounded-lg flex flex-col items-center gap-2 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-primary text-[24px]" data-icon="videocam">videocam</span>
+<span class="font-mono-label-sm text-mono-label-sm text-text-primary uppercase">Cameras</span>
+</button>
+<button class="flex-shrink-0 w-32 bg-surface-container-low border border-border-muted p-3 rounded-lg flex flex-col items-center gap-2 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-primary text-[24px]" data-icon="groups">groups</span>
+<span class="font-mono-label-sm text-mono-label-sm text-text-primary uppercase">Occupancy</span>
+</button></div>
+</section><section class="space-y-stack-md">
+<h2 class="font-mono-label-lg text-mono-label-lg uppercase tracking-widest text-text-secondary">Recent LNPR Hits</h2>
+<div class="flex gap-stack-sm overflow-x-auto pb-4 scrollbar-hide no-scrollbar px-1" style="-ms-overflow-style: none; scrollbar-width: none;">
+<!-- Hit 1 -->
+<div class="flex-shrink-0 w-44 bg-surface-container-low border border-border-muted p-3 rounded-lg space-y-3">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="directions_car">directions_car</span>
+<span class="font-mono-label-lg text-mono-label-lg font-bold">ABC-1234</span>
+</div>
+<div class="flex justify-between items-end">
+<div class="space-y-0.5">
+<p class="text-[10px] text-text-secondary uppercase">2m ago</p>
+<p class="text-[10px] text-success uppercase font-bold">• Match</p>
+</div>
+<span class="material-symbols-outlined text-text-secondary text-[18px]" data-icon="more_vert">more_vert</span>
+</div>
+</div>
+<!-- Hit 2 -->
+<div class="flex-shrink-0 w-44 bg-surface-container-low border border-critical p-3 rounded-lg space-y-3">
+<div class="flex items-center gap-2 text-critical">
+<span class="material-symbols-outlined text-[20px]" data-icon="directions_car">directions_car</span>
+<span class="font-mono-label-lg text-mono-label-lg font-bold">XYZ-9876</span>
+</div>
+<div class="flex justify-between items-end">
+<div class="space-y-0.5">
+<p class="text-[10px] text-text-secondary uppercase">5m ago</p>
+<p class="text-[10px] text-critical uppercase font-bold">• WATCHLIST</p>
+</div>
+<span class="material-symbols-outlined text-critical text-[18px]" data-icon="priority_high">priority_high</span>
+</div>
+</div>
+<!-- Hit 3 -->
+<div class="flex-shrink-0 w-44 bg-surface-container-low border border-border-muted p-3 rounded-lg space-y-3 opacity-60">
+<div class="flex items-center gap-2 text-text-secondary">
+<span class="material-symbols-outlined text-[20px]" data-icon="directions_car">directions_car</span>
+<span class="font-mono-label-lg text-mono-label-lg font-bold">LMN-4567</span>
+</div>
+<div class="flex justify-between items-end">
+<div class="space-y-0.5">
+<p class="text-[10px] text-text-secondary uppercase">12m ago</p>
+<p class="text-[10px] text-text-secondary uppercase font-bold">CLEAR</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 h-16 bg-surface-container border-t border-outline-variant flex justify-around items-center px-2">
+<a class="flex flex-col items-center justify-center text-text-secondary transition-transform duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined" data-icon="videocam">videocam</span>
+<span class="font-mono-label-sm text-mono-label-sm">Live</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary transition-transform duration-150 active:scale-90 relative" href="#">
+<span class="material-symbols-outlined" data-icon="warning">warning</span>
+<span class="font-mono-label-sm text-mono-label-sm">Alerts</span>
+<div class="absolute top-1 right-2 w-2 h-2 bg-critical rounded-full border-2 border-surface-container"></div>
+</a>
+<a class="flex flex-col items-center justify-center text-primary font-bold transition-transform duration-150 active:scale-90" href="#">
+<div class="px-5 py-1 bg-on-primary-container/10 rounded-full mb-0.5">
+<span class="material-symbols-outlined fill" data-icon="dashboard" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+</div>
+<span class="font-mono-label-sm text-mono-label-sm">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary transition-transform duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined" data-icon="directions_car">directions_car</span>
+<span class="font-mono-label-sm text-mono-label-sm">LNPR</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary transition-transform duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined" data-icon="history">history</span>
+<span class="font-mono-label-sm text-mono-label-sm">Recordings</span>
+</a>
+</nav>
+<script>
+        // Micro-interaction: Periodic pulse on status bar
+        setInterval(() => {
+            const healthText = document.querySelector('.text-success');
+            if (healthText) {
+                healthText.classList.add('opacity-70');
+                setTimeout(() => healthText.classList.remove('opacity-70'), 300);
+            }
+        }, 8000);
+
+        // Click handler for alert cards to simulate focus
+        document.querySelectorAll('.bg-surface-container-low').forEach(card => {
+            card.addEventListener('click', () => {
+                card.classList.add('ring-1', 'ring-primary/30');
+                setTimeout(() => card.classList.remove('ring-1', 'ring-primary/30'), 500);
+            });
+        });
+    </script>
+</body></html>

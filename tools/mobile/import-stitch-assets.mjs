@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { inflateRawSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -64,7 +65,7 @@ for (const entry of entries) {
 
   mkdirSync(path.dirname(target), { recursive: true });
   writeFileSync(target, content);
-  extracted.push({ path: relativePath, bytes: content.length });
+  extracted.push({ path: relativePath, bytes: content.length, sha256: sha256(content) });
 }
 
 const extractedPaths = new Set(extracted.map((entry) => entry.path));
@@ -166,4 +167,8 @@ function readEntryContent(buffer, entry) {
   }
 
   throw new Error(`Unsupported ZIP compression method ${entry.method} for ${entry.name}`);
+}
+
+function sha256(buffer) {
+  return createHash('sha256').update(buffer).digest('hex');
 }

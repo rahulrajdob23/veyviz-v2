@@ -1,4 +1,6 @@
-import type { ScreenAction, ScreenDefinition } from './types';
+import type { ScreenAction, ScreenDefinition, ScreenStatePayload } from './types';
+import { buildScreenTextBindings } from './screenStateBindings';
+import { RUNTIME_SCREEN_HTML } from './runtimeScreenAssets.generated';
 
 const defaultAssetBaseUrl = 'http://localhost:3000/mobile-preview/stitch';
 const assetBaseUrl =
@@ -21,6 +23,8 @@ export function buildExactScreenSource(screen: ScreenDefinition) {
   const assetUrl = joinUrl(assetBaseUrl, screen.asset.sourceBundlePath);
 
   if (screen.asset.kind === 'html') {
+    const runtimeHtml = RUNTIME_SCREEN_HTML[screen.asset.sourceBundlePath];
+    if (runtimeHtml) return { html: runtimeHtml, baseUrl: assetBaseUrl };
     return { uri: assetUrl };
   }
 
@@ -77,13 +81,23 @@ function buildMissingAssetHost(screen: ScreenDefinition) {
 </html>`;
 }
 
-export function buildNavigationBridgeScript(actions: ScreenAction[]) {
+export function buildNavigationBridgeScript(
+  actions: ScreenAction[],
+  screenId = 'unknown-screen',
+  nonce = 'missing-nonce',
+) {
   const payload = JSON.stringify(actions);
+  const screenIdPayload = JSON.stringify(screenId);
+  const noncePayload = JSON.stringify(nonce);
 
   return `
 (function () {
   var actions = ${payload};
+  var screenId = ${screenIdPayload};
+  var nonce = ${noncePayload};
   var RN = window.ReactNativeWebView;
+  if (window.__VEYVIZ_NATIVE_NAV_BRIDGE__ === nonce) return;
+  window.__VEYVIZ_NATIVE_NAV_BRIDGE__ = nonce;
 
   function normalize(value) {
     return String(value || '').replace(/\\s+/g, ' ').trim().toLowerCase();
@@ -105,32 +119,78 @@ export function buildNavigationBridgeScript(actions: ScreenAction[]) {
     }) || null;
   }
 
-  function runAction(action) {
+  function runAction(action, selectionIndex) {
     if (!action) return;
+    var selection = Number.isInteger(selectionIndex) && selectionIndex >= 0 && selectionIndex <= 199
+      ? { selectionIndex: selectionIndex }
+      : {};
     if (action.behavior === 'back') {
-      send({ type: 'back' });
+      send({ type: 'back', actionKey: action.key, screenId: screenId, nonce: nonce });
       return;
     }
     if (action.behavior === 'disabled' || !action.target) {
-      send({ type: 'disabled', reason: action.note || action.key });
+      if (action.behavior === 'native') {
+        send(Object.assign({ type: 'native', actionKey: action.key, screenId: screenId, nonce: nonce }, selection));
+        return;
+      }
+      send({ type: 'disabled', actionKey: action.key, screenId: screenId, nonce: nonce, reason: action.note || action.key });
       return;
     }
-    send({ type: 'navigate', target: action.target });
+    send(Object.assign({ type: 'navigate', actionKey: action.key, screenId: screenId, nonce: nonce, target: action.target }, selection));
+  }
+
+  function tagStaticActions() {
+    if (!document.body || !document.querySelectorAll) return;
+    var counts = {};
+    function tag(node, action) {
+      if (!node || !node.getAttribute || !node.setAttribute) return;
+      var existing = node.getAttribute('data-veyviz-action');
+      if (existing && existing !== action.key) return;
+      if (existing) return;
+      var index = counts[action.key] || 0;
+      counts[action.key] = index + 1;
+      node.setAttribute('data-veyviz-action', action.key);
+      node.setAttribute('data-veyviz-selection-index', String(index));
+    }
+    actions.forEach(function(action) {
+      (action.selectors || []).forEach(function(selector) {
+        if (typeof selector !== 'string' || selector.length > 200) return;
+        if (!/^[a-z0-9 .#>:+_(),-]+$/i.test(selector)) return;
+        Array.prototype.forEach.call(document.querySelectorAll(selector), function(node) {
+          tag(node, action);
+        });
+      });
+    });
+    Array.prototype.forEach.call(
+      document.querySelectorAll('button, a, [role="button"], [onclick], .cursor-pointer'),
+      function(node) {
+        if (!node.getAttribute || node.getAttribute('data-veyviz-action')) return;
+        var text = node.innerText || node.textContent || node.getAttribute('aria-label');
+        var action = actionFromText(text);
+        if (!action) return;
+        tag(node, action);
+      }
+    );
   }
 
   document.addEventListener('click', function(event) {
     var element = event.target;
-    var candidate = null;
+    var actionKey = '';
+    var selectionIndex;
     while (element && element !== document.body) {
-      var text = element.innerText || element.textContent || (element.getAttribute && element.getAttribute('aria-label'));
-      candidate = actionFromText(text);
-      if (candidate) break;
+      if (element.getAttribute) {
+        actionKey = element.getAttribute('data-veyviz-action') || '';
+        var rawIndex = element.getAttribute('data-veyviz-selection-index');
+        if (rawIndex !== null && /^\\d{1,3}$/.test(rawIndex)) selectionIndex = Number(rawIndex);
+      }
+      if (actionKey) break;
       element = element.parentElement;
     }
+    var candidate = actions.find(function(action) { return action.key === actionKey; });
     if (candidate) {
       event.preventDefault();
       event.stopPropagation();
-      runAction(candidate);
+      runAction(candidate, selectionIndex);
     }
   }, true);
 
@@ -140,6 +200,7 @@ export function buildNavigationBridgeScript(actions: ScreenAction[]) {
       (action.hotspots || []).forEach(function(spot) {
         var node = document.createElement('button');
         node.setAttribute('aria-label', action.key);
+        node.setAttribute('data-veyviz-action', action.key);
         node.className = 'veyviz-hotspot';
         node.style.left = (spot.x * 100) + '%';
         node.style.top = (spot.y * 100) + '%';
@@ -153,7 +214,7 @@ export function buildNavigationBridgeScript(actions: ScreenAction[]) {
         node.onclick = function(event) {
           event.preventDefault();
           event.stopPropagation();
-          runAction(action);
+          runAction(action, undefined);
         };
         document.body.appendChild(node);
       });
@@ -161,11 +222,92 @@ export function buildNavigationBridgeScript(actions: ScreenAction[]) {
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', addHotspots);
+    document.addEventListener('DOMContentLoaded', function() {
+      tagStaticActions();
+      addHotspots();
+    }, { once: true });
   } else {
+    tagStaticActions();
     addHotspots();
   }
 })();
+true;
+`;
+}
+
+export function buildScreenStateBridgeScript(state: ScreenStatePayload) {
+  const publicStatePayload = JSON.stringify({
+    screenId: state.screenId,
+    status: state.status,
+    resource: state.resource,
+    meta: {
+      generatedAt: state.meta.generatedAt,
+      stale: state.meta.stale === true,
+      retryable: state.meta.retryable === true,
+    },
+  }).replace(/</g, '\\u003c');
+  const bindingsPayload = JSON.stringify(buildScreenTextBindings(state)).replace(/</g, '\\u003c');
+
+  return `
+(function () {
+  var publicState = ${publicStatePayload};
+  var bindings = ${bindingsPayload};
+  window.__VEYVIZ_MOBILE_SCREEN_STATE__ = publicState;
+
+  function normalize(value) {
+    return String(value || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function directText(node) {
+    if (!node || !node.childNodes) return '';
+    return Array.prototype.map.call(node.childNodes, function(child) {
+      return child && child.nodeType === 3 ? child.nodeValue || '' : '';
+    }).join(' ');
+  }
+
+  function findBindingNode(binding) {
+    if (!document || !document.querySelector) return null;
+    var existing = document.querySelector('[data-veyviz-binding="' + binding.key + '"]');
+    if (existing) return existing;
+    if (
+      typeof binding.selector === 'string' &&
+      binding.selector.length <= 200 &&
+      /^[a-z0-9 .#>:+_()-]+$/i.test(binding.selector)
+    ) {
+      var selected = document.querySelector(binding.selector);
+      if (selected) return selected;
+    }
+    var candidates = Array.prototype.slice.call(
+      document.querySelectorAll('h1,h2,h3,h4,p,span,button,a,div')
+    ).filter(function(node) {
+      if (node.hasAttribute && node.hasAttribute('data-veyviz-binding')) return false;
+      var candidate = binding.target === 'direct-text' ? directText(node) : node.textContent;
+      return normalize(candidate) === normalize(binding.anchor);
+    });
+    return candidates[binding.occurrence || 0] || null;
+  }
+
+  function setDirectText(node, value) {
+    var textNode = Array.prototype.find.call(node.childNodes || [], function(child) {
+      return child && child.nodeType === 3 && normalize(child.nodeValue);
+    });
+    if (textNode) textNode.nodeValue = value;
+  }
+
+  bindings.forEach(function(binding) {
+    if (!binding || !/^[a-z0-9._-]{1,80}$/i.test(binding.key)) return;
+    if (typeof binding.value !== 'string' || binding.value.length > 160) return;
+    var node = findBindingNode(binding);
+    if (!node || !node.setAttribute) return;
+    node.setAttribute('data-veyviz-binding', binding.key);
+    if (binding.target === 'direct-text') setDirectText(node, binding.value);
+    else node.textContent = binding.value;
+  });
+
+  if (typeof window.dispatchEvent === 'function' && typeof window.CustomEvent === 'function') {
+    window.dispatchEvent(new window.CustomEvent('veyviz:mobile-screen-state', { detail: publicState }));
+  }
+})()
 true;
 `;
 }

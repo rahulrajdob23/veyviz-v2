@@ -99,4 +99,38 @@ describe('ApiDomainModule route wiring', () => {
       ]),
     );
   });
+
+  it('routes the mobile auth facade through the mobile bundle', async () => {
+    process.env.API_GATEWAY_ROUTE_GROUPS = 'mobile';
+    process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
+    jest.resetModules();
+    const { buildRouteBundle } = await import('./api-domain.module');
+    const bundle = buildRouteBundle(['mobile']);
+    const controllerNames = bundle.controllers.map(
+      (controller) => controller.name,
+    );
+    const providerNames = bundle.providers.map((provider) => provider.name);
+
+    expect(controllerNames).toEqual(
+      expect.arrayContaining(['HealthController', 'MobileAuthController']),
+    );
+    expect(providerNames).toEqual(
+      expect.arrayContaining([
+        'MobileAuthService',
+        'MobileFeatureFlagsService',
+        'MobilePriorityService',
+        'MobileCameraGroupsService',
+        'MobileDashboardComposerService',
+        'MobileStreamTokenService',
+        'MobileWhepProxyService',
+        'MobileRecordingPlaybackService',
+        'MobileRecordingExportsService',
+        'MobileAnalyticsSummaryService',
+        'MobilePushDeliveryWorkerService',
+        'LiveService',
+        'MediaService',
+        'StorageService',
+      ]),
+    );
+  });
 });

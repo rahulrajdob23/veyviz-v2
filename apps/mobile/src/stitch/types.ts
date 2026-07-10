@@ -79,17 +79,79 @@ export type NormalizedHotspot = {
   height: number;
 };
 
+export type NativeActionName =
+  | 'auth.startPkceLogin'
+  | 'session.logout'
+  | 'session.logoutAll'
+  | 'cache.clearLocalState'
+  | 'alert.acknowledge'
+  | 'lnpr.triage'
+  | 'media.prepareLivePlayback'
+  | 'media.prepareRecordingPlayback'
+  | 'recording.startExport'
+  | 'recording.refreshExportStatus'
+  | 'recording.completeExport'
+  | 'recording.downloadExport'
+  | 'recording.shareExport';
+
 export type ScreenAction = {
   key: string;
   target?: ScreenId;
+  nativeAction?: NativeActionName;
   phase?: 'phase-1' | 'phase-2-reference' | 'backend-pending';
   textTriggers?: string[];
+  selectors?: string[];
   hotspots?: NormalizedHotspot[];
-  behavior?: 'navigate' | 'back' | 'disabled';
+  behavior?: 'navigate' | 'back' | 'disabled' | 'native';
   note?: string;
 };
 
 export type VeyvizWebViewMessage =
-  | { type: 'navigate'; target: ScreenId }
-  | { type: 'back' }
-  | { type: 'disabled'; reason?: string };
+  | {
+      type: 'navigate';
+      actionKey: string;
+      screenId: ScreenId;
+      nonce: string;
+      target?: ScreenId;
+      selectionIndex?: number;
+    }
+  | {
+      type: 'back';
+      actionKey: string;
+      screenId: ScreenId;
+      nonce: string;
+      selectionIndex?: number;
+    }
+  | {
+      type: 'disabled';
+      actionKey: string;
+      screenId: ScreenId;
+      nonce: string;
+      reason?: string;
+      selectionIndex?: number;
+    }
+  | {
+      type: 'native';
+      actionKey: string;
+      screenId: ScreenId;
+      nonce: string;
+      selectionIndex?: number;
+    };
+
+export type ScreenStatePayload = {
+  screenId: ScreenId;
+  status: 'static' | 'loading' | 'ready' | 'signed-out' | 'error';
+  resource: string;
+  data?: unknown;
+  meta: {
+    generatedAt: string;
+    requestId?: string;
+    stale?: boolean;
+    retryable?: boolean;
+  };
+  error?: {
+    code: string;
+    message: string;
+    retryable: boolean;
+  };
+};

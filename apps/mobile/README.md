@@ -22,7 +22,8 @@ Mobile v1 is intentionally smaller than the web application. It covers operator 
 - `App.tsx` keeps the current screen and back history.
 - `src/stitch/screenRegistry.ts` maps approved screen IDs to exact Stitch asset paths and Phase 1 routes.
 - `src/stitch/screenHost.ts` loads `code.html` or wraps `screen.png` without changing the visual design.
-- `src/services/veyvizPorts.ts` defines future backend wiring boundaries but remains intentionally unwired.
+- `src/services/mobileApiClient.ts` scopes native requests to `/api/mobile/v1`, rejects web/platform API paths, and controls retry/offline policy.
+- `src/services/veyvizPorts.ts` maps native app use cases to Mobile BFF endpoints only. The legacy exact-preview password/MFA auth paths remain fail-closed; production sign-in must use the PKCE code exchange port.
 
 ## Required asset root
 
@@ -42,12 +43,14 @@ At runtime the app uses:
 
 ```text
 EXPO_PUBLIC_STITCH_ASSET_BASE_URL
+EXPO_PUBLIC_API_BASE_URL
 ```
 
 Default for local web development:
 
 ```text
 http://localhost:3000/mobile-preview/stitch
+http://localhost:3000
 ```
 
 For a real device, use your machine LAN IP instead of `localhost`.

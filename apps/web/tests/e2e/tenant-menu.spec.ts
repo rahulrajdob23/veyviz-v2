@@ -643,7 +643,7 @@ test.describe('tenant menu configuration', () => {
     await expect(page.getByTestId('forensics-search-audit')).toContainText('Camera cam-1');
     await expect(page.getByTestId('forensics-search-audit')).toContainText('operator@example.test');
     await expect(page.getByTestId('forensics-search-roster')).toContainText('Ada Watch');
-    await expect(page.getByTestId('forensics-task-task-3')).toContainText('Task needs attention');
+    await expect(page.getByTestId('forensics-task-task-3')).toContainText('This item needs attention.');
 
     await page.getByTestId('forensics-result-preview-result-2').click();
     await expect(page.getByTestId('forensics-evidence-inspector')).toContainText('Grace Hold');
@@ -676,3 +676,4 @@ test.describe('tenant menu configuration', () => {
     await expect(page.getByRole('heading', { name: 'Inventory access denied' })).toBeVisible();
   });
 });
+

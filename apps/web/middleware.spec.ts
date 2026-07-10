@@ -36,6 +36,18 @@ describe('web middleware', () => {
     expect(response.headers.get('x-middleware-next')).toBe('1');
   });
 
+  it('publishes imported mobile Stitch preview assets without login', async () => {
+    (readNextAuthToken as jest.Mock).mockResolvedValue(null);
+
+    const response = await middleware(
+      new NextRequest(
+        'https://app.example.test/mobile-preview/stitch/a02_sign_in_redesigned/code.html',
+      ),
+    );
+
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+  });
+
   it('still redirects browser routes without a session to login', async () => {
     (readNextAuthToken as jest.Mock).mockResolvedValue(null);
 

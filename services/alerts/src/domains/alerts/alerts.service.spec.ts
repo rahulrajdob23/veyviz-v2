@@ -153,4 +153,40 @@ describe('AlertsDomainService media ingest', () => {
       ],
     });
   });
+
+  it('forwards alert acknowledgements with tenant and camera scope', async () => {
+    const appService = {
+      acknowledge: jest.fn().mockResolvedValue({
+        id: 'alert-1',
+        status: 'ack',
+      }),
+    };
+    const service = new AlertsDomainService(
+      appService as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+
+    await service.acknowledge({
+      tenantId: 'tenant-a',
+      internalToken: 'internal-test-token',
+      id: 'alert-1',
+      body: {
+        actorId: 'operator-1',
+        idempotencyKey: 'ack-alert-1',
+      },
+      allowedCameraIds: ['cam-1'],
+    });
+
+    expect(appService.acknowledge).toHaveBeenCalledWith(
+      'alert-1',
+      'tenant-a',
+      {
+        actorId: 'operator-1',
+        idempotencyKey: 'ack-alert-1',
+      },
+      ['cam-1'],
+    );
+  });
 });

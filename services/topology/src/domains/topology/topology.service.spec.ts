@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TopologyDomainService } from './topology.service';
+import { MobileNotificationSchema } from '../../models/mobile-notification.model';
 
 describe('TopologyService camera scope aliases', () => {
   const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
@@ -37,8 +38,10 @@ describe('TopologyService camera scope aliases', () => {
       dependency('serviceClientRegistryModel') as any,
       dependency('serviceClientCertificateModel') as any,
       dependency('serviceClientBootstrapTokenModel') as any,
+      dependency('mobileNotificationModel') as any,
       policyAudit as any,
       dependency('revocations') as any,
+      dependency('mobileSessions') as any,
       dependency('topologySync') as any,
       dependency('integrationSubscriptions') as any,
       dependency('cameraCalibrationFrames') as any,
@@ -47,6 +50,189 @@ describe('TopologyService camera scope aliases', () => {
       dependency('aiRuleCriteria') as any,
     );
   }
+
+  it('atomically collapses duplicate mobile notification upserts per tenant and principal', async () => {
+    const stored = {
+      tenantId: 'tenant-a',
+      principalSub: 'operator-1',
+      notificationId: 'mob_notif_existing',
+      type: 'alert.intrusion',
+      title: 'Intrusion alert',
+      body: 'A high priority alert is ready for review.',
+      resourceType: 'alert' as const,
+      resourceId: 'alert-1',
+      dedupeKey: 'alert:alert-1',
+    };
+    const exec = jest.fn().mockResolvedValue(stored);
+    const findOneAndUpdate = jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnValue({ exec }),
+    });
+    const policyAudit = { record: jest.fn().mockResolvedValue(undefined) };
+    const service = createTopologyDomainService({
+      mobileNotificationModel: { findOneAndUpdate },
+      policyAudit,
+    });
+    const payload = {
+      internalToken: 'test-internal-token',
+      tenantId: 'tenant-a',
+      body: {
+        recipientTenantId: 'tenant-a',
+        principalSub: 'operator-1',
+        dedupeKey: 'alert:alert-1',
+        type: 'alert.intrusion',
+        title: 'Intrusion alert',
+        body: 'A high priority alert is ready for review.',
+        resourceType: 'alert',
+        resourceId: 'alert-1',
+      },
+    } as any;
+
+    const first = await service.mobileNotificationUpsert(payload);
+    const duplicate = await service.mobileNotificationUpsert(payload);
+
+    expect(findOneAndUpdate).toHaveBeenCalledTimes(2);
+    expect(findOneAndUpdate).toHaveBeenNthCalledWith(
+      1,
+      {
+        tenantId: 'tenant-a',
+        principalSub: 'operator-1',
+        dedupeKey: 'alert:alert-1',
+      },
+      expect.objectContaining({
+        $setOnInsert: expect.objectContaining({
+          tenantId: 'tenant-a',
+          principalSub: 'operator-1',
+          resourceType: 'alert',
+          resourceId: 'alert-1',
+        }),
+      }),
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+    expect(first.data.notificationId).toBe('mob_notif_existing');
+    expect(duplicate.data.notificationId).toBe('mob_notif_existing');
+    expect(policyAudit.record).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects unauthenticated, cross-tenant, and sensitive notification upserts', async () => {
+    const findOneAndUpdate = jest.fn();
+    const service = createTopologyDomainService({
+      mobileNotificationModel: { findOneAndUpdate },
+    });
+    const safeBody = {
+      recipientTenantId: 'tenant-a',
+      principalSub: 'operator-1',
+      dedupeKey: 'alert:alert-1',
+      type: 'alert.intrusion',
+      title: 'Intrusion alert',
+      resourceType: 'alert',
+      resourceId: 'alert-1',
+    };
+
+    await expect(
+      service.mobileNotificationUpsert({
+        internalToken: 'wrong-token',
+        tenantId: 'tenant-a',
+        body: safeBody,
+      } as any),
+    ).rejects.toThrow();
+    await expect(
+      service.mobileNotificationUpsert({
+        internalToken: 'test-internal-token',
+        tenantId: 'tenant-a',
+        body: { ...safeBody, recipientTenantId: 'tenant-b' },
+      } as any),
+    ).rejects.toThrow('recipient tenant does not match notification tenant');
+    await expect(
+      service.mobileNotificationUpsert({
+        internalToken: 'test-internal-token',
+        tenantId: 'tenant-a',
+        body: { ...safeBody, snapshotUrl: 'https://media.example/alert-1.jpg' },
+      } as any),
+    ).rejects.toThrow('unsupported notification fields');
+    await expect(
+      service.mobileNotificationUpsert({
+        internalToken: 'test-internal-token',
+        tenantId: 'tenant-a',
+        body: { ...safeBody, title: 'Plate number: ABC123' },
+      } as any),
+    ).rejects.toThrow('forbidden notification data');
+    expect(findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('declares tenant, principal, and dedupe key as a unique notification index', () => {
+    const dedupeIndex = MobileNotificationSchema.indexes().find(
+      ([keys]) => keys.tenantId === 1 && keys.principalSub === 1 && keys.dedupeKey === 1,
+    );
+    expect(dedupeIndex?.[1]).toEqual(
+      expect.objectContaining({
+        unique: true,
+        partialFilterExpression: { dedupeKey: { $type: 'string' } },
+      }),
+    );
+  });
+
+  it('forwards mobile read audit metadata into mobile session handlers', async () => {
+    const mobileSessions = {
+      listDevices: jest.fn().mockResolvedValue({ data: [] }),
+      listNotifications: jest.fn().mockResolvedValue({ data: [], meta: { count: 0 } }),
+      getNotification: jest.fn().mockResolvedValue({ data: null }),
+    };
+    const service = createTopologyDomainService({ mobileSessions });
+    const auditPayload = {
+      internalToken: 'test-internal-token',
+      tenantId: 'demo',
+      requestId: 'req-mobile-read',
+      sourceIp: '10.0.0.5',
+      userAgent: 'veyviz-mobile/1',
+    };
+
+    await service.mobileDevicesList({
+      ...auditPayload,
+      query: { principalSub: 'operator-1', limit: 10 },
+    } as any);
+    await service.mobileNotificationsList({
+      ...auditPayload,
+      query: { principalSub: 'operator-1', limit: 25, cursor: 'cursor-1', unreadOnly: true },
+    } as any);
+    await service.mobileNotificationGet({
+      ...auditPayload,
+      id: 'notif-1',
+      query: { principalSub: 'operator-1' },
+    } as any);
+
+    expect(mobileSessions.listDevices).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'demo',
+        principalSub: 'operator-1',
+        limit: 10,
+        requestId: 'req-mobile-read',
+        sourceIp: '10.0.0.5',
+        userAgent: 'veyviz-mobile/1',
+      }),
+    );
+    expect(mobileSessions.listNotifications).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'demo',
+        principalSub: 'operator-1',
+        limit: 25,
+        cursor: 'cursor-1',
+        unreadOnly: true,
+        requestId: 'req-mobile-read',
+        sourceIp: '10.0.0.5',
+        userAgent: 'veyviz-mobile/1',
+      }),
+    );
+    expect(mobileSessions.getNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'demo',
+        principalSub: 'operator-1',
+        notificationId: 'notif-1',
+        requestId: 'req-mobile-read',
+        sourceIp: '10.0.0.5',
+        userAgent: 'veyviz-mobile/1',
+      }),
+    );
+  });
 
   it('routes AI rule criteria messages through internal-token protected topology methods', async () => {
     const aiRuleCriteria = {

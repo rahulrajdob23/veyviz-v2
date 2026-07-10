@@ -43,6 +43,7 @@ function Get-EnvFileValue {
     return $null
   }
 
+  $matchedValue = $null
   foreach ($line in (Get-Content -LiteralPath $Path)) {
     $trimmed = $line.Trim()
     if (-not $trimmed -or $trimmed.StartsWith("#")) {
@@ -54,14 +55,15 @@ function Get-EnvFileValue {
         $first = $value.Substring(0, 1)
         $last = $value.Substring($value.Length - 1, 1)
         if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
-          return $value.Substring(1, $value.Length - 2)
+          $matchedValue = $value.Substring(1, $value.Length - 2)
+          continue
         }
       }
-      return $value
+      $matchedValue = $value
     }
   }
 
-  return $null
+  return $matchedValue
 }
 
 $repoRoot = (Resolve-Path "$PSScriptRoot\..\..").Path

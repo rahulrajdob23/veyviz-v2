@@ -329,6 +329,26 @@ describe('OidcGuard', () => {
     await expect(
       guard.canActivate(
         createContext({
+          method: 'POST',
+          url: '/api/mobile/v1/auth/login',
+          headers: {},
+        }) as never,
+      ),
+    ).resolves.toBe(true);
+
+    await expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mobile/v1/auth/refresh',
+          headers: {},
+        }) as never,
+      ),
+    ).resolves.toBe(true);
+
+    await expect(
+      guard.canActivate(
+        createContext({
           method: 'GET',
           url: '/api/healthz/extra',
           headers: {},
@@ -341,6 +361,16 @@ describe('OidcGuard', () => {
         createContext({
           method: 'GET',
           url: '/api/legal/current',
+          headers: {},
+        }) as never,
+      ),
+    ).rejects.toMatchObject({ name: 'UnauthorizedException' });
+
+    await expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mobile/v1/auth/logout',
           headers: {},
         }) as never,
       ),

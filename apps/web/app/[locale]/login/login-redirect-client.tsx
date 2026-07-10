@@ -319,7 +319,7 @@ export default function LoginRedirectClient({
           </div>
         ) : null}
         {renderDiscovery ? (
-          <form className="mt-6 space-y-4 text-left" onSubmit={submitDiscovery}>
+          <form className="mt-6 space-y-4 text-left" noValidate onSubmit={submitDiscovery}>
             <label className="block text-sm font-medium text-slate-200" htmlFor="tenant-email">
               {tLogin('workEmailLabel')}
             </label>

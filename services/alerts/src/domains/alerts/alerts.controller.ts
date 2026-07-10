@@ -41,6 +41,11 @@ export class AlertsDomainController {
     return this.alertsService.mediaMetadata(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.acknowledge' })
+  acknowledge(@Payload() payload: AlertsControllerPayload<'acknowledge'>) {
+    return this.alertsService.acknowledge(payload);
+  }
+
   @MessagePattern({ cmd: 'alert-types.list' })
   listAlertTypes(
     @Payload() payload: AlertsControllerPayload<'listAlertTypes'>,

@@ -100,6 +100,29 @@ import {
 } from '../models/redis-publisher-access.model';
 import { LegalAcceptanceEntity, LegalAcceptanceSchema } from '../models/legal-acceptance.model';
 import { LegalDocumentEntity, LegalDocumentSchema } from '../models/legal-document.model';
+import { MobileDeviceEntity, MobileDeviceSchema } from '../models/mobile-device.model';
+import {
+  MobileNotificationEntity,
+  MobileNotificationSchema,
+} from '../models/mobile-notification.model';
+import {
+  MobilePushDeliveryJobEntity,
+  MobilePushDeliveryJobSchema,
+} from '../models/mobile-push-delivery-job.model';
+import {
+  MobileRecordingExportJobEntity,
+  MobileRecordingExportJobSchema,
+} from '../models/mobile-recording-export-job.model';
+import { MobileSessionEntity, MobileSessionSchema } from '../models/mobile-session.model';
+import {
+  MobileUserPreferenceEntity,
+  MobileUserPreferenceSchema,
+} from '../models/mobile-user-preference.model';
+import { MobileUserPinEntity, MobileUserPinSchema } from '../models/mobile-user-pin.model';
+import {
+  MobileIdempotencyKeyEntity,
+  MobileIdempotencyKeySchema,
+} from '../models/mobile-idempotency-key.model';
 
 const MODEL_DEFINITIONS = [
   { name: CameraEntity.name, schema: CameraSchema },
@@ -173,6 +196,38 @@ const MODEL_DEFINITIONS = [
   {
     name: LegalAcceptanceEntity.name,
     schema: LegalAcceptanceSchema,
+  },
+  {
+    name: MobileDeviceEntity.name,
+    schema: MobileDeviceSchema,
+  },
+  {
+    name: MobileNotificationEntity.name,
+    schema: MobileNotificationSchema,
+  },
+  {
+    name: MobilePushDeliveryJobEntity.name,
+    schema: MobilePushDeliveryJobSchema,
+  },
+  {
+    name: MobileRecordingExportJobEntity.name,
+    schema: MobileRecordingExportJobSchema,
+  },
+  {
+    name: MobileSessionEntity.name,
+    schema: MobileSessionSchema,
+  },
+  {
+    name: MobileUserPreferenceEntity.name,
+    schema: MobileUserPreferenceSchema,
+  },
+  {
+    name: MobileUserPinEntity.name,
+    schema: MobileUserPinSchema,
+  },
+  {
+    name: MobileIdempotencyKeyEntity.name,
+    schema: MobileIdempotencyKeySchema,
   },
 ];
 

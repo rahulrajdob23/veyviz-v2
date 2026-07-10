@@ -76,6 +76,9 @@ export const RecordingListQuerySchema = withTimeRangeRefinement(
   PaginationQuerySchema.extend({
     camera: IdSchema.optional(),
     cameraId: IdSchema.optional(),
+    siteId: IdSchema.optional(),
+    floorId: IdSchema.optional(),
+    zoneId: IdSchema.optional(),
   }).merge(TimeRangeObjectSchema),
 );
 
@@ -84,8 +87,10 @@ export type RecordingListQuery = z.infer<typeof RecordingListQuerySchema>;
 export const AlertsListQuerySchema = withTimeRangeRefinement(
   PaginationQuerySchema.extend({
     cameraId: IdSchema.optional(),
+    siteId: IdSchema.optional(),
     type: z.string().optional(),
     severity: z.string().optional(),
+    status: z.string().optional(),
     category: z.string().optional(),
     floorId: IdSchema.optional(),
     zoneId: IdSchema.optional(),

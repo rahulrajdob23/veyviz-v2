@@ -441,6 +441,154 @@ export class TopologyDomainController {
     return this.topologyService.iamSessionHistoryList(payload);
   }
 
+  @MessagePattern({ cmd: 'mobile.session.create' })
+  mobileSessionCreate(@Payload() payload: TopologyPayload<'mobileSessionCreate'>) {
+    return this.topologyService.mobileSessionCreate(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.session.verify-refresh' })
+  mobileSessionVerifyRefresh(@Payload() payload: TopologyPayload<'mobileSessionVerifyRefresh'>) {
+    return this.topologyService.mobileSessionVerifyRefresh(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.session.rotate-refresh' })
+  mobileSessionRotateRefresh(@Payload() payload: TopologyPayload<'mobileSessionRotateRefresh'>) {
+    return this.topologyService.mobileSessionRotateRefresh(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.session.revoke' })
+  mobileSessionRevoke(@Payload() payload: TopologyPayload<'mobileSessionRevoke'>) {
+    return this.topologyService.mobileSessionRevoke(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.session.revoke-principal' })
+  mobileSessionRevokePrincipal(
+    @Payload() payload: TopologyPayload<'mobileSessionRevokePrincipal'>,
+  ) {
+    return this.topologyService.mobileSessionRevokePrincipal(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.devices.list' })
+  mobileDevicesList(@Payload() payload: TopologyPayload<'mobileDevicesList'>) {
+    return this.topologyService.mobileDevicesList(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.push.recipients.list' })
+  mobilePushRecipientsList(@Payload() payload: TopologyPayload<'mobilePushRecipientsList'>) {
+    return this.topologyService.mobilePushRecipientsList(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.push.delivery.request' })
+  mobilePushDeliveryRequest(@Payload() payload: TopologyPayload<'mobilePushDeliveryRequest'>) {
+    return this.topologyService.mobilePushDeliveryRequest(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.push.delivery.claim' })
+  mobilePushDeliveryClaim(@Payload() payload: TopologyPayload<'mobilePushDeliveryClaim'>) {
+    return this.topologyService.mobilePushDeliveryClaim(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.push.delivery.complete' })
+  mobilePushDeliveryComplete(@Payload() payload: TopologyPayload<'mobilePushDeliveryComplete'>) {
+    return this.topologyService.mobilePushDeliveryComplete(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.push.delivery.fail' })
+  mobilePushDeliveryFail(@Payload() payload: TopologyPayload<'mobilePushDeliveryFail'>) {
+    return this.topologyService.mobilePushDeliveryFail(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.device.register' })
+  mobileDeviceRegister(@Payload() payload: TopologyPayload<'mobileDeviceRegister'>) {
+    return this.topologyService.mobileDeviceRegister(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.device.unregister' })
+  mobileDeviceUnregister(@Payload() payload: TopologyPayload<'mobileDeviceUnregister'>) {
+    return this.topologyService.mobileDeviceUnregister(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.preference.get' })
+  mobilePreferenceGet(@Payload() payload: TopologyPayload<'mobilePreferenceGet'>) {
+    return this.topologyService.mobilePreferenceGet(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.preference.upsert' })
+  mobilePreferenceUpsert(@Payload() payload: TopologyPayload<'mobilePreferenceUpsert'>) {
+    return this.topologyService.mobilePreferenceUpsert(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.pins.list' })
+  mobilePinsList(@Payload() payload: TopologyPayload<'mobilePinsList'>) {
+    return this.topologyService.mobilePinsList(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.pin.upsert' })
+  mobilePinUpsert(@Payload() payload: TopologyPayload<'mobilePinUpsert'>) {
+    return this.topologyService.mobilePinUpsert(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.pin.delete' })
+  mobilePinDelete(@Payload() payload: TopologyPayload<'mobilePinDelete'>) {
+    return this.topologyService.mobilePinDelete(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.notifications.list' })
+  mobileNotificationsList(@Payload() payload: TopologyPayload<'mobileNotificationsList'>) {
+    return this.topologyService.mobileNotificationsList(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.notification.get' })
+  mobileNotificationGet(@Payload() payload: TopologyPayload<'mobileNotificationGet'>) {
+    return this.topologyService.mobileNotificationGet(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.notification.upsert' })
+  mobileNotificationUpsert(@Payload() payload: TopologyPayload<'mobileNotificationUpsert'>) {
+    return this.topologyService.mobileNotificationUpsert(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.notifications.read' })
+  mobileNotificationsRead(@Payload() payload: TopologyPayload<'mobileNotificationsRead'>) {
+    return this.topologyService.mobileNotificationsRead(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.recording-export.request' })
+  mobileRecordingExportRequest(
+    @Payload() payload: TopologyPayload<'mobileRecordingExportRequest'>,
+  ) {
+    return this.topologyService.mobileRecordingExportRequest(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.recording-export.get' })
+  mobileRecordingExportGet(@Payload() payload: TopologyPayload<'mobileRecordingExportGet'>) {
+    return this.topologyService.mobileRecordingExportGet(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.recording-export.download' })
+  mobileRecordingExportDownload(
+    @Payload() payload: TopologyPayload<'mobileRecordingExportDownload'>,
+  ) {
+    return this.topologyService.mobileRecordingExportDownload(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.recording-export.claim' })
+  mobileRecordingExportClaim(@Payload() payload: TopologyPayload<'mobileRecordingExportClaim'>) {
+    return this.topologyService.mobileRecordingExportClaim(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.recording-export.complete' })
+  mobileRecordingExportComplete(
+    @Payload() payload: TopologyPayload<'mobileRecordingExportComplete'>,
+  ) {
+    return this.topologyService.mobileRecordingExportComplete(payload);
+  }
+
+  @MessagePattern({ cmd: 'mobile.recording-export.fail' })
+  mobileRecordingExportFail(@Payload() payload: TopologyPayload<'mobileRecordingExportFail'>) {
+    return this.topologyService.mobileRecordingExportFail(payload);
+  }
+
   @MessagePattern({ cmd: 'device.enroll' })
   deviceEnroll(@Payload() payload: TopologyPayload<'deviceEnroll'>) {
     return this.topologyService.deviceEnroll(payload);

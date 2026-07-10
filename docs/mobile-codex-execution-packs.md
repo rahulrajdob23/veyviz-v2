@@ -221,7 +221,7 @@ GET  /api/mobile/v1/alerts/{id}
 POST /api/mobile/v1/alerts/{id}/acknowledge
 GET  /api/mobile/v1/cameras
 GET  /api/mobile/v1/cameras/{id}
-GET  /api/mobile/v1/cameras/{id}/stream-token
+POST /api/mobile/v1/cameras/{id}/stream-token
 GET  /api/mobile/v1/recordings
 GET  /api/mobile/v1/recordings/{id}
 POST /api/mobile/v1/recordings/{id}/export
@@ -425,7 +425,7 @@ Implement mobile camera list/detail and stream-token APIs. The stream-token endp
 ```text
 GET /api/mobile/v1/cameras
 GET /api/mobile/v1/cameras/{id}
-GET /api/mobile/v1/cameras/{id}/stream-token
+POST /api/mobile/v1/cameras/{id}/stream-token
 ```
 
 ## Acceptance criteria
