@@ -331,7 +331,7 @@ export default function LoginRedirectClient({
               onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
               placeholder={tLogin('usernamePlaceholder')}
-              disabled={discovering || redirecting}
+              disabled={!storageReady || discovering || redirecting}
               className="w-full rounded-lg border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-slate-300 disabled:cursor-not-allowed disabled:opacity-70"
             />
             <label
@@ -344,7 +344,7 @@ export default function LoginRedirectClient({
                 type="checkbox"
                 checked={rememberEmail}
                 onChange={(event) => setRememberEmail(event.target.checked)}
-                disabled={discovering || redirecting}
+                disabled={!storageReady || discovering || redirecting}
                 className="mt-0.5 h-4 w-4 rounded border-white/20 bg-slate-950 text-slate-100"
               />
               <span>
@@ -356,7 +356,7 @@ export default function LoginRedirectClient({
             </label>
             <button
               type="submit"
-              disabled={discovering || redirecting}
+              disabled={!storageReady || discovering || redirecting}
               className="inline-flex w-full items-center justify-center rounded-lg bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-70"
             >
               {discovering || redirecting ? tLogin('redirecting') : tLogin('continue')}
