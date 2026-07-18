@@ -14,6 +14,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: topology-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
       ports:
         - protocol: TCP
           port: 4012

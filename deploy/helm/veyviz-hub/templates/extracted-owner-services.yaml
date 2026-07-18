@@ -1,5 +1,11 @@
 {{- $iam := .Values.iamService | default dict -}}
 {{- $lifecycle := .Values.redisPublisherLifecycleService | default dict -}}
+{{- $redisGateway := .Values.redisPublisherGateway | default dict -}}
+{{- $redisGatewayTailscale := $redisGateway.tailscale | default dict -}}
+{{- $redisExternalHost := $redisGatewayTailscale.hostname | default "veyviz-redis-publisher" -}}
+{{- if $redisGatewayTailscale.tailnetDomain -}}
+{{- $redisExternalHost = printf "%s.%s" $redisExternalHost $redisGatewayTailscale.tailnetDomain -}}
+{{- end -}}
 {{- $iamMigration := $iam.migration | default dict -}}
 {{- $lifecycleMigration := $lifecycle.migration | default dict -}}
 {{- if or $iam.enabled $lifecycle.enabled }}
@@ -386,7 +392,7 @@ data:
   REDIS_PUBLISHER_GATEWAY_SERVICE_PORT_REDIS: "6379"
   REDIS_PUBLISHER_GATEWAY_TLS_SERVERNAME: redis-publisher-gateway
   REDIS_EXTERNAL_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
-  REDIS_EXTERNAL_HOST: {{ (.Values.redisPublisherGateway.tailscale.hostname | default "veyviz-redis-publisher") | quote }}
+  REDIS_EXTERNAL_HOST: {{ $redisExternalHost | quote }}
   REDIS_EXTERNAL_PORT: "16379"
   REDIS_PUBLISHER_DATA_PLANE_ACTIVE: {{ ternary "true" "false" (and .Values.redisPublisherBridge.enabled .Values.redisPublisherGateway.enabled) | quote }}
   REDIS_PUBLISHER_GATEWAY_REACHABLE: {{ ternary "true" "false" .Values.redisPublisherGateway.enabled | quote }}
@@ -435,6 +441,7 @@ spec:
     metadata:
       annotations:
         checksum.veyviz.com/redis-publisher-lifecycle-service: '{{ toJson $lifecycle | sha256sum }}'
+        checksum.veyviz.com/redis-publisher-topology-runtime: '{{ toJson (dict "bridge" .Values.redisPublisherBridge "gateway" $redisGateway) | sha256sum }}'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         db.veyviz.com/authority-rollout: {{ (.Values.mongodb.auth.rolloutNonce | default "") | quote }}
         secrets.veyviz.com/delivery: csi-file-mount

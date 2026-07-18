@@ -198,7 +198,7 @@ test('Redis publisher bridge renders dynamic registry wiring when enabled', () =
   assert.equal(bridgeSecretProviderClass.metadata.annotations['helm.sh/hook'], undefined);
 });
 
-test('topology service advertises Redis publisher runtime when bridge and gateway are enabled', () => {
+test('Redis publisher lifecycle owner advertises runtime when bridge and gateway are enabled', () => {
   const rendered = render([
     '--set',
     'redisPublisherBridge.enabled=true',
@@ -211,21 +211,32 @@ test('topology service advertises Redis publisher runtime when bridge and gatewa
     '--set',
     'redisPublisherGateway.tailscale.tailnetDomain=tail4507f4.ts.net',
   ]);
-  const topologyConfig = renderedResource(rendered, 'ConfigMap', 'topology-service-config');
-  const topologyDeployment = renderedResource(rendered, 'Deployment', 'topology-service');
-  const topologyAnnotations = topologyDeployment.spec.template.metadata.annotations;
+  const lifecycleConfig = renderedResource(
+    rendered,
+    'ConfigMap',
+    'redis-publisher-lifecycle-service-config',
+  );
+  const lifecycleDeployment = renderedResource(
+    rendered,
+    'Deployment',
+    'redis-publisher-lifecycle-service',
+  );
+  const lifecycleAnnotations = lifecycleDeployment.spec.template.metadata.annotations;
 
-  assert.equal(topologyConfig.data.REDIS_PUBLISHER_DATA_PLANE_ACTIVE, 'true');
-  assert.equal(topologyConfig.data.REDIS_PUBLISHER_GATEWAY_REACHABLE, 'true');
-  assert.equal(topologyConfig.data.REDIS_PUBLISHER_ACL_STATUS, 'applied');
+  assert.equal(lifecycleConfig.data.REDIS_PUBLISHER_DATA_PLANE_ACTIVE, 'true');
+  assert.equal(lifecycleConfig.data.REDIS_PUBLISHER_GATEWAY_REACHABLE, 'true');
+  assert.equal(lifecycleConfig.data.REDIS_PUBLISHER_ACL_STATUS, 'applied');
   assert.equal(
-    topologyConfig.data.REDIS_EXTERNAL_HOST,
+    lifecycleConfig.data.REDIS_EXTERNAL_HOST,
     'veyviz-tenants-redis-publisher.tail4507f4.ts.net',
   );
-  assert.equal(topologyConfig.data.REDIS_EXTERNAL_PORT, '16379');
-  assert.equal(topologyConfig.data.REDIS_EXTERNAL_CA_CERT_FILENAME, 'veyviz-redis-ca.crt');
+  assert.equal(lifecycleConfig.data.REDIS_EXTERNAL_PORT, '16379');
+  assert.equal(
+    lifecycleConfig.data.REDIS_EXTERNAL_CA_CERT_FILE,
+    '/run/internal-http-pki/internal-http-ca.crt',
+  );
   assert.match(
-    topologyAnnotations['checksum.veyviz.com/redis-publisher-topology-runtime'],
+    lifecycleAnnotations['checksum.veyviz.com/redis-publisher-topology-runtime'],
     /^[a-f0-9]{64}$/,
   );
 });

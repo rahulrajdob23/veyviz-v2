@@ -49,11 +49,13 @@ test('native coordinator enforces SD WHEP and completes export download or nativ
   assert.doesNotMatch(source, /quality: 'hd'|format: 'zip'/);
 });
 
-
 test('export recovery persists only tenant-principal-scoped opaque job references', async () => {
   const source = await readFile(coordinatorUrl, 'utf8');
   assert.match(source, /EXPORT_RECOVERY_KEY/);
-  assert.match(source, /tenantId: string;[\s\S]*principalId: string;[\s\S]*recordingId: string;[\s\S]*idempotencyKey: string;[\s\S]*exportId\?: string/);
+  assert.match(
+    source,
+    /tenantId: string;[\s\S]*principalId: string;[\s\S]*recordingId: string;[\s\S]*idempotencyKey: string;[\s\S]*exportId\?: string/,
+  );
   assert.match(source, /await this\.restoreExportRecovery\(normalizedId\)/);
   assert.match(source, /persistExportRecovery\(\{ recordingId: normalizedId, idempotencyKey \}\)/);
   assert.match(source, /parsed\.tenantId !== scope\.tenantId/);
@@ -80,7 +82,8 @@ test('recording playback mounts the supported native video surface with lifecycl
 
   assert.match(source, /useVideoPlayer\(props\.source/);
   assert.match(source, /instance\.staysActiveInBackground = false/);
-  assert.match(source, /<VideoView/);
+  assert.match(source, /VideoView as unknown as React.ComponentType<VideoViewProps>/);
+  assert.match(source, /<TypedVideoView/);
   assert.match(source, /nativeControls/);
   assert.match(source, /surfaceType="textureView"/);
   assert.doesNotMatch(source, /useSafeAreaInsets\(\)/);

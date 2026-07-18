@@ -16,6 +16,13 @@ data:
   MOBILE_RECORDING_EXPORT_ENABLED: <mobile-recording-export-enabled>
   MOBILE_LNPR_ENABLED: <mobile-lnpr-enabled>
   MOBILE_PUSH_ENABLED: <mobile-push-enabled>
+  MOBILE_ALERT_FACT_CONSUMER_ENABLED: <mobile-alert-fact-consumer-enabled>
+  MOBILE_PUSH_PROVIDER_MODE: <mobile-push-provider-mode>
+  MOBILE_PUSH_REGISTRATION_AUTHORITY: <mobile-push-registration-authority>
+  MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED: <mobile-push-registration-migration-enabled>
+  IAM_SERVICE_HOST: iam-service
+  IAM_SERVICE_PORT: '7013'
+  IAM_SERVICE_TLS_ENABLED: 'true'
   INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
   INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki

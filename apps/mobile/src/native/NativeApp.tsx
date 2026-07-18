@@ -28,6 +28,8 @@ import type {
   AuthSession,
   MobileDeviceInfo,
   MobileAlertFilters,
+  MobileAnalyticsResponse,
+  MobileAnalyticsWindow,
   MobileLnprFilters,
   MobileLiveCameraTarget,
   MobileNotification,
@@ -258,6 +260,10 @@ function evidenceTargetFromDetail(data: DetailData | null): EvidenceTarget | und
 }
 
 type UtilityRoute = 'analytics' | 'notifications' | 'settings';
+type AnalyticsLoadState =
+  | { status: 'idle' | 'loading' }
+  | { status: 'ready'; data: MobileAnalyticsResponse }
+  | { status: 'error'; message: string };
 type NotificationCenterState = {
   status: 'idle' | NotificationsViewState;
   rows: NotificationRow[];
@@ -385,6 +391,8 @@ export function NativeApp() {
   const [alertSearch, setAlertSearch] = useState('');
   const [alertStatusFilter, setAlertStatusFilter] = useState('all');
   const [alertCategoryFilter, setAlertCategoryFilter] = useState('all');
+  const [alertZoneFilter, setAlertZoneFilter] = useState('all');
+  const [alertCameraFilter, setAlertCameraFilter] = useState('all');
   const [alertTimeRange, setAlertTimeRange] = useState<AlertTimeRange>('today');
   const [alertOrder, setAlertOrder] = useState<'occurredAt_desc' | 'occurredAt_asc'>(
     'occurredAt_desc',
@@ -399,6 +407,8 @@ export function NativeApp() {
   const [cameraDiagnosticsOpen, setCameraDiagnosticsOpen] = useState(false);
   const [utilityRoute, setUtilityRoute] = useState<UtilityRoute | null>(null);
   const [analyticsSection, setAnalyticsSection] = useState<AnalyticsSection>('Overview');
+  const [analyticsWindow, setAnalyticsWindow] = useState<MobileAnalyticsWindow>('24h');
+  const [analyticsState, setAnalyticsState] = useState<AnalyticsLoadState>({ status: 'idle' });
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('home');
   const [pendingNavigationTarget, setPendingNavigationTarget] =
     useState<NativeNotificationNavigationTarget | null>(null);
@@ -439,6 +449,8 @@ export function NativeApp() {
     severity: alertSeverityFilter,
     status: alertStatusFilter,
     category: alertCategoryFilter,
+    zoneId: alertZoneFilter === 'all' ? undefined : alertZoneFilter,
+    cameraId: alertCameraFilter === 'all' ? undefined : alertCameraFilter,
     search: alertSearch,
     timeRange: alertTimeRange,
     order: alertOrder,
@@ -447,6 +459,8 @@ export function NativeApp() {
     severity: alertSeverityFilter,
     status: alertStatusFilter,
     category: alertCategoryFilter,
+    zoneId: alertZoneFilter === 'all' ? undefined : alertZoneFilter,
+    cameraId: alertCameraFilter === 'all' ? undefined : alertCameraFilter,
     search: alertSearch,
     timeRange: alertTimeRange,
     order: alertOrder,
@@ -509,6 +523,8 @@ export function NativeApp() {
   const siteSelectionReturnRef = useRef<'settings' | 'tabs' | null>(null);
   const siteRequestRef = useRef(0);
   const operationalRequestRef = useRef(0);
+  const analyticsRequestRef = useRef(0);
+  const analyticsAbortRef = useRef<AbortController | null>(null);
   const alertQueryRequestRef = useRef(0);
   const lnprQueryRequestRef = useRef(0);
   const notificationRequestRef = useRef(0);
@@ -696,6 +712,11 @@ export function NativeApp() {
   }, [stage, session?.tenantId, session?.principalId, session?.sessionId]);
 
   useEffect(() => {
+    if (utilityRoute !== 'analytics' || !session || !selectedSiteId || stage !== 'tabs') return;
+    void loadAnalytics(session, selectedSiteId, analyticsWindow);
+    return () => cancelAnalyticsRequest();
+  }, [utilityRoute, session?.sessionId, selectedSiteId, analyticsWindow, stage]);
+  useEffect(() => {
     if (activeTab !== 'Live') return;
     setLivePreviewMode(settingsPreferencesFrom(preferences).autoStartLive ? 'live' : 'data-saver');
   }, [activeTab, preferences.notificationPrefs]);
@@ -708,12 +729,14 @@ export function NativeApp() {
     );
     return () => clearTimeout(timer);
   }, [
+    alertCameraFilter,
     alertCategoryFilter,
     alertOrder,
     alertSearch,
     alertSeverityFilter,
     alertStatusFilter,
     alertTimeRange,
+    alertZoneFilter,
   ]);
 
   useEffect(() => {
@@ -1151,6 +1174,67 @@ export function NativeApp() {
     await loadOperationalData(currentSession, requestedSiteId);
   }
 
+  function cancelAnalyticsRequest() {
+    analyticsRequestRef.current += 1;
+    analyticsAbortRef.current?.abort();
+    analyticsAbortRef.current = null;
+  }
+
+  async function loadAnalytics(
+    currentSession = activeSessionRef.current,
+    siteId = selectedSiteRef.current,
+    window = analyticsWindow,
+  ) {
+    if (!currentSession || !siteId) return false;
+    cancelAnalyticsRequest();
+    const requestId = analyticsRequestRef.current;
+    const controller = new AbortController();
+    analyticsAbortRef.current = controller;
+    setAnalyticsState({ status: 'loading' });
+    try {
+      const result = await dependencies.api.getAnalytics(
+        currentSession,
+        siteId,
+        window,
+        controller.signal,
+      );
+      if (
+        requestId !== analyticsRequestRef.current ||
+        controller.signal.aborted ||
+        !sameSessionScope(activeSessionRef.current, currentSession) ||
+        selectedSiteRef.current !== siteId
+      )
+        return false;
+      if (!result.ok) {
+        if (await handleTerminalSessionError(result.error, currentSession)) return false;
+        setAnalyticsState({ status: 'error', message: analyticsErrorMessage(result.error) });
+        return false;
+      }
+      if (
+        result.data.scope.siteId !== siteId ||
+        (currentSession.tenantId && result.data.scope.tenantId !== currentSession.tenantId)
+      ) {
+        setAnalyticsState({
+          status: 'error',
+          message: 'The analytics response did not match the selected authorized scope.',
+        });
+        return false;
+      }
+      setAnalyticsState({ status: 'ready', data: result.data });
+      return true;
+    } catch (caught) {
+      if (controller.signal.aborted || requestId !== analyticsRequestRef.current) return false;
+      setAnalyticsState({ status: 'error', message: errorMessage(caught) });
+      return false;
+    } finally {
+      if (analyticsAbortRef.current === controller) analyticsAbortRef.current = null;
+    }
+  }
+
+  function closeAnalytics() {
+    cancelAnalyticsRequest();
+    setUtilityRoute(null);
+  }
   async function loadOperationalData(currentSession = session, siteId = selectedSiteId) {
     if (!currentSession || !siteId) return false;
     const requestId = ++operationalRequestRef.current;
@@ -1736,6 +1820,7 @@ export function NativeApp() {
   function resetTenantScopedUiState() {
     siteRequestRef.current += 1;
     operationalRequestRef.current += 1;
+    cancelAnalyticsRequest();
     lnprQueryRequestRef.current += 1;
     notificationRequestRef.current += 1;
     notificationResolveRequestRef.current += 1;
@@ -1771,10 +1856,18 @@ export function NativeApp() {
     setPendingSiteId(null);
     setActiveTab('Dashboard');
     setDataState({ status: 'idle' });
+    setAnalyticsWindow('24h');
+    setAnalyticsState({ status: 'idle' });
     setSearchQuery('');
     setLnprSearch('');
     setLnprDispositionFilter('all');
     setAlertSeverityFilter('all');
+    setAlertStatusFilter('all');
+    setAlertCategoryFilter('all');
+    setAlertZoneFilter('all');
+    setAlertCameraFilter('all');
+    setAlertTimeRange('today');
+    setAlertOrder('occurredAt_desc');
     setRecordingSearch('');
     setRecordingFilter('All');
     setFilterSheetOpen(false);
@@ -1875,6 +1968,7 @@ export function NativeApp() {
 
   async function invalidateProtectedOperationalState() {
     operationalRequestRef.current += 1;
+    cancelAnalyticsRequest();
     detailRequestRef.current += 1;
     lnprRequestRef.current += 1;
     exportRequestRef.current += 1;
@@ -3632,16 +3726,21 @@ export function NativeApp() {
       utilityRoute === 'analytics' ? (
         <AnalyticsScreen
           {...mapAnalytics(data)}
+          analytics={analyticsState.status === 'ready' ? analyticsState.data : undefined}
+          loadMessage={analyticsState.status === 'error' ? analyticsState.message : undefined}
+          loadState={analyticsState.status === 'idle' ? 'loading' : analyticsState.status}
           section={analyticsSection}
-          onBack={() => setUtilityRoute(null)}
+          window={analyticsWindow}
+          onBack={closeAnalytics}
           onSectionChange={setAnalyticsSection}
-          onRetry={() => void loadOperationalData()}
+          onWindowChange={setAnalyticsWindow}
+          onRetry={() => void loadAnalytics()}
           onCameraPress={(id) => {
-            setUtilityRoute(null);
+            closeAnalytics();
             void inspectResource('camera', id, 'analytics');
           }}
           onVisitPress={(id) => {
-            setUtilityRoute(null);
+            closeAnalytics();
             void inspectResource('lnpr', id, 'analytics');
           }}
           scopeLabel={scopeLabel}
@@ -3781,16 +3880,105 @@ export function NativeApp() {
       {busy ? <BusyOverlay /> : null}
       {activeTab === 'Alerts' ? (
         <OperationalFilterSheet
-          onApply={(key) => setAlertSeverityFilter(key === 'all' ? 'all' : (key as AlertSeverity))}
+          onApplyValues={(values) => {
+            setAlertSeverityFilter(
+              values.severity === 'all' ? 'all' : (values.severity as AlertSeverity),
+            );
+            setAlertStatusFilter(values.status ?? 'all');
+            setAlertCategoryFilter(values.category ?? 'all');
+            setAlertTimeRange((values.timeRange ?? 'today') as AlertTimeRange);
+            setAlertZoneFilter(values.zone ?? 'all');
+            setAlertCameraFilter(values.camera ?? 'all');
+          }}
           onClose={() => setFilterSheetOpen(false)}
-          options={[
-            { key: 'all', label: 'All alerts', icon: 'select-all' },
-            { key: 'critical', label: 'Critical', icon: 'error', tone: 'critical' },
-            { key: 'high', label: 'High', icon: 'warning-amber', tone: 'warning' },
-            { key: 'medium', label: 'Medium', icon: 'info-outline', tone: 'primary' },
+          sections={[
+            {
+              key: 'severity',
+              label: 'Severity',
+              options: [
+                { key: 'all', label: 'All alerts', icon: 'select-all' },
+                { key: 'critical', label: 'Critical', icon: 'error', tone: 'critical' },
+                { key: 'high', label: 'High', icon: 'warning-amber', tone: 'warning' },
+                { key: 'medium', label: 'Medium', icon: 'info-outline', tone: 'primary' },
+              ],
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              options: [
+                { key: 'all', label: 'Any status', icon: 'select-all' },
+                { key: 'new,open', label: 'Open', icon: 'radio-button-checked', tone: 'critical' },
+                {
+                  key: 'acknowledged',
+                  label: 'Acknowledged',
+                  icon: 'check-circle-outline',
+                  tone: 'warning',
+                },
+                { key: 'resolved', label: 'Resolved', icon: 'task-alt', tone: 'primary' },
+              ],
+            },
+            {
+              key: 'timeRange',
+              label: 'Time range',
+              options: [
+                { key: 'today', label: 'Today', icon: 'today' },
+                { key: '24h', label: 'Last 24 hours', icon: 'schedule' },
+                { key: '7d', label: 'Last 7 days', icon: 'date-range' },
+                { key: '30d', label: 'Last 30 days', icon: 'calendar-month' },
+                { key: 'all', label: 'All available', icon: 'all-inclusive' },
+              ],
+            },
+            {
+              key: 'site',
+              label: 'Authorized site',
+              options: [{ key: selectedSiteId ?? 'selected', label: scopeLabel, icon: 'domain' }],
+            },
+            {
+              key: 'zone',
+              label: 'Zone',
+              options: [
+                { key: 'all', label: 'All zones', icon: 'select-all' },
+                ...data.zones.map((zone) => ({
+                  key: zone.id,
+                  label: stringField(zone, 'name', 'label') || zone.id,
+                  icon: 'location-on',
+                })),
+              ],
+            },
+            {
+              key: 'camera',
+              label: 'Camera source',
+              options: [
+                { key: 'all', label: 'All cameras', icon: 'select-all' },
+                ...data.cameras.map((camera) => ({
+                  key: camera.id,
+                  label: camera.name || camera.id,
+                  icon: 'videocam',
+                })),
+              ],
+            },
+            {
+              key: 'category',
+              label: 'Alert category',
+              options: [
+                { key: 'all', label: 'All categories', icon: 'select-all' },
+                ...(data.alertAggregate?.byCategory ?? []).map((bucket) => ({
+                  key: bucket.category,
+                  label: titleCase(bucket.category),
+                  icon: 'label-outline',
+                })),
+              ],
+            },
           ]}
-          sectionLabel="Severity"
-          selectedKey={alertSeverityFilter}
+          selectedValues={{
+            severity: alertSeverityFilter,
+            status: alertStatusFilter,
+            category: alertCategoryFilter,
+            timeRange: alertTimeRange,
+            site: selectedSiteId ?? 'selected',
+            zone: alertZoneFilter,
+            camera: alertCameraFilter,
+          }}
           title="Filter alerts"
           visible={filterSheetOpen}
         />
@@ -5050,6 +5238,18 @@ function mapAnalytics(data: OperationalData) {
       : [],
     occupancy: undefined,
   };
+}
+function analyticsErrorMessage(error: MobileApiError) {
+  if (error.status === 403 || /DENIED|FORBIDDEN|PERMISSION/i.test(error.code)) {
+    return 'Your current role is not authorized to read analytics for this site.';
+  }
+  if (error.status === 404 || /DISABLED|NOT_FOUND/i.test(error.code)) {
+    return 'Analytics is not enabled for this tenant or site.';
+  }
+  if (error.code === 'MOBILE_ANALYTICS_CONTRACT_INVALID') return error.message;
+  return error.retryable
+    ? 'Analytics is temporarily unavailable. Check the connection and retry.'
+    : error.message;
 }
 function mapMobileNotifications(notifications: readonly MobileNotification[]): NotificationRow[] {
   return notifications

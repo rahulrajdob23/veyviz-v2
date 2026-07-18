@@ -52,3 +52,41 @@ test('fails closed when build ids or an image digest are missing', () => {
   assert.match(result.issues.join('\n'), /missing mirrored support digest for tailscale-proxy/);
   assert.match(result.issues.join('\n'), /Cloud Build id is missing/);
 });
+
+test('uses per-image Cloud Build origins for merged release evidence', () => {
+  const imageOrigins = Object.fromEntries(
+    EXPECTED_IMAGES.map((key) => [
+      key,
+      {
+        buildId: key === 'iam-service' ? 'narrow-build' : 'base-build',
+        sourceRevision: key === 'iam-service' ? 'new-revision' : 'base-revision',
+        releaseConfigDigest: 'sha256:config',
+      },
+    ]),
+  );
+  const result = buildImageSigningManifest({
+    firstPartyBuild: {
+      imageOrigins,
+      results: {
+        images: EXPECTED_IMAGES.map((key) => ({ name: `${registry}/${key}:release`, digest })),
+      },
+    },
+    externalBuild: { id: 'external-build' },
+    externalEvidence: {
+      images: Object.fromEntries(
+        EXTERNAL_IMAGES.map((key) => [key, { repository: `${registry}/${key}`, digest }]),
+      ),
+    },
+  });
+
+  assert.equal(result.valid, true, result.issues.join('\n'));
+  assert.equal(
+    result.records.find((entry) => entry.key === 'iam-service').originBuildId,
+    'narrow-build',
+  );
+  assert.equal(result.records.find((entry) => entry.key === 'web').originBuildId, 'base-build');
+  assert.equal(
+    result.records.find((entry) => entry.key === 'iam-service').sourceRevision,
+    'new-revision',
+  );
+});

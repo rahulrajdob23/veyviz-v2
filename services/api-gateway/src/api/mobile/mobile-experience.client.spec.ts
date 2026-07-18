@@ -171,7 +171,7 @@ describe('MobileExperienceClient', () => {
       ['camera-alert'],
     );
     expect(payload.principal.accessRevision).toMatch(/^[a-f0-9]{64}$/);
-    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(12);
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(13);
   });
 
   it('dashboard carries independent owner camera scopes instead of reusing dashboard scope', async () => {

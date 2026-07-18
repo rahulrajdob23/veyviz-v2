@@ -149,6 +149,7 @@ export const INTERNAL_COMMANDS = [
   'mobile.v1.alerts.acknowledge',
   'mobile.v1.alerts.detail',
   'mobile.v1.alerts.list',
+  'mobile.v1.analytics',
   'mobile.v1.cameras.list',
   'mobile.v1.capability.authorize',
   'mobile.v1.dashboard',
@@ -1388,6 +1389,13 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'mobile.v1.alerts.list',
+    handlers: [
+      'services/mobile-experience/src/mobile-experience.controller.ts',
+    ],
+    gatewaySenders: [],
+  },
+  {
+    command: 'mobile.v1.analytics',
     handlers: [
       'services/mobile-experience/src/mobile-experience.controller.ts',
     ],

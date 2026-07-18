@@ -1995,6 +1995,39 @@ function validateOperationsLedgerOwnerContracts(documents) {
   if (config) {
     const privateDb = String(config?.data?.OPERATIONS_LEDGER_MONGO_DB ?? '').trim();
     const analyticsHost = String(config?.data?.ANALYTICS_SERVICE_HOST ?? '').trim();
+    const bootstrapEnabled = String(config?.data?.OPERATIONS_LEDGER_BOOTSTRAP_ENABLED ?? '').trim();
+    const tenantIds = parseCsv(config?.data?.OPERATIONS_LEDGER_TENANT_IDS);
+    const tenantConfig = parseJsonObject(config?.data?.OPERATIONS_LEDGER_TENANT_CONFIG_JSON, {
+      label: 'operations-ledger-config OPERATIONS_LEDGER_TENANT_CONFIG_JSON',
+      issues,
+    });
+    if (bootstrapEnabled !== 'true') {
+      issues.push(
+        'operations-ledger-config must set OPERATIONS_LEDGER_BOOTSTRAP_ENABLED=true so the owner reconciles declared tenant settings',
+      );
+    }
+    if (tenantIds.length === 0) {
+      issues.push(
+        'operations-ledger-config must declare OPERATIONS_LEDGER_TENANT_IDS from the tenant catalog',
+      );
+    }
+    for (const tenantId of tenantIds) {
+      if (!tenantConfig || !Object.hasOwn(tenantConfig, tenantId)) {
+        issues.push(
+          `operations-ledger-config OPERATIONS_LEDGER_TENANT_CONFIG_JSON is missing tenant ${tenantId}`,
+        );
+      }
+    }
+
+    const podAnnotations = deployment?.spec?.template?.metadata?.annotations ?? {};
+    if (!String(podAnnotations['checksum.veyviz.com/tenant-catalog'] ?? '').trim()) {
+      issues.push('operations-ledger-service must roll when the tenant catalog changes');
+    }
+    if (
+      !String(podAnnotations['checksum.veyviz.com/configmap-operations-ledger-config'] ?? '').trim()
+    ) {
+      issues.push('operations-ledger-service must roll when operations-ledger-config changes');
+    }
     const analyticsPort = String(config?.data?.ANALYTICS_SERVICE_PORT ?? '').trim();
     if (privateDb !== 'veyviz_operations_ledger') {
       issues.push(

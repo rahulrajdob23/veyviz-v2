@@ -6,6 +6,7 @@ import { alertMediaUploadRequestSchema, recordingMediaUploadRequestSchema } from
 import {
   MobileNotificationSourceEventSchema,
   MobileV1AlertQuerySchema,
+  MobileV1AnalyticsQuerySchema,
   MobileV1LprHistorySchema,
   MobileV1ListQuerySchema,
   MobileV1LprPlateHistorySchema,
@@ -338,6 +339,7 @@ export const MOBILE_EXPERIENCE_INTERNAL_COMMANDS = {
   lprPlateHistory: 'mobile.v1.lpr.plates.history',
   lprTriage: 'mobile.v1.lpr.visits.triage',
   dashboard: 'mobile.v1.dashboard',
+  analytics: 'mobile.v1.analytics',
   pushDevicesList: 'mobile.v1.push_devices.list',
   pushDeviceRegister: 'mobile.v1.push_devices.register',
   pushDeviceUnregister: 'mobile.v1.push_devices.unregister',
@@ -526,6 +528,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisit,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisitHistory,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.dashboard,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.analytics,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesGet,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesUpdate,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesSelectSite,
@@ -676,6 +679,9 @@ const payloadSchemas = {
     .extend(MobileV1LprTriageSchema.shape)
     .strict(),
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.dashboard]: mobileExperienceListSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.analytics]: mobileExperienceBaseSchema.extend({
+    query: MobileV1AnalyticsQuerySchema,
+  }),
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsIngest]: internalRpcEnvelopeSchema
     .extend({ event: MobileNotificationSourceEventSchema })
     .strict(),

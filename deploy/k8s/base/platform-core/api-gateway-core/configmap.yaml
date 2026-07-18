@@ -31,6 +31,28 @@ data:
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: <analytics-service-tls-enabled>
+  LPR_SERVICE_AUTHORITY_ENABLED: <lpr-service-authority-enabled>
+  LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS: <lpr-service-authority-fallback-to-analytics>
+  LPR_SERVICE_HOST: lpr-service
+  LPR_SERVICE_PORT: '7001'
+  LPR_SERVICE_TLS_ENABLED: <lpr-service-tls-enabled>
+  GCS_ALERTS_BUCKET: <alerts-gcs-bucket>
+  GCS_RECORDINGS_BUCKET: <recordings-gcs-bucket>
+  GCS_PROJECT_ID: <gcs-project-id>
+  GCS_PUBLIC_BASE_URL: <gcs-public-base-url>
+  GCS_PUBLIC_READ: 'false'
+  GCS_SIGNED_URL_TTL_SEC: '300'
+  FORENSICS_SERVICE_JWT_AUDIENCE: veyviz-forensics-service
+  FORENSICS_SERVICE_JWT_ISSUER: <forensics-service-jwt-issuer>
+  FORENSICS_SERVICE_JWT_SUBJECT: api-gateway
+  FORENSICS_SERVICE_JWT_TTL_SEC: '120'
+  IAM_SERVICE_HOST: iam-service
+  IAM_SERVICE_PORT: '7013'
+  IAM_SERVICE_TLS_ENABLED: 'true'
+  REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST: redis-publisher-lifecycle-service
+  REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT: '7013'
+  REDIS_PUBLISHER_LIFECYCLE_SERVICE_TLS_ENABLED: 'true'
+  RUNTIME_CONFIG_OWNER_BASE_URL: http://runtime-config-controller:4012
   OPERATIONS_LEDGER_SERVICE_HOST: operations-ledger-service
   OPERATIONS_LEDGER_SERVICE_PORT: '7001'
   OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: <operations-ledger-service-tls-enabled>
@@ -55,11 +77,6 @@ data:
   MQTT_BRIDGE_INTERNAL_BASE: http://mqtt-bridge:4000
   SIGNALING_INTERNAL_BASE_URL: http://signaling:5000
   SIGNALING_INTERNAL_ALLOWED_BASE_URLS: http://signaling:5000
-  CAMERA_STREAM_POLICY_PUBLISH_TIMEOUT_MS: '1000'
-  CAMERA_STREAM_POLICY_PUBLISH_RETRIES: '1'
-  CAMERA_STREAM_POLICY_BACKGROUND_RETRIES: '30'
-  CAMERA_STREAM_POLICY_BACKGROUND_RETRY_DELAY_MS: '1000'
-  CAMERA_STREAM_POLICY_BACKGROUND_TIMEOUT_MS: '5000'
   MEDIA_MTX_CONTROL_API_BASE: http://mediamtx:9997
   MEDIA_MTX_VIEWER_USERNAME: viewer
   MEDIA_MTX_STATIC_VIEWER_CREDENTIALS_ENABLED: 'false'
@@ -101,8 +118,6 @@ data:
   IAM_ALLOW_ADMIN_IAM_BOOTSTRAP: 'false'
   IAM_ALLOW_LEGACY_PERMISSION_KEYS: 'false'
   INGEST_API_BASE: https://ingest.veyviz.com/ingest-api
-  INGEST_BOOTSTRAP_BASE: https://ingest.veyviz.com/ingest-bootstrap
-  SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT: https://<hub-domain-overlay>/api/service-clients/bootstrap-cert
   CONNECTOR_API_BASE: https://ingest.veyviz.com/connector-api
   CONNECTOR_BOOTSTRAP_BASE: https://ingest.veyviz.com/connector-bootstrap
   CONNECTOR_MQTT_PUBLIC_URL: <connector-mqtt-public-url>

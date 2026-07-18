@@ -746,6 +746,79 @@ describe('MobileExperienceService tenant-safe composition', () => {
     expect(send.mock.calls.some(([owner]) => owner === 'alerts' || owner === 'recordings' || owner === 'lpr')).toBe(false);
   });
 
+  it('composes bounded analytics from owners within the selected camera scope', async () => {
+    process.env.MOBILE_LNPR_ENABLED = 'true';
+    const { service, send } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return {
+          data: [
+            { tenantId: 'tenant-a', id: 'camera-a', siteId: 'site-a', status: 'online' },
+            { tenantId: 'tenant-a', id: 'camera-b', siteId: 'site-b', status: 'online' },
+          ],
+        };
+      }
+      if (owner === 'analytics' && command === 'analytics.kpis') {
+        return { totalVisitors: 12, currentOccupancy: 4, avgDwellMinutes: 8, activeZones: 2 };
+      }
+      if (owner === 'analytics' && command === 'analytics.trends') {
+        return { range: 'week', data: [{ _id: '2026-07-18', entries: 7, exits: 3 }] };
+      }
+      if (owner === 'analytics' && command === 'analytics.floor_traffic') {
+        return { data: [{ _id: 'floor-a', totalIn: 9 }] };
+      }
+      if (owner === 'analytics' && command === 'live.cameras') {
+        // Match the Analytics owner's canonical live-camera row shape: the
+        // tenant is bound by the internal request and is not repeated per row.
+        return { data: [{ id: 'camera-a', status: 'online' }] };
+      }
+      if (owner === 'lpr' && command === 'lpr.visit_summary') {
+        return {
+          tenantId: 'tenant-a',
+          totalVisits: 5,
+          uniqueVehicles: 4,
+          monitoredHits: 1,
+          restrictedHits: 0,
+          averageDwellMinutes: 3,
+        };
+      }
+      return { data: [] };
+    });
+    const analyticsPrincipal = principal({
+      permissions: [
+        'analytics.kpis.read',
+        'alerts.alerts.read',
+        'analytics.lnpr.read',
+      ],
+      allowedCameraIds: ['camera-a', 'camera-b'],
+      permissionCameraIds: {
+        'analytics.kpis.read': ['camera-a', 'camera-b'],
+        'alerts.alerts.read': ['camera-a', 'camera-b'],
+        'analytics.lnpr.read': ['camera-a', 'camera-b'],
+      },
+    });
+
+    const result = await service.analytics({
+      ...baseRequest(analyticsPrincipal),
+      query: { siteId: 'site-a', window: '7d' },
+    });
+
+    expect(result.scope.cameraIds).toEqual(['camera-a']);
+    expect(result.sections.overview).toMatchObject({
+      status: 'available',
+      metrics: expect.arrayContaining([{ key: 'totalVisitors', value: 12 }]),
+    });
+    expect(result.sections.occupancy.buckets).toEqual([
+      { key: 'floor-a', value: 9, category: 'floor' },
+    ]);
+    expect(result.sections.cameras.cameras).toHaveLength(1);
+    expect(result.sections.lpr.metrics).toContainEqual({ key: 'totalVisits', value: 5 });
+    expect(send).toHaveBeenCalledWith(
+      'analytics',
+      'analytics.kpis',
+      expect.objectContaining({ allowedCameraIds: ['camera-a'] }),
+    );
+  });
+
   it.each([
     ['alerts', 'alerts', 'alerts.list'],
     ['recordings', 'recordings', 'recordings.list'],

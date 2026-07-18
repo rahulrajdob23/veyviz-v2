@@ -1,8 +1,13 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
-import { MobileV1LprAggregateSchema, MobileV1LprTriageReceiptSchema } from '@veyviz/contracts';
+import {
+  MobileV1AnalyticsResponseSchema,
+  MobileV1LprAggregateSchema,
+  MobileV1LprTriageReceiptSchema,
+} from '@veyviz/contracts';
 import {
   type MobileAlertAcknowledgeRequest,
+  type MobileAnalyticsRequest,
   type MobileAlertsRequest,
   type MobileBaseRequest,
   type MobileListQuery,
@@ -641,6 +646,147 @@ export class MobileExperienceService {
     };
   }
 
+  async analytics(request: MobileAnalyticsRequest) {
+    this.policy.assertAvailable(request.tenantId, request.principal);
+    const scopeRequest: MobileListRequest = {
+      ...request,
+      query: { page: 1, limit: 100, siteId: request.query.siteId },
+    };
+    const scope = await this.resolveCameraScope(
+      scopeRequest,
+      'analytics.kpis.read',
+      true,
+    );
+    const now = Date.now();
+    const durationMs = analyticsWindowMs(request.query.window);
+    const from = now - durationMs;
+    const baseScope = {
+      tenantId: request.tenantId,
+      siteId: request.query.siteId ?? null,
+      cameraIds: scope.cameraIds,
+      window: request.query.window,
+      from: new Date(from).toISOString(),
+      to: new Date(now).toISOString(),
+    };
+    if (scope.cameraIds.length === 0) {
+      return MobileV1AnalyticsResponseSchema.parse({
+        generatedAt: new Date(now).toISOString(),
+        scope: baseScope,
+        sections: Object.fromEntries(
+          ['overview', 'alerts', 'cameras', 'occupancy', 'lpr'].map((key) => [
+            key,
+            unavailableAnalyticsSection('camera_scope_empty'),
+          ]),
+        ),
+      });
+    }
+
+    const analyticsCameraIds = cameraIdsForPermissionInResolvedScope(
+      request.principal,
+      'analytics.kpis.read',
+      scope.rows,
+    );
+    const alertCameraIds = cameraIdsForPermissionInResolvedScope(
+      request.principal,
+      'alerts.alerts.read',
+      scope.rows,
+    );
+    const lprCameraIds = cameraIdsForPermissionInResolvedScope(
+      request.principal,
+      'analytics.lnpr.read',
+      scope.rows,
+    );
+    const alertAuthorized = hasPrincipalPermission(request.principal, 'alerts.alerts.read');
+    const lprAuthorized = hasPrincipalPermission(request.principal, 'analytics.lnpr.read');
+    const lprEnabled = this.policy.capabilityEnabled('lnpr');
+    const analyticsPayload = {
+      tenantId: request.tenantId,
+      siteId: request.query.siteId,
+      allowedCameraIds: analyticsCameraIds,
+      authContext: authContext(request.principal, 'analytics.kpis.read', request.sourceIp),
+    };
+    const [kpis, trends, floorTraffic, liveCameras, alertStats, lprSummary] =
+      await Promise.allSettled([
+        this.clients.send<unknown>('analytics', OWNER_COMMANDS.analyticsKpis, analyticsPayload),
+        this.clients.send<unknown>('analytics', OWNER_COMMANDS.analyticsTrends, {
+          ...analyticsPayload,
+          range: analyticsOwnerRange(request.query.window),
+        }),
+        this.clients.send<unknown>(
+          'analytics',
+          OWNER_COMMANDS.analyticsFloorTraffic,
+          analyticsPayload,
+        ),
+        this.clients.send<unknown>('analytics', OWNER_COMMANDS.liveCameras, analyticsPayload),
+        alertAuthorized && alertCameraIds.length > 0
+          ? this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, {
+              tenantId: request.tenantId,
+              cameraIds: alertCameraIds,
+              severity: 'all',
+              from,
+              to: now,
+            })
+          : Promise.reject(new Error('alerts_forbidden')),
+        lprEnabled && lprAuthorized && lprCameraIds.length > 0
+          ? this.clients.send<unknown>('lpr', OWNER_COMMANDS.lprSummary, {
+              tenantId: request.tenantId,
+              from: new Date(from).toISOString(),
+              to: new Date(now).toISOString(),
+              allowedCameraIds: lprCameraIds,
+            })
+          : Promise.reject(new Error(lprEnabled ? 'lpr_forbidden' : 'lpr_disabled')),
+      ]);
+
+    const kpiMetrics = settledMetrics(kpis, [
+      'totalVisitors',
+      'currentOccupancy',
+      'avgDwellMinutes',
+      'activeZones',
+    ]);
+    const trendPoints = settledAnalyticsPoints(trends);
+    const trafficBuckets = settledTrafficBuckets(floorTraffic);
+    const cameras =
+      liveCameras.status === 'fulfilled'
+        ? authorizedLiveCameraRows(liveCameras.value, request.tenantId, analyticsCameraIds)
+            .map(projectCamera)
+            .filter((camera): camera is ReturnType<typeof projectCamera> & { id: string } =>
+              Boolean(camera.id),
+            )
+            .slice(0, 100)
+        : [];
+    const alertSection =
+      alertStats.status === 'fulfilled'
+        ? analyticsAlertSection(alertStats.value, request.tenantId)
+        : unavailableAnalyticsSection(alertAuthorized ? 'owner_unavailable' : 'forbidden');
+    const lprSection =
+      lprSummary.status === 'fulfilled'
+        ? analyticsLprSection(lprSummary.value, request.tenantId)
+        : unavailableAnalyticsSection(
+            !lprEnabled ? 'disabled' : lprAuthorized ? 'owner_unavailable' : 'forbidden',
+          );
+
+    return MobileV1AnalyticsResponseSchema.parse({
+      generatedAt: new Date(now).toISOString(),
+      scope: baseScope,
+      sections: {
+        overview: analyticsSectionFromSettled([kpis, trends], {
+          metrics: kpiMetrics,
+          points: trendPoints,
+        }),
+        alerts: alertSection,
+        cameras: analyticsSectionFromSettled([liveCameras], { cameras }),
+        occupancy: analyticsSectionFromSettled([kpis, trends, floorTraffic], {
+          metrics: kpiMetrics.filter((metric) =>
+            ['currentOccupancy', 'avgDwellMinutes', 'activeZones'].includes(metric.key),
+          ),
+          points: trendPoints,
+          buckets: trafficBuckets,
+        }),
+        lpr: lprSection,
+      },
+    });
+  }
+
   ingestNotification(request: MobileNotificationIngestRequest) {
     return this.notificationInbox.ingest(request.tenantId, request.event);
   }
@@ -829,7 +975,18 @@ export class MobileExperienceService {
 
 function authorizedLiveCameraRows(response: unknown, tenantId: string, allowedCameraIds: string[]) {
   const allowed = cameraSet(allowedCameraIds);
-  return responseRows(response, tenantId).filter((row) =>
+  const data = responseData(response);
+  const rows = Array.isArray(data)
+    ? data.map(asRecord).filter((row): row is Record<string, unknown> => Boolean(row))
+    : responseRows(response, tenantId);
+  // Analytics live.cameras is already tenant-bound by its internal request but
+  // its canonical row shape does not repeat tenantId. Preserve fail-closed
+  // behavior whenever an owner does provide an explicit tenant discriminator.
+  assertOwnerTenant(
+    rows.filter((row) => stringField(row, 'tenantId') !== undefined),
+    tenantId,
+  );
+  return rows.filter((row) =>
     cameraIdentities(row).some((identity) => allowed.has(identity.toLowerCase())),
   );
 }
@@ -1029,6 +1186,161 @@ function emptyDashboard(query: MobileListQuery, warnings: string[]) {
 
 function unique(values: string[]) {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+}
+
+function analyticsWindowMs(window: MobileAnalyticsRequest['query']['window']) {
+  return window === '24h' ? 86_400_000 : window === '7d' ? 604_800_000 : 2_592_000_000;
+}
+
+function analyticsOwnerRange(window: MobileAnalyticsRequest['query']['window']) {
+  return window === '24h' ? 'day' : window === '7d' ? 'week' : 'month';
+}
+
+function unavailableAnalyticsSection(reason: string) {
+  return {
+    status: 'unavailable' as const,
+    reason,
+    metrics: [],
+    points: [],
+    buckets: [],
+    cameras: [],
+  };
+}
+
+function analyticsSectionFromSettled(
+  results: PromiseSettledResult<unknown>[],
+  data: {
+    metrics?: Array<{ key: string; value: number | string; unit?: string }>;
+    points?: Array<{ key: string | number; values: Record<string, number> }>;
+    buckets?: Array<{ key: string; value: number; category?: string }>;
+    cameras?: Array<ReturnType<typeof projectCamera> & { id: string }>;
+  },
+) {
+  const available = results.filter((result) => result.status === 'fulfilled').length;
+  return {
+    status:
+      available === results.length
+        ? ('available' as const)
+        : available > 0
+          ? ('partial' as const)
+          : ('unavailable' as const),
+    ...(available < results.length ? { reason: 'owner_unavailable' } : {}),
+    metrics: data.metrics ?? [],
+    points: data.points ?? [],
+    buckets: data.buckets ?? [],
+    cameras: data.cameras ?? [],
+  };
+}
+
+function settledMetrics(
+  result: PromiseSettledResult<unknown>,
+  keys: string[],
+): Array<{ key: string; value: number | string }> {
+  if (result.status !== 'fulfilled') return [];
+  const row = asRecord(responseData(result.value)) ?? asRecord(result.value);
+  if (!row) return [];
+  const metrics: Array<{ key: string; value: number | string }> = [];
+  for (const key of keys) {
+    const value = row[key];
+    if (typeof value === 'number' && Number.isFinite(value)) metrics.push({ key, value });
+    if (typeof value === 'string' && value.trim()) {
+      metrics.push({ key, value: value.trim().slice(0, 160) });
+    }
+  }
+  return metrics;
+}
+
+function settledAnalyticsPoints(result: PromiseSettledResult<unknown>) {
+  if (result.status !== 'fulfilled') return [];
+  const rows = Array.isArray(responseData(result.value)) ? responseData(result.value) : [];
+  return (rows as unknown[])
+    .map(asRecord)
+    .filter((row): row is Record<string, unknown> => Boolean(row))
+    .slice(0, 366)
+    .flatMap((row, index) => {
+      const rawKey = row._id;
+      const key =
+        typeof rawKey === 'string' || (typeof rawKey === 'number' && Number.isFinite(rawKey))
+          ? rawKey
+          : index;
+      const values = Object.fromEntries(
+        Object.entries(row)
+          .filter(
+            ([field, value]) =>
+              field !== '_id' && typeof value === 'number' && Number.isFinite(value),
+          )
+          .slice(0, 8) as Array<[string, number]>,
+      );
+      return Object.keys(values).length > 0 ? [{ key, values }] : [];
+    });
+}
+
+function settledTrafficBuckets(result: PromiseSettledResult<unknown>) {
+  if (result.status !== 'fulfilled') return [];
+  const rows = Array.isArray(responseData(result.value)) ? responseData(result.value) : [];
+  return (rows as unknown[])
+    .map(asRecord)
+    .filter((row): row is Record<string, unknown> => Boolean(row))
+    .slice(0, 100)
+    .flatMap((row) => {
+      const key = stringField(row, '_id', 'agentId', 'floorId');
+      const value = row.totalIn;
+      return key && typeof value === 'number' && Number.isFinite(value)
+        ? [{ key, value, category: 'floor' }]
+        : [];
+    });
+}
+
+function analyticsAlertSection(value: unknown, tenantId: string) {
+  const row = asRecord(responseData(value)) ?? asRecord(value) ?? {};
+  assertOwnerTenant([row], tenantId);
+  const parsed = ownerAlertAggregateResponseSchema.parse(row);
+  return {
+    status: 'available' as const,
+    metrics: [{ key: 'total', value: parsed.total }],
+    points: [],
+    buckets: [
+      ...parsed.byStatus.map((item) => ({ key: item.status, value: item.count, category: 'status' })),
+      ...parsed.bySeverity.map((item) => ({
+        key: item.severity,
+        value: item.count,
+        category: 'severity',
+      })),
+      ...parsed.byCategory.map((item) => ({
+        key: item.category,
+        value: item.count,
+        category: 'category',
+      })),
+    ].slice(0, 100),
+    cameras: [],
+  };
+}
+
+function analyticsLprSection(value: unknown, tenantId: string) {
+  const row = asRecord(responseData(value)) ?? asRecord(value) ?? {};
+  assertOwnerTenant([row], tenantId);
+  return {
+    status: 'available' as const,
+    metrics: numericMetrics(row, [
+      'totalVisits',
+      'uniqueVehicles',
+      'monitoredHits',
+      'restrictedHits',
+      'averageDwellMinutes',
+    ]),
+    points: [],
+    buckets: [],
+    cameras: [],
+  };
+}
+
+function numericMetrics(row: Record<string, unknown>, keys: string[]) {
+  const metrics: Array<{ key: string; value: number }> = [];
+  for (const key of keys) {
+    const value = row[key];
+    if (typeof value === 'number' && Number.isFinite(value)) metrics.push({ key, value });
+  }
+  return metrics;
 }
 
 function preferenceScope(request: MobileBaseRequest) {

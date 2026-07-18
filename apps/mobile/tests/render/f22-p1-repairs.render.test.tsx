@@ -100,14 +100,21 @@ describe('Galaxy F22 responsive and accessibility P1 repairs', () => {
   it('keeps header, legal, and view-all controls at least 44dp', () => {
     const auth = render(
       <AuthScreen
-        accountLabel="operator@example.invalid"
-        onContinue={jest.fn()}
+        operatorId="operator@example.invalid"
+        authorizationKey="test-only-password"
+        onOperatorIdChange={jest.fn()}
+        onAuthorizationKeyChange={jest.fn()}
+        onSignIn={jest.fn()}
         onPrivacy={jest.fn()}
         onTerms={jest.fn()}
       />,
     );
-    expect(StyleSheet.flatten(auth.getByLabelText('Terms of Service').props.style).minHeight).toBe(44);
-    expect(StyleSheet.flatten(auth.getByLabelText('Privacy Policy').props.style).minHeight).toBe(44);
+    expect(
+      StyleSheet.flatten(auth.getByLabelText('Terms of Service').props.style).minHeight,
+    ).toBeGreaterThanOrEqual(44);
+    expect(
+      StyleSheet.flatten(auth.getByLabelText('Privacy Policy').props.style).minHeight,
+    ).toBeGreaterThanOrEqual(44);
     auth.unmount();
 
     const site = render(
@@ -127,12 +134,20 @@ describe('Galaxy F22 responsive and accessibility P1 repairs', () => {
         westRimExpanded
       />,
     );
-    expect(StyleSheet.flatten(site.getByLabelText('Go back').props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
-    expect(StyleSheet.flatten(site.getByLabelText('Help').props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
+    expect(StyleSheet.flatten(site.getByLabelText('Go back').props.style)).toMatchObject({
+      minHeight: 44,
+      minWidth: 44,
+    });
+    expect(StyleSheet.flatten(site.getByLabelText('Help').props.style)).toMatchObject({
+      minHeight: 44,
+      minWidth: 44,
+    });
     site.unmount();
 
     const dashboard = render(<DashboardScreen {...dashboardProps} />);
-    expect(StyleSheet.flatten(dashboard.getByLabelText('View all live feeds').props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(
+      StyleSheet.flatten(dashboard.getByLabelText('View all live feeds').props.style).minHeight,
+    ).toBeGreaterThanOrEqual(44);
   });
 
   it('labels LNPR list actions as navigation and never claims a mutation', () => {
@@ -151,7 +166,13 @@ describe('Galaxy F22 responsive and accessibility P1 repairs', () => {
     const result = render(
       <LivePreviewCard
         activePreview
-        camera={{ agentId: 'agent-1', cameraId: 'cam-1', id: 'resource-1', label: 'Gate camera', status: 'offline' }}
+        camera={{
+          agentId: 'agent-1',
+          cameraId: 'cam-1',
+          id: 'resource-1',
+          label: 'Gate camera',
+          status: 'offline',
+        }}
         onOpen={onOpen}
         onRetry={onRetry}
       />,
@@ -173,13 +194,23 @@ describe('Galaxy F22 responsive and accessibility P1 repairs', () => {
     const result = render(
       <LivePreviewCard
         activePreview
-        camera={{ agentId: 'agent-1', cameraId: 'cam-1', id: 'resource-1', label: 'Gate camera', status: 'live' }}
+        camera={{
+          agentId: 'agent-1',
+          cameraId: 'cam-1',
+          id: 'resource-1',
+          label: 'Gate camera',
+          status: 'live',
+        }}
         onStartStreamPreview={() => pending}
       />,
     );
-    expect(result.queryByText('Live is taking longer than expected. We will keep trying.')).toBeNull();
+    expect(
+      result.queryByText('Live is taking longer than expected. We will keep trying.'),
+    ).toBeNull();
     act(() => jest.advanceTimersByTime(5_000));
-    expect(result.getByText('Live is taking longer than expected. We will keep trying.')).toBeTruthy();
+    expect(
+      result.getByText('Live is taking longer than expected. We will keep trying.'),
+    ).toBeTruthy();
     jest.useRealTimers();
   });
 });

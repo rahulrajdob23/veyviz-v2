@@ -10,6 +10,9 @@ import {
   parseApiGatewayCommandPayload,
   type InternalCommandName,
   MobileV1AlertAggregateSchema,
+  MobileV1AnalyticsQuery,
+  MobileV1AnalyticsResponse,
+  MobileV1AnalyticsResponseSchema,
   type MobileV1AlertAggregate,
   type MobileV1AlertQuery,
   type MobileV1ListQuery,
@@ -36,6 +39,7 @@ import { createInternalTcpClient } from '../../common/internal-tcp-client';
 const MOBILE_PERMISSIONS = [
   'topology.sites.read',
   'dashboard.snapshots.read',
+  'analytics.kpis.read',
   'camera.registry.read',
   'alerts.alerts.read',
   'alerts.alerts.write',
@@ -51,6 +55,7 @@ const MOBILE_PERMISSIONS = [
 type MobilePermission =
   | 'topology.sites.read'
   | 'dashboard.snapshots.read'
+  | 'analytics.kpis.read'
   | 'camera.registry.read'
   | 'alerts.alerts.read'
   | 'alerts.alerts.write'
@@ -506,6 +511,24 @@ export class MobileExperienceClient implements OnModuleDestroy {
       requestId,
       { query },
     );
+  }
+
+  async analytics(
+    tenantId: string,
+    query: MobileV1AnalyticsQuery,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ): Promise<MobileV1AnalyticsResponse> {
+    const response = await this.sendWithPermissionScopes(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.analytics,
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { query },
+    );
+    return MobileV1AnalyticsResponseSchema.parse(response);
   }
 
   async listPushDevices(

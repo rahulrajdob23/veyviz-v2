@@ -114,6 +114,60 @@ function responseFor(url, body) {
   if (url.pathname === '/api/mobile/v1/preferences') {
     return json({ data: { notificationPrefs: defaultPreferences, revision: 0 } });
   }
+  if (url.pathname === '/api/mobile/v1/analytics') {
+    return json({
+      data: {
+        generatedAt: '2026-07-18T10:00:00.000Z',
+        scope: {
+          tenantId: 'tenant-a',
+          siteId: url.searchParams.get('siteId'),
+          cameraIds: ['camera-1'],
+          window: url.searchParams.get('window'),
+          from: '2026-07-17T10:00:00.000Z',
+          to: '2026-07-18T10:00:00.000Z',
+        },
+        sections: {
+          overview: {
+            status: 'available',
+            metrics: [{ key: 'totalVisitors', value: 14 }],
+            points: [],
+            buckets: [],
+            cameras: [],
+          },
+          alerts: {
+            status: 'available',
+            metrics: [{ key: 'total', value: 3 }],
+            points: [],
+            buckets: [{ key: 'critical', value: 2, category: 'severity' }],
+            cameras: [],
+          },
+          cameras: {
+            status: 'available',
+            metrics: [],
+            points: [],
+            buckets: [],
+            cameras: [{ id: 'camera-1', name: 'Gate', status: 'online' }],
+          },
+          occupancy: {
+            status: 'partial',
+            reason: 'owner_unavailable',
+            metrics: [{ key: 'currentOccupancy', value: 8 }],
+            points: [],
+            buckets: [],
+            cameras: [],
+          },
+          lpr: {
+            status: 'unavailable',
+            reason: 'disabled',
+            metrics: [],
+            points: [],
+            buckets: [],
+            cameras: [],
+          },
+        },
+      },
+    });
+  }
   if (url.pathname === '/api/mobile/v1/dashboard') {
     return json({ data: { online: 2 } });
   }
@@ -368,6 +422,7 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   const sites = await api.listSites(session);
   const zones = await api.listZones(session);
   const dashboard = await api.getDashboard(session, 'site-1');
+  const analytics = await api.getAnalytics(session, 'site-1', '7d');
   const live = await api.getLiveGroups(session, { siteId: 'site-1' });
   const camera = await api.getCameraDetail(session, 'camera-1');
   const alerts = await api.getAlerts(session, 'site-1');
@@ -392,6 +447,8 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   assert.equal(sites.ok && sites.data[0].id, 'site-1');
   assert.equal(zones.ok && zones.data[0].id, 'zone-1');
   assert.equal(dashboard.ok && dashboard.data.online, 2);
+  assert.equal(analytics.ok && analytics.data.scope.window, '7d');
+  assert.equal(analytics.ok && analytics.data.sections.alerts.buckets[0].key, 'critical');
   assert.equal(live.ok && live.data[0].status, 'online');
   assert.equal(camera.ok && camera.data.id, 'camera-1');
   assert.equal(
@@ -425,6 +482,9 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
     ),
   );
   assert.ok(calls.some((call) => call.url.endsWith('/api/mobile/v1/dashboard?siteId=site-1')));
+  assert.ok(
+    calls.some((call) => call.url.endsWith('/api/mobile/v1/analytics?siteId=site-1&window=7d')),
+  );
   assert.ok(calls.some((call) => call.url.endsWith('/api/mobile/v1/live/cameras?siteId=site-1')));
   assert.ok(
     calls.some(
@@ -798,3 +858,15 @@ const defaultPreferences = {
   defaultCameraQuality: 'sd',
   autoStartLive: false,
 };
+
+test('rejects malformed analytics owner data instead of rendering unvalidated values', () => {
+  const { parseMobileAnalyticsResponse } = loadTypeScriptModule(
+    path.join(currentDir, 'veyvizPorts.ts'),
+  );
+  const parsed = parseMobileAnalyticsResponse({
+    generatedAt: 'not-a-date',
+    scope: {},
+    sections: {},
+  });
+  assert.equal(parsed, undefined);
+});

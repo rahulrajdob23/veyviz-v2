@@ -22,6 +22,7 @@ spec:
         veyviz.io/service-pack: platform-core
       annotations:
         bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        checksum.veyviz.com/alert-media-upload-gcs-config: <alert-media-upload-gcs-config-checksum>
         config.veyviz.com/configmap-ref: api-gateway-core-config
         config.veyviz.com/oidc-verifier-config-version: v2
         config.veyviz.com/realtime-ws-config-version: v1
@@ -32,6 +33,7 @@ spec:
         db.veyviz.com/direct-endpoint-refs: none
         identity.veyviz.com/service-account-ref: api-gateway-core
         identity.veyviz.com/service-account-template: <workload>
+        rollout.veyviz.com/nonce: <api-gateway-rollout-nonce>
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mount-path: /run/secrets/veyviz
         secrets.veyviz.com/placeholder-ref: api-gateway-core-secret-manager-placeholder

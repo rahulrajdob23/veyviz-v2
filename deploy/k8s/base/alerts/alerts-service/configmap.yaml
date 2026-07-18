@@ -26,7 +26,7 @@ data:
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
   ALERTS_METADATA_AUTHORITY: managed-mongodb
   ALERTS_OBJECT_PAYLOAD_AUTHORITY: gcs
-  NOTIFICATION_DELIVERY_RETENTION_DAYS: '180'
+  NOTIFICATION_DELIVERY_RETENTION_DAYS: <notification-delivery-retention-days>
   MOBILE_PUSH_ENABLED: <mobile-push-enabled>
   REDIS_DURABLE_AUTHORITY: 'false'
   REDIS_ENDPOINT_REF: alerts-redis
@@ -36,6 +36,30 @@ data:
   REDIS_RETENTION_MODEL: pubsub-no-retention-api-refresh-recovers
   REDIS_TLS_MODE: <alerts-redis-tls-mode>
   ALERTS_EVENT_CHANNEL: alerts:realtime
+  ALERTS_EMAIL_ENABLED: <alerts-email-enabled>
+  ALERTS_TWILIO_ENABLED: <alerts-twilio-enabled>
+  ALERTS_WHATSAPP_PROVIDER: <alerts-whatsapp-provider>
+  ALERTS_NOTIFICATION_NO_SEND_ENABLED: <alerts-notification-no-send-enabled>
+  ALERTS_NOTIFICATION_PROVIDER_MODE: <alerts-notification-provider-mode>
+  AISENSY_API_BASE_URL: <alerts-aisensy-api-base-url>
+  AISENSY_CRITICAL_ALERT_CAMPAIGN: <alerts-aisensy-critical-alert-campaign>
+  AISENSY_DEFAULT_ALERT_CAMPAIGN: <alerts-aisensy-default-alert-campaign>
+  AISENSY_DRY_RUN: <alerts-aisensy-dry-run>
+  AISENSY_HIGH_ALERT_CAMPAIGN: <alerts-aisensy-high-alert-campaign>
+  AISENSY_REQUEST_TIMEOUT_MS: <alerts-aisensy-request-timeout-ms>
+  AISENSY_SEND_MEDIA_ENABLED: <alerts-aisensy-send-media-enabled>
+  AISENSY_SNAPSHOT_ALERT_CAMPAIGN: <alerts-aisensy-snapshot-alert-campaign>
+  AISENSY_SOURCE: <alerts-aisensy-source>
+  SMTP_FROM: <smtp-from-address>
+  SMTP_HOST: <smtp-host>
+  SMTP_PORT: <smtp-port>
+  SMTP_SECURE: <smtp-secure>
+  SMTP_USER: <alerts-smtp-user>
+  TWILIO_ACCOUNT_SID: <alerts-twilio-account-sid>
+  TWILIO_WHATSAPP_FROM: <alerts-twilio-whatsapp-from>
+  WATCHLIST_SERVICE_HOST: watchlist-service
+  WATCHLIST_SERVICE_PORT: '7001'
+  WATCHLIST_SERVICE_TLS_ENABLED: <watchlist-service-tls-enabled>
   GCS_PROJECT_ID: <gcs-project-id>
   GCS_ALERTS_BUCKET: <alerts-gcs-bucket>
   GCS_ALERTS_PREFIX: <tenant-or-cell-alerts-prefix>

@@ -62,8 +62,19 @@ test('focused Cloud Build configs reproducibly publish both extracted owner imag
   ]) {
     const config = yaml.load(fs.readFileSync(file, 'utf8'));
     assert.equal(config.options.requestedVerifyOption, 'VERIFIED');
-    assert.equal(config.steps[0].id, image);
-    assert.ok(config.steps[0].args.includes(dockerfile));
+    const imageStep = config.steps.find((step) => step.id === image);
+    assert.ok(imageStep, `${file} must include the ${image} build step`);
+    assert.ok(imageStep.args.includes(dockerfile));
+    assert.match(imageStep.name, /@sha256:[a-f0-9]{64}$/);
+    if (file === 'cloudbuild.iam-service.yaml') {
+      assert.equal(config.serviceAccount, '${_RELEASE_SERVICE_ACCOUNT}');
+      assert.equal(
+        config.substitutions._REGISTRY,
+        'asia-south1-docker.pkg.dev/veyviz-product/veyviz',
+      );
+      assert.equal(config.steps[0].id, 'verify-release-provenance');
+      assert.match(JSON.stringify(config.steps[0].args), /_SOURCE_REVISION/);
+    }
     assert.ok(config.images.some((entry) => entry.includes(`/${image}:`)));
   }
 

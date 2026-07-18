@@ -537,6 +537,28 @@ function validateRoleRule(rule, issues, rulePath, coverage) {
 
 function validateConfigMapRule(apiGroups, resourceNames, verbs, issues, rulePath, coverage) {
   requireOnlyValues(apiGroups, [''], issues, rulePath, 'apiGroups');
+
+  if (verbs.includes('create')) {
+    if (verbs.length !== 1) {
+      issues.push(
+        issue(
+          rulePath,
+          'mixed-configmap-create-verbs',
+          'ConfigMap create must be isolated in a create-only rule',
+        ),
+      );
+    }
+    if (resourceNames.length > 0) {
+      issues.push(
+        issue(
+          rulePath,
+          'named-configmap-create',
+          'Kubernetes does not authorize ConfigMap create by resourceNames; keep create broad and create-only',
+        ),
+      );
+    }
+    return;
+  }
   requireNonEmptyResourceNames(resourceNames, issues, rulePath, 'ConfigMap');
 
   for (const name of resourceNames) {

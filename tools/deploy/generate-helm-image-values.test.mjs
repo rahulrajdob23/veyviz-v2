@@ -80,7 +80,10 @@ test('external mirror config matches the approved source map', () => {
   assert.deepEqual(externalBuild.images.sort(), expectedOutputs.sort());
   assert.deepEqual(
     externalBuild.steps.map((step) => step.id).sort(),
-    EXTERNAL_IMAGES.flatMap((image) => [`pull-${image}`, `tag-${image}`]).sort(),
+    [
+      ...EXTERNAL_IMAGES.flatMap((image) => [`pull-${image}`, `tag-${image}`]),
+      'verify-release-provenance',
+    ].sort(),
   );
 
   for (const image of EXTERNAL_IMAGES) {

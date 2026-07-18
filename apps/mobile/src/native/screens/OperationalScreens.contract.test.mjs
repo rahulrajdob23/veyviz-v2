@@ -240,8 +240,10 @@ test('operational header overflow and logout remain reachable with large text', 
   assert.match(source, /accessibilityLabel="More actions"/);
   assert.match(source, /accessibilityRole="menu"/);
   assert.match(source, /<ScrollView[\s\S]*accessibilityViewIsModal/);
-  assert.match(source, /animationType=\{reduceMotion \? "none" : "fade"\}/);
+  assert.match(source, /animationType=\{reduceMotion \? ['"]none['"] : ['"]fade['"]\}/);
   assert.match(source, /confirmationActionsCompact/);
+  assert.match(source, /\{onOpenAnalytics \? \(/);
+  assert.match(source, /height - spacing\.gutterMobile \* 2/);
 });
 
 test('live grid, fullscreen, and diagnostics expose production UI contracts without inert controls', async () => {
@@ -288,6 +290,11 @@ test('filters remain reachable and MFA stays browser-owned rather than a native 
   assert.match(filter, /<ScrollView/);
   assert.ok(filter.includes("edges={['top', 'right', 'bottom', 'left']}"));
   assert.match(filter, /AccessibilityInfo.isReduceMotionEnabled/);
+  assert.match(filter, /sections\.map/);
+  assert.match(filter, /selectedValues/);
+  assert.match(filter, /onApplyValues/);
+  assert.match(filter, /Reset all/);
+  assert.match(filter, /dimensions\.minimumTouchTarget/);
   assert.match(mfa, /@deprecated Design reference only/);
   assert.match(mfa, /system-browser OIDC\/PKCE/);
   assert.doesNotMatch(screenIndex, /MfaScreen/);

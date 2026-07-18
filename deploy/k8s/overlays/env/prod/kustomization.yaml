@@ -11,10 +11,17 @@ labels:
       gitops.veyviz.com/environment: prod
       gitops.veyviz.com/scope: environment
 commonAnnotations:
-  veyviz.io/scaffold: "true"
+  veyviz.io/scaffold: 'true'
   veyviz.io/gitops-entrypoint: env-prod
   veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
 patches:
+  - patch: |-
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: runtime-config-controller
+        annotations:
+          iam.gke.io/gcp-service-account: veyviz-env-cell-runtime-config-controller@project-id.iam.gserviceaccount.com
   - patch: |-
       apiVersion: veyviz.io/v1alpha1
       kind: EnvironmentProfile

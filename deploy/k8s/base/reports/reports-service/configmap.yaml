@@ -24,7 +24,7 @@ data:
   REPORTS_MONGO_DB: <reports-mongodb-database>
   MONGO_TLS_MODE: <reports-mongodb-tls-mode>
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
-  NOTIFICATION_DELIVERY_RETENTION_DAYS: '180'
+  NOTIFICATION_DELIVERY_RETENTION_DAYS: <notification-delivery-retention-days>
   REPORT_SETTINGS_AUTHORITY: managed-mongodb
   REPORT_SOURCE_READ_AUTHORITY: managed-mongodb
   REPORT_OBJECT_POINTER_AUTHORITY: managed-mongodb
@@ -46,13 +46,13 @@ data:
   GCS_PUBLIC_READ: 'false'
   SIGNED_URL_TTL_SECONDS: '300'
   GCS_SIGNED_URL_TTL_SEC: '300'
-  REPORT_EMAIL_ENABLED: 'false'
-  REPORT_EMAIL_TO: ''
+  REPORT_EMAIL_ENABLED: <report-email-enabled>
+  REPORT_EMAIL_TO: <report-email-to>
   SMTP_HOST: <smtp-host>
   SMTP_PORT: <smtp-port>
   SMTP_SECURE: <smtp-secure>
   SMTP_FROM: <smtp-from-address>
-  REPORT_SUMMARY_LLM_ENABLED: 'false'
+  REPORT_SUMMARY_LLM_ENABLED: <report-summary-llm-enabled>
   REPORT_SUMMARY_LLM_PROVIDER: <report-summary-llm-provider>
   REPORT_SUMMARY_LLM_BASE_URL: <report-summary-llm-base-url>
   REPORT_SUMMARY_LLM_MODEL: <report-summary-llm-model>

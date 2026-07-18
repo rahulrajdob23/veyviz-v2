@@ -2,6 +2,11 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 
 import { MaterialIcon, VeyvizText } from '../components';
 import { borders, colors, dimensions, radii, spacing } from '../theme';
+import type {
+  MobileAnalyticsResponse,
+  MobileAnalyticsSection,
+  MobileAnalyticsWindow,
+} from '../../services/veyvizPorts';
 import {
   AdditionalScreenLayout,
   ScreenCard,
@@ -46,6 +51,11 @@ export interface AnalyticsScreenProps {
   readonly cameras: readonly AnalyticsCameraRow[];
   readonly visits: readonly AnalyticsVisitRow[];
   readonly occupancy?: AnalyticsOccupancySnapshot;
+  readonly analytics?: MobileAnalyticsResponse;
+  readonly loadState?: 'loading' | 'ready' | 'error';
+  readonly loadMessage?: string;
+  readonly window?: MobileAnalyticsWindow;
+  readonly onWindowChange?: (window: MobileAnalyticsWindow) => void;
   readonly availability: {
     readonly alerts: boolean;
     readonly cameras: boolean;
@@ -69,7 +79,8 @@ const sections: readonly AnalyticsSection[] = [
 export function AnalyticsScreen(props: AnalyticsScreenProps) {
   const { width, fontScale } = useWindowDimensions();
   const columns = analyticsColumnCount(width, fontScale);
-  const visibleMetrics = metricsForSection(props.metrics, props.section);
+  const showLegacy = props.loadState === undefined && !props.analytics;
+  const visibleMetrics = showLegacy ? metricsForSection(props.metrics, props.section) : [];
   const maximumAlerts = Math.max(1, ...Object.values(props.alertCounts));
 
   return (
@@ -105,6 +116,55 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
         ))}
       </ScrollView>
 
+      {props.window && props.onWindowChange ? (
+        <View accessibilityRole="tablist" style={styles.windowTabs}>
+          {(['24h', '7d', '30d'] as const).map((window) => (
+            <Pressable
+              accessibilityLabel={`Show ${window} analytics window`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: props.window === window }}
+              key={window}
+              onPress={() => props.onWindowChange?.(window)}
+              style={[styles.windowTab, props.window === window && styles.selectedWindowTab]}
+              testID={`analytics.window.${window}`}
+            >
+              <VeyvizText
+                variant="monoLabelLg"
+                color={props.window === window ? 'primary' : 'textSecondary'}
+                weight="700"
+              >
+                {window.toUpperCase()}
+              </VeyvizText>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {props.loadState === 'loading' ? (
+        <ScreenCard>
+          <ScreenSectionTitle title="Loading analytics" icon="sync" />
+          <VeyvizText color="textSecondary">
+            Loading the authoritative analytics snapshot for this site.
+          </VeyvizText>
+        </ScreenCard>
+      ) : null}
+      {props.loadState === 'error' ? (
+        <UnavailableCard
+          icon="cloud-off"
+          title="Analytics unavailable"
+          message={props.loadMessage || 'The authoritative analytics snapshot could not be loaded.'}
+          onRetry={props.onRetry}
+        />
+      ) : null}
+      {props.analytics ? (
+        <AuthoritativeAnalyticsContent
+          response={props.analytics}
+          section={props.section}
+          onCameraPress={props.onCameraPress}
+          onRetry={props.onRetry}
+        />
+      ) : null}
+
       {visibleMetrics.length ? (
         <View style={styles.metricGrid} testID="analytics.metric-grid">
           {visibleMetrics.map((metric) => (
@@ -119,13 +179,15 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
               <VeyvizText variant="headlineLg" color="textPrimary" weight="700">
                 {metric.value}
               </VeyvizText>
-              {metric.detail ? <VeyvizText color="textSecondary">{metric.detail}</VeyvizText> : null}
+              {metric.detail ? (
+                <VeyvizText color="textSecondary">{metric.detail}</VeyvizText>
+              ) : null}
             </ScreenCard>
           ))}
         </View>
       ) : null}
 
-      {props.section === 'Overview' || props.section === 'Alerts' ? (
+      {showLegacy && (props.section === 'Overview' || props.section === 'Alerts') ? (
         <AlertDistributionCard
           alertCounts={props.alertCounts}
           available={props.availability.alerts}
@@ -134,7 +196,15 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
         />
       ) : null}
 
-      {props.section === 'Alerts' ? (
+      {showLegacy && props.section === 'Overview' ? (
+        <UnavailableCard
+          icon="query-stats"
+          title="Alert frequency and response trend"
+          message="Historical alert frequency, average response time, and cross-window comparisons require the authoritative analytics aggregate and are not inferred from this loaded page."
+          onRetry={props.onRetry}
+        />
+      ) : null}
+      {showLegacy && props.section === 'Alerts' ? (
         <UnavailableCard
           icon="query-stats"
           title="Volume trends and response metrics"
@@ -143,7 +213,7 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
         />
       ) : null}
 
-      {props.section === 'Overview' || props.section === 'Cameras' ? (
+      {showLegacy && (props.section === 'Overview' || props.section === 'Cameras') ? (
         <CameraStatusCard
           available={props.availability.cameras}
           cameras={props.cameras}
@@ -152,7 +222,7 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
         />
       ) : null}
 
-      {props.section === 'Cameras' ? (
+      {showLegacy && props.section === 'Cameras' ? (
         <UnavailableCard
           icon="speed"
           title="Stream latency and bitrate trend"
@@ -161,11 +231,19 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
         />
       ) : null}
 
-      {props.section === 'Overview' || props.section === 'Occupancy' ? (
+      {showLegacy && (props.section === 'Overview' || props.section === 'Occupancy') ? (
         <OccupancyCard occupancy={props.occupancy} onRetry={props.onRetry} />
       ) : null}
 
-      {props.section === 'Overview' || props.section === 'LNPR' ? (
+      {showLegacy && props.section === 'Occupancy' ? (
+        <UnavailableCard
+          icon="show-chart"
+          title="Traffic trend and zone breakdown"
+          message="Hourly occupancy, dwell time, capacity utilization, and zone breakdown are not supplied by the current mobile analytics contract."
+          onRetry={props.onRetry}
+        />
+      ) : null}
+      {showLegacy && (props.section === 'Overview' || props.section === 'LNPR') ? (
         <RecentPlateActivityCard
           available={props.availability.visits}
           onRetry={props.onRetry}
@@ -174,7 +252,7 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
         />
       ) : null}
 
-      {props.section === 'LNPR' ? (
+      {showLegacy && props.section === 'LNPR' ? (
         <UnavailableCard
           icon="timeline"
           title="Traffic volume and repeat vehicles"
@@ -182,10 +260,228 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
           onRetry={props.onRetry}
         />
       ) : null}
+      {showLegacy && props.section === 'LNPR' ? (
+        <UnavailableCard
+          icon="leaderboard"
+          title="Plate categories and busiest lanes"
+          message="Authoritative plate-category and lane-ranking aggregates are unavailable; recent visits remain visible without inventing rankings."
+          onRetry={props.onRetry}
+        />
+      ) : null}
     </AdditionalScreenLayout>
   );
 }
 
+function AuthoritativeAnalyticsContent(props: {
+  readonly response: MobileAnalyticsResponse;
+  readonly section: AnalyticsSection;
+  readonly onCameraPress: (cameraId: string) => void;
+  readonly onRetry: () => void;
+}) {
+  const section = analyticsSection(props.response, props.section);
+  if (section.status === 'unavailable') {
+    return (
+      <UnavailableCard
+        icon="analytics"
+        title={`${props.section} analytics unavailable`}
+        message={analyticsReason(section.reason)}
+        onRetry={props.onRetry}
+      />
+    );
+  }
+  return (
+    <>
+      {section.status === 'partial' ? (
+        <ScreenCard accent="warning">
+          <ScreenSectionTitle title="Partial analytics" icon="warning-amber" />
+          <VeyvizText color="textSecondary">{analyticsReason(section.reason)}</VeyvizText>
+        </ScreenCard>
+      ) : null}
+      {section.metrics.length ? (
+        <View style={styles.metricGrid} testID="analytics.authoritative-metrics">
+          {section.metrics.map((metric) => (
+            <ScreenCard
+              key={metric.key}
+              accent={metricTone(metric.key)}
+              style={styles.authoritativeMetric}
+            >
+              <VeyvizText variant="monoLabelLg" color="textSecondary" uppercase>
+                {metricLabel(metric.key)}
+              </VeyvizText>
+              <VeyvizText variant="headlineLg" color="textPrimary" weight="700">
+                {formatMetricValue(metric.value, metric.unit)}
+              </VeyvizText>
+            </ScreenCard>
+          ))}
+        </View>
+      ) : (
+        <ScreenCard>
+          <VeyvizText color="textSecondary">
+            No aggregate metrics were returned for this authorized scope.
+          </VeyvizText>
+        </ScreenCard>
+      )}
+      {section.points.length ? <AnalyticsPointsCard points={section.points} /> : null}
+      {section.buckets.length ? <AnalyticsBucketsCard buckets={section.buckets} /> : null}
+      {section.cameras.length ? (
+        <AuthoritativeCameraCard cameras={section.cameras} onCameraPress={props.onCameraPress} />
+      ) : null}
+      {!section.points.length && !section.buckets.length && !section.cameras.length ? (
+        <ScreenCard>
+          <ScreenSectionTitle title="Additional breakdown" icon="query-stats" />
+          <VeyvizText color="textSecondary">
+            This owner returned no trend, breakdown, or camera rows for the selected window. No
+            values are inferred from other mobile lists.
+          </VeyvizText>
+        </ScreenCard>
+      ) : null}
+      <VeyvizText variant="monoLabelSm" color="textSecondary">
+        Generated {new Date(props.response.generatedAt).toLocaleString()} ·{' '}
+        {props.response.scope.window.toUpperCase()} authorized scope
+      </VeyvizText>
+    </>
+  );
+}
+
+function AnalyticsPointsCard(props: { readonly points: MobileAnalyticsSection['points'] }) {
+  const rows = props.points.slice(0, 24);
+  return (
+    <ScreenCard>
+      <ScreenSectionTitle title="Trend" icon="show-chart" />
+      {rows.map((point) => (
+        <View key={String(point.key)} style={styles.analyticsRow}>
+          <VeyvizText color="textPrimary" weight="600">
+            {String(point.key)}
+          </VeyvizText>
+          <VeyvizText variant="monoLabelSm" color="textSecondary" style={styles.analyticsValues}>
+            {Object.entries(point.values)
+              .map(([key, value]) => `${metricLabel(key)} ${formatNumber(value)}`)
+              .join(' · ')}
+          </VeyvizText>
+        </View>
+      ))}
+    </ScreenCard>
+  );
+}
+
+function AnalyticsBucketsCard(props: { readonly buckets: MobileAnalyticsSection['buckets'] }) {
+  const maximum = Math.max(1, ...props.buckets.map((bucket) => Math.max(0, bucket.value)));
+  return (
+    <ScreenCard>
+      <ScreenSectionTitle title="Breakdown" icon="bar-chart" />
+      {props.buckets.slice(0, 32).map((bucket) => (
+        <View key={`${bucket.category || 'bucket'}:${bucket.key}`} style={styles.barRow}>
+          <View style={styles.barLabel}>
+            <VeyvizText color="textPrimary" weight="600">
+              {metricLabel(bucket.key)}
+            </VeyvizText>
+            <VeyvizText variant="monoLabelLg" color="textSecondary">
+              {formatNumber(bucket.value)}
+            </VeyvizText>
+          </View>
+          <View style={styles.barTrack}>
+            <View
+              style={[
+                styles.barFill,
+                {
+                  backgroundColor: colors.primaryContainer,
+                  width: `${Math.round((Math.max(0, bucket.value) / maximum) * 100)}%`,
+                },
+              ]}
+            />
+          </View>
+        </View>
+      ))}
+    </ScreenCard>
+  );
+}
+
+function AuthoritativeCameraCard(props: {
+  readonly cameras: MobileAnalyticsSection['cameras'];
+  readonly onCameraPress: (cameraId: string) => void;
+}) {
+  return (
+    <ScreenCard>
+      <ScreenSectionTitle title="Camera health" icon="videocam" />
+      {props.cameras.slice(0, 20).map((camera) => (
+        <Pressable
+          accessibilityLabel={`Open ${camera.name || camera.id} camera details`}
+          accessibilityRole="button"
+          key={camera.id}
+          onPress={() => props.onCameraPress(camera.id)}
+          style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}
+        >
+          <View
+            style={[
+              styles.cameraState,
+              {
+                backgroundColor:
+                  camera.status === 'online'
+                    ? colors.success
+                    : camera.status === 'degraded'
+                      ? colors.warning
+                      : colors.critical,
+              },
+            ]}
+          />
+          <View style={styles.listCopy}>
+            <VeyvizText color="textPrimary" weight="600">
+              {camera.name || camera.id}
+            </VeyvizText>
+            <VeyvizText variant="monoLabelSm" color="textSecondary">
+              {camera.status.toUpperCase()}
+            </VeyvizText>
+          </View>
+          <MaterialIcon name="chevron-right" size={20} tone="textSecondary" />
+        </Pressable>
+      ))}
+    </ScreenCard>
+  );
+}
+
+function analyticsSection(response: MobileAnalyticsResponse, section: AnalyticsSection) {
+  if (section === 'Overview') return response.sections.overview;
+  if (section === 'Alerts') return response.sections.alerts;
+  if (section === 'Cameras') return response.sections.cameras;
+  if (section === 'Occupancy') return response.sections.occupancy;
+  return response.sections.lpr;
+}
+
+function analyticsReason(reason?: string) {
+  if (reason === 'forbidden')
+    return 'Your current role is not authorized to read this analytics section.';
+  if (reason === 'disabled') return 'This analytics capability is disabled for the current tenant.';
+  if (reason === 'camera_scope_empty') return 'No authorized cameras are available for this site.';
+  if (reason === 'owner_unavailable')
+    return 'One or more authoritative analytics owners are temporarily unavailable. Retry to refresh the snapshot.';
+  return 'The authoritative analytics owner did not provide this section for the selected scope.';
+}
+
+function metricLabel(value: string) {
+  return value
+    .replace(/[_-]+/g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function formatMetricValue(value: number | string, unit?: string) {
+  const rendered = typeof value === 'number' ? formatNumber(value) : value;
+  return unit ? `${rendered} ${unit}` : rendered;
+}
+
+function formatNumber(value: number) {
+  return Number.isInteger(value)
+    ? value.toLocaleString()
+    : value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
+function metricTone(key: string): AnalyticsMetric['tone'] {
+  return /alert|restricted|offline|critical/i.test(key)
+    ? 'critical'
+    : /dwell|degraded/i.test(key)
+      ? 'warning'
+      : 'primary';
+}
 function AlertDistributionCard(props: {
   readonly alertCounts: AnalyticsScreenProps['alertCounts'];
   readonly available: boolean;
@@ -303,6 +599,11 @@ function CameraStatusCard(props: {
 
 function OccupancyCard(props: {
   readonly occupancy?: AnalyticsOccupancySnapshot;
+  readonly analytics?: MobileAnalyticsResponse;
+  readonly loadState?: 'loading' | 'ready' | 'error';
+  readonly loadMessage?: string;
+  readonly window?: MobileAnalyticsWindow;
+  readonly onWindowChange?: (window: MobileAnalyticsWindow) => void;
   readonly onRetry: () => void;
 }) {
   return (
@@ -442,6 +743,16 @@ function titleCase(value: string) {
 
 const styles = StyleSheet.create({
   tabs: { gap: spacing.stackSm, paddingBottom: spacing.stackSm },
+  windowTabs: { flexDirection: 'row', gap: spacing.stackSm },
+  windowTab: {
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    borderWidth: borders.hairline,
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.stackMd,
+  },
+  selectedWindowTab: { backgroundColor: colors.primaryMuted, borderColor: colors.primaryContainer },
   tab: {
     borderColor: colors.borderMuted,
     borderRadius: radii.lg,
@@ -458,6 +769,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   metric: { minWidth: 0 },
+  authoritativeMetric: { flexBasis: '47%', flexGrow: 1, minWidth: 150 },
+  analyticsRow: {
+    borderTopColor: colors.borderMuted,
+    borderTopWidth: borders.hairline,
+    gap: spacing.stackSm,
+    paddingVertical: spacing.stackSm,
+  },
+  analyticsValues: { flexShrink: 1 },
   barRow: { gap: spacing.stackSm },
   barLabel: { flexDirection: 'row', justifyContent: 'space-between' },
   barTrack: { backgroundColor: colors.surfaceContainerHighest, height: 12, overflow: 'hidden' },

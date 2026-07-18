@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MOBILE_EXPERIENCE_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import {
   mobileAlertAcknowledgeRequestSchema,
+  mobileAnalyticsRequestSchema,
   mobileAlertsRequestSchema,
   mobileBaseRequestSchema,
   mobileCapabilityRequestSchema,
@@ -131,6 +132,13 @@ export class MobileExperienceController {
   dashboard(@Payload() payload: unknown) {
     const request = authenticated(mobileListRequestSchema, payload);
     return this.experience.dashboard(request);
+  }
+
+  @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.analytics })
+  analytics(@Payload() payload: unknown) {
+    return this.experience.analytics(
+      authenticated(mobileAnalyticsRequestSchema, payload),
+    );
   }
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDevicesList })

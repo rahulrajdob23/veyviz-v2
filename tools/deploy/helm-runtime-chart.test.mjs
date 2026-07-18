@@ -173,7 +173,7 @@ test('mobile API and Keycloak public client stay disabled by default', () => {
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
     'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
   ]) {
-    const template = fs.readFileSync(templatePath, 'utf8');
+    const template = fs.readFileSync(templatePath, 'utf8').replace(/\r\n/g, '\n');
     for (const key of [
       'MOBILE_API_V1_ENABLED',
       'MOBILE_API_V1_ALLOWED_TENANTS',
@@ -184,7 +184,7 @@ test('mobile API and Keycloak public client stay disabled by default', () => {
       assert.match(template, new RegExp(`^  ${key}:`, 'm'));
     }
     assert.match(template, /name: mobile-experience-service-config/);
-    assert.match(template, /name: mobile-experience-service\n/);
+    assert.match(template, /name: mobile-experience-service\r?\n/);
     assert.match(template, /MOBILE_EXPERIENCE_SERVICE_HOST: mobile-experience-service/);
     assert.match(template, /REPORTS_SERVICE_HOST: reports-service/);
     assert.match(template, /^  REPORTS_SERVICE_TLS_ENABLED:/m);
@@ -498,6 +498,52 @@ test('operations ledger supports a service-scoped Helm rollout nonce', () => {
   }
 });
 
+test('operations ledger owner receives tenant bootstrap config from canonical sources', () => {
+  const source = fs.readFileSync(
+    'deploy/k8s/base/platform-core/operations-ledger/configmap.yaml',
+    'utf8',
+  );
+  assert.match(
+    source,
+    /OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: <operations-ledger-bootstrap-enabled>/,
+  );
+  assert.match(source, /OPERATIONS_LEDGER_TENANT_IDS: <keycloak-allowed-tenants-overlay>/);
+  assert.match(
+    source,
+    /OPERATIONS_LEDGER_TENANT_CONFIG_JSON: <operations-ledger-tenant-config-json>/,
+  );
+
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    const config = rendered
+      .split(/\r?\n---\r?\n/)
+      .find(
+        (entry) => /kind: ConfigMap/.test(entry) && /name: operations-ledger-config/.test(entry),
+      );
+    assert.ok(config, `${templatePath} must contain operations-ledger-config`);
+    assert.match(config, /^  OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: \{\{ include /m);
+    assert.match(
+      config,
+      /^  OPERATIONS_LEDGER_TENANT_IDS: \{\{ include "veyviz-hub\.allowedTenants"/m,
+    );
+    assert.match(
+      config,
+      /^  OPERATIONS_LEDGER_TENANT_CONFIG_JSON: \{\{ include "veyviz-hub\.operationsLedgerTenantConfigJson"/m,
+    );
+
+    const deployment = rendered
+      .split(/\r?\n---\r?\n/)
+      .find(
+        (entry) => /kind: Deployment/.test(entry) && /name: operations-ledger-service/.test(entry),
+      );
+    assert.ok(deployment, `${templatePath} must contain operations-ledger-service`);
+    assert.match(deployment, /checksum\.veyviz\.com\/tenant-catalog:/);
+    assert.match(deployment, /checksum\.veyviz\.com\/configmap-operations-ledger-config:/);
+  }
+});
 test('API Gateway supports a Helm-owned internal client refresh', () => {
   const values = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8')) ?? {};
   assert.equal(values.apiGateway?.rolloutNonce, '');

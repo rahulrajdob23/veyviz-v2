@@ -289,3 +289,30 @@ test('fails closed on empty or malformed successful JSON without retrying writes
     assert.equal(result.error.retryable, false);
   }
 });
+
+test('honors caller cancellation without retrying a stale analytics request', async () => {
+  const MobileApiClient = loadMobileApiClient();
+  const controller = new AbortController();
+  let calls = 0;
+  const client = new MobileApiClient({
+    baseUrl: 'https://app.veyviz.com',
+    maxGetRetries: 2,
+    fetchImpl: async (_input, init) => {
+      calls += 1;
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () =>
+          reject(new DOMException('aborted', 'AbortError')),
+        );
+      });
+    },
+  });
+  const pending = client.request('/api/mobile/v1/analytics?siteId=site-1&window=24h', {
+    signal: controller.signal,
+  });
+  controller.abort();
+  const result = await pending;
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'MOBILE_REQUEST_CANCELLED');
+  assert.equal(result.error.retryable, false);
+  assert.equal(calls, 1);
+});

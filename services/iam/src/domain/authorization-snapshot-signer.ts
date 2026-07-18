@@ -37,6 +37,7 @@ export class AuthorizationSnapshotSigner {
       !binding.principalId.trim() ||
       !binding.sessionId.trim() ||
       !['sid', 'jti'].includes(binding.sessionKind) ||
+      !['user', 'client', 'device'].includes(binding.principalType) ||
       !Number.isSafeInteger(binding.sessionVersion) ||
       binding.sessionVersion < 0
     ) {

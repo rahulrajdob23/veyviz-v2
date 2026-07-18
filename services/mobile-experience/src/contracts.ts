@@ -7,6 +7,7 @@ import {
   MobileV1LprTriageSchema,
   MobileNotificationSourceEventSchema,
   MobileV1AlertQuerySchema,
+  MobileV1AnalyticsQuerySchema,
   MobileV1NotificationListQuerySchema,
   MobileV1NotificationsReadAllSchema,
   MobileV1PreferencesUpdateSchema,
@@ -74,6 +75,9 @@ export const mobileListRequestSchema = z
   .strict();
 export const mobileAlertsRequestSchema = z
   .object({ ...requestBaseShape, query: MobileV1AlertQuerySchema.default({}) })
+  .strict();
+export const mobileAnalyticsRequestSchema = z
+  .object({ ...requestBaseShape, query: MobileV1AnalyticsQuerySchema })
   .strict();
 export const mobileLprListRequestSchema = z
   .object({ ...requestBaseShape, query: mobileLprQuerySchema.default({}) })
@@ -173,6 +177,7 @@ export type MobileLprQuery = z.infer<typeof mobileLprQuerySchema>;
 export type MobileBaseRequest = z.infer<typeof mobileBaseRequestSchema>;
 export type MobileListRequest = z.infer<typeof mobileListRequestSchema>;
 export type MobileAlertsRequest = z.infer<typeof mobileAlertsRequestSchema>;
+export type MobileAnalyticsRequest = z.infer<typeof mobileAnalyticsRequestSchema>;
 export type MobileLprListRequest = z.infer<typeof mobileLprListRequestSchema>;
 export type MobileLprHistoryRequest = z.infer<typeof mobileLprHistoryRequestSchema>;
 export type MobileLprPlateHistoryRequest = z.infer<typeof mobileLprPlateHistoryRequestSchema>;
@@ -216,6 +221,9 @@ export const OWNER_COMMANDS = {
   cameraRegistry: 'cameras.registry',
   liveCameras: 'live.cameras',
   dashboard: 'dashboard.snapshot',
+  analyticsKpis: 'analytics.kpis',
+  analyticsTrends: 'analytics.trends',
+  analyticsFloorTraffic: 'analytics.floor_traffic',
   alerts: 'alerts.list',
   alertStats: 'alerts.stats',
   alertDetail: 'alerts.detail',

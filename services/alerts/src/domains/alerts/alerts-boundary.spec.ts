@@ -33,9 +33,17 @@ describe('alerts service boundary', () => {
         !cmd.startsWith('alerts.') &&
         !cmd.startsWith('alert-types.') &&
         !cmd.startsWith('notification-routing.') &&
-        !cmd.startsWith('notification-deliveries.') &&
-        !cmd.startsWith('mobile.push-devices.'),
+        !cmd.startsWith('notification-deliveries.'),
     );
     expect(invalid).toEqual([]);
+    expect(commands.some((cmd) => cmd.startsWith('mobile.push-devices.'))).toBe(false);
+  });
+
+  it('keeps legacy mobile push storage and providers out of the Alerts runtime module', () => {
+    const moduleSource = fs.readFileSync(modulePath, 'utf8');
+
+    expect(moduleSource).not.toContain('MobilePushDeviceService');
+    expect(moduleSource).not.toContain('MobilePushDeliveryService');
+    expect(moduleSource).not.toContain('MobilePushDeviceEntity');
   });
 });

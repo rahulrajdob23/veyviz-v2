@@ -138,6 +138,13 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: redis-publisher-bridge
+      ports:
+        - protocol: TCP
+          port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
               veyviz.io/service-pack: live-video
       ports:
         - protocol: TCP

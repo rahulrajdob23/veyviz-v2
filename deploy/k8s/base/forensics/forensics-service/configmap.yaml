@@ -62,7 +62,19 @@ data:
   FORENSICS_AUDIT_AUTHORITY: cloud-sql-postgresql
   FORENSICS_DISPATCH_OUTBOX_AUTHORITY: cloud-sql-postgresql
   REDIS_DURABLE_AUTHORITY: 'false'
-  FORENSICS_REDIS_AUTHORITY_STATUS: omitted-from-base-non-authoritative-legacy-vm-env-only
+  FORENSICS_REDIS_AUTHORITY_STATUS: gateway-realtime-owner-transport-no-direct-credential
+  FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON: <forensics-callback-client-ids-by-tenant-json>
+  FORENSICS_DEPENDENCY_FACADE_HOST: forensics-dependency-facade
+  FORENSICS_DEPENDENCY_FACADE_PORT: '7011'
+  FORENSICS_DEPENDENCY_FACADE_TLS_ENABLED: 'false'
+  FORENSICS_DEPENDENCY_JWT_SECRET_FILE: /run/secrets/veyviz/FORENSICS_DEPENDENCY_JWT_SECRET
+  RECORDINGS_SERVICE_HOST: recordings-service
+  RECORDINGS_SERVICE_PORT: '7001'
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
+  VV_TENANT_MENU_CONFIG_JSON: <tenant-menu-config-json>
+  WATCHLIST_SERVICE_HOST: watchlist-service
+  WATCHLIST_SERVICE_PORT: '7001'
   SECRET_MOUNT_PATH: /run/secrets/veyviz
   SECRETS_DELIVERY_MODE: csi-file-mount-and-secret-sync-placeholder
   WORKLOAD_IDENTITY_REQUIRED: 'true'

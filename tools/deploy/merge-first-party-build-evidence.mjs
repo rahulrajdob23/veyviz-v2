@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..', '..');
+const SHA256_DIGEST = /^sha256:[a-f0-9]{64}$/u;
+const EXPECTED_REGISTRY = 'asia-south1-docker.pkg.dev/veyviz-product/veyviz';
+const SOURCE_REVISION = /^[a-f0-9]{40,64}$/u;
+const RELEASE_CONFIG_DIGEST = /^sha256:[a-f0-9]{64}$/u;
+
+function repository(ref) {
+  return String(ref ?? '')
+    .split('@')[0]
+    .split(':')[0];
+}
+
+function imageKey(entry) {
+  return (
+    repository(entry?.name ?? entry?.tag)
+      .split('/')
+      .at(-1) ?? ''
+  );
+}
+
+function provenance(build) {
+  return {
+    buildId: String(build?.id ?? ''),
+    sourceRevision: String(build?.substitutions?._SOURCE_REVISION ?? ''),
+    releaseConfigDigest: String(build?.substitutions?._RELEASE_CONFIG_DIGEST ?? ''),
+  };
+}
+
+function collect(build, label) {
+  const issues = [];
+  const entries = Array.isArray(build?.results?.images) ? build.results.images : [];
+  const origin = provenance(build);
+  const images = new Map();
+
+  if (!origin.buildId) issues.push(`${label} Cloud Build id is missing`);
+  if (!SOURCE_REVISION.test(origin.sourceRevision)) {
+    issues.push(`${label} source revision is missing or invalid`);
+  }
+  if (!RELEASE_CONFIG_DIGEST.test(origin.releaseConfigDigest)) {
+    issues.push(`${label} release config digest is missing or invalid`);
+  }
+  if (build?.status && build.status !== 'SUCCESS') {
+    issues.push(`${label} Cloud Build status must be SUCCESS`);
+  }
+  if (entries.length === 0) issues.push(`${label} contains no image results`);
+
+  for (const entry of entries) {
+    const key = imageKey(entry);
+    if (!EXPECTED_IMAGES.includes(key)) {
+      issues.push(`${label} contains unexpected first-party image ${key || '<unknown>'}`);
+      continue;
+    }
+    if (images.has(key)) {
+      issues.push(`${label} contains duplicate image evidence for ${key}`);
+      continue;
+    }
+    if (!SHA256_DIGEST.test(entry?.digest ?? '')) {
+      issues.push(`${label} contains invalid digest for ${key}`);
+      continue;
+    }
+    if (!repository(entry?.name ?? entry?.tag).startsWith(`${EXPECTED_REGISTRY}/`)) {
+      issues.push(`${label} image ${key} is outside the production registry`);
+      continue;
+    }
+    images.set(key, { entry, origin });
+  }
+
+  return { images, issues, origin };
+}
+
+export function mergeFirstPartyBuildEvidence({ base, narrowBuilds }) {
+  const baseResult = collect(base, 'base');
+  const narrowResults = (narrowBuilds ?? []).map((build, index) =>
+    collect(build, `narrow[${index}]`),
+  );
+  const issues = [baseResult, ...narrowResults].flatMap((result) => result.issues);
+  const merged = new Map(baseResult.images);
+
+  for (const result of narrowResults) {
+    for (const [key, value] of result.images) merged.set(key, value);
+  }
+
+  const images = EXPECTED_IMAGES.map((key) => merged.get(key)?.entry).filter(Boolean);
+  for (const key of EXPECTED_IMAGES) {
+    if (!merged.has(key)) issues.push(`merged evidence is missing ${key}`);
+  }
+
+  const imageOrigins = Object.fromEntries(
+    EXPECTED_IMAGES.map((key) => [key, merged.get(key)?.origin]).filter(([, value]) => value),
+  );
+
+  return {
+    valid: issues.length === 0,
+    issues,
+    evidence: {
+      schemaVersion: 1,
+      evidenceType: 'merged-first-party-cloud-build',
+      results: { images },
+      imageOrigins,
+      sources: [baseResult.origin, ...narrowResults.map((result) => result.origin)],
+    },
+  };
+}
+
+export function parseArgs(argv) {
+  const args = { base: '', narrow: [], out: '', errors: [] };
+  for (let index = 0; index < argv.length; index += 1) {
+    const value = argv[index];
+    if (value === '--base') args.base = argv[++index] ?? '';
+    else if (value === '--narrow') args.narrow.push(argv[++index] ?? '');
+    else if (value === '--out') args.out = argv[++index] ?? '';
+    else args.errors.push(`unknown argument ${value}`);
+  }
+  if (!args.base) args.errors.push('--base is required');
+  if (args.narrow.length === 0 || args.narrow.some((value) => !value)) {
+    args.errors.push('at least one non-empty --narrow is required');
+  }
+  if (!args.out) args.errors.push('--out is required');
+  return args;
+}
+
+async function readJson(filePath) {
+  return JSON.parse(await fs.readFile(path.resolve(repoRoot, filePath), 'utf8'));
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.errors.length > 0) throw new Error(args.errors.join('\n'));
+  const result = mergeFirstPartyBuildEvidence({
+    base: await readJson(args.base),
+    narrowBuilds: await Promise.all(args.narrow.map(readJson)),
+  });
+  if (!result.valid) throw new Error(result.issues.join('\n'));
+  const outputPath = path.resolve(repoRoot, args.out);
+  await fs.mkdir(path.dirname(outputPath), { recursive: true });
+  await fs.writeFile(outputPath, `${JSON.stringify(result.evidence, null, 2)}\n`, 'utf8');
+  console.log(`OK merged first-party build evidence: ${path.relative(repoRoot, outputPath)}`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`FAIL merged first-party build evidence: ${error.message}`);
+    process.exitCode = 1;
+  });
+}

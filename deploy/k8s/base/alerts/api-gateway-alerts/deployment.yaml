@@ -22,6 +22,7 @@ spec:
         veyviz.io/service-pack: alerts
       annotations:
         bindings.veyviz.com/profile: alerts-config-secret-bindings
+        checksum.veyviz.com/alert-media-upload-gcs-config: <alert-media-upload-gcs-config-checksum>
         config.veyviz.com/configmap-ref: api-gateway-alerts-config
         config.veyviz.com/internal-token-contract-version: v2
         config.veyviz.com/oidc-verifier-config-version: v1
@@ -35,6 +36,7 @@ spec:
         identity.veyviz.com/machine-auth-surface: service-client
         identity.veyviz.com/service-account-ref: api-gateway-alerts
         identity.veyviz.com/service-account-template: <workload>
+        rollout.veyviz.com/nonce: <api-gateway-rollout-nonce>
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mount-path: /run/secrets/veyviz
         secrets.veyviz.com/placeholder-ref: api-gateway-alerts-secret-manager-placeholder
@@ -67,6 +69,8 @@ spec:
               value: /run/secrets/veyviz/WS_TICKET_SECRET
             - name: INGEST_EDGE_PROOF_FILE
               value: /run/secrets/veyviz/INGEST_EDGE_PROOF
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
             - name: MEDIA_MTX_VIEWER_PASSWORD_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
           ports:

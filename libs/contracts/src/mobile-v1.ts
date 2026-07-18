@@ -40,6 +40,86 @@ export const MobileV1AlertQuerySchema = MobileV1ListQuerySchema.extend({
 
 export type MobileV1AlertQuery = z.infer<typeof MobileV1AlertQuerySchema>;
 
+export const MobileV1AnalyticsQuerySchema = z
+  .object({
+    siteId: z.string().trim().min(1).max(160).optional(),
+    window: z.enum(['24h', '7d', '30d']).default('24h'),
+  })
+  .strict();
+
+export type MobileV1AnalyticsQuery = z.infer<typeof MobileV1AnalyticsQuerySchema>;
+
+const MobileV1AnalyticsStatusSchema = z.enum(['available', 'partial', 'unavailable']);
+const MobileV1AnalyticsMetricSchema = z
+  .object({
+    key: z.string().trim().min(1).max(80),
+    value: z.union([z.number().finite(), z.string().trim().min(1).max(160)]),
+    unit: z.string().trim().min(1).max(40).optional(),
+  })
+  .strict();
+const MobileV1AnalyticsPointSchema = z
+  .object({
+    key: z.union([z.string().trim().min(1).max(80), z.number().finite()]),
+    values: z.record(z.number().finite()).refine((value) => Object.keys(value).length <= 8),
+  })
+  .strict();
+const MobileV1AnalyticsBucketSchema = z
+  .object({
+    key: z.string().trim().min(1).max(160),
+    value: z.number().finite(),
+    category: z.string().trim().min(1).max(80).optional(),
+  })
+  .strict();
+const MobileV1AnalyticsCameraSchema = z
+  .object({
+    id: z.string().trim().min(1).max(256),
+    name: z.string().trim().min(1).max(256).optional(),
+    status: z.enum(['online', 'offline', 'degraded']),
+    siteId: z.string().trim().min(1).max(256).optional(),
+    floorId: z.string().trim().min(1).max(256).optional(),
+    zoneId: z.string().trim().min(1).max(256).optional(),
+    updatedAt: z.string().datetime().optional(),
+  })
+  .strict();
+
+export const MobileV1AnalyticsSectionSchema = z
+  .object({
+    status: MobileV1AnalyticsStatusSchema,
+    reason: z.string().trim().min(1).max(160).optional(),
+    metrics: z.array(MobileV1AnalyticsMetricSchema).max(32).default([]),
+    points: z.array(MobileV1AnalyticsPointSchema).max(366).default([]),
+    buckets: z.array(MobileV1AnalyticsBucketSchema).max(100).default([]),
+    cameras: z.array(MobileV1AnalyticsCameraSchema).max(100).default([]),
+  })
+  .strict();
+
+export const MobileV1AnalyticsResponseSchema = z
+  .object({
+    generatedAt: z.string().datetime(),
+    scope: z
+      .object({
+        tenantId: z.string().trim().min(1).max(256),
+        siteId: z.string().trim().min(1).max(256).nullable(),
+        cameraIds: z.array(z.string().trim().min(1).max(256)).max(2_000),
+        window: z.enum(['24h', '7d', '30d']),
+        from: z.string().datetime(),
+        to: z.string().datetime(),
+      })
+      .strict(),
+    sections: z
+      .object({
+        overview: MobileV1AnalyticsSectionSchema,
+        alerts: MobileV1AnalyticsSectionSchema,
+        cameras: MobileV1AnalyticsSectionSchema,
+        occupancy: MobileV1AnalyticsSectionSchema,
+        lpr: MobileV1AnalyticsSectionSchema,
+      })
+      .strict(),
+  })
+  .strict();
+
+export type MobileV1AnalyticsResponse = z.infer<typeof MobileV1AnalyticsResponseSchema>;
+
 export const MobileV1AlertAggregateSchema = z
   .object({
     total: z.number().int().nonnegative(),

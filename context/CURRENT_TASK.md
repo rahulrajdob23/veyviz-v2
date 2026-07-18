@@ -1,5 +1,15 @@
 # Current Task
 
+## 2026-07-18 Mobile V1 reconciliation, reproducibility repair, and production rollout
+
+- Authoritative checkout is `E:\\Quadbridge\\Veyviz\\Veyviz_mobile_app\\veyviz-mobile-app-v1` on `codex/mobile-execution-packs-v1`; no new long-lived implementation branch is being created.
+- Native Stitch reconciliation now covers the 47-reference ledger as 17 dedicated screens, 25 shared native states, one external-authority MFA state, and four phase-two screens blocked on owner contracts. Analytics navigation, C09-C13 layouts, the alert filter sheet, responsive dashboard, and bounded sign-out are implemented natively. Formal phone-and-tablet visual acceptance remains `0/47` until paired captures are reviewed.
+- Focused and broad source proof is green: mobile `318/318`, render `54/54`, Mobile Experience `87`, API Gateway `611`, Alerts `163`, IAM `73`, Signaling `91`, Helm `110`, affected builds, mobile typecheck, and exact default/cost-cell Helm-to-Kustomize parity with zero byte drift.
+- Android release assembly passed `373` Gradle tasks. Internal Galaxy proof APK is `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`, SHA-256 `09CF0E1DAC521FAB54C85D250CB0C19866502356DEADB30CDD7C490CDE4457FF`. It is debug-certificate signed and is not a Play Store distribution artifact.
+- Terraform initialized against the existing `veyviz-product` GCS backend and validates. A plan without the operator private secret-version overrides correctly remains rejected: it proposes `0 add, 0 change, 7 destroy` for operator-managed secret-version state entries. Never apply that plan.
+- Production rollout is pending two source gates: repair the stale IAM narrow Cloud Build definition plus focused-release evidence merging, and close the analytics owner-row projection defect found by final review. After those pass: commit/push, build/sign/attest affected images, generate Terraform runtime and digest overlays, strict Helm validation, atomic Helm upgrade, runtime/web/Galaxy proof.
+- Production baseline observed before this batch is Helm revision `84`. No Terraform apply, Helm upgrade, direct Kubernetes mutation, Secret Manager payload mutation/read, cleanup, or production data reconciliation has been performed in this batch.
+
 ## 2026-07-18 Browser-free native credential login restoration
 
 - Restore the previously working in-app credential experience without opening a browser. The mobile client posts a strict tenant/account/password/device contract only to `POST /api/mobile/v1/auth/login`; it clears password UI state before awaiting the response and persists only the returned session through secure storage.

@@ -26,6 +26,7 @@ export type MobileRequestOptions = {
   body?: unknown;
   retry?: boolean;
   cacheableOffline?: boolean;
+  signal?: AbortSignal;
 };
 
 export const UNCONFIGURED_API_BASE_URL = 'https://mobile-api-unconfigured.invalid';
@@ -49,6 +50,7 @@ const MAX_GET_RETRIES = 2;
 const DEFAULT_RETRY_BACKOFF_MS = 200;
 const MAX_RETRY_BACKOFF_MS = 1_000;
 const SENSITIVE_API_ROOTS = new Set([
+  'analytics',
   'alerts',
   'cameras',
   'dashboard',
@@ -113,7 +115,10 @@ export class MobileApiClient {
     let lastFailure: MobileApiError | undefined;
 
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      if (options.signal?.aborted) return cancelledFailure();
       const controller = new AbortController();
+      const cancelRequest = () => controller.abort();
+      options.signal?.addEventListener('abort', cancelRequest, { once: true });
       let timedOut = false;
       const timeout = setTimeout(() => {
         timedOut = true;
@@ -154,6 +159,7 @@ export class MobileApiClient {
           meta: metaFrom(payload),
         };
       } catch (error) {
+        if (options.signal?.aborted) return cancelledFailure();
         lastFailure = networkError(error, timedOut);
         if (attempt < attempts) {
           clearTimeout(timeout);
@@ -162,6 +168,7 @@ export class MobileApiClient {
         }
       } finally {
         clearTimeout(timeout);
+        options.signal?.removeEventListener('abort', cancelRequest);
       }
     }
 
@@ -199,6 +206,17 @@ export class MobileApiClient {
   }
 }
 
+function cancelledFailure<T>(): MobileApiResult<T> {
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_REQUEST_CANCELLED',
+      message: 'The mobile request was cancelled because its screen or session changed.',
+      retryable: false,
+    },
+    meta: {},
+  };
+}
 export function canPersistMobileResourceOffline(path: string, method = 'GET') {
   const canonicalPath = normalizeCanonicalPath(path);
   const logicalPath = normalizeLogicalMetadataPath(path);

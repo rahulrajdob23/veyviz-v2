@@ -560,6 +560,9 @@ describe('ViewerReaderAuthority', () => {
   });
 
   for (const [surface, configuredLimit, enrollmentQuota] of [
+    ['web', 1, undefined],
+    ['web', 2, undefined],
+    ['web', 4, undefined],
     ['mobile', 8, undefined],
     ['web', 16, undefined],
     ['machine', 25, 25],
@@ -596,6 +599,61 @@ describe('ViewerReaderAuthority', () => {
       );
     });
   }
+
+  it('keeps 50 machine reader leases active through a virtual two-hour rolling renewal', async () => {
+    let now = NOW;
+    const store = new MemoryStore();
+    const media = new MemoryMediaMtx();
+    const authority = new ViewerReaderAuthority(store, media, {
+      now: () => now,
+      machinePerTenantLimit: 50,
+      machinePerSubjectLimit: 50,
+      recoveryLimit: 50,
+    });
+    authority.setSecurityEventStreamHealthy(true);
+
+    for (let reader = 1; reader <= 50; reader += 1) {
+      await authority.register(
+        registration(reader, {
+          principalType: 'client',
+          clientSurface: 'machine',
+          readerQuota: 50,
+          variant: 'hd_ai',
+          path: 'tenants/tenant-a/agents/agent-a/camera-a/hd_ai',
+        }),
+      );
+      media.sessions.set(id(reader), {
+        id: id(reader),
+        protocol: 'webrtc',
+        path: 'tenants/tenant-a/agents/agent-a/camera-a/hd_ai',
+      });
+    }
+
+    for (let renewal = 1; renewal <= 8; renewal += 1) {
+      now += 900_001;
+      const result = await authority.reconcile();
+      assert.deepEqual(result, {
+        discovered: 50,
+        cleanedRegistry: 0,
+        selected: 0,
+        terminated: 0,
+        renewed: 50,
+      });
+      assert.equal(
+        [...store.records.values()].every(
+          (record) =>
+            record.state === 'active' &&
+            record.renewalCount === renewal &&
+            record.expiresAt === now + 3_600_000,
+        ),
+        true,
+      );
+      assert.deepEqual(media.kicks, []);
+    }
+
+    assert.equal(now - NOW > 2 * 60 * 60 * 1_000, true);
+    assert.equal(store.renewAttempts, 400);
+  });
 
   it('enforces expiry without a client DELETE', async () => {
     let now = NOW;

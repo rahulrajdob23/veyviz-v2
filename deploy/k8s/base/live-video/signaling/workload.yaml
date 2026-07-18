@@ -34,6 +34,7 @@ data:
   ICE_TURNS: <turn-uris-overlay>
   TURN_USER: <turn-user-overlay>
   TURN_REALM: <turn-realm-overlay>
+  RTSP_PUBLISH_PUBLIC_BASE: <rtsp-publish-public-base>
   WEBRTC_P2P_ONLY: 'false'
   SECRET_MOUNT_PATH: /run/secrets/veyviz/live-video
   SECRETS_DELIVERY_MODE: csi-file-mount-and-secret-sync-placeholder
@@ -108,6 +109,8 @@ spec:
               value: /run/secrets/veyviz/live-video/TURN_STATIC_AUTH_SECRET
             - name: REDIS_URL_FILE
               value: /run/secrets/veyviz/live-video/REDIS_URL
+            - name: RTSP_PUBLISH_JWT_PRIVATE_KEY_FILE
+              value: /run/secrets/veyviz/signaling-owner/RTSP_PUBLISH_JWT_PRIVATE_KEY
           ports:
             - name: http
               containerPort: 5000

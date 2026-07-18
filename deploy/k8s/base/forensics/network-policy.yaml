@@ -33,6 +33,45 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  name: forensics-owner-dependencies-egress
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: network-policy
+    app.kubernetes.io/part-of: veyviz-hub
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics
+  annotations:
+    connectivity.veyviz.com/egress-surface: forensics-owner-dependencies
+    connectivity.veyviz.com/least-privilege: dependency-facade-only
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: forensics-service
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <cluster-dns-ip>/32
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
+      ports:
+        - protocol: TCP
+          port: 7011
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
   name: forensics-processor-egress-placeholder
   labels:
     app.kubernetes.io/name: forensics

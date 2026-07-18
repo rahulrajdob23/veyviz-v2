@@ -4,6 +4,7 @@ describe('MobileReadController notification envelopes', () => {
   const mobileRead = {
     alerts: jest.fn(),
     alertAggregate: jest.fn(),
+    analytics: jest.fn(),
     notifications: jest.fn(),
     markNotificationsRead: jest.fn(),
     markAllNotificationsRead: jest.fn(),
@@ -32,6 +33,38 @@ describe('MobileReadController notification envelopes', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('wraps the bounded analytics owner response without adding cacheable state', async () => {
+    const analytics = {
+      generatedAt: '2026-07-18T00:00:00.000Z',
+      scope: {
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        cameraIds: ['camera-a'],
+        window: '24h',
+        from: '2026-07-17T00:00:00.000Z',
+        to: '2026-07-18T00:00:00.000Z',
+      },
+      sections: {},
+    };
+    mobileRead.analytics.mockResolvedValue(analytics);
+    const controller = new MobileReadController(mobileRead as never, {} as never);
+
+    const response = await controller.analytics(
+      'tenant-a',
+      { siteId: 'site-a', window: '24h' },
+      request,
+    );
+
+    expect(mobileRead.analytics).toHaveBeenCalledWith(
+      'tenant-a',
+      { siteId: 'site-a', window: '24h' },
+      expect.objectContaining({ sub: 'user-a', tenantId: 'tenant-a' }),
+      '127.0.0.1',
+      'request-1',
+    );
+    expect(response.data).toBe(analytics);
   });
 
   it('wraps notification list once and preserves owner cursor state', async () => {

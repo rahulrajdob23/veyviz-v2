@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type {
   MobileV1ListQuery,
   MobileV1AlertQuery,
+  MobileV1AnalyticsQuery,
   MobileV1LprQuery,
   MobileV1LprSearchInput,
   MobileV1LprHistoryInput,
@@ -82,6 +83,16 @@ export class MobileReadService {
     requestId?: string,
   ) {
     return this.experience.alerts(tenantId, query, user, sourceIp, requestId);
+  }
+
+  analytics(
+    tenantId: string,
+    query: MobileV1AnalyticsQuery,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.experience.analytics(tenantId, query, user, sourceIp, requestId);
   }
 
   alertAggregate(

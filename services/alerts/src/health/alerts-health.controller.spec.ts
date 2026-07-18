@@ -307,7 +307,7 @@ describe('AlertsHealthController', () => {
     );
   });
 
-  it('recognizes an explicitly enabled Expo mobile push provider', () => {
+  it('does not claim Expo push readiness after registration ownership leaves Alerts', () => {
     process.env.WATCHLIST_REDIS_URL_FILE =
       '/run/secrets/veyviz/WATCHLIST_REDIS_URL';
     process.env.MOBILE_PUSH_ENABLED = 'true';
@@ -327,8 +327,8 @@ describe('AlertsHealthController', () => {
       expect.arrayContaining([
         expect.objectContaining({
           name: 'alerts.notification.deep',
-          status: 'pass',
-          reasonCode: 'alerts-notification-provider-config-present',
+          status: 'warn',
+          reasonCode: 'alerts-notification-provider-proof-missing',
         }),
       ]),
     );

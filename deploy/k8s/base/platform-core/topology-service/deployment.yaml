@@ -114,12 +114,43 @@ spec:
             - name: secret-manager-csi
               mountPath: /run/secrets/veyviz
               readOnly: true
+        - name: iam-tls-client
+          image: haproxy:3.1-alpine
+          args:
+            - haproxy
+            - -W
+            - -db
+            - -f
+            - /usr/local/etc/haproxy/topology-to-iam.cfg
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: extracted-owner-tls-client-proxies
+              mountPath: /usr/local/etc/haproxy
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
         - name: internal-http-pki
           secret:
             secretName: internal-http-pki-placeholder
+        - name: extracted-owner-tls-client-proxies
+          configMap:
+            name: extracted-owner-tls-client-proxies
         - name: secret-manager-csi
           csi:
             driver: secrets-store-gke.csi.k8s.io

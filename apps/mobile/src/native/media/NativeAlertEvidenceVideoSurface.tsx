@@ -1,11 +1,13 @@
 import { useEvent } from 'expo';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer, VideoView, type VideoViewProps } from 'expo-video';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import type { LocalAlertEvidenceClip } from '../../services/mobileAlertEvidenceRuntime';
 import { VeyvizText } from '../components';
 import { borders, colors, spacing } from '../theme';
+
+const TypedVideoView = VideoView as unknown as React.ComponentType<VideoViewProps>;
 
 export function NativeAlertEvidenceVideoSurface(props: {
   source: LocalAlertEvidenceClip['source'];
@@ -34,7 +36,7 @@ export function NativeAlertEvidenceVideoSurface(props: {
       style={styles.frame}
       testID="evidence-viewer.video"
     >
-      <VideoView
+      <TypedVideoView
         allowsFullscreen
         contentFit="contain"
         nativeControls

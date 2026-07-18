@@ -8,7 +8,18 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const source = (name) => readFile(path.join(root, name), 'utf8');
 
 test('phase-one additional screens are native repository-design implementations', async () => {
-  const [analytics, notifications, resolver, settings, evidence, evidenceVideo, exports, failure, confirmation, screenIndex] = await Promise.all([
+  const [
+    analytics,
+    notifications,
+    resolver,
+    settings,
+    evidence,
+    evidenceVideo,
+    exports,
+    failure,
+    confirmation,
+    screenIndex,
+  ] = await Promise.all([
     source('AnalyticsScreen.tsx'),
     source('NotificationsScreen.tsx'),
     source('NotificationResolverScreen.tsx'),
@@ -32,6 +43,9 @@ test('phase-one additional screens are native repository-design implementations'
   assert.match(analytics, /currently loaded alert results/);
   assert.match(analytics, /analyticsColumnCount\(width, fontScale\)/);
   assert.match(analytics, /dimensions\.minimumTouchTarget/);
+  assert.match(analytics, /Alert frequency and response trend/);
+  assert.match(analytics, /Traffic trend and zone breakdown/);
+  assert.match(analytics, /Plate categories and busiest lanes/);
   assert.doesNotMatch(analytics, /Busiest cameras|Operational coverage/);
   assert.doesNotMatch(analytics, /Math\.random|fake|mockData/i);
   assert.match(notifications, /onMarkAllRead/);
@@ -48,10 +62,16 @@ test('phase-one additional screens are native repository-design implementations'
   assert.match(notifications, /accessibilityValue=\{\{ text: item\.read \? 'Read' : 'Unread' \}\}/);
   assert.match(notifications, /useWindowDimensions/);
   assert.doesNotMatch(notifications, /server push provider|device registration|Â/);
-  assert.match(resolver, /'resolving'.*'deferred-auth'.*'site-switch-required'.*'retryable-error'.*'denied'.*'unavailable'/s);
+  assert.match(
+    resolver,
+    /'resolving'.*'deferred-auth'.*'site-switch-required'.*'retryable-error'.*'denied'.*'unavailable'/s,
+  );
   assert.match(resolver, /notification-resolver\.switch-site/);
   assert.match(resolver, /Resolving secure link\.\.\./);
-  assert.match(resolver, /Notification details appear only after your current workspace and permissions are verified/);
+  assert.match(
+    resolver,
+    /Notification details appear only after your current workspace and permissions are verified/,
+  );
   assert.match(resolver, /notification-resolver\.cancel/);
   assert.match(resolver, /notification-resolver\.retry/);
   assert.match(resolver, /AccessibilityInfo\.isReduceMotionEnabled/);
@@ -75,7 +95,14 @@ test('phase-one additional screens are native repository-design implementations'
   assert.doesNotMatch(settings, /onPress=\{props\.onClearCache\}/);
   assert.match(confirmation, /accessibilityViewIsModal/);
   assert.match(confirmation, /confirmation-dialog\.confirm/);
-  for (const kind of ['session-expired', 'maintenance', 'permission-denied', 'offline', 'storage-full', 'generic-error'])
+  for (const kind of [
+    'session-expired',
+    'maintenance',
+    'permission-denied',
+    'offline',
+    'storage-full',
+    'generic-error',
+  ])
     assert.match(failure, new RegExp(kind));
   assert.match(failure, /accessibilityRole="alert"/);
   assert.match(failure, /accessibilityLiveRegion="assertive"/);

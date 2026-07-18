@@ -1,5 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Modal, Pressable, ScrollView, useWindowDimensions, View, StyleSheet } from 'react-native';
+import {
+  AccessibilityInfo,
+  Modal,
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  StyleSheet,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { borders, colors, dimensions, spacing } from '../theme';
@@ -66,7 +74,7 @@ export function OperationalShell({
   onOpenSettings,
   children,
 }: OperationalShellProps) {
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const tablet = width >= 768;
   const compactActions = width < 520 || fontScale >= 1.3;
   const compactDialog = width < 420 || fontScale >= 1.3;
@@ -95,7 +103,7 @@ export function OperationalShell({
         }
         actions={
           <View style={styles.headerActions}>
-            {!compactActions && onOpenAnalytics ? (
+            {onOpenAnalytics ? (
               <Pressable
                 accessibilityLabel="Open analytics"
                 accessibilityRole="button"
@@ -126,7 +134,11 @@ export function OperationalShell({
                       importantForAccessibility="no-hide-descendants"
                       style={styles.notificationBadge}
                     >
-                      <VeyvizText color="surfaceContainerLowest" style={styles.notificationBadgeText} weight="700">
+                      <VeyvizText
+                        color="surfaceContainerLowest"
+                        style={styles.notificationBadgeText}
+                        weight="700"
+                      >
                         {notificationUnreadCount > 99 ? '99+' : notificationUnreadCount}
                       </VeyvizText>
                     </View>
@@ -186,7 +198,7 @@ export function OperationalShell({
       </View>
       {!tablet ? <OperationalNavigation selectedTab={selectedTab} onSelect={onSelect} /> : null}
       <Modal
-        animationType={reduceMotion ? "none" : "slide"}
+        animationType={reduceMotion ? 'none' : 'slide'}
         onRequestClose={() => setMoreOpen(false)}
         transparent
         visible={moreOpen}
@@ -202,20 +214,13 @@ export function OperationalShell({
             <VeyvizText variant="headlineLgMobile" color="textPrimary" weight="700">
               More actions
             </VeyvizText>
-            {onOpenAnalytics ? (
-              <Pressable
-                accessibilityRole="menuitem"
-                onPress={() => { setMoreOpen(false); onOpenAnalytics(); }}
-                style={styles.moreAction}
-              >
-                <MaterialIcon name="analytics" size={22} tone="textSecondary" />
-                <VeyvizText color="textPrimary">Analytics</VeyvizText>
-              </Pressable>
-            ) : null}
             {onOpenSettings ? (
               <Pressable
                 accessibilityRole="menuitem"
-                onPress={() => { setMoreOpen(false); onOpenSettings(); }}
+                onPress={() => {
+                  setMoreOpen(false);
+                  onOpenSettings();
+                }}
                 style={styles.moreAction}
               >
                 <MaterialIcon name="settings" size={22} tone="textSecondary" />
@@ -224,7 +229,10 @@ export function OperationalShell({
             ) : null}
             <Pressable
               accessibilityRole="menuitem"
-              onPress={() => { setMoreOpen(false); setConfirmingLogout(true); }}
+              onPress={() => {
+                setMoreOpen(false);
+                setConfirmingLogout(true);
+              }}
               style={styles.moreAction}
             >
               <MaterialIcon name="logout" size={22} tone="critical" />
@@ -234,7 +242,7 @@ export function OperationalShell({
         </SafeAreaView>
       </Modal>
       <Modal
-        animationType={reduceMotion ? "none" : "fade"}
+        animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setConfirmingLogout(false)}
         transparent
         visible={confirmingLogout}
@@ -242,52 +250,58 @@ export function OperationalShell({
         <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.modalBackdrop}>
           <ScrollView
             accessibilityViewIsModal
+            style={{ maxHeight: Math.max(280, height - spacing.gutterMobile * 2), width: '100%' }}
             contentContainerStyle={styles.confirmationScroll}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator
           >
-          <View accessibilityRole="alert" style={styles.confirmationSheet}>
-            <View style={styles.criticalAccent} />
-            <View style={styles.confirmationIcon}>
-              <MaterialIcon name="logout" size={28} tone="critical" />
-            </View>
-            <VeyvizText variant="headlineLgMobile" color="textPrimary" weight="700">
-              Sign out of this device?
-            </VeyvizText>
-            <VeyvizText variant="bodyLg" color="onSurfaceVariant">
-              You will be disconnected from this workspace. Sign in again to resume monitoring
-              operations.
-            </VeyvizText>
-            <View style={[styles.confirmationActions, compactDialog && styles.confirmationActionsCompact]}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setConfirmingLogout(false)}
-                style={({ pressed }) => [styles.cancelAction, pressed && styles.pressed]}
-              >
-                <VeyvizText variant="headlineMd" color="primary" weight="600">
-                  Cancel
-                </VeyvizText>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setConfirmingLogout(false);
-                  onLogOut();
-                }}
-                style={({ pressed }) => [styles.logoutAction, pressed && styles.pressed]}
-              >
-                <VeyvizText variant="headlineMd" color="surfaceContainerLowest" weight="700">
-                  Sign out
-                </VeyvizText>
-              </Pressable>
-            </View>
-            <View style={styles.securityNote}>
-              <MaterialIcon name="security" size={17} tone="textSecondary" />
-              <VeyvizText variant="monoLabelSm" color="textSecondary" style={styles.securityText}>
-                Local tokens and protected cached media will be cleared.
+            <View accessibilityRole="alert" style={styles.confirmationSheet}>
+              <View style={styles.criticalAccent} />
+              <View style={styles.confirmationIcon}>
+                <MaterialIcon name="logout" size={28} tone="critical" />
+              </View>
+              <VeyvizText variant="headlineLgMobile" color="textPrimary" weight="700">
+                Sign out of this device?
               </VeyvizText>
+              <VeyvizText variant="bodyLg" color="onSurfaceVariant">
+                You will be disconnected from this workspace. Sign in again to resume monitoring
+                operations.
+              </VeyvizText>
+              <View
+                style={[
+                  styles.confirmationActions,
+                  compactDialog && styles.confirmationActionsCompact,
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setConfirmingLogout(false)}
+                  style={({ pressed }) => [styles.cancelAction, pressed && styles.pressed]}
+                >
+                  <VeyvizText variant="headlineMd" color="primary" weight="600">
+                    Cancel
+                  </VeyvizText>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setConfirmingLogout(false);
+                    onLogOut();
+                  }}
+                  style={({ pressed }) => [styles.logoutAction, pressed && styles.pressed]}
+                >
+                  <VeyvizText variant="headlineMd" color="surfaceContainerLowest" weight="700">
+                    Sign out
+                  </VeyvizText>
+                </Pressable>
+              </View>
+              <View style={styles.securityNote}>
+                <MaterialIcon name="security" size={17} tone="textSecondary" />
+                <VeyvizText variant="monoLabelSm" color="textSecondary" style={styles.securityText}>
+                  Local tokens and protected cached media will be cleared.
+                </VeyvizText>
+              </View>
             </View>
-          </View>
           </ScrollView>
         </SafeAreaView>
       </Modal>
@@ -378,7 +392,7 @@ const styles = StyleSheet.create({
     padding: spacing.gutterMobile,
     backgroundColor: 'rgba(11, 14, 17, 0.88)',
   },
-  confirmationScroll: { flexGrow: 1, justifyContent: 'center' },
+  confirmationScroll: { flexGrow: 1, justifyContent: 'center', width: '100%' },
   confirmationSheet: {
     alignSelf: 'center',
     width: '100%',

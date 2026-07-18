@@ -6,11 +6,12 @@ import {
   analyticsColumnCount,
   type AnalyticsScreenProps,
 } from '../../src/native/screens/AnalyticsScreen';
-import { DashboardScreen, type DashboardScreenProps } from '../../src/native/screens/DashboardScreen';
+import {
+  DashboardScreen,
+  type DashboardScreenProps,
+} from '../../src/native/screens/DashboardScreen';
 
-function dashboardFixture(
-  overrides: Partial<DashboardScreenProps> = {},
-): DashboardScreenProps {
+function dashboardFixture(overrides: Partial<DashboardScreenProps> = {}): DashboardScreenProps {
   return {
     embedded: true,
     scopeLabel: 'Authorized site',
@@ -26,9 +27,7 @@ function dashboardFixture(
   };
 }
 
-function analyticsFixture(
-  overrides: Partial<AnalyticsScreenProps> = {},
-): AnalyticsScreenProps {
+function analyticsFixture(overrides: Partial<AnalyticsScreenProps> = {}): AnalyticsScreenProps {
   return {
     scopeLabel: 'Authorized site',
     section: 'Overview',
@@ -122,7 +121,7 @@ describe('Analytics C09-C13 rendered behavior', () => {
       ),
     ).toBeTruthy();
     expect(result.queryByText('50%')).toBeNull();
-    fireEvent.press(result.getByLabelText('Retry analytics data'));
+    fireEvent.press(result.getAllByLabelText('Retry analytics data')[0]);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -164,6 +163,108 @@ describe('Analytics C09-C13 rendered behavior', () => {
       result.getByText('Camera status is unavailable for the current authorized site.'),
     ).toBeTruthy();
     fireEvent.press(result.getAllByLabelText('Retry analytics data')[0]);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Authoritative mobile analytics contract', () => {
+  it('renders real owner metrics, partial state, and window changes without list-derived fallbacks', () => {
+    const onWindowChange = jest.fn();
+    const result = render(
+      <AnalyticsScreen
+        {...analyticsFixture({
+          section: 'Occupancy',
+          analytics: {
+            generatedAt: '2026-07-18T10:00:00.000Z',
+            scope: {
+              tenantId: 'tenant-a',
+              siteId: 'site-1',
+              cameraIds: ['camera-1'],
+              window: '7d',
+              from: '2026-07-11T10:00:00.000Z',
+              to: '2026-07-18T10:00:00.000Z',
+            },
+            sections: {
+              overview: { status: 'available', metrics: [], points: [], buckets: [], cameras: [] },
+              alerts: { status: 'available', metrics: [], points: [], buckets: [], cameras: [] },
+              cameras: { status: 'available', metrics: [], points: [], buckets: [], cameras: [] },
+              occupancy: {
+                status: 'partial',
+                reason: 'owner_unavailable',
+                metrics: [
+                  { key: 'currentOccupancy', value: 27 },
+                  { key: 'avgDwellMinutes', value: 18, unit: 'min' },
+                ],
+                points: [{ key: '10:00', values: { occupancy: 27 } }],
+                buckets: [{ key: 'North lobby', value: 12, category: 'floor' }],
+                cameras: [],
+              },
+              lpr: {
+                status: 'unavailable',
+                reason: 'disabled',
+                metrics: [],
+                points: [],
+                buckets: [],
+                cameras: [],
+              },
+            },
+          },
+          loadState: 'ready',
+          window: '7d',
+          onWindowChange,
+        })}
+      />,
+    );
+
+    expect(result.getByText('Current Occupancy')).toBeTruthy();
+    expect(result.getByText('27')).toBeTruthy();
+    expect(result.getByText('18 min')).toBeTruthy();
+    expect(result.getByText('North lobby')).toBeTruthy();
+    expect(result.queryByText('Alerts loaded')).toBeNull();
+    fireEvent.press(result.getByTestId('analytics.window.30d'));
+    expect(onWindowChange).toHaveBeenCalledWith('30d');
+  });
+
+  it('renders truthful unavailable and retry states from the owner response', () => {
+    const onRetry = jest.fn();
+    const result = render(
+      <AnalyticsScreen
+        {...analyticsFixture({
+          section: 'LNPR',
+          analytics: {
+            generatedAt: '2026-07-18T10:00:00.000Z',
+            scope: {
+              tenantId: 'tenant-a',
+              siteId: 'site-1',
+              cameraIds: [],
+              window: '24h',
+              from: '2026-07-17T10:00:00.000Z',
+              to: '2026-07-18T10:00:00.000Z',
+            },
+            sections: {
+              overview: { status: 'available', metrics: [], points: [], buckets: [], cameras: [] },
+              alerts: { status: 'available', metrics: [], points: [], buckets: [], cameras: [] },
+              cameras: { status: 'available', metrics: [], points: [], buckets: [], cameras: [] },
+              occupancy: { status: 'available', metrics: [], points: [], buckets: [], cameras: [] },
+              lpr: {
+                status: 'unavailable',
+                reason: 'disabled',
+                metrics: [],
+                points: [],
+                buckets: [],
+                cameras: [],
+              },
+            },
+          },
+          loadState: 'ready',
+          onRetry,
+        })}
+      />,
+    );
+    expect(
+      result.getByText('This analytics capability is disabled for the current tenant.'),
+    ).toBeTruthy();
+    fireEvent.press(result.getByLabelText('Retry analytics data'));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

@@ -26,6 +26,9 @@ data:
   WATCHLIST_CHANGE_STREAM: watchlist:change:stream
   INTEGRATION_DISPATCHER_REDIS_ROLE: transient-watchlist-stream-source
   REDIS_DURABLE_AUTHORITY: 'false'
+  INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <integration-sync-allowed-webhook-base-urls>
+  TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <topology-sync-allowed-webhook-base-urls>
+  WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <watchlist-sync-allowed-webhook-base-urls>
   INTEGRATION_DISPATCHER_WEBHOOK_ALLOWLIST_JSON: '[]'
   INTEGRATION_DISPATCHER_WEBHOOK_EGRESS_POLICY_REF: integration-dispatcher-webhook-egress-policy
   INTEGRATION_DISPATCHER_WEBHOOK_PUBLIC_EGRESS_DEFAULT: denied

@@ -307,14 +307,10 @@ export class AlertsHealthController {
     const noSendNotificationConfigured =
       this.envEnabled('ALERTS_NOTIFICATION_NO_SEND_ENABLED') &&
       this.anyEnvEquals('ALERTS_NOTIFICATION_PROVIDER_MODE', 'no-send');
-    const mobilePushConfigured =
-      this.envEnabled('MOBILE_PUSH_ENABLED') &&
-      this.anyEnvEquals('ALERTS_NOTIFICATION_PROVIDER_MODE', 'expo');
     const notificationConfigured =
       twilioConfigured ||
       emailConfigured ||
-      noSendNotificationConfigured ||
-      mobilePushConfigured;
+      noSendNotificationConfigured;
     const mediaConfigured =
       this.allEnvPresent('GCS_ALERTS_BUCKET') &&
       this.anyEnvPresent('GCS_PROJECT_ID', 'GOOGLE_CLOUD_PROJECT') &&

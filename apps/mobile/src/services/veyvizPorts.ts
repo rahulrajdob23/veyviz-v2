@@ -76,6 +76,63 @@ export type MobileAuthConfig = {
 
 export type MobileQuery = Record<string, string | number | boolean | undefined | null>;
 
+export type MobileAnalyticsWindow = '24h' | '7d' | '30d';
+export type MobileAnalyticsStatus = 'available' | 'partial' | 'unavailable';
+
+export type MobileAnalyticsMetric = {
+  key: string;
+  value: number | string;
+  unit?: string;
+};
+
+export type MobileAnalyticsPoint = {
+  key: string | number;
+  values: Record<string, number>;
+};
+
+export type MobileAnalyticsBucket = {
+  key: string;
+  value: number;
+  category?: string;
+};
+
+export type MobileAnalyticsCamera = {
+  id: string;
+  name?: string;
+  status: 'online' | 'offline' | 'degraded';
+  siteId?: string;
+  floorId?: string;
+  zoneId?: string;
+  updatedAt?: string;
+};
+
+export type MobileAnalyticsSection = {
+  status: MobileAnalyticsStatus;
+  reason?: string;
+  metrics: MobileAnalyticsMetric[];
+  points: MobileAnalyticsPoint[];
+  buckets: MobileAnalyticsBucket[];
+  cameras: MobileAnalyticsCamera[];
+};
+
+export type MobileAnalyticsResponse = {
+  generatedAt: string;
+  scope: {
+    tenantId: string;
+    siteId: string | null;
+    cameraIds: string[];
+    window: MobileAnalyticsWindow;
+    from: string;
+    to: string;
+  };
+  sections: {
+    overview: MobileAnalyticsSection;
+    alerts: MobileAnalyticsSection;
+    cameras: MobileAnalyticsSection;
+    occupancy: MobileAnalyticsSection;
+    lpr: MobileAnalyticsSection;
+  };
+};
 export type MobileAlertFilters = {
   severity?: string;
   status?: string;
@@ -243,6 +300,12 @@ export type VeyvizApiPorts = {
   listZones(session: AuthSession): Promise<MobileApiResult<CanonicalZone[]>>;
   selectSite(session: AuthSession, siteId: string): Promise<MobileApiResult<CanonicalPreferences>>;
   getDashboard(session: AuthSession, siteId?: string): Promise<MobileApiResult<CanonicalDashboard>>;
+  getAnalytics(
+    session: AuthSession,
+    siteId: string,
+    window: MobileAnalyticsWindow,
+    signal?: AbortSignal,
+  ): Promise<MobileApiResult<MobileAnalyticsResponse>>;
   getAlerts(
     session: AuthSession,
     siteId?: string,
@@ -515,6 +578,16 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     getDashboard: (session, siteId) =>
       clientFor(session).request<CanonicalDashboard>(
         withQuery('/api/mobile/v1/dashboard', { siteId: clean(siteId) }),
+      ),
+    getAnalytics: (session, siteId, window, signal) =>
+      mapAnalyticsResponse(
+        clientFor(session).request<unknown>(
+          withQuery('/api/mobile/v1/analytics', {
+            siteId: requireIdentifier(siteId),
+            window,
+          }),
+          { signal },
+        ),
       ),
     getAlerts: alerts,
     getAlertAggregate: (session, siteId, filters = {}) =>
@@ -810,6 +883,189 @@ function createClient(options: MobileVeyvizApiOptions & { accessToken?: string }
   });
 }
 
+async function mapAnalyticsResponse(
+  pending: Promise<MobileApiResult<unknown>>,
+): Promise<MobileApiResult<MobileAnalyticsResponse>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const data = parseMobileAnalyticsResponse(result.data);
+  if (data) return { ok: true, data, meta: result.meta };
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_ANALYTICS_CONTRACT_INVALID',
+      message: 'The analytics response did not match the approved mobile contract.',
+      retryable: true,
+      status: 502,
+    },
+    meta: result.meta,
+  };
+}
+
+export function parseMobileAnalyticsResponse(value: unknown): MobileAnalyticsResponse | undefined {
+  const root = objectRecord(value);
+  const scope = objectRecord(root?.scope);
+  const sections = objectRecord(root?.sections);
+  if (!root || !scope || !sections || !validIsoDate(root.generatedAt)) return undefined;
+  const tenantId = boundedString(scope.tenantId, 256);
+  const siteId = scope.siteId === null ? null : boundedString(scope.siteId, 256);
+  const window = scope.window;
+  const cameraIds = boundedStringArray(scope.cameraIds, 2_000, 256);
+  if (
+    !tenantId ||
+    siteId === undefined ||
+    !isAnalyticsWindow(window) ||
+    !cameraIds ||
+    !validIsoDate(scope.from) ||
+    !validIsoDate(scope.to)
+  )
+    return undefined;
+  const overview = parseAnalyticsSection(sections.overview);
+  const alerts = parseAnalyticsSection(sections.alerts);
+  const cameras = parseAnalyticsSection(sections.cameras);
+  const occupancy = parseAnalyticsSection(sections.occupancy);
+  const lpr = parseAnalyticsSection(sections.lpr);
+  if (!overview || !alerts || !cameras || !occupancy || !lpr) return undefined;
+  return {
+    generatedAt: root.generatedAt as string,
+    scope: {
+      tenantId,
+      siteId,
+      cameraIds,
+      window,
+      from: scope.from as string,
+      to: scope.to as string,
+    },
+    sections: { overview, alerts, cameras, occupancy, lpr },
+  };
+}
+
+function parseAnalyticsSection(value: unknown): MobileAnalyticsSection | undefined {
+  const row = objectRecord(value);
+  if (!row || !isAnalyticsStatus(row.status)) return undefined;
+  const reason = row.reason === undefined ? undefined : boundedString(row.reason, 160);
+  if (row.reason !== undefined && !reason) return undefined;
+  if (!Array.isArray(row.metrics) || row.metrics.length > 32) return undefined;
+  if (!Array.isArray(row.points) || row.points.length > 366) return undefined;
+  if (!Array.isArray(row.buckets) || row.buckets.length > 100) return undefined;
+  if (!Array.isArray(row.cameras) || row.cameras.length > 100) return undefined;
+  const metrics = row.metrics.map(parseAnalyticsMetric);
+  const points = row.points.map(parseAnalyticsPoint);
+  const buckets = row.buckets.map(parseAnalyticsBucket);
+  const cameras = row.cameras.map(parseAnalyticsCamera);
+  if ([...metrics, ...points, ...buckets, ...cameras].some((item) => !item)) return undefined;
+  return {
+    status: row.status,
+    ...(reason ? { reason } : {}),
+    metrics: metrics as MobileAnalyticsMetric[],
+    points: points as MobileAnalyticsPoint[],
+    buckets: buckets as MobileAnalyticsBucket[],
+    cameras: cameras as MobileAnalyticsCamera[],
+  };
+}
+
+function parseAnalyticsMetric(value: unknown): MobileAnalyticsMetric | undefined {
+  const row = objectRecord(value);
+  const key = boundedString(row?.key, 80);
+  const metricValue = row?.value;
+  const unit = row?.unit === undefined ? undefined : boundedString(row.unit, 40);
+  if (!key || (typeof metricValue !== 'string' && !finiteNumber(metricValue))) return undefined;
+  if (typeof metricValue === 'string' && !boundedString(metricValue, 160)) return undefined;
+  if (row?.unit !== undefined && !unit) return undefined;
+  return { key, value: metricValue as number | string, ...(unit ? { unit } : {}) };
+}
+
+function parseAnalyticsPoint(value: unknown): MobileAnalyticsPoint | undefined {
+  const row = objectRecord(value);
+  const key = row?.key;
+  const values = objectRecord(row?.values);
+  if ((typeof key !== 'number' && !boundedString(key, 80)) || !values) return undefined;
+  const entries = Object.entries(values);
+  if (entries.length > 8 || entries.some(([, item]) => !finiteNumber(item))) return undefined;
+  return {
+    key: key as string | number,
+    values: Object.fromEntries(entries) as Record<string, number>,
+  };
+}
+
+function parseAnalyticsBucket(value: unknown): MobileAnalyticsBucket | undefined {
+  const row = objectRecord(value);
+  const key = boundedString(row?.key, 160);
+  const category = row?.category === undefined ? undefined : boundedString(row.category, 80);
+  if (!key || !finiteNumber(row?.value) || (row?.category !== undefined && !category))
+    return undefined;
+  return { key, value: row.value as number, ...(category ? { category } : {}) };
+}
+
+function parseAnalyticsCamera(value: unknown): MobileAnalyticsCamera | undefined {
+  const row = objectRecord(value);
+  const id = boundedString(row?.id, 256);
+  const status = row?.status;
+  if (!id || !['online', 'offline', 'degraded'].includes(String(status))) return undefined;
+  const optional = (key: string) =>
+    row?.[key] === undefined ? undefined : boundedString(row[key], 256);
+  const name = optional('name');
+  const siteId = optional('siteId');
+  const floorId = optional('floorId');
+  const zoneId = optional('zoneId');
+  const updatedAt =
+    row?.updatedAt === undefined
+      ? undefined
+      : validIsoDate(row.updatedAt)
+        ? (row.updatedAt as string)
+        : undefined;
+  if (
+    (row?.name !== undefined && !name) ||
+    (row?.siteId !== undefined && !siteId) ||
+    (row?.floorId !== undefined && !floorId) ||
+    (row?.zoneId !== undefined && !zoneId) ||
+    (row?.updatedAt !== undefined && !updatedAt)
+  )
+    return undefined;
+  return {
+    id,
+    status: status as MobileAnalyticsCamera['status'],
+    ...(name ? { name } : {}),
+    ...(siteId ? { siteId } : {}),
+    ...(floorId ? { floorId } : {}),
+    ...(zoneId ? { zoneId } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
+  };
+}
+
+function objectRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function boundedString(value: unknown, maximum: number): string | undefined {
+  return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maximum
+    ? value.trim()
+    : undefined;
+}
+
+function boundedStringArray(value: unknown, maximumItems: number, maximumLength: number) {
+  if (!Array.isArray(value) || value.length > maximumItems) return undefined;
+  const strings = value.map((item) => boundedString(item, maximumLength));
+  return strings.every(Boolean) ? (strings as string[]) : undefined;
+}
+
+function validIsoDate(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
+}
+
+function finiteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isAnalyticsStatus(value: unknown): value is MobileAnalyticsStatus {
+  return value === 'available' || value === 'partial' || value === 'unavailable';
+}
+
+function isAnalyticsWindow(value: unknown): value is MobileAnalyticsWindow {
+  return value === '24h' || value === '7d' || value === '30d';
+}
 async function mapRows<T extends CanonicalRecord>(
   pending: Promise<MobileApiResult<unknown>>,
   requireIds = true,

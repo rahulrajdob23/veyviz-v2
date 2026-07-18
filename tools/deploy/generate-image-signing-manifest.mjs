@@ -33,7 +33,9 @@ export function buildImageSigningManifest({ firstPartyBuild, externalBuild, exte
       key,
       imageRef: `${repository(entry.name)}@${entry.digest}`,
       classification: 'first-party',
-      originBuildId: firstPartyBuild.id ?? '',
+      originBuildId: firstPartyBuild.imageOrigins?.[key]?.buildId ?? firstPartyBuild.id ?? '',
+      sourceRevision: firstPartyBuild.imageOrigins?.[key]?.sourceRevision ?? '',
+      releaseConfigDigest: firstPartyBuild.imageOrigins?.[key]?.releaseConfigDigest ?? '',
       mirroredSource: 'NONE',
     });
   }
@@ -53,7 +55,12 @@ export function buildImageSigningManifest({ firstPartyBuild, externalBuild, exte
     });
   }
 
-  if (!firstPartyBuild?.id) issues.push('first-party Cloud Build id is missing');
+  if (
+    !firstPartyBuild?.id &&
+    EXPECTED_IMAGES.some((key) => !firstPartyBuild?.imageOrigins?.[key]?.buildId)
+  ) {
+    issues.push('first-party Cloud Build origin id is missing');
+  }
   if (!externalBuild?.id) issues.push('external mirror Cloud Build id is missing');
 
   return {

@@ -60,8 +60,18 @@ spec:
               value: /run/secrets/veyviz/MONGO_URI
             - name: RUNTIME_CONFIG_MONGO_DB
               value: veyviz_runtime_config
+            - name: RUNTIME_CONFIG_ACL_ROLLOUT_TIMEOUT_MS
+              value: '300000'
+            - name: RUNTIME_CONFIG_PROCESSOR_WORKLOAD_OPTIONAL
+              value: <runtime-config-processor-workload-optional>
             - name: RUNTIME_CONFIG_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN
+            - name: AI_REDIS_URL_FILE
+              value: /run/secrets/veyviz/AI_REDIS_URL
+            - name: MQTT_BRIDGE_INTERNAL_BASE
+              value: http://mqtt-bridge:4000
+            - name: MQTT_BRIDGE_INTERNAL_TOKEN_FILE
+              value: /run/secrets/veyviz/MQTT_BRIDGE_INTERNAL_TOKEN
             - name: LIVE_TRANSCODER_SOURCE_PATH_TEMPLATE
               value: tenants/{tenantId}/agents/{agentId}/{cameraId}/hd_source
             - name: LIVE_TRANSCODER_TARGET_PATH_TEMPLATE

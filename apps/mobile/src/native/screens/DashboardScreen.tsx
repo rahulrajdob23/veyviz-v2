@@ -142,17 +142,17 @@ function DashboardFeedCard({
   onStartPreview,
   onStopPreview,
   previewEnabled,
+  compact,
 }: {
   feed: DashboardFeed;
   onPress?: (feed: DashboardFeed) => void;
   onStartPreview?: DashboardScreenProps['onStartFeedPreview'];
   onStopPreview?: DashboardScreenProps['onStopFeedPreview'];
   previewEnabled: boolean;
+  compact: boolean;
 }) {
   const [streamUrl, setStreamUrl] = useState<string>();
-  const [previewStatus, setPreviewStatus] = useState<'idle' | 'connecting' | 'unavailable'>(
-    'idle',
-  );
+  const [previewStatus, setPreviewStatus] = useState<'idle' | 'connecting' | 'unavailable'>('idle');
 
   useEffect(() => {
     if (!previewEnabled || !feed.online || !feed.agentId || !onStartPreview) {
@@ -186,7 +186,7 @@ function DashboardFeedCard({
       accessibilityLabel={`Open ${feed.cameraLabel}`}
       disabled={!feed.online}
       onPress={() => onPress?.(feed)}
-      style={styles.feed}
+      style={[styles.feed, compact && styles.feedCompact]}
     >
       {streamUrl && DashboardRtcView ? (
         <DashboardRtcView
@@ -238,12 +238,11 @@ export function DashboardScreen(props: DashboardScreenProps) {
     'metrics',
     'feeds',
     'incidents',
-    ...(
-      props.onAnalyticsOverview ||
-      props.onAnalyticsAlerts ||
-      props.onAnalyticsLnpr ||
-      props.onAnalyticsCameras ||
-      props.onAnalyticsOccupancy
+    ...(props.onAnalyticsOverview ||
+    props.onAnalyticsAlerts ||
+    props.onAnalyticsLnpr ||
+    props.onAnalyticsCameras ||
+    props.onAnalyticsOccupancy
       ? ['analytics']
       : []),
     'plates',
@@ -252,7 +251,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
     if (item === 'critical')
       return (
         <View>
-          <View style={styles.health}>
+          <View style={[styles.health, compact && styles.stackColumn]}>
             <Text style={styles.healthText}>SYSTEM HEALTH: {props.systemHealthLabel}</Text>
             <Text style={styles.muted}>LAST SYNC: {props.lastSyncLabel}</Text>
           </View>
@@ -362,7 +361,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
               <Text style={styles.muted}>{props.feedCount} FEEDS</Text>
             )}
           </View>
-          <View style={styles.feedRow}>
+          <View style={[styles.feedRow, compact && styles.stackColumn]}>
             {props.feeds.slice(0, 2).map((feed) => (
               <DashboardFeedCard
                 feed={feed}
@@ -371,6 +370,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
                 onStartPreview={props.onStartFeedPreview}
                 onStopPreview={props.onStopFeedPreview}
                 previewEnabled={props.previewEnabled !== false}
+                compact={compact}
               />
             ))}
           </View>
@@ -379,7 +379,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
     if (item === 'incidents')
       return (
         <View style={styles.panel}>
-          <View style={styles.panelHeader}>
+          <View style={[styles.panelHeader, compact && styles.stackRow]}>
             <View style={styles.labelWithIcon}>
               <MaterialIcon name="list-alt" size={22} tone="onSurfaceVariant" />
               <Text style={styles.panelTitle}>ACTIVE INCIDENTS</Text>
@@ -392,7 +392,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
               accessibilityLabel={`Update ${incident.title}`}
               key={incident.id}
               onPress={() => props.onIncidentPress?.(incident)}
-              style={styles.incident}
+              style={[styles.incident, compact && styles.incidentCompact]}
             >
               <View>
                 <Text style={styles.cardTitle}>{incident.title}</Text>
@@ -436,7 +436,9 @@ export function DashboardScreen(props: DashboardScreenProps) {
                 >
                   <MaterialIcon name={action.icon} size={26} tone="primary" />
                   <Text style={styles.mono}>{action.label}</Text>
-                  {action.detail ? <Text style={styles.analyticsDetail}>{action.detail}</Text> : null}
+                  {action.detail ? (
+                    <Text style={styles.analyticsDetail}>{action.detail}</Text>
+                  ) : null}
                 </Pressable>
               ) : (
                 []
@@ -448,14 +450,18 @@ export function DashboardScreen(props: DashboardScreenProps) {
     return (
       <View>
         <Text style={styles.kicker}>RECENT LNPR HITS</Text>
-        <View style={styles.feedRow}>
+        <View style={[styles.feedRow, compact && styles.stackColumn]}>
           {props.plateHits.slice(0, 2).map((hit) => (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Open plate ${hit.plate}`}
               key={hit.id}
               onPress={() => props.onPlatePress?.(hit)}
-              style={[styles.plate, hit.disposition === 'watchlist' && styles.plateCritical]}
+              style={[
+                styles.plate,
+                compact && styles.plateCompact,
+                hit.disposition === 'watchlist' && styles.plateCritical,
+              ]}
             >
               <Text
                 style={[styles.cardTitle, hit.disposition === 'watchlist' && styles.criticalText]}
@@ -641,6 +647,7 @@ const styles = StyleSheet.create({
   },
   feedRow: { flexDirection: 'row', gap: 10 },
   feed: { flex: 1, aspectRatio: 1.7, backgroundColor: colors.surfaceContainer, overflow: 'hidden' },
+  feedCompact: { flex: 0, width: '100%' },
   feedImage: { width: '100%', height: '100%' },
   feedPlaceholder: {
     alignItems: 'center',
@@ -703,6 +710,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.borderMuted,
   },
+  incidentCompact: { alignItems: 'flex-start', flexDirection: 'column', gap: 12 },
   kicker: { color: colors.textPrimary, fontFamily: 'monospace', fontSize: 16, marginBottom: 16 },
   analyticsRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 1, paddingBottom: 4 },
   analytics: {
@@ -724,6 +732,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   plate: { flex: 1, borderWidth: 1, borderColor: colors.borderMuted, padding: 16, gap: 14 },
+  plateCompact: { flex: 0, width: '100%' },
   plateCritical: { borderColor: colors.borderMuted },
   tabs: {
     height: 64,

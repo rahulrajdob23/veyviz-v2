@@ -25,4 +25,17 @@ data:
   SECRETS_DELIVERY_MODE: csi-file-mount
   WORKLOAD_IDENTITY_REQUIRED: 'true'
   DEVICE_MTLS_BEHAVIOR_CHANGED: 'false'
+  FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: <forensics-approved-processor-base-urls>
+  FORENSICS_CALLBACK_ROUTE_REF: /ingest-api/api/forensics/callbacks/search-results
+  FORENSICS_PROCESSOR_BASE_URL: <forensics-processor-base-url>
+  FORENSICS_PROCESSOR_CALLBACK_BASE_URL: <forensics-processor-callback-base-url>
+  FORENSICS_PROCESSOR_ENABLED: <forensics-processor-enabled>
+  INGEST_API_BASE: https://ingest.veyviz.com/ingest-api
+  INGEST_BOOTSTRAP_BASE: https://ingest.veyviz.com/ingest-bootstrap
+  INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <integration-sync-allowed-webhook-base-urls>
+  SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT: https://<hub-domain-overlay>/api/service-clients/bootstrap-cert
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
+  TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <topology-sync-allowed-webhook-base-urls>
+  WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <watchlist-sync-allowed-webhook-base-urls>
   SERVICE_CLIENT_CONTRACT_CHANGED: 'false'

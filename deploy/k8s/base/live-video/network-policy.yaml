@@ -56,6 +56,13 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: runtime-config-controller
+      ports:
+        - protocol: TCP
+          port: 4000
+    - from:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: web
       ports:
         - protocol: TCP

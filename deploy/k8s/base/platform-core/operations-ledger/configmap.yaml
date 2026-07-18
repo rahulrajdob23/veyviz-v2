@@ -12,6 +12,10 @@ data:
   PORT: '3000'
   OPERATIONS_LEDGER_HOST: '0.0.0.0'
   OPERATIONS_LEDGER_PORT: '7001'
+  OPERATIONS_LEDGER_AUTHORITY_ENABLED: <operations-ledger-authority-enabled>
+  OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: <operations-ledger-bootstrap-enabled>
+  OPERATIONS_LEDGER_TENANT_IDS: <keycloak-allowed-tenants-overlay>
+  OPERATIONS_LEDGER_TENANT_CONFIG_JSON: <operations-ledger-tenant-config-json>
   OPERATIONS_LEDGER_MONGO_DB: <operations-ledger-mongodb-database>
   OPERATIONS_LEDGER_MONGO_TLS_MODE: <operations-ledger-mongodb-tls-mode>
   ANALYTICS_SERVICE_HOST: analytics-service

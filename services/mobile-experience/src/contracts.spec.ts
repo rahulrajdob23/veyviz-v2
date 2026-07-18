@@ -4,6 +4,7 @@ import {
   MOBILE_EXPERIENCE_COMMANDS,
   mobileListRequestSchema,
   mobileAlertsRequestSchema,
+  mobileAnalyticsRequestSchema,
   mobileNotificationsReadAllRequestSchema,
   parseRequest,
 } from './contracts';
@@ -35,6 +36,7 @@ describe('mobile-experience boundary validation', () => {
       lprPlateHistory: 'mobile.v1.lpr.plates.history',
       lprTriage: 'mobile.v1.lpr.visits.triage',
       dashboard: 'mobile.v1.dashboard',
+      analytics: 'mobile.v1.analytics',
       preferencesGet: 'mobile.v1.preferences.get',
       preferencesUpdate: 'mobile.v1.preferences.update',
       preferencesSelectSite: 'mobile.v1.preferences.select_site',
@@ -156,6 +158,42 @@ describe('mobile-experience boundary validation', () => {
         query: { page: 1, limit: 50, from: 20, to: 10 },
       }),
     ).toThrow(RpcException);
+  });
+
+  it('accepts only the bounded mobile analytics window and site scope', () => {
+    const base = {
+      internalToken: 'token',
+      tenantId: 'tenant-a',
+      principal: {
+        tenantId: 'tenant-a',
+        sub: 'user-1',
+        principalType: 'user' as const,
+        principalIds: ['user-1'],
+        roles: ['viewer'],
+        permissions: ['analytics.kpis.read'],
+        scopedPermissions: [],
+        allowedCameraIds: ['camera-a'],
+        permissionCameraIds: { 'analytics.kpis.read': ['camera-a'] },
+      },
+    };
+    expect(
+      parseRequest(mobileAnalyticsRequestSchema, {
+        ...base,
+        query: { siteId: 'site-a', window: '7d' },
+      }).query,
+    ).toEqual({ siteId: 'site-a', window: '7d' });
+    expect(() =>
+      parseRequest(mobileAnalyticsRequestSchema, {
+        ...base,
+        query: { window: '90d' },
+      }),
+    ).toThrow(RpcException);
+    expect(() =>
+      parseApiGatewayCommandPayload('mobile.v1.analytics', {
+        ...base,
+        query: { window: '24h', attackerControlled: true },
+      }),
+    ).toThrow();
   });
 
   it('rejects sensitive notification event fields instead of persisting provider or media data', () => {

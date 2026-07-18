@@ -101,6 +101,7 @@ const HELM_HELPER_PLACEHOLDERS = new Map([
 
 const HELM_VALUE_PLACEHOLDERS = new Map([
   ['operations-ledger-rollout-nonce', '.Values.operationsLedger.rolloutNonce'],
+  ['api-gateway-rollout-nonce', '.Values.apiGateway.rolloutNonce'],
   ['api-rate-limit-enabled', '.Values.runtime.apiRateLimitEnabled'],
   ['api-rate-limit-limit', '.Values.runtime.apiRateLimitLimit'],
   ['api-rate-limit-ttl-ms', '.Values.runtime.apiRateLimitTtlMs'],
@@ -114,6 +115,32 @@ const HELM_VALUE_PLACEHOLDERS = new Map([
   ['web-bff-rate-limit-enabled', '.Values.runtime.webBffRateLimitEnabled'],
   ['web-bff-rate-limit-limit', '.Values.runtime.webBffRateLimitLimit'],
   ['web-bff-rate-limit-window-ms', '.Values.runtime.webBffRateLimitWindowMs'],
+]);
+
+const HELM_QUOTED_VALUE_PLACEHOLDERS = new Set([
+  'api-gateway-rollout-nonce',
+  'operations-ledger-rollout-nonce',
+]);
+
+const ALERT_MEDIA_UPLOAD_GCS_CHECKSUM_EXPRESSION = [
+  'toJson (dict',
+  '"alertsBucket" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket"))',
+  '"recordingsBucket" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-gcs-bucket"))',
+  '"gcsProject" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-project-id"))',
+  '"signedUrlTtlSec" "300")',
+  '| sha256sum',
+].join(' ');
+
+const PRODUCTION_SECRET_PROVIDER_CLASS_ADOPTION_NAMES = new Map([
+  ['api-gateway-alerts-secret-manager-placeholder', 'api-gateway-alerts-secret-manager-owner-v2'],
+  ['api-gateway-core-secret-manager-placeholder', 'api-gateway-core-secret-manager-owner-v2'],
+  [
+    'device-identity-service-secret-manager-placeholder',
+    'device-identity-service-secret-manager-owner-v2',
+  ],
+  ['runtime-config-controller-secret-manager', 'runtime-config-controller-secret-manager-owner-v2'],
+  ['signaling-owner-secret-manager-placeholder', 'signaling-owner-secret-manager-owner-v2'],
+  ['topology-service-secret-manager-placeholder', 'topology-service-secret-manager-owner-v2'],
 ]);
 
 const SERVICE_PACKS_WITH_MODULE_GATES = new Set([
@@ -208,6 +235,10 @@ export function filterRuntimeDocuments(documents) {
     .filter((document) => !isDeferredExternalIngestResource(document))
     .filter((document) => !isControllerOwnedRuntimeConfigMap(document))
     .map((document) => structuredClone(document));
+
+  for (const document of runtimeDocuments) {
+    rewriteProductionSecretProviderClassAdoptionNames(document);
+  }
 
   annotateConfigMapDependencyChecksums(runtimeDocuments);
   annotateSecretProviderClassDependencyChecksums(runtimeDocuments);
@@ -322,6 +353,27 @@ function collectPodSpecSecretNames(podSpec) {
   }
 
   return names;
+}
+
+function rewriteProductionSecretProviderClassAdoptionNames(value) {
+  if (!value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      const entry = value[index];
+      value[index] =
+        typeof entry === 'string'
+          ? (PRODUCTION_SECRET_PROVIDER_CLASS_ADOPTION_NAMES.get(entry) ?? entry)
+          : rewriteProductionSecretProviderClassAdoptionNames(entry);
+    }
+    return value;
+  }
+  for (const [key, entry] of Object.entries(value)) {
+    value[key] =
+      typeof entry === 'string'
+        ? (PRODUCTION_SECRET_PROVIDER_CLASS_ADOPTION_NAMES.get(entry) ?? entry)
+        : rewriteProductionSecretProviderClassAdoptionNames(entry);
+  }
+  return value;
 }
 
 function annotateConfigMapDependencyChecksums(documents) {
@@ -1206,14 +1258,53 @@ function pruneControllerOwnedRuntimeAnnotations(value) {
   return value;
 }
 
+function wrapTopologyIamTlsResources(dumped, document) {
+  if (document?.kind !== 'Deployment' || document?.metadata?.name !== 'topology-service') {
+    return dumped;
+  }
+  const lines = dumped.split('\n');
+  for (const marker of [
+    '          name: iam-tls-client',
+    '          name: extracted-owner-tls-client-proxies',
+  ]) {
+    const markerIndex = lines.indexOf(marker);
+    if (markerIndex < 0) {
+      throw new Error(`topology IAM TLS marker missing: ${marker.trim()}`);
+    }
+    let start = markerIndex;
+    while (start >= 0 && !lines[start].startsWith('        - ')) start -= 1;
+    let end = markerIndex + 1;
+    while (
+      end < lines.length &&
+      !lines[end].startsWith('        - ') &&
+      !/^\s{0,7}\S/.test(lines[end])
+    ) {
+      end += 1;
+    }
+    lines.splice(end, 0, '          {{- end }}');
+    lines.splice(start, 0, '          {{- if .Values.iamService.enabled }}');
+  }
+  return lines.join('\n');
+}
+
+function materializeProfileOwnedWorkloadPolicy(dumped, document) {
+  if (document?.kind !== 'Deployment' || document?.metadata?.name !== 'cloud-processor')
+    return dumped;
+  if (!/^  replicas: 0$/m.test(dumped))
+    throw new Error('cloud-processor canonical replicas marker missing');
+  return dumped.replace(/^  replicas: 0$/m, '  replicas: {{ .Values.cloudProcessor.replicas }}');
+}
+
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
   const body = documents
     .map((document) => {
-      const dumped = yaml.dump(document, {
+      let dumped = yaml.dump(document, {
         lineWidth: -1,
         noRefs: true,
         sortKeys: false,
       });
+      dumped = wrapTopologyIamTlsResources(dumped, document);
+      dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;
@@ -1233,6 +1324,12 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
 }
 
 function helmConditionForRuntimeDocument(document) {
+  if (
+    ['ServiceAccount', 'ConfigMap', 'Deployment'].includes(document?.kind) &&
+    ['cloud-processor', 'cloud-processor-config'].includes(document?.metadata?.name)
+  ) {
+    return '{{- if .Values.cloudProcessor.enabled }}';
+  }
   const labels = document?.metadata?.labels;
   if (!labels || typeof labels !== 'object') {
     return '';
@@ -1290,6 +1387,15 @@ export function materializeRuntimePlaceholders(text) {
 }
 
 function helmExpressionForPlaceholder(name, quoted) {
+  if (name === 'runtime-config-processor-workload-optional') {
+    return quoted
+      ? '{{ (not .Values.cloudProcessor.enabled) | quote }}'
+      : '{{ (not .Values.cloudProcessor.enabled) }}';
+  }
+  if (name === 'alert-media-upload-gcs-config-checksum') {
+    return `'{{ ${ALERT_MEDIA_UPLOAD_GCS_CHECKSUM_EXPRESSION} }}'`;
+  }
+
   const mobileBooleanValues = new Map([
     ['mobile-api-v1-enabled', '.Values.mobileApi.enabled'],
     ['mobile-native-credential-login-enabled', '.Values.mobileApi.nativeCredentialLoginEnabled'],
@@ -1297,6 +1403,11 @@ function helmExpressionForPlaceholder(name, quoted) {
     ['mobile-recording-export-enabled', '.Values.mobileApi.recordingExportEnabled'],
     ['mobile-lnpr-enabled', '.Values.mobileApi.lnprEnabled'],
     ['mobile-push-enabled', '.Values.mobileApi.pushEnabled'],
+    ['mobile-alert-fact-consumer-enabled', '.Values.mobileApi.alertFactConsumerEnabled'],
+    [
+      'mobile-push-registration-migration-enabled',
+      '.Values.mobileApi.pushRegistrationMigrationEnabled',
+    ],
   ]);
   const mobileBooleanValue = mobileBooleanValues.get(name);
   if (mobileBooleanValue) {
@@ -1316,10 +1427,21 @@ function helmExpressionForPlaceholder(name, quoted) {
       'ternary "true" "false" (.Values.policyAuditService.trafficSwitched | default false)';
     return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
   }
+  if (name === 'mobile-push-provider-mode') {
+    const expression = '.Values.mobileApi.pushProviderMode | default `no-send`';
+    return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
+  }
+  if (name === 'mobile-push-registration-authority') {
+    const expression = '.Values.mobileApi.pushRegistrationAuthority | default `alerts`';
+    return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
+  }
 
   const valueExpression = HELM_VALUE_PLACEHOLDERS.get(name);
   if (valueExpression) {
     const expression = `${valueExpression} | default ""`;
+    if (HELM_QUOTED_VALUE_PLACEHOLDERS.has(name)) {
+      return `'{{ ${expression} }}'`;
+    }
     return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
   }
 
@@ -1335,6 +1457,7 @@ function runKubectlKustomize(sourcePath) {
     cwd: repoRoot,
     encoding: 'utf8',
     shell: false,
+    maxBuffer: 64 * 1024 * 1024,
   });
 
   if (result.status !== 0) {

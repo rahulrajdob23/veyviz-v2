@@ -15,6 +15,8 @@ import { ApiTags } from '@nestjs/swagger';
 import {
   MobileV1ListQuery,
   MobileV1ListQuerySchema,
+  MobileV1AnalyticsQuery,
+  MobileV1AnalyticsQuerySchema,
   MobileV1AlertQuery,
   MobileV1AlertQuerySchema,
   MobileV1LprQuery,
@@ -312,6 +314,28 @@ export class MobileReadController {
       req.id,
     );
     return mobileEnvelope(data, req, { warnings: data.warnings });
+  }
+
+  @Get('analytics')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.kpis.read')
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  async analytics(
+    @Tenant() tenantId: string,
+    @Query(new ZodValidationPipe(MobileV1AnalyticsQuerySchema))
+    query: MobileV1AnalyticsQuery,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileRead.analytics(
+        tenantId,
+        query,
+        req.user,
+        requestIp(req),
+        req.id,
+      ),
+      req,
+    );
   }
 
   @Get('cameras')

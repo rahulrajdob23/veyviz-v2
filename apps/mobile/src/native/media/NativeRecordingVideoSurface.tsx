@@ -1,9 +1,11 @@
 import { useEvent } from 'expo';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer, VideoView, type VideoViewProps } from 'expo-video';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PrivateRecordingVideoSource } from '../../services/mobileRecordingPlaybackRuntime';
+
+const TypedVideoView = VideoView as unknown as React.ComponentType<VideoViewProps>;
 
 export function NativeRecordingVideoSurface(props: {
   source: PrivateRecordingVideoSource;
@@ -27,10 +29,7 @@ export function NativeRecordingVideoSurface(props: {
   }, [playback.status]);
 
   return (
-    <View
-      accessibilityLabel="Secure recording player"
-      style={styles.surface}
-    >
+    <View accessibilityLabel="Secure recording player" style={styles.surface}>
       <View style={styles.header}>
         <View style={styles.headingCopy}>
           <Text style={styles.eyebrow}>SECURE RECORDING</Text>
@@ -43,7 +42,7 @@ export function NativeRecordingVideoSurface(props: {
         </Pressable>
       </View>
       <View style={styles.playerFrame}>
-        <VideoView
+        <TypedVideoView
           allowsFullscreen
           contentFit="contain"
           nativeControls
