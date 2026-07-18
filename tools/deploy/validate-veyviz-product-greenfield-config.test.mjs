@@ -77,19 +77,25 @@ function validInputs() {
       secret_names: [
         'veyviz-product-premium-cell-tailscale-oauth-client-id',
         'veyviz-product-premium-cell-tailscale-oauth-client-secret',
-        'veyviz-product-premium-cell-forensics-db-ca-cert',
-        'veyviz-product-premium-cell-forensics-dependency-jwt-secret',
+        'veyviz-product-premium-cell-forensics-db-password',
+        'veyviz-product-premium-cell-forensics-service-jwt-secret',
+        'veyviz-product-premium-cell-forensics-service-jwt-secrets',
       ],
       secret_access_bindings: {
         'veyviz-product-premium-cell-tailscale-oauth-client-id': ['tailscale-operator'],
         'veyviz-product-premium-cell-tailscale-oauth-client-secret': ['tailscale-operator'],
-        'veyviz-product-premium-cell-forensics-db-ca-cert': [
+        'veyviz-product-premium-cell-forensics-db-password': [
           'forensics-service',
           'secret-materializer-forensics',
         ],
-        'veyviz-product-premium-cell-forensics-dependency-jwt-secret': [
+        'veyviz-product-premium-cell-forensics-service-jwt-secret': [
+          'api-gateway-core',
           'forensics-service',
-          'forensics-dependency-facade',
+          'secret-materializer-forensics',
+        ],
+        'veyviz-product-premium-cell-forensics-service-jwt-secrets': [
+          'api-gateway-core',
+          'forensics-service',
           'secret-materializer-forensics',
         ],
       },
@@ -211,19 +217,21 @@ test('requires four exact tenant IDs across mobile, catalog, Keycloak, and runti
 
 test('requires Terraform grants for every Forensics materializer input', () => {
   const inputs = validInputs();
-  inputs.tfvars.secret_access_bindings['veyviz-product-premium-cell-forensics-db-ca-cert'] = [
+  inputs.tfvars.secret_access_bindings['veyviz-product-premium-cell-forensics-db-password'] = [
     'forensics-service',
   ];
+  inputs.tfvars.secret_access_bindings['veyviz-product-premium-cell-forensics-service-jwt-secret'] =
+    ['api-gateway-core', 'forensics-service'];
   inputs.tfvars.secret_access_bindings[
-    'veyviz-product-premium-cell-forensics-dependency-jwt-secret'
-  ] = ['forensics-service', 'forensics-dependency-facade'];
+    'veyviz-product-premium-cell-forensics-service-jwt-secrets'
+  ] = ['api-gateway-core', 'forensics-service'];
 
   const result = validate(inputs);
   assert.equal(result.valid, false);
   assert.equal(
     result.issues.filter((issue) => issue.includes('must include secret-materializer-forensics'))
       .length,
-    2,
+    3,
   );
 });
 

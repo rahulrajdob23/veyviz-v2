@@ -228,8 +228,9 @@ function validateTerraform(tfvars, issues) {
     );
   }
   const requiredMaterializerBindings = {
-    'veyviz-product-premium-cell-forensics-db-ca-cert': 'secret-materializer-forensics',
-    'veyviz-product-premium-cell-forensics-dependency-jwt-secret': 'secret-materializer-forensics',
+    'veyviz-product-premium-cell-forensics-db-password': 'secret-materializer-forensics',
+    'veyviz-product-premium-cell-forensics-service-jwt-secret': 'secret-materializer-forensics',
+    'veyviz-product-premium-cell-forensics-service-jwt-secrets': 'secret-materializer-forensics',
   };
   for (const [secretName, serviceAccount] of Object.entries(requiredMaterializerBindings)) {
     if (!Array.isArray(tfvars?.secret_names) || !tfvars.secret_names.includes(secretName)) {
