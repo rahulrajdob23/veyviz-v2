@@ -21,6 +21,7 @@ spec:
         veyviz.io/capability-pack: integrations
         veyviz.io/service-pack: integrations
       annotations:
+        db.veyviz.com/authority-rollout: <mongodb-authority-rollout-nonce>
         bindings.veyviz.com/profile: integrations-config-secret-bindings
         config.veyviz.com/configmap-ref: integration-dispatcher-config
         config.veyviz.com/ref-kind: integrations-config-ref

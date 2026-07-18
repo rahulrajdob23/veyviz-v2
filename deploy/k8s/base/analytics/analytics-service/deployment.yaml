@@ -20,6 +20,7 @@ spec:
         security.veyviz.com/wif: required
         veyviz.io/service-pack-slice: analytics-lnpr
       annotations:
+        db.veyviz.com/authority-rollout: <mongodb-authority-rollout-nonce>
         bindings.veyviz.com/profile: analytics-config-secret-bindings
         config.veyviz.com/configmap-ref: analytics-service-config
         config.veyviz.com/internal-token-contract-version: v2

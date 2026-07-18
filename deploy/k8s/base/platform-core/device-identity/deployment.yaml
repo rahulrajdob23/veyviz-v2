@@ -22,6 +22,7 @@ spec:
         veyviz.io/service-pack: platform-core
       annotations:
         bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        rollout.veyviz.com/device-identity-nonce: <device-identity-rollout-nonce>
         config.veyviz.com/configmap-ref: device-identity-config
         config.veyviz.com/ref-kind: platform-core-config-ref
         connectivity.veyviz.com/public-https-routes: none

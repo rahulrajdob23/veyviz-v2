@@ -1,5 +1,13 @@
 # Current Task
 
+## 2026-07-18 Helm/Kustomize production reconciliation closure
+
+- The authoritative checkout remains `E:\Quadbridge\Veyviz\Veyviz_mobile_app\veyviz-mobile-app-v1` on `codex/mobile-execution-packs-v1`.
+- Final strict production validation exposed three immediate defects and the serial broad deploy suite exposed 19 pre-existing reconciliation gaps. Canonical Kustomize sources, Helm renderer logic, least-privilege materializer contracts, production Terraform access declarations, and regression tests are now repaired.
+- Local deployment proof is green: focused formerly failing lane `48/48`, complete serial deploy suite `330/330`, exact default/cost-cell Kustomize-to-Helm byte parity, strict production values with 59 digest-pinned images, and Helm lint.
+- Production is still unchanged at the previously observed Helm revision `84`. The prior image/signing evidence is bound to the old release configuration digest and must not be deployed with this corrected chart.
+- Next: commit/push this reconciliation, run a fresh provenance-bound build/signing release, review Terraform without applying the known unsafe operator-secret-version destroy plan, deploy atomically through Helm only after exact overlays pass, then run runtime/web/Operations Ledger/Galaxy F22 proof.
+
 ## 2026-07-18 Mobile V1 reconciliation, reproducibility repair, and production rollout
 
 - Authoritative checkout is `E:\\Quadbridge\\Veyviz\\Veyviz_mobile_app\\veyviz-mobile-app-v1` on `codex/mobile-execution-packs-v1`; no new long-lived implementation branch is being created.

@@ -80,6 +80,7 @@ metadata:
     veyviz.io/service-pack: forensics
   annotations:
     veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/activation-ref: forensics-processor-enabled
     connectivity.veyviz.com/egress-surface: processor-egress-placeholder
     connectivity.veyviz.com/real-hosts-in-base: 'false'
     connectivity.veyviz.com/real-ip-blocks-in-base: 'false'
@@ -92,9 +93,15 @@ spec:
     - Egress
   egress:
     - to:
-        - namespaceSelector:
-            matchLabels:
-              egress.veyviz.com/surface: processor-egress-placeholder
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
       ports:
         - protocol: TCP
           port: 443

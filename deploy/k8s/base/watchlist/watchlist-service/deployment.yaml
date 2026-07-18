@@ -21,6 +21,7 @@ spec:
         veyviz.io/capability-pack: watchlist
         veyviz.io/service-pack: watchlist
       annotations:
+        db.veyviz.com/authority-rollout: <mongodb-authority-rollout-nonce>
         bindings.veyviz.com/profile: watchlist-config-secret-bindings
         config.veyviz.com/configmap-ref: watchlist-service-config
         config.veyviz.com/internal-token-contract-version: v2

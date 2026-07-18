@@ -62,7 +62,7 @@ const materializers = {
   },
   'secret-materializer-live-video': {
     secretName: 'live-video-runtime-secrets',
-    secretProviderClass: 'live-video-secret-manager-placeholder',
+    secretProviderClass: 'live-video-runtime-secret-materializer',
     secretSuffixes: [
       'live-video-internal-service-token',
       'live-video-mqtt-password',
@@ -72,7 +72,7 @@ const materializers = {
   },
   'secret-materializer-forensics': {
     secretName: 'forensics-service-secrets-placeholder',
-    secretProviderClass: 'forensics-service-secret-manager-placeholder',
+    secretProviderClass: 'forensics-runtime-secret-materializer',
     secretSuffixes: [
       'forensics-db-password',
       'forensics-service-jwt-secret',
@@ -85,7 +85,9 @@ function terraformLocalSet(source, name) {
   const block = source.match(new RegExp(`\\b${name}\\s*=\\s*toset\\(\\[([\\s\\S]*?)\\]\\)`, 'u'));
   assert.ok(block, `${name} must remain a Terraform set local`);
   return new Set(
-    [...block[1].matchAll(/"\$\{local\.secret_prefix\}-([^"]+)"/gu)].map((match) => match[1]),
+    [...block[1].matchAll(/"\$\{local\.secret_prefix\}-([^"]+)"/gu)].map((match) =>
+      match[1].replace(secretPrefix, ''),
+    ),
   );
 }
 
@@ -131,6 +133,8 @@ function renderMaterializer() {
       productValuesPath,
       '--show-only',
       'templates/gke-csi-runtime-secret-materializer.yaml',
+      '--show-only',
+      'templates/gke-csi-runtime-secret-materializer-provider-classes.yaml',
       '--set',
       'imagePolicy.requireDigestImages=false',
     ],
@@ -204,11 +208,13 @@ test('rendered materializer uses dedicated per-job RBAC without secret read/list
   const roles = documents.filter((document) => document.kind === 'Role');
   const bindings = documents.filter((document) => document.kind === 'RoleBinding');
   const jobs = documents.filter((document) => document.kind === 'Job');
+  const providerClasses = documents.filter((document) => document.kind === 'SecretProviderClass');
 
   assert.equal(serviceAccounts.length, 5);
   assert.equal(roles.length, 5);
   assert.equal(bindings.length, 5);
   assert.equal(jobs.length, 5);
+  assert.equal(providerClasses.length, 2);
 
   for (const [serviceAccount, expected] of Object.entries(materializers)) {
     const account = serviceAccounts.find((document) => document.metadata.name === serviceAccount);
@@ -241,6 +247,22 @@ test('rendered materializer uses dedicated per-job RBAC without secret read/list
     ]);
   }
 
+  for (const serviceAccount of [
+    'secret-materializer-live-video',
+    'secret-materializer-forensics',
+  ]) {
+    const expected = materializers[serviceAccount];
+    const provider = providerClasses.find(
+      (document) => document.metadata.name === expected.secretProviderClass,
+    );
+    assert.ok(provider, `${expected.secretProviderClass} must render`);
+    const mountedSuffixes = [
+      ...provider.spec.parameters.secrets.matchAll(/\/secrets\/([^/]+)\/versions\//gu),
+    ]
+      .map((match) => match[1].replace(secretPrefix, ''))
+      .sort();
+    assert.deepEqual(mountedSuffixes, [...expected.secretSuffixes].sort(), serviceAccount);
+  }
   const grantedVerbs = roles.flatMap((role) => role.rules.flatMap((rule) => rule.verbs));
   assert.equal(grantedVerbs.includes('get'), false);
   assert.equal(grantedVerbs.includes('list'), false);

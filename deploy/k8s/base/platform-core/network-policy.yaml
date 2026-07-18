@@ -90,6 +90,15 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
+      ports:
+        - protocol: TCP
+          port: 7001
+        - protocol: TCP
+          port: 7012
+    - from:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: api-gateway-alerts
       ports:
         - protocol: TCP

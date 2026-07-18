@@ -66,6 +66,8 @@ spec:
               value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
             - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
+            - name: LIVE_VIDEO_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/LIVE_VIDEO_INTERNAL_SERVICE_TOKEN
             - name: METRICS_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/METRICS_INTERNAL_TOKEN
             - name: JWT_SIGNING_PRIVATE_KEY_FILE

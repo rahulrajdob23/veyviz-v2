@@ -41,7 +41,7 @@ test('Device Identity uses the Terraform CAs trusted by the machine ingest edge'
     assert.ok(secretProvider, `${templatePath} must mount Device Identity secrets`);
     assert.match(
       deployment,
-      /rollout\.veyviz\.com\/device-identity-nonce: '\{\{ \.Values\.deviceIdentity\.rolloutNonce \}\}'/u,
+      /rollout\.veyviz\.com\/device-identity-nonce: '\{\{ \.Values\.deviceIdentity\.rolloutNonce \| default "" \}\}'/u,
     );
     for (const [envName, fileName] of requiredEnv) {
       assert.match(

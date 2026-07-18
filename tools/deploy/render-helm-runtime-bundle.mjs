@@ -61,6 +61,7 @@ const IMAGE_KEYS = new Map([
   ['coturn/coturn:4.5.2', 'coturn'],
   ['device-identity-service:phase-1-scaffold', 'device-identity-service'],
   ['forensics-service:phase-1-scaffold', 'forensics-service'],
+  ['haproxy:3.1-alpine', 'haproxy'],
   ['integration-dispatcher:phase-1-scaffold', 'integration-dispatcher'],
   ['live-transcoder:phase-1-scaffold', 'live-transcoder'],
   ['mqtt-bridge:phase-1-scaffold', 'mqtt-bridge'],
@@ -100,6 +101,8 @@ const HELM_HELPER_PLACEHOLDERS = new Map([
 ]);
 
 const HELM_VALUE_PLACEHOLDERS = new Map([
+  ['device-identity-rollout-nonce', '.Values.deviceIdentity.rolloutNonce'],
+  ['mongodb-authority-rollout-nonce', '.Values.mongodb.auth.rolloutNonce'],
   ['operations-ledger-rollout-nonce', '.Values.operationsLedger.rolloutNonce'],
   ['api-gateway-rollout-nonce', '.Values.apiGateway.rolloutNonce'],
   ['api-rate-limit-enabled', '.Values.runtime.apiRateLimitEnabled'],
@@ -119,6 +122,8 @@ const HELM_VALUE_PLACEHOLDERS = new Map([
 
 const HELM_QUOTED_VALUE_PLACEHOLDERS = new Set([
   'api-gateway-rollout-nonce',
+  'device-identity-rollout-nonce',
+  'mongodb-authority-rollout-nonce',
   'operations-ledger-rollout-nonce',
 ]);
 
@@ -176,6 +181,38 @@ export const HPA_MANAGED_DEPLOYMENTS = new Set([
   'turn',
   'watchlist-service',
   'web',
+]);
+
+const CRITICAL_SCHEDULING_DEPLOYMENTS = new Set([
+  'api-gateway-alerts',
+  'api-gateway-core',
+  'mobile-experience-service',
+  'signaling',
+  'topology-service',
+  'web',
+]);
+
+const WORKLOAD_RESOURCE_VALUE_KEYS = new Map([
+  ['analytics-service', ['analytics-service', 'analyticsService']],
+  ['api-gateway-core', ['api-gateway-core', 'apiGatewayCore']],
+  ['clamav', ['clamav', 'clamav']],
+  ['keycloak', ['keycloak', 'keycloak']],
+  ['live-transcoder', ['live-transcoder', 'liveTranscoder']],
+  ['topology-service', ['topology-service', 'topologyService']],
+  ['vernemq', ['vernemq', 'vernemq']],
+  ['web', ['web', 'web']],
+]);
+
+const MOBILE_NOTIFICATION_SUBSCRIBER_DEPLOYMENTS = new Set([
+  'alerts-service',
+  'mobile-experience-service',
+  'reports-service',
+]);
+
+const MOBILE_NOTIFICATION_SUBSCRIBER_SECRET_PROVIDERS = new Set([
+  'alerts-service-secret-manager-placeholder',
+  'mobile-experience-secret-manager-placeholder',
+  'reports-service-secret-manager-placeholder',
 ]);
 
 const TURN_RELAY_PORT_MIN = 49152;
@@ -1287,12 +1324,206 @@ function wrapTopologyIamTlsResources(dumped, document) {
   return lines.join('\n');
 }
 
+function wrapKeycloakCloudSqlProxy(dumped, document) {
+  if (document?.kind !== 'Deployment' || document?.metadata?.name !== 'keycloak') {
+    return dumped;
+  }
+  const lines = dumped.split('\n');
+  const markerIndex = lines.indexOf('          name: cloud-sql-proxy');
+  if (markerIndex < 0) {
+    throw new Error('keycloak Cloud SQL proxy container marker missing');
+  }
+  let start = markerIndex;
+  while (start >= 0 && !lines[start].startsWith('        - ')) start -= 1;
+  let end = markerIndex + 1;
+  while (
+    end < lines.length &&
+    !lines[end].startsWith('        - ') &&
+    !/^\s{0,7}\S/.test(lines[end])
+  ) {
+    end += 1;
+  }
+  lines.splice(end, 0, '        {{- end }}');
+  lines.splice(start, 0, '        {{- if eq .Values.dataPlane.postgres.backend "cloudsql" }}');
+  return lines.join('\n');
+}
+
+function materializeCriticalScheduling(dumped, document) {
+  const name = document?.metadata?.name;
+  if (document?.kind !== 'Deployment' || !CRITICAL_SCHEDULING_DEPLOYMENTS.has(name)) {
+    return dumped;
+  }
+  const lines = dumped.split('\n');
+  const templateIndex = lines.indexOf('  template:');
+  const podSpecIndex = lines.indexOf('    spec:', templateIndex + 1);
+  if (templateIndex < 0 || podSpecIndex < 0) {
+    throw new Error('critical scheduling pod spec marker missing for ' + name);
+  }
+  lines.splice(
+    podSpecIndex + 1,
+    0,
+    '{{ include "veyviz-hub.criticalScheduling" (dict "root" . "name" "' +
+      name +
+      '") | nindent 6 }}',
+  );
+  return lines.join('\n');
+}
+
+function materializeWorkloadResources(dumped, document) {
+  const name = document?.metadata?.name;
+  const mapping = WORKLOAD_RESOURCE_VALUE_KEYS.get(name);
+  if (!mapping || !['Deployment', 'StatefulSet'].includes(document?.kind)) {
+    return dumped;
+  }
+  const [containerName, valuesKey] = mapping;
+  const lines = dumped.split('\n');
+  const markerIndex = lines.indexOf('          name: ' + containerName);
+  if (markerIndex < 0) {
+    throw new Error('workload resource container marker missing for ' + name + '/' + containerName);
+  }
+  const nextContainerIndex = lines.findIndex(
+    (line, index) => index > markerIndex && line.startsWith('        - '),
+  );
+  const resourceIndex = lines.findIndex(
+    (line, index) =>
+      index > markerIndex &&
+      (nextContainerIndex < 0 || index < nextContainerIndex) &&
+      line === '          resources:',
+  );
+  if (resourceIndex < 0) {
+    throw new Error('workload resource block missing for ' + name + '/' + containerName);
+  }
+  let end = resourceIndex + 1;
+  while (
+    end < lines.length &&
+    (lines[end].startsWith('            ') || lines[end].trim() === '')
+  ) {
+    end += 1;
+  }
+  lines.splice(
+    resourceIndex,
+    end - resourceIndex,
+    '          resources:',
+    '{{ toYaml .Values.workloadResources.' + valuesKey + ' | nindent 12 }}',
+  );
+  return lines.join('\n');
+}
+
+function wrapMobileNotificationSubscriberToken(dumped, document) {
+  const name = document?.metadata?.name;
+  const lines = dumped.split('\n');
+  if (document?.kind === 'Deployment' && MOBILE_NOTIFICATION_SUBSCRIBER_DEPLOYMENTS.has(name)) {
+    const markerIndex = lines.indexOf(
+      '            - name: MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN_FILE',
+    );
+    if (markerIndex < 0) {
+      throw new Error('subscriber token env marker missing for ' + name);
+    }
+    let end = markerIndex + 1;
+    while (end < lines.length && lines[end].startsWith('              ')) end += 1;
+    lines.splice(end, 0, '            {{- end }}');
+    lines.splice(
+      markerIndex,
+      0,
+      '            {{- if .Values.mobileApi.alertFactConsumerEnabled }}',
+    );
+    return lines.join('\n');
+  }
+  if (
+    document?.kind === 'SecretProviderClass' &&
+    MOBILE_NOTIFICATION_SUBSCRIBER_SECRET_PROVIDERS.has(name)
+  ) {
+    const markerIndex = lines.findIndex(
+      (line) => line.includes('path:') && line.includes('MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN'),
+    );
+    if (markerIndex < 0) {
+      throw new Error('subscriber token SecretProviderClass marker missing for ' + name);
+    }
+    let start = markerIndex;
+    while (start >= 0 && !lines[start].startsWith('      - resourceName:')) start -= 1;
+    let end = markerIndex + 1;
+    while (
+      end < lines.length &&
+      !lines[end].startsWith('      - resourceName:') &&
+      !/^\s{0,5}\S/.test(lines[end])
+    ) {
+      end += 1;
+    }
+    lines.splice(end, 0, '      {{- end }}');
+    lines.splice(start, 0, '      {{- if .Values.mobileApi.alertFactConsumerEnabled }}');
+    return lines.join('\n');
+  }
+  return dumped;
+}
 function materializeProfileOwnedWorkloadPolicy(dumped, document) {
   if (document?.kind !== 'Deployment' || document?.metadata?.name !== 'cloud-processor')
     return dumped;
   if (!/^  replicas: 0$/m.test(dumped))
     throw new Error('cloud-processor canonical replicas marker missing');
   return dumped.replace(/^  replicas: 0$/m, '  replicas: {{ .Values.cloudProcessor.replicas }}');
+}
+
+function optionalProviderCondition(runtimeValueName) {
+  return `eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "${runtimeValueName}")) "true"`;
+}
+
+function wrapYamlListItem(lines, marker, condition, documentName) {
+  const markerIndexes = lines
+    .map((line, index) => (line.includes(marker) ? index : -1))
+    .filter((index) => index >= 0);
+  if (markerIndexes.length !== 1) {
+    throw new Error(
+      `${documentName} optional provider marker ${marker} must occur exactly once; found ${markerIndexes.length}`,
+    );
+  }
+
+  const start = markerIndexes[0];
+  const indentation = lines[start].match(/^(\s*)/)?.[1] ?? '';
+  let end = start + 1;
+  while (end < lines.length) {
+    const line = lines[end];
+    if (!line.trim()) {
+      end += 1;
+      continue;
+    }
+    const nextIndentation = line.match(/^(\s*)/)?.[1].length ?? 0;
+    if (nextIndentation <= indentation.length) break;
+    end += 1;
+  }
+
+  lines.splice(end, 0, `${indentation}{{ end }}`);
+  lines.splice(start, 0, `${indentation}{{ if ${condition} }}`);
+}
+
+function wrapOptionalProviderBindings(dumped, document) {
+  const documentName = document?.metadata?.name ?? '';
+  const bindingKey = `${document?.kind ?? ''}/${documentName}`;
+  const bindings = {
+    'SecretProviderClass/alerts-service-secret-manager-placeholder': [
+      ['-alerts-twilio-auth-token/versions/', 'alerts-twilio-enabled'],
+    ],
+    'Deployment/alerts-service': [['name: TWILIO_AUTH_TOKEN_FILE', 'alerts-twilio-enabled']],
+    'SecretProviderClass/forensics-service-secret-manager-placeholder': [
+      ['key: FORENSICS_PROCESSOR_BEARER_TOKEN', 'forensics-processor-enabled'],
+      ['-forensics-processor-bearer-token/versions/', 'forensics-processor-enabled'],
+    ],
+    'Deployment/forensics-service': [
+      ['name: FORENSICS_PROCESSOR_BEARER_TOKEN', 'forensics-processor-enabled'],
+    ],
+    'SecretProviderClass/reports-service-secret-manager-placeholder': [
+      ['-reports-summary-llm-api-key/versions/', 'report-summary-llm-enabled'],
+    ],
+    'Deployment/reports-service': [
+      ['name: REPORT_SUMMARY_LLM_API_KEY_FILE', 'report-summary-llm-enabled'],
+    ],
+  }[bindingKey];
+  if (!bindings) return dumped;
+
+  const lines = dumped.split('\n');
+  for (const [marker, runtimeValueName] of bindings) {
+    wrapYamlListItem(lines, marker, optionalProviderCondition(runtimeValueName), documentName);
+  }
+  return lines.join('\n');
 }
 
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
@@ -1304,7 +1535,12 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
         sortKeys: false,
       });
       dumped = wrapTopologyIamTlsResources(dumped, document);
+      dumped = wrapKeycloakCloudSqlProxy(dumped, document);
+      dumped = materializeCriticalScheduling(dumped, document);
+      dumped = materializeWorkloadResources(dumped, document);
+      dumped = wrapMobileNotificationSubscriberToken(dumped, document);
       dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
+      dumped = wrapOptionalProviderBindings(dumped, document);
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;
@@ -1338,6 +1574,12 @@ function helmConditionForRuntimeDocument(document) {
     labels['veyviz.io/service-pack'] ?? labels['veyviz.io/service-pack-slice'] ?? '';
   if (!SERVICE_PACKS_WITH_MODULE_GATES.has(servicePack)) {
     return '';
+  }
+  if (
+    document?.kind === 'NetworkPolicy' &&
+    document?.metadata?.name === 'forensics-processor-egress-placeholder'
+  ) {
+    return `{{- if and (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "${servicePack}")) "true") (${optionalProviderCondition('forensics-processor-enabled')}) }}`;
   }
   if (document?.kind === 'Job' && document?.metadata?.name === 'forensics-migrate') {
     return `{{- if and (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "${servicePack}")) "true") .Values.runtime.forensicsRunMigrations }}`;

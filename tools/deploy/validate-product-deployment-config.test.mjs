@@ -260,28 +260,15 @@ test('Terraform tenant vars declare every Helm-rendered Secret Manager shell for
   }
 });
 
-test('veyviz-product live-video materializer can read every SecretProviderClass object', async () => {
+test('veyviz-product live-video materializer can read only its synchronized objects', async () => {
   const file = 'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json';
   const tfvars = JSON.parse(await fs.readFile(file, 'utf8'));
   const materializer = 'secret-materializer-live-video';
   const requiredSuffixes = [
     'live-video-internal-service-token',
-    'live-video-ws-ticket-secret',
     'live-video-mqtt-password',
-    'live-video-redis-url',
-    'live-video-device-ca-cert',
-    'live-video-mqtt-client-cert',
-    'live-video-mqtt-client-key',
-    'live-video-mqtt-server-cert',
-    'live-video-mqtt-server-key',
-    'live-video-mediamtx-webrtc-cert',
-    'live-video-mediamtx-webrtc-key',
-    'live-video-turn-static-auth-secret',
-    'live-video-turn-pass',
-    'live-video-turn-tls-cert',
-    'live-video-turn-tls-key',
-    'live-video-internal-http-ca-cert',
     'live-video-processor-ai-bearer-token',
+    'live-video-turn-static-auth-secret',
   ];
 
   for (const suffix of requiredSuffixes) {

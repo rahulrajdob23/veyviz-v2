@@ -28,6 +28,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mobile-experience-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: operations-ledger-service
       ports:
         - protocol: TCP
           port: 7001

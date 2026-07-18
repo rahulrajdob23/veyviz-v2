@@ -50,6 +50,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: iam-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
       ports:
         - protocol: TCP
           port: 5000

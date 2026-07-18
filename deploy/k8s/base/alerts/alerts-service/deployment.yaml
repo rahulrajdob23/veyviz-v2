@@ -21,6 +21,7 @@ spec:
         veyviz.io/capability-pack: alerts
         veyviz.io/service-pack: alerts
       annotations:
+        db.veyviz.com/authority-rollout: <mongodb-authority-rollout-nonce>
         bindings.veyviz.com/profile: alerts-config-secret-bindings
         config.veyviz.com/configmap-ref: alerts-service-config
         config.veyviz.com/internal-token-contract-version: v2
@@ -68,6 +69,8 @@ spec:
                   key: TOPOLOGY_SERVICE_PORT
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN_FILE
+              value: /run/secrets/veyviz/MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN
             - name: ALERTS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: WATCHLIST_REDIS_URL_FILE

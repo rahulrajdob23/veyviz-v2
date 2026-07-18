@@ -7028,6 +7028,7 @@ spec:
         config.veyviz.com/ref-kind: alerts-config-ref
         connectivity.veyviz.com/internal-routes: alerts.create,alerts.ingest,alerts.list,alerts.stats
         connectivity.veyviz.com/public-https-routes: none
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         db.veyviz.com/endpoint-refs: alerts-mongodb,alerts-redis
         identity.veyviz.com/service-account-ref: alerts-service
         secrets.veyviz.com/delivery: csi-file-mount
@@ -7044,7 +7045,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-alerts-service-config: sha256:72771488a08d5c2a70749bde2d877c2f450d5e53f4960d5e850521ed331bf23c
-        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:1494a0b06a12930674a53e43674e91f0a4ab739fcfd163f50f8a406e9378edfb
+        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:ee78399d8fb5ac07d37a36149d93bf88195852a207c82ea7271e3b8c3cef943f
       labels:
         app.kubernetes.io/component: alerts
         app.kubernetes.io/name: alerts-service
@@ -7070,14 +7071,20 @@ spec:
                   name: alerts-service-config
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            {{- if .Values.mobileApi.alertFactConsumerEnabled }}
+            - name: MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN_FILE
+              value: /run/secrets/veyviz/MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN
+            {{- end }}
             - name: ALERTS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: WATCHLIST_REDIS_URL_FILE
               value: /run/secrets/veyviz/WATCHLIST_REDIS_URL
             - name: AISENSY_API_CAMPAIGN_KEY_FILE
               value: /run/secrets/veyviz/AISENSY_API_CAMPAIGN_KEY
+            {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled")) "true" }}
             - name: TWILIO_AUTH_TOKEN_FILE
               value: /run/secrets/veyviz/TWILIO_AUTH_TOKEN
+            {{ end }}
             - name: SMTP_PASSWORD_FILE
               value: /run/secrets/veyviz/SMTP_PASSWORD
           envFrom:
@@ -7177,6 +7184,7 @@ spec:
         config.veyviz.com/ref-kind: analytics-config-ref
         connectivity.veyviz.com/internal-routes: analytics.perimeters,analytics.history,analytics.kpis,analytics.lnpr
         connectivity.veyviz.com/public-https-routes: none
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         db.veyviz.com/endpoint-refs: analytics-mongodb,analytics-redis
         identity.veyviz.com/service-account-ref: analytics-service
         secrets.veyviz.com/delivery: csi-file-mount
@@ -7244,12 +7252,7 @@ spec:
             tcpSocket:
               port: tcp
           resources:
-            limits:
-              cpu: 300m
-              memory: 384Mi
-            requests:
-              cpu: 10m
-              memory: 64Mi
+{{ toYaml .Values.workloadResources.analyticsService | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -7350,6 +7353,7 @@ spec:
         veyviz.io/capability-pack: alerts
         veyviz.io/service-pack: alerts
     spec:
+{{ include "veyviz-hub.criticalScheduling" (dict "root" . "name" "api-gateway-alerts") | nindent 6 }}
       automountServiceAccountToken: false
       containers:
         - env:
@@ -7498,6 +7502,7 @@ spec:
         veyviz.io/capability-pack: platform-core
         veyviz.io/service-pack: platform-core
     spec:
+{{ include "veyviz-hub.criticalScheduling" (dict "root" . "name" "api-gateway-core") | nindent 6 }}
       automountServiceAccountToken: false
       containers:
         - env:
@@ -7511,6 +7516,8 @@ spec:
               value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
             - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
+            - name: LIVE_VIDEO_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/LIVE_VIDEO_INTERNAL_SERVICE_TOKEN
             - name: METRICS_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/METRICS_INTERNAL_TOKEN
             - name: JWT_SIGNING_PRIVATE_KEY_FILE
@@ -7565,12 +7572,7 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 10
           resources:
-            limits:
-              cpu: 500m
-              memory: 512Mi
-            requests:
-              cpu: 25m
-              memory: 128Mi
+{{ toYaml .Values.workloadResources.apiGatewayCore | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -7678,12 +7680,7 @@ spec:
             tcpSocket:
               port: clamd
           resources:
-            limits:
-              cpu: '1'
-              memory: 2Gi
-            requests:
-              cpu: 20m
-              memory: 512Mi
+{{ toYaml .Values.workloadResources.clamav | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -7777,7 +7774,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-cloud-processor-config: sha256:591404da9d1eae4eb1c3e5ac11c42a0d83390ee9618e92c4b821f419ec6c7a4d
-        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:3c0f61cfb658ce5e30423dfcf73e5e0e25dcd8ea99ee803af8d7ce7119e00d63
+        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
         app.kubernetes.io/name: cloud-processor
@@ -7886,6 +7883,7 @@ spec:
         connectivity.veyviz.com/public-https-routes: none
         db.veyviz.com/endpoint-refs: device-identity-postgres
         identity.veyviz.com/service-account-ref: device-identity-service
+        rollout.veyviz.com/device-identity-nonce: '{{ .Values.deviceIdentity.rolloutNonce | default "" }}'
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mount-path: /run/secrets/veyviz
         secrets.veyviz.com/placeholder-ref: device-identity-service-secret-manager-owner-v2
@@ -8053,7 +8051,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-forensics-service-config: sha256:3f63eef41ac18b994e7027383c2822fff025b1e1ad8ca6d137eda32c57abc054
-        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:cdac7c3f93cf67a8f2a73000f544c782f28c53a2599656e4fb0c8db66e6147f8
+        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9
       labels:
         app.kubernetes.io/component: forensics
         app.kubernetes.io/name: forensics-service
@@ -8083,12 +8081,14 @@ spec:
                   key: FORENSICS_SERVICE_JWT_SECRETS
                   name: forensics-service-secrets-placeholder
                   optional: true
+            {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true" }}
             - name: FORENSICS_PROCESSOR_BEARER_TOKEN
               valueFrom:
                 secretKeyRef:
                   key: FORENSICS_PROCESSOR_BEARER_TOKEN
                   name: forensics-service-secrets-placeholder
                   optional: true
+            {{ end }}
           envFrom:
             - configMapRef:
                 name: forensics-service-config
@@ -8179,6 +8179,7 @@ spec:
         bindings.veyviz.com/profile: integrations-config-secret-bindings
         config.veyviz.com/configmap-ref: integration-dispatcher-config
         config.veyviz.com/ref-kind: integrations-config-ref
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         db.veyviz.com/endpoint-refs: integration-dispatcher-mongodb,integration-dispatcher-redis
         identity.veyviz.com/service-account-ref: integration-dispatcher
         network.veyviz.com/default-public-webhook-egress: denied
@@ -8334,6 +8335,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
+        {{- if eq .Values.dataPlane.postgres.backend "cloudsql" }}
         - args:
             - '--private-ip'
             - '--structured-logs'
@@ -8356,6 +8358,7 @@ spec:
                 - ALL
             readOnlyRootFilesystem: true
             runAsNonRoot: true
+        {{- end }}
         - args:
             - start
           env:
@@ -8413,12 +8416,7 @@ spec:
             successThreshold: 1
             timeoutSeconds: 5
           resources:
-            limits:
-              cpu: '1'
-              memory: 1Gi
-            requests:
-              cpu: 50m
-              memory: 384Mi
+{{ toYaml .Values.workloadResources.keycloak | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -8502,7 +8500,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-live-transcoder-config: sha256:4b99656a0329d1a970bb9e61a3c852a59b9cf9127758eadfebdb6ba083f4cecb
-        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:3c0f61cfb658ce5e30423dfcf73e5e0e25dcd8ea99ee803af8d7ce7119e00d63
+        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
         app.kubernetes.io/name: live-transcoder
@@ -8529,12 +8527,7 @@ spec:
           imagePullPolicy: IfNotPresent
           name: live-transcoder
           resources:
-            limits:
-              cpu: '2'
-              memory: 2Gi
-            requests:
-              cpu: 25m
-              memory: 128Mi
+{{ toYaml .Values.workloadResources.liveTranscoder | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -8623,7 +8616,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-mediamtx-config: sha256:dfebe8aafbb66a2472fa09df5f8bbf23d5eae963e7848fb820fbcbf4e482d9aa
-        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:3c0f61cfb658ce5e30423dfcf73e5e0e25dcd8ea99ee803af8d7ce7119e00d63
+        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
         app.kubernetes.io/name: mediamtx
@@ -8739,6 +8732,7 @@ spec:
         config.veyviz.com/internal-token-contract-version: v2
         connectivity.veyviz.com/internal-routes: mobile.v1.dto-composition
         connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         identity.veyviz.com/service-account-ref: mobile-experience-service
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mobile-mongo-authority-contract: v1
@@ -8750,7 +8744,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-mobile-experience-service-config: sha256:88e797cf38a6e61807a36662355135fb8035668917cdb31dfd6289a53e771a0e
-        checksum.veyviz.com/secretproviderclass-mobile-experience-secret-manag-f876e01224da: sha256:c545c387c92ba9c8c2af19db26e9d3f29440a59da21770bcce25e6aac4dd24be
+        checksum.veyviz.com/secretproviderclass-mobile-experience-secret-manag-f876e01224da: sha256:249bf5526aa16f91c79cdb9c3f10e41049d7252ff958ab667eeae96b3736fd8e
       labels:
         app.kubernetes.io/component: platform-core
         app.kubernetes.io/name: mobile-experience-service
@@ -8761,11 +8755,16 @@ spec:
         veyviz.io/capability-pack: platform-core
         veyviz.io/service-pack: platform-core
     spec:
+{{ include "veyviz-hub.criticalScheduling" (dict "root" . "name" "mobile-experience-service") | nindent 6 }}
       automountServiceAccountToken: false
       containers:
         - env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            {{- if .Values.mobileApi.alertFactConsumerEnabled }}
+            - name: MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN_FILE
+              value: /run/secrets/veyviz/MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN
+            {{- end }}
             - name: MOBILE_EXPERIENCE_MONGO_URI_FILE
               value: /run/secrets/veyviz/MOBILE_EXPERIENCE_MONGO_URI
           envFrom:
@@ -8876,7 +8875,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-mqtt-bridge-config: sha256:60f9b31d5b7fc3e4ac28e9eeb79c94d5d732d8f0618a53fb5b844cd5035c1354
-        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:3c0f61cfb658ce5e30423dfcf73e5e0e25dcd8ea99ee803af8d7ce7119e00d63
+        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
         app.kubernetes.io/name: mqtt-bridge
@@ -8990,6 +8989,7 @@ spec:
         config.veyviz.com/configmap-ref: operations-ledger-config
         config.veyviz.com/ref-kind: platform-core-config-ref
         connectivity.veyviz.com/public-https-routes: none
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         db.veyviz.com/endpoint-refs: operations-ledger-mongodb
         identity.veyviz.com/service-account-ref: operations-ledger-service
         rollout.veyviz.com/nonce: '{{ .Values.operationsLedger.rolloutNonce | default "" }}'
@@ -9124,6 +9124,7 @@ spec:
         config.veyviz.com/ref-kind: recordings-config-ref
         connectivity.veyviz.com/internal-routes: recordings.list,recordings.get,recordings.signed_url,recordings.delete,recordings.ingest
         connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         db.veyviz.com/endpoint-refs: recordings-mongodb
         identity.veyviz.com/service-account-ref: recordings-service
         secrets.veyviz.com/delivery: csi-file-mount
@@ -9259,6 +9260,7 @@ spec:
         config.veyviz.com/ref-kind: reports-config-ref
         connectivity.veyviz.com/internal-routes: reports.run,reports.summary,reports.upload,reports.template_data,reports.template_html,reports.recipients
         connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         db.veyviz.com/endpoint-refs: reports-mongodb
         email.veyviz.com/delivery-ref: reports-smtp
         identity.veyviz.com/service-account-ref: reports-service
@@ -9281,7 +9283,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-reports-service-config: sha256:8623de09532660953b4a5bb4b949961f35199bcbcdd938812c5d4ded750efde0
-        checksum.veyviz.com/secretproviderclass-reports-service-secret-manager-placeholder: sha256:e8f7ec5c156b15b417e493b2daf4890d14cf24dc1bc69723c99d49c4cab7c37f
+        checksum.veyviz.com/secretproviderclass-reports-service-secret-manager-placeholder: sha256:4e627f34fb815e952619c5821a87448f95cfbf6d6a195e25634d5db603567906
       labels:
         app.kubernetes.io/component: reports
         app.kubernetes.io/name: reports-service
@@ -9297,14 +9299,20 @@ spec:
         - env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            {{- if .Values.mobileApi.alertFactConsumerEnabled }}
+            - name: MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN_FILE
+              value: /run/secrets/veyviz/MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN
+            {{- end }}
             - name: REPORTS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: SMTP_USER_FILE
               value: /run/secrets/veyviz/SMTP_USER
             - name: SMTP_PASS_FILE
               value: /run/secrets/veyviz/SMTP_PASS
+            {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-summary-llm-enabled")) "true" }}
             - name: REPORT_SUMMARY_LLM_API_KEY_FILE
               value: /run/secrets/veyviz/REPORT_SUMMARY_LLM_API_KEY
+            {{ end }}
           envFrom:
             - configMapRef:
                 name: reports-service-config
@@ -9480,6 +9488,7 @@ spec:
   template:
     metadata:
       annotations:
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         veyviz.io/gitops-entrypoint: env-cost-cell
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
@@ -9640,7 +9649,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-signaling-config: sha256:5b39521b568fa342dec4a95a351528e3465e144723e094bd689aaa5a6678fe8b
-        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:3c0f61cfb658ce5e30423dfcf73e5e0e25dcd8ea99ee803af8d7ce7119e00d63
+        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
         checksum.veyviz.com/secretproviderclass-signaling-owner-secret-manager-owner-v2: sha256:49c56468ac20d61be4b8b7a61d99f5cdbd9ddbc26801b2bc6de656bce0139e09
       labels:
         app.kubernetes.io/component: live-video
@@ -9652,6 +9661,7 @@ spec:
         veyviz.io/capability-pack: live-video
         veyviz.io/service-pack: live-video
     spec:
+{{ include "veyviz-hub.criticalScheduling" (dict "root" . "name" "signaling") | nindent 6 }}
       automountServiceAccountToken: false
       containers:
         - env:
@@ -9766,6 +9776,7 @@ spec:
         config.veyviz.com/configmap-ref: topology-service-config
         config.veyviz.com/ref-kind: platform-core-config-ref
         connectivity.veyviz.com/public-https-routes: none
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         db.veyviz.com/endpoint-refs: topology-mongodb,topology-redis
         identity.veyviz.com/service-account-ref: topology-service
         secrets.veyviz.com/delivery: csi-file-mount
@@ -9790,6 +9801,7 @@ spec:
         veyviz.io/capability-pack: platform-core
         veyviz.io/service-pack: platform-core
     spec:
+{{ include "veyviz-hub.criticalScheduling" (dict "root" . "name" "topology-service") | nindent 6 }}
       automountServiceAccountToken: true
       containers:
         - env:
@@ -9841,12 +9853,7 @@ spec:
             tcpSocket:
               port: http
           resources:
-            limits:
-              cpu: 300m
-              memory: 384Mi
-            requests:
-              cpu: 10m
-              memory: 64Mi
+{{ toYaml .Values.workloadResources.topologyService | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -9869,7 +9876,7 @@ spec:
             - '-db'
             - '-f'
             - /usr/local/etc/haproxy/topology-to-iam.cfg
-          image: haproxy:3.1-alpine
+          image: '{{ include "veyviz-hub.image" (dict "root" . "name" "haproxy" "default" "haproxy:3.1-alpine") }}'
           name: iam-tls-client
           resources:
             limits:
@@ -9965,7 +9972,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-turn-config: sha256:ac886c0a5542fdf0199269c0de10205a64785fcc47338ebc97d90d1921d12737
-        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:3c0f61cfb658ce5e30423dfcf73e5e0e25dcd8ea99ee803af8d7ce7119e00d63
+        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
         app.kubernetes.io/name: turn
@@ -10090,6 +10097,7 @@ spec:
         config.veyviz.com/ref-kind: watchlist-config-ref
         connectivity.veyviz.com/internal-routes: watchlist.list,watchlist.get,watchlist.create,watchlist.update,watchlist.delete,watchlist.snapshot,watchlist.changes,watchlist.sync-config.get,watchlist.sync-config.upsert,watchlist.ingest_alert_match
         connectivity.veyviz.com/public-https-routes: none-direct-service-internal-only
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
         db.veyviz.com/endpoint-refs: watchlist-mongodb,watchlist-redis
         identity.veyviz.com/service-account-ref: watchlist-service
         secrets.veyviz.com/delivery: csi-file-mount
@@ -10242,6 +10250,7 @@ spec:
         veyviz.io/capability-pack: platform-core
         veyviz.io/service-pack: platform-core
     spec:
+{{ include "veyviz-hub.criticalScheduling" (dict "root" . "name" "web") | nindent 6 }}
       automountServiceAccountToken: false
       containers:
         - env:
@@ -10296,12 +10305,7 @@ spec:
             successThreshold: 1
             timeoutSeconds: 5
           resources:
-            limits:
-              cpu: 500m
-              memory: 512Mi
-            requests:
-              cpu: 10m
-              memory: 128Mi
+{{ toYaml .Values.workloadResources.web | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -10390,7 +10394,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-vernemq-config: sha256:52af32ac839c8aac3d0f42289a6aa6fae32708f01f8d207ea6e0f9d354ab0f72
-        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:3c0f61cfb658ce5e30423dfcf73e5e0e25dcd8ea99ee803af8d7ce7119e00d63
+        checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
         app.kubernetes.io/name: vernemq
@@ -10427,12 +10431,7 @@ spec:
             tcpSocket:
               port: mqtts
           resources:
-            limits:
-              cpu: '1'
-              memory: 1Gi
-            requests:
-              cpu: 25m
-              memory: 128Mi
+{{ toYaml .Values.workloadResources.vernemq | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -10550,7 +10549,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-forensics-service-config: sha256:3f63eef41ac18b994e7027383c2822fff025b1e1ad8ca6d137eda32c57abc054
-        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:cdac7c3f93cf67a8f2a73000f544c782f28c53a2599656e4fb0c8db66e6147f8
+        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9
       labels:
         app.kubernetes.io/component: forensics
         app.kubernetes.io/name: forensics-migrate
@@ -10727,6 +10726,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mobile-experience-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: operations-ledger-service
       ports:
         - port: 7001
           protocol: TCP
@@ -11003,11 +11005,12 @@ spec:
     - Egress
 {{- end }}
 ---
-{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "forensics")) "true" }}
+{{- if and (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "forensics")) "true") (eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true") }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   annotations:
+    connectivity.veyviz.com/activation-ref: forensics-processor-enabled
     connectivity.veyviz.com/egress-surface: processor-egress-placeholder
     connectivity.veyviz.com/real-hosts-in-base: 'false'
     connectivity.veyviz.com/real-ip-blocks-in-base: 'false'
@@ -11031,9 +11034,15 @@ spec:
         - port: 443
           protocol: TCP
       to:
-        - namespaceSelector:
-            matchLabels:
-              egress.veyviz.com/surface: processor-egress-placeholder
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
   podSelector:
     matchLabels:
       veyviz.io/service-pack: forensics
@@ -11371,6 +11380,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: iam-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
       ports:
         - port: 5000
           protocol: TCP
@@ -11602,6 +11614,15 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
+      ports:
+        - port: 7001
+          protocol: TCP
+        - port: 7012
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: api-gateway-alerts
       ports:
         - port: 7001
@@ -11756,6 +11777,13 @@ spec:
       ports:
         - port: 7001
           protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
+      ports:
+        - port: 7001
+          protocol: TCP
   podSelector:
     matchLabels:
       veyviz.io/service-pack: recordings
@@ -11872,6 +11900,13 @@ spec:
       ports:
         - port: 7001
           protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
+      ports:
+        - port: 7001
+          protocol: TCP
   podSelector:
     matchLabels:
       veyviz.io/service-pack: watchlist
@@ -11904,12 +11939,18 @@ spec:
     secrets: |
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
+      {{- if .Values.mobileApi.alertFactConsumerEnabled }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mobile-notification-subscriber-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN"
+      {{- end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "MONGO_URI"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-redis-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "WATCHLIST_REDIS_URL"
+      {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled")) "true" }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-twilio-auth-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "TWILIO_AUTH_TOKEN"
+      {{ end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-aisensy-api-campaign-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "AISENSY_API_CAMPAIGN_KEY"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-smtp-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
@@ -12124,8 +12165,12 @@ spec:
         path: "FORENSICS_SERVICE_JWT_SECRET"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-service-jwt-secrets/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "FORENSICS_SERVICE_JWT_SECRETS"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-dependency-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "FORENSICS_DEPENDENCY_JWT_SECRET"
+      {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true" }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-processor-bearer-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "FORENSICS_PROCESSOR_BEARER_TOKEN"
+      {{ end }}
   provider: gke
   secretObjects:
     - data:
@@ -12135,8 +12180,12 @@ spec:
           objectName: FORENSICS_SERVICE_JWT_SECRET
         - key: FORENSICS_SERVICE_JWT_SECRETS
           objectName: FORENSICS_SERVICE_JWT_SECRETS
+        - key: FORENSICS_DEPENDENCY_JWT_SECRET
+          objectName: FORENSICS_DEPENDENCY_JWT_SECRET
+        {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true" }}
         - key: FORENSICS_PROCESSOR_BEARER_TOKEN
           objectName: FORENSICS_PROCESSOR_BEARER_TOKEN
+        {{ end }}
       secretName: forensics-service-secrets-placeholder
       type: Opaque
 {{- end }}
@@ -12167,7 +12216,7 @@ metadata:
 spec:
   parameters:
     secrets: |
-      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-live-video-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-live-video-ws-ticket-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "WS_TICKET_SECRET"
@@ -12242,6 +12291,10 @@ spec:
     secrets: |
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
+      {{- if .Values.mobileApi.alertFactConsumerEnabled }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mobile-notification-subscriber-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN"
+      {{- end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mobile-experience-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "MOBILE_EXPERIENCE_MONGO_URI"
   provider: gke
@@ -12333,14 +12386,20 @@ spec:
     secrets: |
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
+      {{- if .Values.mobileApi.alertFactConsumerEnabled }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mobile-notification-subscriber-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN"
+      {{- end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-reports-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "MONGO_URI"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-reports-smtp-user/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "SMTP_USER"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-reports-smtp-pass/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "SMTP_PASS"
+      {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-summary-llm-enabled")) "true" }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-reports-summary-llm-api-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "REPORT_SUMMARY_LLM_API_KEY"
+      {{ end }}
   provider: gke
 {{- end }}
 ---

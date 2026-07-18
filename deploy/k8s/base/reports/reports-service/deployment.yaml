@@ -21,6 +21,7 @@ spec:
         veyviz.io/capability-pack: reports
         veyviz.io/service-pack: reports
       annotations:
+        db.veyviz.com/authority-rollout: <mongodb-authority-rollout-nonce>
         bindings.veyviz.com/profile: reports-config-secret-bindings
         config.veyviz.com/configmap-ref: reports-service-config
         config.veyviz.com/internal-token-contract-version: v2
@@ -64,6 +65,8 @@ spec:
           env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN_FILE
+              value: /run/secrets/veyviz/MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN
             - name: REPORTS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: SMTP_USER_FILE

@@ -63,6 +63,7 @@ const runtimeClients = [
   ['reports', 'reports-service'],
   ['runtime-config', 'runtime-config-controller'],
   ['platform-core', 'topology-service'],
+  ['platform-core', 'mobile-experience-service'],
   ['watchlist', 'watchlist-service'],
 ];
 
@@ -71,7 +72,7 @@ test('greenfield Mongo bootstrap is unauthenticated and admits only bootstrap au
   const policy = policyDocument(output);
 
   assert.doesNotMatch(output, /--keyFile=\/run\/mongodb-auth\/keyfile/);
-  assert.doesNotMatch(output, /\n\s+- --auth\n/);
+  assert.doesNotMatch(output, /\r?\n\s+- --auth\r?\n/);
   for (const [component, name] of bootstrapClients) {
     assert.match(policy, selectorPattern(component, name));
   }
@@ -88,7 +89,7 @@ test('greenfield Mongo enforced state admits exact authenticated clients and pro
   const proof = readFileSync(`${chart}/templates/mongodb-auth-proof.yaml`, 'utf8');
 
   assert.match(output, /--keyFile=\/run\/mongodb-auth\/keyfile/);
-  assert.match(output, /\n\s+- --auth\n/);
+  assert.match(output, /\r?\n\s+- --auth\r?\n/);
   for (const [component, name] of [...bootstrapClients, ...runtimeClients]) {
     assert.match(policy, selectorPattern(component, name));
   }
@@ -132,8 +133,14 @@ test('greenfield Mongo establishes a writable primary before dependent bootstrap
   const keycloakTemplate = readFileSync(`${chart}/templates/keycloak-prod-bootstrap.yaml`, 'utf8');
 
   assert.match(mongoTemplate, /name: .*mongodb.*-init[\s\S]*?helm\.sh\/hook-weight.*"10"/);
-  assert.match(mongoTemplate, /name: .*mongodb.*-user-reconcile[\s\S]*?helm\.sh\/hook-weight.*"15"/);
-  assert.match(keycloakTemplate, /name: keycloak-prod-bootstrap[\s\S]*?helm\.sh\/hook-weight.*"20"/);
+  assert.match(
+    mongoTemplate,
+    /name: .*mongodb.*-user-reconcile[\s\S]*?helm\.sh\/hook-weight.*"15"/,
+  );
+  assert.match(
+    keycloakTemplate,
+    /name: keycloak-prod-bootstrap[\s\S]*?helm\.sh\/hook-weight.*"20"/,
+  );
   assert.match(mongoTemplate, /initialized = rs\.status\(\)\.ok === 1/);
   assert.match(mongoTemplate, /result\.ok !== 1/);
   assert.match(mongoTemplate, /db\.hello\(\)\.isWritablePrimary/);

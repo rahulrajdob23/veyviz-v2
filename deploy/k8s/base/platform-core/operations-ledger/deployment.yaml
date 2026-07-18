@@ -21,6 +21,7 @@ spec:
         veyviz.io/capability-pack: platform-core
         veyviz.io/service-pack: platform-core
       annotations:
+        db.veyviz.com/authority-rollout: <mongodb-authority-rollout-nonce>
         bindings.veyviz.com/profile: platform-core-config-secret-bindings
         rollout.veyviz.com/nonce: <operations-ledger-rollout-nonce>
         config.veyviz.com/configmap-ref: operations-ledger-config

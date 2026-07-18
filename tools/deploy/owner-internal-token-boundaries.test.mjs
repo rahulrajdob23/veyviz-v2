@@ -248,10 +248,7 @@ test('Terraform creates generated owner secrets with exact access and preserves 
       'signaling-live-control-internal-service-token',
       ['signaling', 'api-gateway-core', 'device-identity-service', 'iam-service'],
     ],
-    [
-      'iam-live-reader-security-signing-secret',
-      ['iam-service', 'signaling'],
-    ],
+    ['iam-live-reader-security-signing-secret', ['iam-service', 'signaling']],
     [
       'runtime-config-internal-service-token',
       ['api-gateway-core', 'runtime-config-controller', 'topology-service'],
@@ -319,7 +316,7 @@ test('owner rollout packages Topology without isolating Gateway or Topology egre
   ]) {
     assert.match(
       runtimeBundle,
-      /name: iam-tls-client[\s\S]*requests:[\s\S]*memory: 64Mi[\s\S]*limits:[\s\S]*memory: 128Mi/u,
+      /name: iam-tls-client[\s\S]*resources:[\s\S]*limits:[\s\S]*memory: 128Mi[\s\S]*requests:[\s\S]*memory: 64Mi/u,
     );
   }
 });

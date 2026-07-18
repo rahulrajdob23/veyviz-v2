@@ -203,8 +203,8 @@ export function validateMongoAuthority() {
     'rendered workloads still contain a hard-coded Mongo URI',
   );
   assert(
-    (enforced.match(/db\.veyviz\.com\/authority-rollout: "mongodb-authority-v1"/g) || []).length ===
-      14,
+    (enforced.match(/db\.veyviz\.com\/authority-rollout: [\"\']mongodb-authority-v1[\"\']/g) || [])
+      .length === 14,
     'all 14 Mongo-owned workloads must roll when service URI authority is promoted',
   );
 
@@ -218,7 +218,7 @@ export function validateMongoAuthority() {
     'bootstrap credentials were not rendered',
   );
   assert(
-    bootstrap.includes('MONGO_AUTH_PHASE\n              value: "bootstrap"'),
+    /MONGO_AUTH_PHASE\r?\n\s+value: "bootstrap"/u.test(bootstrap),
     'bootstrap reconcile phase marker is missing',
   );
   assert(
