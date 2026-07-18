@@ -13,6 +13,45 @@
   ],
   "services": [
     {
+      "serviceId": "mobile-experience",
+      "provider": "mongodb",
+      "logicalDatabaseName": "veyviz_mobile_experience",
+      "logicalUserName": "veyviz_mobile_experience_app",
+      "clusterRef": "shared-managed-mongodb",
+      "env": [
+        {
+          "key": "MOBILE_EXPERIENCE_DATABASE_ISOLATION_MODE",
+          "value": "logical-db-per-service",
+          "description": "Service-specific isolation mode override."
+        },
+        {
+          "key": "MOBILE_EXPERIENCE_DATABASE_CLUSTER_REF",
+          "value": "shared-managed-mongodb",
+          "description": "Operator-owned database cluster reference."
+        },
+        {
+          "key": "MOBILE_EXPERIENCE_MONGO_URI_FILE",
+          "value": "/var/run/secrets/veyviz/db/mobile-experience-mongo-uri",
+          "description": "File path containing the service Mongo URI."
+        },
+        {
+          "key": "MOBILE_EXPERIENCE_MONGO_DB",
+          "value": "veyviz_mobile_experience",
+          "description": "Service-owned Mongo database name."
+        },
+        {
+          "key": "MOBILE_EXPERIENCE_MONGO_USER",
+          "value": "veyviz_mobile_experience_app",
+          "description": "Least-privilege Mongo user."
+        },
+        {
+          "key": "MOBILE_EXPERIENCE_MONGO_PASSWORD_FILE",
+          "value": "/var/run/secrets/veyviz/db/mobile-experience-mongo-password",
+          "description": "File path containing the service Mongo credential."
+        }
+      ]
+    },
+    {
       "serviceId": "alerts",
       "provider": "mongodb",
       "logicalDatabaseName": "veyviz_alerts",
@@ -521,6 +560,12 @@
     }
   ],
   "requiredEnvKeys": [
+    "MOBILE_EXPERIENCE_DATABASE_ISOLATION_MODE",
+    "MOBILE_EXPERIENCE_DATABASE_CLUSTER_REF",
+    "MOBILE_EXPERIENCE_MONGO_URI_FILE",
+    "MOBILE_EXPERIENCE_MONGO_DB",
+    "MOBILE_EXPERIENCE_MONGO_USER",
+    "MOBILE_EXPERIENCE_MONGO_PASSWORD_FILE",
     "ALERTS_DATABASE_ISOLATION_MODE",
     "ALERTS_DATABASE_CLUSTER_REF",
     "ALERTS_MONGO_URI_FILE",

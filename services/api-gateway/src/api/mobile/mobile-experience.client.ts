@@ -1,0 +1,899 @@
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+  type OnModuleDestroy,
+} from '@nestjs/common';
+import type { ClientProxy } from '@nestjs/microservices';
+import {
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS,
+  parseApiGatewayCommandPayload,
+  type InternalCommandName,
+  MobileV1AlertAggregateSchema,
+  type MobileV1AlertAggregate,
+  type MobileV1AlertQuery,
+  type MobileV1ListQuery,
+  type MobileV1LprHistoryInput,
+  type MobileV1LprPlateHistoryInput,
+  type MobileV1LprQuery,
+  type MobileV1LprSearchInput,
+  type MobileV1LprTriageInput,
+  type MobileV1NotificationListQuery,
+  type MobileV1NotificationResolveInput,
+  type MobileV1NotificationsReadAllInput,
+  type MobileV1NotificationsReadInput,
+  type MobileV1PushDeviceInput,
+  type MobileV1PreferencesUpdateInput,
+  type MobileV1SelectedSiteUpdateInput,
+} from '@veyviz/contracts';
+import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { firstValueFrom, timeout } from 'rxjs';
+import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
+import type { RequestUser } from '../../auth/types';
+import { createInternalTcpClient } from '../../common/internal-tcp-client';
+
+const MOBILE_PERMISSIONS = [
+  'topology.sites.read',
+  'dashboard.snapshots.read',
+  'camera.registry.read',
+  'alerts.alerts.read',
+  'alerts.alerts.write',
+  'recording.files.read',
+  'recording.signed_urls.export',
+  'analytics.lnpr.read',
+  'analytics.lnpr.full_plate.read',
+  'lpr.plates.full_read',
+  'lpr.visits.annotate',
+  'watchlist.matches.read',
+] as const;
+
+type MobilePermission =
+  | 'topology.sites.read'
+  | 'dashboard.snapshots.read'
+  | 'camera.registry.read'
+  | 'alerts.alerts.read'
+  | 'alerts.alerts.write'
+  | 'recording.files.read'
+  | 'recording.signed_urls.export'
+  | 'analytics.lnpr.read'
+  | 'analytics.lnpr.full_plate.read'
+  | 'lpr.plates.full_read'
+  | 'lpr.visits.annotate'
+  | 'watchlist.matches.read';
+
+type MobileListResult = {
+  rows: Record<string, unknown>[];
+  meta: Record<string, unknown>;
+};
+
+type MobileDashboardResult = Record<string, unknown> & {
+  warnings: string[];
+};
+
+@Injectable()
+export class MobileExperienceClient implements OnModuleDestroy {
+  private readonly client: ClientProxy;
+
+  constructor(
+    private readonly permissionsResolver: PermissionsResolverService,
+  ) {
+    this.client = createInternalTcpClient({
+      hostEnvKeys: ['MOBILE_EXPERIENCE_SERVICE_HOST', 'MOBILE_EXPERIENCE_HOST'],
+      portEnvKeys: ['MOBILE_EXPERIENCE_SERVICE_PORT', 'MOBILE_EXPERIENCE_PORT'],
+      defaultHost: 'mobile-experience-service',
+      defaultPort: 7001,
+      tlsServername: 'mobile-experience-service',
+      tlsEnabledEnvKeys: [
+        'MOBILE_EXPERIENCE_SERVICE_TLS_ENABLED',
+        'MOBILE_EXPERIENCE_TLS_ENABLED',
+      ],
+    });
+  }
+
+  async onModuleDestroy() {
+    await Promise.resolve(this.client.close()).catch(() => undefined);
+  }
+
+  async me(user?: RequestUser, sourceIp?: string, requestId?: string) {
+    const authenticated = this.requireUser(user?.tenantId, user);
+    const tenantId = authenticated.tenantId;
+    const principalIds = unique(
+      authenticated.principalIds?.length
+        ? authenticated.principalIds
+        : [authenticated.sub],
+    );
+    const [permissionSets, scopedPermissions, cameraScopeEntries] =
+      await Promise.all([
+        Promise.all(
+          principalIds.map((principalId) =>
+            this.permissionsResolver.resolvePermissions(
+              tenantId,
+              authenticated.principalType ?? 'user',
+              principalId,
+              undefined,
+              requestId,
+            ),
+          ),
+        ),
+        Promise.all(
+          principalIds.map((principalId) =>
+            this.permissionsResolver.resolveScopedPermissionsInAnyScope(
+              tenantId,
+              authenticated.principalType ?? 'user',
+              principalId,
+              [...MOBILE_PERMISSIONS],
+              sourceIp,
+              requestId,
+            ),
+          ),
+        ),
+        Promise.all(
+          MOBILE_PERMISSIONS.map(
+            async (permission) =>
+              [
+                permission,
+                unique(
+                  await this.permissionsResolver.resolveAllowedCameraIds(
+                    tenantId,
+                    authenticated.principalType ?? 'user',
+                    principalIds,
+                    permission,
+                    sourceIp,
+                    requestId,
+                  ),
+                ).sort(),
+              ] as const,
+          ),
+        ),
+      ]);
+    const permissionCameraIds = Object.fromEntries(cameraScopeEntries);
+    const permissions = unique(permissionSets.flat());
+    const scoped = unique(scopedPermissions.flat());
+    const accessRevision = accessRevisionFor({
+      tenantId,
+      principalIds,
+      permissions,
+      scopedPermissions: scoped,
+      permissionCameraIds,
+    });
+    const principal = this.requirePrincipal(
+      tenantId,
+      authenticated,
+      unique(Object.values(permissionCameraIds).flat()),
+      {
+        permissions,
+        scopedPermissions: scoped,
+        permissionCameraIds,
+        accessRevision,
+      },
+    );
+    return this.send(MOBILE_EXPERIENCE_INTERNAL_COMMANDS.me, {
+      tenantId,
+      principal,
+      sourceIp,
+      requestId,
+    });
+  }
+
+  async sites(
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.sites,
+      'topology.sites.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+    );
+  }
+
+  async preferences(
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendAuthenticated(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesGet,
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+    );
+  }
+
+  async updatePreferences(
+    tenantId: string,
+    input: MobileV1PreferencesUpdateInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendAuthenticated(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesUpdate,
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      input,
+    );
+  }
+
+  async selectPreferenceSite(
+    tenantId: string,
+    input: MobileV1SelectedSiteUpdateInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesSelectSite,
+      'topology.sites.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      input,
+    );
+  }
+
+  async cameras(
+    tenantId: string,
+    query: MobileV1ListQuery,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope<MobileListResult>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.cameras,
+      'camera.registry.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { query },
+    );
+  }
+
+  async alerts(
+    tenantId: string,
+    query: MobileV1AlertQuery,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope<MobileListResult>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alerts,
+      'alerts.alerts.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { query },
+    );
+  }
+
+  async alertAggregate(
+    tenantId: string,
+    query: MobileV1AlertQuery,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ): Promise<MobileV1AlertAggregate> {
+    const result = await this.alerts(
+      tenantId,
+      { ...query, page: 1, limit: 1 },
+      user,
+      sourceIp,
+      requestId,
+    );
+    return MobileV1AlertAggregateSchema.parse(result.meta.aggregate);
+  }
+
+  async alertDetail(
+    tenantId: string,
+    id: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertDetail,
+      'alerts.alerts.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { id },
+    );
+  }
+
+  async acknowledgeAlert(
+    tenantId: string,
+    id: string,
+    input: { idempotencyKey: string; note?: string },
+    user?: RequestUser,
+    context?: { sourceIp?: string; requestId?: string; userAgent?: string },
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAcknowledge,
+      'alerts.alerts.write',
+      tenantId,
+      user,
+      context?.sourceIp,
+      context?.requestId,
+      { id, ...input, userAgent: context?.userAgent },
+    );
+  }
+
+  async recordings(
+    tenantId: string,
+    query: MobileV1ListQuery,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope<MobileListResult>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordings,
+      'recording.files.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { query },
+    );
+  }
+
+  async recordingDetail(
+    tenantId: string,
+    id: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingDetail,
+      'recording.files.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { id },
+    );
+  }
+
+  async requestRecordingExport(
+    tenantId: string,
+    recordingId: string,
+    idempotencyKey: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRequest,
+      'recording.signed_urls.export',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { recordingId, idempotencyKey },
+    );
+  }
+
+  async recordingExport(
+    tenantId: string,
+    id: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRead,
+      'recording.signed_urls.export',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { id },
+    );
+  }
+
+  async lprVisits(
+    tenantId: string,
+    query: MobileV1LprQuery | MobileV1LprSearchInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithPermissionScopes<MobileListResult>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisits,
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { query },
+    );
+  }
+
+  async lprVisit(
+    tenantId: string,
+    id: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithPermissionScopes(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisit,
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { id },
+    );
+  }
+
+  async lprVisitHistory(
+    tenantId: string,
+    id: string,
+    query: MobileV1LprHistoryInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithPermissionScopes<MobileListResult>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisitHistory,
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { id, query },
+    );
+  }
+
+  async lprPlateHistory(
+    tenantId: string,
+    query: MobileV1LprPlateHistoryInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithPermissionScopes<MobileListResult>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprPlateHistory,
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { query },
+    );
+  }
+
+  async lprTriage(
+    tenantId: string,
+    id: string,
+    input: MobileV1LprTriageInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithPermissionScopes(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprTriage,
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { id, ...input },
+    );
+  }
+
+  async dashboard(
+    tenantId: string,
+    query: MobileV1ListQuery,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithPermissionScopes<MobileDashboardResult>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.dashboard,
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { query },
+    );
+  }
+
+  async listPushDevices(
+    tenantId: string,
+    limit: number,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDevicesList,
+      'alerts.alerts.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { limit },
+    );
+  }
+
+  async notifications(
+    tenantId: string,
+    query: MobileV1NotificationListQuery,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope<{
+      rows: Record<string, unknown>[];
+      nextCursor: string | null;
+    }>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsList,
+      'alerts.alerts.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { query },
+    );
+  }
+
+  async markNotificationsRead(
+    tenantId: string,
+    input: MobileV1NotificationsReadInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsRead,
+      'alerts.alerts.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      input,
+    );
+  }
+
+  async markAllNotificationsRead(
+    tenantId: string,
+    input: MobileV1NotificationsReadAllInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsReadAll,
+      'alerts.alerts.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      input,
+    );
+  }
+
+  async resolveNotification(
+    tenantId: string,
+    input: MobileV1NotificationResolveInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsResolve,
+      'alerts.alerts.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      input,
+    );
+  }
+
+  async registerPushDevice(
+    tenantId: string,
+    device: MobileV1PushDeviceInput,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDeviceRegister,
+      'alerts.alerts.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { device },
+    );
+  }
+
+  async unregisterPushDevice(
+    tenantId: string,
+    deviceId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    return this.sendWithScope(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDeviceUnregister,
+      'alerts.alerts.read',
+      tenantId,
+      user,
+      sourceIp,
+      requestId,
+      { deviceId },
+    );
+  }
+
+  private async sendWithPermissionScopes<T = unknown>(
+    command: InternalCommandName,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+    extra: Record<string, unknown> = {},
+  ) {
+    const authenticated = this.requireUser(tenantId, user);
+    const principalIds = unique(
+      authenticated.principalIds?.length
+        ? authenticated.principalIds
+        : [authenticated.sub],
+    );
+    const [globalSets, scopedSets, cameraScopeEntries] = await Promise.all([
+      Promise.all(
+        principalIds.map((principalId) =>
+          this.permissionsResolver.resolvePermissions(
+            tenantId,
+            authenticated.principalType ?? 'user',
+            principalId,
+            undefined,
+            requestId,
+          ),
+        ),
+      ),
+      Promise.all(
+        principalIds.map((principalId) =>
+          this.permissionsResolver.resolveScopedPermissionsInAnyScope(
+            tenantId,
+            authenticated.principalType ?? 'user',
+            principalId,
+            [...MOBILE_PERMISSIONS],
+            sourceIp,
+            requestId,
+          ),
+        ),
+      ),
+      Promise.all(
+        MOBILE_PERMISSIONS.map(
+          async (permission) =>
+            [
+              permission,
+              unique(
+                await this.permissionsResolver.resolveAllowedCameraIds(
+                  tenantId,
+                  authenticated.principalType ?? 'user',
+                  principalIds,
+                  permission,
+                  sourceIp,
+                  requestId,
+                ),
+              ),
+            ] as const,
+        ),
+      ),
+    ]);
+    const permissionCameraIds = Object.fromEntries(cameraScopeEntries);
+    const permissions = unique(globalSets.flat());
+    const scopedPermissions = unique(scopedSets.flat());
+    const principal = this.requirePrincipal(
+      tenantId,
+      authenticated,
+      unique(Object.values(permissionCameraIds).flat()),
+      { permissions, scopedPermissions, permissionCameraIds },
+    );
+    return this.send<T>(command, {
+      tenantId,
+      principal,
+      sourceIp,
+      requestId,
+      ...extra,
+    });
+  }
+
+  private async sendAuthenticated<T = unknown>(
+    command: InternalCommandName,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+    extra: Record<string, unknown> = {},
+  ) {
+    const authenticated = this.requireUser(tenantId, user);
+    const principal = this.requirePrincipal(tenantId, authenticated, []);
+    return this.send<T>(command, {
+      tenantId,
+      principal,
+      sourceIp,
+      requestId,
+      ...extra,
+    });
+  }
+
+  private async sendWithScope<T = unknown>(
+    command: InternalCommandName,
+    permission: MobilePermission,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    requestId?: string,
+    extra: Record<string, unknown> = {},
+  ) {
+    const authenticated = this.requireUser(tenantId, user);
+    const principalIds = unique(
+      authenticated.principalIds?.length
+        ? authenticated.principalIds
+        : [authenticated.sub],
+    );
+    const allowedCameraIds =
+      await this.permissionsResolver.resolveAllowedCameraIds(
+        tenantId,
+        authenticated.principalType ?? 'user',
+        principalIds,
+        permission,
+        sourceIp,
+        requestId,
+      );
+    const [globalSets, scopedSets] = await Promise.all([
+      Promise.all(
+        principalIds.map((principalId) =>
+          this.permissionsResolver.resolvePermissions(
+            tenantId,
+            authenticated.principalType ?? 'user',
+            principalId,
+            undefined,
+            requestId,
+          ),
+        ),
+      ),
+      Promise.all(
+        principalIds.map((principalId) =>
+          this.permissionsResolver.resolveScopedPermissionsInAnyScope(
+            tenantId,
+            authenticated.principalType ?? 'user',
+            principalId,
+            [permission],
+            sourceIp,
+            requestId,
+          ),
+        ),
+      ),
+    ]);
+    const principal = this.requirePrincipal(
+      tenantId,
+      authenticated,
+      unique(allowedCameraIds),
+      {
+        permissions: unique(globalSets.flat()),
+        scopedPermissions: unique(scopedSets.flat()),
+        permissionCameraIds: { [permission]: unique(allowedCameraIds) },
+      },
+    );
+    return this.send<T>(command, {
+      tenantId,
+      principal,
+      sourceIp,
+      requestId,
+      ...extra,
+    });
+  }
+
+  private async send<T = unknown>(
+    command: InternalCommandName,
+    payload: Record<string, unknown>,
+  ): Promise<T> {
+    const message = parseApiGatewayCommandPayload(command, {
+      ...payload,
+      internalToken: readMobileExperienceToken(),
+    });
+    return firstValueFrom(
+      this.client
+        .send<T>({ cmd: command }, message)
+        .pipe(timeout(readTimeoutMs())),
+    );
+  }
+
+  private requireUser(tenantId: string | undefined, user?: RequestUser) {
+    if (!user?.sub || !tenantId) {
+      throw new UnauthorizedException(
+        'Authenticated mobile principal required',
+      );
+    }
+    if (user.tenantId.trim().toLowerCase() !== tenantId.trim().toLowerCase()) {
+      throw new ForbiddenException('Mobile tenant context mismatch');
+    }
+    return user;
+  }
+
+  private requirePrincipal(
+    tenantId: string | undefined,
+    user: RequestUser | undefined,
+    allowedCameraIds: string[],
+    authority?: {
+      permissions: string[];
+      scopedPermissions: string[];
+      permissionCameraIds?: Record<string, string[]>;
+      accessRevision?: string;
+    },
+  ) {
+    const authenticated = this.requireUser(tenantId, user);
+    return {
+      tenantId: authenticated.tenantId,
+      sub: authenticated.sub,
+      principalType: authenticated.principalType ?? 'user',
+      principalIds: unique(
+        authenticated.principalIds?.length
+          ? authenticated.principalIds
+          : [authenticated.sub],
+      ),
+      email: authenticated.email,
+      roles: unique(authenticated.roles ?? []),
+      permissions: unique(
+        authority?.permissions ?? authenticated.permissions ?? [],
+      ),
+      scopedPermissions: unique(authority?.scopedPermissions ?? []),
+      allowedCameraIds,
+      permissionCameraIds: authority?.permissionCameraIds ?? {},
+      accessRevision: authority?.accessRevision,
+      sessionId: authenticated.sid,
+      sessionExpiresAt:
+        typeof authenticated.raw?.exp === 'number'
+          ? new Date(authenticated.raw.exp * 1000).toISOString()
+          : undefined,
+    };
+  }
+}
+
+function readMobileExperienceToken() {
+  const filePath =
+    process.env.MOBILE_EXPERIENCE_INTERNAL_SERVICE_TOKEN_FILE?.trim() ||
+    process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
+  const token = filePath
+    ? existsSync(filePath)
+      ? readFileSync(filePath, 'utf8').trim()
+      : ''
+    : process.env.MOBILE_EXPERIENCE_INTERNAL_SERVICE_TOKEN?.trim() ||
+      process.env.INTERNAL_SERVICE_TOKEN?.trim();
+  if (!token) {
+    throw new Error(
+      'INTERNAL_SERVICE_TOKEN is required for mobile-experience calls.',
+    );
+  }
+  return token;
+}
+
+function readTimeoutMs() {
+  const parsed = Number(process.env.MOBILE_EXPERIENCE_RPC_TIMEOUT_MS ?? 5_000);
+  return Number.isFinite(parsed) && parsed >= 250 && parsed <= 30_000
+    ? parsed
+    : 5_000;
+}
+
+function accessRevisionFor(value: Record<string, unknown>) {
+  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+}
+
+function unique(values: string[]) {
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+}

@@ -1,0 +1,472 @@
+import { BadGatewayException, ForbiddenException } from '@nestjs/common';
+import { MobileLiveService } from './mobile-live.service';
+
+const user = {
+  sub: 'viewer-1',
+  principalType: 'user' as const,
+  tenantId: 'kgf',
+  roles: ['viewer'],
+  permissions: ['camera.streams.read'],
+  raw: {},
+};
+
+function createService() {
+  const live = {
+    listCameras: jest.fn().mockResolvedValue([
+      {
+        id: 'registry-camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        name: 'Entrance',
+        site: 'site-1',
+        floorLabel: 'First floor',
+        zoneId: 'zone-1',
+        zoneLabel: 'Entrance',
+        status: 'online',
+        fps: 15,
+        alertCount: 2,
+        streams: { sd: 'private-stream-path' },
+        rtspUrl: 'rtsp://private.invalid/stream',
+      },
+    ]),
+    listAuthorizedCameras: jest
+      .fn()
+      .mockResolvedValue([
+        { id: 'camera-1', agentId: 'agent-1', cameraId: 'camera-1' },
+      ]),
+    issueRtspReadAccess: jest.fn().mockResolvedValue({
+      password: 'short-lived-media-ticket',
+      expiresAt: '2026-07-13T00:01:00.000Z',
+      expiresInSec: 60,
+      rtspUrl: 'rtsp://internal.invalid/never-returned',
+      baseUrl: 'rtsp://internal.invalid',
+    }),
+    authorizeStreamAccess: jest.fn().mockResolvedValue({
+      tenantId: 'kgf',
+      agentId: 'agent-1',
+      cameraId: 'camera-1',
+      subject: 'viewer-1',
+    }),
+  };
+  const rtspAuth = {
+    authorizeMediamtxRequest: jest.fn().mockResolvedValue({ ok: true }),
+  };
+  const sdH264Leases = {
+    createLease: jest.fn().mockResolvedValue({
+      leaseId: 'sdh_1',
+      expiresAt: '2026-07-13T00:01:30.000Z',
+      renewAfterMs: 45_000,
+      playback: {
+        targetPath: 'tenants/kgf/agents/agent-1/camera-1/sd_h264',
+      },
+    }),
+    waitForPlaybackReady: jest.fn().mockResolvedValue(undefined),
+    renewLease: jest.fn().mockResolvedValue({
+      leaseId: 'sdh_1',
+      state: 'active',
+      expiresAt: '2026-07-13T00:02:00.000Z',
+      renewAfterMs: 45_000,
+      playback: { targetPath: 'private-path' },
+    }),
+    releaseLease: jest.fn().mockResolvedValue({
+      leaseId: 'sdh_1',
+      state: 'released',
+      playback: { targetPath: 'private-path' },
+    }),
+  };
+  return {
+    service: new MobileLiveService(
+      live as never,
+      rtspAuth as never,
+      sdH264Leases as never,
+    ),
+    live,
+    rtspAuth,
+    sdH264Leases,
+  };
+}
+
+describe('MobileLiveService', () => {
+  const originalWhepBase = process.env.MEDIA_MTX_WHEP_BASE;
+
+  beforeEach(() => {
+    process.env.MEDIA_MTX_WHEP_BASE = 'http://mediamtx:8889';
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    if (originalWhepBase === undefined) delete process.env.MEDIA_MTX_WHEP_BASE;
+    else process.env.MEDIA_MTX_WHEP_BASE = originalWhepBase;
+  });
+
+  it('projects authorized live telemetry without exposing owner stream coordinates', async () => {
+    const { service, live } = createService();
+
+    const result = await service.listCameras(
+      'kgf',
+      user,
+      '203.0.113.10',
+      'site-1',
+    );
+
+    expect(live.listCameras).toHaveBeenCalledWith('kgf', user, '203.0.113.10', {
+      siteId: 'site-1',
+    });
+    expect(result).toEqual([
+      expect.objectContaining({
+        id: 'registry-camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        siteId: 'site-1',
+        status: 'online',
+        fps: 15,
+        alertCount: 2,
+      }),
+    ]);
+    expect(JSON.stringify(result)).not.toMatch(
+      /streams|rtsp|private-stream-path/i,
+    );
+  });
+
+  it('issues only an SD app WHEP descriptor after resolving authorized camera ownership', async () => {
+    const { service, live } = createService();
+
+    const result = await service.issueWhepSession(
+      'kgf',
+      user,
+      '203.0.113.10',
+      'camera-1',
+    );
+
+    expect(live.issueRtspReadAccess).toHaveBeenCalledWith(
+      'kgf',
+      user,
+      '203.0.113.10',
+      {
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        variant: 'sd',
+        protocol: 'webrtc',
+        clientSurface: 'mobile',
+      },
+    );
+    expect(result).toEqual({
+      resourceId: 'registry-camera-1',
+      agentId: 'agent-1',
+      cameraId: 'camera-1',
+      transport: 'whep',
+      variant: 'sd',
+      whepEndpoint:
+        '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd/whep',
+      streamToken: 'short-lived-media-ticket',
+      expiresAt: '2026-07-13T00:01:00.000Z',
+      expiresInSec: 60,
+    });
+    expect(JSON.stringify(result)).not.toMatch(/rtsp:|internal\.invalid/i);
+  });
+
+  it('selects duplicate transport camera ids only by the exact authorized triple', async () => {
+    const { service, live } = createService();
+    live.listCameras.mockResolvedValue([
+      { id: 'resource-a', agentId: 'agent-a', cameraId: 'cam-01' },
+      { id: 'resource-b', agentId: 'agent-b', cameraId: 'cam-01' },
+    ]);
+
+    const result = await service.issueWhepSession('kgf', user, undefined, {
+      resourceId: 'resource-b',
+      agentId: 'agent-b',
+      cameraId: 'cam-01',
+    });
+
+    expect(live.issueRtspReadAccess).toHaveBeenCalledWith(
+      'kgf',
+      user,
+      undefined,
+      {
+        agentId: 'agent-b',
+        cameraId: 'cam-01',
+        variant: 'sd',
+        protocol: 'webrtc',
+        clientSurface: 'mobile',
+      },
+    );
+    expect(result).toMatchObject({
+      resourceId: 'resource-b',
+      agentId: 'agent-b',
+      cameraId: 'cam-01',
+    });
+  });
+
+  it('denies ambiguous legacy ids and conflicting exact identities', async () => {
+    const { service, live } = createService();
+    live.listCameras.mockResolvedValue([
+      { id: 'resource-a', agentId: 'agent-a', cameraId: 'cam-01' },
+      { id: 'resource-b', agentId: 'agent-b', cameraId: 'cam-01' },
+    ]);
+
+    await expect(
+      service.issueWhepSession('kgf', user, undefined, 'cam-01'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.issueWhepSession('kgf', user, undefined, {
+        resourceId: 'resource-a',
+        agentId: 'agent-b',
+        cameraId: 'cam-01',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(live.issueRtspReadAccess).not.toHaveBeenCalled();
+  });
+
+  it('rejects a camera absent from the caller-authorized inventory', async () => {
+    const { service, live } = createService();
+    live.listCameras.mockResolvedValue([]);
+
+    await expect(
+      service.issueWhepSession('kgf', user, undefined, 'camera-1'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(live.issueRtspReadAccess).not.toHaveBeenCalled();
+  });
+
+  it('creates a tenant-authorized H264 compatibility lease for an H265 camera', async () => {
+    const { service, live, sdH264Leases } = createService();
+    live.listCameras.mockResolvedValue([
+      {
+        id: 'camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        streamCapabilities: { sd: { codec: 'H265' } },
+      },
+    ]);
+
+    const result = await service.issueWhepSession(
+      'kgf',
+      user,
+      '203.0.113.10',
+      'camera-1',
+    );
+
+    expect(sdH264Leases.createLease).toHaveBeenCalledWith(
+      expect.objectContaining({ agentId: 'agent-1', cameraId: 'camera-1' }),
+      'kgf',
+      user,
+      '203.0.113.10',
+    );
+    expect(sdH264Leases.waitForPlaybackReady).toHaveBeenCalledWith(
+      'tenants/kgf/agents/agent-1/camera-1/sd_h264',
+    );
+    expect(live.issueRtspReadAccess).toHaveBeenCalledWith(
+      'kgf',
+      user,
+      '203.0.113.10',
+      {
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        variant: 'sd_h264',
+        protocol: 'webrtc',
+        clientSurface: 'mobile',
+      },
+    );
+    expect(result).toMatchObject({
+      variant: 'sd_h264',
+      whepEndpoint:
+        '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep',
+      compatibilityLease: {
+        leaseId: 'sdh_1',
+        renewAfterMs: 45_000,
+      },
+    });
+    expect(JSON.stringify(result)).not.toMatch(/targetPath|sourcePath/i);
+  });
+
+  it('releases the compatibility lease when readiness fails', async () => {
+    const { service, live, sdH264Leases } = createService();
+    live.listCameras.mockResolvedValue([
+      {
+        id: 'camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        streamCapabilities: { sd: { codec: 'hevc' } },
+      },
+    ]);
+    sdH264Leases.waitForPlaybackReady.mockRejectedValue(new Error('not ready'));
+
+    await expect(
+      service.issueWhepSession('kgf', user, undefined, 'camera-1'),
+    ).rejects.toThrow('not ready');
+    expect(sdH264Leases.releaseLease).toHaveBeenCalledWith(
+      'sdh_1',
+      { reason: 'playback_failed' },
+      'kgf',
+      user,
+      undefined,
+    );
+    expect(live.issueRtspReadAccess).not.toHaveBeenCalled();
+  });
+
+  it('renews and releases compatibility demand without exposing stream coordinates', async () => {
+    const { service } = createService();
+
+    const renewed = await service.renewCompatibilityLease(
+      'kgf',
+      user,
+      undefined,
+      'sdh_1',
+    );
+    const released = await service.releaseCompatibilityLease(
+      'kgf',
+      user,
+      undefined,
+      'sdh_1',
+      'route_changed',
+    );
+
+    expect(renewed).toEqual({
+      leaseId: 'sdh_1',
+      state: 'active',
+      expiresAt: '2026-07-13T00:02:00.000Z',
+      renewAfterMs: 45_000,
+    });
+    expect(released).toEqual({ leaseId: 'sdh_1', state: 'released' });
+    expect(JSON.stringify({ renewed, released })).not.toMatch(/path|playback/i);
+  });
+
+  it('proxies only the same tenant SD stream and strips MediaMTX locations', async () => {
+    const { service, live, rtspAuth } = createService();
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response('v=0\r\n', {
+        status: 201,
+        headers: {
+          'content-type': 'application/sdp',
+          location:
+            'http://mediamtx:8889/tenants/kgf/agents/agent-1/camera-1/sd/whep/session-1?jwt=upstream-secret',
+        },
+      }),
+    );
+
+    const result = await service.proxyWhep(
+      'kgf',
+      user,
+      '203.0.113.10',
+      'tenants/kgf/agents/agent-1/camera-1/sd/whep',
+      'short-lived-media-ticket',
+      { method: 'POST', body: Buffer.from('v=0\r\n') },
+    );
+
+    expect(live.authorizeStreamAccess).toHaveBeenCalledWith(
+      'kgf',
+      user,
+      '203.0.113.10',
+      { agentId: 'agent-1', cameraId: 'camera-1' },
+    );
+    expect(rtspAuth.authorizeMediamtxRequest).toHaveBeenCalledWith({
+      action: 'read',
+      path: 'tenants/kgf/agents/agent-1/camera-1/sd',
+      token: 'short-lived-media-ticket',
+      protocol: 'webrtc',
+    });
+    expect(String(fetchSpy.mock.calls[0]?.[0])).not.toContain(
+      'short-lived-media-ticket',
+    );
+    expect(fetchSpy.mock.calls[0]?.[1]?.headers).toMatchObject({
+      authorization: `Basic ${Buffer.from('jwt:short-lived-media-ticket').toString('base64')}`,
+    });
+    expect(result.location).toBe(
+      '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd/whep/session-1',
+    );
+    expect(JSON.stringify(result)).not.toMatch(
+      /mediamtx|upstream-secret|rtsp:/i,
+    );
+  });
+
+  it('rejects a cross-tenant proxy path before contacting MediaMTX', async () => {
+    const { service, rtspAuth } = createService();
+
+    await expect(
+      service.proxyWhep(
+        'kgf',
+        user,
+        undefined,
+        'tenants/other/agents/agent-1/camera-1/sd/whep',
+        'short-lived-media-ticket',
+        { method: 'POST' },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(rtspAuth.authorizeMediamtxRequest).not.toHaveBeenCalled();
+  });
+
+  it('proxies the authorized H264 compatibility variant without cross-variant rewrites', async () => {
+    const { service, rtspAuth } = createService();
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response('v=0\r\n', {
+        status: 201,
+        headers: {
+          location:
+            '/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep/session-2',
+        },
+      }),
+    );
+
+    const result = await service.proxyWhep(
+      'kgf',
+      user,
+      undefined,
+      'tenants/kgf/agents/agent-1/camera-1/sd_h264/whep',
+      'short-lived-media-ticket',
+      { method: 'POST', body: Buffer.from('v=0\r\n') },
+    );
+
+    expect(rtspAuth.authorizeMediamtxRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: 'tenants/kgf/agents/agent-1/camera-1/sd_h264',
+      }),
+    );
+    expect(result.location).toBe(
+      '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep/session-2',
+    );
+  });
+
+  it('does not rewrite a WHEP location from an untrusted origin', async () => {
+    const { service } = createService();
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response('v=0\r\n', {
+        status: 201,
+        headers: {
+          location:
+            'https://untrusted.invalid/tenants/kgf/agents/agent-1/camera-1/sd/whep/session-1',
+        },
+      }),
+    );
+
+    const result = await service.proxyWhep(
+      'kgf',
+      user,
+      undefined,
+      'tenants/kgf/agents/agent-1/camera-1/sd/whep',
+      'short-lived-media-ticket',
+      { method: 'POST' },
+    );
+
+    expect(result.location).toBeUndefined();
+  });
+
+  it('rejects an oversized upstream response without returning its body', async () => {
+    const { service } = createService();
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(Buffer.alloc(1_000_001), {
+        status: 200,
+        headers: { 'content-length': '1000001' },
+      }),
+    );
+
+    await expect(
+      service.proxyWhep(
+        'kgf',
+        user,
+        undefined,
+        'tenants/kgf/agents/agent-1/camera-1/sd/whep',
+        'short-lived-media-ticket',
+        { method: 'POST' },
+      ),
+    ).rejects.toBeInstanceOf(BadGatewayException);
+  });
+});

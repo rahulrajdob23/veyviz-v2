@@ -21,7 +21,11 @@ import {
   WS_TICKET_SCOPES,
   consumeWsTicketForScopes,
 } from './ws/ws-ticket-store';
-import { createRateLimitMiddleware } from './common/rate-limit.middleware';
+import {
+  createMobileAuthRateLimitMiddleware,
+  createRateLimitMiddleware,
+} from './common/rate-limit.middleware';
+import { createSdpBodyParser } from './common/sdp-body-parser';
 
 extendZodWithOpenApi(z);
 patchNestJsSwagger();
@@ -83,8 +87,10 @@ async function bootstrap() {
   app.use(createRateLimitMiddleware());
 
   const bodyLimit = process.env.API_BODY_LIMIT ?? '20mb';
+  app.use(createSdpBodyParser());
   app.use(bodyParser.json({ limit: bodyLimit }));
   app.use(bodyParser.urlencoded({ limit: bodyLimit, extended: true }));
+  app.use(createMobileAuthRateLimitMiddleware());
 
   const appI18n = app.get(AppI18nService);
   app.useGlobalPipes(

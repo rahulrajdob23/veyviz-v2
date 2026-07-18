@@ -176,6 +176,53 @@ describe('advanced AI rule contracts', () => {
     ).toBe(true);
   });
 
+  it('accepts count-zone sidecar criteria and correlated count measurement', () => {
+    expect(
+      AiRuleCriteriaSchema.safeParse({
+        tenantId: 'tenant-1',
+        siteId: 'site-1',
+        registryId: 'cam-reg-1',
+        cameraId: 'cam-1',
+        calibrationVersion: 12,
+        geometryId: 'cal_poly_count_1',
+        ruleId: 'rule_count_1',
+        criteriaRevisionId: 'crit-count-1',
+        criteriaHash,
+        active: true,
+        enabled: true,
+        intent: 'count_zone',
+        severity: 'low',
+        countBehavior: 'count_latest',
+        schedule: { mode: 'always_active', timezone: 'Asia/Kolkata' },
+      }).success,
+    ).toBe(true);
+
+    expect(
+      AiRuleMeasurementEventSchema.safeParse({
+        kind: 'count_data',
+        tenantId: 'tenant-1',
+        siteId: 'site-1',
+        cameraId: 'cam-1',
+        agentId: 'agent-1',
+        registryId: 'cam-reg-1',
+        calibrationVersion: 12,
+        topologyCursor: 'topo-count',
+        ruleId: 'rule_count_1',
+        geometryId: 'cal_poly_count_1',
+        intent: 'count_zone',
+        criteriaRevisionId: 'crit-count-1',
+        criteriaHash,
+        eventId: 'evt-count-1',
+        occurredAt: '2026-05-26T10:00:00.000Z',
+        sourceStreamName: 'analytics:count',
+        sourceMessageId: '2-0',
+        occupancy: 6,
+        subjectCount: 6,
+        objectClass: 'person',
+      }).success,
+    ).toBe(true);
+  });
+
   it('rejects legacy policy fields on advanced calibration polygons', () => {
     const parsed = CameraCalibrationDraftInputSchema.safeParse({
       schemaVersion: '1',

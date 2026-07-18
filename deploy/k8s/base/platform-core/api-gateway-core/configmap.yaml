@@ -37,6 +37,12 @@ data:
   RECORDINGS_SERVICE_HOST: recordings-service
   RECORDINGS_SERVICE_PORT: '7001'
   RECORDINGS_SERVICE_TLS_ENABLED: <recordings-service-tls-enabled>
+  RECORDINGS_INTERNAL_HTTP_HOST: recordings-service
+  RECORDINGS_INTERNAL_HTTP_PORT: '3000'
+  RECORDINGS_INTERNAL_HTTP_TLS_ENABLED: <recordings-service-tls-enabled>
+  MOBILE_EXPERIENCE_SERVICE_HOST: mobile-experience-service
+  MOBILE_EXPERIENCE_SERVICE_PORT: '7001'
+  MOBILE_EXPERIENCE_SERVICE_TLS_ENABLED: <mobile-experience-service-tls-enabled>
   WATCHLIST_SERVICE_HOST: watchlist-service
   WATCHLIST_SERVICE_PORT: '7001'
   WATCHLIST_SERVICE_TLS_ENABLED: <watchlist-service-tls-enabled>
@@ -47,6 +53,8 @@ data:
   FORENSICS_SERVICE_PORT: '7001'
   FORENSICS_SERVICE_TLS_ENABLED: <forensics-service-tls-enabled>
   MQTT_BRIDGE_INTERNAL_BASE: http://mqtt-bridge:4000
+  SIGNALING_INTERNAL_BASE_URL: http://signaling:5000
+  SIGNALING_INTERNAL_ALLOWED_BASE_URLS: http://signaling:5000
   CAMERA_STREAM_POLICY_PUBLISH_TIMEOUT_MS: '1000'
   CAMERA_STREAM_POLICY_PUBLISH_RETRIES: '1'
   CAMERA_STREAM_POLICY_BACKGROUND_RETRIES: '30'
@@ -70,6 +78,20 @@ data:
   KEYCLOAK_JWKS_URL: http://keycloak:8080/keycloak/realms/<tenant-realm-overlay>/protocol/openid-connect/certs
   KEYCLOAK_CLIENT_ID_API: hub-api
   KEYCLOAK_ADMIN_REALM: master
+  KEYCLOAK_PUBLIC_BASE_URL: https://<hub-domain-overlay>/keycloak
+  MOBILE_OIDC_CLIENT_ID: hub-mobile
+  MOBILE_OIDC_REDIRECT_URIS: veyviz://auth/callback
+  MOBILE_OIDC_NATIVE_CLIENT_ID: hub-mobile-native-direct
+  MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED: <mobile-native-credential-login-enabled>
+  MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS: <mobile-native-credential-login-allowed-tenants>
+  MOBILE_OIDC_TOKEN_BASE_URL: https://<hub-domain-overlay>/keycloak
+  MOBILE_OIDC_ALLOW_INSECURE_HTTP_FOR_DEVELOPMENT: 'false'
+  MOBILE_API_V1_ENABLED: <mobile-api-v1-enabled>
+  MOBILE_API_V1_ALLOWED_TENANTS: <mobile-api-v1-allowed-tenants>
+  MOBILE_STREAM_TOKEN_ENABLED: <mobile-stream-token-enabled>
+  MOBILE_RECORDING_EXPORT_ENABLED: <mobile-recording-export-enabled>
+  MOBILE_LNPR_ENABLED: <mobile-lnpr-enabled>
+  MOBILE_PUSH_ENABLED: <mobile-push-enabled>
   CORS_ALLOWED_ORIGINS: <browser-origin-list>
   IAM_KEYCLOAK_TIMEOUT_MS: '5000'
   IAM_KEYCLOAK_RETRIES: '2'

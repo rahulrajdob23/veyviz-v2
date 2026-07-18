@@ -11,7 +11,7 @@ metadata:
     veyviz.io/scaffold: 'true'
     connectivity.veyviz.com/public-https-surface: public-https-via-api-gateway-core
     connectivity.veyviz.com/human-browser-routes: /api/reports/run,/api/reports/summary,/api/reports/upload,/api/reports/template-data,/api/reports/template-html,/api/reports/recipients
-    connectivity.veyviz.com/internal-routes: reports.run,reports.summary,reports.upload,reports.template_data,reports.template_html,reports.recipients
+    connectivity.veyviz.com/internal-routes: reports.run,reports.summary,reports.upload,reports.template_data,reports.template_html,reports.recipients,reports.notification-facts.claim,reports.notification-facts.ack,reports.notification-facts.fail
     storage.veyviz.com/durable-authority: managed-mongodb-and-gcs
     redis.veyviz.com/durable-authority: forbidden
 spec:
@@ -25,6 +25,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
       ports:
         - protocol: TCP
           port: 7001

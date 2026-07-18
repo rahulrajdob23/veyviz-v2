@@ -9,6 +9,7 @@ const HELM_SECRET_SUFFIXES = [
   'alerts-internal-service-token',
   'alerts-mongo-uri',
   'alerts-redis-url',
+  'alerts-aisensy-api-campaign-key',
   'alerts-smtp-password',
   'alerts-twilio-auth-token',
   'analytics-internal-service-token',
@@ -259,6 +260,40 @@ test('Terraform tenant vars declare every Helm-rendered Secret Manager shell for
   }
 });
 
+test('veyviz-product live-video materializer can read every SecretProviderClass object', async () => {
+  const file = 'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json';
+  const tfvars = JSON.parse(await fs.readFile(file, 'utf8'));
+  const materializer = 'secret-materializer-live-video';
+  const requiredSuffixes = [
+    'live-video-internal-service-token',
+    'live-video-ws-ticket-secret',
+    'live-video-mqtt-password',
+    'live-video-redis-url',
+    'live-video-device-ca-cert',
+    'live-video-mqtt-client-cert',
+    'live-video-mqtt-client-key',
+    'live-video-mqtt-server-cert',
+    'live-video-mqtt-server-key',
+    'live-video-mediamtx-webrtc-cert',
+    'live-video-mediamtx-webrtc-key',
+    'live-video-turn-static-auth-secret',
+    'live-video-turn-pass',
+    'live-video-turn-tls-cert',
+    'live-video-turn-tls-key',
+    'live-video-internal-http-ca-cert',
+    'live-video-processor-ai-bearer-token',
+  ];
+
+  for (const suffix of requiredSuffixes) {
+    const secretName = `veyviz-product-premium-cell-${suffix}`;
+    assert.equal(tfvars.secret_names.includes(secretName), true, `${secretName} missing`);
+    assert.equal(
+      tfvars.secret_access_bindings[secretName]?.includes(materializer),
+      true,
+      `${secretName} must grant access to ${materializer}`,
+    );
+  }
+});
 test('gateway and forensics service share explicit JWT secret bindings', async () => {
   for (const file of [
     'deploy/config/tenants/veyviz-prod.premium-cell.tfvars.json',
@@ -299,6 +334,7 @@ test('API gateways and domain services can read the shared internal API token th
       'alerts-service',
       'analytics-service',
       'recordings-service',
+      'mobile-experience-service',
       'watchlist-service',
       'reports-service',
       'web',
@@ -307,6 +343,7 @@ test('API gateways and domain services can read the shared internal API token th
       'mediamtx',
       'mqtt-bridge',
       'signaling',
+      'runtime-config-controller',
       'turn',
       'vernemq',
       'operations-ledger-service',
@@ -321,6 +358,45 @@ test('API gateways and domain services can read the shared internal API token th
   }
 });
 
+test('mobile experience workload identity receives its declared secret authority only', async () => {
+  const profiles = [
+    ['deploy/config/tenants/veyviz-prod.premium-cell.tfvars.json', false],
+    ['deploy/config/tenants/veyviz-prod.shared.tfvars.json', false],
+    ['deploy/config/tenants/veyviz-qa.premium-cell.tfvars.json', false],
+    ['deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json', true],
+    ['deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json', true],
+  ];
+
+  for (const [file, ownsMongoAuthority] of profiles) {
+    const tfvars = JSON.parse(await fs.readFile(file, 'utf8'));
+    assert.equal(
+      tfvars.workload_service_accounts.includes('mobile-experience-service'),
+      true,
+      `${file} should create the mobile-experience workload identity`,
+    );
+    const readableSecrets = Object.entries(tfvars.secret_access_bindings)
+      .filter(([, readers]) => readers.includes('mobile-experience-service'))
+      .map(([secretName]) => secretName)
+      .sort();
+    const expectedSecrets = [
+      tfvars.secret_names.find((name) => name.endsWith('-api-internal-service-token')),
+    ];
+    if (ownsMongoAuthority) {
+      expectedSecrets.push(
+        tfvars.secret_names.find((name) => name.endsWith('-mobile-experience-mongo-uri')),
+      );
+    }
+    const notificationSubscriberToken = tfvars.secret_names.find((name) =>
+      name.endsWith('-mobile-notification-subscriber-token'),
+    );
+    if (notificationSubscriberToken) expectedSecrets.push(notificationSubscriberToken);
+    assert.deepEqual(
+      readableSecrets,
+      expectedSecrets.sort(),
+      `${file} should grant mobile-experience only its declared runtime secret authority`,
+    );
+  }
+});
 test('API gateways can read the ingest edge proof required for forwarded mTLS trust', async () => {
   for (const file of [
     'deploy/config/tenants/veyviz-prod.premium-cell.tfvars.json',
@@ -462,7 +538,11 @@ test('vevyiz-tenants Redis publisher bridge secrets are Terraform-owned and leas
     'vevyiz-tenants-premium-cell-redis-publisher-gateway-admin-password': [gatewayServiceAccount],
     'vevyiz-tenants-premium-cell-redis-publisher-gateway-url': [bridgeServiceAccount],
     'vevyiz-tenants-premium-cell-redis-publisher-acl-fragment': [bridgeServiceAccount],
-    'vevyiz-tenants-premium-cell-analytics-redis-url': ['analytics-service', bridgeServiceAccount],
+    'vevyiz-tenants-premium-cell-analytics-redis-url': [
+      'analytics-service',
+      bridgeServiceAccount,
+      'runtime-config-controller',
+    ],
     'vevyiz-tenants-premium-cell-topology-redis-url': ['topology-service', bridgeServiceAccount],
     'vevyiz-tenants-premium-cell-api-internal-service-token': [
       'api-gateway-core',
@@ -471,14 +551,17 @@ test('vevyiz-tenants Redis publisher bridge secrets are Terraform-owned and leas
       'alerts-service',
       'analytics-service',
       'recordings-service',
+      'mobile-experience-service',
       'watchlist-service',
       'reports-service',
       'web',
-      'cloud-processor',
+      'forensics-dependency-facade',
+      'iam-service',
       'live-transcoder',
       'mediamtx',
       'mqtt-bridge',
       'signaling',
+      'runtime-config-controller',
       'turn',
       'vernemq',
       'device-identity-service',
@@ -487,6 +570,7 @@ test('vevyiz-tenants Redis publisher bridge secrets are Terraform-owned and leas
       'legal-service',
       'policy-audit-service',
       bridgeServiceAccount,
+      'redis-publisher-lifecycle-service',
     ],
   };
 
@@ -521,8 +605,14 @@ test('vevyiz-tenants alerts private media IAM is Terraform-owned', async () => {
 
   assert.deepEqual(
     tfvars.workload_private_media_signing_service_accounts?.sort(),
-    ['alerts-service', 'api-gateway-alerts', 'recordings-service', 'watchlist-service'].sort(),
-    'alerts-service should sign alert read URLs, api-gateway-alerts should sign upload URLs, recordings-service should sign recording playback URLs, and watchlist-service should sign watchlist face URLs through Terraform',
+    [
+      'alerts-service',
+      'api-gateway-alerts',
+      'api-gateway-core',
+      'recordings-service',
+      'watchlist-service',
+    ].sort(),
+    'alerts-service should sign alert read URLs, api-gateway-alerts should sign alert upload URLs, api-gateway-core should sign recording upload URLs, recordings-service should sign recording playback URLs, and watchlist-service should sign watchlist face URLs through Terraform',
   );
   assert.deepEqual(
     tfvars.bucket_iam_bindings?.['vevyiz-tenants-alerts']?.['roles/storage.objectAdmin']?.sort(),
@@ -538,8 +628,8 @@ test('vevyiz-tenants alerts private media IAM is Terraform-owned', async () => {
     tfvars.bucket_iam_bindings?.['vevyiz-tenants-recordings']?.[
       'roles/storage.objectAdmin'
     ]?.sort(),
-    ['recordings-service', 'api-gateway-alerts'].sort(),
-    'recordings-service should own recording objects and api-gateway-alerts should issue recording upload URLs and proxy recording reads',
+    ['recordings-service', 'api-gateway-alerts', 'api-gateway-core'].sort(),
+    'recordings-service should own recording objects and api-gateway-core should issue recording upload URLs on the routed recording ingest path',
   );
   assert.deepEqual(
     tfvars.bucket_iam_bindings?.['vevyiz-tenants-reports']?.['roles/storage.objectAdmin']?.sort(),

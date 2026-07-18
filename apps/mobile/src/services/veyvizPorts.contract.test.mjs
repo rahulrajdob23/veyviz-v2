@@ -12,36 +12,25 @@ const nodeRequire = createRequire(import.meta.url);
 
 function loadTypeScriptModule(sourcePath, cache = new Map()) {
   const resolvedPath = path.resolve(sourcePath);
-  if (cache.has(resolvedPath)) {
-    return cache.get(resolvedPath).exports;
-  }
-
+  if (cache.has(resolvedPath)) return cache.get(resolvedPath).exports;
   const source = fs.readFileSync(resolvedPath, 'utf8');
   const compiled = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-    },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     fileName: resolvedPath,
   }).outputText;
   const module = { exports: {} };
   cache.set(resolvedPath, module);
-
   const localRequire = (specifier) => {
-    if (!specifier.startsWith('.')) {
-      return nodeRequire(specifier);
-    }
-
+    if (!specifier.startsWith('.')) return nodeRequire(specifier);
     const candidate = path.resolve(path.dirname(resolvedPath), specifier);
-    const candidatePath = fs.existsSync(candidate) ? candidate : `${candidate}.ts`;
-    return loadTypeScriptModule(candidatePath, cache);
+    return loadTypeScriptModule(fs.existsSync(candidate) ? candidate : `${candidate}.ts`, cache);
   };
-
   const context = vm.createContext({
     module,
     exports: module.exports,
     require: localRequire,
     Response,
+    URL,
     fetch,
     AbortController,
     setTimeout,
@@ -52,223 +41,760 @@ function loadTypeScriptModule(sourcePath, cache = new Map()) {
   return module.exports;
 }
 
-function loadVeyvizPorts() {
-  return loadTypeScriptModule(path.join(currentDir, 'veyvizPorts.ts'));
-}
-
-function createApiHarness() {
+function createHarness() {
   const calls = [];
-  const { createMobileVeyvizApi } = loadVeyvizPorts();
+  const { createMobileVeyvizApi } = loadTypeScriptModule(path.join(currentDir, 'veyvizPorts.ts'));
   const api = createMobileVeyvizApi({
     baseUrl: 'https://app.veyviz.com',
     fetchImpl: async (input, init = {}) => {
+      const url = new URL(String(input));
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({
         url: String(input),
         method: init.method ?? 'GET',
         headers: init.headers ?? {},
-        body: init.body ? JSON.parse(String(init.body)) : undefined,
+        body,
       });
-      return new Response(JSON.stringify({ data: { ok: true }, meta: {} }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
+      return responseFor(url, body);
     },
   });
-
   return { api, calls };
+}
+
+function responseFor(url, body) {
+  if (url.pathname === '/api/mobile/v1/auth/config') {
+    if (url.searchParams.get('tenantId')) {
+      return json({
+        data: {
+          tenantId: 'tenant-a',
+          issuer: 'https://app.veyviz.com/keycloak/realms/tenant-a',
+          clientId: 'hub-mobile',
+          redirectUri: 'veyviz://auth/callback',
+          scopes: ['openid', 'profile', 'email', 'offline_access'],
+          pkceMethod: 'S256',
+        },
+      });
+    }
+    return json({ data: { tenants: [{ tenantId: 'tenant-a', displayLabel: 'Tenant A' }] } });
+  }
+  if (url.pathname === '/api/mobile/v1/auth/login') return json({ data: session });
+  if (url.pathname === '/api/mobile/v1/auth/refresh') return json({ data: session });
+  if (url.pathname === '/api/mobile/v1/auth/logout') return json({ data: { success: true } });
+  if (url.pathname === '/api/mobile/v1/me') {
+    return json({
+      data: {
+        principalType: 'user',
+        principalIds: ['user-1'],
+        roles: ['viewer'],
+        permissions: [],
+        scopedPermissions: [],
+      },
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/sites') {
+    return json({ data: [{ id: 'site-1', name: 'HQ' }] });
+  }
+  if (url.pathname === '/api/mobile/v1/preferences/site') {
+    return json({
+      data: {
+        selectedSiteId: body.siteId,
+        notificationPrefs: defaultPreferences,
+        revision: 2,
+      },
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/preferences' && body) {
+    return json({
+      data: {
+        notificationPrefs: { ...defaultPreferences, ...body.notificationPrefs },
+        revision: 1,
+      },
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/preferences') {
+    return json({ data: { notificationPrefs: defaultPreferences, revision: 0 } });
+  }
+  if (url.pathname === '/api/mobile/v1/dashboard') {
+    return json({ data: { online: 2 } });
+  }
+  if (url.pathname === '/api/mobile/v1/cameras') {
+    const rows = [
+      { id: 'camera-1', siteId: 'site-1' },
+      { id: 'camera-2', siteId: 'site-2' },
+    ];
+    const cameraId = url.searchParams.get('cameraId');
+    const siteId = url.searchParams.get('siteId');
+    return page(
+      rows.filter(
+        (row) => (!cameraId || row.id === cameraId) && (!siteId || row.siteId === siteId),
+      ),
+    );
+  }
+  if (url.pathname === '/api/mobile/v1/live/cameras') {
+    return json({
+      data: [
+        {
+          id: 'camera-1',
+          cameraId: 'cam-01',
+          agentId: 'agent-1',
+          siteId: 'site-1',
+          status: 'online',
+        },
+      ],
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/live/sessions') {
+    return json({
+      data: {
+        cameraId: 'camera-1',
+        transport: 'whep',
+        variant: 'sd',
+        whepEndpoint: '/api/mobile/v1/live/whep/tenants/tenant-a/agents/agent-1/camera-1/sd/whep',
+        streamToken: 'short-lived-ticket',
+        expiresInSec: 60,
+      },
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/live/preview-tickets') {
+    return json({ data: { ticket: 'bounded-preview-ticket', expiresInMs: 10_000 } });
+  }
+  if (url.pathname === '/api/mobile/v1/notifications') {
+    return json({
+      data: {
+        rows: [
+          {
+            id: 'notification-opaque-1',
+            type: 'alert',
+            title: 'Security alert requires review',
+            message: 'Open the alert to review current authorized details.',
+            source: 'camera-1',
+            resource: { resourceType: 'alert', resourceId: 'alert-1' },
+            scope: { cameraId: 'camera-1', siteId: 'site-1', floorId: null, zoneId: null },
+            category: 'alert',
+            occurredAt: '2026-07-17T10:00:00.000Z',
+            expiresAt: '2026-08-16T10:00:00.000Z',
+            severity: 'high',
+            read: false,
+            readAt: null,
+          },
+        ],
+        nextCursor: 'cursor-2',
+      },
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/notifications/read') {
+    return json({ data: { markedRead: 1 } });
+  }
+  if (url.pathname === '/api/mobile/v1/notifications/read-all') {
+    return json({ data: { accepted: true, cutoff: '2026-07-17T10:30:00.000Z' } });
+  }
+  if (url.pathname === '/api/mobile/v1/notifications/resolve') {
+    return json({
+      data: {
+        notification: {
+          id: 'notification-opaque-1',
+          type: 'alert',
+          title: 'Security alert requires review',
+          message: 'Open the alert to review current authorized details.',
+          source: 'camera-1',
+          resource: { resourceType: 'alert', resourceId: 'alert-1' },
+          scope: { cameraId: 'camera-1', siteId: 'site-1', floorId: null, zoneId: null },
+          category: 'alert',
+          occurredAt: '2026-07-17T10:00:00.000Z',
+          expiresAt: '2026-08-16T10:00:00.000Z',
+          severity: 'high',
+          read: false,
+          readAt: null,
+        },
+        target: { resourceType: 'alert', resourceId: 'alert-1' },
+      },
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/alerts/aggregate') {
+    return json({
+      data: {
+        total: 101,
+        byStatus: [
+          { status: 'open', count: 90 },
+          { status: 'ack', count: 11 },
+        ],
+        bySeverity: [{ severity: 'critical', count: 101 }],
+        byCategory: [{ category: 'security', count: 101 }],
+        from: 10,
+        to: 200,
+        generatedAt: '2026-07-17T10:00:00.000Z',
+        completeness: 'complete',
+      },
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/alerts/alert-1') {
+    return json({
+      data: {
+        id: 'alert-1',
+        alert: { id: 'alert-1', cameraId: 'camera-1' },
+        evidence: {
+          previewPath: '/api/media/alerts/alert-1/preview',
+          clipPath: '/api/media/alerts/alert-1/clip',
+          downloadPath: '/api/media/alerts/alert-1/download',
+        },
+      },
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/alerts/alert-1/acknowledge') {
+    return json({ data: { id: 'alert-1', status: 'ack' } });
+  }
+  if (url.pathname === '/api/mobile/v1/alerts') {
+    return scopedPage(url, [
+      { id: 'alert-1', cameraId: 'camera-1' },
+      { id: 'alert-2', cameraId: 'camera-2' },
+    ]);
+  }
+  if (url.pathname === '/api/mobile/v1/recordings/recording-1/exports') {
+    return json({ data: { id: 'export-1', recordingId: 'recording-1', status: 'queued' } });
+  }
+  if (url.pathname === '/api/mobile/v1/recordings/recording-1') {
+    return json({ data: { id: 'recording-1', cameraId: 'camera-1' } });
+  }
+  if (url.pathname === '/api/mobile/v1/recording-exports/export-1') {
+    return json({ data: { id: 'export-1', recordingId: 'recording-1', status: 'queued' } });
+  }
+  if (url.pathname === '/api/mobile/v1/recordings') {
+    return scopedPage(url, [
+      { id: 'recording-1', cameraId: 'camera-1' },
+      { id: 'recording-2', cameraId: 'camera-2' },
+    ]);
+  }
+  if (url.pathname === '/api/mobile/v1/lpr/visits/visit-1') {
+    return json({ data: { id: 'visit-1', cameraId: 'camera-1', plateText: 'KA01AB1234' } });
+  }
+  if (url.pathname === '/api/mobile/v1/lpr/visits/search') {
+    return page(
+      body?.siteId === 'site-2'
+        ? [{ id: 'visit-2', cameraId: 'camera-2', plateText: '****HER' }]
+        : [{ id: 'visit-1', cameraId: 'camera-1', plateText: '****1234' }],
+    );
+  }
+  if (url.pathname === '/api/mobile/v1/lpr/visits/visit-1/history') {
+    return page([{ id: 'visit-1-history', cameraId: 'camera-1', plateText: '****1234' }]);
+  }
+  if (url.pathname === '/api/mobile/v1/lpr/plates/history') {
+    return page([{ id: 'plate-history-1', cameraId: 'camera-1', plateText: '****1234' }]);
+  }
+  if (url.pathname === '/api/mobile/v1/lpr/hits/visit-1/triage') {
+    return json({
+      data: {
+        visitId: 'visit-1',
+        status: 'recorded',
+        replayed: false,
+        occurredAt: '2026-07-17T10:00:00.000Z',
+      },
+    });
+  }
+  if (url.pathname === '/api/mobile/v1/lpr/visits') {
+    return scopedPage(url, [
+      { id: 'visit-1', cameraId: 'camera-1', plateText: 'KA01AB1234' },
+      { id: 'visit-2', cameraId: 'camera-2', plateText: 'OTHER' },
+    ]);
+  }
+  if (url.pathname === '/api/iam/me') {
+    return json({
+      principalType: 'user',
+      principalIds: ['user-1'],
+      roles: ['viewer'],
+      permissions: [],
+      scopedPermissions: [],
+    });
+  }
+  if (url.pathname === '/api/sites') return json([{ id: 'site-1', name: 'HQ' }]);
+  if (url.pathname === '/api/zones') return json([{ id: 'zone-1', siteId: 'site-1' }]);
+  if (url.pathname === '/api/dashboard/snapshot') return json({ data: { online: 2 } });
+  if (url.pathname === '/api/cameras') {
+    const rows = [
+      { id: 'camera-1', siteId: 'site-1' },
+      { id: 'camera-2', siteId: 'site-2' },
+    ];
+    const cameraId = url.searchParams.get('cameraId');
+    const siteId = url.searchParams.get('siteId');
+    return page(
+      rows.filter(
+        (row) => (!cameraId || row.id === cameraId) && (!siteId || row.siteId === siteId),
+      ),
+    );
+  }
+  if (url.pathname === '/api/alerts') {
+    return page([
+      { id: 'alert-1', cameraId: 'camera-1' },
+      { id: 'alert-2', cameraId: 'camera-2' },
+    ]);
+  }
+  if (url.pathname === '/api/recordings') {
+    return page([
+      { id: 'recording-1', cameraId: 'camera-1' },
+      { id: 'recording-2', cameraId: 'camera-2' },
+    ]);
+  }
+  if (url.pathname === '/api/iam/audit') return json([{ id: 'audit-1' }]);
+  return json({ success: true });
+}
+
+function json(value, status = 200) {
+  return new Response(JSON.stringify(value), { status });
+}
+
+function page(data) {
+  return json({ data, meta: { page: 1, limit: 50, total: data.length } });
+}
+
+function scopedPage(url, data) {
+  const siteId = url.searchParams.get('siteId');
+  const cameraSites = new Map([
+    ['camera-1', 'site-1'],
+    ['camera-2', 'site-2'],
+  ]);
+  return page(siteId ? data.filter((row) => cameraSites.get(row.cameraId) === siteId) : data);
 }
 
 const session = {
   accessToken: 'access-token-1',
-  refreshToken: 'refresh-token-1',
   sessionId: 'session-1',
-  deviceId: 'device-1',
   tenantId: 'tenant-a',
+  principalId: 'user-1',
 };
 
-test('wires native ports only to /api/mobile/v1 BFF endpoints', async () => {
-  const { api, calls } = createApiHarness();
+test('maps adaptable capabilities to the mobile BFF with bounded queries', async () => {
+  const { api, calls } = createHarness();
 
-  await api.exchangeAuthorizationCode({
-    code: 'auth-code',
-    codeVerifier: '12345678',
-    redirectUri: 'https://app.veyviz.com/mobile/callback',
-    tenantId: 'tenant-a',
-    device: {
-      deviceId: 'device-1',
-      platform: 'ios',
-      appVersion: '1.0.0',
-      osVersion: '18.0',
-    },
+  const me = await api.me(session);
+  const sites = await api.listSites(session);
+  const zones = await api.listZones(session);
+  const dashboard = await api.getDashboard(session, 'site-1');
+  const live = await api.getLiveGroups(session, { siteId: 'site-1' });
+  const camera = await api.getCameraDetail(session, 'camera-1');
+  const alerts = await api.getAlerts(session, 'site-1');
+  const alert = await api.getAlertDetail(session, 'alert-1');
+  const recordings = await api.getRecordings(session, 'site-1');
+  const recording = await api.getRecordingDetail(session, 'recording-1');
+  const visits = await api.getLnprVisits(session, 'site-1');
+  const visit = await api.getLnprVisitDetail(session, 'visit-1');
+  await api.getVehicleHistory(session, 'visit-1', {
+    limit: 500,
+    from: Date.parse('2026-07-08T00:00:00.000Z'),
   });
-  await api.refreshSession({
+  await api.searchVehicleHistoryByPlate(session, 'KA01AB1234', { siteId: 'site-1' });
+  await api.triageLnprHit(session, 'visit-1', {
+    decision: 'denied_entry',
+    note: 'reviewed',
+    idempotencyKey: 'mobile-lpr-key-0001',
+  });
+  const audit = await api.listAdminAudit(session, 500);
+
+  assert.equal(me.ok && me.data.principalIds[0], 'user-1');
+  assert.equal(sites.ok && sites.data[0].id, 'site-1');
+  assert.equal(zones.ok && zones.data[0].id, 'zone-1');
+  assert.equal(dashboard.ok && dashboard.data.online, 2);
+  assert.equal(live.ok && live.data[0].status, 'online');
+  assert.equal(camera.ok && camera.data.id, 'camera-1');
+  assert.equal(
+    JSON.stringify(alerts.ok && alerts.data.map((row) => row.id)),
+    JSON.stringify(['alert-1']),
+  );
+  assert.equal(alert.ok && alert.data.evidence.previewPath, '/api/media/alerts/alert-1/preview');
+  assert.equal(
+    JSON.stringify(recordings.ok && recordings.data.map((row) => row.id)),
+    JSON.stringify(['recording-1']),
+  );
+  assert.equal(
+    recording.ok && recording.data.media.clipPath,
+    '/api/mobile/v1/recordings/recording-1/clip',
+  );
+  assert.ok(calls.some((call) => call.url.endsWith('/api/mobile/v1/recordings/recording-1')));
+  assert.equal(
+    JSON.stringify(visits.ok && visits.data.map((row) => row.id)),
+    JSON.stringify(['visit-1']),
+  );
+  assert.equal(visit.ok && visit.data.id, 'visit-1');
+  assert.equal(audit.ok && audit.data[0].id, 'audit-1');
+
+  assert.ok(calls.every((call) => call.url.startsWith('https://app.veyviz.com/api/')));
+  assert.ok(calls.every((call) => call.headers.authorization === 'Bearer access-token-1'));
+  assert.ok(calls.some((call) => call.url.includes('/api/mobile/v1')));
+  assert.ok(calls.every((call) => !call.url.includes('/web-api/')));
+  assert.ok(
+    calls.some((call) =>
+      call.url.includes('/api/mobile/v1/cameras?page=1&limit=1&cameraId=camera-1'),
+    ),
+  );
+  assert.ok(calls.some((call) => call.url.endsWith('/api/mobile/v1/dashboard?siteId=site-1')));
+  assert.ok(calls.some((call) => call.url.endsWith('/api/mobile/v1/live/cameras?siteId=site-1')));
+  assert.ok(
+    calls.some(
+      (call) =>
+        call.url.endsWith('/api/mobile/v1/lpr/visits/visit-1/history') && call.method === 'POST',
+    ),
+  );
+  assert.ok(calls.some((call) => call.url.endsWith('/api/iam/audit?limit=50')));
+  const plateHistory = calls.find((call) => call.url.endsWith('/api/mobile/v1/lpr/plates/history'));
+  assert.equal(plateHistory.method, 'POST');
+  assert.equal(plateHistory.body.plateText, 'KA01AB1234');
+  assert.doesNotMatch(plateHistory.url, /KA01AB1234/);
+  const decision = calls.find((call) =>
+    call.url.endsWith('/api/mobile/v1/lpr/hits/visit-1/triage'),
+  );
+  assert.equal(decision.method, 'POST');
+  assert.deepEqual(decision.body, {
+    decision: 'denied_entry',
+    note: 'reviewed',
+    idempotencyKey: 'mobile-lpr-key-0001',
+  });
+  assert.ok(calls.every((call) => !call.url.includes('/api/lpr/')));
+});
+
+test('maps current and all-session logout through the mobile BFF without mutation retries', async () => {
+  const { api, calls } = createHarness();
+
+  await api.logout(session);
+  await api.logoutAll(session, true);
+  await api.logoutAll(session, false);
+
+  assert.deepEqual(
+    calls.map((call) => call.body),
+    [{ mode: 'session' }, { mode: 'others' }, { mode: 'all' }],
+  );
+  assert.ok(calls.every((call) => call.method === 'POST'));
+  assert.ok(calls.every((call) => call.url.endsWith('/api/mobile/v1/auth/logout')));
+});
+
+test('passes site scope to one bounded owner page without a client-side camera join', async () => {
+  for (const capability of ['getAlerts', 'getLnprVisits', 'getRecordings']) {
+    const { api, calls } = createHarness();
+
+    const result = await api[capability](session, 'site-1');
+
+    assert.equal(result.ok, true);
+    assert.equal(calls.length, 1);
+    if (capability === 'getLnprVisits') {
+      assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/lpr/visits/search');
+      assert.equal(calls[0].method, 'POST');
+      assert.equal(calls[0].body.siteId, 'site-1');
+      assert.equal(calls[0].body.limit, 50);
+    } else {
+      assert.match(calls[0].url, /[?&]siteId=site-1(?:&|$)/);
+      assert.match(calls[0].url, /[?&]limit=50(?:&|$)/);
+    }
+    assert.ok(!calls[0].url.includes('/api/mobile/v1/cameras'));
+  }
+});
+
+test('requests explicit bounded pages for progressive operational loading', async () => {
+  const { api, calls } = createHarness();
+
+  await api.getAlerts(session, 'site-1', 2);
+  await api.getLnprVisits(session, 'site-1', 3);
+  await api.getRecordings(session, 'site-1', 4);
+
+  assert.ok(
+    calls.some((call) => call.url.endsWith('/api/mobile/v1/alerts?page=2&limit=50&siteId=site-1')),
+  );
+  assert.ok(
+    calls.some(
+      (call) =>
+        call.url.endsWith('/api/mobile/v1/lpr/visits/search') &&
+        call.method === 'POST' &&
+        call.body.page === 3 &&
+        call.body.limit === 50 &&
+        call.body.siteId === 'site-1',
+    ),
+  );
+  assert.ok(
+    calls.some((call) =>
+      call.url.endsWith('/api/mobile/v1/recordings?page=4&limit=50&siteId=site-1'),
+    ),
+  );
+});
+
+test('serializes combined Alerts filters and reads totals independently of loaded pages', async () => {
+  const { api, calls } = createHarness();
+  const filters = {
+    severity: 'critical,high',
+    status: 'open,ack',
+    type: 'intrusion',
+    category: 'security',
+    search: 'front door',
+    floorId: 'floor-1',
+    zoneId: 'zone-1',
+    cameraId: 'camera-1',
+    from: 10,
+    to: 200,
+    order: 'occurredAt_desc',
+  };
+
+  const page = await api.getAlerts(session, 'site-1', 3, filters);
+  const aggregate = await api.getAlertAggregate(session, 'site-1', filters);
+
+  assert.equal(page.ok, true);
+  assert.equal(aggregate.ok && aggregate.data.total, 101);
+  assert.equal(aggregate.ok && aggregate.data.completeness, 'complete');
+  const listCall = calls.find((call) => call.url.includes('/api/mobile/v1/alerts?'));
+  const aggregateCall = calls.find((call) => call.url.includes('/api/mobile/v1/alerts/aggregate?'));
+  for (const call of [listCall, aggregateCall]) {
+    assert.match(call?.url ?? '', /[?&]siteId=site-1(?:&|$)/);
+    assert.match(call?.url ?? '', /[?&]severity=critical%2Chigh(?:&|$)/);
+    assert.match(call?.url ?? '', /[?&]status=open%2Cack(?:&|$)/);
+    assert.match(call?.url ?? '', /[?&]search=front%20door(?:&|$)/);
+    assert.match(call?.url ?? '', /[?&]cameraId=camera-1(?:&|$)/);
+    assert.match(call?.url ?? '', /[?&]from=10(?:&|$)/);
+    assert.match(call?.url ?? '', /[?&]to=200(?:&|$)/);
+    assert.match(call?.url ?? '', /[?&]order=occurredAt_desc(?:&|$)/);
+  }
+});
+
+test('uses durable preference owner routes while keeping pins device-local and tenant-isolated', async () => {
+  const { api, calls } = createHarness();
+  const tenantB = { ...session, tenantId: 'tenant-b' };
+  const otherUser = { ...session, sessionId: 'session-2', principalId: 'user-2' };
+
+  const updated = await api.updatePreferences(session, {
+    notificationPrefs: { criticalAlerts: false, lnprHits: true, autoStartLive: true },
+  });
+  const selected = await api.selectSite(session, 'site-1');
+  await api.upsertPin(session, { targetType: 'camera', targetId: 'camera-1', displayOrder: 2 });
+  const preferences = await api.getPreferences(session);
+  const pins = await api.listPins(session, { targetType: 'camera' });
+  const otherPins = await api.listPins(tenantB);
+  const otherUserPins = await api.listPins(otherUser);
+
+  assert.equal(updated.ok && updated.data.notificationPrefs?.criticalAlerts, false);
+  assert.equal(selected.ok && selected.data.selectedSiteId, 'site-1');
+  assert.equal(preferences.ok && preferences.data.notificationPrefs?.criticalAlerts, true);
+  assert.equal(
+    JSON.stringify(pins.ok && pins.data),
+    JSON.stringify([{ targetType: 'camera', targetId: 'camera-1', displayOrder: 2 }]),
+  );
+  assert.equal(JSON.stringify(otherPins.ok && otherPins.data), JSON.stringify([]));
+  assert.equal(JSON.stringify(otherUserPins.ok && otherUserPins.data), JSON.stringify([]));
+  const preferenceCalls = calls.filter((call) => call.url.includes('/api/mobile/v1/preferences'));
+  assert.equal(preferenceCalls.length, 3);
+  assert.deepEqual(
+    preferenceCalls.map((call) => call.method),
+    ['POST', 'POST', 'GET'],
+  );
+  assert.match(preferenceCalls[0].body.mutationId, /^preference-[a-z0-9]+-[a-z0-9]+$/);
+  assert.deepEqual(preferenceCalls[0].body.notificationPrefs, {
+    criticalAlerts: false,
+    lnprHits: true,
+    autoStartLive: true,
+  });
+  assert.equal(preferenceCalls[1].body.siteId, 'site-1');
+});
+
+test('uses mobile auth, acknowledgement, export, and authenticated device registration', async () => {
+  const { api, calls } = createHarness();
+
+  const discovery = await api.discoverTenants({ email: ' Operator@Example.COM ' });
+  const authConfig = await api.getAuthConfig('tenant-a');
+  const auth = await api.exchangeAuthorizationCode({
+    code: 'code',
+    codeVerifier: 'verifier',
+    redirectUri: 'veyviz://callback',
+    device: { deviceId: 'device-1', platform: 'ios', appVersion: '1.0.0' },
+  });
+  const nativeAuth = await api.signIn({
     tenantId: 'tenant-a',
-    refreshToken: 'refresh-token-1',
+    email: ' Operator@Example.COM ',
+    password: '  exact secret bytes  ',
+    device: { deviceId: 'device-1', platform: 'android', appVersion: '1.0.0' },
+  });
+  const refresh = await api.refreshSession({
+    tenantId: 'tenant-a',
+    refreshToken: 'refresh',
     sessionId: 'session-1',
+    authMode: 'native-credential',
     deviceId: 'device-1',
   });
-  await api.me(session);
-  await api.getPreferences(session);
-  await api.updatePreferences(session, {
-    selectedSiteId: 'site-1',
-    selectedFloorId: 'floor-1',
-    notificationPrefs: { criticalOnly: true },
+  const acknowledgement = await api.acknowledgeAlert(session, 'alert-1', {
+    idempotencyKey: 'ack-key-1',
   });
-  await api.listPins(session, { targetType: 'camera' });
-  await api.upsertPin(session, {
-    targetType: 'camera',
-    targetId: 'camera-1',
-    displayOrder: 1,
+  const exportJob = await api.startExport(session, 'recording-1', {
+    idempotencyKey: 'export-key-1',
   });
-  await api.deletePin(session, {
-    targetType: 'camera',
-    targetId: 'camera-1',
-  });
-  await api.listSites(session, { limit: 25 });
-  await api.selectSite(session, 'site-1');
-  await api.getDashboard(session);
-  await api.getLiveGroups(session, { siteId: 'site-1', limit: 200 });
-  await api.getAlerts(session, 'site-1');
-  await api.getAlertDetail(session, 'alert-1');
-  await api.acknowledgeAlert(session, 'alert-1', {
-    idempotencyKey: 'ack-alert-1',
-    note: 'checked',
-  });
-  await api.getCameras(session, 'site-1');
-  await api.getCameraDetail(session, 'camera-1');
-  await api.requestStreamToken(session, 'camera-1', { quality: 'hd' });
-  await api.requestStreamToken(session, 'camera-1', { quality: 'sd' });
-  await api.requestStreamToken(session, 'camera-1', { quality: 'auto' });
-  await api.getLnprVisits(session, 'site-1');
-  await api.getLnprVisitDetail(session, 'visit-1');
-  await api.getVehicleHistory(session, 'KA01AB1234', {
+  const notifications = await api.listNotifications(session, {
+    cursor: 'cursor-1',
     limit: 25,
-    from: '2026-07-08T00:00:00.000Z',
   });
-  await api.triageLnprHit(session, 'hit-1', {
-    decision: 'denied_entry',
-    notes: 'Denied at mobile gate review',
-  });
-  await api.getRecordings(session, 'site-1');
-  await api.getRecordingDetail(session, 'recording-1');
-  await api.requestRecordingPlaybackToken(session, 'recording-1', {
-    playbackVariant: 'mp4-proxy',
-    ttlSeconds: 60,
-  });
-  await api.startExport(session, 'recording-1', {
-    idempotencyKey: 'export-recording-1',
-    format: 'mp4',
-    includeWatermark: true,
-  });
-  await api.getExportStatus(session, 'recording-1', 'export-job-1');
-  await api.requestRecordingExportDownloadToken(
-    session,
-    'recording-1',
-    'export-job-1',
-    { ttlSeconds: 60 },
-  );
-  await api.listNotifications(session, { unreadOnly: true });
-  await api.markNotificationsRead(session, ['notification-1']);
-  await api.resolveNotification(session, 'notification-1');
-  await api.listDevices(session, 10);
-  await api.registerDevice(session, {
+  const readIds = Array.from({ length: 105 }, (_, index) => `notification-opaque-${index + 1}`);
+  const marked = await api.markNotificationsRead(session, readIds);
+  const markAllCutoff = '2026-07-17T10:30:00.000Z';
+  const markedAll = await api.markAllNotificationsRead(session, markAllCutoff);
+  const markedAllWithoutCutoff = await api.markAllNotificationsRead(session);
+  const resolvedNotification = await api.resolveNotification(session, 'notification-opaque-1');
+  const registeredDevice = await api.registerDevice(session, {
     deviceId: 'device-1',
     platform: 'ios',
     appVersion: '1.0.0',
+    pushToken: 'ExponentPushToken[device-token-1]',
   });
-  await api.unregisterDevice(session, 'device-1');
-  await api.logout(session);
-  await api.logoutAll(session, true);
+  const devices = await api.listDevices(session, 25);
+  const unregisteredDevice = await api.unregisterDevice(session, 'device-1');
 
-  assert.equal(calls.length, 38);
-  assert.ok(calls.every((call) => call.url.startsWith('https://app.veyviz.com/api/mobile/v1/')));
-  assert.ok(calls.every((call) => !call.url.includes('/web-api/')));
-  assert.ok(calls.every((call) => !call.url.includes('/api/api/')));
-  assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/auth/login');
-  assert.equal(calls[0].headers.authorization, undefined);
-  assert.equal(calls[2].headers.authorization, 'Bearer access-token-1');
-  assert.equal(calls[3].url, 'https://app.veyviz.com/api/mobile/v1/preferences');
-  assert.deepEqual(calls[4].body, {
-    selectedSiteId: 'site-1',
-    selectedFloorId: 'floor-1',
-    notificationPrefs: { criticalOnly: true },
-  });
-  assert.equal(calls[5].url, 'https://app.veyviz.com/api/mobile/v1/pins?targetType=camera');
-  assert.deepEqual(calls[6].body, {
-    targetType: 'camera',
-    targetId: 'camera-1',
-    displayOrder: 1,
-  });
-  assert.deepEqual(calls[7].body, {
-    targetType: 'camera',
-    targetId: 'camera-1',
-  });
-  assert.equal(calls[9].url, 'https://app.veyviz.com/api/mobile/v1/sites/select?siteId=site-1');
-  assert.equal(calls[10].url, 'https://app.veyviz.com/api/mobile/v1/dashboard');
-  assert.equal(calls[13].url, 'https://app.veyviz.com/api/mobile/v1/alerts/alert-1');
-  assert.deepEqual(findCall(calls, '/alerts/alert-1/acknowledge')?.body, {
-    idempotencyKey: 'ack-alert-1',
-    note: 'checked',
-  });
-  assert.deepEqual(findCall(calls, '/recordings/recording-1/export')?.body, {
-    idempotencyKey: 'export-recording-1',
-    format: 'mp4',
-    includeWatermark: true,
-  });
-  assert.deepEqual(findCall(calls, '/recordings/recording-1/playback-token')?.body, {
-    playbackVariant: 'mp4-proxy',
-    ttlSeconds: 60,
-  });
-  assert.equal(
-    findCall(calls, '/recordings/recording-1/exports/export-job-1')?.method,
-    'GET',
+  assert.ok(
+    [discovery, authConfig, auth, nativeAuth, refresh, acknowledgement, exportJob].every(
+      (result) => result.ok,
+    ),
   );
-  const exportDownloadToken = findCall(
-    calls,
-    '/recordings/recording-1/exports/export-job-1/download-token',
+  assert.equal(authConfig.ok && authConfig.data.pkceMethod, 'S256');
+  assert.ok(
+    calls.some((call) => call.url.endsWith('/api/mobile/v1/auth/config?tenantId=tenant-a')),
   );
-  assert.equal(exportDownloadToken?.method, 'POST');
-  assert.deepEqual(exportDownloadToken?.body, { ttlSeconds: 60 });
-  assert.equal(exportDownloadToken?.headers.authorization, 'Bearer access-token-1');
-  assert.deepEqual(findCall(calls, '/lnpr/plates/history')?.body, {
-    plateText: 'KA01AB1234',
-    limit: 25,
-    from: '2026-07-08T00:00:00.000Z',
-  });
-  assert.deepEqual(findCall(calls, '/lnpr/hits/hit-1/triage')?.body, {
-    decision: 'denied_entry',
-    notes: 'Denied at mobile gate review',
-  });
-  assert.deepEqual(
-    calls
-      .filter((call) => call.url.includes('/cameras/camera-1/stream-token'))
-      .map((call) => call.body),
-    [{ quality: 'hd' }, { quality: 'sd' }, { quality: 'auto' }],
-  );
-});
-
-test('keeps preview password and mfa auth local and fail-closed', async () => {
-  const { api, calls } = createApiHarness();
-
-  const passwordResult = await api.signIn({
-    organization: 'tenant-a',
+  const discoveryCall = calls.find((call) => call.url.endsWith('/api/mobile/v1/auth/config'));
+  assert.deepEqual(discoveryCall?.body, { email: 'operator@example.com' });
+  const authCalls = calls.filter((call) => call.url.endsWith('/api/mobile/v1/auth/login'));
+  assert.equal(authCalls[0]?.body?.code, 'code');
+  assert.equal(authCalls[0]?.body?.codeVerifier, 'verifier');
+  assert.equal(authCalls[0]?.body?.password, undefined);
+  assert.deepEqual(authCalls[1]?.body, {
+    tenantId: 'tenant-a',
     email: 'operator@example.com',
-    password: 'not-sent-to-bff',
+    password: '  exact secret bytes  ',
+    device: { deviceId: 'device-1', platform: 'android', appVersion: '1.0.0' },
   });
-  const mfaResult = await api.verifyMfa({
-    challengeId: 'challenge-1',
-    code: '123456',
+  const refreshCall = calls.find((call) => call.url.endsWith('/api/mobile/v1/auth/refresh'));
+  assert.equal(refreshCall?.body?.authMode, 'native-credential');
+  assert.ok(notifications.ok);
+  assert.equal(notifications.ok && notifications.data.length, 1);
+  assert.equal(notifications.ok && notifications.data[0].id, 'notification-opaque-1');
+  assert.equal(notifications.ok && notifications.data[0].read, false);
+  assert.equal(notifications.ok && notifications.data[0].resource.resourceType, 'alert');
+  assert.equal(notifications.ok && notifications.data[0].resource.resourceId, 'alert-1');
+  assert.equal(notifications.ok && notifications.data[0].severity, 'high');
+  assert.equal(notifications.ok && notifications.meta.nextCursor, 'cursor-2');
+  assert.ok(marked.ok);
+  assert.ok(markedAll.ok);
+  assert.ok(markedAllWithoutCutoff.ok);
+  assert.equal(resolvedNotification.ok && resolvedNotification.data.target?.resourceType, 'alert');
+  assert.equal(resolvedNotification.ok && resolvedNotification.data.target?.resourceId, 'alert-1');
+  const notificationListCall = calls.find((call) =>
+    call.url.includes('/api/mobile/v1/notifications?'),
+  );
+  assert.doesNotMatch(notificationListCall?.url ?? '', /[?&]siteId=/);
+  assert.match(notificationListCall?.url ?? '', /[?&]cursor=cursor-1(?:&|$)/);
+  assert.match(notificationListCall?.url ?? '', /[?&]limit=25(?:&|$)/);
+  const notificationReadCall = calls.find((call) =>
+    call.url.endsWith('/api/mobile/v1/notifications/read'),
+  );
+  assert.equal(notificationReadCall?.method, 'POST');
+  assert.equal(notificationReadCall?.body?.notificationIds.length, 100);
+  assert.deepEqual(notificationReadCall?.body?.notificationIds, readIds.slice(0, 100));
+  const notificationReadAllCalls = calls.filter((call) =>
+    call.url.endsWith('/api/mobile/v1/notifications/read-all'),
+  );
+  assert.equal(notificationReadAllCalls.length, 2);
+  assert.equal(notificationReadAllCalls[0]?.method, 'POST');
+  assert.deepEqual(notificationReadAllCalls[0]?.body, { cutoff: markAllCutoff });
+  assert.deepEqual(notificationReadAllCalls[1]?.body, {});
+  assert.equal(notificationReadAllCalls[0]?.body?.tenantId, undefined);
+  assert.equal(notificationReadAllCalls[0]?.body?.principalId, undefined);
+  const notificationResolveCall = calls.find((call) =>
+    call.url.endsWith('/api/mobile/v1/notifications/resolve'),
+  );
+  assert.equal(notificationResolveCall?.method, 'POST');
+  assert.deepEqual(notificationResolveCall?.body, { notificationId: 'notification-opaque-1' });
+  assert.equal(registeredDevice.ok, true);
+  assert.equal(devices.ok, true);
+  assert.equal(unregisteredDevice.ok, true);
+  const registrationCall = calls.find(
+    (call) => call.url.endsWith('/api/mobile/v1/devices') && call.method === 'POST',
+  );
+  assert.deepEqual(registrationCall?.body, {
+    deviceId: 'device-1',
+    platform: 'ios',
+    appVersion: '1.0.0',
+    pushToken: 'ExponentPushToken[device-token-1]',
   });
-
-  assert.equal(passwordResult.ok, false);
-  assert.equal(passwordResult.error.code, 'MOBILE_ACTION_BACKEND_PENDING');
-  assert.match(passwordResult.error.message, /PKCE code exchange/);
-  assert.equal(mfaResult.ok, false);
-  assert.equal(mfaResult.error.code, 'MOBILE_ACTION_BACKEND_PENDING');
-  assert.match(mfaResult.error.message, /OIDC\/PKCE authorization flow/);
-  assert.deepEqual(calls, []);
+  assert.equal(registrationCall?.headers.authorization, 'Bearer access-token-1');
+  assert.ok(calls.some((call) => call.url.endsWith('/api/mobile/v1/devices?limit=25')));
+  assert.ok(
+    calls.some(
+      (call) =>
+        call.url.endsWith('/api/mobile/v1/devices/device-1/unregister') && call.method === 'POST',
+    ),
+  );
+  assert.equal(calls.filter((call) => call.url.includes('/api/mobile/v1')).length, 15);
 });
 
-function findCall(calls, pathPart) {
-  return calls.find((call) => call.url.includes(pathPart));
-}
+test('requests an SD-only WHEP descriptor through the mobile gateway', async () => {
+  const { api, calls } = createHarness();
+
+  const result = await api.requestStreamToken(
+    session,
+    { resourceId: 'resource-1', agentId: 'agent-1', cameraId: 'camera-1' },
+    { quality: 'sd' },
+  );
+  const hd = await api.requestStreamToken(session, 'camera-1', { quality: 'hd' });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.data.transport, 'whep');
+  assert.equal(result.data.variant, 'sd');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+    {
+      url: 'https://app.veyviz.com/api/mobile/v1/live/sessions',
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        authorization: 'Bearer access-token-1',
+        'cache-control': 'no-store',
+      },
+      body: {
+        resourceId: 'resource-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        quality: 'sd',
+      },
+    },
+  ]);
+  assert.equal(hd.ok, false);
+  assert.equal(hd.error.code, 'MOBILE_UNSUPPORTED_WHEP_HD');
+});
+
+test('requests an authorized SD preview ticket through the mobile live boundary', async () => {
+  const { api, calls } = createHarness();
+
+  const result = await api.requestSdPreviewTicket(session, {
+    agentId: 'agent-1',
+    cameraId: 'camera-1',
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.ok && result.data.ticket, 'bounded-preview-ticket');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+    {
+      url: 'https://app.veyviz.com/api/mobile/v1/live/preview-tickets',
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        authorization: 'Bearer access-token-1',
+        'cache-control': 'no-store',
+      },
+      body: { agentId: 'agent-1', cameraId: 'camera-1' },
+    },
+  ]);
+});
+
+test('lets the authenticated server derive preference authority when local tenant context is absent', async () => {
+  const { api, calls } = createHarness();
+  const result = await api.getPreferences({ accessToken: 'access-token-1' });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.ok && result.data.revision, 0);
+  assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/preferences');
+});
+
+const defaultPreferences = {
+  criticalAlerts: true,
+  systemUpdates: true,
+  lnprHits: true,
+  backgroundPush: false,
+  defaultCameraQuality: 'sd',
+  autoStartLive: false,
+};

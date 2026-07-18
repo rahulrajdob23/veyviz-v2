@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -165,6 +166,7 @@ const RtspAccessQuerySchema = z.object({
   agentId: z.string().trim().min(1),
   cameraId: z.string().trim().min(1),
   variant: z.enum(['sd', 'sd_h264', 'hd_hevc', 'hd_ai']).default('hd_ai'),
+  protocol: z.enum(['rtsp', 'webrtc']).optional(),
 });
 
 type RtspAccessQuery = z.infer<typeof RtspAccessQuerySchema>;
@@ -229,11 +231,37 @@ export class LiveController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const sourceIp = this.resolveSourceIp(req);
+    const target = {
+      ...query,
+      protocol: this.resolveReadProtocol(req.user, query.protocol),
+    };
     const data = await this.liveService.issueRtspReadAccess(
       tenantId,
       req.user,
       sourceIp,
-      query,
+      target,
+    );
+    return { data };
+  }
+
+  @Post('/rtsp-access')
+  @RequirePermission('camera.streams.read')
+  async createRtspAccess(
+    @Body(new ZodValidationPipe(RtspAccessQuerySchema))
+    body: RtspAccessQuery,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = this.resolveSourceIp(req);
+    const target = {
+      ...body,
+      protocol: this.resolveReadProtocol(req.user, body.protocol),
+    };
+    const data = await this.liveService.issueRtspReadAccess(
+      tenantId,
+      req.user,
+      sourceIp,
+      target,
     );
     return { data };
   }
@@ -391,5 +419,19 @@ export class LiveController {
 
   private resolveSourceIp(req: Request) {
     return resolveRequestSourceIp(req, 'auth');
+  }
+
+  private resolveReadProtocol(
+    user: RequestUser | undefined,
+    protocol: 'rtsp' | 'webrtc' | undefined,
+  ): 'rtsp' | 'webrtc' {
+    if (protocol) return protocol;
+    if (
+      user?.principalType === 'client' &&
+      user.authnMethod === 'service-client-mtls'
+    ) {
+      return 'rtsp';
+    }
+    throw new BadRequestException('protocol is required');
   }
 }

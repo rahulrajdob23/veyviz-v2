@@ -10,7 +10,6 @@ import { OidcGuard } from './auth/oidc.guard';
 import { LegalAcceptanceGuard } from './auth/legal-acceptance.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { PermissionsGuard } from './auth/permissions.guard';
-import { PermissionsResolverService } from './auth/permissions-resolver.service';
 import { MtlsCertificateStatusService } from './auth/mtls-certificate-status.service';
 import { SecurityAuditInterceptor } from './common/security-audit.interceptor';
 import { ProblemDetailsFilter } from './common/problem.filter';
@@ -42,7 +41,6 @@ function resolveI18nPath() {
     ApiDomainModule,
   ],
   providers: [
-    PermissionsResolverService,
     MtlsCertificateStatusService,
     JwtAssertionVerifierService,
     ProblemDetailsFilter,

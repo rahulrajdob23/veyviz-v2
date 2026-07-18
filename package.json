@@ -114,36 +114,7 @@
     "check:asvs:manual:sync": "node tools/security/asvs/sync-manual-overrides.mjs",
     "check:asvs:manual": "pnpm run check:asvs:manual:validate && pnpm run check:asvs:manual:sync && pnpm run check:asvs:matrix",
     "check:ci-release-gates": "node tools/quality/ci-release-gates.mjs",
-    "check:mobile-v1:local-performance-safety": "node tools/quality/mobile-v1-local-performance-safety-check.mjs",
-    "check:mobile-v1:load-evidence-plan": "node tools/quality/mobile-v1-load-evidence-plan-check.mjs",
-    "check:mobile-v1:load-tooling": "node --test tools/quality/mobile-v1-load-summary-check.test.mjs && node --check tools/load-tests/scenarios/mobile-v1-pilot.js && node --check tools/quality/mobile-v1-load-summary-check.mjs",
-    "check:mobile-v1:load-summary": "node tools/quality/mobile-v1-load-summary-check.mjs",
-    "load:mobile-v1:pilot": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/load-tests/run-mobile-v1-pilot.ps1",
-    "check:mobile-v1:canary-evidence-plan": "node tools/quality/mobile-v1-canary-evidence-plan-check.mjs",
-    "check:mobile-v1:uat-evidence-plan": "node tools/quality/mobile-v1-uat-evidence-plan-check.mjs",
-    "check:mobile-v1:observability-evidence-plan": "node tools/quality/mobile-v1-observability-evidence-plan-check.mjs",
-    "check:mobile-v1:release-evidence-index": "node tools/quality/mobile-v1-release-evidence-index-check.mjs",
-    "check:mobile-v1:release-evidence-finalizer": "node tools/quality/mobile-v1-release-evidence-finalizer.mjs --self-test",
-    "release:mobile-v1:promote:check": "node tools/release/mobile-v1-promotion-check.mjs",
-    "check:mobile-v1:release-evidence-bundle-index": "node tools/quality/mobile-v1-release-evidence-bundle-index-check.mjs",
-    "check:mobile-v1:release-manifest-template": "node tools/quality/mobile-v1-release-manifest-template.mjs --check",
-    "check:mobile-v1:release-evidence-manifest-contract": "node tools/quality/mobile-v1-release-evidence-manifest-contract-check.mjs",
-    "check:mobile-v1:operator-inputs-template": "node tools/quality/mobile-v1-operator-inputs-template.mjs --check",
-    "check:mobile-v1:operator-proof-request": "node tools/quality/mobile-v1-operator-proof-request-check.mjs",
-    "check:mobile-v1:live-proof-preflight": "node tools/quality/mobile-v1-live-proof-preflight-check.mjs",
-    "check:mobile-v1:release-readiness-local": "node tools/quality/mobile-v1-release-readiness-local-check.mjs",
-    "check:mobile-v1:security-audit-matrix": "node tools/quality/mobile-v1-security-audit-matrix-check.mjs",
-    "check:mobile-v1:final-integration-audit": "node tools/quality/mobile-v1-final-integration-audit-check.mjs",
-    "check:mobile-v1:native-media-boundary": "node tools/quality/mobile-v1-native-media-boundary-check.mjs",
-    "check:mobile-v1:native-device-proof-tool": "node tools/quality/mobile-v1-native-device-proof-tool-check.mjs",
-    "check:mobile-v1:endpoint-audit-coverage": "node tools/quality/mobile-v1-endpoint-audit-coverage-check.mjs",
-    "check:mobile-v1:endpoint-live-evidence-plan": "node tools/quality/mobile-v1-endpoint-live-evidence-plan-check.mjs",
-    "check:mobile-v1:push-provider-readiness": "node tools/quality/mobile-v1-push-provider-readiness-check.mjs",
-    "check:mobile-v1:web-nonregression": "node tools/quality/mobile-v1-web-nonregression-check.mjs",
-    "check:mobile-v1:schema-foundation": "node tools/quality/mobile-v1-schema-foundation-check.mjs",
-    "check:mobile-v1:native-screen-bridge": "node tools/quality/mobile-v1-native-screen-bridge-check.mjs",
-    "generate:mobile-v1:stitch-runtime": "node tools/mobile/generate-sanitized-stitch-runtime.mjs",
-    "check:mobile-v1:stitch-runtime": "node tools/mobile/generate-sanitized-stitch-runtime.mjs --check",
+    "check:react-type-isolation": "node --test tools/quality/react-type-major-isolation.test.mjs",
     "check:billing-integration": "node tools/quality/billing-integration-check.mjs",
     "check:swagger-coverage": "node tools/quality/swagger-coverage-check.mjs",
     "check:runtime-slo-security": "node tools/quality/runtime-slo-security-check.mjs",
@@ -211,10 +182,7 @@
     "check:tenant-isolation:live": "node tools/security/audit-live-tenant-isolation.mjs",
     "check:tenant-isolation:release-gate": "node tools/security/run-tenant-isolation-release-gate.mjs --live --runtime-smoke",
     "check:tenant-isolation:release-gate:strict": "node tools/security/run-tenant-isolation-release-gate.mjs --live --require-operational --runtime-smoke --load-preflight",
-    "mqtt:acl:export": "pnpm --filter @veyviz/topology exec node scripts/export-device-mqtt-acl.mjs",
     "processor:cameras:export": "pnpm --filter @veyviz/topology exec node scripts/export-processor-camera-manifest.mjs",
-    "devices:camera-conflicts:report": "pnpm --filter @veyviz/topology exec node scripts/report-device-camera-conflicts.mjs",
-    "mqtt:acl:refresh": "pnpm run mqtt:acl:export && docker compose -f docker-compose.vm.yml --env-file .env.local.vm restart mqtt",
     "test:e2e:runbook": "node tools/e2e/local-runbook-e2e.mjs",
     "smoke:phase0-legal": "node tools/quality/phase0-legal-smoke.mjs",
     "alerts:taxonomy:backfill": "pnpm --filter @veyviz/alerts run taxonomy:backfill",
@@ -257,7 +225,9 @@
     "check:i18n": "pnpm run check:i18n:arabic && pnpm run check:i18n:hardcoded-ui",
     "format": "prettier --check \"**/*.{cjs,mjs,js,ts,tsx,jsx,json,md,yml,yaml,css,scss}\"",
     "format:fix": "prettier --write \"**/*.{cjs,mjs,js,ts,tsx,jsx,json,md,yml,yaml,css,scss}\"",
-    "prepare": "husky install"
+    "prepare": "husky install",
+    "mobile:test:ledger": "node tools/mobile/check-mobile-control-ledger.mjs",
+    "mobile:test:maestro:version": "node tools/mobile/check-maestro-version.mjs"
   },
   "lint-staged": {
     "*.{json,md,yml,yaml,css,scss}": [
@@ -273,6 +243,7 @@
     ]
   },
   "devDependencies": {
+    "@types/react": "18.3.26",
     "@commitlint/cli": "^19.5.0",
     "@commitlint/config-conventional": "^19.5.0",
     "@typescript-eslint/eslint-plugin": "^8.11.0",
@@ -287,6 +258,54 @@
     "typescript": "^5.6.3"
   },
   "pnpm": {
+    "packageExtensions": {
+      "@radix-ui/react-icons@1.3.2": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "@tanstack/react-virtual@3.13.12": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "lucide-react@0.469.0": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "next@15.5.14": {
+        "peerDependencies": {
+          "@types/react": "*",
+          "@types/react-dom": "*"
+        }
+      },
+      "next-auth@4.24.13": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "next-intl@4.8.3": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "next-themes@0.3.0": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "recharts@2.15.4": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "use-intl@4.8.3": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      }
+    },
     "overrides": {
       "ajv@<7": "6.14.0",
       "ajv@>=8 <9": "8.18.0",
@@ -296,7 +315,6 @@
       "file-type": "21.3.2",
       "flatted": "3.4.2",
       "glob": "10.5.0",
-      "@expo/config-plugins@8.0.11>glob": "7.2.3",
       "js-yaml": "4.1.1",
       "jws": "4.0.1",
       "lodash": "4.17.23",

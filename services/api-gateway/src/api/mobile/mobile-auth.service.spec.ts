@@ -1,413 +1,533 @@
-import { UnauthorizedException } from '@nestjs/common';
-import { sendNestTcpInternalRpc } from '../../common/internal-rpc-client';
+import {
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import {
+  MobileV1AuthLoginSchema,
+  MobileV1TenantDiscoverySchema,
+} from '@veyviz/contracts';
 import { MobileAuthService } from './mobile-auth.service';
 
-jest.mock('../../common/internal-rpc-client', () => ({
-  SINGLE_TRANSIENT_TCP_RETRY: { attempts: 1 },
-  sendNestTcpInternalRpc: jest.fn(),
-}));
-
 describe('MobileAuthService', () => {
-  const originalEnv = { ...process.env };
-  const sendRpc = sendNestTcpInternalRpc as jest.MockedFunction<
-    typeof sendNestTcpInternalRpc
-  >;
+  const originalEnv = process.env;
+  const originalFetch = global.fetch;
+  const iam = {
+    logoutOwnSessions: jest.fn(),
+    createRevocation: jest.fn(),
+    discoverTenantsByUserEmail: jest.fn(),
+  };
+  const jwtVerifier = {
+    verifyAssertion: jest.fn(),
+  };
 
   beforeEach(() => {
-    jest.restoreAllMocks();
-    sendRpc.mockReset();
-    sendRpc.mockResolvedValue({ data: {} });
     process.env = {
       ...originalEnv,
-      INTERNAL_SERVICE_TOKEN: 'internal-token',
-      MOBILE_OIDC_TOKEN_URL: 'https://idp.example.test/token',
-      MOBILE_OIDC_CLIENT_ID: 'veyviz-mobile',
-      MOBILE_REFRESH_TOKEN_HASH_SECRET: 'test-refresh-hash-secret',
+      NODE_ENV: 'test',
+      KEYCLOAK_ALLOWED_TENANTS: 'kgf,pukalakkatt',
+      KEYCLOAK_BASE_URL: 'http://keycloak:8080/keycloak',
+      KEYCLOAK_PUBLIC_BASE_URL: 'https://app.veyviz.com/keycloak',
+      MOBILE_OIDC_TOKEN_BASE_URL: 'https://id.veyviz.com/keycloak',
+      MOBILE_OIDC_ALLOW_INSECURE_HTTP_FOR_DEVELOPMENT: 'false',
+      MOBILE_OIDC_CLIENT_ID: 'hub-mobile',
+      MOBILE_OIDC_REDIRECT_URIS: 'veyviz://auth/callback',
+      MOBILE_API_V1_ALLOWED_TENANTS: 'kgf,pukalakkatt',
+      TENANT_DISCOVERY_CONFIG_JSON: JSON.stringify({
+        tenants: [
+          { realm: 'kgf', displayName: 'KGF Studio' },
+          { realm: 'pukalakkatt', displayName: 'Pukalakkatt Builders' },
+          { realm: 'disabled', displayName: 'Disabled Tenant' },
+        ],
+      }),
     };
+    iam.logoutOwnSessions.mockReset().mockResolvedValue({
+      success: true,
+      deletedSessionCount: 1,
+      revokedSessionCount: 1,
+    });
+    iam.createRevocation.mockReset().mockResolvedValue({ created: true });
+    iam.discoverTenantsByUserEmail.mockReset();
+    jwtVerifier.verifyAssertion.mockReset();
+  });
+
+  it('normalizes discovery email and validates a strict native credential payload', () => {
+    expect(
+      MobileV1TenantDiscoverySchema.parse({ email: ' Alice@Example.COM ' }),
+    ).toEqual({ email: 'alice@example.com' });
+    const input = MobileV1AuthLoginSchema.parse({
+      tenantId: 'kgf',
+      email: ' Alice@Example.COM ',
+      password: ' secret ',
+      device: {
+        deviceId: 'device-identifier-1234',
+        platform: 'android',
+        appVersion: '1.0.0',
+      },
+    });
+    expect(input).toMatchObject({
+      email: 'alice@example.com',
+      password: ' secret ',
+    });
+    expect(
+      MobileV1AuthLoginSchema.safeParse({
+        tenantId: 'kgf',
+        email: 'alice@example.com',
+        operatorId: 'alice',
+        password: 'secret',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      MobileV1AuthLoginSchema.safeParse({
+        tenantId: 'kgf',
+        operatorId: 'alice',
+        password: 'x'.repeat(129),
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      MobileV1AuthLoginSchema.safeParse({
+        tenantId: 'kgf',
+        operatorId: 'alice',
+        password: 'secret',
+        otp: '123456',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('discovers only exact IAM matches from enabled tenant candidates', async () => {
+    iam.discoverTenantsByUserEmail.mockResolvedValue({
+      status: 'multiple',
+      tenants: [
+        { realm: 'pukalakkatt', displayName: 'untrusted label' },
+        { realm: 'disabled', displayName: 'Disabled Tenant' },
+        { realm: 'rogue', displayName: 'Rogue Tenant' },
+      ],
+    });
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await expect(
+      service.discoverTenants({ email: 'shared@example.com' }),
+    ).resolves.toEqual({
+      tenants: [
+        {
+          tenantId: 'pukalakkatt',
+          displayLabel: 'Pukalakkatt Builders',
+        },
+      ],
+    });
+    expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledWith(
+      'shared@example.com',
+      [
+        { realm: 'kgf', displayName: 'KGF Studio' },
+        { realm: 'pukalakkatt', displayName: 'Pukalakkatt Builders' },
+      ],
+    );
+  });
+
+  it('reports IAM discovery outage as retryable service unavailability', async () => {
+    iam.discoverTenantsByUserEmail.mockRejectedValue(
+      new Error('admin credential detail'),
+    );
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+    await expect(
+      service.discoverTenants({ email: 'missing@example.com' }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('keeps native credentials disabled by default', async () => {
+    global.fetch = jest.fn() as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+    await expect(
+      service.loginWithCredentials({
+        tenantId: 'kgf',
+        email: 'alice@example.com',
+        password: 'secret',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }),
+    ).rejects.toMatchObject({ message: 'mobile authentication unavailable' });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('uses the tenant-scoped confidential client and preserves the password bytes', async () => {
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'true';
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS = 'kgf';
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_ID = 'hub-mobile-native-direct';
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'broker-secret';
+    jwtVerifier.verifyAssertion.mockResolvedValue({
+      ok: true,
+      protectedHeaderAlg: 'RS256',
+      payload: {
+        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        tenant_id: 'kgf',
+        sid: 'session-native',
+        sub: 'user-native',
+        aud: ['hub-api'],
+        azp: 'hub-mobile-native-direct',
+      },
+    });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        access_token: 'signed.jwt.value',
+        refresh_token: 'refresh-token-value',
+      }),
+    }) as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+    const input = MobileV1AuthLoginSchema.parse({
+      tenantId: 'kgf',
+      email: 'Alice@Example.COM',
+      password: ' secret ',
+      device: {
+        deviceId: 'device-identifier-1234',
+        platform: 'android',
+        appVersion: '1.0.0',
+      },
+    });
+    if ('code' in input) throw new Error('expected native credential input');
+
+    await expect(service.loginWithCredentials(input)).resolves.toMatchObject({
+      tenantId: 'kgf',
+      sessionId: 'session-native',
+      authMode: 'native-credential',
+    });
+    const request = (global.fetch as jest.Mock).mock.calls[0][1];
+    const body = new URLSearchParams(String(request.body));
+    expect(body.get('grant_type')).toBe('password');
+    expect(body.get('client_id')).toBe('hub-mobile-native-direct');
+    expect(body.get('client_secret')).toBe('broker-secret');
+    expect(body.get('username')).toBe('alice@example.com');
+    expect(body.get('password')).toBe(' secret ');
+    expect(jwtVerifier.verifyAssertion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        audience: 'hub-api',
+        expectedTokenUse: 'access',
+      }),
+    );
   });
 
   afterAll(() => {
     process.env = originalEnv;
+    global.fetch = originalFetch;
   });
 
-  it('exchanges a PKCE code and stores only a refresh-token hash through topology', async () => {
-    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+  it('exchanges an authorization code only with the fixed tenant token endpoint', async () => {
+    const accessToken = 'signed.jwt.value';
+    jwtVerifier.verifyAssertion.mockResolvedValue({
+      ok: true,
+      protectedHeaderAlg: 'RS256',
+      payload: {
+        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        tenant_id: 'kgf',
+        sid: 'session-1',
+        sub: 'user-1',
+        aud: ['hub-api'],
+        azp: 'hub-mobile',
+        scope: 'openid profile',
+      },
+    });
+    global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        access_token: jwt({ sub: 'user-1', tenant_id: 'tenant-1', sid: 'sid-1' }),
-        refresh_token: 'refresh-1',
-        expires_in: 900,
+        access_token: accessToken,
+        refresh_token: 'refresh-token-value',
+        expires_in: 300,
         refresh_expires_in: 3600,
-        session_state: 'sid-1',
       }),
-    } as Response);
-    const service = new MobileAuthService();
+    }) as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
 
-    const result = await service.login({
-      code: 'code-1',
-      codeVerifier: 'verifier-1',
+    const result = await service.exchangeCode({
+      tenantId: 'kgf',
+      code: 'authorization-code',
+      codeVerifier: 'a'.repeat(43),
       redirectUri: 'veyviz://auth/callback',
       device: {
-        deviceId: 'device-1',
-        platform: 'ios',
-        appVersion: '1.0.0',
-        osVersion: '18.0',
-      },
-    });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      'https://idp.example.test/token',
-      expect.objectContaining({
-        method: 'POST',
-        cache: 'no-store',
-      }),
-    );
-    expect(result.data).toEqual(
-      expect.objectContaining({
-        refreshToken: 'refresh-1',
-        sessionId: 'sid-1',
-        deviceId: 'device-1',
-      }),
-    );
-    expect(sendRpc).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        tenantId: 'tenant-1',
-        command: 'mobile.session.create',
-        payload: expect.objectContaining({
-          internalToken: 'internal-token',
-          tenantId: 'tenant-1',
-          body: expect.objectContaining({
-            principalSub: 'user-1',
-            sessionId: 'sid-1',
-            refreshTokenHash: expect.any(String),
-          }),
-        }),
-      }),
-      expect.anything(),
-    );
-    const payload = sendRpc.mock.calls[0]?.[1] as { payload: { body: Record<string, unknown> } };
-    expect(payload.payload.body.refreshTokenHash).not.toContain('refresh-1');
-    expect(JSON.stringify(payload)).not.toContain('"refresh-1"');
-  });
-
-  it('uses the access-token OIDC sid as the revocable mobile session id', async () => {
-    jest.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        access_token: jwt({
-          sub: 'user-1',
-          tenant_id: 'tenant-1',
-          sid: 'oidc-sid-1',
-        }),
-        refresh_token: 'refresh-1',
-        session_state: 'provider-session-state',
-      }),
-    } as Response);
-    const service = new MobileAuthService();
-
-    const result = await service.login({
-      code: 'code-1',
-      codeVerifier: 'verifier-1',
-      redirectUri: 'veyviz://auth/callback',
-      device: {
-        deviceId: 'device-1',
-        platform: 'ios',
+        deviceId: 'device-identifier-1234',
+        platform: 'android',
         appVersion: '1.0.0',
       },
     });
 
-    expect(result.data.sessionId).toBe('oidc-sid-1');
-    expect(sendRpc).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        payload: expect.objectContaining({
-          body: expect.objectContaining({ sessionId: 'oidc-sid-1' }),
-        }),
-      }),
-      expect.anything(),
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://id.veyviz.com/keycloak/realms/kgf/protocol/openid-connect/token',
+      expect.objectContaining({ method: 'POST', cache: 'no-store' }),
     );
+    const request = (global.fetch as jest.Mock).mock.calls[0][1];
+    expect(String(request.body)).toContain('client_id=hub-mobile');
+    expect(String(request.body)).not.toContain('client_secret');
+    expect(jwtVerifier.verifyAssertion).toHaveBeenCalledWith({
+      token: accessToken,
+      issuer: 'https://app.veyviz.com/keycloak/realms/kgf',
+      audience: 'hub-api',
+      jwksUrl:
+        'https://app.veyviz.com/keycloak/realms/kgf/protocol/openid-connect/certs',
+      allowedAlgorithms: ['RS256'],
+      expectedTokenUse: 'access',
+    });
+    expect(result).toMatchObject({
+      tenantId: 'kgf',
+      principalId: 'user-1',
+      sessionId: 'session-1',
+      deviceId: 'device-identifier-1234',
+    });
   });
 
-  it('rejects caller-supplied tenant hints that do not match token claims', async () => {
-    jest.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        access_token: jwt({ sub: 'user-1', tenant_id: 'tenant-token' }),
-        refresh_token: 'refresh-1',
-      }),
-    } as Response);
-    const service = new MobileAuthService();
+  it('rejects a plaintext token endpoint before sending credentials', async () => {
+    process.env.MOBILE_OIDC_TOKEN_BASE_URL = 'http://keycloak:8080/keycloak';
+    global.fetch = jest.fn() as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
 
     await expect(
-      service.login({
-        code: 'code-1',
-        codeVerifier: 'verifier-1',
+      service.exchangeCode({
+        tenantId: 'kgf',
+        code: 'authorization-code',
+        codeVerifier: 'a'.repeat(43),
         redirectUri: 'veyviz://auth/callback',
-        tenantId: 'tenant-body',
         device: {
-          deviceId: 'device-1',
-          platform: 'ios',
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
           appVersion: '1.0.0',
         },
       }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(sendRpc).not.toHaveBeenCalled();
+    ).rejects.toMatchObject({ message: 'mobile identity service unavailable' });
+
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it('verifies the stored hash before refreshing with the identity provider', async () => {
-    sendRpc
-      .mockResolvedValueOnce({
-        data: {
-          tenantId: 'tenant-1',
-          principalSub: 'user-1',
-          sessionId: 'sid-1',
-          deviceId: 'device-1',
-        },
-      })
-      .mockResolvedValueOnce({ data: {} });
-    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        access_token: jwt({ sub: 'user-1', tenant_id: 'tenant-1' }),
-        refresh_token: 'refresh-2',
-        expires_in: 900,
-        refresh_expires_in: 3600,
-      }),
-    } as Response);
-    const service = new MobileAuthService();
-
-    const refreshed = await service.refresh({
-      tenantId: 'tenant-1',
-      refreshToken: 'refresh-1',
-      sessionId: 'sid-1',
-      deviceId: 'device-1',
-    });
-
-    expect(refreshed.data.refreshToken).toBe('refresh-2');
-    expect(sendRpc).toHaveBeenNthCalledWith(
-      1,
-      expect.anything(),
-      expect.objectContaining({
-        command: 'mobile.session.verify-refresh',
-        payload: expect.objectContaining({
-          body: expect.objectContaining({
-            presentedRefreshTokenHash: expect.any(String),
-          }),
-        }),
-      }),
-      expect.anything(),
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(sendRpc).toHaveBeenNthCalledWith(
-      2,
-      expect.anything(),
-      expect.objectContaining({
-        command: 'mobile.session.rotate-refresh',
-        payload: expect.objectContaining({
-          body: expect.objectContaining({
-            nextRefreshTokenHash: expect.any(String),
-          }),
-        }),
-      }),
-      expect.anything(),
-    );
-    expect(JSON.stringify(sendRpc.mock.calls)).not.toContain('"refresh-1"');
-    expect(JSON.stringify(sendRpc.mock.calls)).not.toContain('"refresh-2"');
-  });
-
-  it('does not call the identity provider when topology rejects refresh', async () => {
-    sendRpc.mockRejectedValueOnce(new UnauthorizedException('mobile session is invalid'));
-    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        access_token: jwt({ sub: 'user-1', tenant_id: 'tenant-1' }),
-        refresh_token: 'refresh-2',
-      }),
-    } as Response);
-    const service = new MobileAuthService();
+  it('does not permit the development HTTP exception in production', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.MOBILE_OIDC_TOKEN_BASE_URL = 'http://keycloak:8080/keycloak';
+    process.env.MOBILE_OIDC_ALLOW_INSECURE_HTTP_FOR_DEVELOPMENT = 'true';
+    global.fetch = jest.fn() as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
 
     await expect(
       service.refresh({
-        tenantId: 'tenant-1',
-        refreshToken: 'wrong-refresh',
-        sessionId: 'sid-1',
-        deviceId: 'device-1',
+        tenantId: 'kgf',
+        refreshToken: 'refresh-token-value',
+        sessionId: 'session-1',
+        deviceId: 'device-identifier-1234',
       }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(fetchMock).not.toHaveBeenCalled();
+    ).rejects.toMatchObject({ message: 'mobile identity service unavailable' });
+
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it('rejects refresh when the identity provider returns a token for another principal', async () => {
-    sendRpc.mockResolvedValueOnce({
-      data: {
-        tenantId: 'tenant-1',
-        principalSub: 'user-1',
-        sessionId: 'sid-1',
-        deviceId: 'device-1',
+  it('allows an explicitly opted-in plaintext endpoint only in development', async () => {
+    process.env.NODE_ENV = 'development';
+    process.env.MOBILE_OIDC_TOKEN_BASE_URL = 'http://keycloak:8080/keycloak';
+    process.env.MOBILE_OIDC_ALLOW_INSECURE_HTTP_FOR_DEVELOPMENT = 'true';
+    jwtVerifier.verifyAssertion.mockResolvedValue({
+      ok: true,
+      protectedHeaderAlg: 'RS256',
+      payload: {
+        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        tenant_id: 'kgf',
+        sid: 'session-1',
+        sub: 'user-1',
+        aud: ['hub-api'],
+        azp: 'hub-mobile',
       },
     });
-    jest.spyOn(global, 'fetch').mockResolvedValue({
+    global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        access_token: jwt({ sub: 'user-2', tenant_id: 'tenant-1' }),
-        refresh_token: 'refresh-2',
+        access_token: 'signed.jwt.value',
+        refresh_token: 'refresh-token-value',
       }),
-    } as Response);
-    const service = new MobileAuthService();
+    }) as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
 
     await expect(
       service.refresh({
-        tenantId: 'tenant-1',
-        refreshToken: 'refresh-1',
-        sessionId: 'sid-1',
-        deviceId: 'device-1',
+        tenantId: 'kgf',
+        refreshToken: 'refresh-token-value',
+        sessionId: 'session-1',
+        deviceId: 'device-identifier-1234',
       }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(sendRpc).toHaveBeenCalledTimes(1);
+    ).resolves.toMatchObject({ sessionId: 'session-1' });
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://keycloak:8080/keycloak/realms/kgf/protocol/openid-connect/token',
+      expect.objectContaining({ method: 'POST', cache: 'no-store' }),
+    );
   });
 
-  it('rejects logout-all when the body tenant does not match the authenticated tenant', async () => {
-    const service = new MobileAuthService();
+  it('rejects an unknown tenant and an unregistered redirect URI', async () => {
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+    await expect(
+      service.exchangeCode({
+        tenantId: 'other',
+        code: 'authorization-code',
+        codeVerifier: 'a'.repeat(43),
+        redirectUri: 'veyviz://auth/callback',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
 
     await expect(
-      service.logoutAll(
-        { tenantId: 'tenant-body', exceptCurrent: false },
-        { sub: 'user-1', tenantId: 'tenant-user', roles: [] } as never,
+      service.exchangeCode({
+        tenantId: 'kgf',
+        code: 'authorization-code',
+        codeVerifier: 'a'.repeat(43),
+        redirectUri: 'evil://auth/callback',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('rejects a token issued for a different client or API audience', async () => {
+    jwtVerifier.verifyAssertion.mockResolvedValue({
+      ok: true,
+      protectedHeaderAlg: 'RS256',
+      payload: {
+        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        tenant_id: 'kgf',
+        sid: 'session-1',
+        sub: 'user-1',
+        aud: ['other-api'],
+        azp: 'hub-web',
+        scope: 'openid profile',
+      },
+    });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        access_token: 'signed.jwt.value',
+        refresh_token: 'refresh-token-value',
+      }),
+    }) as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await expect(
+      service.exchangeCode({
+        tenantId: 'kgf',
+        code: 'authorization-code',
+        codeVerifier: 'a'.repeat(43),
+        redirectUri: 'veyviz://auth/callback',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('rejects a token whose signature cannot be verified', async () => {
+    jwtVerifier.verifyAssertion.mockResolvedValue({
+      ok: false,
+      reason: 'unsigned_token',
+      detail: 'unsigned JWT assertions are rejected',
+    });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        access_token: 'unsigned.jwt.value',
+        refresh_token: 'refresh-token-value',
+      }),
+    }) as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await expect(
+      service.exchangeCode({
+        tenantId: 'kgf',
+        code: 'authorization-code',
+        codeVerifier: 'a'.repeat(43),
+        redirectUri: 'veyviz://auth/callback',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }),
+    ).rejects.toMatchObject({ message: 'mobile identity response invalid' });
+  });
+
+  it('fails closed when IAM cannot confirm session termination', async () => {
+    iam.logoutOwnSessions.mockResolvedValueOnce({
+      success: false,
+      degraded: true,
+    });
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await expect(
+      service.logout(
+        { mode: 'all' },
+        {
+          sub: 'user-1',
+          tenantId: 'kgf',
+          roles: ['viewer'],
+          permissions: [],
+          sid: 'bearer-session',
+          jti: 'token-1',
+          raw: {},
+        },
       ),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(sendRpc).not.toHaveBeenCalled();
-  });
-
-  it('binds logout revocation to the authenticated principal and current OIDC sid', async () => {
-    sendRpc
-      .mockResolvedValueOnce({ sid: 'sid-1' })
-      .mockResolvedValueOnce({
-        data: { revoked: true, sessionId: 'sid-1' },
-      });
-    const service = new MobileAuthService();
-
-    await service.logout(
-      { tenantId: 'tenant-1', sessionId: 'sid-1', deviceId: 'device-1' },
-      {
-        sub: 'user-1',
-        tenantId: 'tenant-1',
-        sid: 'sid-1',
-        roles: [],
-      } as never,
-    );
-
-    expect(sendRpc).toHaveBeenNthCalledWith(
-      1,
-      expect.anything(),
-      expect.objectContaining({
-        command: 'iam.revocations.create',
-        payload: expect.objectContaining({
-          actorId: 'user-1',
-          body: { sid: 'sid-1', reason: 'mobile_logout' },
-        }),
-      }),
-      expect.anything(),
-    );
-    expect(sendRpc).toHaveBeenNthCalledWith(
-      2,
-      expect.anything(),
-      expect.objectContaining({
-        command: 'mobile.session.revoke',
-        payload: expect.objectContaining({
-          actorId: 'user-1',
-          body: {
-            principalSub: 'user-1',
-            sessionId: 'sid-1',
-            deviceId: 'device-1',
-            currentSid: 'sid-1',
-          },
-        }),
-      }),
-      expect.anything(),
+    ).rejects.toMatchObject({
+      message: 'mobile session termination incomplete',
+    });
+    expect(iam.createRevocation).not.toHaveBeenCalled();
+    expect(iam.logoutOwnSessions).toHaveBeenCalledWith(
+      'kgf',
+      'user-1',
+      'all',
+      'bearer-session',
     );
   });
 
-  it('forwards the current OIDC sid for logout-all revocation and exclusion', async () => {
-    sendRpc.mockResolvedValueOnce({ data: { revokedSessions: 2 } });
-    const service = new MobileAuthService();
-
-    await service.logoutAll(
-      { tenantId: 'tenant-1', exceptCurrent: true },
+  it('delegates exact revocation ownership to IAM and returns counts only', async () => {
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+    const result = await service.logout(
+      { mode: 'all' },
       {
         sub: 'user-1',
-        tenantId: 'tenant-1',
-        sid: 'sid-current',
-        roles: [],
-      } as never,
+        tenantId: 'kgf',
+        roles: ['viewer'],
+        permissions: [],
+        sid: 'session-1',
+        jti: 'token-1',
+        raw: {},
+      },
     );
 
-    expect(sendRpc).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        command: 'mobile.session.revoke-principal',
-        payload: expect.objectContaining({
-          body: {
-            principalSub: 'user-1',
-            exceptSessionId: 'sid-current',
-            currentSid: 'sid-current',
-          },
-        }),
-      }),
-      expect.anything(),
+    expect(iam.logoutOwnSessions).toHaveBeenCalledWith(
+      'kgf',
+      'user-1',
+      'all',
+      'session-1',
     );
-  });
-
-  it('revokes the accepted bearer in the guard store before logout-all', async () => {
-    sendRpc
-      .mockResolvedValueOnce({ sid: 'sid-current' })
-      .mockResolvedValueOnce({ data: { revokedSessions: 2 } });
-    const service = new MobileAuthService();
-
-    await service.logoutAll(
-      { tenantId: 'tenant-1', exceptCurrent: false },
-      {
-        sub: 'user-1',
-        tenantId: 'tenant-1',
-        sid: 'sid-current',
-        jti: 'jti-current',
-        roles: [],
-      } as never,
-    );
-
-    expect(sendRpc).toHaveBeenNthCalledWith(
-      1,
-      expect.anything(),
-      expect.objectContaining({
-        command: 'iam.revocations.create',
-        payload: expect.objectContaining({
-          actorId: 'user-1',
-          body: {
-            sid: 'sid-current',
-            jti: 'jti-current',
-            reason: 'mobile_logout_all',
-          },
-        }),
-      }),
-      expect.anything(),
-    );
-    expect(sendRpc).toHaveBeenNthCalledWith(
-      2,
-      expect.anything(),
-      expect.objectContaining({ command: 'mobile.session.revoke-principal' }),
-      expect.anything(),
-    );
+    expect(result).toEqual({
+      success: true,
+      deletedSessionCount: 1,
+      revokedSessionCount: 1,
+    });
+    expect(iam.createRevocation).not.toHaveBeenCalled();
   });
 });
-
-function jwt(claims: Record<string, unknown>) {
-  return [
-    base64Url({ alg: 'none', typ: 'JWT' }),
-    base64Url(claims),
-    '',
-  ].join('.');
-}
-
-function base64Url(value: Record<string, unknown>) {
-  return Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
-}

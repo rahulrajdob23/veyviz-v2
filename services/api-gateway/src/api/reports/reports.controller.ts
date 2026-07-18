@@ -1,5 +1,15 @@
-import { Body, Controller, ForbiddenException, Get, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { z } from 'zod';
 import {
   ReportsService,
@@ -14,6 +24,7 @@ import {
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
+import type { RequestUser } from '../../auth/types';
 
 const MAX_REPORT_WINDOW_MS = 366 * 24 * 60 * 60 * 1000;
 const MAX_TEMPLATE_METADATA_KEYS = 20;
@@ -42,7 +53,12 @@ const sameStringSet = (left?: string[], right?: string[]) =>
 
 const ReportWindowSchema = z
   .object({
-    windowMs: z.coerce.number().int().positive().max(MAX_REPORT_WINDOW_MS).optional(),
+    windowMs: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(MAX_REPORT_WINDOW_MS)
+      .optional(),
     site: optionalTrimmedString(120),
   })
   .strict();
@@ -117,7 +133,8 @@ const RunReportSchema = ReportWindowSchema.extend({
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'email and delivery.email.enabled must match when both are provided',
+        message:
+          'email and delivery.email.enabled must match when both are provided',
         path: ['delivery', 'email', 'enabled'],
       });
     }
@@ -184,7 +201,8 @@ export const ReportRecipientsSchema = z
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'emails and delivery.email.recipients must match when both are provided',
+        message:
+          'emails and delivery.email.recipients must match when both are provided',
         path: ['delivery', 'email', 'recipients'],
       });
     }
@@ -192,13 +210,16 @@ export const ReportRecipientsSchema = z
   .transform<ReportSettingsUpdatePayload>((value) => {
     const emails = value.delivery?.email?.recipients ?? value.emails ?? [];
     const enabled = value.delivery?.email?.enabled ?? emails.length > 0;
-    const useConfiguredRecipients = value.delivery?.email?.useConfiguredRecipients ?? true;
+    const useConfiguredRecipients =
+      value.delivery?.email?.useConfiguredRecipients ?? true;
     return {
       emails,
       ...(value.locale ? { locale: value.locale } : {}),
       ...(value.timezone ? { timezone: value.timezone } : {}),
       ...(value.schedule ? { schedule: value.schedule } : {}),
-      ...(value.templateMetadata ? { templateMetadata: value.templateMetadata } : {}),
+      ...(value.templateMetadata
+        ? { templateMetadata: value.templateMetadata }
+        : {}),
       delivery: {
         email: {
           enabled,
@@ -211,6 +232,25 @@ export const ReportRecipientsSchema = z
 
 type ReportRecipientsInput = z.infer<typeof ReportRecipientsSchema>;
 
+const DeliveryQuerySchema = z
+  .object({
+    channel: z.enum(['email', 'whatsapp']).optional(),
+    provider: z.enum(['smtp', 'twilio', 'aisensy']).optional(),
+    status: z
+      .enum([
+        'queued',
+        'sending',
+        'sent',
+        'failed',
+        'retry_scheduled',
+        'retry_dead',
+      ])
+      .optional(),
+  })
+  .strict();
+
+type DeliveryQueryInput = z.infer<typeof DeliveryQuerySchema>;
+
 @ApiTags('reports')
 @Controller('api/reports')
 @Roles('admin', 'viewer')
@@ -220,53 +260,20 @@ export class ReportsController {
     private readonly reportSettings: ReportSettingsService,
   ) {}
 
-  private getExplicitRecipients(value: {
-    recipients?: string[];
-    delivery?: {
-      email?: {
-        recipients?: string[];
-      };
-    };
-  }) {
-    return value.delivery?.email?.recipients ?? value.recipients ?? [];
-  }
-
-  private async assertConfiguredRecipients(
-    tenantId: string,
-    value: {
-      recipients?: string[];
-      delivery?: {
-        email?: {
-          recipients?: string[];
-        };
-      };
-    },
-  ) {
-    const explicitRecipients = this.getExplicitRecipients(value);
-    if (explicitRecipients.length === 0) {
-      return;
-    }
-
-    const settings = await this.reportSettings.getSettings(tenantId);
-    const allowedRecipients = new Set(settings.emails);
-    const unauthorizedRecipients = explicitRecipients.filter(
-      (recipient) => !allowedRecipients.has(recipient),
-    );
-    if (unauthorizedRecipients.length > 0) {
-      throw new ForbiddenException(
-        'Explicit report recipients must already be configured for this tenant.',
-      );
-    }
-  }
-
   @Post('/run')
   @RequirePermission('report.jobs.execute')
   async runNow(
     @Body(new ZodValidationPipe(RunReportSchema)) body: RunReportInput,
     @Tenant() tenantId: string,
+    @Req() request: Request & { user?: RequestUser },
   ) {
-    await this.assertConfiguredRecipients(tenantId, body);
-    return this.reports.run(tenantId, body);
+    return this.reports.run(tenantId, {
+      ...body,
+      context: {
+        ...body.context,
+        requestedBy: request.user?.sub,
+      },
+    });
   }
 
   @Post('/summary')
@@ -285,7 +292,6 @@ export class ReportsController {
     body: UploadInput,
     @Tenant() tenantId: string,
   ) {
-    await this.assertConfiguredRecipients(tenantId, body);
     return this.reports.upload(tenantId, body satisfies ReportUploadPayload);
   }
 
@@ -330,6 +336,22 @@ export class ReportsController {
   @RequirePermission('report.recipients.read')
   async getRecipients(@Tenant() tenantId: string) {
     return this.reportSettings.getSettings(tenantId);
+  }
+
+  @Get('/:reportId/deliveries')
+  @RequirePermission('report.summary.read')
+  deliveries(
+    @Param('reportId') reportId: string,
+    @Query(new ZodValidationPipe(DeliveryQuerySchema))
+    query: DeliveryQueryInput,
+    @Tenant() tenantId: string,
+  ) {
+    return this.reports.listDeliveries(tenantId, {
+      sourceId: reportId,
+      channel: query.channel,
+      provider: query.provider,
+      status: query.status,
+    });
   }
 
   @Put('/recipients')

@@ -45,6 +45,13 @@ export class LprRecognitionMaterializer {
     const policy = await this.findMatchingPolicy(tenantId, normalizedPlateText, ts);
     const snapshotUrl = this.resolveMediaUrl(event.snapshot) ?? this.nonEmpty(event.snapshotUrl);
     const recordingUrl = this.resolveMediaUrl(event.recording) ?? this.nonEmpty(event.recordingUrl);
+    const snapshotId =
+      this.referenceId(event.snapshot) ??
+      this.referenceId(event.evidence) ??
+      this.nonEmpty(event.snapshotId) ??
+      this.nonEmpty(event.evidenceId);
+    const recordingId =
+      this.referenceId(event.recording) ?? this.nonEmpty(event.recordingId);
     const recordingDurationSeconds =
       this.numberValue(this.recordValue(event.recording, 'durationSeconds')) ??
       this.numberValue(event.recordingDurationSeconds);
@@ -65,7 +72,13 @@ export class LprRecognitionMaterializer {
       confidence: this.resolveConfidence(event),
       direction: this.nonEmpty(event.direction) ?? 'unknown',
       bbox: this.normalizeBbox(event.bbox),
-      watchlistStatus: this.nonEmpty(event.watchlistStatus) ?? 'unknown',
+      watchlistStatus:
+        this.nonEmpty(event.watchlistStatus) ??
+        this.nonEmpty(this.recordValue(event.watchlist, 'status')) ??
+        'unknown',
+      watchlistLabel:
+        this.nonEmpty(event.watchlistLabel) ??
+        this.nonEmpty(this.recordValue(event.watchlist, 'label')),
       vehicleClass: this.nonEmpty(event.vehicleClass) ?? 'vehicle',
       aiRuleId: this.nonEmpty(event.ruleId) ?? this.nonEmpty(event.aiRuleId),
       aiRuleGeometryId: this.nonEmpty(event.lineCalibrationId) ?? this.nonEmpty(event.geometryId),
@@ -73,6 +86,12 @@ export class LprRecognitionMaterializer {
       criteriaHash: this.nonEmpty(event.criteriaHash),
       criteriaRevisionId: this.nonEmpty(event.criteriaRevisionId),
       sourceEventId,
+      alertId:
+        this.nonEmpty(event.alertId) ??
+        this.nonEmpty(this.recordValue(event.alert, 'id')) ??
+        this.nonEmpty(this.recordValue(event.evidence, 'alertId')),
+      snapshotId,
+      recordingId,
       calibrationVersion: this.numberValue(event.calibrationVersion),
       topologyCursor: this.nonEmpty(event.topologyCursor),
       snapshotUrl,

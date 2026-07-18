@@ -1,0 +1,637 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "7735161846c01f685ed737dd8acba30df2c0d367",
+  "updatedAt": "2026-07-17",
+  "releaseVerdictCeiling": "NOT_READY",
+  "exemptGates": [
+    "physical iOS validation",
+    "actual FCM/APNs delivery evidence",
+    "signed Android/iOS artifacts plus canary monitoring and rollback proof"
+  ],
+  "verdicts": ["PASS", "FAIL", "BLOCKED", "NOT_RUN"],
+  "screens": [
+    {
+      "screenId": "a02-sign-in-redesigned",
+      "suite": "auth",
+      "nativeComponent": "AuthScreen",
+      "implementationStatus": "implemented",
+      "blockingGaps": ["authenticated two-tenant role matrix requires interactive device sign-in"],
+      "consolidatedVerdict": "PASS",
+      "reviewerVerdicts": {
+        "functional": "PASS",
+        "design": "PASS",
+        "adversarial": "PASS"
+      }
+    },
+    {
+      "screenId": "a04-mfa-challenge-redesigned",
+      "suite": "auth",
+      "nativeComponent": "MfaScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": [
+        "Back now handled by Android state machine; resend/countdown parity pending"
+      ],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "a07-site-selection",
+      "suite": "auth",
+      "nativeComponent": "SiteSelectionScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["group expansion and real health presentation require reconciliation"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "b04-filter-sheet",
+      "suite": "navigation",
+      "nativeComponent": "OperationalFilterSheet",
+      "implementationStatus": "partial",
+      "blockingGaps": ["single-dimension sheet does not cover full repository filter design"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "b05-notification-center",
+      "suite": "notifications",
+      "nativeComponent": "NotificationsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["history is reconstructed rather than a durable complete inbox"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "b06-notification-resolver",
+      "suite": "notifications",
+      "nativeComponent": "NativeNotificationTapRuntime",
+      "implementationStatus": "partial",
+      "blockingGaps": ["visual resolver/loading/failure state missing"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "b07-confirmation-sheets",
+      "suite": "navigation",
+      "nativeComponent": "OperationalNavigation",
+      "implementationStatus": "partial",
+      "blockingGaps": ["clear-cache and session termination confirmations missing"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "c01-dashboard-operator-center",
+      "suite": "dashboard",
+      "nativeComponent": "DashboardScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["view-all feeds and complete tablet parity pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "c09-analytics-overview",
+      "suite": "analytics",
+      "nativeComponent": "AnalyticsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["visual and data parity not device-proven"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "c10-alert-analytics",
+      "suite": "analytics",
+      "nativeComponent": "AnalyticsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["severity drill-down missing"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "c11-analytics-cameras",
+      "suite": "analytics",
+      "nativeComponent": "AnalyticsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["visual and large-list proof pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "c12-occupancy-analytics",
+      "suite": "analytics",
+      "nativeComponent": "AnalyticsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["canonical occupancy data unavailable; no fabrication allowed"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "c13-lnpr-traffic",
+      "suite": "analytics",
+      "nativeComponent": "AnalyticsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["expanded trends/export missing"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "d01-live-grid-high-visibility",
+      "suite": "live",
+      "nativeComponent": "LiveScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["direct SD ticket 403, lifecycle/performance/device matrix pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "d05-camera-detail",
+      "suite": "live",
+      "nativeComponent": "CameraDetailScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["diagnostics route and related-alert navigation missing"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "d06-fullscreen-live-camera",
+      "suite": "live",
+      "nativeComponent": "NativeLiveVideoSurface",
+      "implementationStatus": "partial",
+      "blockingGaps": ["identity, quality/audio/history controls and orientation proof missing"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "d07-camera-diagnostics",
+      "suite": "live",
+      "nativeComponent": null,
+      "implementationStatus": "missing",
+      "blockingGaps": ["native diagnostics route absent"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "e01-alert-inbox-live-queue",
+      "suite": "alerts",
+      "nativeComponent": "AlertsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["insights/bulk behavior and device matrix pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "e03-alert-detail-investigation",
+      "suite": "alerts",
+      "nativeComponent": "AlertDetailScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["assign/resolve/escalate/notes and direct source navigation missing"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "e04-evidence-viewer-sector-a-breach",
+      "suite": "alerts",
+      "nativeComponent": "EvidenceViewerScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["protected media/device lifecycle proof pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "f01-lnpr-visit-list",
+      "suite": "lnpr",
+      "nativeComponent": "LnprScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["timeline and role-adapted triage controls incomplete"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "f04-plate-visit-detail-standard",
+      "suite": "lnpr",
+      "nativeComponent": "LnprEventDetailScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["standard and critical semantics are collapsed"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "f04-plate-hit-triage-critical-hit",
+      "suite": "lnpr",
+      "nativeComponent": "LnprEventDetailScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["evidence/case/decision workflow incomplete"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "f07-plate-vehicle-history",
+      "suite": "lnpr",
+      "nativeComponent": "LnprEventDetailScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["no distinct route; chevrons are non-interactive"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "f12-lpr-export",
+      "suite": "lnpr",
+      "nativeComponent": null,
+      "implementationStatus": "missing",
+      "blockingGaps": ["owner-backed mobile export contract unresolved"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "g01-recordings-browser",
+      "suite": "recordings",
+      "nativeComponent": "RecordingsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["connection-error state is not wired by coordinator"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "g07-export-setup",
+      "suite": "recordings",
+      "nativeComponent": "ExportWorkflowScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["keyboard/device and authorization matrix pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "g08-export-job-progress",
+      "suite": "recordings",
+      "nativeComponent": "ExportWorkflowScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["background/restart/server cancel behavior incomplete"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "g09-export-complete-share",
+      "suite": "recordings",
+      "nativeComponent": "ExportWorkflowScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["protected share/device cleanup proof pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "g13-recording-empty-error-expired-states",
+      "suite": "recordings",
+      "nativeComponent": "RecordingDetailScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["composite fallback states not independently reachable/proven"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h01-settings-home",
+      "suite": "settings",
+      "nativeComponent": "SettingsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["site access duplicates profile; admin/help rows absent"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h02-profile-detail-redesigned",
+      "suite": "settings",
+      "nativeComponent": "SettingsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["repository hierarchy and long-content proof pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h04-notification-preferences",
+      "suite": "settings",
+      "nativeComponent": "SettingsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["provider delivery exempt; permission and device plumbing still in scope"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h10-clear-local-cache",
+      "suite": "settings",
+      "nativeComponent": "SettingsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["selection and confirmation flow missing"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h11-privacy-policy",
+      "suite": "settings",
+      "nativeComponent": "external HTTPS handoff",
+      "implementationStatus": "partial",
+      "blockingGaps": ["repository-native fallback and offline behavior unresolved"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h12-active-sessions",
+      "suite": "settings",
+      "nativeComponent": "SettingsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["actual session list/per-session revoke/confirmation missing"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h13-security-settings",
+      "suite": "settings",
+      "nativeComponent": "SettingsScreen",
+      "implementationStatus": "partial",
+      "blockingGaps": ["capability-driven controls incomplete"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h14-user-role-management",
+      "suite": "settings",
+      "nativeComponent": null,
+      "implementationStatus": "missing",
+      "blockingGaps": ["role policy and owner-backed mobile contract unresolved"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h16-watchlist-admin",
+      "suite": "settings",
+      "nativeComponent": null,
+      "implementationStatus": "missing",
+      "blockingGaps": ["watchlist owner-backed mobile contract unresolved"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h17-audit-log",
+      "suite": "settings",
+      "nativeComponent": null,
+      "implementationStatus": "missing",
+      "blockingGaps": ["mobile BFF audit route unresolved"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "h18-help-support-about",
+      "suite": "settings",
+      "nativeComponent": null,
+      "implementationStatus": "missing",
+      "blockingGaps": ["native Help/Support/About route absent"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "i01-offline-global-state",
+      "suite": "failure",
+      "nativeComponent": "NativeStateView",
+      "implementationStatus": "partial",
+      "blockingGaps": ["exact design and contextual recovery pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "i04-api-error-retry",
+      "suite": "failure",
+      "nativeComponent": "NativeStateView",
+      "implementationStatus": "partial",
+      "blockingGaps": ["error classification and restoration pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "i05-permission-denied",
+      "suite": "failure",
+      "nativeComponent": "DetailStateLayout",
+      "implementationStatus": "partial",
+      "blockingGaps": ["canonical competing source decision and global state pending"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "i06-session-expired",
+      "suite": "failure",
+      "nativeComponent": null,
+      "implementationStatus": "missing",
+      "blockingGaps": ["explicit expired-session state and return intent absent"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "i10-maintenance-mode",
+      "suite": "failure",
+      "nativeComponent": null,
+      "implementationStatus": "missing",
+      "blockingGaps": ["503 maintenance state absent"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    },
+    {
+      "screenId": "i14-device-storage-full",
+      "suite": "failure",
+      "nativeComponent": null,
+      "implementationStatus": "missing",
+      "blockingGaps": ["storage-full detection and recovery route absent"],
+      "consolidatedVerdict": "NOT_RUN",
+      "reviewerVerdicts": {
+        "functional": "FAIL",
+        "design": "FAIL",
+        "adversarial": "NOT_RUN"
+      }
+    }
+  ],
+  "nativeOnlySurfaces": [
+    "tenant-discovery",
+    "recording-detail",
+    "native-live-player",
+    "native-recording-player",
+    "operational-shell",
+    "logout-confirmation",
+    "notice-error-banner",
+    "busy-overlay"
+  ]
+}

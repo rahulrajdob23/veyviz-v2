@@ -1,23 +1,27 @@
 import 'reflect-metadata';
-import { ForbiddenException } from '@nestjs/common';
-import { ReportRecipientsSchema, ReportsController } from './reports.controller';
+import {
+  ReportRecipientsSchema,
+  ReportsController,
+} from './reports.controller';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 
 describe('ReportRecipientsSchema', () => {
   it('keeps legacy emails-only payloads backward compatible', () => {
-    expect(ReportRecipientsSchema.parse({ emails: ['Ops@Example.com', 'ops@example.com'] })).toEqual(
-      {
-        emails: ['ops@example.com'],
-        delivery: {
-          email: {
-            enabled: true,
-            recipients: ['ops@example.com'],
-            useConfiguredRecipients: true,
-          },
+    expect(
+      ReportRecipientsSchema.parse({
+        emails: ['Ops@Example.com', 'ops@example.com'],
+      }),
+    ).toEqual({
+      emails: ['ops@example.com'],
+      delivery: {
+        email: {
+          enabled: true,
+          recipients: ['ops@example.com'],
+          useConfiguredRecipients: true,
         },
       },
-    );
+    });
   });
 
   it('accepts expanded settings fields without dropping delivery metadata', () => {
@@ -66,7 +70,10 @@ describe('ReportRecipientsSchema', () => {
 
   it('rejects oversized template metadata payloads', () => {
     const templateMetadata = Object.fromEntries(
-      Array.from({ length: 21 }, (_, index) => [`key${index}`, `value-${index}`]),
+      Array.from({ length: 21 }, (_, index) => [
+        `key${index}`,
+        `value-${index}`,
+      ]),
     );
 
     expect(() => ReportRecipientsSchema.parse({ templateMetadata })).toThrow(
@@ -78,6 +85,7 @@ describe('ReportRecipientsSchema', () => {
 describe('ReportsController', () => {
   const reports = {
     run: jest.fn(async () => ({ ok: true })),
+    listDeliveries: jest.fn(async () => ({ data: [] })),
     templateData: jest.fn(async () => ({ data: true })),
     templateHtml: jest.fn(async () => ({ html: '<html></html>' })),
     upload: jest.fn(async () => ({ ok: true })),
@@ -94,7 +102,10 @@ describe('ReportsController', () => {
       },
     })),
   };
-  const controller = new ReportsController(reports as any, reportSettings as any);
+  const controller = new ReportsController(
+    reports as any,
+    reportSettings as any,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -105,40 +116,64 @@ describe('ReportsController', () => {
       'admin',
       'viewer',
     ]);
-    expect(Reflect.getMetadata(ROLES_KEY, ReportsController.prototype.setRecipients)).toEqual([
-      'admin',
-    ]);
+    expect(
+      Reflect.getMetadata(ROLES_KEY, ReportsController.prototype.setRecipients),
+    ).toEqual(['admin']);
 
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.runNow)).toEqual([
-      'report.jobs.execute',
-    ]);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.summary)).toEqual([
-      'report.summary.read',
-    ]);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.upload)).toEqual([
-      'report.uploads.write',
-    ]);
     expect(
-      Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.templateDataPreview),
-    ).toEqual(['report.template_data.read']);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.templateData)).toEqual([
-      'report.template_data.read',
-    ]);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.templateHtml)).toEqual([
-      'report.template_data.read',
-    ]);
+      Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.runNow),
+    ).toEqual(['report.jobs.execute']);
     expect(
-      Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.templateHtmlPreview),
+      Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.summary),
+    ).toEqual(['report.summary.read']);
+    expect(
+      Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.upload),
+    ).toEqual(['report.uploads.write']);
+    expect(
+      Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        ReportsController.prototype.templateDataPreview,
+      ),
     ).toEqual(['report.template_data.read']);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.getRecipients)).toEqual([
-      'report.recipients.read',
-    ]);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.setRecipients)).toEqual([
-      'report.recipients.configure',
-    ]);
+    expect(
+      Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        ReportsController.prototype.templateData,
+      ),
+    ).toEqual(['report.template_data.read']);
+    expect(
+      Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        ReportsController.prototype.templateHtml,
+      ),
+    ).toEqual(['report.template_data.read']);
+    expect(
+      Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        ReportsController.prototype.templateHtmlPreview,
+      ),
+    ).toEqual(['report.template_data.read']);
+    expect(
+      Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        ReportsController.prototype.getRecipients,
+      ),
+    ).toEqual(['report.recipients.read']);
+    expect(
+      Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        ReportsController.prototype.setRecipients,
+      ),
+    ).toEqual(['report.recipients.configure']);
+    expect(
+      Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        ReportsController.prototype.deliveries,
+      ),
+    ).toEqual(['report.summary.read']);
   });
 
-  it('allows explicit recipients when they are already configured for the tenant', async () => {
+  it('forwards explicit recipients without owning recipient policy', async () => {
     const body = {
       email: true,
       recipients: ['ops@example.com'],
@@ -151,12 +186,19 @@ describe('ReportsController', () => {
       },
     };
 
-    await expect(controller.runNow(body as any, 'tenant-1')).resolves.toEqual({ ok: true });
-    expect(reportSettings.getSettings).toHaveBeenCalledWith('tenant-1');
-    expect(reports.run).toHaveBeenCalledWith('tenant-1', body);
+    await expect(
+      controller.runNow(body as any, 'tenant-1', {
+        user: { sub: 'requester-1' },
+      } as any),
+    ).resolves.toEqual({ ok: true });
+    expect(reportSettings.getSettings).not.toHaveBeenCalled();
+    expect(reports.run).toHaveBeenCalledWith('tenant-1', {
+      ...body,
+      context: { requestedBy: 'requester-1' },
+    });
   });
 
-  it('rejects explicit recipients that are not already configured for the tenant', async () => {
+  it('forwards upload recipients to reports-service for policy enforcement', async () => {
     const body = {
       pdfBase64: 'ZmFrZS1wZGYtYmluYXJ5',
       delivery: {
@@ -168,24 +210,54 @@ describe('ReportsController', () => {
       },
     };
 
-    await expect(controller.upload(body as any, 'tenant-1')).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    expect(reportSettings.getSettings).toHaveBeenCalledWith('tenant-1');
-    expect(reports.upload).not.toHaveBeenCalled();
+    await expect(controller.upload(body as any, 'tenant-1')).resolves.toEqual({
+      ok: true,
+    });
+    expect(reportSettings.getSettings).not.toHaveBeenCalled();
+    expect(reports.upload).toHaveBeenCalledWith('tenant-1', body);
   });
 
   it('proxies template preview requests through the canonical template-data path', async () => {
     await expect(
-      controller.templateDataPreview({ windowMs: 3600000, site: 'north' } as any, 'tenant-1'),
+      controller.templateDataPreview(
+        { windowMs: 3600000, site: 'north' } as any,
+        'tenant-1',
+      ),
     ).resolves.toEqual({ data: true });
-    expect(reports.templateData).toHaveBeenCalledWith(3600000, 'north', 'tenant-1');
+    expect(reports.templateData).toHaveBeenCalledWith(
+      3600000,
+      'north',
+      'tenant-1',
+    );
   });
 
   it('proxies enterprise HTML preview requests through the canonical template-html path', async () => {
     await expect(
-      controller.templateHtmlPreview({ windowMs: 3600000, site: 'north' } as any, 'tenant-1'),
+      controller.templateHtmlPreview(
+        { windowMs: 3600000, site: 'north' } as any,
+        'tenant-1',
+      ),
     ).resolves.toEqual({ html: '<html></html>' });
-    expect(reports.templateHtml).toHaveBeenCalledWith(3600000, 'north', 'tenant-1');
+    expect(reports.templateHtml).toHaveBeenCalledWith(
+      3600000,
+      'north',
+      'tenant-1',
+    );
+  });
+
+  it('exposes tenant-scoped report delivery proof by report id', async () => {
+    await expect(
+      controller.deliveries(
+        'report-run-1',
+        { channel: 'email', provider: 'smtp', status: 'sent' } as any,
+        'tenant-1',
+      ),
+    ).resolves.toEqual({ data: [] });
+    expect(reports.listDeliveries).toHaveBeenCalledWith('tenant-1', {
+      sourceId: 'report-run-1',
+      channel: 'email',
+      provider: 'smtp',
+      status: 'sent',
+    });
   });
 });

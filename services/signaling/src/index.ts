@@ -20,6 +20,21 @@ import {
   parseAllowedTenants,
   type VerifiedUser,
 } from './keycloak-tenant-verifier.js';
+import { createLiveControlRouter } from './live-control-http.js';
+import { LiveControlService } from './live-control-service.js';
+import { RedisLiveControlStore } from './live-control-store.js';
+import { MediaReadinessService } from './media-readiness.js';
+import { PublisherControlService } from './publisher-control.js';
+import { LiveProjectionService } from './live-projection.js';
+import { MediaMtxReaderControl } from './mediamtx-reader-control.js';
+import { ViewerReaderAuthority, ViewerReaderScheduler } from './viewer-reader-authority.js';
+import { createViewerReaderRouter, createViewerSecurityDrainRouter } from './viewer-reader-http.js';
+import {
+  RedisViewerSecurityEventStream,
+  ViewerSecurityEventConsumer,
+  ViewerSecurityEventScheduler,
+} from './viewer-security-event-stream.js';
+import { RedisViewerSessionStore } from './viewer-session-store.js';
 
 const readSecretText = (filePath: string) => readFileSync(filePath, 'utf8');
 const port = Number(process.env.SIGNALING_PORT || 5000);
@@ -115,13 +130,28 @@ const SIGNALING_TOKEN_VERIFIER = new KeycloakTenantTokenVerifier({
   audience: KEYCLOAK_CLIENT_ID_API,
   allowedTenants: parseAllowedTenants(process.env.KEYCLOAK_ALLOWED_TENANTS || KEYCLOAK_REALM),
 });
-const INTERNAL_SERVICE_TOKEN = resolveSecretEnvValue({
-  fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'],
-  valueKeys: ['INTERNAL_SERVICE_TOKEN'],
+const SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN = resolveSecretEnvValue({
+  fileKeys: ['SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE'],
+  valueKeys: ['SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN'],
   readFile: readSecretText,
 });
-if (!INTERNAL_SERVICE_TOKEN) {
-  throw new Error('CRITICAL FATAL: INTERNAL_SERVICE_TOKEN is required for signaling service.');
+if (!SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN) {
+  throw new Error(
+    'CRITICAL FATAL: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN is required for signaling live control.',
+  );
+}
+const IAM_LIVE_READER_SECURITY_SIGNING_SECRET = resolveSecretEnvValue({
+  fileKeys: ['IAM_LIVE_READER_SECURITY_SIGNING_SECRET_FILE'],
+  valueKeys: ['IAM_LIVE_READER_SECURITY_SIGNING_SECRET'],
+  readFile: readSecretText,
+});
+if (
+  !IAM_LIVE_READER_SECURITY_SIGNING_SECRET ||
+  Buffer.byteLength(IAM_LIVE_READER_SECURITY_SIGNING_SECRET) < 32
+) {
+  throw new Error(
+    'CRITICAL FATAL: IAM_LIVE_READER_SECURITY_SIGNING_SECRET must contain at least 32 bytes.',
+  );
 }
 const SIGNALING_WS_TICKET_SECRET = resolveSecretEnvValue({
   fileKeys: ['SIGNALING_WS_TICKET_SECRET_FILE', 'WS_TICKET_SECRET_FILE'],
@@ -275,6 +305,7 @@ const sessions = new Map<string, Participant>();
 const pendingOffers = new Map<string, PendingOffer>();
 let redisClient: Redis | null = null;
 let redisSubscriber: Redis | null = null;
+let viewerSecurityRedis: Redis | null = null;
 const wsMessagePolicyConfig = defaultWsMessagePolicyConfig();
 
 if (!REDIS_URL) {
@@ -314,6 +345,19 @@ try {
   );
 }
 
+try {
+  viewerSecurityRedis = new Redis(REDIS_URL, {
+    lazyConnect: true,
+    enableOfflineQueue: false,
+    maxRetriesPerRequest: 1,
+    connectTimeout: 1_000,
+  });
+} catch (err: unknown) {
+  throw new Error(
+    `CRITICAL FATAL: Failed to initialize viewer security redis (${err instanceof Error ? err.message : String(err)})`,
+  );
+}
+
 function pendingKey(tenantId: string, room: string, sessionId: string) {
   return `${tenantId}:${room}:${sessionId}`;
 }
@@ -347,6 +391,13 @@ function requireRedis(operation: string) {
     throw new Error(`CRITICAL: redis unavailable for ${operation}`);
   }
   return redisClient as Redis;
+}
+
+function requireViewerSecurityRedis() {
+  if (!viewerSecurityRedis || viewerSecurityRedis.status !== 'ready') {
+    throw new Error('CRITICAL: redis unavailable for viewer security events');
+  }
+  return viewerSecurityRedis;
 }
 
 function tenantScopedKey(...parts: string[]) {
@@ -1020,7 +1071,7 @@ app.get('/signaling/ice', async (req, res) => {
     stunCount: iceServers.filter((s) => !s.username).length,
     turnCount: iceServers.filter((s) => s.username).length,
   });
-  res.json({ iceServers });
+  res.set('Cache-Control', 'no-store').json({ iceServers });
 });
 
 app.post('/signaling/ws-ticket', async (req, res) => {
@@ -1629,13 +1680,6 @@ wss.on('connection', (ws) => {
   });
 });
 
-server.listen(port, host, () => {
-  log('info', 'signaling_ready', {
-    http: `http://localhost:${port}`,
-    paths: ['/signaling/ice', '/signaling/offer', 'WS /signaling/events'],
-  });
-});
-
 // ---------- MQTT bridge (agent <-> signaling) ----------
 const mqttOpts: IClientOptions = {
   username: MQTT_USERNAME,
@@ -1646,6 +1690,162 @@ const mqttOpts: IClientOptions = {
 };
 
 const mq = mqtt.connect(MQTT_URL, mqttOpts);
+
+const liveControlStore = new RedisLiveControlStore(() => requireRedis('live-control'));
+const liveControlService = new LiveControlService(
+  liveControlStore,
+  async ({ tenantId, topic, payload }) => {
+    if (!mq.connected) {
+      throw new Error('mqtt unavailable');
+    }
+    await new Promise<void>((resolve, reject) => {
+      mq.publish(
+        topic,
+        JSON.stringify(payload),
+        {
+          qos: 1,
+          retain: false,
+          properties: { userProperties: { tenantId } },
+        },
+        (error) => (error ? reject(error) : resolve()),
+      );
+    });
+  },
+  () => Date.now(),
+  {
+    hdMaxTtlSec: Number(
+      process.env.LIVE_HD_LEASE_MAX_TTL_SEC ?? process.env.LIVE_HD_MAX_TTL_SEC ?? 600,
+    ),
+    sdMaxTtlSec: Number(process.env.LIVE_SD_H264_LEASE_MAX_TTL_SEC ?? 180),
+    sdEnabled: process.env.SD_H264_TRANSCODE_ENABLED !== 'false',
+  },
+);
+const mediaReadinessService = new MediaReadinessService();
+app.use(
+  '/internal/live-control',
+  createLiveControlRouter(
+    liveControlService,
+    SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN,
+    mediaReadinessService,
+    new PublisherControlService(),
+    new LiveProjectionService(mediaReadinessService),
+  ),
+);
+
+const viewerSessionStore = new RedisViewerSessionStore(() => requireRedis('viewer-authority'));
+function parseViewerTenantQuotas(raw: string | undefined) {
+  if (!raw?.trim()) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).flatMap(([tenantId, value]) => {
+        if (!/^[A-Za-z0-9._:-]{1,160}$/.test(tenantId) || !value || typeof value !== 'object' || Array.isArray(value)) {
+          return [];
+        }
+        const quota = value as Record<string, unknown>;
+        return [[tenantId, {
+          ...(quota.human && typeof quota.human === 'object' ? { human: quota.human } : {}),
+          ...(quota.machine && typeof quota.machine === 'object' ? { machine: quota.machine } : {}),
+          ...(quota.surfaces && typeof quota.surfaces === 'object' ? { surfaces: quota.surfaces } : {}),
+        }]];
+      }),
+    );
+  } catch {
+    return {};
+  }
+}
+const viewerReaderAuthority = new ViewerReaderAuthority(
+  viewerSessionStore,
+  new MediaMtxReaderControl(),
+  {
+    perTenantLimit: Number(process.env.LIVE_READER_MAX_PER_TENANT ?? 2_000),
+    perSubjectLimit: Number(process.env.LIVE_READER_MAX_PER_SUBJECT ?? 16),
+    humanPerTenantLimit: Number(process.env.LIVE_READER_HUMAN_MAX_PER_TENANT ?? 2_000),
+    humanPerSubjectLimit: Number(process.env.LIVE_READER_HUMAN_MAX_PER_SUBJECT ?? 32),
+    webPerSubjectLimit: Number(process.env.LIVE_READER_WEB_MAX_PER_SUBJECT ?? 32),
+    mobilePerSubjectLimit: Number(process.env.LIVE_READER_MOBILE_MAX_PER_SUBJECT ?? 8),
+    machinePerTenantLimit: Number(process.env.LIVE_READER_MACHINE_MAX_PER_TENANT ?? 500),
+    machinePerSubjectLimit: Number(process.env.LIVE_READER_MACHINE_MAX_PER_SUBJECT ?? 64),
+    maxTicketTtlMs: Number(process.env.LIVE_READER_MAX_TICKET_TTL_MS ?? 120_000),
+    humanLeaseTtlMs: Number(process.env.LIVE_READER_HUMAN_LEASE_TTL_MS ?? 900_000),
+    machineLeaseTtlMs: Number(process.env.LIVE_READER_MACHINE_LEASE_TTL_MS ?? 3_600_000),
+    batchSize: Number(process.env.LIVE_READER_EXPIRY_BATCH_SIZE ?? 100),
+    concurrency: Number(process.env.LIVE_READER_KICK_CONCURRENCY ?? 8),
+    recoveryGraceMs: Number(process.env.LIVE_READER_RECOVERY_GRACE_MS ?? 60_000),
+    rolloutObservationMs: Number(process.env.LIVE_READER_ROLLOUT_OBSERVATION_MS ?? 90_000),
+    unknownRequiredPasses: Number(process.env.LIVE_READER_UNKNOWN_REQUIRED_PASSES ?? 2),
+    tenantQuotaByTenant: parseViewerTenantQuotas(process.env.LIVE_READER_TENANT_QUOTAS_JSON),
+  },
+);
+const viewerSecurityStream = new RedisViewerSecurityEventStream(
+  () => requireViewerSecurityRedis(),
+  {
+    stream: process.env.IAM_LIVE_READER_SECURITY_STREAM?.trim() || 'iam:security-events:v1',
+    group:
+      process.env.SIGNALING_LIVE_READER_SECURITY_CONSUMER_GROUP?.trim() ||
+      'signaling-live-readers-v1',
+    consumer: INSTANCE_ID,
+  },
+);
+const viewerSecurityConsumer = new ViewerSecurityEventConsumer(
+  viewerSecurityStream,
+  viewerReaderAuthority,
+  IAM_LIVE_READER_SECURITY_SIGNING_SECRET,
+);
+const viewerReaderScheduler = new ViewerReaderScheduler(
+  viewerReaderAuthority,
+  Number(process.env.LIVE_READER_EXPIRY_INTERVAL_MS ?? 250),
+  Number(process.env.LIVE_READER_RECOVERY_INTERVAL_MS ?? 30_000),
+);
+const viewerSecurityScheduler = new ViewerSecurityEventScheduler(
+  viewerSecurityConsumer,
+  Number(process.env.LIVE_READER_SECURITY_DRAIN_INTERVAL_MS ?? 250),
+);
+app.use(
+  '/internal/live-control',
+  createViewerReaderRouter(viewerReaderAuthority, SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN),
+);
+app.use(
+  '/internal/live-reader',
+  createViewerSecurityDrainRouter(
+    viewerSecurityConsumer,
+    SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN,
+  ),
+);
+
+async function startSignalingRuntime() {
+  await waitForRedisReady();
+  if (viewerSecurityRedis?.status === 'wait') await viewerSecurityRedis.connect();
+  if (viewerSecurityRedis?.status !== 'ready') {
+    throw new Error('viewer security redis did not become ready');
+  }
+  await viewerSecurityConsumer.initialize();
+  viewerReaderScheduler.start();
+  viewerSecurityScheduler.start();
+  server.listen(port, host, () => {
+    log('info', 'signaling_ready', {
+      http: `http://localhost:${port}`,
+      paths: ['/signaling/ice', '/signaling/offer', 'WS /signaling/events'],
+      liveReaderAuthority: 'ready',
+    });
+  });
+}
+
+async function waitForRedisReady() {
+  const deadline = Date.now() + 5_000;
+  while (!redisReady() && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  if (!redisReady()) throw new Error('signaling redis did not become ready');
+}
+
+void startSignalingRuntime().catch((error: unknown) => {
+  log('error', 'signaling_viewer_authority_start_failed', {
+    message: error instanceof Error ? error.message : 'startup_failed',
+  });
+  process.exit(1);
+});
 
 mq.on('connect', () => {
   log('info', 'mqtt_connected', { broker: MQTT_URL, service: 'signaling' });
@@ -1895,4 +2095,40 @@ function publishIceFromHub(
   const topic = agentWebrtcTopic(tenantId, agentId, 'ice/from-hub');
   const payload = JSON.stringify({ tenantId, cameraId, sessionId, candidate });
   mq.publish(topic, payload, { qos: 1, retain: false });
+}
+
+let signalingShutdownStarted = false;
+async function shutdownSignalingRuntime(signal: 'SIGINT' | 'SIGTERM') {
+  if (signalingShutdownStarted) return;
+  signalingShutdownStarted = true;
+  viewerSecurityScheduler.stop();
+  viewerReaderScheduler.stop();
+  if (server.listening) {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+  await new Promise<void>((resolve) => mq.end(false, {}, () => resolve()));
+  await Promise.all(
+    [redisSubscriber, viewerSecurityRedis, redisClient].map(async (client) => {
+      if (!client) return;
+      try {
+        if (client.status === 'ready' || client.status === 'connecting') await client.quit();
+        else client.disconnect(false);
+      } catch {
+        client.disconnect(false);
+      }
+    }),
+  );
+  log('info', 'signaling_shutdown_complete', { signal });
+}
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    void shutdownSignalingRuntime(signal)
+      .then(() => {
+        process.exitCode = 0;
+      })
+      .catch(() => {
+        process.exitCode = 1;
+      });
+  });
 }

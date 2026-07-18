@@ -1,0 +1,1344 @@
+import { RpcException } from '@nestjs/microservices';
+import type { MobileAlertsRequest, MobileBaseRequest, MobilePrincipal } from './contracts';
+import { MobileOwnerClients } from './internal-tcp-client';
+import { MobileExperienceService } from './mobile-experience.service';
+import { MobileExperiencePolicy } from './policy.service';
+
+const ENV_KEYS = [
+  'MOBILE_API_V1_ENABLED',
+  'MOBILE_API_V1_ALLOWED_TENANTS',
+  'MOBILE_STREAM_TOKEN_ENABLED',
+  'MOBILE_RECORDING_EXPORT_ENABLED',
+  'MOBILE_LNPR_ENABLED',
+  'MOBILE_PUSH_ENABLED',
+] as const;
+
+describe('MobileExperiencePolicy', () => {
+  const original = snapshotEnv();
+  const policy = new MobileExperiencePolicy();
+
+  beforeEach(clearPolicyEnv);
+  afterAll(() => restoreEnv(original));
+
+  it('is disabled by default', () => {
+    expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
+  });
+
+  it('denies a tenant not in the allowlist', () => {
+    process.env.MOBILE_API_V1_ENABLED = 'true';
+    process.env.MOBILE_API_V1_ALLOWED_TENANTS = 'tenant-b';
+    expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
+  });
+
+  it('denies a principal whose tenant does not match the request tenant', () => {
+    enableBase();
+    expectRpcError(
+      () => policy.assertAvailable('tenant-a', principal({ tenantId: 'tenant-b' })),
+      403,
+    );
+  });
+
+  it('denies empty principal identity scope', () => {
+    enableBase();
+    expectRpcError(() => policy.assertAvailable('tenant-a', principal({ principalIds: [] })), 403);
+  });
+
+  it.each([
+    ['streamToken', 'MOBILE_STREAM_TOKEN_ENABLED'],
+    ['recordingExport', 'MOBILE_RECORDING_EXPORT_ENABLED'],
+    ['lnpr', 'MOBILE_LNPR_ENABLED'],
+    ['push', 'MOBILE_PUSH_ENABLED'],
+  ] as const)('gates %s behind %s', (capability, flag) => {
+    enableBase();
+    expectRpcError(() => policy.assertCapability('tenant-a', principal(), capability), 404);
+    process.env[flag] = 'true';
+    expect(() => policy.assertCapability('tenant-a', principal(), capability)).not.toThrow();
+  });
+});
+
+describe('MobileExperienceService tenant-safe composition', () => {
+  const original = snapshotEnv();
+
+  beforeEach(() => {
+    clearPolicyEnv();
+    enableBase();
+  });
+  afterAll(() => restoreEnv(original));
+
+  it('returns an empty camera projection without owner calls for empty camera scope', async () => {
+    const { service, send } = createService();
+    const result = await service.cameras(listRequest(principal({ allowedCameraIds: [] })));
+    expect(result).toEqual({ rows: [], meta: { page: 1, limit: 20, total: 0 } });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('does not treat an out-of-scope requested camera as unrestricted', async () => {
+    const { service, send } = createService();
+    const result = await service.alerts({
+      ...listRequest(),
+      query: { page: 1, limit: 20, cameraId: 'camera-b', order: 'occurredAt_desc' },
+    });
+    expect(result.rows).toEqual([]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      'topology',
+      'cameras.registry',
+      expect.objectContaining({ tenantId: 'tenant-a' }),
+    );
+  });
+
+  it('rejects owner rows carrying a conflicting tenant', async () => {
+    const { service } = createService(async () => ({
+      data: [
+        {
+          id: 'alert-1',
+          tenantId: 'tenant-b',
+          cameraId: 'camera-a',
+          severity: 'high',
+          status: 'open',
+        },
+      ],
+      meta: { page: 1, limit: 20, total: 1 },
+    }));
+    await expect(service.alerts(listRequest())).rejects.toMatchObject({
+      error: { statusCode: 502, message: 'mobile_owner_tenant_mismatch' },
+    });
+  });
+
+  it('accepts authoritative Alerts list/detail/ack responses and preserves lifecycle after refresh', async () => {
+    const occurredAt = new Date(1780000000000).toISOString();
+    const acknowledgedAt = new Date('2026-07-17T08:30:00.000Z');
+    let status = 'new';
+    let acknowledgement: Record<string, unknown> | undefined;
+    const ownerRow = () => ({
+      id: 'alert-1',
+      tenantId: 'tenant-a',
+      cameraId: 'camera-a',
+      cameraName: 'Front Door',
+      siteId: 'site-a',
+      agentId: 'agent-a',
+      ts: 1780000000000,
+      type: 'intrusion',
+      severity: 'high',
+      status,
+      acknowledgement,
+    });
+    const { service } = createService(async (owner, command) => {
+      expect(owner).toBe('alerts');
+      if (command === 'alerts.list') {
+        return { data: [ownerRow()], meta: { page: 1, limit: 20, total: 1 } };
+      }
+      if (command === 'alerts.detail') return ownerRow();
+      if (command === 'alerts.acknowledge') {
+        status = 'ack';
+        acknowledgement = {
+          idempotencyKey: 'mobile-ack-contract',
+          actorId: 'user-1',
+          acknowledgedAt,
+        };
+        return ownerRow();
+      }
+      throw new Error(`unexpected ${owner}:${command}`);
+    });
+
+    const initial = await service.alerts(listRequest());
+    expect(initial.rows).toEqual([
+      expect.objectContaining({
+        id: 'alert-1',
+        status: 'new',
+        occurredAt,
+      }),
+    ]);
+    await expect(
+      service.alertDetail({ ...baseRequest(), id: 'alert-1' }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        alert: expect.objectContaining({ status: 'new', occurredAt }),
+      }),
+    );
+    await expect(
+      service.acknowledgeAlert({
+        ...baseRequest(),
+        id: 'alert-1',
+        idempotencyKey: 'mobile-ack-contract',
+      }),
+    ).resolves.toEqual({
+      id: 'alert-1',
+      status: 'ack',
+      acknowledgedAt: acknowledgedAt.toISOString(),
+    });
+
+    const refreshed = await service.alerts(listRequest());
+    expect(refreshed.rows).toEqual([
+      expect.objectContaining({
+        id: 'alert-1',
+        status: 'ack',
+        occurredAt,
+        acknowledgedAt: acknowledgedAt.toISOString(),
+      }),
+    ]);
+  });
+
+  it('applies combined Alerts filters to the exact selected-site permission scope', async () => {
+    const cameras = [
+      {
+        id: 'camera-a',
+        cameraId: 'camera-a',
+        tenantId: 'tenant-a',
+        site: 'site-a',
+        floorId: 'floor-a',
+        zoneId: 'zone-a',
+      },
+      { id: 'camera-b', cameraId: 'camera-b', tenantId: 'tenant-a', site: 'site-b' },
+    ];
+    const { service, send } = createService(
+      async (owner, command, payload) => {
+        if (owner === 'topology' && command === 'cameras.registry') {
+          return { tenantId: 'tenant-a', items: cameras };
+        }
+        if (owner === 'alerts' && command === 'alerts.list') {
+          const query = payload.query as Record<string, unknown>;
+          return {
+            data: [
+              {
+                id: 'alert-1',
+                tenantId: 'tenant-a',
+                cameraId: 'camera-a',
+                severity: 'critical',
+                status: 'open',
+                ts: 100,
+              },
+            ],
+            meta: { page: query.page, limit: query.limit, total: 101 },
+          };
+        }
+        throw new Error(`unexpected ${owner}:${command}`);
+      },
+      async (payload) => ({
+        ...aggregateResponse(payload),
+        total: 101,
+        byStatus: [{ status: 'open', count: 101 }],
+        bySeverity: [{ severity: 'critical', count: 101 }],
+        byCategory: [{ category: 'security', count: 101 }],
+      }),
+    );
+    const requestPrincipal = principal({
+      allowedCameraIds: ['camera-a', 'camera-b'],
+      permissionCameraIds: { 'alerts.alerts.read': ['camera-a', 'camera-b'] },
+    });
+    const query = {
+      page: 3,
+      limit: 50,
+      siteId: 'site-a',
+      floorId: 'floor-a',
+      zoneId: 'zone-a',
+      cameraId: 'camera-a',
+      severity: 'critical,high',
+      status: 'open,ack',
+      type: 'intrusion',
+      category: 'security',
+      search: 'front door',
+      from: 10,
+      to: 200,
+      order: 'occurredAt_desc' as const,
+    };
+
+    const result = await service.alerts({ ...baseRequest(requestPrincipal), query });
+
+    expect(result.meta).toEqual(
+      expect.objectContaining({
+        page: 3,
+        limit: 50,
+        total: 101,
+        aggregate: expect.objectContaining({ total: 101, completeness: 'complete' }),
+      }),
+    );
+    expect(send).toHaveBeenCalledWith(
+      'alerts',
+      'alerts.list',
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        query: expect.objectContaining({
+          cameraIds: ['camera-a'],
+          severity: 'critical,high',
+          status: 'open,ack',
+          type: 'intrusion',
+          category: 'security',
+          query: 'front door',
+          from: 10,
+          to: 200,
+          order: 'occurredAt_desc',
+        }),
+      }),
+    );
+    expect(send).toHaveBeenCalledWith(
+      'alerts',
+      'alerts.stats',
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        cameraIds: ['camera-a'],
+        status: 'open,ack',
+        query: 'front door',
+      }),
+    );
+  });
+
+  it('keeps authoritative aggregate totals invariant while list pages load', async () => {
+    const { service } = createService(
+      async (_owner, command, payload) => {
+        if (command !== 'alerts.list') throw new Error(`unexpected ${command}`);
+        const query = payload.query as { page: number; limit: number };
+        return {
+          data: [],
+          meta: { page: query.page, limit: query.limit, total: 101 },
+        };
+      },
+      async (payload) => ({ ...aggregateResponse(payload), total: 101 }),
+    );
+
+    const first = await service.alerts(listRequest());
+    const third = await service.alerts({
+      ...listRequest(),
+      query: { page: 3, limit: 50, order: 'occurredAt_desc' },
+    });
+
+    const { generatedAt: _firstGeneratedAt, to: _firstTo, ...firstStable } =
+      first.meta.aggregate;
+    const { generatedAt: _thirdGeneratedAt, to: _thirdTo, ...thirdStable } =
+      third.meta.aggregate;
+    expect(firstStable).toEqual(thirdStable);
+    expect(first.meta.aggregate).toEqual(expect.objectContaining({ total: 101 }));
+    expect(first.meta.total).toBe(101);
+    expect(third.meta.total).toBe(101);
+  });
+
+  it('fails closed when the Alerts aggregate carries another tenant', async () => {
+    const { service } = createService(
+      async (_owner, command, payload) => {
+        if (command !== 'alerts.list') throw new Error(`unexpected ${command}`);
+        const query = payload.query as { page: number; limit: number };
+        return { data: [], meta: { ...query, total: 0 } };
+      },
+      async (payload) => ({ ...aggregateResponse(payload), tenantId: 'tenant-b' }),
+    );
+
+    await expect(service.alerts(listRequest())).rejects.toMatchObject({
+      error: { statusCode: 502, message: 'mobile_owner_tenant_mismatch' },
+    });
+  });
+
+  it.each([
+    ['list', undefined],
+    ['list', 'tenant-b'],
+    ['detail', undefined],
+    ['detail', 'tenant-b'],
+    ['acknowledge', undefined],
+    ['acknowledge', 'tenant-b'],
+  ] as const)('fails closed when Alerts %s omits or conflicts on tenant (%s)', async (kind, ownerTenant) => {
+    const row = {
+      id: 'alert-1',
+      ...(ownerTenant ? { tenantId: ownerTenant } : {}),
+      cameraId: 'camera-a',
+      severity: 'high',
+      status: 'new',
+      ts: 1780000000000,
+    };
+    const { service } = createService(async (_owner, command) =>
+      command === 'alerts.list'
+        ? { data: [row], meta: { page: 1, limit: 20, total: 1 } }
+        : row,
+    );
+    const action =
+      kind === 'list'
+        ? service.alerts(listRequest())
+        : kind === 'detail'
+          ? service.alertDetail({ ...baseRequest(), id: 'alert-1' })
+          : service.acknowledgeAlert({
+              ...baseRequest(),
+              id: 'alert-1',
+              idempotencyKey: 'mobile-ack-contract',
+            });
+
+    await expect(action).rejects.toMatchObject({
+      error: { statusCode: 502, message: 'mobile_owner_tenant_mismatch' },
+    });
+  });
+
+  it('passes explicit tenant and camera scope to the durable recordings owner', async () => {
+    const { service, send } = createService(async () => ({
+      data: [{ id: 'rec-1', tenantId: 'tenant-a', cameraId: 'camera-a' }],
+      meta: { page: 1, limit: 20, total: 1 },
+    }));
+    const result = await service.recordings(listRequest());
+    expect(result.rows).toEqual([expect.objectContaining({ id: 'rec-1', cameraId: 'camera-a' })]);
+    expect(send).toHaveBeenCalledWith(
+      'recordings',
+      'recordings.list',
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        query: expect.objectContaining({ cameraIds: ['camera-a'] }),
+      }),
+    );
+  });
+
+  it('reads one recording through the owner with exact tenant and camera scope', async () => {
+    const { service, send } = createService(async () => ({
+      id: 'rec-51',
+      tenantId: 'tenant-a',
+      cameraId: 'camera-a',
+      status: 'ready',
+    }));
+
+    await expect(service.recordingDetail({ ...baseRequest(), id: 'rec-51' })).resolves.toEqual(
+      expect.objectContaining({ id: 'rec-51', cameraId: 'camera-a' }),
+    );
+    expect(send).toHaveBeenCalledWith('recordings', 'recordings.get', {
+      tenantId: 'tenant-a',
+      id: 'rec-51',
+      allowedCameraIds: ['camera-a'],
+    });
+  });
+
+  it('keeps a partially available dashboard useful and emits owner warnings', async () => {
+    process.env.MOBILE_LNPR_ENABLED = 'true';
+    const { service } = createService(async (owner, command) => {
+      if (owner === 'analytics') throw new Error('snapshot down');
+      if (owner === 'alerts') throw new Error('alerts down');
+      if (owner === 'lpr') throw new Error('lpr down');
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return {
+          tenantId: 'tenant-a',
+          items: [
+            {
+              id: 'camera-a',
+              cameraId: 'camera-a',
+              tenantId: 'tenant-a',
+              name: 'Gate',
+              site: 'site-a',
+              status: 'online',
+            },
+          ],
+        };
+      }
+      if (owner === 'recordings') {
+        return {
+          data: [
+            {
+              id: 'rec-1',
+              tenantId: 'tenant-a',
+              cameraId: 'camera-a',
+              status: 'ready',
+            },
+          ],
+          meta: { page: 1, limit: 5, total: 1 },
+        };
+      }
+      throw new Error(`unexpected ${owner}:${command}`);
+    });
+
+    const result = await service.dashboard(listRequest());
+    expect(result.cameras).toEqual({
+      total: 1,
+      online: 1,
+      offline: 0,
+      needsAttention: 0,
+    });
+    expect(result.recentRecordings).toHaveLength(1);
+    expect(result.ownerSnapshot).toBeNull();
+    expect(result.lprSummary).toBeNull();
+    expect(result.warnings).toEqual(
+      expect.arrayContaining([
+        'dashboard_snapshot_unavailable',
+        'alerts_unavailable',
+        'lpr_summary_unavailable',
+      ]),
+    );
+    expect(result.warnings).not.toContain('cameras_unavailable');
+    expect(result.warnings).not.toContain('recordings_unavailable');
+  });
+
+  it('uses authorized live telemetry instead of stale topology health on the dashboard', async () => {
+    const { service, send } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return {
+          tenantId: 'tenant-a',
+          items: [
+            {
+              id: 'registry-a',
+              cameraId: 'camera-a',
+              tenantId: 'tenant-a',
+              name: 'Gate',
+              site: 'site-a',
+              status: 'degraded',
+            },
+          ],
+        };
+      }
+      if (owner === 'analytics' && command === 'live.cameras') {
+        return {
+          tenantId: 'tenant-a',
+          items: [
+            {
+              id: 'live-a',
+              cameraId: 'camera-a',
+              tenantId: 'tenant-a',
+              name: 'Gate',
+              siteId: 'site-a',
+              status: 'online',
+            },
+            {
+              id: 'live-b',
+              cameraId: 'camera-b',
+              tenantId: 'tenant-a',
+              name: 'Unauthorized',
+              status: 'online',
+            },
+          ],
+        };
+      }
+      if (owner === 'analytics' && command === 'dashboard.snapshot') return { tenantId: 'tenant-a' };
+      if (owner === 'alerts') return { data: [], meta: { page: 1, limit: 20, total: 0 } };
+      if (owner === 'recordings') return { data: [], meta: { page: 1, limit: 5, total: 0 } };
+      throw new Error(`unexpected ${owner}:${command}`);
+    });
+
+    const result = await service.dashboard(listRequest());
+
+    expect(result.cameras).toEqual({ total: 1, online: 1, offline: 0, needsAttention: 0 });
+    expect(result.quickLive).toEqual([
+      expect.objectContaining({ id: 'live-a', name: 'Gate', status: 'online' }),
+    ]);
+    expect(send).toHaveBeenCalledWith(
+      'analytics',
+      'live.cameras',
+      expect.objectContaining({ tenantId: 'tenant-a' }),
+    );
+  });
+
+  it('intersects every dashboard owner with the selected site and preserves camera aliases', async () => {
+    process.env.MOBILE_LNPR_ENABLED = 'true';
+    const { service, send } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return {
+          tenantId: 'tenant-a',
+          items: [
+            {
+              id: 'registry-site-a',
+              cameraId: 'transport-site-a',
+              tenantId: 'tenant-a',
+              name: 'Site A Gate',
+              siteId: 'site-a',
+              agentId: 'floor-a',
+              zoneId: 'zone-a',
+              status: 'online',
+            },
+            {
+              id: 'registry-site-a-other-floor',
+              cameraId: 'transport-site-a-other-floor',
+              tenantId: 'tenant-a',
+              name: 'Site A Upper Floor',
+              siteId: 'site-a',
+              agentId: 'floor-b',
+              zoneId: 'zone-b',
+              status: 'online',
+            },
+            {
+              id: 'registry-site-b',
+              cameraId: 'transport-site-b',
+              tenantId: 'tenant-a',
+              name: 'Site B Gate',
+              siteId: 'site-b',
+              agentId: 'floor-b',
+              zoneId: 'zone-b',
+              status: 'online',
+            },
+          ],
+        };
+      }
+      if (owner === 'analytics' && command === 'dashboard.snapshot') {
+        return {
+          tenantId: 'tenant-a',
+          generatedAt: '2030-01-01T00:00:00.000Z',
+          activeAlerts: 99,
+        };
+      }
+      if (owner === 'analytics' && command === 'live.cameras') {
+        return {
+          tenantId: 'tenant-a',
+          items: [
+            {
+              id: 'live-site-a',
+              cameraId: 'transport-site-a',
+              tenantId: 'tenant-a',
+              name: 'Site A Gate',
+              status: 'online',
+            },
+            {
+              id: 'live-site-b',
+              cameraId: 'transport-site-b',
+              tenantId: 'tenant-a',
+              name: 'Site B Gate',
+              status: 'online',
+            },
+          ],
+        };
+      }
+      if (owner === 'alerts') {
+        return {
+          data: [
+            {
+              id: 'alert-site-a',
+              tenantId: 'tenant-a',
+              cameraId: 'transport-site-a',
+              severity: 'critical',
+              status: 'open',
+            },
+            {
+              id: 'alert-site-b',
+              tenantId: 'tenant-a',
+              cameraId: 'transport-site-b',
+              severity: 'critical',
+              status: 'open',
+            },
+          ],
+          meta: { page: 1, limit: 20, total: 2 },
+        };
+      }
+      if (owner === 'recordings') {
+        return {
+          data: [
+            { id: 'recording-site-a', tenantId: 'tenant-a', cameraId: 'transport-site-a' },
+            { id: 'recording-site-b', tenantId: 'tenant-a', cameraId: 'transport-site-b' },
+          ],
+          meta: { page: 1, limit: 5, total: 2 },
+        };
+      }
+      if (owner === 'lpr') {
+        return { tenantId: 'tenant-a', totalVisits: 1, uniqueVehicles: 1 };
+      }
+      throw new Error(`unexpected ${owner}:${command}`);
+    });
+    const requestPrincipal = principal({
+      permissions: ['dashboard.snapshots.read'],
+      scopedPermissions: [
+        'alerts.alerts.read',
+        'recording.files.read',
+        'analytics.lnpr.read',
+      ],
+      allowedCameraIds: [
+        'registry-site-a',
+        'transport-site-a',
+        'registry-site-a-other-floor',
+        'transport-site-a-other-floor',
+        'registry-site-b',
+        'transport-site-b',
+      ],
+      permissionCameraIds: {
+        'dashboard.snapshots.read': [
+          'registry-site-a',
+          'registry-site-a-other-floor',
+          'registry-site-b',
+        ],
+        'alerts.alerts.read': [
+          'transport-site-a',
+          'transport-site-a-other-floor',
+          'transport-site-b',
+        ],
+        'recording.files.read': [
+          'registry-site-a',
+          'registry-site-a-other-floor',
+          'registry-site-b',
+        ],
+        'analytics.lnpr.read': [
+          'transport-site-a',
+          'transport-site-a-other-floor',
+          'transport-site-b',
+        ],
+      },
+    });
+
+    const result = await service.dashboard({
+      ...listRequest(requestPrincipal),
+      query: {
+        page: 1,
+        limit: 20,
+        siteId: 'site-a',
+        floorId: 'floor-a',
+        zoneId: 'zone-a',
+      },
+    });
+
+    const selectedAliases = ['registry-site-a', 'transport-site-a'];
+    expect(send).toHaveBeenCalledWith(
+      'analytics',
+      'dashboard.snapshot',
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        floorId: 'floor-a',
+        zoneId: 'zone-a',
+        allowedCameraIds: selectedAliases,
+      }),
+    );
+    expect(send).toHaveBeenCalledWith(
+      'alerts',
+      'alerts.list',
+      expect.objectContaining({
+        query: expect.objectContaining({ cameraIds: selectedAliases }),
+      }),
+    );
+    expect(send).toHaveBeenCalledWith(
+      'recordings',
+      'recordings.list',
+      expect.objectContaining({
+        query: expect.objectContaining({ cameraIds: selectedAliases }),
+      }),
+    );
+    expect(send).toHaveBeenCalledWith(
+      'lpr',
+      'lpr.visit_summary',
+      expect.objectContaining({ allowedCameraIds: selectedAliases }),
+    );
+    expect(result.activeAlerts).toBe(1);
+    expect(result.ownerSnapshot).not.toHaveProperty('activeAlerts');
+    expect(result.criticalEvents).toEqual([
+      expect.objectContaining({ id: 'alert-site-a', cameraId: 'transport-site-a' }),
+    ]);
+    expect(result.recentIncidents).toEqual([
+      expect.objectContaining({ id: 'alert-site-a', cameraId: 'transport-site-a' }),
+    ]);
+    expect(result.recentRecordings).toEqual([
+      expect.objectContaining({ id: 'recording-site-a', cameraId: 'transport-site-a' }),
+    ]);
+    expect(result.quickLive).toEqual([
+      expect.objectContaining({ id: 'live-site-a', name: 'Site A Gate' }),
+    ]);
+    expect(JSON.stringify(result)).not.toContain('site-b');
+    expect(JSON.stringify(send.mock.calls)).not.toContain('registry-site-a-other-floor');
+  });
+
+  it('omits dashboard domains that the principal cannot read', async () => {
+    process.env.MOBILE_LNPR_ENABLED = 'true';
+    const { service, send } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return { tenantId: 'tenant-a', items: [{ id: 'camera-a', tenantId: 'tenant-a', status: 'online' }] };
+      }
+      if (owner === 'analytics' && command === 'dashboard.snapshot') return { tenantId: 'tenant-a' };
+      if (owner === 'analytics' && command === 'live.cameras') {
+        return { tenantId: 'tenant-a', items: [{ id: 'camera-a', tenantId: 'tenant-a', status: 'online' }] };
+      }
+      throw new Error(`unauthorized owner call ${owner}:${command}`);
+    });
+
+    const result = await service.dashboard(
+      listRequest(principal({ permissions: ['dashboard.snapshots.read'] })),
+    );
+
+    expect(result.sections).toEqual(
+      expect.objectContaining({ alerts: 'forbidden', recordings: 'forbidden', lpr: 'forbidden' }),
+    );
+    expect(result.criticalEvents).toEqual([]);
+    expect(result.recentRecordings).toEqual([]);
+    expect(result.lprSummary).toBeNull();
+    expect(result.warnings).toEqual(
+      expect.arrayContaining(['alerts_forbidden', 'recordings_forbidden', 'lpr_forbidden']),
+    );
+    expect(send.mock.calls.some(([owner]) => owner === 'alerts' || owner === 'recordings' || owner === 'lpr')).toBe(false);
+  });
+
+  it.each([
+    ['alerts', 'alerts', 'alerts.list'],
+    ['recordings', 'recordings', 'recordings.list'],
+    ['lprVisits', 'lpr', 'lpr.visit_sessions'],
+  ] as const)(
+    'applies the complete selected-site camera scope before %s owner pagination',
+    async (method, ownerName, commandName) => {
+      process.env.MOBILE_LNPR_ENABLED = 'true';
+      const cameras = Array.from({ length: 75 }, (_, index) => ({
+        id: `camera-${index + 1}`,
+        cameraId: `camera-${index + 1}`,
+        tenantId: 'tenant-a',
+        site: index < 60 ? 'site-a' : 'site-b',
+      }));
+      const requestedPage = { page: 2, limit: 20, siteId: 'site-a' };
+      const { service, send } = createService(async (owner, command) => {
+        if (owner === 'topology' && command === 'cameras.registry') {
+          return { tenantId: 'tenant-a', items: cameras };
+        }
+        if (owner === ownerName && command === commandName) {
+          return {
+            data: [],
+            meta: {
+              page: 2,
+              limit: 20,
+              total: 60,
+              ...(ownerName === 'lpr'
+                ? {
+                    aggregate: {
+                      total: 60,
+                      byDisposition: [],
+                      generatedAt: '2026-07-17T00:00:00.000Z',
+                      completeness: 'complete',
+                    },
+                  }
+                : {}),
+            },
+          };
+        }
+        throw new Error(`unexpected ${owner}:${command}`);
+      });
+      const request = {
+        ...listRequest(principal({ allowedCameraIds: cameras.map((camera) => camera.id) })),
+        query: requestedPage,
+      };
+
+      const result = await service[method](request as never);
+
+      expect(result.meta).toEqual(expect.objectContaining({ page: 2, limit: 20, total: 60 }));
+      if (method === 'alerts') {
+        expect(result.meta).toEqual(
+          expect.objectContaining({ aggregate: expect.objectContaining({ completeness: 'complete' }) }),
+        );
+      }
+      const ownerCall = send.mock.calls.find(
+        ([owner, command]) => owner === ownerName && command === commandName,
+      );
+      expect(ownerCall).toBeDefined();
+      const payload = ownerCall?.[2] as Record<string, unknown>;
+      const cameraIds =
+        ownerName === 'lpr'
+          ? payload.allowedCameraIds
+          : (payload.query as Record<string, unknown>).cameraIds;
+      expect(cameraIds).toEqual(cameras.slice(0, 60).map((camera) => camera.id));
+      expect(JSON.stringify(payload)).not.toContain('camera-61');
+    },
+  );
+
+  it('fails closed when authoritative site context carries another tenant', async () => {
+    const { service, send } = createService(async () => ({
+      tenantId: 'tenant-a',
+      items: [{ id: 'camera-a', cameraId: 'camera-a', tenantId: 'tenant-b', site: 'site-a' }],
+    }));
+
+    await expect(
+      service.alerts({
+        ...listRequest(),
+        query: { page: 1, limit: 20, siteId: 'site-a', order: 'occurredAt_desc' },
+      }),
+    ).rejects.toMatchObject({
+      error: { statusCode: 502, message: 'mobile_owner_tenant_mismatch' },
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed when a paged owner omits stable paging metadata', async () => {
+    const { service } = createService(async () => ({ data: [], meta: { total: 0 } }));
+    await expect(service.alerts(listRequest())).rejects.toMatchObject({
+      error: { statusCode: 502, message: 'mobile_owner_page_contract_invalid' },
+    });
+  });
+
+  it.each([
+    ['kgf-studio', 'kgf-registry-gate', 'kgf-transport-gate', 'KA01AB1234'],
+    ['pukalakkatt-builders', 'puka-registry-entry', 'puka-transport-entry', 'KL07CD5678'],
+  ])(
+    'keeps %s LNPR identity, aliases, plate masking, and aggregate isolated',
+    async (tenantId, registryId, transportId, plateText) => {
+      process.env.MOBILE_LNPR_ENABLED = 'true';
+      process.env.MOBILE_API_V1_ALLOWED_TENANTS = 'kgf-studio,pukalakkatt-builders';
+      const { service, send } = createService(async (owner, command, payload) => {
+        expect(payload.tenantId).toBe(tenantId);
+        if (owner === 'topology' && command === 'cameras.registry') {
+          return {
+            tenantId,
+            items: [
+              {
+                id: registryId,
+                cameraId: transportId,
+                tenantId,
+                siteId: `${tenantId}-site`,
+                floorId: `${tenantId}-floor`,
+                zoneId: `${tenantId}-zone`,
+              },
+            ],
+          };
+        }
+        if (owner === 'lpr' && command === 'lpr.visit_sessions') {
+          return {
+            data: [
+              {
+                tenantId,
+                id: `${tenantId}-visit`,
+                cameraId: transportId,
+                siteId: `${tenantId}-site`,
+                floorId: `${tenantId}-floor`,
+                zoneId: `${tenantId}-zone`,
+                plateText,
+                occurredAt: '2026-07-17T01:02:03.000Z',
+                relationRefs: {
+                  alertRef: `${tenantId}:alert:1`,
+                  recordingRef: 'gs://forbidden-bucket/object',
+                  evidenceRef: 'https://forbidden.example/evidence',
+                },
+              },
+            ],
+            meta: {
+              page: 1,
+              limit: 20,
+              total: 1,
+              aggregate: {
+                total: 1,
+                byDisposition: [{ disposition: 'unreviewed', count: 1 }],
+                generatedAt: '2026-07-17T01:02:04.000Z',
+                completeness: 'complete',
+              },
+            },
+          };
+        }
+        throw new Error(`unexpected ${owner}:${command}`);
+      });
+      const requestPrincipal = principal({
+        tenantId,
+        permissions: ['analytics.lnpr.read'],
+        scopedPermissions: [],
+        allowedCameraIds: [registryId],
+        permissionCameraIds: { 'analytics.lnpr.read': [registryId] },
+      });
+      const result = await service.lprVisits({
+        internalToken: 'test-token',
+        tenantId,
+        principal: requestPrincipal,
+        sourceIp: '127.0.0.1',
+        query: {
+          page: 1,
+          limit: 20,
+          siteId: `${tenantId}-site`,
+          floorId: `${tenantId}-floor`,
+          order: 'occurredAt_desc',
+        },
+      });
+
+      expect(result.rows).toEqual([
+        expect.objectContaining({
+          id: `${tenantId}-visit`,
+          cameraId: transportId,
+          plateText: `****${plateText.slice(-4)}`,
+        }),
+      ]);
+      expect(result.rows[0]).not.toHaveProperty('relationRefs');
+      expect((result.meta as { aggregate?: unknown }).aggregate).toEqual(
+        expect.objectContaining({ total: 1, completeness: 'complete' }),
+      );
+      const ownerPayload = send.mock.calls.find(
+        ([owner, command]) => owner === 'lpr' && command === 'lpr.visit_sessions',
+      )?.[2];
+      expect(ownerPayload).toBeDefined();
+      expect(ownerPayload?.allowedCameraIds).toEqual([registryId, transportId]);
+      expect(JSON.stringify(result)).not.toContain('gs://');
+      expect(JSON.stringify(result)).not.toContain('https://forbidden');
+    },
+  );
+
+  it('unmasks plates only for the exact scoped full-plate camera alias', async () => {
+    process.env.MOBILE_LNPR_ENABLED = 'true';
+    const { service } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return {
+          tenantId: 'tenant-a',
+          items: [
+            { id: 'registry-a', cameraId: 'transport-a', tenantId: 'tenant-a', siteId: 'site-a' },
+          ],
+        };
+      }
+      return {
+        data: [{ id: 'visit-a', tenantId: 'tenant-a', cameraId: 'transport-a', plateText: 'KA01AB1234' }],
+        meta: {
+          page: 1,
+          limit: 20,
+          total: 1,
+          aggregate: {
+            total: 1,
+            byDisposition: [],
+            generatedAt: '2026-07-17T01:02:04.000Z',
+            completeness: 'complete',
+          },
+        },
+      };
+    });
+    const result = await service.lprVisits({
+      ...listRequest(
+        principal({
+          permissions: ['analytics.lnpr.read'],
+          scopedPermissions: ['analytics.lnpr.full_plate.read'],
+          allowedCameraIds: ['registry-a'],
+          permissionCameraIds: {
+            'analytics.lnpr.read': ['registry-a'],
+            'analytics.lnpr.full_plate.read': ['transport-a'],
+          },
+        }),
+      ),
+      query: { page: 1, limit: 20, siteId: 'site-a', order: 'occurredAt_desc' },
+    });
+    expect(result.rows[0].plateText).toBe('KA01AB1234');
+  });
+
+  it('projects detail correlations as opaque refs and removes actor/contact/media internals', async () => {
+    process.env.MOBILE_LNPR_ENABLED = 'true';
+    const { service } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return {
+          tenantId: 'tenant-a',
+          items: [{ id: 'registry-a', cameraId: 'transport-a', tenantId: 'tenant-a' }],
+        };
+      }
+      if (owner === 'lpr' && command === 'lpr.visit_session') {
+        return {
+          tenantId: 'tenant-a',
+          id: 'visit-a',
+          cameraId: 'transport-a',
+          plateText: 'KA01AB1234',
+          relationRefs: {
+            alertRef: 'alert:opaque:1',
+            recordingRef: 'gs://private/recording',
+            evidenceRef: 'evidence-opaque-1',
+          },
+          entrySnapshot: {
+            tag: 'entry',
+            ts: '2026-07-17T01:02:03.000Z',
+            imageUrl: 'https://private.example/entry.jpg',
+            relationRefs: {
+              alertRef: 'alert:opaque:1',
+              evidenceRef: 'evidence-opaque-1',
+            },
+            media: {
+              state: 'available',
+              owner: 'alerts',
+              ref: 'alert:opaque:1',
+            },
+          },
+          exitSnapshot: {
+            tag: 'exit',
+            ts: '2026-07-17T01:07:03.000Z',
+            imageUrl: 'gs://private/exit.jpg',
+            relationRefs: { evidenceRef: 'evidence-opaque-2' },
+            media: {
+              state: 'processing',
+              owner: 'alerts',
+              ref: 'evidence-opaque-2',
+              reason: 'owner_temporarily_unavailable',
+            },
+          },
+          visitorLog: [
+            {
+              status: 'arrived',
+              occurredAt: '2026-07-17T01:02:03.000Z',
+              actorId: 'principal-internal-1',
+              contactPhone: '+910000000000',
+            },
+          ],
+        };
+      }
+      throw new Error(`unexpected ${owner}:${command}`);
+    });
+    const result = await service.lprVisit({
+      ...baseRequest(
+        principal({
+          permissions: ['analytics.lnpr.read'],
+          allowedCameraIds: ['registry-a'],
+          permissionCameraIds: { 'analytics.lnpr.read': ['registry-a'] },
+        }),
+      ),
+      id: 'visit-a',
+    });
+    expect(result).toEqual(
+      expect.objectContaining({
+        id: 'visit-a',
+        plateText: '****1234',
+        relationRefs: expect.objectContaining({
+          alertRef: 'alert:opaque:1',
+          recordingRef: undefined,
+          evidenceRef: 'evidence-opaque-1',
+          evidence: {
+            state: 'available',
+            alertRef: 'alert:opaque:1',
+            evidenceRef: 'evidence-opaque-1',
+          },
+        }),
+        entrySnapshot: {
+          tag: 'entry',
+          occurredAt: '2026-07-17T01:02:03.000Z',
+          relationRefs: {
+            alertRef: 'alert:opaque:1',
+            recordingRef: undefined,
+            evidenceRef: 'evidence-opaque-1',
+          },
+          media: {
+            state: 'available',
+            owner: 'alerts',
+            ref: 'alert:opaque:1',
+          },
+        },
+        exitSnapshot: {
+          tag: 'exit',
+          occurredAt: '2026-07-17T01:07:03.000Z',
+          relationRefs: {
+            alertRef: undefined,
+            recordingRef: undefined,
+            evidenceRef: 'evidence-opaque-2',
+          },
+          media: {
+            state: 'processing',
+            owner: 'alerts',
+            ref: 'evidence-opaque-2',
+            reason: 'owner_temporarily_unavailable',
+          },
+        },
+      }),
+    );
+    expect(JSON.stringify(result)).not.toContain('principal-internal-1');
+    expect(JSON.stringify(result)).not.toContain('+910000000000');
+    expect(JSON.stringify(result)).not.toContain('gs://');
+    expect(JSON.stringify(result)).not.toContain('https://private.example');
+  });
+
+  it('records tenant- and camera-scoped triage and returns only the minimal replay receipt', async () => {
+    process.env.MOBILE_LNPR_ENABLED = 'true';
+    const { service, send } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return {
+          tenantId: 'tenant-a',
+          items: [{ id: 'registry-a', cameraId: 'transport-a', tenantId: 'tenant-a' }],
+        };
+      }
+      if (owner === 'lpr' && command === 'lpr.visit_sessions.decision') {
+        return {
+          tenantId: 'tenant-a',
+          visitId: 'visit-a',
+          actionId: 'internal-action-must-not-leak',
+          status: 'recorded',
+          replayed: true,
+          occurredAt: '2026-07-17T01:02:03.000Z',
+        };
+      }
+      throw new Error(`unexpected ${owner}:${command}`);
+    });
+    const result = await service.lprTriage({
+      ...baseRequest(
+        principal({
+          permissions: ['lpr.visits.annotate'],
+          allowedCameraIds: ['registry-a'],
+          permissionCameraIds: { 'lpr.visits.annotate': ['registry-a'] },
+        }),
+      ),
+      id: 'visit-a',
+      decision: 'escalated',
+      note: 'Review required',
+      idempotencyKey: 'mobile-lpr-key-0001',
+    });
+    expect(result).toEqual({
+      visitId: 'visit-a',
+      status: 'recorded',
+      replayed: true,
+      occurredAt: '2026-07-17T01:02:03.000Z',
+    });
+    expect(result).not.toHaveProperty('actionId');
+    expect(send).toHaveBeenCalledWith(
+      'lpr',
+      'lpr.visit_sessions.decision',
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        principalId: 'user-1',
+        visitId: 'visit-a',
+        idempotencyKey: 'mobile-lpr-key-0001',
+        allowedCameraIds: ['registry-a', 'transport-a'],
+      }),
+    );
+  });
+
+  it('never calls LPR when the capability is disabled', async () => {
+    const { service, send } = createService();
+    await expect(
+      service.lprVisits({
+        ...listRequest(),
+        query: { page: 1, limit: 20, order: 'occurredAt_desc' },
+      }),
+    ).rejects.toMatchObject({
+      error: { statusCode: 404, message: 'mobile_api_unavailable' },
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('registers push only with tenant, principal, camera scope, and session expiry', async () => {
+    process.env.MOBILE_PUSH_ENABLED = 'true';
+    const { service, send, pushDevices } = createService(async () => ({
+      enabled: true,
+    }));
+    const request = {
+      ...baseRequest(
+        principal({
+          permissions: ['alerts.alerts.read'],
+          sessionId: 'session-1',
+          sessionExpiresAt: '2030-01-01T00:00:00.000Z',
+        }),
+      ),
+      device: {
+        deviceId: 'device-1234567890123456',
+        platform: 'android' as const,
+        appVersion: '1.0.0',
+        pushToken: 'ExponentPushToken[abcdefghijklmnop]',
+      },
+    };
+
+    await service.registerPushDevice(request);
+
+    expect(pushDevices.register).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        principalId: 'user-1',
+        allowedCameraIds: ['camera-a'],
+        sessionId: 'session-1',
+        sessionExpiresAt: '2030-01-01T00:00:00.000Z',
+      }),
+    );
+    expect(send).not.toHaveBeenCalledWith(
+      'alerts',
+      'mobile.push-devices.register',
+      expect.anything(),
+    );
+  });
+
+  it('denies push registration when alert-read permission is absent', async () => {
+    process.env.MOBILE_PUSH_ENABLED = 'true';
+    const { service, send } = createService();
+    await expect(
+      service.registerPushDevice({
+        ...baseRequest(principal({ permissions: ['mobile.read'] })),
+        device: {
+          deviceId: 'device-1234567890123456',
+          platform: 'android',
+          appVersion: '1.0.0',
+          pushToken: 'ExponentPushToken[abcdefghijklmnop]',
+        },
+      }),
+    ).rejects.toMatchObject({
+      error: { statusCode: 403, message: 'mobile_push_permission_required' },
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+function createService(
+  implementation: (
+    owner: string,
+    command: string,
+    payload: Record<string, unknown>,
+  ) => Promise<unknown> = async () => ({ data: [], meta: {} }),
+  aggregateImplementation: (
+    payload: Record<string, unknown>,
+  ) => Promise<unknown> = async (payload) => aggregateResponse(payload),
+) {
+  const send = jest.fn(
+    async (owner: string, command: string, payload: Record<string, unknown>) =>
+      owner === 'alerts' && command === 'alerts.stats'
+        ? aggregateImplementation(payload)
+        : implementation(owner, command, payload),
+  );
+  const clients = { send } as unknown as MobileOwnerClients;
+  const pushDevices = {
+    list: jest.fn().mockResolvedValue([]),
+    register: jest.fn().mockResolvedValue({ status: 'registered' }),
+    unregister: jest.fn().mockResolvedValue({ status: 'unregistered' }),
+  };
+  const service = new MobileExperienceService(
+    clients,
+    new MobileExperiencePolicy(),
+    {} as never,
+    {} as never,
+    pushDevices as never,
+    { assertTargetAuthorityReady: jest.fn().mockResolvedValue(undefined) } as never,
+  );
+  return { service, send, pushDevices };
+}
+
+function principal(overrides: Partial<MobilePrincipal> = {}): MobilePrincipal {
+  return {
+    tenantId: 'tenant-a',
+    sub: 'user-1',
+    principalType: 'user',
+    principalIds: ['user-1'],
+    roles: ['operator'],
+    permissions: [
+      'mobile.read',
+      'dashboard.snapshots.read',
+      'alerts.alerts.read',
+      'recording.files.read',
+      'analytics.lnpr.read',
+    ],
+    scopedPermissions: ['camera-a:read'],
+    allowedCameraIds: ['camera-a'],
+    permissionCameraIds: {},
+    ...overrides,
+  };
+}
+
+function baseRequest(requestPrincipal: MobilePrincipal = principal()): MobileBaseRequest {
+  return {
+    internalToken: 'test-token',
+    tenantId: 'tenant-a',
+    principal: requestPrincipal,
+    sourceIp: '127.0.0.1',
+  };
+}
+
+function listRequest(requestPrincipal: MobilePrincipal = principal()): MobileAlertsRequest {
+  return {
+    ...baseRequest(requestPrincipal),
+    query: { page: 1, limit: 20, order: 'occurredAt_desc' },
+  };
+}
+
+function aggregateResponse(payload: Record<string, unknown>) {
+  const now = Date.now();
+  return {
+    tenantId: String(payload.tenantId ?? 'tenant-a'),
+    total: 0,
+    byStatus: [],
+    bySeverity: [],
+    byCategory: [],
+    from: typeof payload.from === 'number' ? payload.from : 0,
+    to: typeof payload.to === 'number' ? payload.to : now,
+    generatedAt: new Date(now).toISOString(),
+    completeness: 'complete',
+  };
+}
+
+function enableBase() {
+  process.env.MOBILE_API_V1_ENABLED = 'true';
+  process.env.MOBILE_API_V1_ALLOWED_TENANTS = 'tenant-a';
+}
+
+function clearPolicyEnv() {
+  for (const key of ENV_KEYS) delete process.env[key];
+}
+
+function snapshotEnv() {
+  return Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
+}
+
+function restoreEnv(snapshot: Record<string, string | undefined>) {
+  for (const key of ENV_KEYS) {
+    const value = snapshot[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+}
+
+function expectRpcError(action: () => void, statusCode: number) {
+  try {
+    action();
+    throw new Error('expected RpcException');
+  } catch (error) {
+    expect(error).toBeInstanceOf(RpcException);
+    expect((error as RpcException).getError()).toEqual(expect.objectContaining({ statusCode }));
+  }
+}

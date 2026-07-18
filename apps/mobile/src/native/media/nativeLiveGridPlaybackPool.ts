@@ -1,0 +1,168 @@
+import type { MobileApiResult } from '../../services/mobileApiClient';
+import { createReactNativeWebRtcVideoAdapter } from '../../services/mobileReactNativeWebRtcAdapter';
+import type { NativeMobileSessionRuntime } from '../../services/mobileSessionRuntime';
+import {
+  createNativeWhepSessionRuntimeFromEnv,
+  type MobileWhepSessionDescriptor,
+  type NativeMobileWhepSessionRuntime,
+} from '../../services/mobileWhepSessionRuntime';
+import type { VeyvizApiPorts } from '../../services/veyvizPorts';
+
+type GridCameraIdentity = { resourceId: string; cameraId: string; agentId?: string };
+type GridSession = {
+  generation: number;
+  runtime?: NativeMobileWhepSessionRuntime;
+};
+
+const DEFAULT_MAX_SESSIONS = 6;
+
+/**
+ * Bounded pool for visible live-grid WHEP sessions. Each card owns one peer;
+ * sessions are never shared across cameras or tenants and are disposed as soon
+ * as a card leaves the visible budget.
+ */
+export class NativeLiveGridPlaybackPool {
+  private readonly active = new Map<string, GridSession>();
+  private generation = 0;
+
+  constructor(
+    private readonly options: {
+      api: VeyvizApiPorts;
+      sessions: NativeMobileSessionRuntime;
+      maxSessions?: number;
+    },
+  ) {}
+
+  async start(
+    camera: GridCameraIdentity,
+    onRemoteStreamUrl: (streamUrl: string | undefined) => void,
+  ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
+    const cameraId = camera.cameraId?.trim();
+    const key = gridKey(camera);
+    if (!cameraId || !key) return gridError('Select an authorized camera first.');
+
+    await this.stop(camera);
+    const maxSessions = Math.max(1, Math.min(8, this.options.maxSessions ?? DEFAULT_MAX_SESSIONS));
+    if (this.active.size >= maxSessions) {
+      return gridError('The visible live preview budget is full.');
+    }
+
+    const slot: GridSession = { generation: ++this.generation };
+    this.active.set(key, slot);
+    const session = await this.options.sessions.loadSession();
+    if (!session || this.active.get(key) !== slot) {
+      this.deleteIfCurrent(key, slot);
+      return gridError('Sign in is required before starting a live preview.');
+    }
+
+    let descriptor = await this.options.api.requestStreamToken(
+      session,
+      { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
+      {
+        quality: 'sd',
+      },
+    );
+    if (!descriptor.ok && descriptor.error.retryable) {
+      descriptor = await this.options.api.requestStreamToken(
+        session,
+        { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
+        { quality: 'sd' },
+      );
+    }
+    if (!descriptor.ok) {
+      this.deleteIfCurrent(key, slot);
+      return descriptor;
+    }
+
+    const runtime = createNativeWhepSessionRuntimeFromEnv({
+      mediaAdapter: createReactNativeWebRtcVideoAdapter({
+        onRemoteStreamUrl: (streamUrl) => {
+          if (this.active.get(key) === slot) onRemoteStreamUrl(streamUrl);
+        },
+      }),
+    });
+    if (this.active.get(key) !== slot) {
+      await runtime.releaseUnusedCompatibilityLease({
+        session,
+        cameraId,
+        stream: descriptor.data,
+      });
+      return gridError('The live preview was superseded.');
+    }
+    if (!validDescriptor(descriptor.data, cameraId)) {
+      this.deleteIfCurrent(key, slot);
+      await runtime.releaseUnusedCompatibilityLease({
+        session,
+        cameraId,
+        stream: descriptor.data,
+      });
+      return gridError('Mobile WHEP preview data is invalid.');
+    }
+    slot.runtime = runtime;
+    const started = await runtime.startLiveSession({
+      session,
+      cameraId,
+      streamToken: descriptor.data.streamToken,
+      stream: descriptor.data,
+    });
+    if (!started.ok || this.active.get(key) !== slot) {
+      await runtime.dispose();
+      if (this.active.get(key) === slot) this.active.delete(key);
+      onRemoteStreamUrl(undefined);
+      return started.ok ? gridError('The live preview was superseded.') : started;
+    }
+    return { ok: true, data: { cameraId, status: 'connected' }, meta: started.meta };
+  }
+
+  async stop(camera: GridCameraIdentity) {
+    const key = gridKey(camera);
+    if (!key) return;
+    const session = this.active.get(key);
+    if (!session) return;
+    this.active.delete(key);
+    await session.runtime?.dispose();
+  }
+
+  async stopAll() {
+    const sessions = Array.from(this.active.values());
+    this.active.clear();
+    await Promise.allSettled(sessions.map((session) => session.runtime?.dispose()));
+  }
+
+  size() {
+    return this.active.size;
+  }
+
+  private deleteIfCurrent(key: string, slot: GridSession) {
+    if (this.active.get(key) === slot) this.active.delete(key);
+  }
+}
+
+function validDescriptor(
+  descriptor: MobileWhepSessionDescriptor,
+  cameraId: string,
+): descriptor is MobileWhepSessionDescriptor {
+  return (
+    descriptor.cameraId === cameraId &&
+    descriptor.transport === 'whep' &&
+    (descriptor.variant === 'sd' || descriptor.variant === 'sd_h264') &&
+    descriptor.whepEndpoint.startsWith('/api/mobile/v1/live/whep/') &&
+    Boolean(descriptor.streamToken?.trim())
+  );
+}
+
+function gridKey(camera: GridCameraIdentity) {
+  const resourceId = camera.resourceId?.trim();
+  const cameraId = camera.cameraId?.trim();
+  const agentId = camera.agentId?.trim();
+  if (!resourceId || !cameraId || !agentId) return undefined;
+  return `${agentId}:${resourceId}:${cameraId}`;
+}
+
+function gridError(message: string): MobileApiResult<never> {
+  return {
+    ok: false,
+    error: { code: 'MOBILE_CAPABILITY_DISABLED', message, retryable: false },
+    meta: {},
+  };
+}

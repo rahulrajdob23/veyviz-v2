@@ -70,6 +70,129 @@ export function createRateLimitMiddleware(
   };
 }
 
+export function createMobileAuthRateLimitMiddleware(
+  options: RateLimitMiddlewareOptions = {},
+) {
+  const service = options.service ?? new RedisRateLimitService();
+  const limit = options.limit ?? 10;
+  const windowMs = options.windowMs ?? 60_000;
+
+  return async function mobileAuthRateLimit(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) {
+    const path = requestPath(req);
+    if (req.method !== 'POST' || !isSensitiveMobileAuthPath(path)) {
+      next();
+      return;
+    }
+
+    const results = [] as RateLimitConsumeResult[];
+    for (const bucket of mobileAuthBuckets(req)) {
+      results.push(
+        await service.consume({
+          scope: `mobile-auth:${path}:${bucket.scope}`,
+          identifiers: bucket.identifiers,
+          limit,
+          windowMs,
+        }),
+      );
+    }
+    const result =
+      results.find((entry) => entry.failOpen || !entry.allowed) ?? results[0];
+    if (!result) return next();
+    setRateLimitHeaders(res, result);
+
+    // Authentication must not silently lose brute-force protection when Redis is down.
+    if (result.failOpen) {
+      res.setHeader('Retry-After', '5');
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(503).json({
+        statusCode: 503,
+        error: 'Service Unavailable',
+        message:
+          'Secure authentication is temporarily unavailable. Try again shortly.',
+      });
+      return;
+    }
+
+    if (result.allowed) {
+      next();
+      return;
+    }
+
+    res.setHeader(
+      'Retry-After',
+      String(
+        result.retryAfterSeconds ??
+          Math.max(1, Math.ceil(result.resetMs / 1000)),
+      ),
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(429).json({
+      statusCode: 429,
+      error: 'Too Many Requests',
+      message: 'Too many authentication attempts. Try again later.',
+    });
+  };
+}
+
+function isSensitiveMobileAuthPath(path: string): boolean {
+  return (
+    path === '/api/mobile/v1/auth/config' ||
+    path === '/api/mobile/v1/auth/login' ||
+    path === '/api/mobile/v1/auth/refresh'
+  );
+}
+
+function mobileAuthBuckets(
+  req: Request,
+): Array<{ scope: string; identifiers: string[] }> {
+  const ip = rateLimitIdentifiers(req)[0] ?? 'ip:unknown';
+  const body =
+    req.body && typeof req.body === 'object'
+      ? (req.body as Record<string, unknown>)
+      : {};
+  const account = normalizedBounded(body.email ?? body.operatorId, 320);
+  const tenantId = normalizedBounded(body.tenantId, 100);
+  const device =
+    body.device && typeof body.device === 'object'
+      ? normalizedBounded(
+          (body.device as Record<string, unknown>).deviceId,
+          200,
+        )
+      : normalizedBounded(body.deviceId, 200);
+  const tenant = `tenant:${tenantId || 'unknown'}`;
+  const buckets = [
+    { scope: 'ip', identifiers: [ip] },
+    { scope: 'tenant', identifiers: [tenant] },
+  ];
+  if (account) {
+    buckets.push({
+      scope: 'account',
+      identifiers: [tenant, `account:${account}`],
+    });
+  }
+  if (device) {
+    buckets.push({
+      scope: 'device',
+      identifiers: [tenant, `device:${device}`],
+    });
+  }
+  return buckets;
+}
+
+function normalizedBounded(value: unknown, maxLength: number): string {
+  return typeof value === 'string'
+    ? value.trim().toLowerCase().slice(0, maxLength)
+    : '';
+}
+
+function requestPath(req: Request): string {
+  return (req.path || req.originalUrl || req.url || '/').split('?')[0] || '/';
+}
+
 function parsePositiveInteger(
   value: string | undefined,
   fallback: number,

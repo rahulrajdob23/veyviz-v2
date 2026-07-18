@@ -27,6 +27,27 @@ export const DEVELOPMENT_DATABASE_ISOLATION: DatabaseIsolationMode = 'shared-dev
 
 export const SERVICE_DATABASE_AUTHORITIES = [
   {
+    serviceId: 'mobile-experience',
+    boundedContext: 'mobile-experience',
+    provider: 'mongodb',
+    defaultIsolationMode: PRODUCTION_DEFAULT_DATABASE_ISOLATION,
+    logicalDatabaseName: 'veyviz_mobile_experience',
+    logicalUserName: 'veyviz_mobile_experience_app',
+    clusterRef: 'shared-managed-mongodb',
+    secretRefs: [
+      'MOBILE_EXPERIENCE_MONGO_URI_FILE',
+      'MOBILE_EXPERIENCE_MONGO_PASSWORD_FILE',
+    ],
+    ownsCollectionsOrTables: [
+      'mobileNotifications',
+      'mobileNotificationReceipts',
+    ],
+    readsForeignDataThrough: [
+      'alerts owner API for current resource authorization',
+      'typed owner outbox events for notification projection',
+    ],
+  },
+  {
     serviceId: 'alerts',
     boundedContext: 'alerts',
     provider: 'mongodb',

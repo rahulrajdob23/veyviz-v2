@@ -1,6 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import type { ClientProxy } from '@nestjs/microservices';
 import type { Model } from 'mongoose';
+import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   LNPR_EVENT_MODEL,
   LPR_PURPOSE_MODEL,
@@ -17,15 +20,6 @@ import { LprWorkflowStore } from '../workflow/lpr-workflow.store';
 
 type LprDoc = Record<string, unknown>;
 type NumberRangeFilter = { $gte?: number; $lte?: number };
-type RecordingDoc = {
-  source?: unknown;
-  url?: unknown;
-  playable?: unknown;
-  downloadable?: unknown;
-  mimeType?: unknown;
-  durationSeconds?: unknown;
-};
-
 const POLICY_MODES = ['log_only', 'monitor', 'restrict', 'auto_allow'] as const;
 
 @Injectable()
@@ -40,7 +34,27 @@ export class LprReadService {
     @InjectModel(LPR_PURPOSE_MODEL)
     private readonly purposeModel: Model<LprDoc>,
     private readonly workflowStore: LprWorkflowStore,
-  ) {}
+    @Optional() alertsClient?: Pick<ClientProxy, 'send'>,
+    @Optional() recordingsClient?: Pick<ClientProxy, 'send'>,
+  ) {
+    this.alertsClient =
+      alertsClient ??
+      createInternalTcpClient({
+        hostEnvKeys: ['ALERTS_SERVICE_HOST'],
+        portEnvKeys: ['ALERTS_SERVICE_PORT'],
+        defaultHost: 'alerts-service',
+      });
+    this.recordingsClient =
+      recordingsClient ??
+      createInternalTcpClient({
+        hostEnvKeys: ['RECORDINGS_SERVICE_HOST'],
+        portEnvKeys: ['RECORDINGS_SERVICE_PORT'],
+        defaultHost: 'recordings-service',
+      });
+  }
+
+  private readonly alertsClient: Pick<ClientProxy, 'send'>;
+  private readonly recordingsClient: Pick<ClientProxy, 'send'>;
 
   async getLnprEvents(payload: LprScopedReadMessage) {
     const tenantId = this.requireTenant(payload);
@@ -62,29 +76,13 @@ export class LprReadService {
     const total = await this.lnprEventModel.countDocuments(filter);
     const items = await this.lnprEventModel
       .find(filter)
-      .sort({ ts: -1 })
+      .sort({ ts: -1, id: 1, _id: 1 })
       .skip((pageNumber - 1) * pageSize)
       .limit(pageSize)
       .lean();
 
     return {
-      data: items.map((item) => ({
-        id: String(item.id ?? item._id ?? `${item.cameraId}-${item.ts}`),
-        tenantId: item.tenantId,
-        cameraId: item.cameraId,
-        cameraName: item.cameraName,
-        agentId: item.agentId,
-        zoneId: item.zoneId,
-        zoneName: item.zoneName,
-        ts: new Date(Number(item.ts)).toISOString(),
-        plateText: item.plateText,
-        confidence: item.confidence,
-        direction: item.direction,
-        bbox: item.bbox,
-        watchlistStatus: item.watchlistStatus,
-        watchlistLabel: item.watchlistLabel,
-        vehicleClass: item.vehicleClass,
-      })),
+      data: items.map((item) => this.serializeLnprEvent(item, tenantId, payload)),
       meta: { page: pageNumber, limit: pageSize, total },
     };
   }
@@ -97,7 +95,7 @@ export class LprReadService {
       payload.agentId,
     );
     if (cameraFilter === null) {
-      return this.emptyLnprStats();
+      return this.emptyLnprStats(tenantId);
     }
 
     const filter: LprDoc = { tenantId };
@@ -148,7 +146,9 @@ export class LprReadService {
       },
     ]);
 
-    return result ? { ...this.emptyLnprStats(), ...result } : this.emptyLnprStats();
+    return result
+      ? { ...this.emptyLnprStats(tenantId), ...result, tenantId }
+      : this.emptyLnprStats(tenantId);
   }
 
   async getLprVisitSessions(payload: LprVisitSessionsMessage) {
@@ -167,27 +167,92 @@ export class LprReadService {
     const filter: LprDoc = { tenantId };
     Object.assign(filter, cameraFilter);
     this.addRangeFilter(filter, 'entryAt', payload.from, payload.to);
+    if (payload.siteId?.trim()) filter.siteId = payload.siteId.trim();
+    if (payload.zoneId?.trim()) filter.zoneId = payload.zoneId.trim();
+    if (payload.floorId?.trim()) {
+      this.appendAnd(filter, {
+        $or: [{ floorId: payload.floorId.trim() }, { agentId: payload.floorId.trim() }],
+      });
+    }
     if (payload.plateText?.trim()) {
       const normalizedPlateText = this.normalizePlateText(payload.plateText);
       if (normalizedPlateText) {
-        filter.normalizedPlateText = {
-          $regex: escapeRegExp(normalizedPlateText),
-          $options: 'i',
-        };
+        filter.normalizedPlateText = normalizedPlateText;
       }
     }
+    if (payload.search?.trim()) {
+      const search = payload.search.trim().slice(0, 120);
+      const normalizedSearch = this.normalizePlateText(search);
+      const searchable: LprDoc[] = [
+        { plateText: { $regex: escapeRegExp(search), $options: 'i' } },
+        { cameraName: { $regex: escapeRegExp(search), $options: 'i' } },
+        { zoneName: { $regex: escapeRegExp(search), $options: 'i' } },
+      ];
+      if (normalizedSearch) {
+        searchable.unshift({
+          normalizedPlateText: { $regex: escapeRegExp(normalizedSearch), $options: 'i' },
+        });
+      }
+      this.appendAnd(filter, { $or: searchable });
+    }
+    const dispositions = this.dispositionValues(payload.disposition);
+    if (dispositions.length > 0) {
+      this.appendAnd(filter, {
+        $or: [
+          { disposition: { $in: dispositions } },
+          {
+            disposition: { $exists: false },
+            operatorActions: {
+              $elemMatch: { action: 'visit_decision', decision: { $in: dispositions } },
+            },
+          },
+          ...(dispositions.includes('unreviewed')
+            ? [
+                {
+                  disposition: { $exists: false },
+                  operatorActions: {
+                    $not: { $elemMatch: { action: 'visit_decision' } },
+                  },
+                },
+              ]
+            : []),
+        ],
+      });
+    }
 
-    const total = await this.visitSessionModel.countDocuments(filter);
+    const [total, dispositionRows] = await Promise.all([
+      this.visitSessionModel.countDocuments(filter),
+      this.visitSessionModel.aggregate([
+        { $match: filter },
+        { $project: { disposition: this.dispositionExpression() } },
+        { $group: { _id: '$disposition', count: { $sum: 1 } } },
+        { $sort: { _id: 1 } },
+      ]),
+    ]);
+    const direction = payload.order === 'occurredAt_asc' ? 1 : -1;
     const items = await this.visitSessionModel
       .find(filter)
-      .sort({ entryAt: -1 })
+      .sort({ entryAt: direction, id: 1, _id: 1 })
       .skip((pageNumber - 1) * pageSize)
       .limit(pageSize)
       .lean();
 
     return {
-      data: items.map((item) => this.serializeVisitSession(item)),
-      meta: { page: pageNumber, limit: pageSize, total },
+      data: items.map((item) => this.serializeVisitSession(item, tenantId, payload)),
+      meta: {
+        page: pageNumber,
+        limit: pageSize,
+        total,
+        aggregate: {
+          total,
+          byDisposition: dispositionRows.map((row) => ({
+            disposition: nonEmptyString(row._id) ?? 'unreviewed',
+            count: Math.max(0, Math.trunc(Number(row.count) || 0)),
+          })),
+          generatedAt: new Date().toISOString(),
+          completeness: 'complete' as const,
+        },
+      },
     };
   }
 
@@ -202,7 +267,8 @@ export class LprReadService {
     if (!item) {
       throw new NotFoundException(`LPR visit session "${payload.id}" not found`);
     }
-    return this.serializeVisitSession(item);
+    const visit = this.serializeVisitSession(item, tenantId, payload);
+    return this.resolveVisitOwnerMedia(visit, payload);
   }
 
   async getLprVisitSummary(payload: LprScopedReadMessage) {
@@ -213,7 +279,7 @@ export class LprReadService {
       payload.agentId,
     );
     if (cameraFilter === null) {
-      return this.emptyVisitSummary();
+      return this.emptyVisitSummary(tenantId);
     }
 
     const filter: LprDoc = { tenantId };
@@ -254,7 +320,9 @@ export class LprReadService {
       },
     ]);
 
-    const summary = result ? { ...this.emptyVisitSummary(), ...result } : this.emptyVisitSummary();
+    const summary = result
+      ? { ...this.emptyVisitSummary(tenantId), ...result, tenantId }
+      : this.emptyVisitSummary(tenantId);
     await this.workflowStore.upsertProjection({
       tenantId,
       projectionKey: 'lpr.visit-summary',
@@ -286,18 +354,18 @@ export class LprReadService {
 
     const items = await this.vehiclePolicyModel
       .find(filter)
-      .sort({ updatedAt: -1, plateText: 1 })
+      .sort({ updatedAt: -1, plateText: 1, id: 1, _id: 1 })
       .lean();
-    return { data: items.map((item) => this.serializePolicy(item)) };
+    return { data: items.map((item) => this.serializePolicy(item, tenantId)) };
   }
 
   async listLprPurposes(payload: { tenantId: string }) {
     const tenantId = this.requireTenant(payload);
     const items = await this.purposeModel
       .find({ tenantId })
-      .sort({ sortOrder: 1, label: 1 })
+      .sort({ sortOrder: 1, label: 1, id: 1, _id: 1 })
       .lean();
-    return { data: items.map((item) => this.serializePurpose(item)) };
+    return { data: items.map((item) => this.serializePurpose(item, tenantId)) };
   }
 
   private addRangeFilter(filter: LprDoc, field: string, from?: string, to?: string) {
@@ -311,8 +379,52 @@ export class LprReadService {
     }
   }
 
-  private emptyLnprStats() {
+  private appendAnd(filter: LprDoc, clause: LprDoc) {
+    const clauses = Array.isArray(filter.$and) ? (filter.$and as LprDoc[]) : [];
+    filter.$and = [...clauses, clause];
+  }
+
+  private dispositionValues(value?: string) {
+    if (!value?.trim()) return [];
+    return [
+      ...new Set(
+        value
+          .split(',')
+          .map((entry) => entry.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ]
+      .filter((entry) => /^[a-z0-9_.:-]{1,80}$/.test(entry))
+      .slice(0, 8);
+  }
+
+  private dispositionExpression() {
     return {
+      $ifNull: [
+        '$disposition',
+        {
+          $let: {
+            vars: {
+              decisions: {
+                $filter: {
+                  input: { $ifNull: ['$operatorActions', []] },
+                  as: 'action',
+                  cond: { $eq: ['$$action.action', 'visit_decision'] },
+                },
+              },
+            },
+            in: {
+              $ifNull: [{ $arrayElemAt: ['$$decisions.decision', -1] }, 'unreviewed'],
+            },
+          },
+        },
+      ],
+    };
+  }
+
+  private emptyLnprStats(tenantId: string) {
+    return {
+      tenantId,
       totalDetections: 0,
       uniquePlates: 0,
       watchlistHits: 0,
@@ -325,8 +437,9 @@ export class LprReadService {
     };
   }
 
-  private emptyVisitSummary() {
+  private emptyVisitSummary(tenantId: string) {
     return {
+      tenantId,
       totalVisits: 0,
       uniqueVehicles: 0,
       monitoredHits: 0,
@@ -395,8 +508,9 @@ export class LprReadService {
       .replace(/[^A-Z0-9]/g, '');
   }
 
-  private serializePurpose(item: LprDoc) {
+  private serializePurpose(item: LprDoc, expectedTenantId: string) {
     return {
+      tenantId: this.requireMatchingTenant(item, expectedTenantId),
       id: String(item.id ?? item._id ?? ''),
       label: String(item.label ?? ''),
       enabled: item.enabled !== false,
@@ -404,8 +518,9 @@ export class LprReadService {
     };
   }
 
-  private serializePolicy(item: LprDoc) {
+  private serializePolicy(item: LprDoc, expectedTenantId: string) {
     return {
+      tenantId: this.requireMatchingTenant(item, expectedTenantId),
       id: String(item.id ?? item._id ?? ''),
       plateText: String(item.plateText ?? ''),
       normalizedPlateText: String(item.normalizedPlateText ?? ''),
@@ -429,18 +544,33 @@ export class LprReadService {
     };
   }
 
-  private serializeVisitSession(item: LprDoc) {
+  private serializeVisitSession(
+    item: LprDoc,
+    expectedTenantId: string,
+    capabilities: LprVisitSessionsMessage | LprVisitSessionMessage,
+  ) {
+    const tenantId = this.requireMatchingTenant(item, expectedTenantId);
+    const cameraId = String(item.cameraId ?? '');
     const snapshots = Array.isArray(item.snapshots)
       ? item.snapshots
           .map((snapshot) => {
             const value = snapshot as LprDoc;
-            const imageUrl = nonEmptyString(value?.imageUrl);
+            // Recognition materialization stores durable owner references on
+            // the visit. Individual snapshots contain only their temporal
+            // fields, so inherit those relations before building safe refs.
+            const relationSource = { ...item, ...value };
             const ts = Number(value?.ts);
             const tag = nonEmptyString(value?.tag) ?? '';
-            if (!imageUrl || !Number.isFinite(ts) || !['entry', 'exit', 'pass'].includes(tag)) {
+            if (!Number.isFinite(ts) || !['entry', 'exit', 'pass'].includes(tag)) {
               return null;
             }
-            return { tag, ts: new Date(ts).toISOString(), imageUrl };
+            return {
+              tenantId,
+              tag,
+              occurredAt: new Date(ts).toISOString(),
+              relationRefs: this.relationRefs(relationSource, cameraId, capabilities),
+              media: this.snapshotMedia(relationSource, cameraId, capabilities),
+            };
           })
           .filter(Boolean)
       : [];
@@ -450,24 +580,22 @@ export class LprReadService {
     const firstDetectionAtValue = Number(item.firstDetectionAt ?? item.entryAt);
     const latestDetectionAtValue = Number(item.latestDetectionAt ?? item.exitAt ?? item.entryAt);
     const detectionCountValue = Number(item.detectionCount);
-    const recording =
-      item.recording && typeof item.recording === 'object'
-        ? (item.recording as RecordingDoc)
-        : null;
     const visitorLogEntries = Array.isArray(item.visitorLog) ? item.visitorLog : [];
     const operatorActionEntries = Array.isArray(item.operatorActions) ? item.operatorActions : [];
 
     return {
+      tenantId,
       id: String(item.id ?? item._id ?? ''),
       siteId: nonEmptyString(item.siteId),
       plateText: String(item.plateText ?? ''),
       normalizedPlateText: String(item.normalizedPlateText ?? ''),
-      cameraId: String(item.cameraId ?? ''),
+      cameraId,
       cameraName: nonEmptyString(item.cameraName),
       agentId: String(item.agentId ?? ''),
       zoneId: nonEmptyString(item.zoneId),
       zoneName: nonEmptyString(item.zoneName),
-      entryAt: new Date(Number(item.entryAt ?? Date.now())).toISOString(),
+      occurredAt: this.requireTimestampIso(item.entryAt, 'visit entryAt'),
+      entryAt: this.requireTimestampIso(item.entryAt, 'visit entryAt'),
       firstDetectionAt: Number.isFinite(firstDetectionAtValue)
         ? new Date(firstDetectionAtValue).toISOString()
         : undefined,
@@ -507,62 +635,303 @@ export class LprReadService {
           ? item.calibrationVersion
           : undefined,
       topologyCursor: nonEmptyString(item.topologyCursor),
-      watchlistStatus: nonEmptyString(item.watchlistStatus) ?? 'unknown',
-      watchlistLabel: nonEmptyString(item.watchlistLabel),
+      ...(this.isCameraAllowed(cameraId, capabilities.allowedWatchlistCameraIds)
+        ? {
+            watchlistStatus: nonEmptyString(item.watchlistStatus) ?? 'unknown',
+            watchlistLabel: nonEmptyString(item.watchlistLabel),
+          }
+        : {}),
+      relationRefs: this.relationRefs(item, cameraId, capabilities),
       lastSeenCameraId: nonEmptyString(item.lastSeenCameraId),
       pairingReason: nonEmptyString(item.pairingReason),
       entrySnapshot,
       exitSnapshot,
       snapshots,
-      recording: recording
-        ? {
-            source: typeof recording.source === 'string' ? recording.source : 'ai-service',
-            url: String(recording.url ?? ''),
-            playable: recording.playable !== false,
-            downloadable: recording.downloadable !== false,
-            mimeType: nonEmptyString(recording.mimeType),
-            durationSeconds:
-              typeof recording.durationSeconds === 'number' &&
-              Number.isFinite(recording.durationSeconds)
-                ? recording.durationSeconds
-                : undefined,
-          }
-        : undefined,
-      visitorLog: visitorLogEntries.map((entry: LprDoc) => ({
-        id: String(entry.id ?? ''),
-        plateText: String(item.plateText ?? ''),
-        cameraId: String(item.cameraId ?? ''),
-        visitId: String(item.id ?? item._id ?? ''),
-        purpose: nonEmptyString(entry.purpose),
-        destination: nonEmptyString(entry.destination),
-        passengerCount: typeof entry.passengerCount === 'number' ? entry.passengerCount : undefined,
-        expectedDuration: nonEmptyString(entry.expectedDuration),
-        contactName: nonEmptyString(entry.contactName),
-        contactPhone: nonEmptyString(entry.contactPhone),
-        badgeRef: nonEmptyString(entry.badgeRef),
-        notes: nonEmptyString(entry.notes),
-        createdAt:
-          typeof entry.createdAt === 'number'
-            ? new Date(entry.createdAt).toISOString()
-            : new Date().toISOString(),
-        createdBy: nonEmptyString(entry.createdBy),
-        createdBySubject: nonEmptyString(entry.createdBySubject),
-      })),
+      recording: this.recordingMedia(item, cameraId, capabilities),
+      visitorLog: this.isCameraAllowed(cameraId, capabilities.allowedVisitorLogCameraIds)
+        ? visitorLogEntries.map((entry: LprDoc) => ({
+            tenantId,
+            id: String(entry.id ?? ''),
+            plateText: String(item.plateText ?? ''),
+            cameraId: String(item.cameraId ?? ''),
+            visitId: String(item.id ?? item._id ?? ''),
+            purpose: nonEmptyString(entry.purpose),
+            destination: nonEmptyString(entry.destination),
+            passengerCount:
+              typeof entry.passengerCount === 'number' ? entry.passengerCount : undefined,
+            expectedDuration: nonEmptyString(entry.expectedDuration),
+            contactName: nonEmptyString(entry.contactName),
+            contactPhone: nonEmptyString(entry.contactPhone),
+            badgeRef: this.opaqueRelation(entry.badgeRef),
+            notes: nonEmptyString(entry.notes),
+            occurredAt: this.requireTimestampIso(entry.createdAt, 'visitor log createdAt'),
+            createdAt: this.requireTimestampIso(entry.createdAt, 'visitor log createdAt'),
+            createdBy: nonEmptyString(entry.createdBy),
+            createdBySubject: nonEmptyString(entry.createdBySubject),
+          }))
+        : [],
       operatorActions: operatorActionEntries.map((entry: LprDoc) => ({
+        tenantId,
         id: String(entry?.id ?? ''),
         action: typeof entry?.action === 'string' ? entry.action : '',
         reason: nonEmptyString(entry?.reason),
         notes: nonEmptyString(entry?.notes),
-        createdAt:
-          typeof entry?.createdAt === 'number'
-            ? new Date(entry.createdAt).toISOString()
-            : new Date().toISOString(),
+        occurredAt: this.requireTimestampIso(entry?.createdAt, 'operator action createdAt'),
+        createdAt: this.requireTimestampIso(entry?.createdAt, 'operator action createdAt'),
         createdBy: nonEmptyString(entry?.createdBy),
         createdBySubject: nonEmptyString(entry?.createdBySubject),
       })),
       createdAt: dateLikeToIso(item.createdAt),
       updatedAt: dateLikeToIso(item.updatedAt),
     };
+  }
+
+  private serializeLnprEvent(
+    item: LprDoc,
+    expectedTenantId: string,
+    capabilities: LprScopedReadMessage,
+  ) {
+    const tenantId = this.requireMatchingTenant(item, expectedTenantId);
+    const occurredAt = this.requireTimestampIso(item.ts, 'LNPR event ts');
+    const cameraId = String(item.cameraId ?? '');
+    return {
+      tenantId,
+      id: String(item.id ?? item._id ?? `${item.cameraId}-${item.ts}`),
+      cameraId,
+      cameraName: item.cameraName,
+      agentId: item.agentId,
+      siteId: item.siteId,
+      zoneId: item.zoneId,
+      zoneName: item.zoneName,
+      occurredAt,
+      ts: occurredAt,
+      plateText: item.plateText,
+      confidence: item.confidence,
+      direction: item.direction,
+      bbox: item.bbox,
+      ...(this.isCameraAllowed(cameraId, capabilities.allowedWatchlistCameraIds)
+        ? {
+            watchlistStatus: item.watchlistStatus,
+            watchlistLabel: nonEmptyString(item.watchlistLabel),
+          }
+        : {}),
+      policyStatus: item.policyStatus,
+      vehicleClass: item.vehicleClass,
+      relationRefs: this.relationRefs(item, cameraId, capabilities),
+    };
+  }
+
+  private relationRefs(
+    item: LprDoc,
+    cameraId: string,
+    capabilities: LprScopedReadMessage | LprVisitSessionMessage,
+  ) {
+    const recording = this.record(item.recording);
+    const refs = {
+      alertRef: this.isCameraAllowed(cameraId, capabilities.allowedAlertCameraIds)
+        ? this.opaqueRelation(item.alertId)
+        : undefined,
+      recordingRef: this.isCameraAllowed(cameraId, capabilities.allowedRecordingCameraIds)
+        ? this.opaqueRelation(item.recordingId ?? recording?.id)
+        : undefined,
+      evidenceRef: this.isCameraAllowed(cameraId, capabilities.allowedAlertCameraIds)
+        ? this.opaqueRelation(item.evidenceId ?? item.snapshotId ?? item.captureId)
+        : undefined,
+      sourceEventRef: this.opaqueRelation(item.sourceEventId),
+    };
+    return Object.fromEntries(Object.entries(refs).filter(([, value]) => value !== undefined));
+  }
+  private snapshotMedia(
+    item: LprDoc,
+    cameraId: string,
+    capabilities: LprScopedReadMessage | LprVisitSessionMessage,
+  ) {
+    const rawRef = this.opaqueRelation(item.alertId ?? item.evidenceId ?? item.snapshotId);
+    if (rawRef && !this.isCameraAllowed(cameraId, capabilities.allowedAlertCameraIds)) {
+      return { state: 'restricted' as const, owner: 'alerts' as const };
+    }
+    const refs = this.relationRefs(item, cameraId, capabilities);
+    if (refs.alertRef) {
+      return {
+        state: 'processing' as const,
+        owner: 'alerts' as const,
+        ref: refs.alertRef,
+        reason: 'owner_resolution_required',
+      };
+    }
+    if (refs.evidenceRef) {
+      return {
+        state: 'processing' as const,
+        owner: 'alerts' as const,
+        ref: refs.evidenceRef,
+        reason: 'owner_resolution_required',
+      };
+    }
+    return { state: 'missing' as const, reason: 'no_evidence_reference' };
+  }
+
+  private recordingMedia(
+    item: LprDoc,
+    cameraId: string,
+    capabilities: LprScopedReadMessage | LprVisitSessionMessage,
+  ) {
+    const recording = this.record(item.recording);
+    const rawRef = this.opaqueRelation(item.recordingId ?? recording?.id);
+    if (rawRef && !this.isCameraAllowed(cameraId, capabilities.allowedRecordingCameraIds)) {
+      return { state: 'restricted' as const, owner: 'recordings' as const };
+    }
+    const refs = this.relationRefs(item, cameraId, capabilities);
+    if (refs.recordingRef) {
+      return {
+        state: 'processing' as const,
+        owner: 'recordings' as const,
+        ref: refs.recordingRef,
+        reason: 'owner_resolution_required',
+      };
+    }
+    if (item.recordingId !== undefined || item.recording !== undefined) {
+      return {
+        state: 'processing' as const,
+        owner: 'recordings' as const,
+        reason: 'owner_resolution_required',
+      };
+    }
+    return { state: 'missing' as const, reason: 'no_recording_reference' };
+  }
+
+  private record(value: unknown) {
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as LprDoc)
+      : undefined;
+  }
+
+  private isCameraAllowed(cameraId: string, allowedCameraIds?: string[]) {
+    return Array.isArray(allowedCameraIds) && allowedCameraIds.includes(cameraId);
+  }
+
+  private async resolveVisitOwnerMedia(visit: LprDoc, capabilities: LprVisitSessionMessage) {
+    const tenantId = String(visit.tenantId ?? '');
+    const cameraId = String(visit.cameraId ?? '');
+    const refs = this.record(visit.relationRefs) ?? {};
+    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!internalToken) return visit;
+
+    // Older LPR rows may contain only the Alerts-owned evidence/snapshot
+    // reference. Resolve that opaque reference through Alerts just like the
+    // newer explicit alertRef; never turn a stored URL into an owner lookup.
+    const alertRef = this.opaqueRelation(refs.alertRef ?? refs.evidenceRef);
+    const recordingRef = this.opaqueRelation(refs.recordingRef);
+    const [alertState, recordingState] = await Promise.all([
+      alertRef
+        ? this.resolveOwnerReference(
+            this.alertsClient,
+            'alerts.detail',
+            {
+              tenantId,
+              id: alertRef,
+              permissionId: 'alerts.alerts.read',
+              allowedCameraIds: capabilities.allowedAlertCameraIds ?? [],
+              internalToken,
+            },
+            tenantId,
+            cameraId,
+          )
+        : undefined,
+      recordingRef
+        ? this.resolveOwnerReference(
+            this.recordingsClient,
+            'recordings.get',
+            {
+              tenantId,
+              id: recordingRef,
+              allowedCameraIds: capabilities.allowedRecordingCameraIds ?? [],
+              internalToken,
+            },
+            tenantId,
+            cameraId,
+          )
+        : undefined,
+    ]);
+
+    if (recordingRef && recordingState) {
+      visit.recording = {
+        state: recordingState,
+        owner: 'recordings',
+        ...(recordingState === 'available' ? { ref: recordingRef } : {}),
+        ...(recordingState === 'processing'
+          ? { ref: recordingRef, reason: 'owner_temporarily_unavailable' }
+          : {}),
+      };
+    }
+    if (alertRef && alertState) {
+      for (const key of ['entrySnapshot', 'exitSnapshot'] as const) {
+        const snapshot = this.record(visit[key]);
+        const snapshotRefs = this.record(snapshot?.relationRefs);
+        if (
+          snapshot &&
+          (snapshotRefs?.alertRef === alertRef || snapshotRefs?.evidenceRef === alertRef)
+        ) {
+          snapshot.media = {
+            state: alertState,
+            owner: 'alerts',
+            ...(alertState === 'available' ? { ref: alertRef } : {}),
+            ...(alertState === 'processing'
+              ? { ref: alertRef, reason: 'owner_temporarily_unavailable' }
+              : {}),
+          };
+        }
+      }
+    }
+    return visit;
+  }
+
+  private async resolveOwnerReference(
+    client: Pick<ClientProxy, 'send'>,
+    command: 'alerts.detail' | 'recordings.get',
+    payload: Record<string, unknown>,
+    tenantId: string,
+    cameraId: string,
+  ): Promise<'available' | 'restricted' | 'missing' | 'processing'> {
+    try {
+      const response = await firstValueFrom(
+        client.send({ cmd: command }, payload).pipe(timeout(1_500), defaultIfEmpty(undefined)),
+      );
+      const envelope = this.record(response);
+      const row = this.record(envelope?.data) ?? envelope;
+      if (!row) return 'missing';
+      if (
+        nonEmptyString(row.tenantId) !== tenantId ||
+        (nonEmptyString(row.cameraId) && nonEmptyString(row.cameraId) !== cameraId)
+      ) {
+        return 'restricted';
+      }
+      return 'available';
+    } catch (error) {
+      const status = ownerErrorStatus(error);
+      if (status === 403) return 'restricted';
+      if (status === 404) return 'missing';
+      return 'processing';
+    }
+  }
+
+  private opaqueRelation(value: unknown) {
+    const normalized = nonEmptyString(value);
+    if (!normalized || /^(?:https?|gs|s3):|[\\\\/]/i.test(normalized)) return undefined;
+    return normalized;
+  }
+
+  private requireMatchingTenant(item: LprDoc, expectedTenantId: string) {
+    const rowTenantId = nonEmptyString(item.tenantId);
+    if (!rowTenantId || rowTenantId !== expectedTenantId) {
+      throw new BadRequestException('LPR owner row tenant mismatch');
+    }
+    return rowTenantId;
+  }
+
+  private requireTimestampIso(value: unknown, field: string) {
+    const iso = dateLikeToIso(value);
+    if (!iso) throw new BadRequestException(`${field} is required`);
+    return iso;
   }
 
   private deriveLegacyPolicyMode(input: {
@@ -635,4 +1004,16 @@ function numberToIso(value: unknown) {
 function dateLikeToIso(value: unknown) {
   if (value instanceof Date) return value.toISOString();
   return numberToIso(value);
+}
+
+function ownerErrorStatus(error: unknown) {
+  if (!error || typeof error !== 'object') return undefined;
+  const record = error as Record<string, unknown>;
+  const response =
+    record.response && typeof record.response === 'object'
+      ? (record.response as Record<string, unknown>)
+      : undefined;
+  const value = record.statusCode ?? record.status ?? response?.statusCode ?? response?.status;
+  const status = Number(value);
+  return Number.isInteger(status) ? status : undefined;
 }

@@ -4,12 +4,25 @@ import { DeviceService } from './device.service';
 import { DeviceCsrSchema } from '../../dto/device.dto';
 
 describe('Device CSR contract', () => {
+  const originalDeviceIdentityInternalServiceToken =
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;
   const rtspAuth = {
     kickPublishersForPaths: jest.fn().mockResolvedValue(undefined),
   } as any;
 
   beforeEach(() => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN =
+      'test-internal-token';
+  });
+
+  afterAll(() => {
+    if (originalDeviceIdentityInternalServiceToken === undefined) {
+      delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;
+    } else {
+      process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN =
+        originalDeviceIdentityInternalServiceToken;
+    }
   });
 
   it('rejects malformed non-PEM CSR payload at DTO layer', () => {
@@ -41,7 +54,7 @@ describe('Device CSR contract', () => {
 
   it('maps upstream malformed CSR response to deterministic 400', async () => {
     const service = new DeviceService(rtspAuth);
-    (service as any).topologyClient = {
+    (service as any).identityClient = {
       send: jest
         .fn()
         .mockReturnValue(
@@ -63,7 +76,7 @@ describe('Device CSR contract', () => {
 
   it('maps upstream device-mapping bootstrap validation to deterministic 400', async () => {
     const service = new DeviceService(rtspAuth);
-    (service as any).topologyClient = {
+    (service as any).identityClient = {
       send: jest.fn().mockReturnValue(
         throwError(() => ({
           message:
@@ -84,17 +97,14 @@ describe('Device CSR contract', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejects bootstrap token generation before RPC when device has no mapped cameras or agents', async () => {
+  it('maps owner-side bootstrap eligibility rejection to deterministic 400', async () => {
     const service = new DeviceService(rtspAuth);
-    (service as any).topologyClient = {
+    (service as any).identityClient = {
       send: jest.fn().mockReturnValue(
-        of({
-          data: {
-            deviceId: 'device-1',
-            agents: [],
-            cameras: [],
-          },
-        }),
+        throwError(() => ({
+          statusCode: 400,
+          message: 'device has no camera or agent mappings',
+        })),
       ),
     };
 
@@ -124,7 +134,7 @@ describe('Device CSR contract', () => {
           data: [],
         }),
       );
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.getActiveCertificate('tenant-a', 'device-1'),
@@ -134,7 +144,7 @@ describe('Device CSR contract', () => {
   it('forwards valid CSR request to topology service', async () => {
     const service = new DeviceService(rtspAuth);
     const send = jest.fn().mockReturnValue(of({ ok: true }));
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     const result = await service.csr(
       'tenant-a',

@@ -64,6 +64,7 @@ const IMAGE_KEYS = new Map([
   ['integration-dispatcher:phase-1-scaffold', 'integration-dispatcher'],
   ['live-transcoder:phase-1-scaffold', 'live-transcoder'],
   ['mqtt-bridge:phase-1-scaffold', 'mqtt-bridge'],
+  ['mobile-experience-service:phase-1-scaffold', 'mobile-experience-service'],
   ['operations-ledger-service:phase-1-scaffold', 'operations-ledger-service'],
   ['quay.io/keycloak/keycloak:24.0.4', 'keycloak'],
   ['bluenviron/mediamtx:1.15.5', 'mediamtx'],
@@ -99,6 +100,7 @@ const HELM_HELPER_PLACEHOLDERS = new Map([
 ]);
 
 const HELM_VALUE_PLACEHOLDERS = new Map([
+  ['operations-ledger-rollout-nonce', '.Values.operationsLedger.rolloutNonce'],
   ['api-rate-limit-enabled', '.Values.runtime.apiRateLimitEnabled'],
   ['api-rate-limit-limit', '.Values.runtime.apiRateLimitLimit'],
   ['api-rate-limit-ttl-ms', '.Values.runtime.apiRateLimitTtlMs'],
@@ -125,11 +127,27 @@ const SERVICE_PACKS_WITH_MODULE_GATES = new Set([
   'watchlist',
 ]);
 
-const HPA_MANAGED_DEPLOYMENTS = new Set([
+export const HPA_MANAGED_DEPLOYMENTS = new Set([
+  'alerts-service',
   'analytics-service',
+  'api-gateway-alerts',
   'api-gateway-core',
+  'device-identity-service',
+  'iam-service',
+  'integration-dispatcher',
+  'legal-service',
+  'live-transcoder',
   'lpr-service',
+  'mobile-experience-service',
+  'mqtt-bridge',
+  'policy-audit-service',
+  'recordings-service',
+  'redis-publisher-lifecycle-service',
+  'reports-service',
+  'signaling',
   'topology-service',
+  'turn',
+  'watchlist-service',
   'web',
 ]);
 
@@ -1272,6 +1290,27 @@ export function materializeRuntimePlaceholders(text) {
 }
 
 function helmExpressionForPlaceholder(name, quoted) {
+  const mobileBooleanValues = new Map([
+    ['mobile-api-v1-enabled', '.Values.mobileApi.enabled'],
+    ['mobile-native-credential-login-enabled', '.Values.mobileApi.nativeCredentialLoginEnabled'],
+    ['mobile-stream-token-enabled', '.Values.mobileApi.streamEnabled'],
+    ['mobile-recording-export-enabled', '.Values.mobileApi.recordingExportEnabled'],
+    ['mobile-lnpr-enabled', '.Values.mobileApi.lnprEnabled'],
+    ['mobile-push-enabled', '.Values.mobileApi.pushEnabled'],
+  ]);
+  const mobileBooleanValue = mobileBooleanValues.get(name);
+  if (mobileBooleanValue) {
+    const expression = `ternary "true" "false" (${mobileBooleanValue} | default false)`;
+    return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
+  }
+  if (name === 'mobile-api-v1-allowed-tenants') {
+    const expression = 'join "," (.Values.mobileApi.allowedTenants | default list)';
+    return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
+  }
+  if (name === 'mobile-native-credential-login-allowed-tenants')
+    return quoted
+      ? '{{ join "," (.Values.mobileApi.nativeCredentialLoginAllowedTenants | default list) | quote }}'
+      : '{{ join "," (.Values.mobileApi.nativeCredentialLoginAllowedTenants | default list) }}';
   if (name === 'policy-audit-traffic-switched') {
     const expression =
       'ternary "true" "false" (.Values.policyAuditService.trafficSwitched | default false)';

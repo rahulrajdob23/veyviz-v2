@@ -1,0 +1,338 @@
+import { RpcException } from '@nestjs/microservices';
+import {
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS,
+  MobileV1LprHistorySchema,
+  MobileV1LprPlateHistorySchema,
+  MobileV1LprSearchSchema,
+  MobileV1LprTriageSchema,
+  MobileNotificationSourceEventSchema,
+  MobileV1AlertQuerySchema,
+  MobileV1NotificationListQuerySchema,
+  MobileV1NotificationsReadAllSchema,
+  MobileV1PreferencesUpdateSchema,
+  MobileV1SelectedSiteUpdateSchema,
+} from '@veyviz/contracts';
+import { z, ZodError } from 'zod';
+
+const boundedString = z.string().trim().min(1).max(256);
+const optionalBoundedString = boundedString.optional();
+const stringList = z.array(boundedString).max(2_000);
+
+export const mobilePrincipalSchema = z
+  .object({
+    tenantId: boundedString,
+    sub: boundedString,
+    principalType: z.enum(['user', 'client', 'device']).default('user'),
+    principalIds: stringList,
+    email: z.string().trim().email().max(320).optional(),
+    roles: stringList.default([]),
+    permissions: stringList.default([]),
+    scopedPermissions: stringList.default([]),
+    allowedCameraIds: stringList,
+    permissionCameraIds: z.record(stringList).default({}),
+    accessRevision: z.string().trim().min(16).max(128).optional(),
+    sessionId: boundedString.optional(),
+    sessionExpiresAt: z.string().datetime().optional(),
+  })
+  .strict();
+
+const mobileListQueryShape = {
+  page: z.number().int().min(1).max(100_000).default(1),
+  limit: z.number().int().min(1).max(100).default(20),
+  siteId: optionalBoundedString,
+  floorId: optionalBoundedString,
+  zoneId: optionalBoundedString,
+  cameraId: optionalBoundedString,
+  from: z.number().int().nonnegative().optional(),
+  to: z.number().int().nonnegative().optional(),
+} as const;
+
+const validTimeRange = (value: { from?: number; to?: number }) =>
+  value.from === undefined || value.to === undefined || value.from <= value.to;
+
+export const mobileListQuerySchema = z
+  .object(mobileListQueryShape)
+  .strict()
+  .refine(validTimeRange, {
+    message: 'from must be less than or equal to to',
+    path: ['from'],
+  });
+
+export const mobileLprQuerySchema = MobileV1LprSearchSchema;
+
+const requestBaseShape = {
+  internalToken: z.string().min(1).max(8_192),
+  tenantId: boundedString,
+  principal: mobilePrincipalSchema,
+  sourceIp: z.string().trim().min(1).max(128).optional(),
+  requestId: z.string().trim().min(1).max(256).optional(),
+} as const;
+
+export const mobileBaseRequestSchema = z.object(requestBaseShape).strict();
+export const mobileListRequestSchema = z
+  .object({ ...requestBaseShape, query: mobileListQuerySchema.default({}) })
+  .strict();
+export const mobileAlertsRequestSchema = z
+  .object({ ...requestBaseShape, query: MobileV1AlertQuerySchema.default({}) })
+  .strict();
+export const mobileLprListRequestSchema = z
+  .object({ ...requestBaseShape, query: mobileLprQuerySchema.default({}) })
+  .strict();
+export const mobileLprHistoryRequestSchema = z
+  .object({ ...requestBaseShape, id: boundedString, query: MobileV1LprHistorySchema })
+  .strict();
+export const mobileLprPlateHistoryRequestSchema = z
+  .object({ ...requestBaseShape, query: MobileV1LprPlateHistorySchema })
+  .strict();
+export const mobileLprTriageRequestSchema = z
+  .object({ ...requestBaseShape, id: boundedString, ...MobileV1LprTriageSchema.shape })
+  .strict();
+export const mobileObjectRequestSchema = z
+  .object({ ...requestBaseShape, id: boundedString })
+  .strict();
+export const mobileAlertAcknowledgeRequestSchema = z
+  .object({
+    ...requestBaseShape,
+    id: boundedString,
+    idempotencyKey: z.string().trim().min(8).max(128),
+    note: z.string().trim().min(1).max(1_000).optional(),
+    userAgent: z.string().trim().min(1).max(512).optional(),
+  })
+  .strict();
+export const mobileRecordingExportRequestSchema = z
+  .object({
+    ...requestBaseShape,
+    recordingId: boundedString,
+    idempotencyKey: z.string().trim().min(8).max(128),
+  })
+  .strict();
+export const mobileCapabilityRequestSchema = z
+  .object({
+    ...requestBaseShape,
+    capability: z.enum(['streamToken', 'recordingExport', 'lnpr', 'push']),
+  })
+  .strict();
+export const mobilePushDeviceSchema = z
+  .object({
+    deviceId: z.string().trim().min(16).max(200),
+    platform: z.enum(['android', 'ios']),
+    appVersion: z.string().trim().min(1).max(40),
+    osVersion: z.string().trim().min(1).max(80).optional(),
+    pushToken: z
+      .string()
+      .trim()
+      .regex(/^(?:Expo|Exponent)PushToken\[[A-Za-z0-9_-]{16,256}\]$/),
+  })
+  .strict();
+export const mobileNotificationIngestRequestSchema = z
+  .object({
+    internalToken: z.string().min(1).max(8_192),
+    tenantId: boundedString,
+    event: MobileNotificationSourceEventSchema,
+  })
+  .strict();
+export const mobileNotificationsListRequestSchema = z
+  .object({ ...requestBaseShape, query: MobileV1NotificationListQuerySchema })
+  .strict();
+export const mobileNotificationsReadRequestSchema = z
+  .object({
+    ...requestBaseShape,
+    notificationIds: z.array(boundedString).min(1).max(100),
+  })
+  .strict();
+export const mobileNotificationsReadAllRequestSchema = z
+  .object({ ...requestBaseShape, ...MobileV1NotificationsReadAllSchema.shape })
+  .strict();
+export const mobileNotificationResolveRequestSchema = z
+  .object({ ...requestBaseShape, notificationId: boundedString })
+  .strict();
+export const mobilePreferencesGetRequestSchema = mobileBaseRequestSchema;
+export const mobilePreferencesUpdateRequestSchema = z
+  .object({ ...requestBaseShape, ...MobileV1PreferencesUpdateSchema.shape })
+  .strict();
+export const mobilePreferencesSelectSiteRequestSchema = z
+  .object({ ...requestBaseShape, ...MobileV1SelectedSiteUpdateSchema.shape })
+  .strict();
+
+export const mobilePushDevicesListRequestSchema = z
+  .object({ ...requestBaseShape, limit: z.number().int().min(1).max(50).default(20) })
+  .strict();
+export const mobilePushDeviceRegisterRequestSchema = z
+  .object({ ...requestBaseShape, device: mobilePushDeviceSchema })
+  .strict();
+export const mobilePushDeviceUnregisterRequestSchema = z
+  .object({
+    ...requestBaseShape,
+    deviceId: z.string().trim().min(16).max(200),
+  })
+  .strict();
+
+export type MobilePrincipal = z.infer<typeof mobilePrincipalSchema>;
+export type MobileListQuery = z.infer<typeof mobileListQuerySchema>;
+export type MobileLprQuery = z.infer<typeof mobileLprQuerySchema>;
+export type MobileBaseRequest = z.infer<typeof mobileBaseRequestSchema>;
+export type MobileListRequest = z.infer<typeof mobileListRequestSchema>;
+export type MobileAlertsRequest = z.infer<typeof mobileAlertsRequestSchema>;
+export type MobileLprListRequest = z.infer<typeof mobileLprListRequestSchema>;
+export type MobileLprHistoryRequest = z.infer<typeof mobileLprHistoryRequestSchema>;
+export type MobileLprPlateHistoryRequest = z.infer<typeof mobileLprPlateHistoryRequestSchema>;
+export type MobileLprTriageRequest = z.infer<typeof mobileLprTriageRequestSchema>;
+export type MobileObjectRequest = z.infer<typeof mobileObjectRequestSchema>;
+export type MobileAlertAcknowledgeRequest = z.infer<typeof mobileAlertAcknowledgeRequestSchema>;
+export type MobileRecordingExportRequest = z.infer<typeof mobileRecordingExportRequestSchema>;
+export type MobileNotificationIngestRequest = z.infer<
+  typeof mobileNotificationIngestRequestSchema
+>;
+export type MobileNotificationsListRequest = z.infer<
+  typeof mobileNotificationsListRequestSchema
+>;
+export type MobileNotificationsReadRequest = z.infer<
+  typeof mobileNotificationsReadRequestSchema
+>;
+export type MobileNotificationsReadAllRequest = z.infer<
+  typeof mobileNotificationsReadAllRequestSchema
+>;
+export type MobileNotificationResolveRequest = z.infer<
+  typeof mobileNotificationResolveRequestSchema
+>;
+export type MobilePreferencesGetRequest = z.infer<typeof mobilePreferencesGetRequestSchema>;
+export type MobilePreferencesUpdateRequest = z.infer<
+  typeof mobilePreferencesUpdateRequestSchema
+>;
+export type MobilePreferencesSelectSiteRequest = z.infer<
+  typeof mobilePreferencesSelectSiteRequestSchema
+>;
+export type MobilePushDevicesListRequest = z.infer<typeof mobilePushDevicesListRequestSchema>;
+export type MobilePushDeviceRegisterRequest = z.infer<typeof mobilePushDeviceRegisterRequestSchema>;
+export type MobilePushDeviceUnregisterRequest = z.infer<
+  typeof mobilePushDeviceUnregisterRequestSchema
+>;
+export type MobileCapability = z.infer<typeof mobileCapabilityRequestSchema>['capability'];
+
+export const MOBILE_EXPERIENCE_COMMANDS = MOBILE_EXPERIENCE_INTERNAL_COMMANDS;
+
+export const OWNER_COMMANDS = {
+  sites: 'sites.list',
+  cameraRegistry: 'cameras.registry',
+  liveCameras: 'live.cameras',
+  dashboard: 'dashboard.snapshot',
+  alerts: 'alerts.list',
+  alertStats: 'alerts.stats',
+  alertDetail: 'alerts.detail',
+  alertAcknowledge: 'alerts.acknowledge',
+  recordings: 'recordings.list',
+  recordingDetail: 'recordings.get',
+  recordingExportRequest: 'recordings.export.request',
+  recordingExportRead: 'recordings.export.read',
+  lprVisits: 'lpr.visit_sessions',
+  lprVisit: 'lpr.visit_session',
+  lprVisitHistory: 'lpr.visit_sessions',
+  lprTriage: 'lpr.visit_sessions.decision',
+  lprSummary: 'lpr.visit_summary',
+  pushDevicesList: 'mobile.push-devices.list',
+  pushDeviceRegister: 'mobile.push-devices.register',
+  pushDeviceUnregister: 'mobile.push-devices.unregister',
+} as const;
+
+const unknownRecordSchema = z.record(z.unknown());
+export const ownerListResponseSchema = z.union([
+  z.array(unknownRecordSchema),
+  z
+    .object({
+      data: z
+        .union([
+          z.array(unknownRecordSchema),
+          z
+            .object({
+              items: z.array(unknownRecordSchema).optional(),
+              rows: z.array(unknownRecordSchema).optional(),
+              results: z.array(unknownRecordSchema).optional(),
+            })
+            .passthrough(),
+        ])
+        .optional(),
+      items: z.array(unknownRecordSchema).optional(),
+      rows: z.array(unknownRecordSchema).optional(),
+      results: z.array(unknownRecordSchema).optional(),
+      meta: unknownRecordSchema.optional(),
+    })
+    .passthrough(),
+]);
+export const ownerObjectResponseSchema = z.union([
+  unknownRecordSchema,
+  z.object({ data: unknownRecordSchema }).passthrough(),
+]);
+
+const ownerCountSchema = { count: z.number().int().nonnegative() } as const;
+export const ownerAlertAggregateResponseSchema = z
+  .object({
+    tenantId: boundedString,
+    total: z.number().int().nonnegative(),
+    byStatus: z.array(z.object({ ...ownerCountSchema, status: boundedString }).strict()),
+    bySeverity: z.array(z.object({ ...ownerCountSchema, severity: boundedString }).strict()),
+    byCategory: z.array(z.object({ ...ownerCountSchema, category: boundedString }).strict()),
+    from: z.number().int().nonnegative(),
+    to: z.number().int().nonnegative(),
+    generatedAt: z.string().datetime(),
+    completeness: z.literal('complete'),
+  })
+  .passthrough();
+
+export const projectedSiteSchema = z
+  .object({
+    id: optionalBoundedString,
+    name: optionalBoundedString,
+    groupId: optionalBoundedString,
+  })
+  .strict();
+export const projectedCameraSchema = z
+  .object({
+    id: optionalBoundedString,
+    name: optionalBoundedString,
+    siteId: optionalBoundedString,
+    floorId: optionalBoundedString,
+    zoneId: optionalBoundedString,
+    status: z.enum(['online', 'offline', 'degraded']),
+    updatedAt: optionalBoundedString,
+  })
+  .strict();
+export const projectedAlertSchema = z
+  .object({
+    id: optionalBoundedString,
+    title: optionalBoundedString,
+    severity: boundedString,
+    status: boundedString,
+    cameraId: optionalBoundedString,
+    cameraName: optionalBoundedString,
+    siteId: optionalBoundedString,
+    floorId: optionalBoundedString,
+    zoneId: optionalBoundedString,
+    occurredAt: optionalBoundedString,
+    acknowledgedAt: optionalBoundedString,
+    hasPreview: z.boolean(),
+    hasClip: z.boolean(),
+  })
+  .strict();
+export const projectedRecordingSchema = z
+  .object({
+    id: optionalBoundedString,
+    cameraId: optionalBoundedString,
+    cameraName: optionalBoundedString,
+    startedAt: optionalBoundedString,
+    endedAt: optionalBoundedString,
+    durationSeconds: z.number().finite().nonnegative().optional(),
+    status: optionalBoundedString,
+    hasClip: z.boolean(),
+  })
+  .strict();
+
+export function parseRequest<T>(schema: { parse(value: unknown): T }, value: unknown): T {
+  try {
+    return schema.parse(value);
+  } catch (error) {
+    if (error instanceof ZodError) {
+      throw new RpcException({ statusCode: 400, message: 'invalid_mobile_request' });
+    }
+    throw error;
+  }
+}

@@ -265,7 +265,7 @@ requireFragments(API_GATEWAY_HEALTH_SOURCE, apiGatewayHealthSource, [
 ]);
 requireFragments(REPORTS_MODULE, reportsModuleSource, [
   'ReportsHealthController',
-  'controllers: [ReportsDomainController, ReportsHealthController]',
+  'controllers: [ReportsDomainController, ReportsHealthController',
 ]);
 requireFragments(API_GATEWAY_HEALTH_MODULE, apiGatewayHealthModuleSource, [
   'GatewayHealthController',

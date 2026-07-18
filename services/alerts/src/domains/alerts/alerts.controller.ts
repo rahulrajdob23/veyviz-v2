@@ -1,5 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
+import { ALERTS_OBJECT_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import { AlertsDomainService } from './alerts.service';
 
 type AlertsControllerPayload<TMethod extends keyof AlertsDomainService> =
@@ -19,6 +20,16 @@ export class AlertsDomainController {
   @MessagePattern({ cmd: 'alerts.list' })
   list(@Payload() payload: AlertsControllerPayload<'list'>) {
     return this.alertsService.list(payload);
+  }
+
+  @MessagePattern({ cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.detail })
+  detail(@Payload() payload: AlertsControllerPayload<'detail'>) {
+    return this.alertsService.detail(payload);
+  }
+
+  @MessagePattern({ cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge })
+  acknowledge(@Payload() payload: AlertsControllerPayload<'acknowledge'>) {
+    return this.alertsService.acknowledge(payload);
   }
 
   @MessagePattern({ cmd: 'alerts.stats' })
@@ -41,11 +52,6 @@ export class AlertsDomainController {
     return this.alertsService.mediaMetadata(payload);
   }
 
-  @MessagePattern({ cmd: 'alerts.acknowledge' })
-  acknowledge(@Payload() payload: AlertsControllerPayload<'acknowledge'>) {
-    return this.alertsService.acknowledge(payload);
-  }
-
   @MessagePattern({ cmd: 'alert-types.list' })
   listAlertTypes(
     @Payload() payload: AlertsControllerPayload<'listAlertTypes'>,
@@ -65,6 +71,13 @@ export class AlertsDomainController {
     @Payload() payload: AlertsControllerPayload<'updateAlertType'>,
   ) {
     return this.alertsService.updateAlertType(payload);
+  }
+
+  @MessagePattern({ cmd: 'alert-types.upsert-owned-policy' })
+  upsertOwnedAlertType(
+    @Payload() payload: AlertsControllerPayload<'upsertOwnedAlertType'>,
+  ) {
+    return this.alertsService.upsertOwnedAlertType(payload);
   }
 
   @MessagePattern({ cmd: 'alert-types.delete' })
@@ -100,5 +113,48 @@ export class AlertsDomainController {
     @Payload() payload: AlertsControllerPayload<'setNotificationRouting'>,
   ) {
     return this.alertsService.setNotificationRouting(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.notification-facts.claim' })
+  claimNotificationFacts(
+    @Payload() payload: AlertsControllerPayload<'claimNotificationFacts'>,
+  ) {
+    return this.alertsService.claimNotificationFacts(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.notification-facts.ack' })
+  acknowledgeNotificationFact(
+    @Payload() payload: AlertsControllerPayload<'acknowledgeNotificationFact'>,
+  ) {
+    return this.alertsService.acknowledgeNotificationFact(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.notification-facts.fail' })
+  failNotificationFact(
+    @Payload() payload: AlertsControllerPayload<'failNotificationFact'>,
+  ) {
+    return this.alertsService.failNotificationFact(payload);
+  }
+
+  @MessagePattern({ cmd: 'notification-deliveries.list' })
+  listNotificationDeliveries(
+    @Payload() payload: AlertsControllerPayload<'listNotificationDeliveries'>,
+  ) {
+    return this.alertsService.listNotificationDeliveries(payload);
+  }
+
+  @MessagePattern({ cmd: 'notification-deliveries.retry' })
+  retryNotificationDeliveries(
+    @Payload() payload: AlertsControllerPayload<'retryNotificationDeliveries'>,
+  ) {
+    return this.alertsService.retryNotificationDeliveries(payload);
+  }
+
+  @MessagePattern({ cmd: 'notification-deliveries.resend' })
+  resendNotificationDeliveries(
+    @Payload()
+    payload: AlertsControllerPayload<'resendNotificationDeliveries'>,
+  ) {
+    return this.alertsService.resendNotificationDeliveries(payload);
   }
 }

@@ -45,6 +45,10 @@
         exitSnapshot: 'Exit snapshot',
         recording: 'Recording',
         noEvidenceAttachments: 'No evidence attachments',
+        available: 'Evidence available',
+        restricted: 'Evidence is restricted for your role',
+        missing: 'Evidence is not available',
+        processing: 'Evidence is still processing',
       },
       filtersDialog: {
         title: 'LPR filters',
@@ -369,6 +373,12 @@
         exitSnapshot: 'لقطة خروج',
         recording: 'تسجيل',
         noEvidenceAttachments: 'لا توجد مرفقات أدلة',
+        available: '\u0627\u0644\u062f\u0644\u064a\u0644 \u0645\u062a\u0627\u062d',
+        restricted:
+          '\u0627\u0644\u062f\u0644\u064a\u0644 \u0645\u0642\u064a\u062f \u0644\u062f\u0648\u0631\u0643',
+        missing: '\u0627\u0644\u062f\u0644\u064a\u0644 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
+        processing:
+          '\u0627\u0644\u062f\u0644\u064a\u0644 \u0644\u0627 \u064a\u0632\u0627\u0644 \u0642\u064a\u062f \u0627\u0644\u0645\u0639\u0627\u0644\u062c\u0629',
       },
       filtersDialog: {
         title: 'مرشحات LPR',

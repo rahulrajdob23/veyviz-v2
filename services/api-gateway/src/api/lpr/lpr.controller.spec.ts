@@ -131,16 +131,12 @@ describe('LprController rebuild route', () => {
       } as never,
     );
     await controller.getVisitSession('tenant-a', 'session-1', req);
-    await controller.getVisitSummary(
-      'tenant-a',
-      req,
-      {
-        cameraId: 'cam-1',
-        agentId: 'floor-a',
-        from: 1_776_384_000_000,
-        to: 1_776_387_600_000,
-      } as never,
-    );
+    await controller.getVisitSummary('tenant-a', req, {
+      cameraId: 'cam-1',
+      agentId: 'floor-a',
+      from: 1_776_384_000_000,
+      to: 1_776_387_600_000,
+    } as never);
 
     expect(lprAuthorityRouting.getLprVisitSessions).toHaveBeenCalledWith(
       'tenant-a',
@@ -204,6 +200,7 @@ describe('LprController rebuild route', () => {
           email: 'operator@example.test',
         },
       } as never,
+      'lnpr-decision-attempt-1',
     );
 
     expect(analyticsService.recordLprVisitDecision).toHaveBeenCalledWith(
@@ -217,6 +214,7 @@ describe('LprController rebuild route', () => {
       },
       expect.objectContaining({ sub: 'operator-1' }),
       '10.0.0.5',
+      'lnpr-decision-attempt-1',
     );
     expect(analyticsService.upsertLprVehiclePolicy).not.toHaveBeenCalled();
   });

@@ -841,6 +841,7 @@ function buildLiveRtspAccessSpec(setupData) {
       agentId: setupData.liveDiscovery.agentId,
       cameraId: setupData.liveDiscovery.cameraId,
       variant: 'hd_ai',
+      protocol: 'rtsp',
     })}`,
     {
       routeGroup: 'api',

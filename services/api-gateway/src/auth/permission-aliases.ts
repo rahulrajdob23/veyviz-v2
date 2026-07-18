@@ -24,6 +24,7 @@ const LEGACY_TO_CANONICAL_PERMISSION_MAP: Record<string, string[]> = {
   'camera.update': ['camera.registry.write', 'camera.registry.delete'],
   'camera.control.ptz': ['camera.ptz.control'],
   'recording.view': ['recording.files.read'],
+  'lpr.recordings.read': ['recording.files.read'],
   'recording.export': ['recording.signed_urls.export'],
   'recording.delete': ['recording.files.delete'],
   'report.run': ['report.jobs.execute', 'report.uploads.write'],

@@ -26,7 +26,74 @@ locals {
   ingest_edge_proof_secret           = "${local.secret_prefix}-ingest-edge-proof"
   has_ingest_edge_proof_secret       = contains(var.secret_names, local.ingest_edge_proof_secret)
   mongo_host                         = "mongodb-0.mongodb.${var.kubernetes_namespace}.svc.cluster.local"
+  mongo_authority_enabled            = var.mongodb_authority_enabled && local.manage_secret_material
   redis_scheme                       = var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION" ? "rediss" : "redis"
+
+  mongo_service_authorities = {
+    alerts = {
+      username = "svc_alerts"
+      database = "veyviz_prod_alerts"
+    }
+    analytics = {
+      username = "svc_analytics"
+      database = "veyviz_prod_analytics"
+    }
+    integrations = {
+      username = "svc_integrations"
+      database = "veyviz_prod_integrations"
+    }
+    iam = {
+      username = "svc_iam"
+      database = "veyviz_iam"
+    }
+    legal = {
+      username = "svc_legal"
+      database = "veyviz_legal"
+    }
+    lpr = {
+      username = "svc_lpr"
+      database = "veyviz_lpr"
+    }
+    mobile-experience = {
+      username = "svc_mobile_experience"
+      database = "veyviz_mobile_experience"
+    }
+    operations-ledger = {
+      username = "svc_operations_ledger"
+      database = "veyviz_operations_ledger"
+    }
+    recordings = {
+      username = "svc_recordings"
+      database = "veyviz_prod_recordings"
+    }
+    reports = {
+      username = "svc_reports"
+      database = "veyviz_prod_reports"
+    }
+    redis-publisher-lifecycle = {
+      username = "svc_redis_publisher_lifecycle"
+      database = "veyviz_redis_publisher_lifecycle"
+    }
+    runtime-config = {
+      username = "svc_runtime_config"
+      database = "veyviz_runtime_config"
+    }
+    topology = {
+      username = "svc_topology"
+      database = "veyviz_prod_topology"
+    }
+    watchlist = {
+      username = "svc_watchlist"
+      database = "veyviz_prod_watchlist"
+    }
+  }
+
+  mongo_admin_uri_secret               = "${local.secret_prefix}-mongodb-admin-uri"
+  mongo_keyfile_secret                 = "${local.secret_prefix}-mongodb-keyfile"
+  mongo_backup_uri_secret              = "${local.secret_prefix}-mongodb-backup-uri"
+  mongo_ledger_migrate_secret          = "${local.secret_prefix}-mongodb-operations-ledger-migration-uri"
+  mongo_iam_migrate_secret             = "${local.secret_prefix}-mongodb-iam-migration-uri"
+  mongo_redis_publisher_migrate_secret = "${local.secret_prefix}-mongodb-redis-publisher-lifecycle-migration-uri"
 
   secret_access_bindings = {
     for binding in flatten([
@@ -67,6 +134,19 @@ locals {
     ]) : binding.key => binding
   }
 
+  operator_owned_runtime_secret_names = toset([
+    "${local.secret_prefix}-alerts-aisensy-api-campaign-key",
+    "${local.secret_prefix}-alerts-smtp-password",
+    "${local.secret_prefix}-alerts-twilio-auth-token",
+    "${local.secret_prefix}-forensics-processor-bearer-token",
+    "${local.secret_prefix}-keycloak-smtp-password",
+    "${local.secret_prefix}-reports-smtp-pass",
+    "${local.secret_prefix}-reports-smtp-user",
+    "${local.secret_prefix}-reports-summary-llm-api-key",
+    "${local.secret_prefix}-tailscale-oauth-client-id",
+    "${local.secret_prefix}-tailscale-oauth-client-secret",
+  ])
+
   external_bucket_iam_role_bindings = {
     for binding in flatten([
       for bucket_name, roles in var.external_bucket_iam_bindings : [
@@ -84,8 +164,6 @@ locals {
 
   random_runtime_secret_names = toset([
     "${local.secret_prefix}-alerts-internal-service-token",
-    "${local.secret_prefix}-alerts-smtp-password",
-    "${local.secret_prefix}-alerts-twilio-auth-token",
     "${local.secret_prefix}-analytics-internal-service-token",
     "${local.secret_prefix}-api-alerts-internal-service-token",
     "${local.secret_prefix}-api-alerts-metrics-internal-token",
@@ -94,9 +172,11 @@ locals {
     local.ingest_edge_proof_secret,
     "${local.secret_prefix}-api-metrics-internal-token",
     "${local.secret_prefix}-api-ws-ticket-secret",
-    "${local.secret_prefix}-forensics-processor-bearer-token",
+    "${local.secret_prefix}-device-identity-internal-service-token",
+    "${local.secret_prefix}-forensics-dependency-jwt-secret",
     "${local.secret_prefix}-forensics-service-jwt-secret",
     "${local.secret_prefix}-integrations-webhook-signing-secret",
+    "${local.secret_prefix}-iam-internal-service-token",
     "${local.secret_prefix}-keycloak-admin-password",
     "${local.secret_prefix}-keycloak-api-client-secret",
     "${local.secret_prefix}-keycloak-bridge-client-secret",
@@ -104,35 +184,52 @@ locals {
     "${local.secret_prefix}-keycloak-bootstrap-lnpr-denied-password",
     "${local.secret_prefix}-keycloak-bootstrap-viewer-password",
     "${local.secret_prefix}-keycloak-e2e-client-secret",
+    "${local.secret_prefix}-keycloak-mobile-native-direct-client-secret",
     "${local.secret_prefix}-live-video-internal-service-token",
     "${local.secret_prefix}-live-video-mqtt-password",
     "${local.secret_prefix}-live-video-processor-ai-bearer-token",
     "${local.secret_prefix}-live-video-turn-pass",
     "${local.secret_prefix}-live-video-turn-static-auth-secret",
     "${local.secret_prefix}-live-video-ws-ticket-secret",
+    "${local.secret_prefix}-mobile-notification-subscriber-token",
     "${local.secret_prefix}-recordings-internal-service-token",
     "${local.secret_prefix}-reports-internal-service-token",
-    "${local.secret_prefix}-reports-smtp-pass",
-    "${local.secret_prefix}-reports-summary-llm-api-key",
     "${local.secret_prefix}-redis-publisher-gateway-admin-password",
+    "${local.secret_prefix}-redis-publisher-lifecycle-internal-service-token",
+    "${local.secret_prefix}-runtime-config-internal-service-token",
+    "${local.secret_prefix}-signaling-live-control-internal-service-token",
+    "${local.secret_prefix}-iam-live-reader-security-signing-secret",
     "${local.secret_prefix}-watchlist-internal-service-token",
     "${local.secret_prefix}-web-nextauth-secret",
     "${local.secret_prefix}-web-oidc-client-secret",
   ])
 
-  mongo_secret_values = {
-    "${local.secret_prefix}-alerts-mongo-uri"            = "mongodb://${local.mongo_host}:27017/veyviz_prod_alerts?replicaSet=rs0"
-    "${local.secret_prefix}-analytics-mongo-uri"         = "mongodb://${local.mongo_host}:27017/veyviz_prod_analytics?replicaSet=rs0"
-    "${local.secret_prefix}-integrations-mongo-uri"      = "mongodb://${local.mongo_host}:27017/veyviz_prod_integrations?replicaSet=rs0"
-    "${local.secret_prefix}-legal-mongo-uri"             = "mongodb://${local.mongo_host}:27017/veyviz_legal?replicaSet=rs0"
-    "${local.secret_prefix}-lpr-mongo-uri"               = "mongodb://${local.mongo_host}:27017/veyviz_lpr?replicaSet=rs0"
-    "${local.secret_prefix}-operations-ledger-mongo-uri" = "mongodb://${local.mongo_host}:27017/veyviz_operations_ledger?replicaSet=rs0"
-    "${local.secret_prefix}-recordings-mongo-uri"        = "mongodb://${local.mongo_host}:27017/veyviz_prod_recordings?replicaSet=rs0"
-    "${local.secret_prefix}-reports-mongo-uri"           = "mongodb://${local.mongo_host}:27017/veyviz_prod_reports?replicaSet=rs0"
-    "${local.secret_prefix}-runtime-config-mongo-uri"    = "mongodb://${local.mongo_host}:27017/veyviz_runtime_config?replicaSet=rs0"
-    "${local.secret_prefix}-topology-mongo-uri"          = "mongodb://${local.mongo_host}:27017/veyviz_prod_topology?replicaSet=rs0"
-    "${local.secret_prefix}-watchlist-mongo-uri"         = "mongodb://${local.mongo_host}:27017/veyviz_prod_watchlist?replicaSet=rs0"
+  mongo_runtime_service_secret_values = local.mongo_authority_enabled && var.mongodb_authority_publish_service_uris ? {
+    for name, authority in local.mongo_service_authorities :
+    "${local.secret_prefix}-${name}-mongo-uri" => "mongodb://${urlencode(authority.username)}:${urlencode(random_password.mongodb_service[name].result)}@${local.mongo_host}:27017/${urlencode(authority.database)}?replicaSet=rs0&authSource=${urlencode(authority.database)}"
+    } : {
+    for name, authority in local.mongo_service_authorities :
+    "${local.secret_prefix}-${name}-mongo-uri" => "mongodb://${local.mongo_host}:27017/${authority.database}?replicaSet=rs0"
   }
+
+  mongo_bootstrap_service_secret_values = local.mongo_authority_enabled ? {
+    for name, authority in local.mongo_service_authorities :
+    "${local.secret_prefix}-mongodb-bootstrap-${name}-uri" => "mongodb://${urlencode(authority.username)}:${urlencode(random_password.mongodb_service[name].result)}@${local.mongo_host}:27017/${urlencode(authority.database)}?replicaSet=rs0&authSource=${urlencode(authority.database)}"
+  } : {}
+
+  mongo_secret_values = merge(
+    local.mongo_runtime_service_secret_values,
+    local.mongo_bootstrap_service_secret_values,
+    local.mongo_authority_enabled ?
+    {
+      (local.mongo_admin_uri_secret)               = "mongodb://veyviz_root:${urlencode(random_password.mongodb_root[0].result)}@${local.mongo_host}:27017/admin?replicaSet=rs0&authSource=admin"
+      (local.mongo_keyfile_secret)                 = random_password.mongodb_keyfile[0].result
+      (local.mongo_backup_uri_secret)              = "mongodb://veyviz_backup:${urlencode(random_password.mongodb_backup[0].result)}@${local.mongo_host}:27017/admin?replicaSet=rs0&authSource=admin"
+      (local.mongo_ledger_migrate_secret)          = "mongodb://veyviz_ledger_migration:${urlencode(random_password.mongodb_ledger_migration[0].result)}@${local.mongo_host}:27017/admin?replicaSet=rs0&authSource=admin"
+      (local.mongo_iam_migrate_secret)             = "mongodb://veyviz_iam_migration:${urlencode(random_password.mongodb_iam_migration[0].result)}@${local.mongo_host}:27017/admin?replicaSet=rs0&authSource=admin"
+      (local.mongo_redis_publisher_migrate_secret) = "mongodb://veyviz_redis_publisher_migration:${urlencode(random_password.mongodb_redis_publisher_migration[0].result)}@${local.mongo_host}:27017/admin?replicaSet=rs0&authSource=admin"
+    } : {}
+  )
 
   redis_auth_host        = local.redis_enabled ? (local.split_redis ? google_redis_instance.auth[0].host : google_redis_instance.main[0].host) : null
   redis_auth_port        = local.redis_enabled ? (local.split_redis ? google_redis_instance.auth[0].port : google_redis_instance.main[0].port) : null
@@ -178,7 +275,6 @@ locals {
     "${local.secret_prefix}-forensics-service-jwt-secrets"          = random_password.runtime_secret["${local.secret_prefix}-forensics-service-jwt-secret"].result
     "${local.secret_prefix}-keycloak-admin-username"                = "admin"
     "${local.secret_prefix}-keycloak-smtp-password"                 = "disabled"
-    "${local.secret_prefix}-reports-smtp-user"                      = "disabled"
     "${local.secret_prefix}-topology-service-client-ca-cert"        = tls_self_signed_cert.service_client_ca[0].cert_pem
     "${local.secret_prefix}-topology-service-client-ca-private-key" = tls_private_key.service_client_ca[0].private_key_pem
   } : {}
@@ -226,6 +322,7 @@ locals {
   runtime_secret_version_names = toset([
     for name in keys(nonsensitive(local.runtime_secret_values)) : name
     if contains(var.secret_names, name) &&
+    !contains(local.operator_owned_runtime_secret_names, name) &&
     !contains([
       local.keycloak_db_username_secret,
       local.keycloak_db_password_secret,
@@ -236,6 +333,17 @@ locals {
       local.policy_audit_db_url_secret,
     ], name)
   ])
+
+  # Operator-provided values are published only when explicitly supplied
+  # outside Git. Terraform never generates them or destroys prior versions;
+  # rotation requires an explicit write-only version counter increment.
+  operator_runtime_secret_version_names = toset([
+    for name in keys(nonsensitive(var.runtime_secret_value_overrides)) : name
+    if contains(var.secret_names, name) &&
+    contains(local.operator_owned_runtime_secret_names, name) &&
+    trimspace(nonsensitive(var.runtime_secret_value_overrides[name])) != ""
+  ])
+
 }
 
 resource "google_service_account" "workload" {
@@ -264,7 +372,7 @@ resource "google_service_account_iam_member" "workload_identity" {
 
   service_account_id = google_service_account.workload[each.key].name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "serviceAccount:${var.gcp_project_id}.svc.id.goog[${lookup(var.workload_identity_namespaces, each.key, var.kubernetes_namespace)}/${each.key}]"
+  member             = "serviceAccount:${var.gcp_project_id}.svc.id.goog[${lookup(var.workload_identity_namespaces, each.key, var.kubernetes_namespace)}/${lookup(var.workload_identity_service_account_names, each.key, each.key)}]"
 }
 
 resource "google_secret_manager_secret_iam_member" "secret_accessor" {
@@ -415,6 +523,55 @@ resource "random_password" "policy_audit_db" {
 
 resource "random_password" "runtime_secret" {
   for_each = local.manage_secret_material ? local.random_runtime_secret_names : toset([])
+
+  length  = 48
+  special = false
+}
+
+resource "random_password" "mongodb_root" {
+  count = local.mongo_authority_enabled ? 1 : 0
+
+  length  = 48
+  special = false
+}
+
+resource "random_password" "mongodb_keyfile" {
+  count = local.mongo_authority_enabled ? 1 : 0
+
+  length  = 756
+  special = false
+}
+
+resource "random_password" "mongodb_service" {
+  for_each = local.mongo_authority_enabled ? local.mongo_service_authorities : {}
+
+  length  = 48
+  special = false
+}
+
+resource "random_password" "mongodb_backup" {
+  count = local.mongo_authority_enabled ? 1 : 0
+
+  length  = 48
+  special = false
+}
+
+resource "random_password" "mongodb_ledger_migration" {
+  count = local.mongo_authority_enabled ? 1 : 0
+
+  length  = 48
+  special = false
+}
+
+resource "random_password" "mongodb_iam_migration" {
+  count = local.mongo_authority_enabled ? 1 : 0
+
+  length  = 48
+  special = false
+}
+
+resource "random_password" "mongodb_redis_publisher_migration" {
+  count = local.mongo_authority_enabled ? 1 : 0
 
   length  = 48
   special = false
@@ -681,12 +838,12 @@ resource "google_sql_database_instance" "keycloak" {
   deletion_protection = var.cloud_sql_deletion_protection
 
   settings {
-    tier              = var.cloud_sql_tier
-    edition           = var.cloud_sql_edition
-    availability_type = var.cloud_sql_availability_type
+    tier                        = var.cloud_sql_tier
+    edition                     = var.cloud_sql_edition
+    availability_type           = var.cloud_sql_availability_type
     deletion_protection_enabled = var.cloud_sql_deletion_protection
-    disk_autoresize   = true
-    disk_type         = var.cloud_sql_disk_type
+    disk_autoresize             = true
+    disk_type                   = var.cloud_sql_disk_type
 
     backup_configuration {
       enabled                        = true
@@ -719,12 +876,12 @@ resource "google_sql_database_instance" "forensics" {
   deletion_protection = var.cloud_sql_deletion_protection
 
   settings {
-    tier              = var.cloud_sql_tier
-    edition           = var.cloud_sql_edition
-    availability_type = var.cloud_sql_availability_type
+    tier                        = var.cloud_sql_tier
+    edition                     = var.cloud_sql_edition
+    availability_type           = var.cloud_sql_availability_type
     deletion_protection_enabled = var.cloud_sql_deletion_protection
-    disk_autoresize   = true
-    disk_type         = var.cloud_sql_disk_type
+    disk_autoresize             = true
+    disk_type                   = var.cloud_sql_disk_type
 
     backup_configuration {
       enabled                        = true
@@ -887,10 +1044,41 @@ resource "google_secret_manager_secret_version" "policy_audit_db_url" {
 resource "google_secret_manager_secret_version" "runtime" {
   for_each = local.manage_secret_material ? local.runtime_secret_version_names : toset([])
 
-  secret      = google_secret_manager_secret.tenant[each.key].id
-  secret_data = local.runtime_secret_values[each.key]
+  secret          = google_secret_manager_secret.tenant[each.key].id
+  secret_data     = local.runtime_secret_values[each.key]
+  deletion_policy = "DISABLE"
 
   lifecycle {
     create_before_destroy = true
+  }
+}
+
+resource "google_secret_manager_secret_version" "operator_runtime" {
+  for_each = local.operator_runtime_secret_version_names
+
+  secret                 = google_secret_manager_secret.tenant[each.key].id
+  secret_data_wo         = var.runtime_secret_value_overrides[each.key]
+  secret_data_wo_version = lookup(var.runtime_secret_value_override_versions, each.key, 1)
+  deletion_policy        = "ABANDON"
+}
+
+check "operator_owned_runtime_secrets_are_not_randomly_generated" {
+  assert {
+    condition     = length(setintersection(local.operator_owned_runtime_secret_names, local.random_runtime_secret_names)) == 0
+    error_message = "operator-owned runtime secrets must not appear in random_runtime_secret_names."
+  }
+}
+
+check "mongodb_authority_requires_managed_secret_material" {
+  assert {
+    condition     = !var.mongodb_authority_enabled || var.manage_secret_material
+    error_message = "mongodb_authority_enabled requires manage_secret_material=true so Terraform owns stable Mongo credentials and key material."
+  }
+}
+
+check "mongodb_service_uri_promotion_requires_authority" {
+  assert {
+    condition     = !var.mongodb_authority_publish_service_uris || var.mongodb_authority_enabled
+    error_message = "mongodb_authority_publish_service_uris requires mongodb_authority_enabled=true."
   }
 }

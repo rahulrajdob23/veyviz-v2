@@ -18,4 +18,22 @@ describe('RtspAuthInternalController throttling', () => {
       ),
     ).toBeUndefined();
   });
+
+  it('routes the exact MediaMTX callback body through registration-aware auth', async () => {
+    const callback = {
+      action: 'read',
+      protocol: 'webrtc',
+      path: 'tenants/a/agents/one/cam/sd',
+      id: 'fa4e2eb7-5963-4b8c-9ca8-c36df5ee25e7',
+    };
+    const auth = {
+      authorizeMediamtxHttpCallback: jest.fn().mockResolvedValue({ ok: true }),
+    };
+    const controller = new RtspAuthInternalController(auth as never);
+
+    await expect(controller.mediamtxAuth(callback)).resolves.toEqual({
+      ok: true,
+    });
+    expect(auth.authorizeMediamtxHttpCallback).toHaveBeenCalledWith(callback);
+  });
 });

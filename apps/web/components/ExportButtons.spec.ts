@@ -73,7 +73,7 @@ async function captureDownload(run: () => void): Promise<CapturedDownload | null
 }
 
 describe('ExportButtons helpers', () => {
-  it('exports alert CSV rows in the visible order with escaped user values', async () => {
+  it('exports alert CSV rows in visible order while stripping direct media read URLs', async () => {
     const download = await captureDownload(() =>
       exportAlertsCsv([
         {
@@ -102,9 +102,10 @@ describe('ExportButtons helpers', () => {
     expect(download?.type).toBe('text/csv');
     expect(download?.text.split(/\r?\n/)).toEqual([
       'ts,cameraId,type,category,severity,alertTags,watchlistPersonId,snapshotUrl,aiRuleId,aiRuleName,aiRuleIntent,aiRuleGeometryId,aiRuleCalibrationVersion,aiRuleCriteriaHash,aiRuleCriteriaSummary,aiRuleQueueDepth,aiRuleOccupancy,aiRuleSubjectCount',
-      '"2000","cam-b","custom,""quoted""","","high","Watchlist; VIP entrance","person-2","https://example.test/b.jpg","","","","","","","","","",""',
-      '"1000","cam-a","intrusion","","low","Restricted vehicle","person-1","https://example.test/a.jpg","","","","","","","","","",""',
+      '"2000","cam-b","custom,""quoted""","","high","Watchlist; VIP entrance","person-2","","","","","","","","","","",""',
+      '"1000","cam-a","intrusion","","low","Restricted vehicle","person-1","","","","","","","","","","",""',
     ]);
+    expect(download?.text).not.toContain('https://example.test');
   });
 
   it('exports AI-rule queue breach taxonomy and provenance columns', async () => {
@@ -144,7 +145,7 @@ describe('ExportButtons helpers', () => {
     expect(download).toBeNull();
   });
 
-  it('exports JSON rows without changing the scoped payload', async () => {
+  it('exports scoped JSON rows while stripping direct snapshot and recording read URLs', async () => {
     const rows = [
       {
         ts: 3000,
@@ -153,6 +154,7 @@ describe('ExportButtons helpers', () => {
         severity: 'critical',
         watchlistPersonId: 'person-a',
         snapshotUrl: 'https://example.test/a.jpg',
+        alertRecordingUrl: 'https://example.test/a.mp4?X-Goog-Signature=secret',
       },
     ];
 
@@ -160,6 +162,16 @@ describe('ExportButtons helpers', () => {
 
     expect(download?.filename).toMatch(/^alerts_\d+\.json$/);
     expect(download?.type).toBe('application/json');
-    expect(JSON.parse(download?.text ?? '')).toEqual(rows);
+    expect(JSON.parse(download?.text ?? '')).toEqual([
+      {
+        ts: 3000,
+        cameraId: 'cam-tenant-a',
+        type: 'suspicious_object',
+        severity: 'critical',
+        watchlistPersonId: 'person-a',
+      },
+    ]);
+    expect(download?.text).not.toContain('example.test');
+    expect(download?.text).not.toContain('X-Goog-Signature');
   });
 });

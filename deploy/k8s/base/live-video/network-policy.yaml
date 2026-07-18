@@ -49,6 +49,13 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: iam-service
+      ports:
+        - protocol: TCP
+          port: 5000
+    - from:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: web
       ports:
         - protocol: TCP
@@ -302,6 +309,12 @@ spec:
           port: 5349
         - protocol: TCP
           port: 5349
+    - to:
+        - ipBlock:
+            cidr: <turn-external-ip-overlay-only>/32
+      ports:
+        - protocol: TCP
+          port: 3478
     - to:
         - namespaceSelector:
             matchLabels:

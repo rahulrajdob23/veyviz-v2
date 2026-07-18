@@ -108,7 +108,12 @@ describe('AlertsOutboxStore', () => {
         ],
       },
       {
-        $set: { status: 'claimed' },
+        $set: {
+          status: 'claimed',
+          claimToken: expect.any(String),
+          claimedAt: now,
+          claimExpiresAt: new Date('2026-06-10T00:01:00.000Z'),
+        },
         $inc: { attemptCount: 1 },
       },
       {
@@ -118,6 +123,98 @@ describe('AlertsOutboxStore', () => {
       },
     );
     expect(findOneAndUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  it('claims only due alert-created rows for the acknowledged projection dispatcher', async () => {
+    const exec = jest
+      .fn()
+      .mockResolvedValueOnce({
+        _id: 'outbox-alert-1',
+        tenantId: 'tenant-a',
+        eventType: {
+          $in: ['alerts.alert.created.v1', 'alerts.alert.created'],
+        },
+      })
+      .mockResolvedValueOnce(null);
+    const findOneAndUpdate = jest.fn(() => ({ exec }));
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        AlertsOutboxStore,
+        {
+          provide: getModelToken(ALERTS_OUTBOX_MODEL),
+          useValue: { findOneAndUpdate },
+        },
+      ],
+    }).compile();
+    const now = new Date('2026-07-17T00:00:00.000Z');
+
+    await expect(
+      moduleRef.get(AlertsOutboxStore).claimDueAlertCreated(5, now),
+    ).resolves.toHaveLength(1);
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
+      {
+        tenantId: { $type: 'string', $ne: '' },
+        eventType: {
+          $in: ['alerts.alert.created.v1', 'alerts.alert.created'],
+        },
+        status: 'pending',
+        $or: [
+          { nextAttemptAt: { $lte: now } },
+          { nextAttemptAt: { $exists: false } },
+        ],
+      },
+      {
+        $set: {
+          status: 'claimed',
+          claimToken: expect.any(String),
+          claimedAt: now,
+          claimExpiresAt: new Date('2026-07-17T00:01:00.000Z'),
+        },
+        $inc: { attemptCount: 1 },
+      },
+      { new: true, sort: { nextAttemptAt: 1, createdAt: 1 }, lean: true },
+    );
+  });
+
+  it('recovers only stale claimed alert-created rows for retry', async () => {
+    const updateMany = jest.fn().mockResolvedValue({ modifiedCount: 1 });
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        AlertsOutboxStore,
+        {
+          provide: getModelToken(ALERTS_OUTBOX_MODEL),
+          useValue: { updateMany },
+        },
+      ],
+    }).compile();
+    const now = new Date('2026-07-17T00:02:00.000Z');
+
+    await moduleRef
+      .get(AlertsOutboxStore)
+      .recoverStaleAlertCreatedClaims(now, 60_000);
+    expect(updateMany).toHaveBeenCalledWith(
+      {
+        eventType: {
+          $in: ['alerts.alert.created.v1', 'alerts.alert.created'],
+        },
+        status: 'claimed',
+        $or: [
+          { claimExpiresAt: { $lte: now } },
+          {
+            claimExpiresAt: { $exists: false },
+            updatedAt: { $lte: new Date('2026-07-17T00:01:00.000Z') },
+          },
+        ],
+      },
+      {
+        $set: {
+          status: 'pending',
+          nextAttemptAt: now,
+          lastError: 'notification projection claim lease expired',
+        },
+        $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },
+      },
+    );
   });
 
   it('marks claimed events as published with tenant-qualified identity', async () => {
@@ -135,111 +232,48 @@ describe('AlertsOutboxStore', () => {
     const publishedAt = new Date('2026-06-10T00:01:00.000Z');
     await moduleRef
       .get(AlertsOutboxStore)
-      .markPublished({ _id: 'outbox-1', tenantId: 'tenant-a' }, publishedAt);
+      .markPublished(
+        {
+          _id: 'outbox-1',
+          tenantId: 'tenant-a',
+          claimToken: 'claim-token-current-worker',
+        },
+        publishedAt,
+      );
 
     expect(updateOne).toHaveBeenCalledWith(
-      { _id: 'outbox-1', tenantId: 'tenant-a', status: 'claimed' },
+      {
+        _id: 'outbox-1',
+        tenantId: 'tenant-a',
+        status: 'claimed',
+        claimToken: 'claim-token-current-worker',
+      },
       {
         $set: { status: 'published', publishedAt },
-        $unset: { lastError: '', nextAttemptAt: '' },
-      },
-    );
-  });
-
-  it('runs a bounded live dispatcher proof over real due rows without returning payloads', async () => {
-    const claimedRows = [
-      {
-        _id: 'real-alert-outbox-1',
-        tenantId: 'tenant-a',
-        eventType: 'alerts.alert.created',
-        aggregateId: 'alert-1',
-        attemptCount: 1,
-        maxAttempts: 8,
-      },
-      {
-        _id: 'real-alert-outbox-2',
-        tenantId: 'tenant-b',
-        eventType: 'alerts.notification.requested',
-        aggregateId: 'alert-2',
-        attemptCount: 1,
-        maxAttempts: 8,
-      },
-    ];
-    const exec = jest
-      .fn()
-      .mockResolvedValueOnce(claimedRows[0])
-      .mockResolvedValueOnce(claimedRows[1])
-      .mockResolvedValueOnce(null);
-    const findOneAndUpdate = jest.fn(() => ({ exec }));
-    const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        AlertsOutboxStore,
-        {
-          provide: getModelToken(ALERTS_OUTBOX_MODEL),
-          useValue: { findOneAndUpdate, updateOne },
+        $unset: {
+          lastError: '',
+          nextAttemptAt: '',
+          claimToken: '',
+          claimedAt: '',
+          claimExpiresAt: '',
         },
-      ],
-    }).compile();
-
-    const now = new Date('2026-06-12T00:00:00.000Z');
-    const proof = await moduleRef
-      .get(AlertsOutboxStore)
-      .runLiveDispatcherProof({ limit: 10, now });
-
-    expect(findOneAndUpdate).toHaveBeenCalledWith(
-      {
-        tenantId: { $type: 'string', $ne: '' },
-        status: 'pending',
-        eventType: { $ne: 'alerts.workflow.synthetic-dispatcher-proof' },
-        'payload.synthetic': { $ne: true },
-        $or: [
-          { nextAttemptAt: { $lte: now } },
-          { nextAttemptAt: { $exists: false } },
-        ],
       },
-      {
-        $set: { status: 'claimed' },
-        $inc: { attemptCount: 1 },
-      },
-      {
-        new: true,
-        sort: { nextAttemptAt: 1, createdAt: 1 },
-        lean: true,
-      },
-    );
-    expect(updateOne).toHaveBeenCalledTimes(2);
-    expect(proof).toEqual({
-      status: 'pass',
-      claimedCount: 2,
-      publishedCount: 2,
-      failedCount: 0,
-      eventIdHashes: expect.arrayContaining([
-        expect.stringMatching(/^[a-f0-9]{16}$/),
-        expect.stringMatching(/^[a-f0-9]{16}$/),
-      ]),
-      replayedCount: 0,
-      payloadPersistedAsDigestOnly: true,
-      tenantDataExposed: false,
-      secretValuesPrinted: false,
-    });
-    expect(JSON.stringify(proof)).not.toMatch(
-      /real-alert-outbox|tenantId|"payload":|alert-1|alert-2/i,
     );
   });
 
-  it('creates and cleans a metadata-only runtime proof row when no alert rows are due', async () => {
-    const exec = jest
-      .fn()
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        _id: 'runtime-alert-proof',
-        tenantId: 'qa-runtime-proof-alerts-12k',
-        status: 'claimed',
-      })
-      .mockResolvedValueOnce(null);
+  it('runs live proof only against an isolated metadata proof row', async () => {
+    const proofRow = {
+      _id: 'runtime-alert-proof',
+      tenantId: 'qa-runtime-proof-alerts-12k',
+      eventType: 'alerts.workflow.runtime-dispatch-proof',
+      aggregateId: 'alerts-runtime-dispatch-1781222400000',
+      payload: {},
+      attemptCount: 1,
+      maxAttempts: 8,
+    };
+    const exec = jest.fn().mockResolvedValue(proofRow);
     const findOneAndUpdate = jest.fn(() => ({ exec }));
-    const create = jest.fn().mockResolvedValue({ _id: 'runtime-alert-proof' });
+    const create = jest.fn().mockResolvedValue(proofRow);
     const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
     const deleteMany = jest.fn().mockResolvedValue({ deletedCount: 1 });
     const moduleRef = await Test.createTestingModule({
@@ -251,33 +285,56 @@ describe('AlertsOutboxStore', () => {
         },
       ],
     }).compile();
+    const now = new Date('2026-06-12T00:00:00.000Z');
 
     const proof = await moduleRef
       .get(AlertsOutboxStore)
-      .runLiveDispatcherProof();
+      .runLiveDispatcherProof({ limit: 10, now });
 
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         tenantId: 'qa-runtime-proof-alerts-12k',
         eventType: 'alerts.workflow.runtime-dispatch-proof',
+        aggregateId: 'alerts-runtime-dispatch-1781222400000',
         payload: expect.objectContaining({
           proofKind: 'phase-12k-alerts-runtime-dispatch',
-          synthetic: false,
           customerData: false,
         }),
       }),
     );
-    expect(deleteMany).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
+      {
         tenantId: 'qa-runtime-proof-alerts-12k',
         eventType: 'alerts.workflow.runtime-dispatch-proof',
+        aggregateId: 'alerts-runtime-dispatch-1781222400000',
+        status: 'pending',
         'payload.proofKind': 'phase-12k-alerts-runtime-dispatch',
+        'payload.customerData': false,
+      },
+      { $set: { status: 'claimed' }, $inc: { attemptCount: 1 } },
+      { new: true, lean: true },
+    );
+    expect(JSON.stringify(findOneAndUpdate.mock.calls)).not.toContain(
+      'alerts.alert.created',
+    );
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    expect(deleteMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'alerts.workflow.runtime-dispatch-proof',
         'payload.customerData': false,
       }),
     );
-    expect(proof.status).toBe('pass');
-    expect(proof.claimedCount).toBe(1);
-    expect(proof.publishedCount).toBe(1);
+    expect(proof).toEqual({
+      status: 'pass',
+      claimedCount: 1,
+      publishedCount: 1,
+      failedCount: 0,
+      replayedCount: 0,
+      eventIdHashes: [expect.stringMatching(/^[a-f0-9]{16}$/)],
+      payloadPersistedAsDigestOnly: true,
+      tenantDataExposed: false,
+      secretValuesPrinted: false,
+    });
   });
 
   it('runs a durable replay proof for failed real rows without exposing tenants', async () => {
@@ -435,7 +492,13 @@ describe('AlertsOutboxStore', () => {
       },
       {
         $set: { status: 'published', publishedAt: now },
-        $unset: { lastError: '', nextAttemptAt: '' },
+        $unset: {
+          lastError: '',
+          nextAttemptAt: '',
+          claimToken: '',
+          claimedAt: '',
+          claimExpiresAt: '',
+        },
       },
     );
     expect(deleteMany).toHaveBeenCalledWith({
@@ -506,6 +569,7 @@ describe('AlertsOutboxStore', () => {
           lastError: 'temporary broker outage',
           nextAttemptAt: new Date('2026-06-10T00:02:30.000Z'),
         },
+        $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },
       },
     );
     expect(updateOne).toHaveBeenNthCalledWith(
@@ -517,6 +581,7 @@ describe('AlertsOutboxStore', () => {
           lastError: 'permanent publish failure',
           nextAttemptAt: new Date('2026-06-10T00:02:00.000Z'),
         },
+        $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },
       },
     );
   });

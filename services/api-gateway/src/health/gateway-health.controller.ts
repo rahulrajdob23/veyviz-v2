@@ -10,6 +10,7 @@ import {
   type HealthResponse,
   type HealthStatus,
 } from '@veyviz/contracts';
+import { iamAuthorizationRevocationStreamHealthy } from '../auth/iam-authorization-revocation-subscriber.service';
 
 @Controller()
 export class GatewayHealthController {
@@ -86,7 +87,9 @@ export class GatewayHealthController {
       this.processCheck(kind, 'metadata-only'),
       this.corsAllowedOriginsCheck(),
       this.internalServiceTokenCheck(),
+      this.iamInternalServiceTokenCheck(),
       this.routeGroupsCheck(),
+      this.iamAuthorizationCacheCheck(),
     ];
 
     if (this.reportsRouteGroupActive()) {
@@ -153,6 +156,50 @@ export class GatewayHealthController {
         : 'internal-service-token-missing',
       metadata: {
         dependency: 'api-gateway-config',
+        mode: 'metadata-only',
+      },
+    };
+  }
+
+  private iamInternalServiceTokenCheck(): HealthCheckResult {
+    const present =
+      this.hasEnv('IAM_INTERNAL_SERVICE_TOKEN') ||
+      this.hasEnv('IAM_INTERNAL_SERVICE_TOKEN_FILE');
+
+    return {
+      name: 'api-gateway.config.iam-internal-service-token',
+      status: present ? 'pass' : 'fail',
+      criticality: 'required',
+      reasonCode: present
+        ? 'iam-internal-service-token-present'
+        : 'iam-internal-service-token-missing',
+      metadata: {
+        dependency: 'iam-service',
+        mode: 'metadata-only',
+      },
+    };
+  }
+
+  private iamAuthorizationCacheCheck(): HealthCheckResult {
+    const enabled = process.env.IAM_AUTHORIZATION_SNAPSHOT_CACHE_ENABLED === 'true';
+    const healthy = iamAuthorizationRevocationStreamHealthy();
+    const signingConfigured =
+      this.hasEnv('IAM_AUTHORIZATION_SNAPSHOT_SIGNING_SECRET_FILE') ||
+      this.hasEnv('IAM_LIVE_READER_SECURITY_SIGNING_SECRET_FILE') ||
+      this.hasEnv('IAM_AUTHORIZATION_SNAPSHOT_SIGNING_SECRET') ||
+      this.hasEnv('IAM_LIVE_READER_SECURITY_SIGNING_SECRET');
+    const status: HealthStatus = !enabled || (healthy && signingConfigured) ? 'pass' : 'fail';
+    return {
+      name: 'api-gateway.iam-authorization-cache',
+      status,
+      criticality: 'required',
+      reasonCode: !enabled
+        ? 'iam-authorization-cache-disabled-safe-default'
+        : healthy && signingConfigured
+          ? 'iam-authorization-cache-ready'
+          : 'iam-authorization-cache-unavailable',
+      metadata: {
+        dependency: 'iam-authorization-revocation-stream',
         mode: 'metadata-only',
       },
     };

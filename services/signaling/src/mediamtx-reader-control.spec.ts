@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { MediaMtxReaderControl } from './mediamtx-reader-control.ts';
+
+const id = (value: number) => `00000000-0000-4000-8000-${String(value).padStart(12, '0')}`;
+
+describe('MediaMtxReaderControl', () => {
+  it('uses only exact UUID get and kick endpoints and confirms absence', async () => {
+    const calls: string[] = [];
+    let kickCount = 0;
+    const control = new MediaMtxReaderControl({
+      baseUrl: 'https://mediamtx:9997',
+      retryDelaysMs: [0],
+      sleep: async () => undefined,
+      fetch: async (input, init) => {
+        const url = String(input);
+        calls.push(`${init?.method}:${url}`);
+        if (url.includes('/kick/')) {
+          kickCount += 1;
+          return new Response('', { status: kickCount === 1 ? 503 : 200 });
+        }
+        if (url.includes('/get/')) return new Response('', { status: 404 });
+        throw new Error('unexpected request');
+      },
+    });
+
+    const result = await control.terminateExact(id(1));
+    assert.deepEqual(result, { confirmedAbsent: true, attempts: 2 });
+    assert.equal(
+      calls.some((call) => call.endsWith(`/v3/webrtcsessions/kick/${id(1)}`)),
+      true,
+    );
+    assert.equal(
+      calls.some((call) => call.includes('/rtspsessions/')),
+      false,
+    );
+  });
+
+  it('rejects non-UUID reader identities before any control request', async () => {
+    let requests = 0;
+    const control = new MediaMtxReaderControl({
+      baseUrl: 'https://mediamtx:9997',
+      fetch: async () => {
+        requests += 1;
+        return new Response('', { status: 200 });
+      },
+    });
+    await assert.rejects(control.terminateExact('camera-path'), {
+      code: 'viewer_session_id_invalid',
+    });
+    assert.equal(requests, 0);
+  });
+
+  it('reads every MediaMTX page beyond 100 sessions without path correlation', async () => {
+    const pageCalls: number[] = [];
+    const sessions = Array.from({ length: 150 }, (_, index) => ({
+      id: id(index + 1),
+      path: `tenants/a/agents/x/cam-${index + 1}/sd`,
+    }));
+    const control = new MediaMtxReaderControl({
+      baseUrl: 'https://mediamtx:9997',
+      pageSize: 100,
+      fetch: async (input) => {
+        const url = new URL(String(input));
+        const page = Number(url.searchParams.get('page'));
+        pageCalls.push(page);
+        return new Response(
+          JSON.stringify({
+            itemCount: sessions.length,
+            pageCount: 2,
+            items: sessions.slice(page * 100, page * 100 + 100),
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      },
+    });
+
+    const result = await control.listAll();
+    assert.equal(result.length, 150);
+    assert.deepEqual(pageCalls, [0, 1, 0, 1]);
+    assert.equal(result[149]?.id, id(150));
+  });
+
+  it('fails when MediaMTX returns a different identity for an exact get', async () => {
+    const control = new MediaMtxReaderControl({
+      baseUrl: 'https://mediamtx:9997',
+      fetch: async () =>
+        new Response(JSON.stringify({ id: id(2), path: 'tenants/a/agents/x/cam/sd' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    });
+    await assert.rejects(control.getExact(id(1)), { code: 'mediamtx_reader_identity_mismatch' });
+  });
+
+  it('fails closed when termination remains present after bounded retries', async () => {
+    const control = new MediaMtxReaderControl({
+      baseUrl: 'https://mediamtx:9997',
+      retryDelaysMs: [0, 0],
+      sleep: async () => undefined,
+      fetch: async (input) => {
+        const url = String(input);
+        if (url.includes('/kick/')) return new Response('', { status: 200 });
+        return new Response(JSON.stringify({ id: id(1) }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+    });
+    await assert.rejects(control.terminateExact(id(1)), { code: 'viewer_termination_unconfirmed' });
+  });
+});

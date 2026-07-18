@@ -56,6 +56,14 @@ spec:
           env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            - name: REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
             - name: METRICS_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/METRICS_INTERNAL_TOKEN
             - name: JWT_SIGNING_PRIVATE_KEY_FILE
@@ -76,6 +84,8 @@ spec:
               value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRET
             - name: FORENSICS_SERVICE_JWT_SECRETS_FILE
               value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRETS
+            - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_MOBILE_NATIVE_DIRECT_CLIENT_SECRET
             - name: KEYCLOAK_ADMIN
               valueFrom:
                 secretKeyRef:

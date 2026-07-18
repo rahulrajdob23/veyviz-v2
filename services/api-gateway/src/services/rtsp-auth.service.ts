@@ -1,6 +1,8 @@
 import {
+  ForbiddenException,
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -23,6 +25,8 @@ import {
   type JWTPayload,
 } from 'jose';
 import { fetchWithTimeoutAndRetry } from '../common/internal-fetch';
+import { PermissionsResolverService } from '../auth/permissions-resolver.service';
+import { LiveControlClient } from '../api/live/live-control.client';
 
 type MediaMtxStreamVariant =
   | 'sd'
@@ -45,6 +49,13 @@ type ReadGrant = {
   tenantId: string;
   subject: string;
   principalType: 'user' | 'client' | 'device';
+  principalIds?: string[];
+  parentSid?: string;
+  parentJti?: string;
+  authorizationRevision?: number;
+  protocol?: 'rtsp' | 'webrtc';
+  clientSurface?: 'web' | 'mobile' | 'machine';
+  readerQuota?: number;
   agentId: string;
   cameraId: string;
   variant: MediaMtxStreamVariant;
@@ -64,6 +75,14 @@ type MediaMtxTokenClaims = JWTPayload & {
   cameraId: string;
   variant: MediaMtxStreamVariant;
   mediamtx_permissions: MediaMtxPermission[];
+  ticketKind?: 'read';
+  grantProtocol?: 'rtsp' | 'webrtc';
+  principalIds?: string[];
+  parentSidHash?: string;
+  parentJtiHash?: string;
+  authorizationRevision?: number;
+  clientSurface?: 'web' | 'mobile' | 'machine';
+  readerQuota?: number;
 };
 
 type MediaMtxAuthRequest = {
@@ -104,6 +123,10 @@ export type ReadyPublishPathDetails = {
 };
 
 const RTSP_PUBLISH_TRANSPORT = 'tcp' as const;
+const READ_TICKET_AUDIENCE = 'mediamtx-read';
+const SHA256_HEX = /^[a-f0-9]{64}$/;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class RtspAuthService {
@@ -118,9 +141,9 @@ export class RtspAuthService {
   );
   private readonly readTtlSec = clampNumber(
     process.env.RTSP_READ_JWT_TTL_SEC,
-    60,
+    120,
     15,
-    300,
+    120,
   );
   private readonly publishBase = (
     process.env.RTSP_PUBLISH_PUBLIC_BASE ||
@@ -148,6 +171,13 @@ export class RtspAuthService {
   private readonly privateKeyPromise = importPKCS8(this.privateKeyPem, 'RS256');
   private readonly publicKeyPromise = importSPKI(this.publicKeyPem, 'RS256');
   private readonly jwksPromise = this.buildJwks();
+
+  constructor(
+    @Optional()
+    private readonly permissionsResolver?: PermissionsResolverService,
+    @Optional()
+    private readonly liveControl?: LiveControlClient,
+  ) {}
 
   async issuePublishTicket(grant: PublishGrant) {
     const path = requireTenantStreamPath(grant);
@@ -190,15 +220,48 @@ export class RtspAuthService {
   }
 
   async issueReadTicket(grant: ReadGrant) {
+    if (grant.variant === 'hd_ai' && grant.principalType !== 'client') {
+      throw new ForbiddenException(
+        'HD_AI viewing requires an authorized machine service client',
+      );
+    }
     const path = requireTenantStreamPath(grant);
     const key = await this.privateKeyPromise;
     const jwks = await this.jwksPromise;
     const kid = jwks.keys[0]?.kid;
     const now = Math.floor(Date.now() / 1000);
     const exp = now + this.readTtlSec;
+    const grantJti = randomUUID();
+    // Machine work (including the internal HD transcoder) has no browser SID.
+    // Bind each such reader to its one-time grant so it is registrable and can
+    // be revoked without exposing any raw machine credential.
+    const parentJti =
+      grant.parentJti ??
+      (grant.principalType === 'client' || grant.principalType === 'device'
+        ? `reader:${grantJti}`
+        : undefined);
+    const principalIds = normalizePrincipalIds([
+      grant.subject,
+      ...(grant.principalIds ?? []),
+    ]);
     const claims: MediaMtxTokenClaims = {
       tenant: grant.tenantId,
       principalType: grant.principalType,
+      principalIds,
+      ticketKind: 'read',
+      grantProtocol: grant.protocol ?? 'rtsp',
+      parentSidHash: hashOptionalIdentity(grant.parentSid),
+      parentJtiHash: hashOptionalIdentity(parentJti),
+      authorizationRevision: normalizeAuthorizationRevision(
+        grant.authorizationRevision,
+      ),
+      clientSurface:
+        grant.principalType === 'client' || grant.principalType === 'device'
+          ? 'machine'
+          : grant.clientSurface === 'mobile'
+            ? 'mobile'
+            : 'web',
+      readerQuota: normalizeReaderQuota(grant.readerQuota),
       agentId: grant.agentId,
       cameraId: grant.cameraId,
       variant: grant.variant,
@@ -209,7 +272,8 @@ export class RtspAuthService {
       .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
       .setIssuer(this.issuer)
       .setSubject(grant.subject)
-      .setJti(randomUUID())
+      .setAudience(READ_TICKET_AUDIENCE)
+      .setJti(grantJti)
       .setIssuedAt(now)
       .setExpirationTime(exp)
       .sign(key);
@@ -292,35 +356,7 @@ export class RtspAuthService {
         !username || username.toLowerCase() === 'jwt' ? password : '';
       const token = explicitToken || passwordTicket;
       if (token) {
-        let claims: MediaMtxTokenClaims;
-        try {
-          claims = await this.verifyMediamtxTicket(token);
-        } catch (error) {
-          const message =
-            error instanceof Error ? error.message : String(error);
-          this.logger.warn(
-            `mediamtx read auth denied: invalid read ticket path="${requestedPath}" reason="${message}"`,
-          );
-          throw new UnauthorizedException('invalid read ticket');
-        }
-        const allowed = this.hasPermission(claims, requestedPath, [
-          'read',
-          'playback',
-        ]);
-        if (allowed) {
-          return {
-            ok: true,
-            action,
-            tenantId: claims.tenant,
-            subject: claims.sub,
-            principalType: claims.principalType,
-            path: requestedPath,
-          };
-        }
-        this.logger.warn(
-          `mediamtx read auth denied: read path not authorized path="${requestedPath}" subject="${claims.sub ?? ''}" tenant="${claims.tenant}"`,
-        );
-        throw new UnauthorizedException('read path not authorized');
+        return await this.authorizeSignedReadTicket(input, token, false);
       }
       if (
         this.staticViewerCredentialsEnabled &&
@@ -336,6 +372,189 @@ export class RtspAuthService {
     }
 
     throw new UnauthorizedException('unsupported MediaMTX action');
+  }
+
+  async authorizeMediamtxHttpCallback(input: MediaMtxAuthRequest) {
+    const action = normalizeAction(input.action);
+    const protocol = normalizeProtocol(input.protocol);
+    if (action !== 'read' || (protocol !== 'webrtc' && protocol !== 'rtsp')) {
+      return await this.authorizeMediamtxRequest(input);
+    }
+    const readerId = normalizeReaderId(input.id);
+    if (!readerId) {
+      throw new UnauthorizedException('invalid MediaMTX reader session id');
+    }
+    const token = this.extractReadToken(input);
+    if (!token) {
+      throw new UnauthorizedException('missing read ticket');
+    }
+    return await this.authorizeSignedReadTicket(input, token, true);
+  }
+
+  private async authorizeSignedReadTicket(
+    input: MediaMtxAuthRequest,
+    token: string,
+    registerReader: boolean,
+  ) {
+    const requestedPath = normalizePath(input.path);
+    let claims: MediaMtxTokenClaims;
+    try {
+      claims = await this.verifyMediamtxTicket(token);
+      this.requireExactReadClaims(claims, requestedPath, input.protocol);
+    } catch {
+      this.logger.warn('mediamtx read auth denied: invalid read grant');
+      throw new UnauthorizedException('invalid read ticket');
+    }
+    await this.requireCurrentCameraAuthorization(claims, input.ip, input.id);
+    if (registerReader) {
+      await this.registerAuthorizedReader(claims, requestedPath, input.id);
+    }
+    return {
+      ok: true,
+      action: 'read' as const,
+      tenantId: claims.tenant,
+      subject: claims.sub,
+      principalType: claims.principalType,
+      path: requestedPath,
+      ...(registerReader ? { readerId: normalizeReaderId(input.id) } : {}),
+    };
+  }
+
+  private extractReadToken(input: MediaMtxAuthRequest) {
+    const username = typeof input.user === 'string' ? input.user.trim() : '';
+    const password =
+      typeof input.password === 'string' ? input.password.trim() : '';
+    const explicitToken =
+      (typeof input.token === 'string' ? input.token.trim() : '') ||
+      extractJwtTicketFromQuery(input.query);
+    const passwordTicket =
+      !username || username.toLowerCase() === 'jwt' ? password : '';
+    return explicitToken || passwordTicket;
+  }
+
+  private async registerAuthorizedReader(
+    claims: MediaMtxTokenClaims,
+    requestedPath: string,
+    callbackId?: string,
+  ) {
+    const readerId = normalizeReaderId(callbackId);
+    if (!readerId || !this.liveControl) {
+      throw new ServiceUnavailableException(
+        'live reader registration authority unavailable',
+      );
+    }
+    await this.liveControl.registerReader({
+      tenantId: claims.tenant,
+      subjectHash: hashIdentity(String(claims.sub)),
+      principalType: claims.principalType!,
+      ...(claims.parentSidHash ? { parentSidHash: claims.parentSidHash } : {}),
+      ...(claims.parentJtiHash ? { parentJtiHash: claims.parentJtiHash } : {}),
+      ...(claims.authorizationRevision !== undefined
+        ? { authorizationRevision: claims.authorizationRevision }
+        : {}),
+      grantJti: claims.jti!,
+      expiresAt: new Date(claims.exp! * 1000).toISOString(),
+      agentId: claims.agentId,
+      cameraId: claims.cameraId,
+      variant: claims.variant,
+      path: requestedPath,
+      protocol: claims.grantProtocol!,
+      clientSurface: claims.clientSurface!,
+      ...(claims.readerQuota === undefined
+        ? {}
+        : { readerQuota: claims.readerQuota }),
+      readerId,
+    });
+  }
+
+  private requireExactReadClaims(
+    claims: MediaMtxTokenClaims,
+    requestedPath: string,
+    requestedProtocol: string | undefined,
+  ) {
+    const pathIdentity = parseTenantStreamPath(requestedPath);
+    const protocol = normalizeProtocol(requestedProtocol);
+    const principalIds = normalizePrincipalIds(claims.principalIds ?? []);
+    const permissions = Array.isArray(claims.mediamtx_permissions)
+      ? claims.mediamtx_permissions
+      : [];
+    const exactPermission =
+      permissions.length === 1 &&
+      permissions[0]?.action === 'read' &&
+      normalizePath(permissions[0].path) === requestedPath;
+    const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    const principalTypeValid = ['user', 'client', 'device'].includes(
+      claims.principalType ?? '',
+    );
+    const clientSurfaceValid =
+      (claims.principalType === 'user' &&
+        (claims.clientSurface === 'web' ||
+          claims.clientSurface === 'mobile')) ||
+      ((claims.principalType === 'client' ||
+        claims.principalType === 'device') &&
+        claims.clientSurface === 'machine');
+    if (
+      !requestedPath ||
+      !pathIdentity ||
+      claims.ticketKind !== 'read' ||
+      claims.grantProtocol !== (protocol || 'rtsp') ||
+      !audience.includes(READ_TICKET_AUDIENCE) ||
+      !claims.sub?.trim() ||
+      !UUID.test(claims.jti ?? '') ||
+      typeof claims.exp !== 'number' ||
+      !principalTypeValid ||
+      !clientSurfaceValid ||
+      (claims.variant === 'hd_ai' && claims.principalType !== 'client') ||
+      (claims.readerQuota !== undefined &&
+        normalizeReaderQuota(claims.readerQuota) !== claims.readerQuota) ||
+      principalIds.length === 0 ||
+      !principalIds.includes(claims.sub.trim()) ||
+      claims.tenant !== pathIdentity.tenantId ||
+      claims.agentId !== pathIdentity.agentId ||
+      claims.cameraId !== pathIdentity.cameraId ||
+      claims.variant !== pathIdentity.variant ||
+      !exactPermission
+    ) {
+      throw new UnauthorizedException('read grant claims do not match');
+    }
+    if (
+      (claims.parentSidHash !== undefined &&
+        !SHA256_HEX.test(claims.parentSidHash)) ||
+      (claims.parentJtiHash !== undefined &&
+        !SHA256_HEX.test(claims.parentJtiHash)) ||
+      (claims.authorizationRevision !== undefined &&
+        normalizeAuthorizationRevision(claims.authorizationRevision) !==
+          claims.authorizationRevision)
+    ) {
+      throw new UnauthorizedException('invalid read grant authority claims');
+    }
+  }
+
+  private async requireCurrentCameraAuthorization(
+    claims: MediaMtxTokenClaims,
+    sourceIp?: string,
+    requestId?: string,
+  ) {
+    if (!this.permissionsResolver) {
+      throw new ServiceUnavailableException(
+        'camera authorization authority unavailable',
+      );
+    }
+    const allowed = await this.permissionsResolver.resolveAllowedCameraIds(
+      claims.tenant,
+      claims.principalType!,
+      normalizePrincipalIds(claims.principalIds ?? []),
+      'camera.streams.read',
+      sourceIp?.trim() || undefined,
+      requestId?.trim() || undefined,
+    );
+    const ids = new Set(allowed.map((value) => value.trim()).filter(Boolean));
+    if (
+      !ids.has(claims.cameraId) &&
+      !ids.has(claims.agentId + '-' + claims.cameraId)
+    ) {
+      throw new UnauthorizedException('camera access denied');
+    }
   }
 
   async kickPublishersForPaths(paths: string[]) {
@@ -734,6 +953,49 @@ function normalizeAction(value: string | undefined) {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';
 }
 
+function normalizeProtocol(value: string | undefined) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+function normalizeReaderId(value: string | undefined) {
+  const normalized = typeof value === 'string' ? value.trim() : '';
+  return UUID.test(normalized) ? normalized : '';
+}
+
+function normalizePrincipalIds(values: string[]) {
+  return Array.from(
+    new Set(
+      values
+        .map((value) => (typeof value === 'string' ? value.trim() : ''))
+        .filter((value) => value.length > 0 && value.length <= 256),
+    ),
+  ).slice(0, 32);
+}
+
+function hashIdentity(value: string) {
+  return createHash('sha256').update(value.trim(), 'utf8').digest('hex');
+}
+
+function hashOptionalIdentity(value: string | undefined) {
+  const normalized = typeof value === 'string' ? value.trim() : '';
+  return normalized ? hashIdentity(normalized) : undefined;
+}
+
+function normalizeAuthorizationRevision(value: number | undefined) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : undefined;
+}
+
+function normalizeReaderQuota(value: number | undefined) {
+  return typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= 10_000
+    ? value
+    : undefined;
+}
+
 function normalizeAuthIp(value: string | undefined) {
   const raw = typeof value === 'string' ? value.trim() : '';
   if (!raw) {
@@ -746,6 +1008,28 @@ function normalizePath(value: string | undefined) {
   return typeof value === 'string'
     ? value.trim().replace(/^\/+/, '').replace(/\/+$/, '')
     : '';
+}
+
+function parseTenantStreamPath(path: string) {
+  const parts = normalizePath(path).split('/');
+  if (
+    parts.length !== 6 ||
+    parts[0] !== 'tenants' ||
+    parts[2] !== 'agents' ||
+    parts.some((part) => !part)
+  ) {
+    return undefined;
+  }
+  const variant = parts[5] as MediaMtxStreamVariant;
+  if (!['sd', 'sd_h264', 'hd_hevc', 'hd_ai', 'hd_source'].includes(variant)) {
+    return undefined;
+  }
+  return {
+    tenantId: parts[1],
+    agentId: parts[3],
+    cameraId: parts[4],
+    variant,
+  };
 }
 
 function requireTenantStreamPath(grant: {

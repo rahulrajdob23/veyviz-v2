@@ -2,6 +2,21 @@ import { z } from 'zod';
 import type { InternalCommandName } from './generated/internal-command-catalog';
 import { isInternalCommandName } from './generated/internal-command-catalog';
 import { internalRpcEnvelopeSchema } from './rpc-envelope';
+import { alertMediaUploadRequestSchema, recordingMediaUploadRequestSchema } from './private-media';
+import {
+  MobileNotificationSourceEventSchema,
+  MobileV1AlertQuerySchema,
+  MobileV1LprHistorySchema,
+  MobileV1ListQuerySchema,
+  MobileV1LprPlateHistorySchema,
+  MobileV1LprQuerySchema,
+  MobileV1LprSearchSchema,
+  MobileV1LprTriageSchema,
+  MobileV1NotificationListQuerySchema,
+  MobileV1NotificationsReadAllSchema,
+  MobileV1PreferencesUpdateSchema,
+  MobileV1SelectedSiteUpdateSchema,
+} from './mobile-v1';
 
 const nonEmptyStringSchema = z.string().trim().min(1).max(1000);
 const optionalStringSchema = z.string().trim().min(1).max(1000).optional();
@@ -43,6 +58,10 @@ const lprReadEnvelopeSchema = internalRpcEnvelopeSchema.extend(lprReadQuerySchem
 const lprBodyEnvelopeSchema = scopedEnvelopeSchema.extend({
   id: optionalStringSchema,
   body: objectBodySchema,
+  idempotencyKey: z.string().trim().min(8).max(200).optional(),
+  // The authenticated gateway derives this value.  LPR mutations must never
+  // infer an actor from a caller-controlled request body.
+  principalId: optionalStringSchema,
 });
 
 const reportDeliverySchema = z
@@ -69,6 +88,12 @@ const reportContextSchema = z
   .strict()
   .optional();
 
+const reportWindowSchema = internalRpcEnvelopeSchema.extend({
+  windowMs: z.number().int().positive().optional(),
+  site: optionalStringSchema,
+  locale: optionalStringSchema,
+});
+
 const reportRunSchema = internalRpcEnvelopeSchema
   .extend({
     windowMs: z.number().int().positive().optional(),
@@ -84,6 +109,11 @@ const reportRunSchema = internalRpcEnvelopeSchema
 const reportAttachmentSchema = reportRunSchema.extend({
   filename: optionalStringSchema,
   pdfBase64: z.string().trim().min(10).optional(),
+});
+
+const reportUploadSchema = reportRunSchema.extend({
+  filename: optionalStringSchema,
+  pdfBase64: z.string().trim().min(10),
 });
 
 const forensicsCallbackStatusSchema = z.enum(['queued', 'running', 'done', 'error']);
@@ -102,11 +132,14 @@ const forensicsCallbackSchema = internalRpcEnvelopeSchema.extend({
 const forensicsStartSchema = internalRpcEnvelopeSchema.extend({
   body: z
     .object({
-      source: objectBodySchema,
-      people: z.array(objectBodySchema).min(1).max(100),
-      requestedBy: objectBodySchema.optional(),
+      request: z
+        .object({
+          personIds: z.array(nonEmptyStringSchema).min(1).max(100),
+          source: objectBodySchema,
+        })
+        .passthrough(),
     })
-    .passthrough(),
+    .strict(),
 });
 
 const operationDecisionSchema = scopedEnvelopeSchema.extend({
@@ -124,6 +157,59 @@ const operationEventsSchema = scopedEnvelopeSchema
   })
   .passthrough();
 
+const operationCalibrationPublishedSchema = internalRpcEnvelopeSchema.extend({
+  registryId: nonEmptyStringSchema,
+  cameraId: nonEmptyStringSchema,
+  siteId: nonEmptyStringSchema,
+  zoneId: optionalStringSchema,
+  calibrationVersion: z.number().int().positive(),
+  lineIds: z.array(nonEmptyStringSchema).max(500).optional(),
+  polygonIds: z.array(nonEmptyStringSchema).max(500).optional(),
+  ignoreRegionIds: z.array(nonEmptyStringSchema).max(500).optional(),
+  actorId: optionalStringSchema,
+});
+
+const notificationDeliveryListSchema = internalRpcEnvelopeSchema.extend({
+  sourceDomain: z.enum(['alerts', 'reports']),
+  sourceId: nonEmptyStringSchema,
+  channel: optionalStringSchema,
+  provider: optionalStringSchema,
+  status: optionalStringSchema,
+});
+
+const mediaIngestSchema = internalRpcEnvelopeSchema.extend({
+  body: objectBodySchema,
+});
+
+const mediaMetadataSchema = scopedEnvelopeSchema.extend({
+  id: nonEmptyStringSchema,
+  kind: optionalStringSchema,
+});
+
+const alertMediaUploadSchema = internalRpcEnvelopeSchema.extend({
+  body: alertMediaUploadRequestSchema,
+});
+
+const recordingMediaUploadSchema = internalRpcEnvelopeSchema.extend({
+  body: recordingMediaUploadRequestSchema,
+});
+
+const recordingsListSchema = internalRpcEnvelopeSchema.extend({
+  query: z.record(z.unknown()),
+});
+
+const recordingsRecordSchema = scopedEnvelopeSchema.extend({
+  id: nonEmptyStringSchema,
+  ttl: z.number().int().positive().optional(),
+});
+
+const liveCamerasSchema = internalRpcEnvelopeSchema
+  .extend({
+    siteId: optionalStringSchema,
+    authContext: objectBodySchema.optional(),
+  })
+  .passthrough();
+
 const alertPayloadSchema = internalRpcEnvelopeSchema
   .extend({
     body: objectBodySchema.optional(),
@@ -131,6 +217,140 @@ const alertPayloadSchema = internalRpcEnvelopeSchema
     locale: optionalStringSchema,
   })
   .passthrough();
+
+const alertObjectScopeSchema = scopedEnvelopeSchema.extend({
+  id: z.string().trim().min(1).max(200),
+  permissionId: z.enum(['alerts.alerts.read', 'alerts.alerts.write']),
+  allowedCameraIds: z.array(nonEmptyStringSchema).max(500),
+});
+
+const alertAcknowledgeSchema = alertObjectScopeSchema.extend({
+  permissionId: z.literal('alerts.alerts.write'),
+  idempotencyKey: z.string().trim().min(1).max(200),
+  actorId: z.string().trim().min(1).max(200),
+  actorType: z.enum(['user', 'client', 'device']).optional(),
+  actorRole: z.string().trim().min(1).max(160).optional(),
+  requestId: z.string().trim().min(1).max(200).optional(),
+  sourceIp: z.string().trim().min(1).max(160).optional(),
+  userAgent: z.string().trim().min(1).max(500).optional(),
+  note: z.string().trim().min(1).max(1000).optional(),
+});
+
+const recordingExportPrincipalSchema = scopedEnvelopeSchema.extend({
+  principalId: z.string().trim().min(1).max(512),
+  allowedCameraIds: z.array(nonEmptyStringSchema).max(500),
+});
+
+const recordingExportRequestSchema = recordingExportPrincipalSchema.extend({
+  recordingId: z.string().trim().min(1).max(512),
+  idempotencyKey: z.string().trim().min(1).max(512),
+});
+
+const recordingExportReadSchema = recordingExportPrincipalSchema.extend({
+  jobId: z.string().trim().min(1).max(128),
+});
+
+const recordingExportWorkerSchema = internalRpcEnvelopeSchema.extend({
+  workerId: z.string().trim().min(1).max(512),
+});
+
+const recordingExportWorkerJobSchema = recordingExportWorkerSchema.extend({
+  jobId: z.string().trim().min(1).max(128),
+  claimToken: z.string().trim().min(1).max(512),
+});
+
+const mobileExperiencePrincipalSchema = z
+  .object({
+    tenantId: nonEmptyStringSchema,
+    sub: nonEmptyStringSchema,
+    principalType: z.enum(['user', 'client', 'device']),
+    principalIds: z.array(nonEmptyStringSchema).min(1).max(500),
+    email: emailSchema.optional(),
+    roles: z.array(nonEmptyStringSchema).max(500),
+    permissions: z.array(nonEmptyStringSchema).max(2_000),
+    scopedPermissions: z.array(nonEmptyStringSchema).max(2_000),
+    allowedCameraIds: z.array(nonEmptyStringSchema).max(2_000),
+    permissionCameraIds: z.record(z.array(nonEmptyStringSchema).max(2_000)).default({}),
+    accessRevision: z.string().trim().min(16).max(128).optional(),
+    sessionId: z.string().trim().min(1).max(256).optional(),
+    sessionExpiresAt: z.string().datetime().optional(),
+  })
+  .strict();
+
+const mobileExperienceBaseSchema = internalRpcEnvelopeSchema
+  .extend({
+    internalToken: z.string().trim().min(1).max(8_192),
+    principal: mobileExperiencePrincipalSchema,
+    sourceIp: z.string().trim().min(1).max(160).optional(),
+    requestId: z.string().trim().min(1).max(200).optional(),
+  })
+  .strict();
+const mobileExperienceListSchema = mobileExperienceBaseSchema.extend({
+  query: MobileV1ListQuerySchema,
+});
+const mobileExperienceAlertsSchema = mobileExperienceBaseSchema.extend({
+  query: MobileV1AlertQuerySchema,
+});
+const mobileExperienceLprListSchema = mobileExperienceBaseSchema.extend({
+  query: MobileV1LprSearchSchema,
+});
+const mobileExperienceLprHistorySchema = mobileExperienceBaseSchema.extend({
+  id: nonEmptyStringSchema,
+  query: MobileV1LprHistorySchema,
+});
+const mobileExperienceLprPlateHistorySchema = mobileExperienceBaseSchema.extend({
+  query: MobileV1LprPlateHistorySchema,
+});
+const mobileExperienceObjectSchema = mobileExperienceBaseSchema.extend({
+  id: nonEmptyStringSchema,
+});
+
+export const ALERTS_OBJECT_INTERNAL_COMMANDS = {
+  detail: 'alerts.detail',
+  acknowledge: 'alerts.acknowledge',
+} as const;
+
+export const RECORDING_EXPORT_INTERNAL_COMMANDS = {
+  request: 'recordings.export.request',
+  read: 'recordings.export.read',
+  status: 'recordings.export.status',
+  claim: 'recordings.export.worker.claim',
+  renew: 'recordings.export.worker.renew',
+  complete: 'recordings.export.worker.complete',
+  fail: 'recordings.export.worker.fail',
+  expire: 'recordings.export.worker.expire',
+} as const;
+
+export const MOBILE_EXPERIENCE_INTERNAL_COMMANDS = {
+  me: 'mobile.v1.me',
+  sites: 'mobile.v1.sites.list',
+  cameras: 'mobile.v1.cameras.list',
+  alerts: 'mobile.v1.alerts.list',
+  alertDetail: 'mobile.v1.alerts.detail',
+  alertAcknowledge: 'mobile.v1.alerts.acknowledge',
+  recordings: 'mobile.v1.recordings.list',
+  recordingDetail: 'mobile.v1.recordings.detail',
+  recordingExportRequest: 'mobile.v1.recording_exports.request',
+  recordingExportRead: 'mobile.v1.recording_exports.read',
+  lprVisits: 'mobile.v1.lpr.visits.list',
+  lprVisit: 'mobile.v1.lpr.visits.detail',
+  lprVisitHistory: 'mobile.v1.lpr.visits.history',
+  lprPlateHistory: 'mobile.v1.lpr.plates.history',
+  lprTriage: 'mobile.v1.lpr.visits.triage',
+  dashboard: 'mobile.v1.dashboard',
+  pushDevicesList: 'mobile.v1.push_devices.list',
+  pushDeviceRegister: 'mobile.v1.push_devices.register',
+  pushDeviceUnregister: 'mobile.v1.push_devices.unregister',
+  notificationsIngest: 'mobile.v1.notifications.ingest',
+  notificationsList: 'mobile.v1.notifications.list',
+  notificationsRead: 'mobile.v1.notifications.read',
+  notificationsReadAll: 'mobile.v1.notifications.read_all',
+  notificationsResolve: 'mobile.v1.notifications.resolve',
+  preferencesGet: 'mobile.v1.preferences.get',
+  preferencesUpdate: 'mobile.v1.preferences.update',
+  preferencesSelectSite: 'mobile.v1.preferences.select_site',
+  capabilityAuthorize: 'mobile.v1.capability.authorize',
+} as const;
 
 export const API_GATEWAY_INTERNAL_COMMANDS = {
   analytics: {
@@ -177,10 +397,10 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     rebuild: 'lpr.visit_sessions.rebuild',
   },
   operationsLedger: {
-    areasUpsert: 'operations.ledger.areas.upsert',
     exceptionsDecision: 'operations.ledger.exceptions.decision',
     events: 'operations.ledger.events',
     eventsReview: 'operations.ledger.events.review',
+    calibrationPublished: 'operations.ledger.calibration_published',
   },
   forensics: {
     searchesStart: 'forensics.searches.start',
@@ -190,11 +410,39 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
   reports: {
     run: 'reports.run',
     sendAttachment: 'reports.send_attachment',
+    summary: 'reports.summary',
+    templateData: 'reports.template_data',
+    templateHtml: 'reports.template_html',
+    upload: 'reports.upload',
   },
   alerts: {
-    acknowledge: 'alerts.acknowledge',
     create: 'alerts.create',
+    detail: ALERTS_OBJECT_INTERNAL_COMMANDS.detail,
+    acknowledge: ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge,
     notify: 'alerts.notify',
+    ingest: 'alerts.ingest',
+    mediaMetadata: 'alerts.media_metadata',
+    mediaUploadUrl: 'alerts.media_upload_url',
+  },
+  notificationDeliveries: {
+    list: 'notification-deliveries.list',
+    retry: 'notification-deliveries.retry',
+    resend: 'notification-deliveries.resend',
+  },
+  recordings: {
+    list: 'recordings.list',
+    signedUrl: 'recordings.signed_url',
+    get: 'recordings.get',
+    delete: 'recordings.delete',
+    ingest: 'recordings.ingest',
+    mediaMetadata: 'recordings.media_metadata',
+    thumbnailMetadata: 'recordings.thumbnail_metadata',
+    mediaUploadUrl: 'recordings.media_upload_url',
+    exportRequest: RECORDING_EXPORT_INTERNAL_COMMANDS.request,
+    exportRead: RECORDING_EXPORT_INTERNAL_COMMANDS.read,
+  },
+  live: {
+    cameras: 'live.cameras',
   },
 } as const;
 
@@ -208,6 +456,8 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.list,
   API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.upsert,
   API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.delete,
+  API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.list,
+  API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.replace,
   API_GATEWAY_INTERNAL_COMMANDS.analytics.lprRecognitionsIngest,
   API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessionsVisitorLog,
   API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessionsDecision,
@@ -228,18 +478,61 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.decision,
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.authorityFlag,
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.rebuild,
-  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.areasUpsert,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.events,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest,
   API_GATEWAY_INTERNAL_COMMANDS.reports.run,
   API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment,
-  API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge,
+  API_GATEWAY_INTERNAL_COMMANDS.reports.summary,
+  API_GATEWAY_INTERNAL_COMMANDS.reports.templateData,
+  API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml,
+  API_GATEWAY_INTERNAL_COMMANDS.reports.upload,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.create,
+  API_GATEWAY_INTERNAL_COMMANDS.alerts.detail,
+  API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.notify,
+  API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest,
+  API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaMetadata,
+  API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaUploadUrl,
+  API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list,
+  API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry,
+  API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.resend,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.list,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.signedUrl,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.get,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.delete,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.ingest,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaMetadata,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.thumbnailMetadata,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaUploadUrl,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.exportRequest,
+  API_GATEWAY_INTERNAL_COMMANDS.recordings.exportRead,
+  API_GATEWAY_INTERNAL_COMMANDS.live.cameras,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.me,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.sites,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.cameras,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alerts,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertDetail,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAcknowledge,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordings,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingDetail,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRequest,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRead,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisits,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisit,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisitHistory,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.dashboard,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesGet,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesUpdate,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesSelectSite,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDevicesList,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDeviceRegister,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDeviceUnregister,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.capabilityAuthorize,
 ] as const satisfies readonly InternalCommandName[];
 
 export type CriticalApiGatewayCommandName = (typeof CRITICAL_API_GATEWAY_COMMANDS)[number];
@@ -258,6 +551,10 @@ const payloadSchemas = {
     internalRpcEnvelopeSchema.extend({ body: objectBodySchema }),
   [API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.delete]:
     internalRpcEnvelopeSchema.extend({ id: nonEmptyStringSchema }),
+  [API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.list]: internalRpcEnvelopeSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.replace]: internalRpcEnvelopeSchema.extend({
+    items: z.array(objectBodySchema).max(500),
+  }),
   [API_GATEWAY_INTERNAL_COMMANDS.analytics.lprRecognitionsIngest]: internalRpcEnvelopeSchema.extend(
     { body: objectBodySchema },
   ),
@@ -298,6 +595,8 @@ const payloadSchemas = {
     .extend({
       eventId: nonEmptyStringSchema,
     }),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished]:
+    operationCalibrationPublishedSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart]: forensicsStartSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet]: internalRpcEnvelopeSchema.extend({
     id: nonEmptyStringSchema,
@@ -305,12 +604,125 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest]: forensicsCallbackSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.run]: reportRunSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment]: reportAttachmentSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge]: scopedEnvelopeSchema.extend({
-    id: nonEmptyStringSchema,
-    body: objectBodySchema.optional(),
-  }),
+  [API_GATEWAY_INTERNAL_COMMANDS.reports.summary]: reportWindowSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateData]: reportWindowSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml]: reportWindowSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.reports.upload]: reportUploadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.create]: alertPayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.alerts.detail]: alertObjectScopeSchema.extend({
+    permissionId: z.literal('alerts.alerts.read'),
+  }),
+  [API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge]: alertAcknowledgeSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.notify]: alertPayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest]: mediaIngestSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaMetadata]: mediaMetadataSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaUploadUrl]: alertMediaUploadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list]: notificationDeliveryListSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry]: notificationDeliveryListSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.resend]: notificationDeliveryListSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.list]: recordingsListSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.signedUrl]: recordingsRecordSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.get]: recordingsRecordSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.delete]: recordingsRecordSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.ingest]: mediaIngestSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaMetadata]: mediaMetadataSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.thumbnailMetadata]: mediaMetadataSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaUploadUrl]: recordingMediaUploadSchema,
+  [RECORDING_EXPORT_INTERNAL_COMMANDS.request]: recordingExportRequestSchema,
+  [RECORDING_EXPORT_INTERNAL_COMMANDS.read]: recordingExportReadSchema,
+  [RECORDING_EXPORT_INTERNAL_COMMANDS.status]: recordingExportReadSchema,
+  [RECORDING_EXPORT_INTERNAL_COMMANDS.claim]: recordingExportWorkerSchema,
+  [RECORDING_EXPORT_INTERNAL_COMMANDS.renew]: recordingExportWorkerJobSchema,
+  [RECORDING_EXPORT_INTERNAL_COMMANDS.complete]: recordingExportWorkerJobSchema.extend({
+    sizeBytes: z.number().int().positive(),
+    checksumSha256: z
+      .string()
+      .trim()
+      .regex(/^[a-fA-F0-9]{64}$/)
+      .optional(),
+  }),
+  [RECORDING_EXPORT_INTERNAL_COMMANDS.fail]: recordingExportWorkerJobSchema.extend({
+    retryable: z.boolean(),
+    code: z.string().trim().min(1).max(200).optional(),
+    message: z.string().trim().min(1).max(1000).optional(),
+  }),
+  [RECORDING_EXPORT_INTERNAL_COMMANDS.expire]: recordingExportWorkerSchema.extend({
+    limit: z.number().int().min(1).max(100).optional(),
+  }),
+  [API_GATEWAY_INTERNAL_COMMANDS.live.cameras]: liveCamerasSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.me]: mobileExperienceBaseSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.sites]: mobileExperienceBaseSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.cameras]: mobileExperienceListSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alerts]: mobileExperienceAlertsSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertDetail]: mobileExperienceObjectSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAcknowledge]: mobileExperienceObjectSchema.extend({
+    idempotencyKey: z.string().trim().min(8).max(200),
+    note: z.string().trim().min(1).max(1000).optional(),
+    requestId: z.string().trim().min(1).max(200).optional(),
+    userAgent: z.string().trim().min(1).max(500).optional(),
+  }),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordings]: mobileExperienceListSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingDetail]: mobileExperienceObjectSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRequest]: mobileExperienceBaseSchema.extend({
+    recordingId: nonEmptyStringSchema,
+    idempotencyKey: z.string().trim().min(8).max(512),
+  }),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRead]: mobileExperienceObjectSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisits]: mobileExperienceLprListSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisit]: mobileExperienceObjectSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprVisitHistory]: mobileExperienceLprHistorySchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprPlateHistory]: mobileExperienceLprPlateHistorySchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.lprTriage]: mobileExperienceObjectSchema
+    .extend(MobileV1LprTriageSchema.shape)
+    .strict(),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.dashboard]: mobileExperienceListSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsIngest]: internalRpcEnvelopeSchema
+    .extend({ event: MobileNotificationSourceEventSchema })
+    .strict(),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsList]: mobileExperienceBaseSchema
+    .extend({ query: MobileV1NotificationListQuerySchema })
+    .strict(),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsRead]: mobileExperienceBaseSchema
+    .extend({
+      notificationIds: z.array(z.string().trim().min(1).max(200)).min(1).max(100),
+    })
+    .strict(),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsReadAll]: mobileExperienceBaseSchema
+    .extend(MobileV1NotificationsReadAllSchema.shape)
+    .strict(),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.notificationsResolve]: mobileExperienceBaseSchema
+    .extend({ notificationId: z.string().trim().min(1).max(200) })
+    .strict(),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesGet]: mobileExperienceBaseSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesUpdate]: mobileExperienceBaseSchema
+    .extend(MobileV1PreferencesUpdateSchema.shape)
+    .strict(),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesSelectSite]: mobileExperienceBaseSchema
+    .extend(MobileV1SelectedSiteUpdateSchema.shape)
+    .strict(),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDevicesList]: mobileExperienceBaseSchema.extend({
+    limit: z.number().int().min(1).max(50),
+  }),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDeviceRegister]: mobileExperienceBaseSchema.extend({
+    device: z
+      .object({
+        deviceId: z.string().trim().min(16).max(200),
+        platform: z.enum(['android', 'ios']),
+        appVersion: z.string().trim().min(1).max(40),
+        osVersion: z.string().trim().min(1).max(80).optional(),
+        pushToken: z
+          .string()
+          .trim()
+          .regex(/^(?:Expo|Exponent)PushToken\[[A-Za-z0-9_-]{16,256}\]$/),
+      })
+      .strict(),
+  }),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDeviceUnregister]: mobileExperienceBaseSchema.extend({
+    deviceId: z.string().trim().min(16).max(200),
+  }),
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.capabilityAuthorize]: mobileExperienceBaseSchema.extend({
+    capability: z.enum(['streamToken', 'recordingExport', 'lnpr', 'push']),
+  }),
 } satisfies Partial<Record<InternalCommandName, z.ZodTypeAny>>;
 
 export function parseApiGatewayCommandPayload(

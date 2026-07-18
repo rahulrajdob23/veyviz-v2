@@ -2,6 +2,10 @@ import { BadRequestException, Controller, Inject, Optional } from '@nestjs/commo
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { createHash } from 'node:crypto';
 import { requireInternalServiceToken } from '../auth/internal-auth';
+import {
+  buildLprAnalyticsSummaryFact,
+  LPR_ANALYTICS_SUMMARY_FACT_TYPE,
+} from '../contracts/lpr-analytics-summary-facts';
 import { LprAuthorityService } from './lpr-authority.service';
 import { LprOutboxService } from './lpr-outbox.service';
 import { LprRecognitionMaterializer } from './lpr-recognition-materializer.service';
@@ -60,111 +64,137 @@ export class LprWriteController {
 
   @MessagePattern({ cmd: 'lpr.vehicle_policies.upsert' })
   async upsertVehiclePolicy(@Payload() payload: LprWritePayload) {
-    const accepted = await this.enqueue(payload, {
+    const command: LprOutboxCommand = {
       command: 'lpr.vehicle_policies.upsert',
       eventType: 'lpr.vehicle-policy.upsert.requested',
       aggregateType: 'lpr.vehicle-policy',
       aggregateId: (input) => this.firstNonEmpty(input.policyId, input.id, input.plateText),
-    });
-    return (
-      (await this.authorityService?.upsertVehiclePolicy(this.omitInternalToken(payload))) ??
-      accepted
+    };
+    const accepted = await this.enqueue(payload, command);
+    const applied = await this.authorityService?.upsertVehiclePolicy(
+      this.omitInternalToken(payload),
     );
+    if (applied !== undefined)
+      await this.appendAnalyticsSummary(payload, command, accepted, applied);
+    return applied ?? accepted;
   }
 
   @MessagePattern({ cmd: 'lpr.vehicle_policies.delete' })
   async deleteVehiclePolicy(@Payload() payload: LprWritePayload) {
-    const accepted = await this.enqueue(payload, {
+    const command: LprOutboxCommand = {
       command: 'lpr.vehicle_policies.delete',
       eventType: 'lpr.vehicle-policy.delete.requested',
       aggregateType: 'lpr.vehicle-policy',
       aggregateId: (input) => this.firstNonEmpty(input.policyId, input.id, input.plateText),
-    });
-    return (
-      (await this.authorityService?.deleteVehiclePolicy(this.omitInternalToken(payload))) ??
-      accepted
+    };
+    const accepted = await this.enqueue(payload, command);
+    const applied = await this.authorityService?.deleteVehiclePolicy(
+      this.omitInternalToken(payload),
     );
+    if (applied !== undefined)
+      await this.appendAnalyticsSummary(payload, command, accepted, applied);
+    return applied ?? accepted;
   }
 
   @MessagePattern({ cmd: 'lpr.purposes.replace' })
   async replacePurposes(@Payload() payload: LprWritePayload) {
-    const accepted = await this.enqueue(payload, {
+    const command: LprOutboxCommand = {
       command: 'lpr.purposes.replace',
       eventType: 'lpr.purpose-catalog.replace.requested',
       aggregateType: 'lpr.purpose-catalog',
       aggregateId: () => 'purpose-catalog',
-    });
-    return (
-      (await this.authorityService?.replacePurposes(this.omitInternalToken(payload))) ?? accepted
-    );
+    };
+    const accepted = await this.enqueue(payload, command);
+    const applied = await this.authorityService?.replacePurposes(this.omitInternalToken(payload));
+    if (applied !== undefined)
+      await this.appendAnalyticsSummary(payload, command, accepted, applied);
+    return applied ?? accepted;
   }
 
   @MessagePattern({ cmd: 'lpr.visit_sessions.visitor_log' })
   async appendVisitorLog(@Payload() payload: LprWritePayload) {
-    const accepted = await this.enqueue(payload, {
+    const command: LprOutboxCommand = {
       command: 'lpr.visit_sessions.visitor_log',
       eventType: 'lpr.visit-session.visitor-log.append.requested',
       aggregateType: 'lpr.visit-session',
       aggregateId: (input) => this.firstNonEmpty(input.visitId, input.sessionId, input.id),
-    });
-    return (
-      (await this.authorityService?.appendVisitorLog(this.omitInternalToken(payload))) ?? accepted
-    );
+    };
+    const accepted = await this.enqueue(payload, command);
+    const applied = await this.authorityService?.appendVisitorLog(this.omitInternalToken(payload));
+    if (applied !== undefined)
+      await this.appendAnalyticsSummary(payload, command, accepted, applied);
+    return applied ?? accepted;
   }
 
   @MessagePattern({ cmd: 'lpr.visit_sessions.authority_flag' })
   async flagVisitToAuthorities(@Payload() payload: LprWritePayload) {
-    const accepted = await this.enqueue(payload, {
+    const command: LprOutboxCommand = {
       command: 'lpr.visit_sessions.authority_flag',
       eventType: 'lpr.visit-session.authority-flag.requested',
       aggregateType: 'lpr.visit-session',
       aggregateId: (input) => this.firstNonEmpty(input.visitId, input.sessionId, input.id),
-    });
-    return (
-      (await this.authorityService?.flagVisitToAuthorities(this.omitInternalToken(payload))) ??
-      accepted
+    };
+    const accepted = await this.enqueue(payload, command);
+    const applied = await this.authorityService?.flagVisitToAuthorities(
+      this.omitInternalToken(payload),
     );
+    if (applied !== undefined)
+      await this.appendAnalyticsSummary(payload, command, accepted, applied);
+    return applied ?? accepted;
   }
 
   @MessagePattern({ cmd: 'lpr.visit_sessions.decision' })
   async recordVisitDecision(@Payload() payload: LprWritePayload) {
-    const accepted = await this.enqueue(payload, {
+    const command: LprOutboxCommand = {
       command: 'lpr.visit_sessions.decision',
       eventType: 'lpr.visit-session.decision.requested',
       aggregateType: 'lpr.visit-session',
       aggregateId: (input) => this.firstNonEmpty(input.visitId, input.sessionId, input.id),
+    };
+    this.requireInternal(payload);
+    const applied = await this.authorityService?.recordVisitDecision({
+      ...this.omitInternalToken(payload),
+      idempotencyKey: payload.idempotencyKey,
     });
-    return (
-      (await this.authorityService?.recordVisitDecision(this.omitInternalToken(payload))) ??
-      accepted
-    );
+    const accepted = await this.enqueue(payload, command);
+    if (applied !== undefined)
+      await this.appendAnalyticsSummary(payload, command, accepted, applied);
+    return applied ?? accepted;
   }
 
   @MessagePattern({ cmd: 'lpr.recognitions.ingest' })
   async ingestRecognition(@Payload() payload: LprWritePayload) {
-    const result = await this.enqueue(payload, {
+    const command: LprOutboxCommand = {
       command: 'lpr.recognitions.ingest',
       eventType: 'lpr.recognition.ingest.requested',
       aggregateType: 'lpr.recognition',
       aggregateId: (input) =>
         this.firstNonEmpty(input.recognitionId, input.eventId, input.sourceEventId, input.id),
-    });
+    };
+    const result = await this.enqueue(payload, command);
     const payloadWithoutToken = this.omitInternalToken(payload);
     const materialized = await this.recognitionMaterializer?.materialize(payloadWithoutToken);
+    if (materialized !== undefined) {
+      await this.appendAnalyticsSummary(payload, command, result, materialized);
+    }
     return materialized ? { ...result, materialized } : result;
   }
 
   @MessagePattern({ cmd: 'lpr.visit_sessions.rebuild' })
   async rebuildVisitSessions(@Payload() payload: LprWritePayload) {
-    const accepted = await this.enqueue(payload, {
+    const command: LprOutboxCommand = {
       command: 'lpr.visit_sessions.rebuild',
       eventType: 'lpr.visit-session.rebuild.requested',
       aggregateType: 'lpr.visit-session-rebuild',
       aggregateId: (input) => this.firstNonEmpty(input.rebuildId, input.cameraId, 'all-cameras'),
-    });
+    };
+    const accepted = await this.enqueue(payload, command);
     const rebuilt = await this.recognitionMaterializer?.rebuildVisitSessions(
       this.omitInternalToken(payload),
     );
+    if (rebuilt !== undefined) {
+      await this.appendAnalyticsSummary(payload, command, accepted, rebuilt);
+    }
     return rebuilt ? { ...accepted, rebuilt } : accepted;
   }
 
@@ -198,6 +228,96 @@ export class LprWriteController {
       eventId: record.eventId,
       status: record.status,
     };
+  }
+
+  private async appendAnalyticsSummary(
+    payload: LprWritePayload,
+    command: LprOutboxCommand,
+    accepted: { eventId: string },
+    summaryLike: unknown,
+  ) {
+    const tenantId = this.requireTenant(payload);
+    const aggregateId = this.analyticsAggregateId(tenantId, command, payload);
+    const summary = this.summaryRecord(payload, summaryLike);
+    const fact = buildLprAnalyticsSummaryFact({
+      tenantId,
+      command: command.command,
+      aggregateType: command.aggregateType,
+      aggregateId,
+      causationEventId: accepted.eventId,
+      summary,
+    });
+    await this.outbox.append({
+      tenantId,
+      eventType: LPR_ANALYTICS_SUMMARY_FACT_TYPE,
+      aggregateType: command.aggregateType,
+      aggregateId,
+      idempotencyKey: fact.idempotencyKey,
+      occurredAt: new Date(fact.occurredAt),
+      payload: fact,
+      metadata: {
+        contract: LPR_ANALYTICS_SUMMARY_FACT_TYPE,
+        consumer: 'analytics-service',
+        source: 'lpr-service',
+      },
+    });
+  }
+
+  private summaryRecord(payload: LprWritePayload, value: unknown): Record<string, unknown> {
+    const input = this.omitInternalToken(payload);
+    const result =
+      value && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : {};
+    const allowed = new Set([
+      'alertOnDetection',
+      'automateGateAccess',
+      'cameraId',
+      'deleted',
+      'deletedSessionCount',
+      'detectionCount',
+      'enabled',
+      'eventCount',
+      'existingSessionCount',
+      'id',
+      'lnprUpserted',
+      'materialized',
+      'mode',
+      'policyStatus',
+      'processed',
+      'reason',
+      'requiresClearExisting',
+      'restrictEntry',
+      'siteId',
+      'skipped',
+      'sourceEventIdHash',
+      'status',
+      'visitSessionUpserted',
+      'zoneId',
+    ]);
+    const summary: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(result)) {
+      if (allowed.has(key)) summary[key] = child;
+    }
+    const body =
+      input.body && typeof input.body === 'object' && !Array.isArray(input.body)
+        ? (input.body as Record<string, unknown>)
+        : input;
+    for (const key of ['decision', 'mode', 'enabled', 'cameraId', 'siteId', 'zoneId']) {
+      if (summary[key] === undefined && body[key] !== undefined) summary[key] = body[key];
+    }
+    return summary;
+  }
+
+  private analyticsAggregateId(
+    tenantId: string,
+    command: LprOutboxCommand,
+    payload: LprWritePayload,
+  ) {
+    const source = command.aggregateId(payload);
+    return createHash('sha256')
+      .update(`${tenantId}:${command.aggregateType}:${source}`)
+      .digest('hex');
   }
 
   private requireInternal(payload: LprWritePayload) {

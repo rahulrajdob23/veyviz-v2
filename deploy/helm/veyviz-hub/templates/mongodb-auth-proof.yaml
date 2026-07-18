@@ -1,0 +1,85 @@
+{{- $auth := .Values.mongodb.auth | default dict -}}
+{{- $proof := $auth.proofJob | default dict -}}
+{{- if and .Values.mongodb.enabled (eq ($auth.phase | default "disabled") "enforced") $proof.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongodb-authority-proof
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb-authority-proof
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "40"
+    secrets.veyviz.com/no-live-secret-values: "true"
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: {{ $proof.ttlSecondsAfterFinished | default 86400 }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mongodb-authority-proof
+        app.kubernetes.io/component: mongodb-authority-proof
+        app.kubernetes.io/part-of: veyviz-hub
+    spec:
+      serviceAccountName: mongodb
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: prove-authority
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              ANONYMOUS_URI="mongodb://{{ .Values.mongodb.name }}-0.{{ .Values.mongodb.name }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.mongodb.port }}/admin?directConnection=true"
+              if mongosh "$ANONYMOUS_URI" --quiet --eval "db.getUsers()" >/tmp/anonymous-access.log 2>&1; then
+                echo "anonymous Mongo authority access unexpectedly succeeded" >&2
+                exit 1
+              fi
+              rm -f /tmp/anonymous-access.log
+              echo "mongo-anonymous-access=denied"
+              PROVEN=0
+              {{- range .Values.mongodb.userReconcile.users }}
+              {{- if not .roles }}
+              URI="$(cat /run/secrets/veyviz/{{ .secretPath }})"
+              mongosh "$URI" --quiet --eval "const c=db.getCollection('_veyviz_authority_probe'); c.insertOne({proof:'{{ .name }}'}); if(c.countDocuments({proof:'{{ .name }}'})!==1) throw new Error('own-db-readback-failed'); c.deleteMany({proof:'{{ .name }}'});"
+              if mongosh "$URI" --quiet --eval "db.getSiblingDB('veyviz_cross_authority_denied').getCollectionNames()" >/tmp/{{ .name }}-denied.log 2>&1; then
+                echo "cross-authority access unexpectedly succeeded for {{ .name }}" >&2
+                exit 1
+              fi
+              rm -f /tmp/{{ .name }}-denied.log
+              echo "mongo-authority-proven authority={{ .name }} ownDb=readWrite crossDb=denied"
+              PROVEN=$((PROVEN + 1))
+              {{- end }}
+              {{- end }}
+              if [ "$PROVEN" -ne 14 ]; then
+                echo "expected 14 service authorities; proven=${PROVEN}" >&2
+                exit 1
+              fi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: mongodb-authority-secret-manager
+{{- end }}

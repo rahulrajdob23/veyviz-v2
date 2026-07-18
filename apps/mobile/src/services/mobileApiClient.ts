@@ -3,6 +3,8 @@ export type MobileApiError = {
   message: string;
   requestId?: string;
   retryable: boolean;
+  status?: number;
+  details?: unknown;
 };
 
 export type MobileApiResult<T> =
@@ -26,32 +28,39 @@ export type MobileRequestOptions = {
   cacheableOffline?: boolean;
 };
 
+export const UNCONFIGURED_API_BASE_URL = 'https://mobile-api-unconfigured.invalid';
+
 const READ_METHODS = new Set(['GET']);
-const MOBILE_API_PREFIX = '/api/mobile/v1';
+const CANONICAL_API_ROOTS = new Set([
+  'alerts',
+  'cameras',
+  'dashboard',
+  'iam',
+  'lpr',
+  'media',
+  'recordings',
+  'sites',
+  'zones',
+]);
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
 const MAX_REQUEST_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_GET_RETRIES = 1;
 const MAX_GET_RETRIES = 2;
 const DEFAULT_RETRY_BACKOFF_MS = 200;
 const MAX_RETRY_BACKOFF_MS = 1_000;
-const SENSITIVE_PATH_PARTS = [
-  '/auth/',
-  '/alerts',
-  '/analytics',
-  '/cameras',
-  '/dashboard',
-  '/live/',
-  '/lnpr',
-  '/notifications',
-  '/occupancy',
-  '/stream-token',
-  '/export',
-  '/media/',
-  '/recordings/',
-];
+const SENSITIVE_API_ROOTS = new Set([
+  'alerts',
+  'cameras',
+  'dashboard',
+  'iam',
+  'lpr',
+  'media',
+  'recordings',
+]);
 const OFFLINE_METADATA_PATHS = new Set([
+  '/api/sites',
+  '/api/mobile/v1/sites',
   '/app/config',
-  '/me',
   '/sites',
 ]);
 
@@ -85,28 +94,21 @@ export class MobileApiClient {
     this.sleepImpl = options.sleepImpl ?? sleep;
   }
 
-  async request<T>(
-    path: string,
-    options: MobileRequestOptions = {},
-  ): Promise<MobileApiResult<T>> {
-    if (this.isForbiddenPlatformPath(path) || this.hasUnsafePathSegments(path)) {
-      return {
-        ok: false,
-        error: {
-          code: 'MOBILE_VALIDATION_FAILED',
-          message:
-            'Native mobile requests must use /api/mobile/v1 resources, not web or platform API paths.',
-          retryable: false,
-        },
-        meta: {},
-      };
+  async request<T>(path: string, options: MobileRequestOptions = {}): Promise<MobileApiResult<T>> {
+    const canonicalPath = normalizeCanonicalPath(path);
+    if (!canonicalPath) {
+      return validationFailure(
+        'Native mobile requests must use an approved canonical /api resource.',
+      );
+    }
+
+    const baseUrl = this.baseUrl();
+    if (!baseUrl) {
+      return validationFailure('Native mobile API requests require an HTTPS base URL.');
     }
 
     const method = options.method ?? 'GET';
-    const retryCount =
-      READ_METHODS.has(method) && options.retry !== false
-        ? this.maxGetRetries
-        : 0;
+    const retryCount = READ_METHODS.has(method) && options.retry !== false ? this.maxGetRetries : 0;
     const attempts = retryCount + 1;
     let lastFailure: MobileApiError | undefined;
 
@@ -119,24 +121,24 @@ export class MobileApiClient {
       }, this.requestTimeoutMs);
 
       try {
-        const response = await this.fetchImpl(this.url(path), {
+        const response = await this.fetchImpl(`${baseUrl}${canonicalPath}`, {
           method,
           headers: {
             accept: 'application/json',
-            ...(options.body === undefined
-              ? {}
-              : { 'content-type': 'application/json' }),
+            ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
             ...(this.options.accessToken
               ? { authorization: `Bearer ${this.options.accessToken}` }
               : {}),
-            'cache-control': this.isSensitivePath(path) ? 'no-store' : 'no-cache',
+            'cache-control': isSensitivePath(canonicalPath) ? 'no-store' : 'no-cache',
           },
-          body:
-            options.body === undefined ? undefined : JSON.stringify(options.body),
+          body: options.body === undefined ? undefined : JSON.stringify(options.body),
           signal: controller.signal,
         });
         const payload = await readJson(response);
-        if (!response.ok) {
+        if (response.ok && response.status !== 204 && payload === undefined) {
+          return invalidResponseFailure(response.status);
+        }
+        if (!response.ok || hasErrorEnvelope(payload)) {
           const error = normalizeError(payload, response.status);
           if (attempt < attempts && isRetryableHttpStatus(response.status)) {
             lastFailure = error;
@@ -144,22 +146,11 @@ export class MobileApiClient {
             await this.backoff(attempt);
             continue;
           }
-          return {
-            ok: false,
-            error,
-            meta: metaFrom(payload),
-          };
-        }
-        if (hasError(payload)) {
-          return {
-            ok: false,
-            error: normalizeError(payload, response.status),
-            meta: metaFrom(payload),
-          };
+          return { ok: false, error, meta: metaFrom(payload) };
         }
         return {
           ok: true,
-          data: (payload as { data?: T }).data as T,
+          data: dataFrom<T>(payload),
           meta: metaFrom(payload),
         };
       } catch (error) {
@@ -185,58 +176,16 @@ export class MobileApiClient {
     return canPersistMobileResourceOffline(path, method);
   }
 
-  private isSensitivePath(path: string) {
-    const mobilePath = this.mobilePath(path);
-    return SENSITIVE_PATH_PARTS.some((part) => mobilePath.includes(part));
-  }
-
-  private isForbiddenPlatformPath(path: string) {
-    const resourcePath = this.resourcePath(path);
-    const firstSegment = resourcePath.split('/').filter(Boolean)[0];
-    return isForbiddenPlatformSegment(firstSegment);
-  }
-
-  private hasUnsafePathSegments(path: string) {
-    if (path.includes('\\')) {
-      return true;
-    }
-
-    return this.resourcePath(path)
-      .split('/')
-      .filter(Boolean)
-      .some((segment) => isUnsafePathSegment(segment));
-  }
-
-  private url(path: string) {
-    return `${this.baseUrl()}${this.mobilePath(path)}`;
-  }
-
   private baseUrl() {
-    const baseUrl = this.options.baseUrl.trim().replace(/[?#].*$/, '').replace(/\/+$/, '');
-    const apiPathBase = baseUrl.match(
-      /^(https?:\/\/[^/]+)(?:\/(?:api\/mobile\/v1|web-api|api)(?:\/.*)?)$/i,
-    );
-
-    if (apiPathBase) {
-      return apiPathBase[1];
+    try {
+      const parsed = new URL(this.options.baseUrl.trim());
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+        return undefined;
+      }
+      return parsed.origin;
+    } catch {
+      return undefined;
     }
-
-    return baseUrl;
-  }
-
-  private mobilePath(path: string) {
-    const suffix = this.resourcePath(path);
-    return suffix === '/' ? MOBILE_API_PREFIX : `${MOBILE_API_PREFIX}${suffix}`;
-  }
-
-  private resourcePath(path: string) {
-    const normalized = path.trim().replace(/^\/+/, '');
-    const suffix = normalized.toLowerCase().startsWith('api/mobile/v1/')
-      ? normalized.slice('api/mobile/v1/'.length)
-      : normalized === 'api/mobile/v1'
-        ? ''
-        : normalized;
-    return suffix ? `/${suffix}` : '/';
   }
 
   private async backoff(attempt: number) {
@@ -251,50 +200,119 @@ export class MobileApiClient {
 }
 
 export function canPersistMobileResourceOffline(path: string, method = 'GET') {
-  return (
+  const canonicalPath = normalizeCanonicalPath(path);
+  const logicalPath = normalizeLogicalMetadataPath(path);
+  return Boolean(
     READ_METHODS.has(method) &&
-    !isForbiddenPlatformPath(path) &&
-    !hasUnsafePathSegments(path) &&
-    OFFLINE_METADATA_PATHS.has(resourcePath(path))
+      ((canonicalPath && OFFLINE_METADATA_PATHS.has(pathnameFrom(canonicalPath))) ||
+        (logicalPath && OFFLINE_METADATA_PATHS.has(logicalPath))),
   );
 }
 
-async function readJson(response: Response) {
+export function mobileUnsupported<T>(capability: string, message: string): MobileApiResult<T> {
+  return {
+    ok: false,
+    error: {
+      code: `MOBILE_UNSUPPORTED_${capability.toUpperCase()}`,
+      message,
+      retryable: false,
+    },
+    meta: {},
+  };
+}
+
+export function mobileLocalFailure<T>(message: string): MobileApiResult<T> {
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_LOCAL_STATE_UNAVAILABLE',
+      message,
+      retryable: false,
+    },
+    meta: {},
+  };
+}
+
+async function readJson(response: Response): Promise<unknown> {
   const text = await response.text();
-  if (!text) {
-    return {};
-  }
+  if (!text) return undefined;
   try {
-    return JSON.parse(text) as Record<string, unknown>;
+    return JSON.parse(text) as unknown;
   } catch {
-    return {};
+    return undefined;
   }
 }
 
-function hasError(payload: unknown): payload is { error: unknown } {
-  return Boolean(payload && typeof payload === 'object' && 'error' in payload);
+function invalidResponseFailure<T>(status: number): MobileApiResult<T> {
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_INVALID_RESPONSE',
+      message: 'The mobile service returned an invalid response.',
+      status,
+      retryable: false,
+    },
+    meta: {},
+  };
+}
+
+function dataFrom<T>(payload: unknown): T {
+  if (isRecord(payload) && Object.prototype.hasOwnProperty.call(payload, 'data')) {
+    return payload.data as T;
+  }
+  return payload as T;
+}
+
+function hasErrorEnvelope(payload: unknown) {
+  if (!isRecord(payload) || !Object.prototype.hasOwnProperty.call(payload, 'error')) {
+    return false;
+  }
+  return payload.error !== undefined && payload.error !== null;
 }
 
 function normalizeError(payload: unknown, status: number): MobileApiError {
-  const error =
-    payload && typeof payload === 'object'
-      ? (payload as { error?: Record<string, unknown> }).error
-      : undefined;
+  if (status === 428) {
+    return {
+      code: 'LEGAL_ACCEPTANCE_REQUIRED',
+      message: readErrorMessage(payload) ?? 'Legal acceptance is required.',
+      requestId: readRequestId(payload),
+      retryable: false,
+      status,
+      details: payload,
+    };
+  }
+
+  const nestedError = isRecord(payload) && isRecord(payload.error) ? payload.error : undefined;
+  const code =
+    readNonEmptyString(nestedError?.code) ??
+    (isRecord(payload) ? readNonEmptyString(payload.code) : undefined) ??
+    `HTTP_${status}`;
   return {
-    code:
-      typeof error?.code === 'string' && error.code.trim()
-        ? error.code.trim()
-        : `HTTP_${status}`,
-    message:
-      typeof error?.message === 'string' && error.message.trim()
-        ? error.message.trim()
-        : 'Request failed.',
-    requestId:
-      typeof error?.requestId === 'string' && error.requestId.trim()
-        ? error.requestId.trim()
-        : undefined,
-    retryable: error?.retryable === true || isRetryableHttpStatus(status),
+    code,
+    message: readErrorMessage(payload) ?? 'Request failed.',
+    requestId: readRequestId(payload),
+    retryable: nestedError?.retryable === true || isRetryableHttpStatus(status),
+    status,
+    details: payload,
   };
+}
+
+function readErrorMessage(payload: unknown) {
+  if (!isRecord(payload)) return undefined;
+  const nestedError = isRecord(payload.error) ? payload.error : undefined;
+  return (
+    readNonEmptyString(nestedError?.message) ??
+    readNonEmptyString(payload.message) ??
+    readNonEmptyString(payload.detail) ??
+    readNonEmptyString(payload.title) ??
+    (typeof payload.error === 'string' ? readNonEmptyString(payload.error) : undefined)
+  );
+}
+
+function readRequestId(payload: unknown) {
+  if (!isRecord(payload)) return undefined;
+  const nestedError = isRecord(payload.error) ? payload.error : undefined;
+  return readNonEmptyString(nestedError?.requestId) ?? readNonEmptyString(payload.requestId);
 }
 
 function networkError(error: unknown, timedOut: boolean): MobileApiError {
@@ -319,9 +337,7 @@ function clampInteger(
   maximum: number,
   fallback: number,
 ) {
-  if (!Number.isFinite(value)) {
-    return fallback;
-  }
+  if (!Number.isFinite(value)) return fallback;
   return Math.min(maximum, Math.max(minimum, Math.floor(value as number)));
 }
 
@@ -330,76 +346,86 @@ function sleep(delayMs: number) {
 }
 
 function metaFrom(payload: unknown) {
-  return payload && typeof payload === 'object' && (payload as { meta?: unknown }).meta
-    ? ((payload as { meta: Record<string, unknown> }).meta)
-    : {};
+  return isRecord(payload) && isRecord(payload.meta) ? payload.meta : {};
 }
 
-function isUnsafePathSegment(segment: string) {
-  const decoded = decodePathSegment(segment);
-
-  if (!decoded) {
-    return true;
+function normalizeCanonicalPath(path: string) {
+  const value = path.trim();
+  if (!value.startsWith('/') || value.includes('\\') || /^\/\//.test(value)) {
+    return undefined;
   }
-
-  return (
-    decoded === '.' ||
-    decoded === '..' ||
-    decoded.includes('/') ||
-    decoded.includes('\\') ||
-    isForbiddenPlatformSegment(decoded)
-  );
-}
-
-function isForbiddenPlatformPath(path: string) {
-  const firstSegment = resourcePath(path).split('/').filter(Boolean)[0];
-  return isForbiddenPlatformSegment(firstSegment);
-}
-
-function hasUnsafePathSegments(path: string) {
-  if (path.includes('\\')) {
-    return true;
+  const pathname = pathnameFrom(value);
+  if (!pathname.startsWith('/api/')) {
+    return undefined;
   }
-
-  return resourcePath(path)
-    .split('/')
-    .filter(Boolean)
-    .some((segment) => isUnsafePathSegment(segment));
-}
-
-function resourcePath(path: string) {
-  const normalized = path.trim().replace(/^\/+/, '');
-  const suffix = normalized.toLowerCase().startsWith('api/mobile/v1/')
-    ? normalized.slice('api/mobile/v1/'.length)
-    : normalized === 'api/mobile/v1'
-      ? ''
-      : normalized;
-  return suffix ? `/${suffix}` : '/';
-}
-
-function isForbiddenPlatformSegment(segment?: string) {
-  if (!segment) {
-    return false;
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments.length < 2 || segments[0] !== 'api') return undefined;
+  const decoded = segments.map(decodePathSegment);
+  if (
+    decoded.some(
+      (segment) =>
+        !segment ||
+        segment === '.' ||
+        segment === '..' ||
+        segment.includes('/') ||
+        segment.includes('\\'),
+    )
+  ) {
+    return undefined;
   }
+  if (decoded[1] === 'mobile') {
+    if (decoded[2] !== 'v1') return undefined;
+    return value;
+  }
+  if (!CANONICAL_API_ROOTS.has(decoded[1] as string)) return undefined;
+  return value;
+}
 
-  const decoded = decodePathSegment(segment);
-  return decoded === 'api' || decoded === 'web-api';
+function pathnameFrom(path: string) {
+  return path.split(/[?#]/, 1)[0] ?? path;
+}
+
+function normalizeLogicalMetadataPath(path: string) {
+  const value = pathnameFrom(path.trim());
+  if (!/^\/[a-z-]+(?:\/[a-z-]+)*$/i.test(value)) return undefined;
+  return value.toLowerCase();
 }
 
 function decodePathSegment(segment: string) {
   let decoded = segment.trim().toLowerCase();
-
   for (let index = 0; index < 10; index += 1) {
     try {
       const next = decodeURIComponent(decoded).trim().toLowerCase();
-      if (next === decoded) {
-        return next;
-      }
+      if (next === decoded) return next;
       decoded = next;
     } catch {
       return undefined;
     }
   }
-
   return undefined;
+}
+
+function isSensitivePath(path: string) {
+  const root = pathnameFrom(path).split('/').filter(Boolean)[1];
+  return root === 'mobile' || Boolean(root && SENSITIVE_API_ROOTS.has(root));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function readNonEmptyString(value: unknown) {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function validationFailure<T>(message: string): MobileApiResult<T> {
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_VALIDATION_FAILED',
+      message,
+      retryable: false,
+    },
+    meta: {},
+  };
 }

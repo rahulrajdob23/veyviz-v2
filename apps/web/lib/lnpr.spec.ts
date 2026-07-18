@@ -406,18 +406,18 @@ describe('lnpr helpers', () => {
       entrySnapshot: {
         tag: 'entry',
         ts: '2026-04-13T10:30:00.000Z',
-        imageUrl: 'https://example.test/entry.jpg',
+        imageUrl: '',
       },
       exitSnapshot: {
         tag: 'exit',
         ts: '2026-04-13T10:50:00.000Z',
-        imageUrl: 'https://example.test/exit.jpg',
+        imageUrl: '',
       },
     });
     expect(ledger.data[0].recording).toMatchObject({
-      url: 'https://example.test/recording.mp4',
-      playable: true,
-      downloadable: true,
+      url: '',
+      playable: false,
+      downloadable: false,
       mimeType: 'video/mp4',
       durationSeconds: 24,
     });
@@ -559,5 +559,53 @@ describe('lnpr helpers', () => {
     expect(formatLprVisitDecisionLabel(response.data[0].latestVisitDecision?.decision)).toBe(
       'Authorized once',
     );
+  });
+  it('resolves owner media references through authenticated proxy paths and preserves states', () => {
+    const response = normalizeLnprVisitLedgerResponse({
+      data: [
+        {
+          id: 'session-media',
+          plateText: 'KL07MEDIA1',
+          normalizedPlateText: 'KL07MEDIA1',
+          cameraId: 'cam-01',
+          agentId: 'agent-01',
+          entryAt: '2026-07-17T10:00:00.000Z',
+          status: 'inside',
+          policyStatus: 'unconfigured',
+          confidence: 0.98,
+          direction: 'inbound',
+          watchlistStatus: 'unknown',
+          snapshots: [
+            {
+              tag: 'entry',
+              occurredAt: '2026-07-17T10:00:00.000Z',
+              relationRefs: { alertRef: 'alert-1' },
+              media: { state: 'available', owner: 'alerts', ref: 'alert-1' },
+            },
+            {
+              tag: 'pass',
+              occurredAt: '2026-07-17T10:01:00.000Z',
+              relationRefs: { evidenceRef: 'opaque-evidence-1' },
+              media: { state: 'processing', owner: 'alerts', reason: 'owner_resolution_required' },
+            },
+          ],
+          relationRefs: { recordingRef: 'recording-1' },
+          recording: { state: 'available', owner: 'recordings', ref: 'recording-1' },
+        },
+      ],
+    });
+
+    expect(response.data[0].snapshots).toEqual([
+      expect.objectContaining({
+        imageUrl: '/web-api/media/alerts/alert-1/preview',
+        mediaState: 'available',
+      }),
+      expect.objectContaining({ imageUrl: '', mediaState: 'processing' }),
+    ]);
+    expect(response.data[0].recording).toMatchObject({
+      url: '/web-api/media/recordings/recording-1/clip',
+      state: 'available',
+      playable: true,
+    });
   });
 });

@@ -5,13 +5,18 @@ import {
   type ReportSettingsInput,
 } from '../../services/report-settings.service';
 import { ReportsService } from '../../services/reports.service';
+import { DeliveryOutboxService } from '../../services/delivery-outbox.service';
 import {
   clamAvConfigFromEnv,
   scanBufferWithClamAv,
   validateUploadDataUrl,
 } from '../../services/upload-security';
 import { createReportI18n } from '../../i18n/report-i18n';
-import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
+import {
+  requireInternalServiceToken,
+  requireMobileNotificationSubscriber,
+  type InternalMessage,
+} from '../internal-auth';
 import { createReportRunId, type ReportRunContext } from '@veyviz/shared';
 import { createReportsNatsTenantContextFromAuthenticatedTenant } from '../../events/reports-nats-publisher';
 
@@ -107,10 +112,16 @@ export class ReportsDomainService {
   constructor(
     private readonly reportSettings: ReportSettingsService,
     private readonly reports: ReportsService,
+    private readonly deliveryOutbox: DeliveryOutboxService,
   ) {}
 
   private buildExecutionContext(
-    payload: LocaleMessage & { tenantId: string; windowMs: number; site: string },
+    payload: LocaleMessage & {
+      tenantId: string;
+      windowMs: number;
+      site: string;
+      context?: ReportRunContextMessage;
+    },
   ) {
     const now = Date.now();
     const generatedAt = new Date(now).toISOString();
@@ -130,6 +141,10 @@ export class ReportsDomainService {
       generatedAt,
       user: payload.user,
       tenant: payload.tenant,
+      source: payload.context?.source,
+      trigger: payload.context?.trigger,
+      reason: payload.context?.reason,
+      requestedBy: payload.context?.requestedBy,
     } satisfies ReportRunContext;
   }
 
@@ -235,6 +250,7 @@ export class ReportsDomainService {
       payload.email ??
       /^true/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false');
     const recipients = sendEmail ? await this.resolveRecipients(tenantId, payload) : undefined;
+    this.requireDeliveryRecipients(sendEmail, recipients);
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
     return this.reports.run(
       windowMs,
@@ -246,6 +262,64 @@ export class ReportsDomainService {
       context,
       createReportsNatsTenantContextFromAuthenticatedTenant(tenantId),
     );
+  }
+
+  async claimNotificationFacts(
+    payload: InternalMessage & { consumer?: string; limit?: number; subscriberToken?: string },
+  ) {
+    requireInternalServiceToken(payload);
+    requireMobileNotificationSubscriber(payload);
+    if (payload.consumer !== 'mobile-experience') {
+      throw new ForbiddenException('report notification consumer is not authorized');
+    }
+    return this.deliveryOutbox.claimLifecycleFacts(
+      Number.isFinite(Number(payload.limit)) ? Number(payload.limit) : 25,
+    );
+  }
+
+  async acknowledgeNotificationFact(
+    payload: InternalMessage & {
+      consumer?: string;
+      claimId?: string;
+      claimToken?: string;
+      subscriberToken?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    requireMobileNotificationSubscriber(payload);
+    if (payload.consumer !== 'mobile-experience') {
+      throw new ForbiddenException('report notification consumer is not authorized');
+    }
+    const result = await this.deliveryOutbox.acknowledgeLifecycleFact({
+      tenantId: this.requireTenant(payload),
+      claimId: this.requireText(payload.claimId, 'claimId'),
+      claimToken: this.requireText(payload.claimToken, 'claimToken'),
+    });
+    return {
+      acknowledged: Number((result as { modifiedCount?: number }).modifiedCount ?? 0) === 1,
+    };
+  }
+
+  async failNotificationFact(
+    payload: InternalMessage & {
+      consumer?: string;
+      claimId?: string;
+      claimToken?: string;
+      reason?: string;
+      subscriberToken?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    requireMobileNotificationSubscriber(payload);
+    if (payload.consumer !== 'mobile-experience') {
+      throw new ForbiddenException('report notification consumer is not authorized');
+    }
+    return this.deliveryOutbox.failLifecycleFact({
+      tenantId: this.requireTenant(payload),
+      claimId: this.requireText(payload.claimId, 'claimId'),
+      claimToken: this.requireText(payload.claimToken, 'claimToken'),
+      reason: this.requireText(payload.reason, 'reason'),
+    });
   }
 
   async upload(payload: ReportUploadMessage) {
@@ -264,6 +338,7 @@ export class ReportsDomainService {
     const link = await this.reports.storePdf(buffer, filename, tenantId);
     if (sendEmail) {
       const recipients = await this.resolveRecipients(tenantId, payload);
+      this.requireDeliveryRecipients(sendEmail, recipients);
       await this.reports.sendAttachmentOnlyEmail(
         filename,
         buffer,
@@ -306,8 +381,62 @@ export class ReportsDomainService {
       return { ok: false, skipped: true };
     }
     const recipients = await this.resolveRecipients(tenantId, payload);
+    this.requireDeliveryRecipients(sendEmail, recipients);
     await this.reports.sendAttachmentOnlyEmail(filename, buffer, payload.site, recipients, payload);
     return { ok: true, filename };
+  }
+
+  async listNotificationDeliveries(
+    payload: InternalMessage & {
+      sourceDomain?: 'alerts' | 'reports';
+      sourceId?: string;
+      deliveryJobId?: string;
+      channel?: 'email' | 'whatsapp';
+      provider?: 'smtp' | 'twilio' | 'aisensy';
+      status?: 'queued' | 'sending' | 'sent' | 'failed' | 'retry_scheduled' | 'retry_dead';
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return {
+      data: await this.deliveryOutbox.listForTenant({
+        tenantId,
+        sourceDomain: payload.sourceDomain ?? 'reports',
+        sourceId: payload.sourceId,
+        deliveryJobId: payload.deliveryJobId,
+        channel: payload.channel,
+        provider: payload.provider,
+        status: payload.status,
+      }),
+    };
+  }
+
+  async retryNotificationDeliveries(
+    payload: InternalMessage & {
+      sourceDomain?: 'alerts' | 'reports';
+      sourceId?: string;
+      deliveryJobId?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.deliveryOutbox.retryForTenant({
+      tenantId,
+      sourceDomain: payload.sourceDomain ?? 'reports',
+      sourceId: payload.sourceId,
+      deliveryJobId: payload.deliveryJobId,
+      retryAfter: new Date(),
+    });
+  }
+
+  async resendNotificationDeliveries(
+    payload: InternalMessage & {
+      sourceDomain?: 'alerts' | 'reports';
+      sourceId?: string;
+      deliveryJobId?: string;
+    },
+  ) {
+    return this.retryNotificationDeliveries(payload);
   }
 
   private requireTenant(payload: InternalMessage): string {
@@ -316,6 +445,12 @@ export class ReportsDomainService {
       throw new BadRequestException('tenantId is required');
     }
     return tenantId;
+  }
+
+  private requireText(value: unknown, field: string) {
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (!text || text.length > 512) throw new BadRequestException(field + ' is required');
+    return text;
   }
 
   private async resolveRecipients(
@@ -350,6 +485,14 @@ export class ReportsDomainService {
 
     const configuredRecipients = await this.reportSettings.getEmails(tenantId);
     return configuredRecipients.length > 0 ? configuredRecipients : [];
+  }
+
+  private requireDeliveryRecipients(sendEmail: boolean, recipients: string[] | null | undefined) {
+    if (sendEmail && (!recipients || recipients.length === 0)) {
+      throw new BadRequestException(
+        'Report email delivery requires at least one configured recipient',
+      );
+    }
   }
 
   private requireSettingsInput(payload: ReportSettingsMessage): ReportSettingsInput {

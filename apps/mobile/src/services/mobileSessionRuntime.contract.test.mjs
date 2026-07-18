@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const nodeRequire = createRequire(import.meta.url);
 
-function loadTypeScriptModule(sourcePath, cache = new Map()) {
+function loadTypeScriptModule(sourcePath, cache = new Map(), externalModules = {}) {
   const resolvedPath = path.resolve(sourcePath);
   if (cache.has(resolvedPath)) {
     return cache.get(resolvedPath).exports;
@@ -29,12 +29,15 @@ function loadTypeScriptModule(sourcePath, cache = new Map()) {
 
   const localRequire = (specifier) => {
     if (!specifier.startsWith('.')) {
+      if (Object.prototype.hasOwnProperty.call(externalModules, specifier)) {
+        return externalModules[specifier];
+      }
       return nodeRequire(specifier);
     }
 
     const candidate = path.resolve(path.dirname(resolvedPath), specifier);
     const candidatePath = fs.existsSync(candidate) ? candidate : `${candidate}.ts`;
-    return loadTypeScriptModule(candidatePath, cache);
+    return loadTypeScriptModule(candidatePath, cache, externalModules);
   };
 
   const context = vm.createContext({
@@ -50,14 +53,20 @@ function loadTypeScriptModule(sourcePath, cache = new Map()) {
   return module.exports;
 }
 
-function loadRuntime() {
-  return loadTypeScriptModule(path.join(currentDir, 'mobileSessionRuntime.ts'));
+function loadRuntime(externalModules = {}) {
+  return loadTypeScriptModule(
+    path.join(currentDir, 'mobileSessionRuntime.ts'),
+    new Map(),
+    externalModules,
+  );
 }
 
 function createSecureStorage() {
   const values = new Map();
+  const deletions = [];
   return {
     values,
+    deletions,
     async getItemAsync(key) {
       return values.get(key) ?? null;
     },
@@ -65,6 +74,7 @@ function createSecureStorage() {
       values.set(key, value);
     },
     async deleteItemAsync(key) {
+      deletions.push(key);
       values.delete(key);
     },
   };
@@ -92,6 +102,12 @@ function createCacheStorage() {
 function createApi(overrides = {}) {
   return {
     refreshSession: async () => ok(sessionTwo),
+    me: async (session) => ok({
+      principalIds: [session.principalId],
+      roles: [],
+      permissions: [],
+      scopedPermissions: [],
+    }),
     unregisterDevice: async () => ok({ unregistered: true }),
     logout: async () => ok({ loggedOut: true }),
     logoutAll: async () => ok({ loggedOutAll: true }),
@@ -105,14 +121,18 @@ const sessionOne = {
   sessionId: 'session-1',
   deviceId: 'device-1',
   tenantId: 'tenant-a',
+  principalId: 'user-a',
+  expiresAt: '2030-07-10T12:30:00.000Z',
 };
 
 const sessionTwo = {
   accessToken: 'access-token-2',
   refreshToken: 'refresh-token-2',
-  sessionId: 'session-2',
+  sessionId: 'session-1',
   deviceId: 'device-1',
   tenantId: 'tenant-a',
+  principalId: 'user-a',
+  expiresAt: '2030-07-10T12:30:00.000Z',
 };
 
 test('stores session material only through secure storage', async () => {
@@ -162,6 +182,37 @@ test('refresh success rotates stored session atomically through the BFF port', a
   assert.deepEqual(plain(await runtime.loadSession()), sessionTwo);
 });
 
+test('coalesces concurrent refreshes when Keycloak rotates refresh tokens', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  let calls = 0;
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({
+      refreshSession: async () => {
+        calls += 1;
+        await gate;
+        return ok(sessionTwo);
+      },
+    }),
+    secureStorage,
+  });
+
+  await runtime.saveSession(sessionOne);
+  const first = runtime.refreshStoredSession();
+  const second = runtime.refreshStoredSession();
+  release();
+  const [firstResult, secondResult] = await Promise.all([first, second]);
+
+  assert.equal(calls, 1);
+  assert.equal(firstResult.ok, true);
+  assert.equal(secondResult.ok, true);
+  assert.deepEqual(plain(await runtime.loadSession()), sessionTwo);
+});
+
 test('launch and foreground bootstrap restore fresh sessions and refresh expiring sessions', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
   const secureStorage = createSecureStorage();
@@ -204,7 +255,7 @@ test('bootstrap reports signed-out and refresh errors without fake authenticatio
     status: 'signed-out',
     session: null,
   });
-  await runtime.saveSession(sessionOne);
+  await runtime.saveSession({ ...sessionOne, expiresAt: '2020-01-01T00:00:00.000Z' });
   const failed = await runtime.bootstrapForForeground();
   assert.equal(failed.status, 'error');
   assert.equal(failed.error.code, 'MOBILE_SESSION_EXPIRED');
@@ -217,15 +268,14 @@ test('refresh failure clears secure auth, offline metadata, and temporary media 
   const cacheStorage = createCacheStorage();
   const runtime = new NativeMobileSessionRuntime({
     api: createApi({
-      refreshSession: async () =>
-        err('MOBILE_SESSION_EXPIRED', 'Refresh token was revoked.'),
+      refreshSession: async () => err('MOBILE_SESSION_EXPIRED', 'Refresh token was revoked.'),
     }),
     secureStorage,
     cacheStorage,
   });
 
   await runtime.saveSession(sessionOne);
-  await runtime.cacheMetadata('/me', { userId: 'user-1' });
+  await runtime.cacheMetadata('/sites', [{ id: 'site-1' }]);
   await runtime.rememberMediaHandoffForCurrentViewOnly('camera-1', { token: 'stream-token' });
   assert.equal(cacheStorage.values.size, 1);
   const result = await runtime.refreshStoredSession();
@@ -257,15 +307,40 @@ test('logout clears local state even when backend logout fails', async () => {
   assert.equal(cacheStorage.values.size, 0);
 });
 
-test('unregisters the current device before logout and cleans local state when unregister fails', async () => {
+test('logout revokes local authority before remote cleanup completes', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  let releaseLogout;
+  let logoutStarted = false;
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({
+      logout: async () => {
+        logoutStarted = true;
+        return new Promise((resolve) => {
+          releaseLogout = () => resolve(ok({ loggedOut: true }));
+        });
+      },
+    }),
+    secureStorage,
+  });
+
+  await runtime.saveSession(sessionOne);
+  const pending = runtime.logoutCurrentSession();
+  while (!logoutStarted) await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(await runtime.loadSession(), null);
+  releaseLogout();
+  assert.equal((await pending).ok, true);
+});
+
+test('logout does not call unsupported server device registration endpoints', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
   const secureStorage = createSecureStorage();
   const calls = [];
   const runtime = new NativeMobileSessionRuntime({
     api: createApi({
-      unregisterDevice: async (_session, deviceId) => {
-        calls.push(['unregister', deviceId]);
-        return err('MOBILE_UPSTREAM_UNAVAILABLE', 'Unregister failed.');
+      unregisterDevice: async () => {
+        calls.push(['unregister']);
+        return ok({});
       },
       logout: async () => {
         calls.push(['logout']);
@@ -278,9 +353,8 @@ test('unregisters the current device before logout and cleans local state when u
   await runtime.saveSession(sessionOne);
   const result = await runtime.logoutCurrentSession();
 
-  assert.equal(result.ok, false);
-  assert.equal(result.error.code, 'MOBILE_UPSTREAM_UNAVAILABLE');
-  assert.deepEqual(calls, [['unregister', 'device-1'], ['logout']]);
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, [['logout']]);
   assert.equal(await runtime.loadSession(), null);
 });
 
@@ -303,7 +377,7 @@ test('registration failure revocation clears local state in finally', async () =
   assert.equal(await runtime.loadSession(), null);
 });
 
-test('refresh exception clears secure auth and cache state', async () => {
+test('retryable refresh exception preserves secure auth and bounded offline metadata', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
   const secureStorage = createSecureStorage();
   const cacheStorage = createCacheStorage();
@@ -318,14 +392,14 @@ test('refresh exception clears secure auth and cache state', async () => {
   });
 
   await runtime.saveSession(sessionOne);
-  await runtime.cacheMetadata('/me', { userId: 'user-1' });
+  await runtime.cacheMetadata('/sites', [{ id: 'site-1' }]);
   const result = await runtime.refreshStoredSession();
 
   assert.equal(result.ok, false);
   assert.equal(result.error.code, 'MOBILE_UPSTREAM_UNAVAILABLE');
   assert.equal(result.error.retryable, true);
-  assert.equal(await runtime.loadSession(), null);
-  assert.equal(cacheStorage.values.size, 0);
+  assert.deepEqual(plain(await runtime.loadSession()), sessionOne);
+  assert.equal(cacheStorage.values.size, 1);
 });
 
 test('logout exceptions still clear secure auth and cache state', async () => {
@@ -386,20 +460,260 @@ test('offline cache is limited to approved metadata resources', async () => {
     clock: () => new Date('2026-07-08T00:00:00.000Z'),
   });
 
-  assert.equal(await runtime.cacheMetadata('/app/config', { flags: {} }), true);
-  assert.equal(await runtime.cacheMetadata('/me', { userId: 'user-1' }), true);
+  await runtime.saveSession(sessionOne);
+  assert.equal(await runtime.cacheMetadata('/app/config', { flags: {} }), false);
+  assert.equal(await runtime.cacheMetadata('/me', { userId: 'user-1' }), false);
   assert.equal(await runtime.cacheMetadata('/sites', [{ id: 'site-1' }]), true);
   assert.equal(await runtime.cacheMetadata('/dashboard', { cards: [] }), false);
-  assert.equal(await runtime.cacheMetadata('/cameras/camera-1/stream-token', { token: 'secret' }), false);
-  assert.equal(await runtime.cacheMetadata('/alerts/alert-1/acknowledge', { ok: true }, 'POST'), false);
+  assert.equal(
+    await runtime.cacheMetadata('/cameras/camera-1/stream-token', { token: 'secret' }),
+    false,
+  );
+  assert.equal(
+    await runtime.cacheMetadata('/alerts/alert-1/acknowledge', { ok: true }, 'POST'),
+    false,
+  );
 
-  assert.equal(cacheStorage.values.size, 3);
-  const cached = await runtime.readCachedMetadata('/me');
+  assert.equal(cacheStorage.values.size, 1);
+  const cached = await runtime.readCachedMetadata('/sites');
   assert.deepEqual(plain(cached), {
-    data: { userId: 'user-1' },
+    data: [{ id: 'site-1' }],
     cachedAt: '2026-07-08T00:00:00.000Z',
     stale: true,
   });
+});
+
+test('offline metadata requires a secure authenticated scope', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const cacheStorage = createCacheStorage();
+  const secureStorage = createSecureStorage();
+  const runtime = new NativeMobileSessionRuntime({ api: createApi(), secureStorage, cacheStorage });
+
+  assert.equal(await runtime.cacheMetadata('/sites', [{ id: 'site-a' }]), false);
+  assert.equal(await runtime.readCachedMetadata('/sites'), null);
+
+  await runtime.saveSession(sessionOne);
+  assert.equal(await runtime.cacheMetadata('/sites', [{ id: 'site-a' }]), true);
+  await secureStorage.deleteItemAsync('veyviz.mobile.session.v1');
+  assert.equal(await runtime.readCachedMetadata('/sites'), null);
+});
+
+test('rejects incomplete token material and preserves same-principal metadata on refresh rotation', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  const cacheStorage = createCacheStorage();
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi(),
+    secureStorage,
+    cacheStorage,
+  });
+
+  await assert.rejects(
+    runtime.saveSession({ accessToken: 'access-only' }),
+    /incomplete native mobile session/,
+  );
+  await runtime.saveSession(sessionOne);
+  await runtime.cacheMetadata('/sites', [{ id: 'site-1' }]);
+  assert.equal((await runtime.refreshStoredSession()).ok, true);
+  assert.equal(cacheStorage.values.size, 1);
+});
+
+test('Expo SecureStore uses device-only access after first unlock without interactive background prompts', async () => {
+  const calls = [];
+  const values = new Map();
+  const secureStore = {
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
+    async getItemAsync(key, options) {
+      calls.push(['get', key, options]);
+      return values.get(key) ?? null;
+    },
+    async setItemAsync(key, value, options) {
+      calls.push(['set', key, options]);
+      values.set(key, value);
+    },
+    async deleteItemAsync(key, options) {
+      calls.push(['delete', key, options]);
+      values.delete(key);
+    },
+  };
+  const { createExpoSecureSessionStorage } = loadRuntime({
+    'expo-secure-store': secureStore,
+  });
+  const storage = createExpoSecureSessionStorage();
+
+  await storage.setItemAsync('session', 'secret');
+  assert.equal(await storage.getItemAsync('session'), 'secret');
+  await storage.deleteItemAsync('session');
+
+  const authorityCalls = calls
+    .filter(([, key]) => key === 'session')
+    .map(([operation, key]) => [operation, key]);
+  assert.deepEqual(authorityCalls, [
+    ['get', 'session'],
+    ['set', 'session'],
+    ['get', 'session'],
+    ['get', 'session'],
+    ['delete', 'session'],
+  ]);
+  assert.ok(
+    calls.every(
+      ([, , options]) =>
+        options.keychainAccessible === 42 && options.requireAuthentication === false,
+    ),
+  );
+});
+
+test('Expo SecureStore chunks large encrypted values below the platform warning threshold', async () => {
+  const values = new Map();
+  const writes = [];
+  const secureStore = {
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
+    async getItemAsync(key) {
+      return values.get(key) ?? null;
+    },
+    async setItemAsync(key, value) {
+      writes.push([key, value]);
+      values.set(key, value);
+    },
+    async deleteItemAsync(key) {
+      values.delete(key);
+    },
+  };
+  const { createExpoSecureSessionStorage } = loadRuntime({ 'expo-secure-store': secureStore });
+  const storage = createExpoSecureSessionStorage();
+  const payload = 'x'.repeat(5_000);
+
+  await storage.setItemAsync('session', payload);
+  assert.equal(await storage.getItemAsync('session'), payload);
+  assert.ok(writes.every(([, value]) => value.length <= 1_800));
+  assert.equal(writes.filter(([key]) => /^session\.chunk\.[ab]\.\d+$/.test(key)).length, 3);
+  await storage.deleteItemAsync('session');
+  assert.equal(values.size, 0);
+});
+
+test('Expo SecureStore fails closed and removes a partial encrypted session', async () => {
+  const values = new Map();
+  const secureStore = {
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
+    async getItemAsync(key) {
+      return values.get(key) ?? null;
+    },
+    async setItemAsync(key, value) {
+      values.set(key, value);
+    },
+    async deleteItemAsync(key) {
+      values.delete(key);
+    },
+  };
+  const { createExpoSecureSessionStorage } = loadRuntime({ 'expo-secure-store': secureStore });
+  const storage = createExpoSecureSessionStorage();
+  await storage.setItemAsync('session', 'x'.repeat(5_000));
+  values.delete('session.chunk.a.1');
+
+  assert.equal(await storage.getItemAsync('session'), null);
+  assert.equal(values.size, 0);
+});
+
+test('Expo SecureStore retains the last committed session when a chunk rotation fails', async () => {
+  const values = new Map();
+  let failKey;
+  const secureStore = {
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
+    async getItemAsync(key) { return values.get(key) ?? null; },
+    async setItemAsync(key, value) {
+      if (key === failKey) throw new Error('injected write failure');
+      values.set(key, value);
+    },
+    async deleteItemAsync(key) { values.delete(key); },
+  };
+  const { createExpoSecureSessionStorage } = loadRuntime({ 'expo-secure-store': secureStore });
+  const storage = createExpoSecureSessionStorage();
+  const original = 'a'.repeat(5_000);
+  const replacement = 'b'.repeat(5_000);
+  await storage.setItemAsync('session', original);
+  failKey = 'session.chunk.b.1';
+
+  await assert.rejects(storage.setItemAsync('session', replacement), /injected write failure/);
+  assert.equal(await storage.getItemAsync('session'), original);
+  failKey = undefined;
+  await storage.setItemAsync('session', replacement);
+  assert.equal(await storage.getItemAsync('session'), replacement);
+});
+
+test('Expo SecureStore serializes concurrent rotations and the final write wins', async () => {
+  const values = new Map();
+  const secureStore = {
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
+    async getItemAsync(key) { return values.get(key) ?? null; },
+    async setItemAsync(key, value) {
+      await new Promise((resolve) => setTimeout(resolve, key.includes('.chunk.') ? 1 : 0));
+      values.set(key, value);
+    },
+    async deleteItemAsync(key) { values.delete(key); },
+  };
+  const { createExpoSecureSessionStorage } = loadRuntime({ 'expo-secure-store': secureStore });
+  const storage = createExpoSecureSessionStorage();
+  const first = 'a'.repeat(5_000);
+  const second = 'b'.repeat(5_000);
+  await Promise.all([storage.setItemAsync('session', first), storage.setItemAsync('session', second)]);
+  assert.equal(await storage.getItemAsync('session'), second);
+});
+
+test('Expo SecureStore reads and retires legacy v1 chunk manifests', async () => {
+  const values = new Map([
+    ['session', 'veyviz-secure-chunks-v1:2'],
+    ['session.chunk.0', 'legacy-'],
+    ['session.chunk.1', 'session'],
+  ]);
+  const secureStore = {
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
+    async getItemAsync(key) { return values.get(key) ?? null; },
+    async setItemAsync(key, value) { values.set(key, value); },
+    async deleteItemAsync(key) { values.delete(key); },
+  };
+  const { createExpoSecureSessionStorage } = loadRuntime({ 'expo-secure-store': secureStore });
+  const storage = createExpoSecureSessionStorage();
+  assert.equal(await storage.getItemAsync('session'), 'legacy-session');
+  await storage.deleteItemAsync('session');
+  assert.equal(values.size, 0);
+});
+
+test('Expo SecureStore removes the authority pointer before chunk cleanup', async () => {
+  const values = new Map();
+  let failCleanup = false;
+  const secureStore = {
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
+    async getItemAsync(key) { return values.get(key) ?? null; },
+    async setItemAsync(key, value) { values.set(key, value); },
+    async deleteItemAsync(key) {
+      if (failCleanup && key.includes('.chunk.')) throw new Error('cleanup interrupted');
+      values.delete(key);
+    },
+  };
+  const { createExpoSecureSessionStorage } = loadRuntime({ 'expo-secure-store': secureStore });
+  const storage = createExpoSecureSessionStorage();
+  await storage.setItemAsync('session', 'x'.repeat(5_000));
+  failCleanup = true;
+  await assert.rejects(storage.deleteItemAsync('session'), /cleanup interrupted/);
+  assert.equal(await storage.getItemAsync('session'), null);
+});
+
+test('clears metadata when tenant or account context changes', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const cacheStorage = createCacheStorage();
+  const secureStorage = createSecureStorage();
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi(),
+    secureStorage,
+    cacheStorage,
+  });
+
+  await runtime.saveSession(sessionOne);
+  await runtime.cacheMetadata('/sites', [{ id: 'site-1' }]);
+  await runtime.saveSession({ ...sessionOne, tenantId: 'tenant-b' });
+  assert.equal(cacheStorage.values.size, 0);
+  assert.deepEqual(secureStorage.deletions, ['veyviz.mobile.session.v1']);
+  assert.equal((await runtime.loadSession()).tenantId, 'tenant-b');
 });
 
 function ok(data) {
@@ -421,3 +735,55 @@ function err(code, message) {
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
 }
+
+
+test('a delayed refresh cannot resurrect a session after account replacement', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  let releaseRefresh;
+  const refreshResponse = new Promise((resolve) => { releaseRefresh = resolve; });
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({ refreshSession: async () => refreshResponse }),
+    secureStorage,
+    cacheStorage: createCacheStorage(),
+  });
+  await runtime.saveSession(sessionOne);
+  const oldRefresh = runtime.refreshStoredSession();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const replacement = {
+    ...sessionOne, accessToken: 'tenant-b-access', refreshToken: 'tenant-b-refresh',
+    sessionId: 'tenant-b-session', tenantId: 'tenant-b', principalId: 'user-b',
+  };
+  await runtime.saveSession(replacement);
+  releaseRefresh(ok(sessionTwo));
+  const stale = await oldRefresh;
+  assert.equal(stale.ok, false);
+  assert.equal(stale.error.code, 'MOBILE_SESSION_CONTEXT_CHANGED');
+  assert.deepEqual(plain(await runtime.loadSession()), replacement);
+});
+
+
+test('a delayed terminal refresh failure cannot delete a replacement account', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  let releaseRefresh;
+  const refreshResponse = new Promise((resolve) => { releaseRefresh = resolve; });
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({ refreshSession: async () => refreshResponse }),
+    secureStorage,
+    cacheStorage: createCacheStorage(),
+  });
+  await runtime.saveSession(sessionOne);
+  const oldRefresh = runtime.refreshStoredSession();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const replacement = {
+    ...sessionOne, accessToken: 'tenant-b-access', refreshToken: 'tenant-b-refresh',
+    sessionId: 'tenant-b-session', tenantId: 'tenant-b', principalId: 'user-b',
+  };
+  await runtime.saveSession(replacement);
+  releaseRefresh(err('MOBILE_AUTH_FAILED', 'Old refresh rejected'));
+  const stale = await oldRefresh;
+  assert.equal(stale.ok, false);
+  assert.equal(stale.error.code, 'MOBILE_SESSION_CONTEXT_CHANGED');
+  assert.deepEqual(plain(await runtime.loadSession()), replacement);
+});

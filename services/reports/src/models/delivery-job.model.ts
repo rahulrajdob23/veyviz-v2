@@ -10,6 +10,7 @@ import {
   type DeliveryProvider,
   type DeliverySourceDomain,
 } from '@veyviz/shared';
+import type { PendingReportDeliveryEvent } from './report-delivery-event.model';
 
 @Schema({
   collection: 'notification_delivery_jobs',
@@ -32,6 +33,15 @@ export class DeliveryJobEntity {
   @Prop({ required: true })
   recipientMasked!: string;
 
+  @Prop({ required: true, index: true })
+  correlationId!: string;
+
+  @Prop({ index: true })
+  requesterHash?: string;
+
+  @Prop()
+  requesterMasked?: string;
+
   @Prop({ required: true, enum: DELIVERY_CHANNELS, index: true })
   channel!: DeliveryChannel;
 
@@ -53,6 +63,37 @@ export class DeliveryJobEntity {
   @Prop()
   failureReason?: string;
 
+  @Prop({ index: true })
+  lastAttemptAt?: Date;
+
+  @Prop({ index: true })
+  acceptedAt?: Date;
+
+  @Prop({ index: true })
+  failedAt?: Date;
+
+  @Prop({ index: true })
+  lastProviderStatus?: string;
+
+  @Prop({
+    enum: ['not_started', 'pending', 'accepted', 'rejected', 'indeterminate'],
+    default: 'not_started',
+    index: true,
+  })
+  providerAcceptanceState?: string;
+
+  @Prop({ index: true })
+  providerRequestKey?: string;
+
+  @Prop({ index: true })
+  claimToken?: string;
+
+  @Prop({ index: true })
+  claimedAt?: Date;
+
+  @Prop({ index: true })
+  claimExpiresAt?: Date;
+
   @Prop({ required: true, default: 0 })
   attemptCount!: number;
 
@@ -60,7 +101,16 @@ export class DeliveryJobEntity {
   maxAttempts!: number;
 
   @Prop({ type: Object, required: true })
-  payload!: Record<string, unknown>;
+  payload?: Record<string, unknown>;
+
+  @Prop({ type: Object })
+  payloadSummary?: Record<string, unknown>;
+
+  @Prop({ type: Object })
+  pendingLifecycleEvent?: PendingReportDeliveryEvent;
+
+  @Prop({ required: true })
+  expiresAt!: Date;
 
   createdAt?: Date;
   updatedAt?: Date;
@@ -70,13 +120,30 @@ export type DeliveryJobDocument = HydratedDocument<DeliveryJobEntity>;
 
 export const DeliveryJobSchema = SchemaFactory.createForClass(DeliveryJobEntity);
 
-DeliveryJobSchema.index({ tenantId: 1, idempotencyKey: 1 }, { unique: true });
-DeliveryJobSchema.index({ tenantId: 1, status: 1, retryAfter: 1, updatedAt: 1 });
-DeliveryJobSchema.index({ tenantId: 1, sourceDomain: 1, sourceId: 1 });
-DeliveryJobSchema.index({
-  tenantId: 1,
-  sourceDomain: 1,
-  sourceId: 1,
-  channel: 1,
-  recipientHash: 1,
-});
+DeliveryJobSchema.index(
+  { tenantId: 1, idempotencyKey: 1 },
+  { name: 'delivery_job_tenant_idempotency_unique', unique: true },
+);
+DeliveryJobSchema.index(
+  { tenantId: 1, status: 1, retryAfter: 1, updatedAt: 1 },
+  { name: 'delivery_job_due_claim' },
+);
+DeliveryJobSchema.index({ status: 1, claimExpiresAt: 1 }, { name: 'delivery_job_stale_claim' });
+DeliveryJobSchema.index(
+  { tenantId: 1, sourceDomain: 1, sourceId: 1 },
+  { name: 'delivery_job_tenant_source' },
+);
+DeliveryJobSchema.index(
+  {
+    tenantId: 1,
+    sourceDomain: 1,
+    sourceId: 1,
+    channel: 1,
+    recipientHash: 1,
+  },
+  { name: 'delivery_job_tenant_source_recipient' },
+);
+DeliveryJobSchema.index(
+  { expiresAt: 1 },
+  { name: 'delivery_job_expires_ttl', expireAfterSeconds: 0 },
+);

@@ -1,0 +1,273 @@
+import {
+  All,
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Headers,
+  Inject,
+  PayloadTooLargeException,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { z } from 'zod';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import { Roles } from '../../auth/roles.decorator';
+import { Tenant } from '../../auth/tenant.decorator';
+import type { RequestUser } from '../../auth/types';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { mobileEnvelope } from './mobile-api-foundation';
+import { MobileAvailabilityGuard } from './mobile-availability.guard';
+import {
+  MOBILE_LIVE_PREVIEW_TICKET_ISSUER,
+  type MobileLivePreviewTicketIssuer,
+} from './mobile-live-preview-ticket.contract';
+import { MobileLiveService } from './mobile-live.service';
+
+const MobileWhepSessionSchema = z
+  .object({
+    cameraId: z.string().trim().min(1).max(255),
+    agentId: z.string().trim().min(1).max(160).optional(),
+    resourceId: z.string().trim().min(1).max(255).optional(),
+    quality: z.enum(['auto', 'sd']).optional(),
+  })
+  .strict();
+
+type MobileWhepSessionInput = z.infer<typeof MobileWhepSessionSchema>;
+const MobileSdPreviewTicketSchema = z
+  .object({
+    agentId: z.string().trim().min(1).max(128),
+    cameraId: z.string().trim().min(1).max(128),
+  })
+  .strict();
+type MobileSdPreviewTicketInput = z.infer<typeof MobileSdPreviewTicketSchema>;
+const MobileCompatibilityLeaseParamSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_-]{1,160}$/);
+const MobileCompatibilityLeaseReleaseSchema = z
+  .object({
+    reason: z
+      .enum([
+        'camera_changed',
+        'route_changed',
+        'page_unload',
+        'tab_hidden_timeout',
+        'playback_failed',
+      ])
+      .default('route_changed'),
+  })
+  .strict();
+type MobileCompatibilityLeaseReleaseInput = z.infer<
+  typeof MobileCompatibilityLeaseReleaseSchema
+>;
+const MobileLiveCamerasQuerySchema = z
+  .object({ siteId: z.string().trim().min(1).max(160).optional() })
+  .strict();
+type MobileLiveCamerasQuery = z.infer<typeof MobileLiveCamerasQuerySchema>;
+type MobileRequest = Request & { id?: string; user?: RequestUser };
+
+@ApiTags('mobile')
+@Controller('api/mobile/v1/live')
+@UseGuards(MobileAvailabilityGuard)
+export class MobileLiveController {
+  constructor(
+    private readonly mobileLive: MobileLiveService,
+    @Inject(MOBILE_LIVE_PREVIEW_TICKET_ISSUER)
+    private readonly wsTickets: MobileLivePreviewTicketIssuer,
+  ) {}
+
+  @Get('cameras')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  @Header('Cache-Control', 'private, max-age=5')
+  async cameras(
+    @Query(new ZodValidationPipe(MobileLiveCamerasQuerySchema))
+    query: MobileLiveCamerasQuery,
+    @Tenant() tenantId: string,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileLive.listCameras(
+        tenantId,
+        req.user,
+        requestIp(req),
+        query.siteId,
+      ),
+      req,
+    );
+  }
+
+  @Post('sessions')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  @Header('Cache-Control', 'no-store')
+  async createSession(
+    @Body(new ZodValidationPipe(MobileWhepSessionSchema))
+    input: MobileWhepSessionInput,
+    @Tenant() tenantId: string,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileLive.issueWhepSession(
+        tenantId,
+        req.user,
+        requestIp(req),
+        { cameraId: input.cameraId, agentId: input.agentId, resourceId: input.resourceId },
+      ),
+      req,
+    );
+  }
+
+  @Post('preview-tickets')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  @Header('Cache-Control', 'no-store')
+  async createPreviewTicket(
+    @Body(new ZodValidationPipe(MobileSdPreviewTicketSchema))
+    input: MobileSdPreviewTicketInput,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.wsTickets.issue(
+        req.user,
+        'sd',
+        undefined,
+        requestIp(req),
+        input,
+      ),
+      req,
+    );
+  }
+
+  @Patch('compatibility-leases/:leaseId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  async renewCompatibilityLease(
+    @Param(
+      'leaseId',
+      new ZodValidationPipe(MobileCompatibilityLeaseParamSchema),
+    )
+    leaseId: string,
+    @Tenant() tenantId: string,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileLive.renewCompatibilityLease(
+        tenantId,
+        req.user,
+        requestIp(req),
+        leaseId,
+      ),
+      req,
+    );
+  }
+
+  @Delete('compatibility-leases/:leaseId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  async releaseCompatibilityLease(
+    @Param(
+      'leaseId',
+      new ZodValidationPipe(MobileCompatibilityLeaseParamSchema),
+    )
+    leaseId: string,
+    @Body(new ZodValidationPipe(MobileCompatibilityLeaseReleaseSchema))
+    input: MobileCompatibilityLeaseReleaseInput,
+    @Tenant() tenantId: string,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileLive.releaseCompatibilityLease(
+        tenantId,
+        req.user,
+        requestIp(req),
+        leaseId,
+        input.reason,
+      ),
+      req,
+    );
+  }
+
+  @All('whep/*')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  async proxyWhep(
+    @Tenant() tenantId: string,
+    @Req() req: MobileRequest,
+    @Res() res: Response,
+    @Headers('x-veyviz-stream-token') streamToken: string | undefined,
+  ) {
+    const method = req.method.toUpperCase();
+    if (method !== 'POST' && method !== 'PATCH' && method !== 'DELETE') {
+      res.status(405).set('allow', 'POST, PATCH, DELETE').end();
+      return;
+    }
+    const whepMethod = method as 'POST' | 'PATCH' | 'DELETE';
+    const result = await this.mobileLive.proxyWhep(
+      tenantId,
+      req.user,
+      requestIp(req),
+      req.params[0] ?? '',
+      streamToken,
+      {
+        method: whepMethod,
+        body: whepMethod === 'DELETE' ? undefined : await readWhepBody(req),
+        accept: req.header('accept') ?? undefined,
+        contentType: req.header('content-type') ?? undefined,
+        ifMatch: req.header('if-match') ?? undefined,
+      },
+    );
+    res.status(result.status).set('cache-control', 'no-store');
+    if (result.contentType) res.set('content-type', result.contentType);
+    if (result.etag) res.set('etag', result.etag);
+    if (result.location) res.set('location', result.location);
+    res.send(result.body);
+  }
+}
+
+function requestIp(req: Request) {
+  return req.ip ?? req.socket?.remoteAddress;
+}
+
+async function readWhepBody(req: Request) {
+  if (Buffer.isBuffer(req.body)) return boundedBody(req.body);
+  if (typeof req.body === 'string') return boundedBody(Buffer.from(req.body));
+  if (
+    req.body &&
+    typeof req.body === 'object' &&
+    Object.keys(req.body).length > 0
+  ) {
+    throw new BadRequestException('mobile WHEP body must be SDP text');
+  }
+
+  const chunks: Buffer[] = [];
+  let length = 0;
+  for await (const chunk of req) {
+    const value = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    length += value.length;
+    if (length > 1_000_000) {
+      throw new PayloadTooLargeException(
+        'mobile WHEP SDP payload is too large',
+      );
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
+function boundedBody(value: Buffer) {
+  if (value.length > 1_000_000) {
+    throw new PayloadTooLargeException('mobile WHEP SDP payload is too large');
+  }
+  return value;
+}

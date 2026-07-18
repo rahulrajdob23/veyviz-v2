@@ -1,11 +1,11 @@
-import type { MobileApiResult } from './mobileApiClient';
-import {
-  createGlobalWhepPeerAdapter,
-  type NativeRemoteMediaStream,
-  type NativeVideoPlaybackAdapter,
-  type NativeWebRtcVideoAdapter,
-  type NativeWhepPeerAdapter,
-  type WhepPeerDescription,
+import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
+import type {
+  MobileIceServer,
+  NativeRemoteMediaStream,
+  NativeVideoPlaybackAdapter,
+  NativeWebRtcVideoAdapter,
+  NativeWhepPeerAdapter,
+  WhepPeerDescription,
 } from './mobileNativeMediaAdapter';
 import type { AuthSession } from './veyvizPorts';
 
@@ -16,6 +16,21 @@ export type {
   NativeWhepPeerAdapter,
   WhepPeerDescription,
 } from './mobileNativeMediaAdapter';
+
+export type MobileWhepSessionDescriptor = {
+  cameraId: string;
+  transport: 'whep';
+  variant: 'sd' | 'sd_h264';
+  whepEndpoint: string;
+  streamToken: string;
+  expiresAt?: string;
+  expiresInSec?: number;
+  compatibilityLease?: {
+    leaseId: string;
+    expiresAt: string;
+    renewAfterMs: number;
+  };
+};
 
 export type WhepSessionState = {
   cameraId: string;
@@ -28,14 +43,17 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   baseUrl: string;
   fetchImpl?: typeof fetch;
   mediaAdapter?: NativeWebRtcVideoAdapter;
-  createPeerConnection?: () => NativeWhepPeerAdapter | null;
+  createPeerConnection?: (iceServers?: MobileIceServer[]) => NativeWhepPeerAdapter | null;
   videoPlayback?: NativeVideoPlaybackAdapter;
+  startupTimeoutMs?: number;
+  cleanupTimeoutMs?: number;
 };
 
 export type StartLiveWhepSessionInput = {
   session: AuthSession;
   cameraId: string;
-  streamToken: string;
+  streamToken?: string;
+  stream?: MobileWhepSessionDescriptor;
 };
 
 export type PatchLiveWhepSessionInput = StartLiveWhepSessionInput & {
@@ -47,385 +65,623 @@ export type CloseLiveWhepSessionInput = StartLiveWhepSessionInput & {
   sessionId: string;
 };
 
-type ActiveWhepSession = CloseLiveWhepSessionInput & {
-  peer: NativeWhepPeerAdapter;
-  remoteStream?: NativeRemoteMediaStream;
-  unsubscribeRemoteStream?: () => void;
-  videoAttached: boolean;
-  tearingDown: boolean;
+type PendingSession = {
+  generation: number;
+  controller: AbortController;
+  peer?: NativeWhepPeerAdapter;
+  unsubscribe?: () => void;
+  connectionFailureUnsubscribe?: () => void;
+  cancel?: (reason?: string) => void;
 };
 
-const MOBILE_API_PREFIX = '/api/mobile/v1';
+type ActiveSession = {
+  cameraId: string;
+  sessionId: string;
+  endpoint: string;
+  streamToken: string;
+  accessToken: string;
+  peer: NativeWhepPeerAdapter;
+  unsubscribe?: () => void;
+  connectionFailureUnsubscribe?: () => void;
+  compatibilityLeaseId?: string;
+  compatibilityRenewAfterMs?: number;
+  compatibilityRenewTimer?: ReturnType<typeof setTimeout>;
+};
 
 export class NativeMobileWhepSessionRuntime {
   private readonly fetchImpl: typeof fetch;
-  private readonly createPeerConnection: () => NativeWhepPeerAdapter | null;
-  private readonly videoPlayback?: NativeVideoPlaybackAdapter;
-  private activeSession?: ActiveWhepSession;
+  private readonly createPeerConnection: (
+    iceServers?: MobileIceServer[],
+  ) => NativeWhepPeerAdapter | null;
+  private readonly videoPlayback: NativeVideoPlaybackAdapter;
+  private active?: ActiveSession;
+  private pending?: PendingSession;
+  private operationGeneration = 0;
 
   constructor(private readonly options: NativeMobileWhepSessionRuntimeOptions) {
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.createPeerConnection =
-      options.mediaAdapter?.createPeerConnection ??
       options.createPeerConnection ??
-      createGlobalWhepPeerAdapter;
-    this.videoPlayback = options.mediaAdapter?.videoPlayback ?? options.videoPlayback;
+      ((iceServers) => options.mediaAdapter?.createPeerConnection(iceServers) ?? null);
+    this.videoPlayback =
+      options.videoPlayback ?? options.mediaAdapter?.videoPlayback ?? missingPlayback();
   }
 
   async startLiveSession(
     input: StartLiveWhepSessionInput,
   ): Promise<MobileApiResult<WhepSessionState>> {
-    const validation = validateInput(input);
-    if (!validation.ok) return validation;
+    const descriptor = validateDescriptor(input.cameraId, input.stream);
+    if (!descriptor.ok) return descriptor;
+    await this.stopLiveSession();
 
-    if (this.activeSession) {
-      await this.stopLiveSession();
-    }
+    const generation = ++this.operationGeneration;
+    const controller = new AbortController();
+    const pending: PendingSession = { generation, controller };
+    this.pending = pending;
+    const timeoutMs = Math.max(1_000, Math.min(this.options.startupTimeoutMs ?? 15_000, 15_000));
+    const startupDeadline = Date.now() + timeoutMs;
+    let rejectStartup: ((error: Error) => void) | undefined;
+    const startupFailed = new Promise<never>((_resolve, reject) => {
+      rejectStartup = reject;
+    });
+    void startupFailed.catch(() => undefined);
+    pending.cancel = (reason = 'mobile WHEP startup was cancelled') => {
+      rejectStartup?.(new Error(reason));
+    };
+    const timeout = setTimeout(() => {
+      controller.abort();
+      pending.cancel?.('mobile WHEP startup timed out');
+    }, timeoutMs);
+    const ensureCurrent = () => {
+      if (
+        controller.signal.aborted ||
+        this.operationGeneration !== generation ||
+        this.pending !== pending
+      ) {
+        throw new Error('mobile WHEP startup was cancelled');
+      }
+    };
 
-    const peer = this.createPeerConnection();
-    if (!peer) {
-      return backendPending(
-        'Native WHEP playback requires a configured WebRTC peer adapter.',
+    const endpoint = this.resolveEndpoint(descriptor.data.whepEndpoint);
+    if (!endpoint) {
+      if (this.pending === pending) this.pending = undefined;
+      clearTimeout(timeout);
+      await this.releaseCompatibilityLease(
+        input.session.accessToken,
+        descriptor.data.compatibilityLease?.leaseId,
+        'playback_failed',
       );
+      return validationFailure('Mobile WHEP session endpoint is invalid.');
     }
 
+    let peer: NativeWhepPeerAdapter | undefined;
+    let unsubscribe: (() => void) | undefined;
+    let connectionFailureUnsubscribe: (() => void) | undefined;
+    let stage = 'network credentials';
     try {
-      const offer = normalizeOffer(await peer.createOffer());
-      if (!offer.ok) {
-        await closePeer(peer);
-        return offer;
-      }
-      await peer.setLocalDescription(offer.data);
-
-      const response = await this.fetchImpl(this.whepUrl(input.cameraId), {
-        method: 'POST',
-        headers: whepHeaders(input),
-        body: offer.data.sdp,
-      });
-      if (!response.ok) {
-        await closePeer(peer);
-        return httpError(response.status);
-      }
-
-      const answerSdp = await response.text();
-      const sessionId = parseMobileWhepSessionId(
-        response.headers.get('location'),
-        input.cameraId,
+      const iceServers = await this.fetchIceServers(
+        input.session.accessToken,
+        controller.signal,
       );
-      if (!answerSdp.trim() || !sessionId) {
-        await closePeer(peer);
-        return upstreamUnavailable(
-          'Mobile WHEP proxy returned an invalid session response.',
+      ensureCurrent();
+      if (!iceServers.ok) throw new Error('network credentials unavailable');
+
+      peer = this.createPeerConnection(iceServers.data) ?? undefined;
+      if (!peer) throw new Error('native WebRTC unavailable');
+      pending.peer = peer;
+      connectionFailureUnsubscribe = peer.subscribeToConnectionFailure?.((state) => {
+        if (this.pending === pending) {
+          pending.cancel?.(`native WebRTC peer ${state}`);
+        } else if (this.active?.peer === peer) {
+          void this.stopLiveSession();
+        }
+      });
+      pending.connectionFailureUnsubscribe = connectionFailureUnsubscribe;
+
+      let resolveRemoteTrack: (() => void) | undefined;
+      let rejectRemoteTrack: ((error: Error) => void) | undefined;
+      const remoteTrackAttached = new Promise<void>((resolve, reject) => {
+        resolveRemoteTrack = resolve;
+        rejectRemoteTrack = reject;
+      });
+      unsubscribe = peer.subscribeToRemoteStream?.((stream) => {
+        if (this.operationGeneration !== generation || this.pending !== pending) return;
+        void Promise.resolve(this.videoPlayback.attachRemoteStream(stream)).then(
+          () => resolveRemoteTrack?.(),
+          () => rejectRemoteTrack?.(new Error('remote video track could not be attached')),
+        );
+      });
+      pending.unsubscribe = unsubscribe;
+      if (!unsubscribe) throw new Error('remote video track subscription unavailable');
+
+      stage = 'peer offer';
+      const offer = normalizeDescription(await peer.createOffer(), 'offer');
+      ensureCurrent();
+      if (!offer) throw new Error('offer unavailable');
+      stage = 'local description';
+      await peer.setLocalDescription(offer);
+      ensureCurrent();
+      await peer.waitForIceGatheringComplete?.(Math.min(8_000, timeoutMs));
+      ensureCurrent();
+      const gatheredOffer = peer.getLocalDescription?.() ?? offer;
+
+      stage = 'gateway negotiation';
+      const response = await this.fetchImpl(endpoint, {
+        method: 'POST',
+        headers: this.headers(input.session.accessToken, descriptor.data.streamToken, {
+          accept: 'application/sdp',
+          'content-type': 'application/sdp',
+        }),
+        body: gatheredOffer.sdp,
+        signal: controller.signal,
+      });
+      ensureCurrent();
+      const answer = await response.text();
+      ensureCurrent();
+      const sessionEndpoint = this.resolveSessionEndpoint(
+        response.headers.get('location'),
+        endpoint,
+      );
+      const hasSdpAnswer = answer.trimStart().startsWith('v=');
+      if (!response.ok || !sessionEndpoint || !hasSdpAnswer) {
+        throw new Error(
+          `WHEP negotiation failed (status=${response.status}, location=${Boolean(sessionEndpoint)}, sdp=${hasSdpAnswer})`,
         );
       }
-
-      const active: ActiveWhepSession = {
-        ...input,
-        sessionId,
-        peer,
-        videoAttached: false,
-        tearingDown: false,
-      };
-      active.unsubscribeRemoteStream = peer.subscribeToRemoteStream?.((stream) => {
-        void this.retainAndAttachRemoteStream(active, stream);
-      });
-      this.activeSession = active;
-
-      try {
-        await peer.setRemoteDescription({ type: 'answer', sdp: answerSdp });
-      } catch {
-        await this.teardownActiveSession(active);
-        await this.deleteWhepSession(active);
-        return upstreamUnavailable('Native WebRTC peer rejected the WHEP answer.');
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        console.warn(`Veyviz WHEP answer candidates: ${summarizeIceCandidates(answer)}`);
       }
+      stage = 'remote description';
+      await peer.setRemoteDescription({ type: 'answer', sdp: answer });
+      ensureCurrent();
+      stage = 'remote video track';
+      await Promise.race([remoteTrackAttached, startupFailed]);
+      ensureCurrent();
+      stage = 'renderable video';
+      if (!peer.waitForRenderableMedia) {
+        throw new Error('native WebRTC renderability evidence unavailable');
+      }
+      await Promise.race([
+        peer.waitForRenderableMedia(Math.max(1, startupDeadline - Date.now())),
+        startupFailed,
+      ]);
+      ensureCurrent();
 
+      const sessionId = sessionEndpoint.split('/').filter(Boolean).at(-1) || 'whep';
+      this.pending = undefined;
+      this.active = {
+        cameraId: descriptor.data.cameraId,
+        sessionId,
+        endpoint: sessionEndpoint,
+        streamToken: descriptor.data.streamToken,
+        accessToken: input.session.accessToken,
+        peer,
+        unsubscribe,
+        connectionFailureUnsubscribe,
+        compatibilityLeaseId: descriptor.data.compatibilityLease?.leaseId,
+        compatibilityRenewAfterMs: descriptor.data.compatibilityLease?.renewAfterMs,
+      };
+      this.scheduleCompatibilityRenewal(this.active);
       return {
         ok: true,
         data: {
-          cameraId: input.cameraId,
+          cameraId: descriptor.data.cameraId,
           sessionId,
           status: 'connected',
           transport: 'whep',
         },
         meta: {},
       };
-    } catch {
-      await closePeer(peer);
-      return upstreamUnavailable('Native WHEP playback could not be started.');
+    } catch (caught) {
+      const cancelled = controller.signal.aborted || this.operationGeneration !== generation;
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        const message = caught instanceof Error ? caught.message.slice(0, 160) : 'unknown error';
+        console.warn(`Veyviz WHEP negotiation failed: ${message}`);
+      }
+      if (this.pending === pending) this.pending = undefined;
+      unsubscribe?.();
+      connectionFailureUnsubscribe?.();
+      if (peer) await closePeer(peer);
+      if (!cancelled) await this.videoPlayback.detachRemoteStream();
+      await this.releaseCompatibilityLease(
+        input.session.accessToken,
+        descriptor.data.compatibilityLease?.leaseId,
+        'playback_failed',
+      );
+      return cancelled
+        ? unavailable('Mobile live video startup was cancelled or timed out.')
+        : unavailable(
+            typeof __DEV__ !== 'undefined' && __DEV__
+              ? `Mobile live video failed during ${stage}: ${safeDiagnosticMessage(caught)}`
+              : 'Mobile live video could not be started.',
+          );
+    } finally {
+      clearTimeout(timeout);
     }
   }
-
   async patchLiveSession(
     input: PatchLiveWhepSessionInput,
   ): Promise<MobileApiResult<{ patched: true }>> {
-    const validation = validateInput(input);
-    if (!validation.ok) return validation;
-    if (!input.sessionId.trim() || !input.sdpFragment.trim()) {
-      return validationError('Mobile WHEP session id and SDP fragment are required.');
+    const active = this.active;
+    if (!active || active.sessionId !== input.sessionId || !input.sdpFragment.trim()) {
+      return validationFailure('No matching mobile WHEP session is active.');
     }
-
     try {
-      const response = await this.fetchImpl(
-        this.whepSessionUrl(input.cameraId, input.sessionId),
-        {
-          method: 'PATCH',
-          headers: whepHeaders(input),
-          body: input.sdpFragment,
-        },
-      );
-      if (!response.ok) return httpError(response.status);
+      const response = await this.fetchImpl(active.endpoint, {
+        method: 'PATCH',
+        headers: this.headers(active.accessToken, active.streamToken, {
+          'content-type': 'application/trickle-ice-sdpfrag',
+          'if-match': '*',
+        }),
+        body: input.sdpFragment,
+      });
+      if (!response.ok) return unavailable('Mobile live video could not be updated.');
       return { ok: true, data: { patched: true }, meta: {} };
     } catch {
-      return upstreamUnavailable('Mobile WHEP session update failed.');
+      return unavailable('Mobile live video could not be updated.');
     }
   }
 
   async closeLiveSession(
     input: CloseLiveWhepSessionInput,
   ): Promise<MobileApiResult<{ closed: true }>> {
-    const validation = validateInput(input);
-    if (!validation.ok) return validation;
-    if (!input.sessionId.trim()) {
-      return validationError('Mobile WHEP session id is required.');
+    if (this.active && this.active.sessionId !== input.sessionId) {
+      return validationFailure('No matching mobile WHEP session is active.');
     }
-
-    const active = this.activeSession;
-    if (
-      active &&
-      active.cameraId === input.cameraId &&
-      active.sessionId === input.sessionId
-    ) {
-      await this.teardownActiveSession(active);
-    }
-    return this.deleteWhepSession(input);
-  }
-
-  async stopLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
-    const active = this.activeSession;
-    if (!active) {
-      return { ok: true, data: { closed: true }, meta: {} };
-    }
-    await this.teardownActiveSession(active);
-    return this.deleteWhepSession(active);
-  }
-
-  async handleAppStateChange(state: 'active' | 'background' | 'inactive') {
-    return state === 'active'
-      ? ({ ok: true, data: { closed: true }, meta: {} } as const)
-      : this.stopLiveSession();
-  }
-
-  async handleNavigationAway() {
     return this.stopLiveSession();
   }
 
-  async dispose() {
+  async stopLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
+    this.operationGeneration += 1;
+    const pending = this.pending;
+    this.pending = undefined;
+    pending?.controller.abort();
+    pending?.cancel?.();
+
+    const active = this.active;
+    this.active = undefined;
+    if (active?.compatibilityRenewTimer) clearTimeout(active.compatibilityRenewTimer);
+
+    pending?.unsubscribe?.();
+    pending?.connectionFailureUnsubscribe?.();
+    active?.unsubscribe?.();
+    active?.connectionFailureUnsubscribe?.();
+    if (pending?.peer) await closePeer(pending.peer);
+    if (active?.peer && active.peer !== pending?.peer) await closePeer(active.peer);
+    if (pending || active) await this.videoPlayback.detachRemoteStream();
+
+    if (active) {
+      await Promise.all([
+        this.runBoundedCleanup(
+          this.fetchImpl(active.endpoint, {
+            method: 'DELETE',
+            headers: this.headers(active.accessToken, active.streamToken),
+          }),
+        ),
+        this.releaseCompatibilityLease(
+          active.accessToken,
+          active.compatibilityLeaseId,
+          'route_changed',
+        ),
+      ]);
+    }
+    return closed();
+  }
+  async releaseUnusedCompatibilityLease(
+    input: StartLiveWhepSessionInput,
+  ): Promise<MobileApiResult<{ closed: true }>> {
+    const descriptor = validateDescriptor(input.cameraId, input.stream);
+    if (!descriptor.ok) return descriptor;
+    await this.releaseCompatibilityLease(
+      input.session.accessToken,
+      descriptor.data.compatibilityLease?.leaseId,
+      'route_changed',
+    );
+    return closed();
+  }
+
+  handleAppStateChange(state: 'active' | 'background' | 'inactive') {
+    return state === 'active' ? Promise.resolve(closed()) : this.stopLiveSession();
+  }
+
+  handleNavigationAway() {
+    return this.stopLiveSession();
+  }
+
+  dispose() {
     return this.stopLiveSession();
   }
 
   hasActiveSession() {
-    return Boolean(this.activeSession);
+    return Boolean(this.active);
   }
 
-  private async retainAndAttachRemoteStream(
-    active: ActiveWhepSession,
-    stream: NativeRemoteMediaStream,
-  ) {
-    if (this.activeSession !== active) return;
-    active.remoteStream = stream;
-    if (!this.videoPlayback) return;
-
+  private resolveEndpoint(value: string) {
+    if (!value.startsWith('/api/mobile/v1/live/whep/')) return undefined;
     try {
-      active.videoAttached = true;
-      await this.videoPlayback.attachRemoteStream(stream);
-      if (
-        this.activeSession !== active &&
-        !active.tearingDown &&
-        active.videoAttached
-      ) {
-        await this.videoPlayback.detachRemoteStream();
-        active.videoAttached = false;
-      }
+      return new URL(value, normalizedBaseUrl(this.options.baseUrl)).toString();
     } catch {
-      await this.teardownActiveSession(active);
-      await this.deleteWhepSession(active);
+      return undefined;
     }
   }
 
-  private async teardownActiveSession(active: ActiveWhepSession) {
-    if (active.tearingDown) return;
-    active.tearingDown = true;
-    if (this.activeSession === active) {
-      this.activeSession = undefined;
+  private resolveSessionEndpoint(location: string | null, requestEndpoint: string) {
+    if (!location) return undefined;
+    try {
+      const resolved = new URL(location, requestEndpoint);
+      const base = new URL(normalizedBaseUrl(this.options.baseUrl));
+      if (
+        resolved.origin !== base.origin ||
+        !resolved.pathname.startsWith('/api/mobile/v1/live/whep/') ||
+        resolved.search ||
+        resolved.hash
+      ) {
+        return undefined;
+      }
+      return resolved.toString();
+    } catch {
+      return undefined;
     }
-    active.unsubscribeRemoteStream?.();
-    active.unsubscribeRemoteStream = undefined;
-    active.remoteStream = undefined;
-    if (active.videoAttached && this.videoPlayback) {
-      await Promise.resolve(this.videoPlayback.detachRemoteStream()).catch(
-        () => undefined,
-      );
-      active.videoAttached = false;
-    }
-    await closePeer(active.peer);
   }
 
-  private async deleteWhepSession(input: CloseLiveWhepSessionInput) {
+  private headers(accessToken: string, streamToken: string, extra: Record<string, string> = {}) {
+    return {
+      authorization: `Bearer ${accessToken}`,
+      'x-veyviz-stream-token': streamToken,
+      'cache-control': 'no-store',
+      ...extra,
+    };
+  }
+
+  private scheduleCompatibilityRenewal(active: ActiveSession) {
+    if (!active.compatibilityLeaseId || !active.compatibilityRenewAfterMs) return;
+    const delayMs = Math.max(5_000, Math.min(active.compatibilityRenewAfterMs, 60_000));
+    active.compatibilityRenewTimer = setTimeout(() => {
+      void this.renewCompatibilityLease(active);
+    }, delayMs);
+  }
+
+  private async renewCompatibilityLease(active: ActiveSession) {
+    if (this.active !== active || !active.compatibilityLeaseId) return;
     try {
       const response = await this.fetchImpl(
-        this.whepSessionUrl(input.cameraId, input.sessionId),
+        this.compatibilityLeaseEndpoint(active.compatibilityLeaseId),
         {
-          method: 'DELETE',
-          headers: whepHeaders(input),
+          method: 'PATCH',
+          headers: {
+            authorization: `Bearer ${active.accessToken}`,
+            'cache-control': 'no-store',
+          },
         },
       );
-      if (!response.ok) return httpError(response.status);
-      return { ok: true as const, data: { closed: true as const }, meta: {} };
+      if (!response.ok) {
+        await this.stopLiveSession();
+        return;
+      }
+      this.scheduleCompatibilityRenewal(active);
     } catch {
-      return upstreamUnavailable('Mobile WHEP session close failed.');
+      await this.stopLiveSession();
     }
   }
 
-  private whepUrl(cameraId: string) {
-    return `${this.baseUrl()}${MOBILE_API_PREFIX}/cameras/${encodePathSegment(
-      cameraId,
-    )}/whep`;
-  }
-
-  private whepSessionUrl(cameraId: string, sessionId: string) {
-    return `${this.whepUrl(cameraId)}/sessions/${encodePathSegment(sessionId)}`;
-  }
-
-  private baseUrl() {
-    const baseUrl = this.options.baseUrl.trim().replace(/[?#].*$/, '').replace(/\/+$/, '');
-    const apiPathBase = baseUrl.match(
-      /^(https?:\/\/[^/]+)(?:\/(?:api\/mobile\/v1|web-api|api)(?:\/.*)?)$/i,
+  private async releaseCompatibilityLease(
+    accessToken: string,
+    leaseId: string | undefined,
+    reason: 'route_changed' | 'playback_failed',
+  ) {
+    if (!leaseId) return;
+    await this.runBoundedCleanup(
+      this.fetchImpl(this.compatibilityLeaseEndpoint(leaseId), {
+        method: 'DELETE',
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          'cache-control': 'no-store',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ reason }),
+      }),
     );
-
-    return apiPathBase ? apiPathBase[1] : baseUrl;
   }
+
+  private async runBoundedCleanup(task: Promise<unknown>) {
+    const timeoutMs = Math.max(10, Math.min(this.options.cleanupTimeoutMs ?? 1_500, 2_000));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        Promise.resolve(task).catch(() => undefined),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, timeoutMs);
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  private compatibilityLeaseEndpoint(leaseId: string) {
+    return new URL(
+      `/api/mobile/v1/live/compatibility-leases/${encodeURIComponent(leaseId)}`,
+      normalizedBaseUrl(this.options.baseUrl),
+    ).toString();
+  }
+
+  private async fetchIceServers(
+    accessToken: string,
+    signal?: AbortSignal,
+  ): Promise<MobileApiResult<MobileIceServer[]>> {
+    let endpoint: string;
+    try {
+      endpoint = new URL('/signaling/ice', normalizedBaseUrl(this.options.baseUrl)).toString();
+    } catch {
+      return validationFailure('Mobile live service URL is invalid.');
+    }
+    try {
+      const response = await this.fetchImpl(endpoint, {
+        method: 'GET',
+        headers: {
+          accept: 'application/json',
+          authorization: `Bearer ${accessToken}`,
+          'cache-control': 'no-store',
+        },
+        signal,
+      });
+      if (!response.ok) {
+        if (typeof __DEV__ !== 'undefined' && __DEV__) {
+          console.warn(`Veyviz ICE request failed: status=${response.status}`);
+        }
+        return unavailable('Mobile live network credentials are unavailable.');
+      }
+      const payload = (await response.json()) as { iceServers?: unknown };
+      const iceServers = normalizeIceServers(payload.iceServers);
+      return iceServers.length
+        ? { ok: true, data: iceServers, meta: {} }
+        : unavailable('Mobile live network credentials are unavailable.');
+    } catch {
+      return unavailable('Mobile live network credentials are unavailable.');
+    }
+  }
+}
+
+function normalizeIceServers(value: unknown): MobileIceServer[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 8).flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return [];
+    const candidate = entry as Record<string, unknown>;
+    const rawUrls =
+      typeof candidate.urls === 'string'
+        ? [candidate.urls]
+        : Array.isArray(candidate.urls)
+          ? candidate.urls
+          : [];
+    const urls = rawUrls
+      .filter((url): url is string => typeof url === 'string')
+      .map((url) => url.trim())
+      .filter((url) => /^(?:stun|turn|turns):/i.test(url) && url.length <= 2048)
+      .slice(0, 8);
+    if (!urls.length) return [];
+    const username =
+      typeof candidate.username === 'string' && candidate.username.length <= 512
+        ? candidate.username
+        : undefined;
+    const credential =
+      typeof candidate.credential === 'string' && candidate.credential.length <= 1024
+        ? candidate.credential
+        : undefined;
+    return [{ urls, ...(username ? { username } : {}), ...(credential ? { credential } : {}) }];
+  });
+}
+
+function summarizeIceCandidates(sdp: string) {
+  const candidates = sdp
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('a=candidate:'))
+    .map((line) => {
+      const fields = line.trim().split(/\s+/);
+      const protocol = (fields[2] ?? 'unknown').toLowerCase();
+      const address = fields[4] ?? '';
+      const typeIndex = fields.indexOf('typ');
+      const type = typeIndex >= 0 ? (fields[typeIndex + 1] ?? 'unknown') : 'unknown';
+      const addressClass = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address)
+        ? 'private'
+        : /^\d{1,3}(?:\.\d{1,3}){3}$/.test(address)
+          ? 'public'
+          : 'hostname';
+      return `${type}/${protocol}/${addressClass}`;
+    });
+  return candidates.length ? Array.from(new Set(candidates)).join(',') : 'none';
+}
+
+function safeDiagnosticMessage(value: unknown) {
+  const message = value instanceof Error ? value.message : 'unknown error';
+  return message
+    .replace(/https?:\/\/\S+/gi, '[url]')
+    .replace(/[A-Za-z0-9_-]{24,}/g, '[redacted]')
+    .slice(0, 160);
 }
 
 export function createNativeWhepSessionRuntimeFromEnv(
   options: Partial<NativeMobileWhepSessionRuntimeOptions> = {},
 ) {
   return new NativeMobileWhepSessionRuntime({
-    baseUrl:
-      options.baseUrl ??
-      process.env.EXPO_PUBLIC_API_BASE_URL ??
-      'http://localhost:3000',
-    fetchImpl: options.fetchImpl,
-    mediaAdapter: options.mediaAdapter,
-    createPeerConnection: options.createPeerConnection,
-    videoPlayback: options.videoPlayback,
+    ...options,
+    baseUrl: options.baseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? UNCONFIGURED_API_BASE_URL,
   });
 }
 
-function validateInput(input: StartLiveWhepSessionInput) {
-  if (!input.session.accessToken?.trim()) {
-    return validationError('A native mobile session is required for WHEP playback.');
+function validateDescriptor(
+  cameraId: string,
+  descriptor: MobileWhepSessionDescriptor | undefined,
+): MobileApiResult<MobileWhepSessionDescriptor> {
+  if (
+    descriptor?.transport !== 'whep' ||
+    (descriptor.variant !== 'sd' && descriptor.variant !== 'sd_h264') ||
+    descriptor.cameraId?.trim() !== cameraId.trim() ||
+    !descriptor.streamToken?.trim() ||
+    !descriptor.whepEndpoint?.trim()
+  ) {
+    return validationFailure('Mobile WHEP session data is invalid.');
   }
-  if (!input.cameraId.trim() || !input.streamToken.trim()) {
-    return validationError('Camera id and stream token are required for WHEP playback.');
+  if (descriptor.expiresAt && Date.parse(descriptor.expiresAt) <= Date.now()) {
+    return validationFailure('Mobile WHEP session has expired.');
   }
-  return { ok: true as const, data: true, meta: {} };
+  const lease = descriptor.compatibilityLease;
+  if (
+    (descriptor.variant === 'sd_h264' &&
+      (!lease ||
+        !/^[A-Za-z0-9_-]{1,160}$/.test(lease.leaseId) ||
+        !Number.isFinite(lease.renewAfterMs) ||
+        lease.renewAfterMs < 1_000 ||
+        Date.parse(lease.expiresAt) <= Date.now())) ||
+    (descriptor.variant === 'sd' && lease)
+  ) {
+    return validationFailure('Mobile WHEP compatibility lease is invalid.');
+  }
+  return { ok: true, data: descriptor, meta: {} };
 }
 
-function normalizeOffer(
-  offer: WhepPeerDescription | string,
-): MobileApiResult<WhepPeerDescription> {
-  const sdp = typeof offer === 'string' ? offer : offer.sdp;
-  if (!sdp.trim()) {
-    return validationError('Native WebRTC peer adapter returned an empty WHEP offer.');
-  }
-  return {
-    ok: true,
-    data: { type: 'offer', sdp },
-    meta: {},
-  };
+function normalizeDescription(value: WhepPeerDescription | string, type: 'offer' | 'answer') {
+  if (typeof value === 'string') return value.trim() ? { type, sdp: value } : undefined;
+  return value?.type === type && value.sdp?.trim() ? value : undefined;
 }
 
-function whepHeaders(input: StartLiveWhepSessionInput) {
-  return {
-    accept: 'application/sdp',
-    authorization: `Bearer ${input.session.accessToken}`,
-    'cache-control': 'no-store',
-    'content-type': 'application/sdp',
-    'x-veyviz-stream-token': input.streamToken,
-  };
-}
-
-function parseMobileWhepSessionId(location: string | null, cameraId: string) {
-  if (!location) return undefined;
-  try {
-    const parsed = new URL(location, 'https://mobile.local');
-    const expectedPrefix = `${MOBILE_API_PREFIX}/cameras/${encodePathSegment(
-      cameraId,
-    )}/whep/sessions/`;
-    if (!parsed.pathname.startsWith(expectedPrefix)) {
-      return undefined;
-    }
-    const sessionId = decodeURIComponent(parsed.pathname.slice(expectedPrefix.length));
-    return sessionId && !sessionId.includes('/') && !sessionId.includes('\\')
-      ? sessionId
-      : undefined;
-  } catch {
-    return undefined;
-  }
+function normalizedBaseUrl(baseUrl: string) {
+  const parsed = new URL(baseUrl);
+  if (parsed.protocol !== 'https:') throw new Error('secure base URL required');
+  parsed.pathname = '/';
+  parsed.search = '';
+  parsed.hash = '';
+  return parsed.toString();
 }
 
 async function closePeer(peer: NativeWhepPeerAdapter) {
-  await Promise.resolve(peer.close()).catch(() => undefined);
+  await peer.close();
 }
 
-function encodePathSegment(value: string) {
-  return encodeURIComponent(value.trim());
+function missingPlayback(): NativeVideoPlaybackAdapter {
+  return {
+    attachRemoteStream: () => {
+      throw new Error('native video playback is unavailable');
+    },
+    detachRemoteStream: () => undefined,
+  };
 }
 
-function validationError(message: string): MobileApiResult<never> {
+function closed(): MobileApiResult<{ closed: true }> {
+  return { ok: true, data: { closed: true }, meta: {} };
+}
+
+function unavailable<T>(message: string): MobileApiResult<T> {
   return {
     ok: false,
-    error: {
-      code: 'MOBILE_VALIDATION_FAILED',
-      message,
-      retryable: false,
-    },
+    error: { code: 'MOBILE_WHEP_UNAVAILABLE', message, retryable: true },
     meta: {},
   };
 }
 
-function backendPending(message: string): MobileApiResult<never> {
+function validationFailure<T>(message: string): MobileApiResult<T> {
   return {
     ok: false,
-    error: {
-      code: 'MOBILE_ACTION_BACKEND_PENDING',
-      message,
-      retryable: false,
-    },
-    meta: {},
-  };
-}
-
-function upstreamUnavailable(message: string): MobileApiResult<never> {
-  return {
-    ok: false,
-    error: {
-      code: 'MOBILE_UPSTREAM_UNAVAILABLE',
-      message,
-      retryable: true,
-    },
-    meta: {},
-  };
-}
-
-function httpError(status: number): MobileApiResult<never> {
-  return {
-    ok: false,
-    error: {
-      code: `HTTP_${status}`,
-      message: 'Mobile WHEP proxy request failed.',
-      retryable: status >= 500,
-    },
+    error: { code: 'MOBILE_VALIDATION_FAILED', message, retryable: false },
     meta: {},
   };
 }

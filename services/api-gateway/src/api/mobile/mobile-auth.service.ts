@@ -1,403 +1,554 @@
+import { readFileSync } from 'node:fs';
 import {
+  ForbiddenException,
+  Logger,
   Injectable,
-  NotImplementedException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
-import { decodeJwt } from 'jose';
-import { createHmac, randomUUID } from 'node:crypto';
-import {
-  sendNestTcpInternalRpc,
-  SINGLE_TRANSIENT_TCP_RETRY,
-} from '../../common/internal-rpc-client';
-import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import type {
-  MobileLoginInput,
-  MobileLogoutAllInput,
-  MobileLogoutInput,
-  MobileRefreshInput,
-} from './mobile-auth.schemas';
+  MobileV1AuthCodeInput,
+  MobileV1AuthLoginInput,
+  MobileV1AuthRefreshInput,
+  MobileV1NativeCredentialInput,
+  MobileV1LogoutInput,
+  MobileV1TenantDiscoveryInput,
+  MobileV1TenantDiscoveryResponse,
+} from '@veyviz/contracts';
 import type { RequestUser } from '../../auth/types';
+import { JwtAssertionVerifierService } from '../../security/jwt-assertion-verifier.service';
+import { IamService } from '../iam/iam.service';
 
-type MobileTokenResponse = {
+type KeycloakTokenResponse = {
   access_token?: string;
   refresh_token?: string;
   expires_in?: number;
   refresh_expires_in?: number;
-  session_state?: string;
-  sid?: string;
   id_token?: string;
+  session_state?: string;
 };
 
-type MobileAuthSuccess = {
-  data: {
-    accessToken: string;
-    expiresAt: string;
-    refreshToken: string;
-    refreshExpiresAt?: string;
-    sessionId: string;
-    deviceId: string;
-    requiresMfa: false;
-  };
-  meta: Record<string, unknown>;
-};
-
-type RequestContext = {
-  requestId?: string;
-  sourceIp?: string;
-  userAgent?: string;
-};
-
-type VerifiedRefreshSession = {
-  data?: {
-    tenantId?: string;
-    principalSub?: string;
-    sessionId?: string;
-    deviceId?: string;
-  } | null;
+type TenantDiscoveryCandidate = { realm: string; displayName: string };
+type TenantDiscoveryOwnerResult = {
+  status?: unknown;
+  tenant?: unknown;
+  tenants?: unknown;
 };
 
 @Injectable()
 export class MobileAuthService {
-  private readonly topologyClient: ClientProxy;
+  private readonly logger = new Logger(MobileAuthService.name);
 
-  constructor() {
-    this.topologyClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
-      defaultHost: 'topology-service',
-    });
-  }
+  constructor(
+    private readonly iamService: IamService,
+    private readonly jwtVerifier: JwtAssertionVerifierService,
+  ) {}
 
-  async login(
-    input: MobileLoginInput,
-    context: RequestContext = {},
-  ): Promise<MobileAuthSuccess> {
-    const token = await this.requestToken(
-      new URLSearchParams({
-        grant_type: 'authorization_code',
-        code: input.code,
-        code_verifier: input.codeVerifier,
-        redirect_uri: input.redirectUri,
-      }),
-    );
-    const principal = this.resolveTokenPrincipal(token, input.tenantId);
-    const sessionId =
-      principal.sid || token.sid?.trim() || token.session_state?.trim() || randomUUID();
-    const success = this.toAuthSuccess(token, sessionId, input.device.deviceId);
-
-    await this.sendTopology('mobile.session.create', principal.tenantId, {
-      requestId: context.requestId,
-      sourceIp: context.sourceIp,
-      userAgent: context.userAgent,
-      body: {
-        principalSub: principal.sub,
-        sessionId,
-        refreshTokenHash: this.hashRefreshToken(this.requireRefreshToken(token)),
-        accessExpiresAt: success.data.expiresAt,
-        refreshExpiresAt: success.data.refreshExpiresAt,
-        device: input.device,
-      },
-    });
-
-    return success;
-  }
-
-  async refresh(
-    input: MobileRefreshInput,
-    context: RequestContext = {},
-  ): Promise<MobileAuthSuccess> {
-    const presentedRefreshTokenHash = this.hashRefreshToken(input.refreshToken);
-    const verified = (await this.sendTopology('mobile.session.verify-refresh', input.tenantId, {
-      requestId: context.requestId,
-      sourceIp: context.sourceIp,
-      userAgent: context.userAgent,
-      body: {
-        sessionId: input.sessionId,
-        deviceId: input.deviceId,
-        presentedRefreshTokenHash,
-      },
-    })) as VerifiedRefreshSession;
-
-    const token = await this.requestToken(
-      new URLSearchParams({
-        grant_type: 'refresh_token',
-        refresh_token: input.refreshToken,
-      }),
-    );
-    const principal = this.resolveTokenPrincipal(token, input.tenantId);
-    if (
-      verified.data?.tenantId !== principal.tenantId ||
-      verified.data?.principalSub !== principal.sub ||
-      verified.data?.sessionId !== input.sessionId ||
-      verified.data?.deviceId !== input.deviceId
-    ) {
-      throw new UnauthorizedException('mobile auth refreshed token mismatch');
-    }
-    const success = this.toAuthSuccess(token, input.sessionId, input.deviceId);
-
-    await this.sendTopology('mobile.session.rotate-refresh', input.tenantId, {
-      requestId: context.requestId,
-      sourceIp: context.sourceIp,
-      userAgent: context.userAgent,
-      body: {
-        sessionId: input.sessionId,
-        deviceId: input.deviceId,
-        nextRefreshTokenHash: this.hashRefreshToken(this.requireRefreshToken(token)),
-        accessExpiresAt: success.data.expiresAt,
-        refreshExpiresAt: success.data.refreshExpiresAt,
-      },
-    });
-
-    return success;
-  }
-
-  async logout(
-    input: MobileLogoutInput,
-    user?: RequestUser,
-    context: RequestContext = {},
-  ): Promise<{ data: { revoked: boolean; sessionId?: string }; meta: Record<string, unknown> }> {
-    const sessionId = input.sessionId?.trim() || user?.sid?.trim();
-    const tenantId = this.resolveUserBoundTenant(input.tenantId, user);
-    const principalSub = user?.sub?.trim();
-    if (!tenantId || !principalSub) {
-      return { data: { revoked: false, sessionId }, meta: {} };
-    }
-    const revokedBearer = await this.revokeCurrentBearer(
+  config(tenantId: string) {
+    this.assertAllowedTenant(tenantId);
+    return {
       tenantId,
-      user,
-      principalSub,
-      'mobile_logout',
-    );
-    if (!sessionId) {
-      return { data: { revoked: revokedBearer, sessionId }, meta: {} };
-    }
-    const result = (await this.sendTopology('mobile.session.revoke', tenantId, {
-      requestId: context.requestId,
-      sourceIp: context.sourceIp,
-      userAgent: context.userAgent,
-      actorId: user?.sub,
-      body: {
-        principalSub,
-        sessionId,
-        deviceId: input.deviceId,
-        currentSid: user?.sid?.trim(),
-      },
-    })) as { data?: { revoked?: boolean; sessionId?: string } };
-
-    return {
-      data: {
-        revoked: Boolean(result.data?.revoked),
-        sessionId: result.data?.sessionId ?? sessionId,
-      },
-      meta: {},
+      issuer: this.publicIssuer(tenantId),
+      clientId: this.clientId(),
+      redirectUri: this.redirectUris()[0],
+      scopes: ['openid', 'profile', 'email', 'offline_access'],
+      pkceMethod: 'S256' as const,
     };
   }
 
-  async logoutAll(
-    input: MobileLogoutAllInput,
-    user?: RequestUser,
-    context: RequestContext = {},
-  ): Promise<{ data: { revokedSessions: number }; meta: Record<string, unknown> }> {
-    const tenantId = this.resolveUserBoundTenant(input.tenantId, user);
-    const principalSub = user?.sub?.trim();
-    if (!tenantId || !principalSub) {
-      return { data: { revokedSessions: 0 }, meta: {} };
+  async discoverTenants(
+    input: MobileV1TenantDiscoveryInput,
+  ): Promise<MobileV1TenantDiscoveryResponse> {
+    const candidates = this.discoveryCandidates();
+    if (!candidates.length) {
+      return { tenants: [] };
     }
-    if (!input.exceptCurrent) {
-      await this.revokeCurrentBearer(
-        tenantId,
-        user,
-        principalSub,
-        'mobile_logout_all',
-      );
-    }
-    const result = (await this.sendTopology('mobile.session.revoke-principal', tenantId, {
-      requestId: context.requestId,
-      sourceIp: context.sourceIp,
-      userAgent: context.userAgent,
-      actorId: user?.sub,
-      body: {
-        principalSub,
-        exceptSessionId: input.exceptCurrent ? user?.sid?.trim() : undefined,
-        currentSid: user?.sid?.trim(),
-      },
-    })) as { data?: { revokedSessions?: number } };
-    return {
-      data: { revokedSessions: result.data?.revokedSessions ?? 0 },
-      meta: {},
-    };
-  }
 
-  private async sendTopology(
-    command: string,
-    tenantId: string,
-    payload: Record<string, unknown>,
-  ) {
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) {
+    let result: TenantDiscoveryOwnerResult;
+    try {
+      result = (await this.iamService.discoverTenantsByUserEmail(
+        input.email,
+        candidates,
+      )) as TenantDiscoveryOwnerResult;
+    } catch {
       throw new ServiceUnavailableException(
-        'INTERNAL_SERVICE_TOKEN is required for mobile auth session storage',
+        'mobile tenant discovery unavailable',
       );
     }
-    return sendNestTcpInternalRpc(
-      this.topologyClient,
-      {
-        tenantId,
-        command,
-        payload: {
-          ...payload,
-          tenantId,
-          internalToken,
-        },
-      },
-      SINGLE_TRANSIENT_TCP_RETRY,
+
+    const matchedRealms = this.discoveryResultRealms(result);
+    return {
+      tenants: candidates
+        .filter((candidate) => matchedRealms.has(candidate.realm))
+        .map((candidate) => ({
+          tenantId: candidate.realm,
+          displayLabel: candidate.displayName,
+        })),
+    };
+  }
+
+  login(input: MobileV1AuthLoginInput) {
+    return 'code' in input
+      ? this.exchangeCode(input)
+      : this.loginWithCredentials(input);
+  }
+
+  async exchangeCode(input: MobileV1AuthCodeInput) {
+    this.assertAllowedTenant(input.tenantId);
+    this.assertRedirectUri(input.redirectUri);
+    const token = await this.requestToken(input.tenantId, {
+      grant_type: 'authorization_code',
+      client_id: this.clientId(),
+      code: input.code,
+      code_verifier: input.codeVerifier,
+      redirect_uri: input.redirectUri,
+    });
+    return this.sessionFromToken(
+      token,
+      input.tenantId,
+      input.device.deviceId,
+      this.clientId(),
+      'pkce',
     );
   }
-
-  private async revokeCurrentBearer(
-    tenantId: string,
-    user: RequestUser | undefined,
-    principalSub: string,
-    reason: 'mobile_logout' | 'mobile_logout_all',
-  ) {
-    const sid = user?.sid?.trim();
-    const jti = user?.jti?.trim();
-    if (!sid && !jti) {
-      return false;
+  async loginWithCredentials(input: MobileV1NativeCredentialInput) {
+    if (process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED !== 'true') {
+      throw new ServiceUnavailableException(
+        'mobile authentication unavailable',
+      );
     }
-    await this.sendTopology('iam.revocations.create', tenantId, {
-      actorId: principalSub,
-      body: {
-        ...(sid ? { sid } : {}),
-        ...(jti ? { jti } : {}),
-        reason,
-      },
-    });
-    return true;
+    this.assertAllowedTenant(input.tenantId);
+    const allowedTenants = String(
+      process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS ?? '',
+    )
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (!allowedTenants.includes(input.tenantId)) {
+      throw new ForbiddenException('mobile tenant is not enabled');
+    }
+    const nativeClientId = this.nativeClientId();
+    try {
+      const token = await this.requestToken(
+        input.tenantId,
+        {
+          grant_type: 'password',
+          client_id: nativeClientId,
+          username: input.email ?? input.operatorId!,
+          password: input.password,
+          scope: 'openid profile email offline_access',
+        },
+        this.nativeClientSecret(),
+      );
+      const session = await this.sessionFromToken(
+        token,
+        input.tenantId,
+        input.device.deviceId,
+        nativeClientId,
+        'native-credential',
+      );
+      this.logger.log(
+        JSON.stringify({
+          event: 'mobile_native_auth_success',
+          tenantId: input.tenantId,
+        }),
+      );
+      return session;
+    } catch (error) {
+      this.logger.warn(
+        JSON.stringify({
+          event: 'mobile_native_auth_failed',
+          tenantId: input.tenantId,
+        }),
+      );
+      throw error;
+    }
   }
 
-  private async requestToken(form: URLSearchParams): Promise<MobileTokenResponse> {
-    const tokenUrl = process.env.MOBILE_OIDC_TOKEN_URL?.trim();
-    const clientId = process.env.MOBILE_OIDC_CLIENT_ID?.trim();
-    if (!tokenUrl || !clientId) {
-      throw new NotImplementedException('MOBILE_ACTION_BACKEND_PENDING');
+  async refresh(input: MobileV1AuthRefreshInput) {
+    this.assertAllowedTenant(input.tenantId);
+    const authMode = input.authMode ?? 'pkce';
+    const clientId =
+      authMode === 'native-credential'
+        ? this.nativeClientId()
+        : this.clientId();
+    if (
+      authMode === 'native-credential' &&
+      process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED !== 'true'
+    ) {
+      throw new UnauthorizedException('mobile authentication failed');
     }
-    form.set('client_id', clientId);
-    const clientSecret = process.env.MOBILE_OIDC_CLIENT_SECRET?.trim();
-    if (clientSecret) {
-      form.set('client_secret', clientSecret);
+    const token = await this.requestToken(
+      input.tenantId,
+      {
+        grant_type: 'refresh_token',
+        client_id: clientId,
+        refresh_token: input.refreshToken,
+      },
+      authMode === 'native-credential' ? this.nativeClientSecret() : undefined,
+    );
+    const session = await this.sessionFromToken(
+      token,
+      input.tenantId,
+      input.deviceId,
+      clientId,
+      authMode,
+    );
+    if (session.sessionId !== input.sessionId) {
+      throw new UnauthorizedException('mobile refresh session mismatch');
     }
+    return session;
+  }
 
-    const response = await fetch(tokenUrl, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: form.toString(),
-      cache: 'no-store',
-    });
-    if (!response.ok) {
-      throw new UnauthorizedException('mobile auth exchange failed');
+  async logout(input: MobileV1LogoutInput, user?: RequestUser) {
+    if (!user?.sub || !user.tenantId) {
+      throw new UnauthorizedException('authenticated mobile session required');
     }
-    const token = (await response.json()) as MobileTokenResponse;
+    const sessionId = user.sid;
+    if ((input.mode === 'session' || input.mode === 'others') && !sessionId) {
+      throw new UnauthorizedException('current mobile session id is required');
+    }
+    const result = await this.iamService.logoutOwnSessions(
+      user.tenantId,
+      user.sub,
+      input.mode,
+      sessionId,
+    );
+    if (!logoutResultSucceeded(result)) {
+      throw new ServiceUnavailableException(
+        'mobile session termination incomplete',
+      );
+    }
+    return {
+      success: true,
+      deletedSessionCount: nonNegativeCount(result.deletedSessionCount),
+      revokedSessionCount: nonNegativeCount(result.revokedSessionCount),
+    };
+  }
+
+  private async requestToken(
+    tenantId: string,
+    fields: Record<string, string>,
+    clientSecret?: string,
+  ) {
+    const body = new URLSearchParams(fields);
+    let response: Response;
+    if (clientSecret) body.set('client_secret', clientSecret);
+    try {
+      response = await fetch(this.tokenUrl(tenantId), {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8_000),
+      });
+    } catch {
+      throw new ServiceUnavailableException(
+        'mobile identity service unavailable',
+      );
+    }
+    if (!response.ok) {
+      throw new UnauthorizedException('mobile authentication failed');
+    }
+    const token = (await response.json()) as KeycloakTokenResponse;
     if (!token.access_token || !token.refresh_token) {
-      throw new ServiceUnavailableException('mobile auth response was incomplete');
+      throw new ServiceUnavailableException(
+        'mobile identity response incomplete',
+      );
     }
     return token;
   }
 
-  private toAuthSuccess(
-    token: MobileTokenResponse,
-    sessionId: string,
+  private async sessionFromToken(
+    token: KeycloakTokenResponse,
+    expectedTenantId: string,
     deviceId: string,
-  ): MobileAuthSuccess {
-    const expiresIn = typeof token.expires_in === 'number' ? token.expires_in : 900;
-    const refreshExpiresIn =
-      typeof token.refresh_expires_in === 'number'
-        ? token.refresh_expires_in
-        : undefined;
-    const now = Date.now();
-    return {
-      data: {
-        accessToken: token.access_token!,
-        expiresAt: new Date(now + expiresIn * 1000).toISOString(),
-        refreshToken: token.refresh_token!,
-        refreshExpiresAt: refreshExpiresIn
-          ? new Date(now + refreshExpiresIn * 1000).toISOString()
-          : undefined,
-        sessionId,
-        deviceId,
-        requiresMfa: false,
-      },
-      meta: {},
-    };
-  }
-
-  private resolveTokenPrincipal(token: MobileTokenResponse, tenantIdHint?: string) {
-    const accessClaims = this.decodeClaims(token.access_token);
-    const idClaims = this.decodeClaims(token.id_token);
-    const sub = stringClaim(accessClaims.sub) || stringClaim(idClaims.sub);
-    const tokenTenantId =
-      stringClaim(accessClaims.tenant_id) ||
-      stringClaim(accessClaims.tenantId) ||
-      stringClaim(idClaims.tenant_id) ||
-      stringClaim(idClaims.tenantId);
-    const tenantId = tokenTenantId;
-    if (tenantIdHint?.trim() && tokenTenantId && tenantIdHint.trim() !== tokenTenantId) {
-      throw new UnauthorizedException('mobile auth tenant mismatch');
+    expectedClientId: string,
+    authMode: 'pkce' | 'native-credential',
+  ) {
+    const verification = await this.jwtVerifier.verifyAssertion({
+      token: token.access_token!,
+      issuer: this.publicIssuer(expectedTenantId),
+      audience: process.env.KEYCLOAK_CLIENT_ID_API?.trim() || 'hub-api',
+      jwksUrl: `${this.publicIssuer(expectedTenantId)}/protocol/openid-connect/certs`,
+      allowedAlgorithms: ['RS256'],
+      expectedTokenUse: 'access',
+    });
+    if (!verification.ok) {
+      throw new ServiceUnavailableException('mobile identity response invalid');
     }
-    if (!sub || !tenantId) {
+    const claims = verification.payload;
+    const issuer = typeof claims.iss === 'string' ? claims.iss : '';
+    const tenantId =
+      typeof claims.tenant_id === 'string'
+        ? claims.tenant_id
+        : issuer.split('/realms/').at(-1);
+    if (
+      tenantId !== expectedTenantId ||
+      issuer !== this.publicIssuer(expectedTenantId)
+    ) {
+      throw new ForbiddenException('mobile identity tenant mismatch');
+    }
+    const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    const authorizedParty =
+      typeof claims.azp === 'string' ? claims.azp : undefined;
+    if (
+      typeof claims.sub !== 'string' ||
+      !claims.sub.trim() ||
+      !audience.includes('hub-api') ||
+      authorizedParty !== expectedClientId
+    ) {
+      throw new ForbiddenException('mobile identity token scope mismatch');
+    }
+    const sessionId =
+      (typeof claims.sid === 'string' && claims.sid.trim()) ||
+      token.session_state?.trim();
+    if (!sessionId) {
       throw new ServiceUnavailableException(
-        'mobile auth token is missing tenant or subject claims',
+        'mobile identity session id missing',
       );
     }
+    const now = Date.now();
+    const accessSeconds = positiveSeconds(token.expires_in, 900);
+    const refreshSeconds = positiveSeconds(token.refresh_expires_in, 0);
     return {
-      sub,
+      accessToken: token.access_token,
+      refreshToken: token.refresh_token,
+      expiresAt: new Date(now + accessSeconds * 1000).toISOString(),
+      refreshExpiresAt: refreshSeconds
+        ? new Date(now + refreshSeconds * 1000).toISOString()
+        : undefined,
+      sessionId,
+      deviceId,
       tenantId,
-      sid: stringClaim(accessClaims.sid) || stringClaim(idClaims.sid),
+      principalId: claims.sub.trim(),
+      authMode,
     };
   }
 
-  private resolveUserBoundTenant(tenantIdHint?: string, user?: RequestUser) {
-    const userTenantId = user?.tenantId?.trim();
-    const requestedTenantId = tenantIdHint?.trim();
-    if (requestedTenantId && userTenantId && requestedTenantId !== userTenantId) {
-      throw new UnauthorizedException('mobile auth tenant mismatch');
+  private assertAllowedTenant(tenantId: string) {
+    if (!this.allowedTenants().includes(tenantId)) {
+      throw new ForbiddenException('mobile tenant is not enabled');
     }
-    return userTenantId || requestedTenantId;
   }
 
-  private decodeClaims(token?: string) {
-    if (!token) {
-      return {};
+  private allowedTenants() {
+    const tenants = String(process.env.KEYCLOAK_ALLOWED_TENANTS ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (tenants.some((value) => !/^[A-Za-z0-9._-]+$/.test(value))) {
+      throw new ServiceUnavailableException(
+        'mobile tenant configuration invalid',
+      );
+    }
+    return [...new Set(tenants)];
+  }
+
+  private discoveryCandidates(): TenantDiscoveryCandidate[] {
+    const labels = this.configuredTenantLabels();
+    const mobileTenants = new Set(
+      String(process.env.MOBILE_API_V1_ALLOWED_TENANTS ?? '')
+        .split(',')
+        .map((value) => value.trim().toLowerCase())
+        .filter(Boolean),
+    );
+    return this.allowedTenants()
+      .filter((realm) => mobileTenants.has(realm.toLowerCase()))
+      .map((realm) => ({
+        realm,
+        displayName: labels.get(realm) ?? realm,
+      }));
+  }
+
+  private configuredTenantLabels() {
+    const labels = new Map<string, string>();
+    const raw = process.env.TENANT_DISCOVERY_CONFIG_JSON?.trim();
+    if (!raw) {
+      return labels;
     }
     try {
-      return decodeJwt(token);
+      const value = JSON.parse(raw) as { tenants?: unknown };
+      if (!Array.isArray(value?.tenants)) {
+        return labels;
+      }
+      for (const tenant of value.tenants) {
+        if (!tenant || typeof tenant !== 'object') {
+          continue;
+        }
+        const entry = tenant as { realm?: unknown; displayName?: unknown };
+        const realm = typeof entry.realm === 'string' ? entry.realm.trim() : '';
+        const displayName =
+          typeof entry.displayName === 'string' ? entry.displayName.trim() : '';
+        if (
+          /^[A-Za-z0-9._-]+$/.test(realm) &&
+          realm.length <= 100 &&
+          displayName &&
+          displayName.length <= 200
+        ) {
+          labels.set(realm, displayName);
+        }
+      }
     } catch {
-      return {};
+      return new Map<string, string>();
     }
+    return labels;
   }
 
-  private requireRefreshToken(token: MobileTokenResponse) {
-    if (!token.refresh_token) {
-      throw new ServiceUnavailableException('mobile auth response was incomplete');
-    }
-    return token.refresh_token;
+  private discoveryResultRealms(result: TenantDiscoveryOwnerResult) {
+    const matches =
+      result.status === 'single'
+        ? [result.tenant]
+        : result.status === 'multiple' && Array.isArray(result.tenants)
+          ? result.tenants
+          : [];
+    return new Set(
+      matches.flatMap((match) => {
+        if (!match || typeof match !== 'object') {
+          return [];
+        }
+        const realm = (match as { realm?: unknown }).realm;
+        return typeof realm === 'string' ? [realm] : [];
+      }),
+    );
   }
 
-  private hashRefreshToken(refreshToken: string) {
-    const secret =
-      process.env.MOBILE_REFRESH_TOKEN_HASH_SECRET?.trim() ||
-      process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!secret) {
+  private clientId() {
+    return process.env.MOBILE_OIDC_CLIENT_ID?.trim() || 'hub-mobile';
+  }
+
+  private nativeClientId() {
+    return (
+      process.env.MOBILE_OIDC_NATIVE_CLIENT_ID?.trim() ||
+      'hub-mobile-native-direct'
+    );
+  }
+
+  private nativeClientSecret() {
+    const filePath = process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE?.trim();
+    if (!filePath) {
+      if (process.env.NODE_ENV === 'test') {
+        const testSecret = process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET?.trim();
+        if (testSecret) return testSecret;
+      }
       throw new ServiceUnavailableException(
-        'mobile refresh token hash secret is not configured',
+        'mobile identity service unavailable',
       );
     }
-    return createHmac('sha256', secret).update(refreshToken).digest('hex');
+    try {
+      const secret = readFileSync(filePath, 'utf8').trim();
+      if (!secret) throw new Error('empty secret');
+      return secret;
+    } catch {
+      throw new ServiceUnavailableException(
+        'mobile identity service unavailable',
+      );
+    }
+  }
+
+  private redirectUris() {
+    const values = String(
+      process.env.MOBILE_OIDC_REDIRECT_URIS ?? 'veyviz://auth/callback',
+    )
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (!values.length || values.some((value) => !isSafeAppRedirect(value))) {
+      throw new ServiceUnavailableException(
+        'mobile redirect configuration invalid',
+      );
+    }
+    return values;
+  }
+
+  private assertRedirectUri(redirectUri: string) {
+    if (!this.redirectUris().includes(redirectUri)) {
+      throw new ForbiddenException('mobile redirect URI is not allowed');
+    }
+  }
+
+  private publicIssuer(tenantId: string) {
+    const configured = process.env.KEYCLOAK_PUBLIC_BASE_URL?.trim();
+    const issuer = process.env.KEYCLOAK_ISSUER?.trim();
+    const base = configured || issuer?.split('/realms/')[0];
+    if (!base || !base.startsWith('https://')) {
+      throw new ServiceUnavailableException(
+        'mobile identity issuer unavailable',
+      );
+    }
+    return `${base.replace(/\/+$/, '')}/realms/${tenantId}`;
+  }
+
+  private tokenUrl(tenantId: string) {
+    const base =
+      process.env.MOBILE_OIDC_TOKEN_BASE_URL?.trim() ||
+      process.env.KEYCLOAK_PUBLIC_BASE_URL?.trim() ||
+      process.env.KEYCLOAK_BASE_URL?.trim();
+    if (!base) {
+      throw new ServiceUnavailableException(
+        'mobile identity service unavailable',
+      );
+    }
+    let url: URL;
+    try {
+      url = new URL(base);
+    } catch {
+      throw new ServiceUnavailableException(
+        'mobile identity service unavailable',
+      );
+    }
+    const developmentHttpAllowed =
+      process.env.NODE_ENV === 'development' &&
+      process.env.MOBILE_OIDC_ALLOW_INSECURE_HTTP_FOR_DEVELOPMENT === 'true';
+    if (
+      (url.protocol !== 'https:' &&
+        !(url.protocol === 'http:' && developmentHttpAllowed)) ||
+      !url.hostname ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      !['', '/', '/keycloak', '/keycloak/'].includes(url.pathname)
+    ) {
+      throw new ServiceUnavailableException(
+        'mobile identity service unavailable',
+      );
+    }
+    return `${url.origin}${url.pathname.replace(/\/+$/, '')}/realms/${tenantId}/protocol/openid-connect/token`;
   }
 }
 
-function stringClaim(value: unknown) {
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+function positiveSeconds(value: unknown, fallback: number) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? Math.floor(value)
+    : fallback;
+}
+
+function isSafeAppRedirect(value: string) {
+  try {
+    const url = new URL(value);
+    return (
+      !['http:', 'https:', 'file:', 'javascript:', 'data:'].includes(
+        url.protocol,
+      ) &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
+function logoutResultSucceeded(result: unknown) {
+  if (!result || typeof result !== 'object') return false;
+  const value = result as Record<string, unknown>;
+  return value.success === true && value.degraded !== true;
+}
+
+function nonNegativeCount(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.floor(value)
+    : 0;
 }

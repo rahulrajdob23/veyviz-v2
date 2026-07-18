@@ -36,7 +36,7 @@ describe('WHEP proxy response headers', () => {
     jest.resetAllMocks();
   });
 
-  it('adds an SDP content type when the upstream omits one on a POST response body', async () => {
+  it('requests a WebRTC-scoped human read ticket and adds a missing SDP content type', async () => {
     const fetchMock = jest
       .fn()
       .mockResolvedValueOnce({
@@ -79,6 +79,9 @@ describe('WHEP proxy response headers', () => {
 
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
       '/api/live/rtsp-access?agentId=agent-1&cameraId=camera-1&variant=sd',
+    );
+    expect(new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get('protocol')).toBe(
+      'webrtc',
     );
     expect(fetchMock.mock.calls[0]?.[1]).toEqual(
       expect.objectContaining({

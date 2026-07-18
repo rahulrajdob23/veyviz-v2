@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import childProcess from 'node:child_process';
 import fs from 'node:fs';
 import test from 'node:test';
 import yaml from 'js-yaml';
@@ -9,6 +10,73 @@ import {
   materializeRuntimePlaceholders,
   renderBundle,
 } from './render-helm-runtime-bundle.mjs';
+
+const MQTT_BRIDGE_BASELINE_RULES = [
+  'topic read tenants/+/agents/+/heartbeats',
+  'topic read tenants/+/agents/+/cameras/+/state',
+  'topic read tenants/+/agents/+/cameras/+/proc/state',
+  'topic read tenants/+/agents/+/cameras/+/sd/frame',
+];
+
+const CONTROLLER_OWNED_RUNTIME_CONFIGMAPS = [
+  'runtime-config-live-transcoder-cameras',
+  'runtime-config-mqtt-acl',
+  'runtime-config-processor-cameras',
+  'runtime-config-request',
+  'runtime-config-status',
+];
+
+const helmRenderCache = new Map();
+
+function renderHelmChart({ production = false, upgrade = false, cloudProcessorEnabled } = {}) {
+  const cacheKey =
+    `${production ? 'production' : 'default'}-${upgrade ? 'upgrade' : 'install'}-` +
+    `${cloudProcessorEnabled === undefined ? 'profile' : cloudProcessorEnabled}`;
+  if (helmRenderCache.has(cacheKey)) return helmRenderCache.get(cacheKey);
+
+  const args = [
+    'template',
+    'runtime-config-lifecycle',
+    'deploy/helm/veyviz-hub',
+    '--namespace',
+    'veyviz-product',
+    '-f',
+    'deploy/helm/veyviz-hub/values.yaml',
+  ];
+  if (production) {
+    args.push('-f', 'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml');
+  }
+  if (upgrade) args.push('--is-upgrade');
+  if (cloudProcessorEnabled !== undefined) {
+    args.push('--set', `cloudProcessor.enabled=${cloudProcessorEnabled}`);
+  }
+
+  let result;
+  for (const executable of process.platform === 'win32' ? ['helm.exe', 'helm'] : ['helm']) {
+    result = childProcess.spawnSync(executable, args, {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    if (result.error?.code !== 'ENOENT') break;
+  }
+
+  assert.equal(
+    result?.status,
+    0,
+    result?.stderr || result?.stdout || result?.error?.message || 'helm template failed',
+  );
+  const documents = yaml.loadAll(result.stdout).filter(Boolean);
+  helmRenderCache.set(cacheKey, documents);
+  return documents;
+}
+
+function renderedRuntimeConfigMaps(options) {
+  return renderHelmChart(options).filter(
+    (document) =>
+      document.kind === 'ConfigMap' &&
+      CONTROLLER_OWNED_RUNTIME_CONFIGMAPS.includes(document.metadata?.name),
+  );
+}
 
 test('QA pre-onboarding values reject degraded outbox fallback and historical prod Cloud SQL refs', () => {
   const values = yaml.load(
@@ -57,6 +125,137 @@ test('production-candidate Helm values reject standalone Mongo outbox fallback',
   }
 });
 
+test('mobile API and Keycloak public client stay disabled by default', () => {
+  const values = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
+  assert.deepEqual(values.mobileApi, {
+    enabled: false,
+    allowedTenants: [],
+    nativeCredentialClientEnabled: false,
+    nativeCredentialLoginEnabled: false,
+    nativeCredentialLoginAllowedTenants: [],
+    streamEnabled: false,
+    recordingExportEnabled: false,
+    lnprEnabled: false,
+    pushEnabled: false,
+    pushProviderMode: 'no-send',
+    alertFactConsumerEnabled: false,
+    pushKeySecretEnabled: false,
+    pushRegistrationMigrationEnabled: false,
+    pushRegistrationAuthority: 'alerts',
+  });
+
+  const bootstrap = fs.readFileSync(
+    'deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml',
+    'utf8',
+  );
+  assert.match(bootstrap, /mobileApiEnabled = env\('MOBILE_API_V1_ENABLED', 'false'\)/);
+  assert.match(
+    bootstrap,
+    /if \(mobileApiEnabled\) \{\s*await ensureClient\('hub-mobile', undefined, \{\s*publicClient: true,\s*directAccessGrantsEnabled: false,/,
+  );
+  assert.match(
+    bootstrap,
+    /optionalClientScopes: isMobile \|\| isNativeMobile \? \['offline_access'\] : \[\]/,
+  );
+  assert.match(bootstrap, /async function ensureOptionalClientScopes/);
+  assert.match(bootstrap, /optional-client-scopes\/\$\{encodeURIComponent\(scope\.id\)\}/);
+  const uatBootstrap = fs.readFileSync(
+    'deploy/helm/veyviz-hub/templates/uat-golden-data-job.yaml',
+    'utf8',
+  );
+  assert.match(
+    uatBootstrap,
+    /await ensureClient\(tenant\.id, 'hub-mobile', undefined, \{\s*publicClient: true,\s*directAccessGrantsEnabled: false,/,
+  );
+  assert.match(uatBootstrap, /optionalClientScopes: isMobile \? \['offline_access'\] : \[\]/);
+  assert.match(uatBootstrap, /async function ensureOptionalClientScopes/);
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const template = fs.readFileSync(templatePath, 'utf8');
+    for (const key of [
+      'MOBILE_API_V1_ENABLED',
+      'MOBILE_API_V1_ALLOWED_TENANTS',
+      'MOBILE_STREAM_TOKEN_ENABLED',
+      'MOBILE_RECORDING_EXPORT_ENABLED',
+      'MOBILE_LNPR_ENABLED',
+    ]) {
+      assert.match(template, new RegExp(`^  ${key}:`, 'm'));
+    }
+    assert.match(template, /name: mobile-experience-service-config/);
+    assert.match(template, /name: mobile-experience-service\n/);
+    assert.match(template, /MOBILE_EXPERIENCE_SERVICE_HOST: mobile-experience-service/);
+    assert.match(template, /REPORTS_SERVICE_HOST: reports-service/);
+    assert.match(template, /^  REPORTS_SERVICE_TLS_ENABLED:/m);
+    assert.match(template, /RECORDINGS_INTERNAL_HTTP_HOST: recordings-service/);
+    assert.match(
+      template,
+      /name: recordings-service[\s\S]*?- name: internal-http\n\s+port: 3000\n\s+targetPort: internal-http/,
+    );
+    assert.match(
+      template,
+      /name: recordings-ingress-boundary[\s\S]*?app\.kubernetes\.io\/name: api-gateway-core[\s\S]*?- port: 3000/,
+    );
+    const reportsIngress = template
+      .split(/\r?\n---\r?\n/)
+      .find(
+        (document) =>
+          /kind: NetworkPolicy/.test(document) && /name: reports-ingress-boundary/.test(document),
+      );
+    assert.ok(reportsIngress, `${templatePath} should render Reports ingress policy`);
+    assert.match(
+      reportsIngress,
+      /connectivity\.veyviz\.com\/internal-routes:.*reports\.notification-facts\.claim.*reports\.notification-facts\.ack.*reports\.notification-facts\.fail/,
+    );
+    assert.match(
+      reportsIngress,
+      /app\.kubernetes\.io\/name: mobile-experience-service[\s\S]*?- port: 7001/,
+    );
+    assert.doesNotMatch(template, /kind: Ingress[\s\S]*?mobile-experience-service/);
+  }
+});
+
+test('camera stream policy runtime belongs to runtime config and admits only scoped callers', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    const documents = rendered.split(/\r?\n---\r?\n/);
+    const topologyConfig = documents.find(
+      (document) =>
+        /kind: ConfigMap/.test(document) && /name: topology-service-config/.test(document),
+    );
+    const gatewayConfig = documents.find(
+      (document) =>
+        /kind: ConfigMap/.test(document) && /name: api-gateway-core-config/.test(document),
+    );
+    const livePolicy = documents.find(
+      (document) =>
+        /kind: NetworkPolicy/.test(document) &&
+        /name: live-video-private-first-boundary/.test(document),
+    );
+
+    const runtimeConfigDeployment = documents.find(
+      (document) =>
+        /kind: Deployment/.test(document) && /name: runtime-config-controller/.test(document),
+    );
+    assert.doesNotMatch(topologyConfig ?? '', /CAMERA_STREAM_POLICY_/);
+    assert.doesNotMatch(gatewayConfig ?? '', /CAMERA_STREAM_POLICY_BACKGROUND_RETRIES/);
+    assert.match(
+      gatewayConfig ?? '',
+      /RUNTIME_CONFIG_OWNER_BASE_URL: http:\/\/runtime-config-controller:4012/,
+    );
+    assert.match(runtimeConfigDeployment ?? '', /AI_REDIS_URL_FILE/);
+    assert.match(runtimeConfigDeployment ?? '', /MQTT_BRIDGE_INTERNAL_TOKEN_FILE/);
+    assert.match(
+      livePolicy ?? '',
+      /app\.kubernetes\.io\/name: runtime-config-controller[\s\S]*?- port: 4000/,
+    );
+  }
+});
+
 test('production Helm values expose integration webhook allowlist placeholders', () => {
   const values = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8')) ?? {};
   const placeholders = values.runtimePlaceholders ?? {};
@@ -92,6 +291,129 @@ test('runtime bundle renders sync webhook allowlists into topology and dispatche
     assert.match(topologyConfig, new RegExp(key));
     assert.match(dispatcherConfig, new RegExp(key));
   }
+});
+
+test('runtime bundles wire service-client lifecycle policy only to the device-identity owner', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const documents = fs.readFileSync(templatePath, 'utf8').split(/\r?\n---\r?\n/);
+    const ownerConfig = documents.find(
+      (document) =>
+        /kind: ConfigMap/.test(document) && /name: device-identity-config/.test(document),
+    );
+    const gatewayConfig = documents.find(
+      (document) =>
+        /kind: ConfigMap/.test(document) && /name: api-gateway-core-config/.test(document),
+    );
+    assert.ok(ownerConfig, `${templatePath} should render device-identity-config`);
+    assert.ok(gatewayConfig, `${templatePath} should render api-gateway-core-config`);
+    assert.match(ownerConfig, /^  INGEST_API_BASE:/m);
+    assert.match(gatewayConfig, /^  INGEST_API_BASE:/m);
+    for (const key of [
+      'INGEST_BOOTSTRAP_BASE',
+      'SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT',
+      'INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS',
+      'WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS',
+      'TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS',
+      'FORENSICS_ALLOWED_PROCESSOR_BASE_URLS',
+      'FORENSICS_PROCESSOR_ENABLED',
+    ]) {
+      assert.match(ownerConfig, new RegExp(`^  ${key}:`, 'm'));
+      assert.doesNotMatch(gatewayConfig, new RegExp(`^  ${key}:`, 'm'));
+    }
+  }
+});
+
+test('api-gateway-alerts mounts the device-identity token file required by media ingest mTLS', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const documents = fs.readFileSync(templatePath, 'utf8').split(/\r?\n---\r?\n/);
+    const deployment = documents.find(
+      (document) =>
+        /kind: Deployment/.test(document) && /^  name: api-gateway-alerts$/m.test(document),
+    );
+    const secretProvider = documents.find(
+      (document) =>
+        /kind: SecretProviderClass/.test(document) &&
+        /^  name: api-gateway-alerts-secret-manager-owner-v2$/m.test(document),
+    );
+
+    assert.ok(deployment, `${templatePath} should render api-gateway-alerts Deployment`);
+    assert.match(
+      deployment,
+      /- name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE\r?\n\s+value: \/run\/secrets\/veyviz\/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN/,
+    );
+    assert.ok(
+      secretProvider,
+      `${templatePath} should render api-gateway-alerts SecretProviderClass`,
+    );
+    assert.match(
+      secretProvider,
+      /-device-identity-internal-service-token\/versions\/[^\r\n]+\r?\n\s+path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"/,
+    );
+  }
+});
+
+test('signaling owner receives the Terraform-managed RTSP signing key', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const documents = fs.readFileSync(templatePath, 'utf8').split(/\r?\n---\r?\n/);
+    const signaling = documents.find(
+      (document) => /kind: Deployment/.test(document) && /name: signaling/.test(document),
+    );
+    const signalingConfig = documents.find(
+      (document) => /kind: ConfigMap/.test(document) && /name: signaling-config/.test(document),
+    );
+    const signalingSecrets = documents.find(
+      (document) =>
+        /kind: SecretProviderClass/.test(document) &&
+        /name: signaling-owner-secret-manager-owner-v2/.test(document),
+    );
+
+    assert.ok(signaling, `${templatePath} should render signaling`);
+    assert.ok(signalingConfig, `${templatePath} should render signaling config`);
+    assert.ok(signalingSecrets, `${templatePath} should render signaling owner secrets`);
+    assert.match(signaling, /RTSP_PUBLISH_JWT_PRIVATE_KEY_FILE/);
+    assert.match(signaling, /signaling-owner\/RTSP_PUBLISH_JWT_PRIVATE_KEY/);
+    assert.match(signalingSecrets, /api-rtsp-publish-jwt-private-key/);
+    assert.match(signalingSecrets, /path: "RTSP_PUBLISH_JWT_PRIVATE_KEY"/);
+    assert.match(
+      signalingConfig,
+      /RTSP_PUBLISH_PUBLIC_BASE: \{\{ include "veyviz-hub\.machineIngressRtspPublicBase" \. \| quote \}\}/,
+    );
+    assert.match(signalingConfig, /KEYCLOAK_BASE_URL: http:\/\/keycloak:8080\/keycloak/);
+    assert.match(
+      signalingConfig,
+      /KEYCLOAK_ISSUER: https:\/\/\{\{ include "veyviz-hub\.runtimeValue".*"hub-domain-overlay".*\/keycloak\/realms\//,
+    );
+    assert.match(
+      signalingConfig,
+      /KEYCLOAK_JWKS_URL: http:\/\/keycloak:8080\/keycloak\/realms\/.*\/protocol\/openid-connect\/certs/,
+    );
+    const keycloakIngress = documents.find(
+      (document) =>
+        /kind: NetworkPolicy/.test(document) &&
+        /name: platform-core-keycloak-token-ingress-from-mqtt-bridge/.test(document),
+    );
+    assert.ok(keycloakIngress, `${templatePath} should render Keycloak token ingress`);
+    assert.match(keycloakIngress, /app\.kubernetes\.io\/name: signaling[\s\S]*port: 8080/);
+  }
+
+  const production = JSON.parse(
+    fs.readFileSync('deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json', 'utf8'),
+  );
+  assert.deepEqual(
+    production.secret_access_bindings[
+      'vevyiz-tenants-premium-cell-api-rtsp-publish-jwt-private-key'
+    ],
+    ['api-gateway-core', 'signaling'],
+  );
 });
 
 test('runtime bundle gives topology ACL refresh enough time for broker reload', () => {
@@ -154,6 +476,203 @@ test('runtime bundle exposes notification and report delivery provider knobs', (
   assert.doesNotMatch(rendered, /REPORT_EMAIL_ENABLED: 'false'/);
 });
 
+test('operations ledger supports a service-scoped Helm rollout nonce', () => {
+  const values = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8')) ?? {};
+  assert.equal(values.operationsLedger?.rolloutNonce, '');
+
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    const deployment = rendered
+      .split(/\r?\n---\r?\n/)
+      .find(
+        (entry) => /kind: Deployment/.test(entry) && /name: operations-ledger-service/.test(entry),
+      );
+    assert.ok(deployment, `${templatePath} must contain operations-ledger-service`);
+    assert.match(
+      deployment,
+      /rollout\.veyviz\.com\/nonce: '\{\{ \.Values\.operationsLedger\.rolloutNonce/,
+    );
+  }
+});
+
+test('API Gateway supports a Helm-owned internal client refresh', () => {
+  const values = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8')) ?? {};
+  assert.equal(values.apiGateway?.rolloutNonce, '');
+
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    for (const deploymentName of ['api-gateway-alerts', 'api-gateway-core']) {
+      const deployment = rendered
+        .split(/\r?\n---\r?\n/)
+        .find(
+          (entry) =>
+            /kind: Deployment/.test(entry) && new RegExp(`name: ${deploymentName}`).test(entry),
+        );
+      assert.ok(deployment, `${templatePath} must contain ${deploymentName}`);
+      assert.match(
+        deployment,
+        /rollout\.veyviz\.com\/nonce: '\{\{ \.Values\.apiGateway\.rolloutNonce/,
+      );
+    }
+  }
+});
+
+test('platform core permits only managed prometheus collectors to scrape metrics', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    const documents = rendered.split(/\r?\n---\r?\n/);
+    const platformPolicy = documents.find(
+      (entry) =>
+        /kind: NetworkPolicy/.test(entry) && /name: platform-core-ingress-boundary/.test(entry),
+    );
+    const alertsPolicy = documents.find(
+      (entry) => /kind: NetworkPolicy/.test(entry) && /name: alerts-ingress-boundary/.test(entry),
+    );
+    assert.match(platformPolicy, /kubernetes\.io\/metadata\.name: gmp-system/);
+    assert.match(platformPolicy, /app: managed-prometheus-collector/);
+    assert.match(platformPolicy, /port: 3000/);
+    assert.doesNotMatch(alertsPolicy, /managed-prometheus-collector/);
+  }
+});
+
+test('runtime config owner can create missing ConfigMaps and mutate only named ConfigMaps', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    const role = rendered
+      .split(/\r?\n---\r?\n/)
+      .find((entry) => /kind: Role/.test(entry) && /name: runtime-config-controller/.test(entry));
+    assert.ok(role);
+    assert.match(
+      role,
+      /resourceNames:\s+\- runtime-config-request[\s\S]*verbs:\s+\- update\s+\- patch/,
+    );
+    assert.match(role, /resources:\s+\- configmaps\s+verbs:\s+\- create/);
+  }
+});
+
+test('runtime config install render seeds only missing controller-owned ConfigMaps as hooks', () => {
+  const configMaps = renderedRuntimeConfigMaps();
+  assert.deepEqual(
+    configMaps.map((document) => document.metadata.name).sort(),
+    [...CONTROLLER_OWNED_RUNTIME_CONFIGMAPS].sort(),
+  );
+
+  for (const configMap of configMaps) {
+    assert.equal(configMap.metadata.annotations['helm.sh/hook'], 'pre-install');
+    assert.equal(configMap.metadata.annotations['helm.sh/hook-weight'], '-20');
+    assert.equal(configMap.metadata.annotations['helm.sh/resource-policy'], 'keep');
+  }
+
+  assert.ok(configMaps.find((item) => item.metadata.name === 'runtime-config-request').data);
+  assert.ok(configMaps.find((item) => item.metadata.name === 'runtime-config-mqtt-acl').data);
+  assert.ok(
+    configMaps.find((item) => item.metadata.name === 'runtime-config-processor-cameras').data,
+  );
+  assert.ok(
+    configMaps.find((item) => item.metadata.name === 'runtime-config-live-transcoder-cameras').data,
+  );
+  assert.equal(
+    configMaps.find((item) => item.metadata.name === 'runtime-config-status').data,
+    undefined,
+  );
+});
+
+test('runtime config upgrade render never reapplies controller-owned ConfigMap data', () => {
+  const configMaps = renderedRuntimeConfigMaps({ upgrade: true });
+  assert.deepEqual(
+    configMaps.map((document) => document.metadata.name).sort(),
+    [...CONTROLLER_OWNED_RUNTIME_CONFIGMAPS].sort(),
+  );
+
+  for (const configMap of configMaps) {
+    assert.equal(
+      configMap.data,
+      undefined,
+      `${configMap.metadata.name} must not render mutable data`,
+    );
+    assert.equal(configMap.metadata.annotations['helm.sh/hook'], undefined);
+    assert.equal(configMap.metadata.annotations['helm.sh/hook-weight'], undefined);
+    assert.equal(configMap.metadata.annotations['helm.sh/resource-policy'], 'keep');
+  }
+});
+
+test('veyviz-product upgrade leaves absent status creation to the runtime config controller', () => {
+  const configMaps = renderedRuntimeConfigMaps({ production: true, upgrade: true });
+  assert.deepEqual(
+    configMaps.map((document) => document.metadata.name).sort(),
+    CONTROLLER_OWNED_RUNTIME_CONFIGMAPS.filter((name) => name !== 'runtime-config-status').sort(),
+  );
+  assert.ok(configMaps.every((configMap) => configMap.data === undefined));
+
+  const role = renderHelmChart({ production: true, upgrade: true }).find(
+    (document) =>
+      document.kind === 'Role' && document.metadata?.name === 'runtime-config-controller',
+  );
+  assert.ok(
+    role.rules.some(
+      (rule) =>
+        rule.apiGroups?.length === 1 &&
+        rule.apiGroups[0] === '' &&
+        rule.resources?.length === 1 &&
+        rule.resources[0] === 'configmaps' &&
+        rule.verbs?.length === 1 &&
+        rule.verbs[0] === 'create' &&
+        rule.resourceNames === undefined,
+    ),
+  );
+});
+
+test('rendered runtime config RBAC limits broad ConfigMap access to create', () => {
+  const role = renderHelmChart({ upgrade: true }).find(
+    (document) =>
+      document.kind === 'Role' && document.metadata?.name === 'runtime-config-controller',
+  );
+  assert.ok(role);
+
+  const configMapRules = role.rules.filter((rule) => rule.resources?.includes('configmaps'));
+  const createRules = configMapRules.filter((rule) => rule.verbs?.includes('create'));
+  assert.deepEqual(createRules, [
+    { apiGroups: [''], resources: ['configmaps'], verbs: ['create'] },
+  ]);
+
+  for (const rule of configMapRules.filter((item) => !item.verbs?.includes('create'))) {
+    assert.deepEqual(
+      [...rule.resourceNames].sort(),
+      [...CONTROLLER_OWNED_RUNTIME_CONFIGMAPS].sort(),
+    );
+    assert.ok(rule.verbs.every((verb) => ['get', 'update', 'patch'].includes(verb)));
+  }
+});
+
+test('runtime config RBAC authorizes exact optional processor lookup when processor is disabled', () => {
+  const role = renderHelmChart({ production: true, upgrade: true }).find(
+    (document) =>
+      document.kind === 'Role' && document.metadata?.name === 'runtime-config-controller',
+  );
+  assert.ok(role);
+
+  const deploymentRule = role.rules.find(
+    (rule) => rule.apiGroups?.includes('apps') && rule.resources?.includes('deployments'),
+  );
+  assert.deepEqual([...deploymentRule.resourceNames].sort(), [
+    'cloud-processor',
+    'live-transcoder',
+  ]);
+  assert.deepEqual([...deploymentRule.verbs].sort(), ['get', 'patch']);
+});
+
 test('runtime bundles expose alert media upload GCS config to API gateways', () => {
   const templatePaths = [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
@@ -186,15 +705,19 @@ test('runtime bundles expose alert media upload GCS config to API gateways', () 
   }
 });
 
-test('vevyiz tenant enables Twilio WhatsApp sandbox sender through Helm values', () => {
+test('vevyiz tenant uses AiSensy as the live WhatsApp provider and keeps Twilio disabled', () => {
   const values =
     yaml.load(
       fs.readFileSync('deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml', 'utf8'),
     ) ?? {};
   const placeholders = values.runtimePlaceholders ?? {};
 
-  assert.equal(placeholders['alerts-twilio-enabled'], 'true');
-  assert.equal(placeholders['alerts-twilio-whatsapp-from'], 'whatsapp:+14155238886');
+  assert.equal(placeholders['alerts-whatsapp-provider'], 'aisensy');
+  assert.equal(placeholders['alerts-aisensy-dry-run'], 'false');
+  assert.equal(placeholders['alerts-twilio-enabled'], 'false');
+  assert.equal(placeholders['alerts-twilio-whatsapp-from'], '');
+  assert.equal(placeholders['notification-delivery-retention-days'], '180');
+  assert.equal(placeholders['topology-service-tls-enabled'], 'true');
 });
 
 test('vevyiz live proof tenants expose Operations Ledger through Helm tenant catalog', () => {
@@ -222,7 +745,7 @@ test('vevyiz live proof tenants expose Operations Ledger through Helm tenant cat
   }
 });
 
-test('Mongo logical backup is disabled by default and enabled for vevyiz through Helm values', () => {
+test('Mongo logical backup stays enabled after the one-time vevyiz restore proof', () => {
   const defaultValues = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
   assert.equal(defaultValues.mongodb?.backup?.enabled, false);
   assert.equal(defaultValues.mongodb?.backup?.proofJob?.enabled, false);
@@ -231,10 +754,58 @@ test('Mongo logical backup is disabled by default and enabled for vevyiz through
     fs.readFileSync('deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml', 'utf8'),
   );
   assert.equal(vevyizValues.mongodb?.backup?.enabled, true);
-  assert.equal(vevyizValues.mongodb?.backup?.bucket, 'vevyiz-tenants-reports');
-  assert.equal(vevyizValues.mongodb?.backup?.serviceAccountName, 'reports-service');
+  assert.equal(vevyizValues.mongodb?.backup?.bucket, 'vevyiz-tenants-mongodb-backups');
+  assert.equal(vevyizValues.mongodb?.backup?.serviceAccountName, 'mongodb');
   assert.match(vevyizValues.mongodb?.backup?.prefix ?? '', /^ops-backups\/mongodb/);
-  assert.equal(vevyizValues.mongodb?.backup?.proofJob?.enabled, true);
+  assert.deepEqual(vevyizValues.mongodb?.backup?.restoreDatabases, [
+    'veyviz_prod_alerts',
+    'veyviz_prod_analytics',
+    'veyviz_prod_integrations',
+    'veyviz_iam',
+    'veyviz_legal',
+    'veyviz_lpr',
+    'veyviz_mobile_experience',
+    'veyviz_operations_ledger',
+    'veyviz_prod_recordings',
+    'veyviz_prod_reports',
+    'veyviz_redis_publisher_lifecycle',
+    'veyviz_runtime_config',
+    'veyviz_prod_topology',
+    'veyviz_prod_watchlist',
+  ]);
+  assert.equal(vevyizValues.mongodb?.backup?.proofJob?.enabled, false);
+  assert.equal(vevyizValues.mongodb?.backup?.proofJob?.runId, 'tpc-restore-20260710');
+});
+
+test('disabled cloud processor is absent instead of rendered as a misleading zero-replica workload', () => {
+  const defaultValues = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
+  const vevyizValues = yaml.load(
+    fs.readFileSync('deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml', 'utf8'),
+  );
+  const templates = [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ].map((filePath) => fs.readFileSync(filePath, 'utf8'));
+  const terraformValues = JSON.parse(
+    fs.readFileSync('deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json', 'utf8'),
+  );
+
+  assert.equal(defaultValues.cloudProcessor?.enabled, false);
+  assert.equal(vevyizValues.cloudProcessor?.enabled, false);
+  for (const template of templates) {
+    assert.match(template, /if \.Values\.cloudProcessor\.enabled/);
+    assert.match(template, /replicas: \{\{ \.Values\.cloudProcessor\.replicas \}\}/);
+    assert.doesNotMatch(template, /name: cloud-processor[\s\S]{0,300}replicas: 0/);
+  }
+  for (const [secretName, identities] of Object.entries(
+    terraformValues.secret_access_bindings ?? {},
+  )) {
+    assert.equal(
+      identities.includes('cloud-processor'),
+      false,
+      `${secretName} must not remain readable by the disabled cloud processor`,
+    );
+  }
 });
 
 test('Mongo logical backup chart renders scheduled backup and proof restore jobs', () => {
@@ -250,6 +821,8 @@ test('Mongo logical backup chart renders scheduled backup and proof restore jobs
   assert.match(template, /gcloud storage cp/);
   assert.match(template, /serviceAccountName: \{\{ \$backup\.serviceAccountName \| quote \}\}/);
   assert.match(template, /restore_smoke/);
+  assert.match(template, /RESTORE_DATABASES/);
+  assert.match(template, /databaseCount/);
   assert.doesNotMatch(template, /kubectl apply|kubectl patch|kubectl edit|kubectl delete/);
 });
 
@@ -337,7 +910,7 @@ test('runtime bundle rolls pods when mounted SecretProviderClass content changes
                 csi: {
                   driver: 'secrets-store-gke.csi.k8s.io',
                   volumeAttributes: {
-                    secretProviderClass: 'api-gateway-core-secret-manager-placeholder',
+                    secretProviderClass: 'api-gateway-core-secret-manager-owner-v2',
                   },
                 },
               },
@@ -349,7 +922,7 @@ test('runtime bundle rolls pods when mounted SecretProviderClass content changes
     {
       apiVersion: 'secrets-store.csi.x-k8s.io/v1',
       kind: 'SecretProviderClass',
-      metadata: { name: 'api-gateway-core-secret-manager-placeholder' },
+      metadata: { name: 'api-gateway-core-secret-manager-owner-v2' },
       spec: {
         provider: 'gke',
         parameters: {
@@ -366,9 +939,7 @@ test('runtime bundle rolls pods when mounted SecretProviderClass content changes
 
   const annotations = deployment.spec.template.metadata.annotations ?? {};
   assert.match(
-    annotations[
-      'checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-placeholder'
-    ],
+    annotations['checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2'],
     /^sha256:[a-f0-9]{64}$/,
   );
 });
@@ -390,7 +961,7 @@ test('rendered manifest analysis rejects CSI pods without SecretProviderClass ch
                 csi: {
                   driver: 'secrets-store-gke.csi.k8s.io',
                   volumeAttributes: {
-                    secretProviderClass: 'api-gateway-core-secret-manager-placeholder',
+                    secretProviderClass: 'api-gateway-core-secret-manager-owner-v2',
                   },
                 },
               },
@@ -402,7 +973,7 @@ test('rendered manifest analysis rejects CSI pods without SecretProviderClass ch
     {
       apiVersion: 'secrets-store.csi.x-k8s.io/v1',
       kind: 'SecretProviderClass',
-      metadata: { name: 'api-gateway-core-secret-manager-placeholder' },
+      metadata: { name: 'api-gateway-core-secret-manager-owner-v2' },
       spec: {
         provider: 'gke',
         parameters: {
@@ -421,7 +992,7 @@ test('rendered manifest analysis rejects CSI pods without SecretProviderClass ch
 
   const report = analyzeRenderedManifests(rendered);
   assert.deepEqual(report.issues, [
-    'api-gateway-core must include checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-placeholder so CSI SecretProviderClass changes roll pods',
+    'api-gateway-core must include checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2 so CSI SecretProviderClass changes roll pods',
   ]);
 });
 
@@ -472,22 +1043,37 @@ test('chart validator rejects enforced device mTLS without ingest proof startup 
   );
 });
 
-test('runtime config skeleton boots bridge platform reads before runtime topology ACL generation', () => {
+test('runtime config skeleton grants only the bridge baseline reads before authority generation', () => {
   const skeleton = fs.readFileSync(
     'deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml',
     'utf8',
   );
 
   assert.match(skeleton, /user veyviz-bridge/);
-  assert.match(skeleton, /topic read tenants\/\+\/agents\/\+\/heartbeats/);
-  assert.match(skeleton, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/state/);
-  assert.match(skeleton, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/proc\/state/);
-  assert.match(skeleton, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/sd\/frame/);
+  const tenantWildcardRules = Array.from(
+    skeleton.matchAll(/topic (?:read|write) tenants\/\+\/[^\\"]+/g),
+    (match) => match[0],
+  );
+  assert.deepEqual(tenantWildcardRules, MQTT_BRIDGE_BASELINE_RULES);
   assert.doesNotMatch(skeleton, /topic write tenants\/\+/);
   assert.doesNotMatch(skeleton, /topic (?:read|write) agents\//);
   assert.match(skeleton, /user veyviz-signaling/);
   assert.match(skeleton, /topic read signaling\/offer\/results/);
   assert.match(skeleton, /user veyviz-processor/);
+  assert.match(skeleton, /no internal service write topics generated before runtime topology/);
+  assert.match(
+    skeleton,
+    /lookup "v1" "ConfigMap" \$root\.Release\.Namespace \$item\.name/,
+    'Helm checks for controller-owned ConfigMaps before writing bootstrap data',
+  );
+  assert.match(skeleton, /helm\.sh\/resource-policy: keep/);
+  assert.match(
+    skeleton,
+    /or \$root\.Release\.IsUpgrade \(and \$root\.Release\.IsInstall \(not \$existing\)\)/,
+    'Helm must seed only a missing ConfigMap during install',
+  );
+  assert.match(skeleton, /helm\.sh\/hook: pre-install/);
+  assert.match(skeleton, /if \$root\.Release\.IsInstall/);
 });
 
 test('operations ledger SecretProviderClass only mounts ledger DB and internal token', () => {
@@ -543,6 +1129,93 @@ test('runtime bundle keeps runtime-config-controller probes TCP-only', () => {
     runtimeConfigDeployment,
     /readinessProbe:[\s\S]*httpGet:[\s\S]*path: \/healthz/,
   );
+});
+
+test('runtime-config controller receives profile-owned optional processor workload policy', () => {
+  const productionDeployment = renderHelmChart({ production: true }).find(
+    (document) =>
+      document.kind === 'Deployment' && document.metadata?.name === 'runtime-config-controller',
+  );
+  const enabledProcessorDeployment = renderHelmChart({ cloudProcessorEnabled: true }).find(
+    (document) =>
+      document.kind === 'Deployment' && document.metadata?.name === 'runtime-config-controller',
+  );
+  const envValue = (deployment, name) =>
+    deployment?.spec?.template?.spec?.containers
+      ?.find((container) => container.name === 'runtime-config-controller')
+      ?.env?.find((entry) => entry.name === name)?.value;
+
+  assert.ok(productionDeployment, 'production runtime-config-controller Deployment should render');
+  assert.ok(
+    enabledProcessorDeployment,
+    'enabled-processor runtime-config-controller Deployment should render',
+  );
+  assert.equal(
+    envValue(productionDeployment, 'RUNTIME_CONFIG_PROCESSOR_WORKLOAD_OPTIONAL'),
+    'true',
+  );
+  assert.equal(
+    envValue(enabledProcessorDeployment, 'RUNTIME_CONFIG_PROCESSOR_WORKLOAD_OPTIONAL'),
+    'false',
+  );
+});
+
+test('runtime bundles expose the runtime-config owner through a least-privilege internal contract', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    const documents = rendered.split(/\r?\n---\r?\n/);
+    const deployment = documents.find(
+      (document) =>
+        /kind: Deployment/.test(document) && /name: runtime-config-controller/.test(document),
+    );
+    const service = documents.find(
+      (document) =>
+        /kind: Service(?:\r?\n|$)/.test(document) &&
+        /name: runtime-config-controller(?:\r?\n|$)/.test(document),
+    );
+    const ingress = documents.find(
+      (document) =>
+        /kind: NetworkPolicy/.test(document) &&
+        /name: runtime-config-controller-ingress/.test(document),
+    );
+    const secretProvider = documents.find(
+      (document) =>
+        /kind: SecretProviderClass/.test(document) &&
+        /name: runtime-config-controller-secret-manager-owner-v2/.test(document),
+    );
+    const gatewayConfig = documents.find(
+      (document) =>
+        /kind: ConfigMap/.test(document) && /name: api-gateway-core-config/.test(document),
+    );
+
+    assert.ok(deployment, `${templatePath} should deploy the runtime-config owner`);
+    assert.match(
+      deployment,
+      /RUNTIME_CONFIG_MONGO_URI_FILE[\s\S]*\/run\/secrets\/veyviz\/MONGO_URI/,
+    );
+    assert.match(deployment, /RUNTIME_CONFIG_MONGO_DB[\s\S]*veyviz_runtime_config/);
+    assert.match(
+      deployment,
+      /RUNTIME_CONFIG_INTERNAL_TOKEN_FILE[\s\S]*\/run\/secrets\/veyviz\/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN/,
+    );
+    assert.doesNotMatch(deployment, /export MONGO_URI=/);
+    assert.ok(service, `${templatePath} should expose runtime-config-controller by ClusterIP`);
+    assert.match(service, /port: 4012/);
+    assert.ok(ingress, `${templatePath} should restrict runtime-config owner ingress`);
+    assert.match(ingress, /app\.kubernetes\.io\/name: topology-service/);
+    assert.match(ingress, /app\.kubernetes\.io\/name: api-gateway-core/);
+    assert.ok(secretProvider, `${templatePath} should mount runtime-config owner secrets`);
+    assert.match(secretProvider, /runtime-config-mongo-uri/);
+    assert.match(secretProvider, /runtime-config-internal-service-token/);
+    assert.match(secretProvider, /RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN/);
+    assert.doesNotMatch(secretProvider, /api-internal-service-token/);
+    assert.ok(gatewayConfig, `${templatePath} should render the core gateway config`);
+    assert.match(gatewayConfig, /SIGNALING_INTERNAL_BASE_URL: http:\/\/signaling:5000/);
+    assert.match(gatewayConfig, /SIGNALING_INTERNAL_ALLOWED_BASE_URLS: http:\/\/signaling:5000/);
+  }
 });
 
 test('runtime bundle makes reports probes honor internal service TLS', () => {
@@ -883,6 +1556,50 @@ test('runtime bundle gates forensics migration hook behind explicit migration fl
   assert.match(bundle, /Values\.runtime\.forensicsRunMigrations/);
   assert.match(bundle, /"servicePack" "forensics-migrate"/);
   assert.match(bundle, /kind: Job/);
+});
+
+test('device identity authority migration supports safe schema-only pre-install and pre-upgrade execution', () => {
+  const template = fs.readFileSync(
+    'deploy/helm/veyviz-hub/templates/device-identity-authority-migration.yaml',
+    'utf8',
+  );
+  const prodValues = yaml.load(
+    fs.readFileSync('deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml', 'utf8'),
+  );
+  const terraformValues = JSON.parse(
+    fs.readFileSync('deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json', 'utf8'),
+  );
+
+  assert.equal(prodValues.deviceIdentityMigration.enabled, true);
+  assert.equal(prodValues.deviceIdentityMigration.schemaOnly, true);
+  assert.equal(
+    prodValues.deviceIdentityMigration.nonce,
+    'device-identity-runtime-projection-outbox-20260713',
+  );
+  assert.match(template, /pre-install,pre-upgrade/);
+  assert.match(template, /deviceIdentityMigration\.schemaOnly/);
+  assert.match(template, /apply-device-identity-schema\.js/);
+  assert.match(template, /--mode dry-run[\s\S]*--mode apply/);
+  assert.match(template, /SOURCE_MONGO_URI_FILE=\/tmp\/topology-mongo-uri/);
+  assert.match(template, /SOURCE_MONGO_URI_FILE=\/run\/secrets\/veyviz\/TOPOLOGY_MONGO_URI/);
+  assert.match(template, /serviceAccountName: device-identity-migration/);
+  assert.match(template, /topology-mongo-uri/);
+  assert.match(template, /device-identity-db-url/);
+  assert.ok(terraformValues.workload_service_accounts.includes('device-identity-migration'));
+  assert.ok(
+    terraformValues.cloud_sql_client_service_accounts.includes('device-identity-migration'),
+  );
+  assert.deepEqual(
+    terraformValues.secret_access_bindings[
+      'vevyiz-tenants-premium-cell-device-identity-db-url'
+    ].sort(),
+    ['device-identity-migration', 'device-identity-service'],
+  );
+  assert.ok(
+    terraformValues.secret_access_bindings[
+      'vevyiz-tenants-premium-cell-topology-mongo-uri'
+    ].includes('device-identity-migration'),
+  );
 });
 
 test('runtime bundle rewrites WIF annotations and removes scaffold template annotations', () => {
@@ -1326,10 +2043,10 @@ spec:
 `);
 
   assert.equal(result.valid, false);
-  assert.match(result.issues.join('\n'), /shared api-internal-service-token/);
+  assert.match(result.issues.join('\n'), /must mount -api-internal-service-token\/versions/);
 });
 
-test('chart validator rejects split live-video internal RPC token', () => {
+test('chart validator accepts the dedicated live-video internal RPC token', () => {
   const result = analyzeRenderedManifests(`
 apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass
@@ -1343,8 +2060,12 @@ spec:
         path: "INTERNAL_SERVICE_TOKEN"
 `);
 
-  assert.equal(result.valid, false);
-  assert.match(result.issues.join('\n'), /shared api-internal-service-token/);
+  assert.equal(
+    result.issues.some((issue) =>
+      issue.includes('live-video-secret-manager-placeholder must mount'),
+    ),
+    false,
+  );
 });
 
 test('chart validator rejects mismatched forensics service JWT claims between gateway and service', () => {
@@ -1414,7 +2135,7 @@ spec:
 apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass
 metadata:
-  name: topology-service-secret-manager-placeholder
+  name: topology-service-secret-manager-owner-v2
 spec:
   provider: gcp
   parameters:
@@ -1455,7 +2176,7 @@ spec:
 apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass
 metadata:
-  name: topology-service-secret-manager-placeholder
+  name: topology-service-secret-manager-owner-v2
 spec:
   provider: gcp
   parameters:
@@ -1508,6 +2229,136 @@ spec:
   assert.match(result.issues.join('\n'), /api-gateway-alerts.*topology-service.*7001/);
 });
 
+test('chart validator rejects Device Identity without topology inventory network access', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-core-ingress-boundary
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: platform-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - protocol: TCP
+          port: 7012
+`);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /device-identity-service.*topology-service.*7001/);
+});
+
+test('chart validator rejects Topology without Device Identity snapshot network access', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-core-ingress-boundary
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: platform-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+      ports:
+        - protocol: TCP
+          port: 7001
+`);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /topology-service.*device-identity-service.*7012/);
+});
+
+test('chart validator rejects Device Identity without IAM runtime authorization access', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: iam-service-boundary
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: iam-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - protocol: TCP
+          port: 7001
+`);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /device-identity-service.*iam-service.*7013/);
+});
+
+test('chart validator rejects IAM without authoritative topology camera references', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-core-ingress-boundary
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: platform-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: iam-service
+      ports:
+        - protocol: TCP
+          port: 7013
+`);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /iam-service.*topology-service.*7001/);
+});
+
+test('chart validator rejects native LPR without analytics summary-fact transport', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: analytics-ingress-boundary
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: analytics-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 7001
+`);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /lpr-service.*analytics-service.*7001/);
+});
+
 test('chart validator rejects analytics without topology-service discovery config', () => {
   const result = analyzeRenderedManifests(`
 apiVersion: v1
@@ -1535,6 +2386,10 @@ spec:
   assert.match(result.issues.join('\n'), /analytics-service-config.*TOPOLOGY_SERVICE_PORT/);
   assert.match(result.issues.join('\n'), /analytics-service-config.*TOPOLOGY_SERVICE_TLS_ENABLED/);
   assert.match(result.issues.join('\n'), /analytics-service-config.*ALERTS_SERVICE_TLS_ENABLED/);
+  assert.match(result.issues.join('\n'), /analytics-service-config.*LPR_SERVICE_AUTHORITY_ENABLED/);
+  assert.match(result.issues.join('\n'), /analytics-service-config.*LPR_SERVICE_HOST/);
+  assert.match(result.issues.join('\n'), /analytics-service-config.*LPR_SERVICE_PORT/);
+  assert.match(result.issues.join('\n'), /analytics-service-config.*LPR_SERVICE_TLS_ENABLED/);
   assert.match(
     result.issues.join('\n'),
     /analytics-service-config.*OPERATIONS_LEDGER_SERVICE_HOST/,
@@ -1845,14 +2700,14 @@ spec:
   assert.match(result.issues.join('\n'), /alerts-service.*explicit env.*TOPOLOGY_SERVICE_PORT/);
 });
 
-test('chart validator rejects topology-service config without MONGO_DB alias', () => {
+test('chart validator rejects topology-service config without service-owned Mongo DB', () => {
   const result = analyzeRenderedManifests(`
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: topology-service-config
 data:
-  MONGO_DATABASE: veyviz_prod_topology
+  MONGO_DB: veyviz_prod_topology
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -1867,7 +2722,7 @@ spec:
 `);
 
   assert.equal(result.valid, false);
-  assert.match(result.issues.join('\n'), /topology-service-config.*MONGO_DB/);
+  assert.match(result.issues.join('\n'), /topology-service-config.*TOPOLOGY_MONGO_DB/);
 });
 
 test('chart validator rejects API Gateway without MediaMTX control API network access', () => {
@@ -1882,6 +2737,19 @@ spec:
       containers:
         - name: api-gateway-core
           image: api-gateway@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: live-video-egress-boundary
+spec:
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 34.14.194.77/32
+      ports:
+        - port: 3478
+          protocol: TCP
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -1911,7 +2779,7 @@ spec:
   assert.match(result.issues.join('\n'), /api-gateway-core.*MediaMTX.*9997/);
 });
 
-test('chart validator rejects API Gateway without resilient mqtt-bridge stream-policy config', () => {
+test('chart validator rejects incomplete Runtime Config stream-policy owner wiring', () => {
   const result = analyzeRenderedManifests(`
 apiVersion: v1
 kind: ConfigMap
@@ -1919,28 +2787,30 @@ metadata:
   name: api-gateway-core-config
 data:
   API_GATEWAY_ROUTE_GROUPS: core,recordings,watchlist,forensics,reports,topology,analytics
-  CAMERA_STREAM_POLICY_PUBLISH_TIMEOUT_MS: "3000"
-  CAMERA_STREAM_POLICY_PUBLISH_RETRIES: "5"
+  RUNTIME_CONFIG_OWNER_BASE_URL: http://topology-service:7001
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: api-gateway-core
+  name: runtime-config-controller
 spec:
   template:
     spec:
       containers:
-        - name: api-gateway-core
-          image: api-gateway@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        - name: runtime-config-controller
+          image: runtime-config-controller@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          env: []
 `);
 
   assert.equal(result.valid, false);
-  assert.match(result.issues.join('\n'), /MQTT_BRIDGE_INTERNAL_BASE=http:\/\/mqtt-bridge:4000/);
-  assert.match(result.issues.join('\n'), /CAMERA_STREAM_POLICY_PUBLISH_TIMEOUT_MS/);
-  assert.match(result.issues.join('\n'), /CAMERA_STREAM_POLICY_PUBLISH_RETRIES/);
-  assert.match(result.issues.join('\n'), /CAMERA_STREAM_POLICY_BACKGROUND_RETRIES/);
-  assert.match(result.issues.join('\n'), /CAMERA_STREAM_POLICY_BACKGROUND_RETRY_DELAY_MS/);
-  assert.match(result.issues.join('\n'), /CAMERA_STREAM_POLICY_BACKGROUND_TIMEOUT_MS/);
+  assert.match(
+    result.issues.join('\n'),
+    /route camera stream-policy writes to Runtime Config owner/,
+  );
+  assert.match(result.issues.join('\n'), /RUNTIME_CONFIG_INTERNAL_TOKEN_FILE/);
+  assert.match(result.issues.join('\n'), /AI_REDIS_URL_FILE/);
+  assert.match(result.issues.join('\n'), /MQTT_BRIDGE_INTERNAL_BASE/);
+  assert.match(result.issues.join('\n'), /MQTT_BRIDGE_INTERNAL_TOKEN_FILE/);
 });
 
 test('chart validator rejects mqtt-bridge without Keycloak service credentials', () => {
@@ -2095,7 +2965,7 @@ data:
     authMethod: http
     authHTTPAddress: http://api-gateway-core:3001/api/internal/rtsp-auth/mediamtx
     paths:
-      all:
+      all_others:
         source: publisher
 ---
 apiVersion: apps/v1
@@ -2137,7 +3007,7 @@ data:
       - action: api
     protocols: [tcp]
     paths:
-      all:
+      all_others:
         source: publisher
 ---
 apiVersion: apps/v1
@@ -2176,7 +3046,7 @@ data:
     webrtc: yes
     webrtcAddress: :8889
     paths:
-      all:
+      all_others:
         source: publisher
 ---
 apiVersion: apps/v1
@@ -2222,7 +3092,7 @@ data:
     webrtcLocalTCPAddress: ''
     webrtcICEServers2: []
     paths:
-      all:
+      all_others:
         source: publisher
 ---
 apiVersion: v1
@@ -2392,7 +3262,7 @@ data:
       - action: api
     protocols: [tcp]
     paths:
-      all:
+      all_others:
         source: publisher
 ---
 apiVersion: apps/v1

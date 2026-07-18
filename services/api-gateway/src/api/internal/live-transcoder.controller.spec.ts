@@ -14,14 +14,21 @@ describe('LiveTranscoderInternalController', () => {
         expiresAt: '2026-01-01T00:00:00.000Z',
         expiresInSec: 60,
       })),
-      listReadyPublishPathDetails: jest.fn(),
     };
+    const hdLeases = {
+      transcoderDemandSourcePaths: jest.fn(async (): Promise<string[]> => []),
+    };
+    const sdH264Leases = {
+      transcoderDemandSourcePaths: jest.fn(async (): Promise<string[]> => []),
+    };
+    const liveControl = { readiness: jest.fn() };
     const controller = new LiveTranscoderInternalController(
       rtspAuth as never,
-      {} as never,
-      {} as never,
+      hdLeases as never,
+      sdH264Leases as never,
+      liveControl as never,
     );
-    return { controller, rtspAuth };
+    return { controller, rtspAuth, hdLeases, sdH264Leases, liveControl };
   }
 
   it('issues a scoped read ticket for SD H264 source reads', async () => {
@@ -43,6 +50,8 @@ describe('LiveTranscoderInternalController', () => {
       cameraId: 'cam-1',
       variant: 'sd',
       path: 'tenants/veyviz-prod/agents/agent-1/cam-1/sd',
+      clientSurface: 'machine',
+      readerQuota: 1,
     });
     expect(response.data).toMatchObject({
       agentId: 'agent-1',
@@ -116,5 +125,44 @@ describe('LiveTranscoderInternalController', () => {
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(rtspAuth.issuePublishTicket).not.toHaveBeenCalled();
+  });
+
+  it('merges signaling readiness with lease demand without classifying MediaMTX', async () => {
+    const { controller, liveControl, hdLeases } = makeController();
+    const sourcePath = 'tenants/veyviz-prod/agents/agent-1/cam-1/hd_source';
+    liveControl.readiness.mockResolvedValue({
+      readyPaths: [sourcePath],
+      detailsByPath: {
+        [sourcePath]: {
+          tracks: ['H265'],
+          codec: 'h265',
+          browserPlayable: false,
+        },
+      },
+      controlUnavailable: false,
+    });
+    hdLeases.transcoderDemandSourcePaths.mockResolvedValue([sourcePath]);
+
+    await expect(
+      controller.readySources({
+        entries: [
+          {
+            tenantId: 'veyviz-prod',
+            agentId: 'agent-1',
+            cameraId: 'cam-1',
+            sourcePath,
+            targetPath: 'tenants/veyviz-prod/agents/agent-1/cam-1/hd_hevc',
+          },
+        ],
+      }),
+    ).resolves.toEqual({
+      data: {
+        readyPaths: [sourcePath],
+        demandPaths: [sourcePath],
+        tracksByPath: { [sourcePath]: ['H265'] },
+        controlUnavailable: false,
+      },
+    });
+    expect(liveControl.readiness).toHaveBeenCalledWith([sourcePath]);
   });
 });

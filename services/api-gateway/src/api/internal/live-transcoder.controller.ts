@@ -7,11 +7,12 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { InternalServiceGuard } from '../../auth/internal-service.guard';
+import { LiveTranscoderInternalGuard } from '../../auth/live-transcoder-internal.guard';
 import { RtspAuthService } from '../../services/rtsp-auth.service';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { LiveHdLeaseService } from '../live/live-hd-lease.service';
 import { LiveSdTranscodeLeaseService } from '../live/live-sd-transcode-lease.service';
+import { LiveControlClient } from '../live/live-control.client';
 
 const ReadySourceEntrySchema = z.object({
   tenantId: z.string().trim().min(1),
@@ -103,10 +104,11 @@ export class LiveTranscoderInternalController {
     private readonly rtspAuth: RtspAuthService,
     private readonly hdLeases: LiveHdLeaseService,
     private readonly sdH264Leases: LiveSdTranscodeLeaseService,
+    private readonly liveControl: LiveControlClient,
   ) {}
 
   @Post('ready-sources')
-  @UseGuards(InternalServiceGuard)
+  @UseGuards(LiveTranscoderInternalGuard)
   async readySources(
     @Body(new ZodValidationPipe(ReadySourcesSchema))
     body: ReadySourcesInput,
@@ -121,8 +123,8 @@ export class LiveTranscoderInternalController {
     const requestedPaths = normalizedEntries.length
       ? normalizedEntries.map((entry) => entry.sourcePath)
       : (body.paths ?? []).map((path) => path.replace(/^\/+/, ''));
-    const readyPathDetails = await this.rtspAuth.listReadyPublishPathDetails();
-    const readyPaths = new Set(readyPathDetails.keys());
+    const readiness = await this.liveControl.readiness(requestedPaths);
+    const readyPaths = new Set(readiness.readyPaths);
     let demandPaths = new Set<string>();
     if (normalizedEntries.length) {
       const hdEntries = normalizedEntries.filter((entry) =>
@@ -144,8 +146,8 @@ export class LiveTranscoderInternalController {
         demandPaths: requestedPaths.filter((path) => demandPaths.has(path)),
         tracksByPath: Object.fromEntries(
           requestedPaths
-            .filter((path) => readyPathDetails.has(path))
-            .map((path) => [path, readyPathDetails.get(path)?.tracks ?? []]),
+            .filter((path) => readyPaths.has(path))
+            .map((path) => [path, readiness.detailsByPath[path]?.tracks ?? []]),
         ),
         controlUnavailable: false,
       },
@@ -153,7 +155,7 @@ export class LiveTranscoderInternalController {
   }
 
   @Post('publish-ticket')
-  @UseGuards(InternalServiceGuard)
+  @UseGuards(LiveTranscoderInternalGuard)
   async publishTicket(
     @Body(new ZodValidationPipe(PublishTicketSchema))
     body: PublishTicketInput,
@@ -182,7 +184,7 @@ export class LiveTranscoderInternalController {
   }
 
   @Post('read-ticket')
-  @UseGuards(InternalServiceGuard)
+  @UseGuards(LiveTranscoderInternalGuard)
   async readTicket(
     @Body(new ZodValidationPipe(ReadTicketSchema))
     body: ReadTicketInput,
@@ -192,6 +194,8 @@ export class LiveTranscoderInternalController {
       tenantId: body.tenantId,
       subject: 'veyviz-live-transcoder',
       principalType: 'client',
+      clientSurface: 'machine',
+      readerQuota: 1,
       agentId: body.agentId,
       cameraId: body.cameraId,
       variant: source.variant,

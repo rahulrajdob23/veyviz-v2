@@ -3,18 +3,20 @@ import type {
   NativeMediaResourceType,
   NativeMediaSelectionRuntime,
 } from './mobileMediaSelectionRuntime';
-import type { AuthSession, VeyvizApiPorts } from './veyvizPorts';
+import type { AuthSession, MobileLiveCameraTarget, VeyvizApiPorts } from './veyvizPorts';
 import type { NativeMobileSessionRuntime } from './mobileSessionRuntime';
+import type {
+  ExpoRecordingMediaRuntime,
+  SafeRecordingMediaState,
+} from './mobileRecordingMediaRuntime';
+import type { RecordingPlaybackRuntimePort } from './mobileRecordingPlaybackRuntime';
 
 type MediaSessionRuntime = Pick<
   NativeMobileSessionRuntime,
   'loadSession' | 'rememberMediaHandoffForCurrentViewOnly'
 >;
 
-type MediaSelectionRuntime = Pick<
-  NativeMediaSelectionRuntime,
-  'resolveSelectionHandle'
->;
+type MediaSelectionRuntime = Pick<NativeMediaSelectionRuntime, 'resolveSelectionHandle'>;
 
 type NativeMobileMediaRuntimeOptions = {
   api: VeyvizApiPorts;
@@ -22,6 +24,16 @@ type NativeMobileMediaRuntimeOptions = {
   selectionRuntime?: MediaSelectionRuntime;
   liveWhepRuntime?: NativeLiveWhepRuntime;
   exportDownloadRuntime?: NativeRecordingExportDownloadRuntime;
+  recordingPlaybackRuntime?: RecordingPlaybackRuntimePort;
+  recordingMediaRuntime?: Pick<
+    ExpoRecordingMediaRuntime,
+    | 'cacheClipRange'
+    | 'cacheThumbnail'
+    | 'downloadOriginalClip'
+    | 'shareOriginalClip'
+    | 'cleanupExpiredPrivateFiles'
+    | 'clearPrivateMedia'
+  >;
   clock?: () => Date;
 };
 
@@ -30,6 +42,20 @@ type NativeLiveWhepRuntime = {
     session: AuthSession;
     cameraId: string;
     streamToken: string;
+    stream: {
+      cameraId: string;
+      transport: 'whep';
+      variant: 'sd' | 'sd_h264';
+      whepEndpoint: string;
+      streamToken: string;
+      expiresAt?: string;
+      expiresInSec?: number;
+      compatibilityLease?: {
+        leaseId: string;
+        expiresAt: string;
+        renewAfterMs: number;
+      };
+    };
   }): Promise<
     MobileApiResult<{
       cameraId: string;
@@ -38,6 +64,9 @@ type NativeLiveWhepRuntime = {
       transport: 'whep';
     }>
   >;
+  handleAppStateChange?(state: 'active' | 'background' | 'inactive'): Promise<unknown>;
+  handleNavigationAway?(): Promise<unknown>;
+  dispose?(): Promise<unknown>;
 };
 
 export type NativeRecordingExportDownloadRuntime = {
@@ -45,19 +74,20 @@ export type NativeRecordingExportDownloadRuntime = {
     session: AuthSession;
     recordingId: string;
     exportId: string;
-    downloadToken: string;
   }): Promise<MobileApiResult<SafeRecordingExportDownloadState>>;
   shareCompletedExport?(input: {
     session: AuthSession;
     recordingId: string;
     exportId: string;
-    downloadToken: string;
   }): Promise<MobileApiResult<SafeRecordingExportDownloadShareState>>;
   cleanupStalePrivateFiles?(): Promise<void>;
+  clearDownloadedExports?(): Promise<void>;
 };
 
 export type LivePlaybackInput = {
   cameraId: string;
+  resourceId?: string;
+  agentId?: string;
   quality?: 'auto' | 'sd' | 'hd';
   ttlSeconds?: number;
 };
@@ -172,6 +202,8 @@ export class NativeMobileMediaHandoffRuntime {
   private readonly selectionRuntime?: MediaSelectionRuntime;
   private readonly liveWhepRuntime?: NativeLiveWhepRuntime;
   private readonly exportDownloadRuntime?: NativeRecordingExportDownloadRuntime;
+  private readonly recordingPlaybackRuntime?: RecordingPlaybackRuntimePort;
+  private readonly recordingMediaRuntime?: NativeMobileMediaRuntimeOptions['recordingMediaRuntime'];
   private readonly clock: () => Date;
 
   constructor(options: NativeMobileMediaRuntimeOptions) {
@@ -180,101 +212,105 @@ export class NativeMobileMediaHandoffRuntime {
     this.selectionRuntime = options.selectionRuntime;
     this.liveWhepRuntime = options.liveWhepRuntime;
     this.exportDownloadRuntime = options.exportDownloadRuntime;
+    this.recordingPlaybackRuntime = options.recordingPlaybackRuntime;
+    this.recordingMediaRuntime =
+      options.recordingMediaRuntime ??
+      recordingMediaRuntimeFromCompatibilityAdapter(options.exportDownloadRuntime);
     this.clock = options.clock ?? (() => new Date());
   }
 
   async prepareLivePlayback(
     input: LivePlaybackInput,
   ): Promise<MobileApiResult<SafeMediaPlaybackState>> {
+    const cameraId = input.cameraId?.trim();
+    if (!cameraId || input.quality === 'hd') {
+      return {
+        ok: false,
+        error: {
+          code: 'MOBILE_VALIDATION_FAILED',
+          message: 'Native live playback requires one camera and SD quality.',
+          retryable: false,
+        },
+        meta: {},
+      };
+    }
+    if (!this.liveWhepRuntime) {
+      return capabilityDisabled('Native WHEP runtime is not configured.');
+    }
     const session = await this.loadSessionOrError();
-    if (!session.ok) {
-      return session;
-    }
-
-    const result = await this.api.requestStreamToken(session.data, input.cameraId, {
-      quality: input.quality ?? 'auto',
-      ttlSeconds: input.ttlSeconds,
+    if (!session.ok) return session;
+    const exactTarget: MobileLiveCameraTarget | string =
+      input.resourceId?.trim() && input.agentId?.trim()
+        ? {
+            resourceId: input.resourceId.trim(),
+            agentId: input.agentId.trim(),
+            cameraId,
+          }
+        : cameraId;
+    let descriptor = await this.api.requestStreamToken(session.data, exactTarget, {
+      quality: 'sd',
     });
-    if (!result.ok) {
-      return result;
-    }
-
-    const handoff = object(result.data);
-    const validation = validateSafeNativeMediaHandoff(handoff);
-    if (!validation.ok) {
-      return validation;
-    }
-
-    const handoffId = `live:${input.cameraId}`;
-    let liveSession:
-      | {
-          cameraId: string;
-          sessionId: string;
-          status: 'connected';
-          transport: 'whep';
-        }
-      | undefined;
-    if (this.liveWhepRuntime) {
-      const streamToken = stringField(handoff, 'token');
-      if (!streamToken) {
-        return {
-          ok: false,
-          error: {
-            code: 'MOBILE_VALIDATION_FAILED',
-            message: 'Mobile stream token handoff is missing its native token.',
-            retryable: false,
-          },
-          meta: result.meta,
-        };
-      }
-      const whep = await this.liveWhepRuntime.startLiveSession({
-        session: session.data,
-        cameraId: input.cameraId,
-        streamToken,
+    if (!descriptor.ok && descriptor.error.retryable) {
+      descriptor = await this.api.requestStreamToken(session.data, exactTarget, {
+        quality: 'sd',
       });
-      if (!whep.ok) {
-        return {
-          ok: false,
-          error: whep.error,
-          meta: whep.meta,
-        };
-      }
-      liveSession = whep.data;
-      handoff.liveSessionId = liveSession.sessionId;
-      handoff.liveSessionStatus = liveSession.status;
     }
+    if (!descriptor.ok) return descriptor;
+    const stream = descriptor.data;
+    if (
+      stream.transport !== 'whep' ||
+      (stream.variant !== 'sd' && stream.variant !== 'sd_h264') ||
+      stream.cameraId !== cameraId ||
+      !stream.streamToken?.trim() ||
+      !stream.whepEndpoint?.startsWith('/api/mobile/v1/live/whep/')
+    ) {
+      return {
+        ok: false,
+        error: {
+          code: 'MOBILE_VALIDATION_FAILED',
+          message: 'Mobile WHEP session data is invalid.',
+          retryable: false,
+        },
+        meta: {},
+      };
+    }
+    const started = await this.liveWhepRuntime.startLiveSession({
+      session: session.data,
+      cameraId,
+      streamToken: stream.streamToken,
+      stream,
+    });
+    if (!started.ok) return started;
 
-    await this.sessionRuntime.rememberMediaHandoffForCurrentViewOnly(
-      handoffId,
-      handoff,
-    );
-
+    const handoffId = `live:${cameraId}`;
+    await this.sessionRuntime.rememberMediaHandoffForCurrentViewOnly(handoffId, {
+      cameraId,
+      kind: 'live',
+      status: 'connected',
+    });
     return {
       ok: true,
       data: {
         handoffId,
         resourceType: 'camera',
-        resourceId: input.cameraId,
+        resourceId: cameraId,
         status: 'ready',
-        playbackStatus: stringField(handoff, 'playbackStatus'),
-        playbackVariant: stringField(handoff, 'playbackVariant'),
-        quality: stringField(handoff, 'quality') ?? input.quality ?? 'auto',
-        liveSessionStatus: liveSession?.status,
-        expiresAt: stringField(handoff, 'expiresAt'),
-        expiresInSec: numberField(handoff, 'expiresInSec'),
+        playbackStatus: 'connected',
+        playbackVariant: 'whep',
+        quality: 'sd',
+        liveSessionStatus: 'connected',
+        expiresAt: stream.expiresAt,
+        expiresInSec: stream.expiresInSec,
         generatedAt: this.clock().toISOString(),
       },
-      meta: result.meta,
+      meta: started.meta,
     };
   }
 
   async prepareRecordingPlayback(
     input: RecordingPlaybackInput,
   ): Promise<MobileApiResult<SafeMediaPlaybackState>> {
-    const selectedRecording = this.resolveSelectedResource(
-      input.selectionHandle,
-      'recording',
-    );
+    const selectedRecording = this.resolveSelectedResource(input.selectionHandle, 'recording');
     if (!selectedRecording.ok) {
       return selectedRecording;
     }
@@ -284,41 +320,21 @@ export class NativeMobileMediaHandoffRuntime {
       return session;
     }
 
-    const result = await this.api.requestRecordingPlaybackToken(
-      session.data,
+    if (!this.recordingPlaybackRuntime) {
+      return capabilityDisabled('Native recording playback runtime is not configured.');
+    }
+    const started = await this.recordingPlaybackRuntime.startPlayback({
+      session: session.data,
       recordingId,
-      {
-        playbackVariant: 'mp4-proxy',
-      },
-    );
-    if (!result.ok) {
-      return result;
-    }
-
-    const handoff = object(result.data);
-    if (!Object.keys(handoff).length) {
-      return {
-        ok: false,
-        error: {
-          code: 'MOBILE_ACTION_BACKEND_PENDING',
-          message:
-            'Recording playback token is not available from the Mobile BFF yet.',
-          retryable: false,
-        },
-        meta: result.meta,
-      };
-    }
-
-    const validation = validateSafeNativeMediaHandoff(handoff);
-    if (!validation.ok) {
-      return validation;
-    }
+    });
+    if (!started.ok) return started;
 
     const handoffId = input.selectionHandle!.trim();
-    await this.sessionRuntime.rememberMediaHandoffForCurrentViewOnly(
-      handoffId,
-      handoff,
-    );
+    await this.sessionRuntime.rememberMediaHandoffForCurrentViewOnly(handoffId, {
+      recordingId,
+      kind: 'clip',
+      status: 'ready',
+    });
 
     return {
       ok: true,
@@ -327,66 +343,48 @@ export class NativeMobileMediaHandoffRuntime {
         resourceType: 'recording',
         resourceId: recordingId,
         status: 'ready',
-        playbackStatus: stringField(handoff, 'playbackStatus'),
-        playbackVariant: stringField(handoff, 'playbackVariant'),
-        expiresAt: stringField(handoff, 'expiresAt'),
-        expiresInSec: numberField(handoff, 'expiresInSec'),
+        playbackStatus: 'opening',
+        playbackVariant: 'authenticated-progressive-proxy',
         generatedAt: this.clock().toISOString(),
       },
-      meta: result.meta,
+      meta: started.meta,
     };
   }
 
   async startRecordingExport(
     input: RecordingExportInput,
   ): Promise<MobileApiResult<SafeRecordingExportState>> {
+    const recordingId = input.recordingId?.trim();
+    if (!recordingId || input.format === 'zip' || input.includeWatermark === true) {
+      return {
+        ok: false,
+        error: {
+          code: 'MOBILE_VALIDATION_FAILED',
+          message: 'Mobile export currently supports non-watermarked MP4 only.',
+          retryable: false,
+        },
+        meta: {},
+      };
+    }
     const session = await this.loadSessionOrError();
-    if (!session.ok) {
-      return session;
-    }
-
-    const result = await this.api.startExport(session.data, input.recordingId, {
+    if (!session.ok) return session;
+    const requestedAt = this.clock();
+    const result = await this.api.startExport(session.data, recordingId, {
       idempotencyKey:
-        input.idempotencyKey ??
-        createStableIdempotencyKey('recording-export', input.recordingId),
-      format: input.format ?? 'mp4',
-      includeWatermark: input.includeWatermark ?? true,
+        input.idempotencyKey?.trim() || `mobile-export:${recordingId}:${requestedAt.getTime()}`,
     });
-    if (!result.ok) {
-      return result;
-    }
-
-    const exportJob = object(result.data);
-    const validation = validateSafeNativeMediaHandoff(exportJob);
-    if (!validation.ok) {
-      return validation;
-    }
-
-    const exportId =
-      stringField(exportJob, 'jobId') ??
-      stringField(exportJob, 'id') ??
-      `export:${input.recordingId}`;
-
+    if (!result.ok) return result;
+    const row = object(result.data);
     return {
       ok: true,
-      data: {
-        exportId,
-        recordingId:
-          stringField(exportJob, 'recordingId') ?? input.recordingId,
-        status: normalizeExportStatus(stringField(exportJob, 'status')),
-        progress: normalizeExportProgress(exportJob),
-        format: stringField(exportJob, 'format') ?? input.format ?? 'mp4',
-        includeWatermark:
-          booleanField(exportJob, 'includeWatermark') ??
-          input.includeWatermark ??
-          true,
-        requestedAt: stringField(exportJob, 'requestedAt'),
-        updatedAt: stringField(exportJob, 'updatedAt'),
-        completedAt: stringField(exportJob, 'completedAt'),
-        failedReason: sanitizeExportFailureReason(stringField(exportJob, 'failedReason')),
-        expiresAt: stringField(exportJob, 'expiresAt'),
-        generatedAt: this.clock().toISOString(),
-      },
+      data: stripSensitiveExportState({
+        ...row,
+        exportId: stringField(row, 'exportId') ?? stringField(row, 'id'),
+        recordingId,
+        format: 'mp4',
+        includeWatermark: false,
+        generatedAt: requestedAt.toISOString(),
+      }) as SafeRecordingExportState,
       meta: result.meta,
     };
   }
@@ -394,49 +392,31 @@ export class NativeMobileMediaHandoffRuntime {
   async getRecordingExportStatus(
     input: RecordingExportStatusInput,
   ): Promise<MobileApiResult<SafeRecordingExportState>> {
+    const recordingId = input.recordingId?.trim();
+    const exportId = input.exportId?.trim();
+    if (!recordingId || !exportId) {
+      return {
+        ok: false,
+        error: {
+          code: 'MOBILE_VALIDATION_FAILED',
+          message: 'Recording and export identifiers are required.',
+          retryable: false,
+        },
+        meta: {},
+      };
+    }
     const session = await this.loadSessionOrError();
-    if (!session.ok) {
-      return session;
-    }
-
-    const result = await this.api.getExportStatus(
-      session.data,
-      input.recordingId,
-      input.exportId,
-    );
-    if (!result.ok) {
-      return result;
-    }
-
-    const exportJob = object(result.data);
-    const validation = validateSafeNativeMediaHandoff(exportJob);
-    if (!validation.ok) {
-      return validation;
-    }
-
-    const exportId =
-      stringField(exportJob, 'jobId') ??
-      stringField(exportJob, 'exportId') ??
-      input.exportId;
-    const recordingId =
-      stringField(exportJob, 'recordingId') ?? input.recordingId;
-
+    if (!session.ok) return session;
+    const result = await this.api.getExportStatus(session.data, recordingId, exportId);
+    if (!result.ok) return result;
     return {
       ok: true,
-      data: {
+      data: stripSensitiveExportState({
+        ...object(result.data),
         exportId,
         recordingId,
-        status: normalizeExportStatus(stringField(exportJob, 'status')),
-        progress: normalizeExportProgress(exportJob),
-        format: stringField(exportJob, 'format'),
-        includeWatermark: booleanField(exportJob, 'includeWatermark'),
-        requestedAt: stringField(exportJob, 'requestedAt'),
-        updatedAt: stringField(exportJob, 'updatedAt'),
-        completedAt: stringField(exportJob, 'completedAt'),
-        failedReason: sanitizeExportFailureReason(stringField(exportJob, 'failedReason')),
-        expiresAt: stringField(exportJob, 'expiresAt'),
         generatedAt: this.clock().toISOString(),
-      },
+      }) as SafeRecordingExportState,
       meta: result.meta,
     };
   }
@@ -444,185 +424,102 @@ export class NativeMobileMediaHandoffRuntime {
   async downloadCompletedRecordingExport(
     input: RecordingExportStatusInput,
   ): Promise<MobileApiResult<SafeRecordingExportDownloadState>> {
-    const session = await this.loadSessionOrError();
-    if (!session.ok) {
-      return session;
-    }
+    const identifiers = exportIdentifiers(input);
+    if (!identifiers) return exportIdentifiersInvalid();
     if (!this.exportDownloadRuntime) {
-      return {
-        ok: false,
-        error: {
-          code: 'MOBILE_ACTION_BACKEND_PENDING',
-          message: 'Native recording export download is not configured.',
-          retryable: false,
-        },
-        meta: {},
-      };
+      return capabilityDisabled('Native recording export runtime is not configured.');
     }
-
-    const status = await this.getRecordingExportStatus(input);
-    if (!status.ok) {
-      return status;
-    }
-    if (status.data.status !== 'completed') {
-      return {
-        ok: false,
-        error: {
-          code: 'MOBILE_ACTION_BACKEND_PENDING',
-          message: 'Recording export is not complete yet.',
-          retryable: false,
-        },
-        meta: status.meta,
-      };
-    }
-
-    const tokenResult = await this.api.requestRecordingExportDownloadToken(
-      session.data,
-      status.data.recordingId,
-      status.data.exportId,
-      {},
-    );
-    if (!tokenResult.ok) {
-      return tokenResult;
-    }
-    const handoff = object(tokenResult.data);
-    const validation = validateSafeNativeMediaHandoff(handoff);
-    if (!validation.ok) {
-      return validation;
-    }
-    const downloadToken = stringField(handoff, 'token');
-    if (!downloadToken) {
-      return {
-        ok: false,
-        error: {
-          code: 'MOBILE_VALIDATION_FAILED',
-          message: 'Recording export download token is missing.',
-          retryable: false,
-        },
-        meta: tokenResult.meta,
-      };
-    }
-
-    const downloaded = await this.exportDownloadRuntime.downloadCompletedExport({
+    const session = await this.loadSessionOrError();
+    if (!session.ok) return session;
+    return this.exportDownloadRuntime.downloadCompletedExport({
       session: session.data,
-      recordingId: status.data.recordingId,
-      exportId: status.data.exportId,
-      downloadToken,
+      ...identifiers,
     });
-    if (!downloaded.ok) {
-      return downloaded;
-    }
-    const rawDownloadValidation = validateSafeNativeMediaHandoff(downloaded.data);
-    if (!rawDownloadValidation.ok) {
-      return rawDownloadValidation;
-    }
-    const safeDownload = stripSensitiveExportDownloadState(downloaded.data);
-    const downloadValidation = validateSafeNativeMediaHandoff(safeDownload);
-    if (!downloadValidation.ok) {
-      return downloadValidation;
-    }
-    return {
-      ok: true,
-      data: {
-        ...safeDownload,
-        exportId: safeDownload.exportId ?? status.data.exportId,
-        recordingId: safeDownload.recordingId ?? status.data.recordingId,
-        status: 'downloaded',
-        shareStatus: safeDownload.shareStatus,
-        generatedAt: safeDownload.generatedAt ?? this.clock().toISOString(),
-      },
-      meta: downloaded.meta,
-    };
   }
 
   async shareCompletedRecordingExport(
     input: RecordingExportStatusInput,
   ): Promise<MobileApiResult<SafeRecordingExportDownloadShareState>> {
+    const identifiers = exportIdentifiers(input);
+    if (!identifiers) return exportIdentifiersInvalid();
     if (!this.exportDownloadRuntime?.shareCompletedExport) {
-      return {
-        ok: false,
-        error: {
-          code: 'MOBILE_ACTION_BACKEND_PENDING',
-          message: 'Native recording export share is not configured.',
-          retryable: false,
-        },
-        meta: {},
-      };
+      return capabilityDisabled('Native recording export share is not configured.');
     }
-
-    const status = await this.getRecordingExportStatus(input);
-    if (!status.ok) {
-      return status;
-    }
-    if (status.data.status !== 'completed') {
-      return {
-        ok: false,
-        error: {
-          code: 'MOBILE_VALIDATION_FAILED',
-          message: 'Recording export must be completed before sharing.',
-          retryable: false,
-        },
-        meta: status.meta,
-      };
-    }
-
     const session = await this.loadSessionOrError();
-    if (!session.ok) {
-      return session;
-    }
-    const tokenResult = await this.api.requestRecordingExportDownloadToken(
-      session.data,
-      status.data.recordingId,
-      status.data.exportId,
-      {},
-    );
-    if (!tokenResult.ok) {
-      return tokenResult;
-    }
-    const handoff = object(tokenResult.data);
-    const tokenValidation = validateSafeNativeMediaHandoff(handoff);
-    if (!tokenValidation.ok) {
-      return tokenValidation;
-    }
-    const downloadToken = stringField(handoff, 'token');
-    if (!downloadToken) {
-      return {
-        ok: false,
-        error: {
-          code: 'MOBILE_VALIDATION_FAILED',
-          message: 'Recording export share token is missing.',
-          retryable: false,
-        },
-        meta: tokenResult.meta,
-      };
-    }
-
-    const shared = await this.exportDownloadRuntime.shareCompletedExport({
+    if (!session.ok) return session;
+    return this.exportDownloadRuntime.shareCompletedExport({
       session: session.data,
-      recordingId: status.data.recordingId,
-      exportId: status.data.exportId,
-      downloadToken,
+      ...identifiers,
     });
-    if (!shared.ok) {
-      return shared;
-    }
-    const safeShare = stripSensitiveExportDownloadShareState(shared.data);
-    const shareValidation = validateSafeNativeMediaHandoff(safeShare);
-    if (!shareValidation.ok) {
-      return shareValidation;
-    }
+  }
 
-    return {
-      ok: true,
-      data: {
-        ...safeShare,
-        exportId: safeShare.exportId ?? status.data.exportId,
-        recordingId: safeShare.recordingId ?? status.data.recordingId,
-        status: safeShare.status ?? 'unavailable',
-        generatedAt: safeShare.generatedAt ?? this.clock().toISOString(),
-      },
-      meta: shared.meta,
-    };
+  async downloadOriginalRecordingClip(
+    input: RecordingPlaybackInput,
+  ): Promise<MobileApiResult<SafeRecordingMediaState>> {
+    return this.withSelectedRecording(input, (session, recordingId) =>
+      this.recordingMediaRuntime!.downloadOriginalClip({ session, recordingId }),
+    );
+  }
+
+  async shareOriginalRecordingClip(
+    input: RecordingPlaybackInput,
+  ): Promise<MobileApiResult<SafeRecordingMediaState>> {
+    return this.withSelectedRecording(input, (session, recordingId) =>
+      this.recordingMediaRuntime!.shareOriginalClip({ session, recordingId }),
+    );
+  }
+
+  async prepareRecordingThumbnail(
+    input: RecordingPlaybackInput,
+  ): Promise<MobileApiResult<SafeRecordingMediaState>> {
+    return this.withSelectedRecording(input, (session, recordingId) =>
+      this.recordingMediaRuntime!.cacheThumbnail({ session, recordingId }),
+    );
+  }
+
+  async handleAppStateChange(state: 'active' | 'background' | 'inactive') {
+    await this.liveWhepRuntime?.handleAppStateChange?.(state);
+    if (state !== 'active') this.recordingPlaybackRuntime?.clear();
+    if (state === 'active') {
+      await this.exportDownloadRuntime?.cleanupStalePrivateFiles?.();
+    } else {
+      await this.exportDownloadRuntime?.clearDownloadedExports?.();
+    }
+    if (!this.recordingMediaRuntime) return;
+    return state === 'active'
+      ? this.recordingMediaRuntime.cleanupExpiredPrivateFiles()
+      : this.recordingMediaRuntime.clearPrivateMedia();
+  }
+
+  async handleNavigationAway() {
+    await this.liveWhepRuntime?.handleNavigationAway?.();
+    this.recordingPlaybackRuntime?.clear();
+    await this.exportDownloadRuntime?.clearDownloadedExports?.();
+    return this.recordingMediaRuntime?.clearPrivateMedia() ?? Promise.resolve();
+  }
+
+  async dispose() {
+    await this.liveWhepRuntime?.dispose?.();
+    this.recordingPlaybackRuntime?.clear();
+    await this.exportDownloadRuntime?.clearDownloadedExports?.();
+    return this.recordingMediaRuntime?.clearPrivateMedia() ?? Promise.resolve();
+  }
+
+  private async withSelectedRecording(
+    input: RecordingPlaybackInput,
+    action: (
+      session: AuthSession,
+      recordingId: string,
+    ) => Promise<MobileApiResult<SafeRecordingMediaState>>,
+  ) {
+    if (!this.recordingMediaRuntime) {
+      return capabilityDisabled('Native recording media runtime is not configured.');
+    }
+    const selected = this.resolveSelectedResource(input.selectionHandle, 'recording');
+    if (!selected.ok) return selected;
+    const session = await this.loadSessionOrError();
+    if (!session.ok) return session;
+    return action(session.data, selected.data);
   }
 
   private resolveSelectedResource(
@@ -640,10 +537,7 @@ export class NativeMobileMediaHandoffRuntime {
         meta: {},
       };
     }
-    return this.selectionRuntime.resolveSelectionHandle(
-      selectionHandle,
-      resourceType,
-    );
+    return this.selectionRuntime.resolveSelectionHandle(selectionHandle, resourceType);
   }
 
   private async loadSessionOrError(): Promise<MobileApiResult<AuthSession>> {
@@ -663,17 +557,14 @@ export class NativeMobileMediaHandoffRuntime {
   }
 }
 
-export function validateSafeNativeMediaHandoff(
-  value: unknown,
-): MobileApiResult<true> {
+export function validateSafeNativeMediaHandoff(value: unknown): MobileApiResult<true> {
   const unsafe = findForbiddenMediaValue(value);
   if (unsafe) {
     return {
       ok: false,
       error: {
         code: 'MOBILE_VALIDATION_FAILED',
-        message:
-          'Mobile media handoff contained a forbidden stream or storage reference.',
+        message: 'Mobile media handoff contained a forbidden stream or storage reference.',
         retryable: false,
       },
       meta: {},
@@ -743,9 +634,7 @@ export function resolvePrimaryRecordingIdFromScreenState(value: unknown) {
 
 function findForbiddenMediaValue(value: unknown): string | undefined {
   if (typeof value === 'string') {
-    return FORBIDDEN_MEDIA_PATTERNS.some((pattern) => pattern.test(value))
-      ? value
-      : undefined;
+    return FORBIDDEN_MEDIA_PATTERNS.some((pattern) => pattern.test(value)) ? value : undefined;
   }
 
   if (Array.isArray(value)) {
@@ -772,9 +661,7 @@ function findForbiddenMediaValue(value: unknown): string | undefined {
 }
 
 function object(value: unknown) {
-  return value && typeof value === 'object'
-    ? (value as Record<string, unknown>)
-    : {};
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
 
 function stringField(row: Record<string, unknown>, key: string) {
@@ -793,10 +680,7 @@ function booleanField(row: Record<string, unknown>, key: string) {
 }
 
 function normalizeExportStatus(value: unknown): SafeRecordingExportState['status'] {
-  return value === 'running' ||
-    value === 'completed' ||
-    value === 'failed' ||
-    value === 'expired'
+  return value === 'running' || value === 'completed' || value === 'failed' || value === 'expired'
     ? value
     : 'queued';
 }
@@ -836,9 +720,7 @@ export function stripSensitiveExportDownloadShareState(value: unknown) {
     generatedAt: stringField(row, 'generatedAt'),
   };
 }
-function normalizeShareStatus(
-  value: unknown,
-): SafeRecordingExportDownloadState['shareStatus'] {
+function normalizeShareStatus(value: unknown): SafeRecordingExportDownloadState['shareStatus'] {
   return value === 'shared' || value === 'unavailable' ? value : undefined;
 }
 
@@ -847,6 +729,47 @@ function normalizeDownloadedExportShareStatus(
 ): SafeRecordingExportDownloadShareState['status'] | undefined {
   return value === 'shared' || value === 'unavailable' ? value : undefined;
 }
-function createStableIdempotencyKey(prefix: string, resourceId: string) {
-  return `${prefix}:${resourceId}:${new Date().toISOString().slice(0, 10)}`;
+function capabilityDisabled(message: string): MobileApiResult<never> {
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_ACTION_BACKEND_PENDING',
+      message,
+      retryable: false,
+    },
+    meta: {},
+  };
+}
+
+function exportIdentifiers(input: RecordingExportStatusInput) {
+  const recordingId = input.recordingId?.trim();
+  const exportId = input.exportId?.trim();
+  return recordingId && exportId ? { recordingId, exportId } : undefined;
+}
+
+function exportIdentifiersInvalid(): MobileApiResult<never> {
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_VALIDATION_FAILED',
+      message: 'Recording and export identifiers are required.',
+      retryable: false,
+    },
+    meta: {},
+  };
+}
+
+function recordingMediaRuntimeFromCompatibilityAdapter(
+  value: NativeRecordingExportDownloadRuntime | undefined,
+): NativeMobileMediaRuntimeOptions['recordingMediaRuntime'] {
+  const candidate = value as unknown as NativeMobileMediaRuntimeOptions['recordingMediaRuntime'];
+  return candidate &&
+    typeof candidate.cacheClipRange === 'function' &&
+    typeof candidate.cacheThumbnail === 'function' &&
+    typeof candidate.downloadOriginalClip === 'function' &&
+    typeof candidate.shareOriginalClip === 'function' &&
+    typeof candidate.cleanupExpiredPrivateFiles === 'function' &&
+    typeof candidate.clearPrivateMedia === 'function'
+    ? candidate
+    : undefined;
 }

@@ -1,231 +1,96 @@
-import type { MobileApiResult } from './mobileApiClient';
+import {
+  UNCONFIGURED_API_BASE_URL,
+  type MobileApiResult,
+} from './mobileApiClient';
 import type { AuthSession } from './veyvizPorts';
 import type {
   NativeRecordingExportDownloadRuntime,
   SafeRecordingExportDownloadShareState,
   SafeRecordingExportDownloadState,
 } from './mobileMediaHandoffRuntime';
+import {
+  ExpoRecordingMediaRuntime,
+  type FileSystemModule,
+  type NativeRecordingMediaRuntimeOptions,
+  type SharingModule,
+} from './mobileRecordingMediaRuntime';
 
-type FileSystemModule = {
-  cacheDirectory?: string | null;
-  documentDirectory?: string | null;
-  makeDirectoryAsync(
-    uri: string,
-    options?: { intermediates?: boolean },
-  ): Promise<void>;
-  downloadAsync(
-    url: string,
-    fileUri: string,
-    options?: { headers?: Record<string, string> },
-  ): Promise<{
-    uri: string;
-    status: number;
-    headers?: Record<string, string>;
-  }>;
-  getInfoAsync(
-    uri: string,
-    options?: { size?: boolean },
-  ): Promise<{
-    exists: boolean;
-    size?: number;
-  }>;
-  deleteAsync(
-    uri: string,
-    options?: { idempotent?: boolean },
-  ): Promise<void>;
-};
+export * from './mobileRecordingMediaRuntime';
 
-type SharingModule = {
-  isAvailableAsync?(): Promise<boolean>;
-  shareAsync(
-    uri: string,
-    options?: {
-      mimeType?: string;
-      dialogTitle?: string;
-      UTI?: string;
-    },
-  ): Promise<void>;
-};
-
-type NativeRecordingExportDownloadRuntimeOptions = {
-  apiBaseUrl: string;
-  fileSystemLoader: () => Promise<FileSystemModule>;
-  sharingLoader?: () => Promise<SharingModule>;
-  clock?: () => Date;
-};
-
-type NativeExportFile = {
-  fileUri: string;
+type ExportFile = {
+  uri: string;
   fileName: string;
   bytesWritten: number;
+  expiresAtMs: number;
 };
 
-type NativeExportTransferInput = {
-  session: AuthSession;
-  recordingId: string;
-  exportId: string;
-  downloadToken: string;
-};
-
-const MOBILE_API_PREFIX = '/api/mobile/v1';
-const DOWNLOAD_DIR_NAME = 'veyviz-mobile-export-downloads';
+const EXPORT_CACHE_DIR = 'veyviz-private-recording-exports';
+const DEFAULT_EXPORT_TTL_MS = 5 * 60 * 1000;
 
 export class ExpoRecordingExportDownloadRuntime
+  extends ExpoRecordingMediaRuntime
   implements NativeRecordingExportDownloadRuntime
 {
-  private readonly apiBaseUrl: string;
-  private readonly fileSystemLoader: () => Promise<FileSystemModule>;
-  private readonly sharingLoader?: () => Promise<SharingModule>;
-  private readonly clock: () => Date;
-  private readonly downloadedFiles = new Map<string, NativeExportFile>();
+  private readonly exportFiles = new Map<string, ExportFile>();
+  private readonly exportClock: () => Date;
+  private readonly exportTtlMs: number;
+  private exportGeneration = 0;
+  private exportClearing?: Promise<void>;
 
-  constructor(options: NativeRecordingExportDownloadRuntimeOptions) {
-    this.apiBaseUrl = options.apiBaseUrl;
-    this.fileSystemLoader = options.fileSystemLoader;
-    this.sharingLoader = options.sharingLoader;
-    this.clock = options.clock ?? (() => new Date());
+  constructor(private readonly exportOptions: NativeRecordingMediaRuntimeOptions) {
+    super(exportOptions);
+    this.exportClock = exportOptions.clock ?? (() => new Date());
+    this.exportTtlMs = Math.max(1, exportOptions.cacheTtlMs ?? DEFAULT_EXPORT_TTL_MS);
   }
 
-  async downloadCompletedExport(
-    input: NativeExportTransferInput,
-  ): Promise<MobileApiResult<SafeRecordingExportDownloadState>> {
-    const downloaded = await this.downloadToPrivateFile(input);
-    if (!downloaded.ok) return downloaded;
-
-    return {
-      ok: true,
-      data: {
-        exportId: normalize(input.exportId),
-        recordingId: normalize(input.recordingId),
-        status: 'downloaded',
-        fileName: downloaded.data.fileName,
-        bytesWritten: downloaded.data.bytesWritten,
-        generatedAt: this.clock().toISOString(),
-      },
-      meta: {},
-    };
-  }
-
-  async shareCompletedExport(
-    input: NativeExportTransferInput,
-  ): Promise<MobileApiResult<SafeRecordingExportDownloadShareState>> {
-    const validation = validateTransferInput(input);
+  async downloadCompletedExport(input: {
+    session: AuthSession;
+    recordingId: string;
+    exportId: string;
+  }): Promise<MobileApiResult<SafeRecordingExportDownloadState>> {
+    const validation = validate(input);
     if (!validation.ok) return validation;
-    const recordingId = normalize(input.recordingId);
-    const exportId = normalize(input.exportId);
-    const key = downloadKey(recordingId, exportId);
-
-    let downloaded = this.downloadedFiles.get(key);
-    if (downloaded && !(await this.isValidPrivateFile(downloaded))) {
-      this.downloadedFiles.delete(key);
-      downloaded = undefined;
-    }
-    if (!downloaded) {
-      const ensured = await this.downloadToPrivateFile(input);
-      if (!ensured.ok) return ensured;
-      downloaded = ensured.data;
-    }
-
-    if (!this.sharingLoader) {
-      return this.shareState(recordingId, exportId, downloaded.fileName, 'unavailable');
-    }
-
-    try {
-      const sharing = await this.sharingLoader();
-      if (
-        typeof sharing.isAvailableAsync === 'function' &&
-        !(await sharing.isAvailableAsync())
-      ) {
-        return this.shareState(
-          recordingId,
-          exportId,
-          downloaded.fileName,
-          'unavailable',
-        );
-      }
-      await sharing.shareAsync(downloaded.fileUri, {
-        mimeType: 'video/mp4',
-        dialogTitle: 'Share Veyviz export',
-        UTI: 'public.mpeg-4',
-      });
-      return this.shareState(recordingId, exportId, downloaded.fileName, 'shared');
-    } catch {
-      return mobileError(
-        'MOBILE_UPSTREAM_UNAVAILABLE',
-        'Recording export share failed.',
-      );
-    }
-  }
-
-  async cleanupStalePrivateFiles(): Promise<void> {
-    this.downloadedFiles.clear();
-    try {
-      const fileSystem = await this.fileSystemLoader();
-      const roots = exportDownloadRoots(fileSystem);
-      await Promise.allSettled(
-        roots.map((root) =>
-          fileSystem.deleteAsync(`${root}/${DOWNLOAD_DIR_NAME}`, {
-            idempotent: true,
-          }),
-        ),
-      );
-    } catch {
-      // Logout and cache-clear cleanup must remain unconditional for callers.
-    }
-  }
-
-  async clearDownloadedExports(): Promise<void> {
+    await this.waitForExportClear();
+    const scope = exportScope(input.session);
+    if (!scope) return exportError('MOBILE_VALIDATION_FAILED', 'Recording export requires a tenant and principal scope.');
+    const generation = this.exportGeneration;
     await this.cleanupStalePrivateFiles();
-  }
-
-  private async downloadToPrivateFile(
-    input: NativeExportTransferInput,
-  ): Promise<MobileApiResult<NativeExportFile>> {
-    const validation = validateTransferInput(input);
-    if (!validation.ok) return validation;
-    const accessToken = normalize(input.session.accessToken);
-    const downloadToken = normalize(input.downloadToken);
-    const recordingId = normalize(input.recordingId);
-    const exportId = normalize(input.exportId);
+    if (generation !== this.exportGeneration) return cancelledExport();
 
     let fileSystem: FileSystemModule;
     try {
-      fileSystem = await this.fileSystemLoader();
+      fileSystem = await this.exportOptions.fileSystemLoader();
     } catch {
-      return mobileError(
-        'MOBILE_UPSTREAM_UNAVAILABLE',
-        'Native recording export download storage is not available.',
-      );
+      return exportError('MOBILE_UPSTREAM_UNAVAILABLE', 'Private export cache is unavailable.');
     }
-    const rootDir = exportDownloadRoot(fileSystem);
-    if (!rootDir) {
-      return mobileError(
-        'MOBILE_UPSTREAM_UNAVAILABLE',
-        'Native recording export download storage is not available.',
-      );
+    const root = fileSystem.cacheDirectory?.trim().replace(/\/+$/, '');
+    const endpoint = exportDownloadUrl(this.exportOptions.apiBaseUrl, input.exportId);
+    if (!root || !endpoint) {
+      return exportError('MOBILE_VALIDATION_FAILED', 'Recording export requires an HTTPS API.');
     }
 
-    const exportDir = `${rootDir}/${DOWNLOAD_DIR_NAME}`;
+    const recordingId = input.recordingId.trim();
+    const exportId = input.exportId.trim();
     const fileName = safeFileName(`${recordingId}-${exportId}.mp4`);
-    const fileUri = `${exportDir}/${fileName}`;
-
+    const directory = `${root}/${EXPORT_CACHE_DIR}/${scope.tenantId}/${scope.principalId}`;
+    const uri = `${directory}/${fileName}`;
     try {
-      await fileSystem.makeDirectoryAsync(exportDir, { intermediates: true });
-      const response = await fileSystem.downloadAsync(
-        exportDownloadUrl(this.apiBaseUrl, recordingId, exportId),
-        fileUri,
-        {
-          headers: {
-            accept: 'video/mp4,application/octet-stream',
-            authorization: `Bearer ${accessToken}`,
-            'cache-control': 'no-store',
-            'x-veyviz-mobile-export-download-token': downloadToken,
-          },
+      await fileSystem.makeDirectoryAsync(directory, { intermediates: true });
+      if (generation !== this.exportGeneration) return cancelledExport();
+      const response = await fileSystem.downloadAsync(endpoint, uri, {
+        headers: {
+          accept: 'video/mp4,application/octet-stream',
+          authorization: `Bearer ${input.session.accessToken.trim()}`,
+          'cache-control': 'no-store',
         },
-      );
-      if (response.status < 200 || response.status >= 300) {
-        await fileSystem.deleteAsync(fileUri, { idempotent: true });
-        return mobileError(
+      });
+      if (generation !== this.exportGeneration) {
+        await fileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+        return cancelledExport();
+      }
+      if (response.status !== 200) {
+        await fileSystem.deleteAsync(uri, { idempotent: true });
+        return exportError(
           response.status === 401 || response.status === 403
             ? 'MOBILE_PERMISSION_DENIED'
             : 'MOBILE_UPSTREAM_UNAVAILABLE',
@@ -233,69 +98,153 @@ export class ExpoRecordingExportDownloadRuntime
         );
       }
       const info = await fileSystem.getInfoAsync(response.uri, { size: true });
-      if (
-        !info.exists ||
-        typeof info.size !== 'number' ||
-        !Number.isFinite(info.size) ||
-        info.size <= 0
-      ) {
-        await fileSystem.deleteAsync(fileUri, { idempotent: true });
-        return mobileError(
+      if (generation !== this.exportGeneration) {
+        await fileSystem.deleteAsync(response.uri, { idempotent: true }).catch(() => undefined);
+        return cancelledExport();
+      }
+      if (!info.exists || !Number.isFinite(info.size) || Number(info.size) <= 0) {
+        await fileSystem.deleteAsync(uri, { idempotent: true });
+        return exportError(
           'MOBILE_UPSTREAM_UNAVAILABLE',
-          info.exists
-            ? 'Recording export download did not write media bytes.'
-            : 'Recording export download did not create a local file.',
+          'Recording export did not write media bytes.',
         );
       }
-
-      const downloaded = {
-        fileUri: response.uri,
+      const file = {
+        uri: response.uri,
         fileName,
-        bytesWritten: info.size,
+        bytesWritten: Number(info.size),
+        expiresAtMs: this.exportClock().getTime() + this.exportTtlMs,
       };
-      this.downloadedFiles.set(downloadKey(recordingId, exportId), downloaded);
-      return { ok: true, data: downloaded, meta: {} };
+      this.exportFiles.set(exportKey(scope, recordingId, exportId), file);
+      return {
+        ok: true,
+        data: {
+          exportId,
+          recordingId,
+          status: 'downloaded',
+          fileName,
+          bytesWritten: file.bytesWritten,
+          generatedAt: this.exportClock().toISOString(),
+        },
+        meta: {},
+      };
     } catch {
-      await fileSystem.deleteAsync(fileUri, { idempotent: true }).catch(() => undefined);
-      return mobileError(
-        'MOBILE_UPSTREAM_UNAVAILABLE',
-        'Recording export download failed.',
-      );
+      await fileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+      return exportError('MOBILE_UPSTREAM_UNAVAILABLE', 'Recording export download failed.');
     }
   }
 
-  private async isValidPrivateFile(downloaded: NativeExportFile) {
+  async shareCompletedExport(input: {
+    session: AuthSession;
+    recordingId: string;
+    exportId: string;
+  }): Promise<MobileApiResult<SafeRecordingExportDownloadShareState>> {
+    const validation = validate(input);
+    if (!validation.ok) return validation;
+    await this.waitForExportClear();
+    const scope = exportScope(input.session);
+    if (!scope) return exportError('MOBILE_VALIDATION_FAILED', 'Recording export requires a tenant and principal scope.');
+    const key = exportKey(scope, input.recordingId.trim(), input.exportId.trim());
+    const generation = this.exportGeneration;
+    // Re-authorize immediately before every OS share handoff.
+    const downloaded = await this.downloadCompletedExport(input);
+    if (!downloaded.ok) return downloaded;
+    const file = this.exportFiles.get(key);
+    if (!file || !this.exportOptions.sharingLoader) {
+      return this.shareState(input, 'unavailable', file);
+    }
     try {
-      const fileSystem = await this.fileSystemLoader();
-      const info = await fileSystem.getInfoAsync(downloaded.fileUri, { size: true });
-      return (
-        info.exists &&
-        typeof info.size === 'number' &&
-        Number.isFinite(info.size) &&
-        info.size > 0
-      );
+      const sharing: SharingModule = await this.exportOptions.sharingLoader();
+      if (generation !== this.exportGeneration) return cancelledExport();
+      if (sharing.isAvailableAsync && !(await sharing.isAvailableAsync())) {
+        return this.shareState(input, 'unavailable', file);
+      }
+      if (generation !== this.exportGeneration) return cancelledExport();
+      await sharing.shareAsync(file.uri, {
+        mimeType: 'video/mp4',
+        dialogTitle: 'Share Veyviz recording export',
+        UTI: 'public.mpeg-4',
+      });
+      return generation === this.exportGeneration
+        ? this.shareState(input, 'shared', file)
+        : cancelledExport();
+    } catch {
+      return exportError('MOBILE_UPSTREAM_UNAVAILABLE', 'Recording export share failed.');
+    }
+  }
+
+  async cleanupStalePrivateFiles() {
+    const now = this.exportClock().getTime();
+    const expired = Array.from(this.exportFiles.entries()).filter(
+      ([, file]) => file.expiresAtMs <= now,
+    );
+    const fileSystem = await this.fileSystemForCleanup();
+    for (const [key, file] of expired) {
+      this.exportFiles.delete(key);
+      await fileSystem?.deleteAsync(file.uri, { idempotent: true }).catch(() => undefined);
+    }
+  }
+
+  clearDownloadedExports() {
+    if (this.exportClearing) return this.exportClearing;
+    const operation = this.performClearDownloadedExports();
+    this.exportClearing = operation;
+    return operation.finally(() => {
+      if (this.exportClearing === operation) this.exportClearing = undefined;
+    });
+  }
+
+  private async performClearDownloadedExports() {
+    this.exportGeneration += 1;
+    this.exportFiles.clear();
+    const fileSystem = await this.fileSystemForCleanup();
+    const root = fileSystem?.cacheDirectory?.trim().replace(/\/+$/, '');
+    if (root) {
+      await fileSystem
+        ?.deleteAsync(`${root}/${EXPORT_CACHE_DIR}`, { idempotent: true })
+        .catch(() => undefined);
+    }
+  }
+
+  private async waitForExportClear() {
+    await this.exportClearing;
+  }
+
+  private async validFile(file: ExportFile) {
+    if (file.expiresAtMs <= this.exportClock().getTime()) return false;
+    try {
+      const fileSystem = await this.exportOptions.fileSystemLoader();
+      const info = await fileSystem.getInfoAsync(file.uri, { size: true });
+      return info.exists && Number.isFinite(info.size) && Number(info.size) > 0;
     } catch {
       return false;
     }
   }
 
   private shareState(
-    recordingId: string,
-    exportId: string,
-    fileName: string,
+    input: { recordingId: string; exportId: string },
     status: 'shared' | 'unavailable',
+    file?: ExportFile,
   ): MobileApiResult<SafeRecordingExportDownloadShareState> {
     return {
       ok: true,
       data: {
-        exportId,
-        recordingId,
+        exportId: input.exportId.trim(),
+        recordingId: input.recordingId.trim(),
         status,
-        fileName,
-        generatedAt: this.clock().toISOString(),
+        fileName: file?.fileName,
+        generatedAt: this.exportClock().toISOString(),
       },
       meta: {},
     };
+  }
+
+  private async fileSystemForCleanup() {
+    try {
+      return await this.exportOptions.fileSystemLoader();
+    } catch {
+      return undefined;
+    }
   }
 }
 
@@ -306,95 +255,70 @@ export function createExpoRecordingExportDownloadRuntimeFromEnv(
     apiBaseUrl:
       options.apiBaseUrl ??
       process.env.EXPO_PUBLIC_API_BASE_URL ??
-      'http://localhost:3000',
+      UNCONFIGURED_API_BASE_URL,
     fileSystemLoader: () => import('expo-file-system'),
     sharingLoader: () => import('expo-sharing'),
   });
 }
 
-export function exportDownloadUrl(
-  apiBaseUrl: string,
-  recordingId: string,
-  exportId: string,
-) {
-  return `${baseUrl(apiBaseUrl)}${MOBILE_API_PREFIX}/recordings/${encodePathSegment(
-    recordingId,
-  )}/exports/${encodePathSegment(exportId)}/download`;
+export function exportDownloadUrl(apiBaseUrl: string, exportId: string) {
+  if (!safeId(exportId)) return undefined;
+  try {
+    const parsed = new URL(apiBaseUrl.trim());
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return undefined;
+    return `${parsed.origin}/api/mobile/v1/recording-exports/${encodeURIComponent(
+      exportId.trim(),
+    )}/content`;
+  } catch {
+    return undefined;
+  }
 }
 
-function validateTransferInput(
-  input: NativeExportTransferInput,
-): MobileApiResult<true> {
+function validate(input: {
+  session: AuthSession;
+  recordingId: string;
+  exportId: string;
+}): MobileApiResult<true> {
   if (
-    !normalize(input.session.accessToken) ||
-    !normalize(input.downloadToken) ||
-    !normalize(input.recordingId) ||
-    !normalize(input.exportId)
+    !input.session.accessToken?.trim() ||
+    !safeId(input.recordingId) ||
+    !safeId(input.exportId)
   ) {
-    return mobileError(
+    return exportError(
       'MOBILE_VALIDATION_FAILED',
-      'Recording export transfer requires session, recording id, export id, and download token.',
+      'Recording export requires an authenticated session and safe identifiers.',
     );
   }
   return { ok: true, data: true, meta: {} };
 }
 
-function exportDownloadRoot(fileSystem: FileSystemModule) {
-  const root = fileSystem.cacheDirectory ?? fileSystem.documentDirectory ?? undefined;
-  return root?.replace(/\/+$/, '');
-}
-
-function exportDownloadRoots(fileSystem: FileSystemModule) {
-  return Array.from(
-    new Set(
-      [fileSystem.cacheDirectory, fileSystem.documentDirectory]
-        .filter((root): root is string => Boolean(root?.trim()))
-        .map((root) => root.replace(/\/+$/, '')),
-    ),
-  );
-}
-
-function baseUrl(value: string) {
-  const trimmed = value.trim().replace(/[?#].*$/, '').replace(/\/+$/, '');
-  const apiPathBase = trimmed.match(
-    /^(https?:\/\/[^/]+)(?:\/(?:api\/mobile\/v1|web-api|api)(?:\/.*)?)$/i,
-  );
-  return apiPathBase ? apiPathBase[1] : trimmed;
-}
-
-function encodePathSegment(value: string) {
-  return encodeURIComponent(value.trim());
+function safeId(value: string) {
+  return /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value?.trim());
 }
 
 function safeFileName(value: string) {
-  const lastSegment = value
-    .trim()
-    .split(/[/\\]+/)
-    .filter(Boolean)
-    .pop();
-  const safe = (lastSegment || 'recording-export.mp4')
-    .replace(/[^A-Za-z0-9_.-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 120);
-  return safe || 'recording-export.mp4';
+  return value.replace(/[^A-Za-z0-9_.-]+/g, '-').slice(0, 120) || 'recording-export.mp4';
 }
 
-function normalize(value?: string) {
-  return value?.trim() ?? '';
+function exportScope(session: AuthSession) {
+  const tenantId = session.tenantId?.trim();
+  const principalId = (session.principalId || session.sessionId)?.trim();
+  if (!tenantId || !principalId || !safeId(tenantId) || !safeId(principalId)) return undefined;
+  return { tenantId, principalId };
 }
 
-function downloadKey(recordingId: string, exportId: string) {
-  return `${recordingId}\u0000${exportId}`;
+function exportKey(
+  scope: { tenantId: string; principalId: string },
+  recordingId: string,
+  exportId: string,
+) {
+  return `${scope.tenantId}\u0000${scope.principalId}\u0000${recordingId}\u0000${exportId}`;
 }
 
-function mobileError(code: string, message: string): MobileApiResult<never> {
-  return {
-    ok: false,
-    error: {
-      code,
-      message,
-      retryable: false,
-    },
-    meta: {},
-  };
+function cancelledExport(): MobileApiResult<never> {
+  return exportError('MOBILE_OPERATION_CANCELLED', 'Recording export operation was cancelled.');
+}
+
+function exportError(code: string, message: string): MobileApiResult<never> {
+  return { ok: false, error: { code, message, retryable: false }, meta: {} };
 }

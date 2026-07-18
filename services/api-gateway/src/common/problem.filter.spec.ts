@@ -27,6 +27,7 @@ describe('ProblemDetailsFilter log sanitization', () => {
       status: jest.fn().mockReturnThis(),
       type: jest.fn().mockReturnThis(),
       json: jest.fn(),
+      setHeader: jest.fn(),
     };
     const request = {
       method: 'POST',
@@ -43,6 +44,46 @@ describe('ProblemDetailsFilter log sanitization', () => {
 
     expect(loggerSpy).toHaveBeenCalledWith(
       expect.stringContaining('bad\\\\r\\\\nvalue'),
+    );
+  });
+
+  it('maps IAM dependency failures to retryable 503 instead of permission denial', () => {
+    const appI18n = {
+      localeFromRequest: () => 'en',
+      t: (key: string) => key,
+      formatZodIssues: () => [],
+      translateMessage: (message: unknown) =>
+        typeof message === 'string' ? message : undefined,
+      formatValidationErrors: () => [],
+    } as unknown as AppI18nService;
+    const filter = new ProblemDetailsFilter(appI18n);
+    const response = {
+      status: jest.fn().mockReturnThis(),
+      type: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      setHeader: jest.fn(),
+    };
+    const host = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ method: 'GET', url: '/api/live/cameras' }),
+      }),
+    };
+    const error = Object.assign(new Error('IAM unavailable'), {
+      code: 'IAM_UNAVAILABLE',
+      reason: 'timeout',
+    });
+
+    filter.catch(error, host as never);
+
+    expect(response.setHeader).toHaveBeenCalledWith('Retry-After', '1');
+    expect(response.status).toHaveBeenCalledWith(503);
+    expect(response.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 503,
+        code: 'IAM_UNAVAILABLE',
+        type: 'urn:veyviz:problem:iam-unavailable',
+      }),
     );
   });
 });

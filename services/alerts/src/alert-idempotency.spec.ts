@@ -708,6 +708,100 @@ describe('Alert idempotency key', () => {
     expect(savedDocs).toHaveLength(0);
   });
 
+  it('does not resolve a bare vendor short camera id from the local camera cache without floor context', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+
+    const savedDocs: Record<string, unknown>[] = [];
+    const AlertModel: any = function AlertModel(
+      this: any,
+      doc: Record<string, unknown>,
+    ) {
+      Object.assign(this, doc);
+      savedDocs.push(doc);
+      this._id = { toString: () => 'alert-vendor-bare-short-camera-1' };
+      this.save = jest.fn().mockResolvedValue(undefined);
+    };
+    AlertModel.db = {
+      collection: jest.fn().mockReturnValue({
+        updateOne: jest.fn().mockResolvedValue(undefined),
+      }),
+    };
+    AlertModel.findOne = jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue(null),
+      }),
+    });
+
+    const cameraModel = {
+      findOne: jest.fn().mockImplementation((query: any) => ({
+        lean: jest.fn().mockResolvedValue(
+          query.$or.some(
+            (clause: Record<string, unknown>) =>
+              Object.keys(clause).length === 1 &&
+              clause.cameraId instanceof RegExp,
+          )
+            ? {
+                tenantId: 'kgf-studio',
+                id: 'full-screen-cinemas-ground-cam-03',
+                cameraId: 'cam-03',
+                agentId: 'full-screen-cinemas-ground',
+                siteId: 'full-screen-cinemas',
+                name: 'cam-03',
+                permitted: true,
+              }
+            : null,
+        ),
+      })),
+    };
+    const service = new AppService(
+      AlertModel as any,
+      cameraModel as any,
+      {} as any,
+      {
+        findOne: jest.fn().mockReturnValue({
+          lean: jest.fn().mockResolvedValue({
+            tenantId: 'kgf-studio',
+            id: 'full-screen-cinemas-ground',
+            siteId: 'full-screen-cinemas',
+            name: 'Ground',
+          }),
+        }),
+      } as any,
+      {
+        resolve: jest.fn().mockResolvedValue({
+          key: 'crowd_threshold_exceeded',
+          label: 'Crowd threshold exceeded',
+          category: 'operational',
+          defaultSeverity: 'medium',
+        }),
+        resolveSeverity: jest.fn().mockReturnValue('medium'),
+      } as any,
+      { isEnabled: jest.fn().mockReturnValue(false) } as any,
+      { notify: jest.fn().mockResolvedValue(undefined) } as any,
+      { ingestAlertMatch: jest.fn().mockResolvedValue(undefined) } as any,
+    );
+    (service as any).topologyClient = {
+      send: jest
+        .fn()
+        .mockReturnValue(of({ tenantId: 'kgf-studio', items: [] })),
+    };
+
+    await expect(
+      service.create(
+        {
+          id: 'kgf-bare-short-cam03-test-0001',
+          cameraId: 'cam-03',
+          type: 'crowd_threshold_exceeded',
+          severity: 'medium',
+          ts: Date.parse('2026-06-28T10:00:00.000Z'),
+        },
+        'kgf-studio',
+      ),
+    ).rejects.toThrow('Camera "cam-03" is not registered');
+
+    expect(savedDocs).toHaveLength(0);
+  });
+
   it('routes AI rule threshold alerts through taxonomy notifications', async () => {
     const dailyUpdate = jest.fn().mockResolvedValue(undefined);
     const savedDocs: Record<string, unknown>[] = [];
@@ -761,7 +855,7 @@ describe('Alert idempotency key', () => {
       enqueue: jest.fn().mockResolvedValue({
         id: 'outbox-alert-ai-rule-1',
         tenantId: 'tenant-a',
-        eventType: 'alerts.alert.created',
+        eventType: 'alerts.alert.created.v1',
         status: 'pending',
       }),
     };
@@ -824,10 +918,10 @@ describe('Alert idempotency key', () => {
     );
     expect(alertsOutbox.enqueue).toHaveBeenCalledWith({
       tenantId: 'tenant-a',
-      eventType: 'alerts.alert.created',
-      aggregateId: 'alert-ai-rule-1',
+      eventType: 'alerts.alert.created.v1',
+      aggregateId: 'ai-rule-event-1',
       payload: expect.objectContaining({
-        alertId: 'alert-ai-rule-1',
+        alertId: 'ai-rule-event-1',
         cameraId: 'cam-queue-1',
         type: 'ai_rule_queue_threshold',
         category: 'operational',
@@ -837,6 +931,9 @@ describe('Alert idempotency key', () => {
         hasRecording: false,
       }),
     });
+    expect(alertsOutbox.enqueue.mock.calls[0][0].payload).not.toHaveProperty(
+      'watchlistPersonId',
+    );
   });
 
   it('bootstraps missing AI rule alert defaults after camera scope validation', async () => {
@@ -983,6 +1080,19 @@ describe('Alert idempotency key', () => {
         }),
       resolveSeverity: jest.fn().mockReturnValue('high'),
     };
+    const watchlistEvents = {
+      ingestAlertMatch: jest.fn().mockResolvedValue(undefined),
+      getPerson: jest.fn().mockResolvedValue({
+        id: 'person-1',
+        name: 'Known Person',
+        riskLevel: 'high',
+        enabled: true,
+        createdAt: '2026-05-26T00:00:00.000Z',
+        similarityThreshold: 0.45,
+        photoCount: 1,
+        tags: ['VIP entrance'],
+      }),
+    };
     const service = new AppService(
       AlertModel as any,
       cameraModel as any,
@@ -995,19 +1105,7 @@ describe('Alert idempotency key', () => {
       alertTypes as any,
       { isEnabled: jest.fn().mockReturnValue(false) } as any,
       { notify: jest.fn().mockResolvedValue(undefined) } as any,
-      {
-        ingestAlertMatch: jest.fn().mockResolvedValue(undefined),
-        getPerson: jest.fn().mockResolvedValue({
-          id: 'person-1',
-          name: 'Known Person',
-          riskLevel: 'high',
-          enabled: true,
-          createdAt: '2026-05-26T00:00:00.000Z',
-          similarityThreshold: 0.45,
-          photoCount: 1,
-          tags: ['VIP entrance'],
-        }),
-      } as any,
+      watchlistEvents as any,
     );
 
     await service.create(
@@ -1036,6 +1134,117 @@ describe('Alert idempotency key', () => {
         category: 'suspicious',
         severity: 'high',
       }),
+    );
+    expect(watchlistEvents.ingestAlertMatch).toHaveBeenCalledWith(
+      'tenant-a',
+      expect.objectContaining({
+        alertId: 'watchlist-match-bootstrap',
+        cameraId: 'cam-entry-1',
+        payload: expect.objectContaining({
+          watchlistPersonId: 'person-1',
+        }),
+      }),
+    );
+  });
+
+  it('forwards watchlist match alerts for Watchlist-side person binding when AI sends only tag metadata', async () => {
+    const savedDocs: Record<string, unknown>[] = [];
+    const AlertModel: any = function AlertModel(
+      this: any,
+      doc: Record<string, unknown>,
+    ) {
+      Object.assign(this, doc);
+      savedDocs.push(doc);
+      this._id = { toString: () => 'alert-watchlist-tag-only-1' };
+      this.save = jest.fn().mockResolvedValue(undefined);
+    };
+    AlertModel.db = {
+      collection: jest.fn().mockReturnValue({
+        updateOne: jest.fn().mockResolvedValue(undefined),
+      }),
+    };
+    AlertModel.findOne = jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue(null),
+      }),
+    });
+
+    const cameraModel = {
+      findOne: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue({
+          tenantId: 'tenant-a',
+          id: 'cam-entry-1',
+          cameraId: 'cam-entry-1',
+          agentId: 'floor-a',
+          siteId: 'site-a',
+          name: 'Entry Camera',
+        }),
+      }),
+    };
+    const alertTypes = {
+      loadDefaults: jest.fn().mockResolvedValue({ meta: { inserted: 0 } }),
+      resolve: jest.fn().mockResolvedValue({
+        key: 'watchlist_match',
+        label: 'Watchlist match',
+        category: 'suspicious',
+        defaultSeverity: 'high',
+      }),
+      resolveSeverity: jest.fn().mockReturnValue('high'),
+    };
+    const watchlistEvents = {
+      ingestAlertMatch: jest.fn().mockResolvedValue(undefined),
+      getPerson: jest.fn().mockResolvedValue(null),
+    };
+    const service = new AppService(
+      AlertModel as any,
+      cameraModel as any,
+      {} as any,
+      {
+        findOne: jest
+          .fn()
+          .mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
+      } as any,
+      alertTypes as any,
+      { isEnabled: jest.fn().mockReturnValue(false) } as any,
+      { notify: jest.fn().mockResolvedValue(undefined) } as any,
+      watchlistEvents as any,
+    );
+
+    await service.create(
+      {
+        id: 'watchlist-tag-only',
+        cameraId: 'cam-entry-1',
+        type: 'watchlist_match',
+        ts: Date.parse('2026-07-09T06:18:31.518Z'),
+        payload: {
+          score: 0.6,
+          tags: [
+            'biometric',
+            'watchlist',
+            'c8c9edf2-b73f-4cf1-8884-9c1acaa8c307',
+          ],
+        },
+      },
+      'tenant-a',
+    );
+
+    expect(watchlistEvents.ingestAlertMatch).toHaveBeenCalledWith(
+      'tenant-a',
+      expect.objectContaining({
+        alertId: 'watchlist-tag-only',
+        cameraId: 'cam-entry-1',
+        payload: expect.objectContaining({
+          alertId: 'watchlist-tag-only',
+          tags: [
+            'biometric',
+            'watchlist',
+            'c8c9edf2-b73f-4cf1-8884-9c1acaa8c307',
+          ],
+        }),
+      }),
+    );
+    expect(savedDocs[0]).toEqual(
+      expect.objectContaining({ type: 'watchlist_match' }),
     );
   });
 

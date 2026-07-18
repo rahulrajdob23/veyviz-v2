@@ -7,66 +7,36 @@ describe('AppService stats category contract', () => {
 
   it('returns alert counts grouped by category', async () => {
     const alertModel = {
-      aggregate: jest.fn(async (pipeline: Array<Record<string, unknown>>) => {
-        if (pipeline.some((stage) => '$count' in stage)) {
-          return [{ total: 3 }];
-        }
-        const groupStage = pipeline.find((stage) => '$group' in stage) as
-          | { $group?: Record<string, unknown> }
-          | undefined;
-        const groupId = groupStage?.$group?._id as
-          | Record<string, unknown>
-          | undefined;
-        if (groupId && 'floorId' in groupId && 'category' in groupId) {
-          return [
+      aggregate: jest.fn(async () => [
+        {
+          total: [{ total: 3 }],
+          byFloor: [{ _id: { floorId: 'floor-a', floorName: 'Floor A' }, count: 2 }],
+          byCategory: [
+            { _id: { category: 'suspicious' }, count: 2 },
+            { _id: { category: 'operational' }, count: 1 },
+          ],
+          byFloorCategory: [
             {
-              _id: {
-                floorId: 'floor-a',
-                floorName: 'Floor A',
-                category: 'suspicious',
-              },
+              _id: { floorId: 'floor-a', floorName: 'Floor A', category: 'suspicious' },
               count: 2,
             },
-          ];
-        }
-        if (groupId && 'zoneId' in groupId && 'category' in groupId) {
-          return [
+          ],
+          byZoneCategory: [
             {
-              _id: {
-                zoneId: 'zone-a',
-                zoneName: 'Zone A',
-                category: 'operational',
-              },
+              _id: { zoneId: 'zone-a', zoneName: 'Zone A', category: 'operational' },
               count: 1,
             },
-          ];
-        }
-        if (groupId && 'floorId' in groupId) {
-          return [
-            {
-              _id: {
-                floorId: 'floor-a',
-                floorName: 'Floor A',
-              },
-              count: 2,
-            },
-          ];
-        }
-        return [
-          {
-            _id: {
-              category: 'suspicious',
-            },
-            count: 2,
-          },
-          {
-            _id: {
-              category: 'operational',
-            },
-            count: 1,
-          },
-        ];
-      }),
+          ],
+          byStatus: [
+            { _id: { status: 'open' }, count: 2 },
+            { _id: { status: 'ack' }, count: 1 },
+          ],
+          bySeverity: [
+            { _id: { severity: 'critical' }, count: 1 },
+            { _id: { severity: 'high' }, count: 2 },
+          ],
+        },
+      ]),
     };
 
     const service = new AppService(
@@ -105,6 +75,33 @@ describe('AppService stats category contract', () => {
         category: 'operational',
         count: 1,
       },
+    ]);
+    expect(result.byStatus).toEqual([
+      { status: 'open', count: 2 },
+      { status: 'ack', count: 1 },
+    ]);
+    expect(result.bySeverity).toEqual([
+      { severity: 'critical', count: 1 },
+      { severity: 'high', count: 2 },
+    ]);
+    expect(result).toEqual(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        generatedAt: expect.any(String),
+        completeness: 'complete',
+      }),
+    );
+    expect(alertModel.aggregate).toHaveBeenCalledTimes(1);
+    expect(alertModel.aggregate).toHaveBeenCalledWith([
+      expect.objectContaining({ $match: expect.any(Object) }),
+      expect.objectContaining({
+        $facet: expect.objectContaining({
+          total: expect.any(Array),
+          byStatus: expect.any(Array),
+          bySeverity: expect.any(Array),
+          byCategory: expect.any(Array),
+        }),
+      }),
     ]);
   });
 

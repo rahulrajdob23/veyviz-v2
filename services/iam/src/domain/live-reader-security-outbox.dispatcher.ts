@@ -1,0 +1,198 @@
+import { Inject, Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { Model } from 'mongoose';
+import { randomUUID } from 'node:crypto';
+import {
+  assertSafeLiveReaderSecurityEvent,
+  type LiveReaderSecurityEvent,
+} from './live-reader-security-event';
+import { LiveReaderSecurityOutboxEntity } from '../models/live-reader-security-outbox.model';
+
+export const LIVE_READER_SECURITY_EVENT_TRANSPORT = Symbol(
+  'LIVE_READER_SECURITY_EVENT_TRANSPORT',
+);
+
+export interface LiveReaderSecurityEventTransport {
+  appendDurableRedisStream(event: LiveReaderSecurityEvent): Promise<void>;
+  drainSignalingReaders(event: LiveReaderSecurityEvent): Promise<void>;
+}
+
+export type LiveReaderSecurityDispatchResult =
+  | { status: 'idle' }
+  | { status: 'acked'; eventId: string }
+  | { status: 'retry'; eventId: string; errorCode: string };
+
+@Injectable()
+export class LiveReaderSecurityOutboxDispatcher implements OnModuleInit, OnModuleDestroy {
+  private readonly workerId = `iam-${randomUUID()}`;
+  private readonly leaseMs = 15_000;
+  private timer: NodeJS.Timeout | null = null;
+  private dispatching = false;
+
+  constructor(
+    @InjectModel(LiveReaderSecurityOutboxEntity.name)
+    private readonly outboxModel: Model<LiveReaderSecurityOutboxEntity>,
+    @Optional()
+    @Inject(LIVE_READER_SECURITY_EVENT_TRANSPORT)
+    private readonly transport?: LiveReaderSecurityEventTransport,
+  ) {}
+
+
+  async onModuleInit() {
+    await this.recoverExpiredClaims();
+    this.timer = setInterval(() => void this.pump(), 250);
+    this.timer.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  private async pump() {
+    if (this.dispatching) return;
+    this.dispatching = true;
+    try {
+      for (let index = 0; index < 25; index += 1) {
+        const result = await this.dispatchOne();
+        if (result.status === 'idle' || result.status === 'retry') break;
+      }
+    } catch {
+      // Durable rows remain pending/leased and are recovered on the next cycle.
+    } finally {
+      this.dispatching = false;
+    }
+  }
+  async dispatchOne(now = new Date()): Promise<LiveReaderSecurityDispatchResult> {
+    if (!this.transport) return { status: 'idle' };
+    const claimed = (await this.outboxModel
+      .findOneAndUpdate(
+        {
+          $or: [
+            { status: 'pending', nextAttemptAt: { $lte: now } },
+            { status: 'claimed', claimExpiresAt: { $lte: now } },
+          ],
+        },
+        {
+          $set: {
+            status: 'claimed',
+            claimOwner: this.workerId,
+            claimExpiresAt: new Date(now.getTime() + this.leaseMs),
+          },
+          $inc: { attempts: 1 },
+        },
+        {
+          new: true,
+          sort: { occurredAt: 1, authzVersion: 1, eventId: 1 },
+        },
+      )
+      .lean()
+      .exec()) as LiveReaderSecurityOutboxEntity | null;
+    if (!claimed) return { status: 'idle' };
+
+    const event = this.toEvent(claimed);
+    try {
+      assertSafeLiveReaderSecurityEvent(event);
+      await this.transport.appendDurableRedisStream(event);
+      await this.markStreamPublished(claimed.eventId, now);
+      await this.transport.drainSignalingReaders(event);
+      await this.markSignalingDrainedAndAcked(claimed.eventId, now);
+      return { status: 'acked', eventId: claimed.eventId };
+    } catch (error) {
+      const errorCode = safeErrorCode(error);
+      await this.releaseForRetry(claimed.eventId, claimed.attempts, now, errorCode);
+      return { status: 'retry', eventId: claimed.eventId, errorCode };
+    }
+  }
+
+  async recoverExpiredClaims(now = new Date()): Promise<number> {
+    const result = await this.outboxModel
+      .updateMany(
+        { status: 'claimed', claimExpiresAt: { $lte: now } },
+        {
+          $set: { status: 'pending', nextAttemptAt: now },
+          $unset: { claimOwner: 1, claimExpiresAt: 1 },
+        },
+      )
+      .exec();
+    return result.modifiedCount ?? 0;
+  }
+
+  private async markStreamPublished(eventId: string, now: Date) {
+    const result = await this.outboxModel
+      .updateOne(
+        { eventId, status: 'claimed', claimOwner: this.workerId },
+        { $set: { streamPublishedAt: now } },
+      )
+      .exec();
+    if ((result.modifiedCount ?? 0) !== 1) throw new Error('claim_lost_after_stream_publish');
+  }
+
+  private async markSignalingDrainedAndAcked(eventId: string, now: Date) {
+    const result = await this.outboxModel
+      .updateOne(
+        { eventId, status: 'claimed', claimOwner: this.workerId },
+        {
+          $set: {
+            status: 'acked',
+            signalingDrainedAt: now,
+            acknowledgedAt: now,
+          },
+          $unset: { claimOwner: 1, claimExpiresAt: 1, lastErrorCode: 1 },
+        },
+      )
+      .exec();
+    if ((result.modifiedCount ?? 0) !== 1) throw new Error('claim_lost_before_ack');
+  }
+
+  private async releaseForRetry(
+    eventId: string,
+    attempts: number,
+    now: Date,
+    errorCode: string,
+  ) {
+    const boundedAttempts = Math.max(1, Math.min(16, attempts));
+    const delayMs = Math.min(60_000, 250 * 2 ** (boundedAttempts - 1));
+    await this.outboxModel
+      .updateOne(
+        { eventId, status: 'claimed', claimOwner: this.workerId },
+        {
+          $set: {
+            status: 'pending',
+            nextAttemptAt: new Date(now.getTime() + delayMs),
+            lastErrorCode: errorCode,
+          },
+          $unset: { claimOwner: 1, claimExpiresAt: 1 },
+        },
+      )
+      .exec();
+  }
+
+  private toEvent(row: LiveReaderSecurityOutboxEntity): LiveReaderSecurityEvent {
+    return {
+      version: row.version,
+      eventId: row.eventId,
+      type: row.type,
+      tenantId: row.tenantId,
+      occurredAt: new Date(row.occurredAt).toISOString(),
+      authzVersion: row.authzVersion,
+      reason: row.reason,
+      ...(row.principalType ? { principalType: row.principalType } : {}),
+      ...(row.principalIdHash ? { principalIdHash: row.principalIdHash } : {}),
+      ...(row.sidHash ? { sidHash: row.sidHash } : {}),
+      ...(row.jtiHash ? { jtiHash: row.jtiHash } : {}),
+      ...(row.authorizationChange ? { authorizationChange: row.authorizationChange } : {}),
+      ...(row.cameraIds ? { cameraIds: [...row.cameraIds] } : {}),
+    };
+  }
+}
+
+function safeErrorCode(error: unknown): string {
+  const candidate = error instanceof Error ? error.message : 'dispatch_failed';
+  const normalized = candidate
+    .toLowerCase()
+    .replace(/[^a-z0-9._:-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 96);
+  return normalized || 'dispatch_failed';
+}

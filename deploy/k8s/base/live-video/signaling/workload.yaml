@@ -16,7 +16,9 @@ data:
   SIGNALING_OFFER_TIMEOUT_MS: '10000'
   SIGNALING_MOCK_ANSWER: 'false'
   CORS_ALLOWED_ORIGINS: <public-https-browser-origins-overlay>
-  KEYCLOAK_BASE_URL: https://keycloak:8443/keycloak
+  KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
+  KEYCLOAK_ISSUER: https://<hub-domain-overlay>/keycloak/realms/<tenant-realm-overlay>
+  KEYCLOAK_JWKS_URL: http://keycloak:8080/keycloak/realms/<tenant-realm-overlay>/protocol/openid-connect/certs
   KEYCLOAK_REALM: <tenant-realm-overlay>
   KEYCLOAK_ALLOWED_TENANTS: <keycloak-allowed-tenants-overlay>
   KEYCLOAK_CLIENT_ID_API: hub-api
@@ -72,7 +74,8 @@ spec:
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mount-path: /run/secrets/veyviz/live-video
         secrets.veyviz.com/placeholder-ref: live-video-secret-manager-placeholder
-        secrets.veyviz.com/internal-token-source: api-internal-service-token-v1
+        secrets.veyviz.com/internal-token-source: signaling-live-control-internal-service-token-v1
+        secrets.veyviz.com/signaling-owner-contract-version: v3
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-signaling@<project-id>.iam.gserviceaccount.com
     spec:
@@ -91,8 +94,10 @@ spec:
             - configMapRef:
                 name: signaling-config
           env:
-            - name: INTERNAL_SERVICE_TOKEN_FILE
-              value: /run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN
+            - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/signaling-owner/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
+            - name: IAM_LIVE_READER_SECURITY_SIGNING_SECRET_FILE
+              value: /run/secrets/veyviz/signaling-owner/IAM_LIVE_READER_SECURITY_SIGNING_SECRET
             - name: SIGNALING_WS_TICKET_SECRET_FILE
               value: /run/secrets/veyviz/live-video/WS_TICKET_SECRET
             - name: MQTT_PASSWORD_FILE
@@ -137,6 +142,9 @@ spec:
             - name: secret-manager-csi
               mountPath: /run/secrets/veyviz/live-video
               readOnly: true
+            - name: signaling-owner-secret-manager-csi
+              mountPath: /run/secrets/veyviz/signaling-owner
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
@@ -146,6 +154,12 @@ spec:
             readOnly: true
             volumeAttributes:
               secretProviderClass: live-video-secret-manager-placeholder
+        - name: signaling-owner-secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: signaling-owner-secret-manager-placeholder
 ---
 apiVersion: v1
 kind: Service

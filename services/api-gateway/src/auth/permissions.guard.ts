@@ -10,6 +10,7 @@ import { PERMISSIONS_KEY } from './permissions.decorator';
 import type { RequestUser } from './types';
 import {
   PermissionsResolverService,
+  type AuthorizationCacheIdentity,
   type PermissionResolveContext,
 } from './permissions-resolver.service';
 import {
@@ -32,6 +33,7 @@ type PermissionRequest = {
   headers?: RequestHeaders;
   socket?: { remoteAddress?: string };
   ip?: string;
+  method?: string;
 };
 
 @Injectable()
@@ -63,6 +65,11 @@ export class PermissionsGuard implements CanActivate {
     const requestAudit = getRequestAuditMetadata(req);
     const userAgent = requestAudit.userAgent;
     const auditSourceIp = permissionContext?.sourceIp ?? requestAudit.sourceIp;
+    const cacheIdentity = this.authorizationCacheIdentity(
+      req.user,
+      requestAudit.method,
+      path,
+    );
 
     if (isAdmin && this.allowAdminPermissionBypass()) {
       void this.resolver.recordPolicyDecision({
@@ -98,6 +105,7 @@ export class PermissionsGuard implements CanActivate {
           principalId,
           permissionContext,
           requestAudit.requestId,
+          ...(cacheIdentity ? [cacheIdentity] as const : []),
         ),
       ),
     );
@@ -128,6 +136,7 @@ export class PermissionsGuard implements CanActivate {
             required,
             sourceIp,
             requestAudit.requestId,
+            ...(cacheIdentity ? [cacheIdentity] as const : []),
           ),
         ),
       );
@@ -187,6 +196,39 @@ export class PermissionsGuard implements CanActivate {
     return true;
   }
 
+  private authorizationCacheIdentity(
+    user: RequestUser,
+    method: string | undefined,
+    path: string,
+  ): AuthorizationCacheIdentity | undefined {
+    const normalizedMethod = method?.toUpperCase();
+    const operation: AuthorizationCacheIdentity['operation'] = this.isIamRoute(path)
+      ? 'admin'
+      : normalizedMethod === 'GET' || normalizedMethod === 'HEAD'
+        ? 'read'
+        : 'mutation';
+    const sessionKind = user.sid?.trim()
+      ? 'sid'
+      : user.jti?.trim()
+        ? 'jti'
+        : undefined;
+    const sessionId = sessionKind === 'sid' ? user.sid?.trim() : user.jti?.trim();
+    const raw = user.raw as Record<string, unknown>;
+    const sessionVersion = [raw.session_version, raw.auth_time, raw.iat].find(
+      (value): value is number =>
+        Number.isSafeInteger(value) && (value as number) >= 0,
+    );
+    if (!sessionId || !sessionKind || sessionVersion === undefined) {
+      return undefined;
+    }
+    return {
+      operation,
+      sessionId,
+      sessionKind,
+      sessionVersion,
+    };
+  }
+
   private allowAdminPermissionBypass(): boolean {
     return process.env.IAM_ADMIN_PERMISSION_BYPASS === 'true';
   }
@@ -231,8 +273,12 @@ export class PermissionsGuard implements CanActivate {
 
   private isScopeAwareRoute(path: string, method?: string): boolean {
     const normalizedMethod = (method ?? 'GET').toUpperCase();
+    const isMobileOwnerRoute =
+      path.startsWith('/api/mobile/v1/') &&
+      !path.startsWith('/api/mobile/v1/auth/');
     if (normalizedMethod === 'GET') {
       return (
+        isMobileOwnerRoute ||
         path === '/api/agents' ||
         path === '/api/sites' ||
         path === '/api/zones' ||
@@ -262,7 +308,8 @@ export class PermissionsGuard implements CanActivate {
 
     if (
       normalizedMethod === 'POST' &&
-      (path === '/api/ws/ticket' ||
+      (isMobileOwnerRoute ||
+        path === '/api/ws/ticket' ||
         path === '/api/forensics/searches' ||
         path.startsWith('/api/operations-ledger/') ||
         path === '/api/live/hd' ||

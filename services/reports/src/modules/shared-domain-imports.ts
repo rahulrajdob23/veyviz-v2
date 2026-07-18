@@ -14,6 +14,10 @@ import { PerimeterEventEntity, PerimeterEventSchema } from '../models/perimeter-
 import { ReportSettingsEntity, ReportSettingsSchema } from '../models/report-settings.model';
 import { DeliveryAttemptEntity, DeliveryAttemptSchema } from '../models/delivery-attempt.model';
 import { DeliveryJobEntity, DeliveryJobSchema } from '../models/delivery-job.model';
+import {
+  ReportDeliveryEventEntity,
+  ReportDeliveryEventSchema,
+} from '../models/report-delivery-event.model';
 
 const MODEL_DEFINITIONS = [
   { name: CameraEntity.name, schema: CameraSchema },
@@ -27,6 +31,7 @@ const MODEL_DEFINITIONS = [
   { name: ReportSettingsEntity.name, schema: ReportSettingsSchema },
   { name: DeliveryJobEntity.name, schema: DeliveryJobSchema },
   { name: DeliveryAttemptEntity.name, schema: DeliveryAttemptSchema },
+  { name: ReportDeliveryEventEntity.name, schema: ReportDeliveryEventSchema },
 ];
 
 export const DOMAIN_BASE_IMPORTS = [

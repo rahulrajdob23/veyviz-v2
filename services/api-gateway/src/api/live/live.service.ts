@@ -15,6 +15,11 @@ import { fetchWithTimeoutAndRetry } from '../../common/internal-fetch';
 import { MQTT_BRIDGE_INTERNAL_ALLOWED_BASE_URLS } from '../../common/mqtt-bridge-target-policy';
 import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
 import { RtspAuthService } from '../../services/rtsp-auth.service';
+import {
+  API_GATEWAY_INTERNAL_COMMANDS,
+  parseApiGatewayCommandPayload,
+} from '@veyviz/contracts';
+import { LiveControlClient } from './live-control.client';
 
 type InternalMessage = {
   internalToken?: string;
@@ -65,6 +70,8 @@ type StreamVariant = 'sd' | 'sd_h264' | 'hd_hevc' | 'hd_ai';
 
 type RtspReadAccessTarget = StreamAccessTarget & {
   variant: StreamVariant;
+  protocol: 'rtsp' | 'webrtc';
+  clientSurface?: 'web' | 'mobile' | 'machine';
 };
 
 type AuthorizedStreamAccess = {
@@ -74,24 +81,23 @@ type AuthorizedStreamAccess = {
   principalIds: string[];
   agentId?: string;
   cameraId?: string;
+  authorizedCameraCount?: number;
 };
 
 @Injectable()
 export class LiveService {
   private readonly alertsClient: ClientProxy;
-  private readonly maxHdTtlSec = Math.max(
-    1,
-    Number(process.env.LIVE_HD_MAX_TTL_SEC ?? 600),
-  );
 
   constructor(
     private readonly rtspAuth: RtspAuthService,
     @Optional()
     private readonly permissionsResolver?: PermissionsResolverService,
+    @Optional()
+    private readonly liveControl?: LiveControlClient,
   ) {
     this.alertsClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
+      hostEnvKeys: ['ANALYTICS_SERVICE_HOST', 'ANALYTICS_HOST'],
+      portEnvKeys: ['ANALYTICS_SERVICE_PORT', 'ANALYTICS_PORT'],
     });
   }
 
@@ -115,6 +121,32 @@ export class LiveService {
     filters?: LiveCameraFilters,
   ) {
     const resolvedTenantId = this.requireTenant(tenantId);
+    const cameras = await this.listAuthorizedCameras(
+      resolvedTenantId,
+      user,
+      sourceIp,
+      filters,
+    );
+    if (!Array.isArray(cameras) || cameras.length === 0) {
+      return cameras;
+    }
+
+    if (!this.liveControl) {
+      return cameras;
+    }
+    return await this.liveControl.project(
+      this.liveControl.identity(resolvedTenantId, user),
+      cameras,
+    );
+  }
+
+  async listAuthorizedCameras(
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    filters?: LiveCameraFilters,
+  ) {
+    const resolvedTenantId = this.requireTenant(tenantId);
     const principalIds = this.getPrincipalIds(user);
     const siteId = this.normalizeValue(filters?.siteId) || undefined;
     const payload: LiveCamerasMessage = this.withInternalToken({
@@ -130,80 +162,15 @@ export class LiveService {
             }
           : undefined,
     }) as LiveCamerasMessage;
-    const cameras = (await firstValueFrom(
-      this.alertsClient.send({ cmd: 'live.cameras' }, payload),
+    return (await firstValueFrom(
+      this.alertsClient.send(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.live.cameras },
+        parseApiGatewayCommandPayload(
+          API_GATEWAY_INTERNAL_COMMANDS.live.cameras,
+          payload,
+        ),
+      ),
     )) as LiveCameraRow[];
-    if (!Array.isArray(cameras) || cameras.length === 0) {
-      return cameras;
-    }
-
-    const readyPathDetails =
-      typeof this.rtspAuth.listReadyPublishPathDetails === 'function'
-        ? await this.rtspAuth.listReadyPublishPathDetails()
-        : new Map(
-            Array.from(await this.rtspAuth.listReadyPublishPaths()).map(
-              (path) => [path, { tracks: [] }],
-            ),
-          );
-    if (!readyPathDetails.size) {
-      return cameras;
-    }
-    const readyPaths = new Set(readyPathDetails.keys());
-
-    return cameras.map((camera) => {
-      const agentId = this.normalizeValue(camera.agentId);
-      const cameraId = this.normalizeValue(camera.cameraId);
-      if (!agentId || !cameraId) {
-        return camera;
-      }
-      const sdPath = this.mediaPath(resolvedTenantId, agentId, cameraId, 'sd');
-      const sdH264Path = this.mediaPath(
-        resolvedTenantId,
-        agentId,
-        cameraId,
-        'sd_h264',
-      );
-      const hdPath = this.mediaPath(
-        resolvedTenantId,
-        agentId,
-        cameraId,
-        'hd_hevc',
-      );
-      const existingSdStream = this.normalizeValue(camera.streams?.sd);
-      const sdReady = readyPaths.has(sdPath);
-      const sdH264Ready = readyPaths.has(sdH264Path);
-      const hdReady = readyPaths.has(hdPath);
-      const sdCapability = this.buildSdPlaybackCapability(
-        sdReady,
-        readyPathDetails.get(sdPath)?.tracks ?? [],
-      );
-      const streamCapabilities = sdCapability
-        ? {
-            ...(camera.streamCapabilities ?? {}),
-            sd: sdCapability,
-            ...(sdH264Ready
-              ? {
-                  sdH264: {
-                    codec: 'h264',
-                    ready: true,
-                    browserPlayable: true,
-                    preferredPlayback: 'whep',
-                  },
-                }
-              : {}),
-          }
-        : camera.streamCapabilities;
-      return {
-        ...camera,
-        status: sdReady || hdReady ? 'online' : camera.status,
-        streams: {
-          sd: sdReady ? sdPath : existingSdStream,
-          hd: hdReady ? hdPath : '',
-          ...(sdH264Ready ? { sdH264: sdH264Path } : {}),
-        },
-        ...(streamCapabilities ? { streamCapabilities } : {}),
-      };
-    });
   }
 
   async authorizeStreamAccess(
@@ -227,7 +194,7 @@ export class LiveService {
 
     const agentId = this.requireNonEmpty(target.agentId, 'agentId');
     const cameraId = this.requireNonEmpty(target.cameraId, 'cameraId');
-    const cameras = (await this.listCameras(
+    const cameras = (await this.listAuthorizedCameras(
       resolvedTenantId,
       user,
       sourceIp,
@@ -244,6 +211,7 @@ export class LiveService {
       ...access,
       agentId,
       cameraId,
+      authorizedCameraCount: cameras.length,
     };
   }
 
@@ -260,11 +228,36 @@ export class LiveService {
       agentId,
       cameraId,
     });
+    if (variant === 'hd_ai' && access.principalType !== 'client') {
+      throw new ForbiddenException(
+        'HD_AI viewing requires an authorized machine service client',
+      );
+    }
+    const clientSurface =
+      access.principalType === 'client' || access.principalType === 'device'
+        ? 'machine'
+        : target.clientSurface === 'mobile'
+          ? 'mobile'
+          : 'web';
     const path = this.mediaPath(access.tenantId, agentId, cameraId, variant);
     const issued = await this.rtspAuth.issueReadTicket({
       tenantId: access.tenantId,
       subject: access.subject,
       principalType: access.principalType,
+      principalIds: access.principalIds,
+      parentSid: user?.sid,
+      parentJti: user?.jti,
+      authorizationRevision: this.resolveAuthorizationRevision(user),
+      protocol: target.protocol,
+      clientSurface,
+      ...(clientSurface === 'machine'
+        ? {
+            readerQuota: Math.max(
+              1,
+              Math.min(access.authorizedCameraCount ?? 1, 10_000),
+            ),
+          }
+        : {}),
       agentId,
       cameraId,
       variant,
@@ -283,91 +276,8 @@ export class LiveService {
       expiresAt: issued.expiresAt,
       expiresInSec: issued.expiresInSec,
       principalType: access.principalType,
+      protocol: target.protocol,
     };
-  }
-
-  async requestHdForward(
-    body: {
-      agentId: string;
-      cameraId: string;
-      hdForward: boolean;
-      ttlSec?: number;
-      reason?: string;
-      leaseId?: string;
-      surfaceId?: string;
-      tabId?: string;
-      activeLeaseCount?: number;
-      warmLeaseCount?: number;
-      targetWarmLevel?: 'source' | 'hevc';
-    },
-    tenantId: string,
-  ) {
-    const baseUrl = resolveAllowlistedBaseUrl(
-      'mqtt bridge live hd',
-      [process.env.MQTT_BRIDGE_INTERNAL_BASE, process.env.MQTT_BRIDGE_API_BASE],
-      'http://mqtt-bridge:4000',
-      MQTT_BRIDGE_INTERNAL_ALLOWED_BASE_URLS,
-    );
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-
-    let response: Response;
-    try {
-      response = await fetchWithTimeoutAndRetry(`${baseUrl}/bridge/live-hd`, {
-        method: 'POST',
-        policy: {
-          label: 'mqtt bridge live hd',
-          allowedBaseUrls: MQTT_BRIDGE_INTERNAL_ALLOWED_BASE_URLS,
-        },
-        headers: {
-          'content-type': 'application/json',
-          'x-internal-token': token,
-        },
-        body: JSON.stringify({
-          tenantId: this.requireTenant(tenantId),
-          ...body,
-          ttlSec: this.normalizeHdTtlSec(body.hdForward, body.ttlSec),
-        }),
-        cache: 'no-store',
-        timeoutMs: Number(process.env.LIVE_HD_INTERNAL_TIMEOUT_MS ?? 3000),
-        retries: Number(process.env.LIVE_HD_INTERNAL_RETRIES ?? 1),
-      });
-    } catch {
-      throw new BadGatewayException('live hd request failed');
-    }
-
-    const text = await response.text();
-    let payload: Record<string, unknown> = {};
-    if (text) {
-      try {
-        payload = JSON.parse(text) as Record<string, unknown>;
-      } catch {
-        payload = {};
-      }
-    }
-
-    if (!response.ok) {
-      const message =
-        typeof payload?.error === 'string'
-          ? payload.error
-          : 'live hd request failed';
-      if (response.status === 400) {
-        throw new BadRequestException(message);
-      }
-      if (response.status === 401) {
-        throw new UnauthorizedException(message);
-      }
-      if (response.status === 403) {
-        throw new ForbiddenException(message);
-      }
-      throw new BadGatewayException(message);
-    }
-
-    return payload;
   }
 
   async requestPtz(
@@ -577,47 +487,6 @@ export class LiveService {
     return value?.trim() ?? '';
   }
 
-  private buildSdPlaybackCapability(sdReady: boolean, tracks: string[]) {
-    if (!sdReady || tracks.length === 0) {
-      return null;
-    }
-    const codec = this.normalizeCodec(tracks[0]);
-    if (!codec) {
-      return null;
-    }
-    const browserPlayable = this.isBrowserPlayableWhepCodec(codec);
-    return {
-      codec,
-      ready: true,
-      browserPlayable,
-      preferredPlayback: 'whep',
-      fallbackPlayback: 'mqtt_jpeg',
-      requiresPlaybackProbe: !browserPlayable,
-    };
-  }
-
-  private normalizeCodec(track: string) {
-    const normalized = track.trim().toLowerCase();
-    if (normalized === 'h264') return 'h264';
-    if (normalized === 'h265' || normalized === 'hevc') return 'h265';
-    return normalized;
-  }
-
-  private isBrowserPlayableWhepCodec(codec: string) {
-    return ['h264', 'vp8', 'vp9', 'av1'].includes(codec);
-  }
-
-  private normalizeHdTtlSec(hdForward: boolean, ttlSec?: number) {
-    if (!hdForward) {
-      return 0;
-    }
-    const normalizedTtl = Number(ttlSec);
-    if (!Number.isFinite(normalizedTtl)) {
-      return undefined;
-    }
-    return Math.max(1, Math.min(this.maxHdTtlSec, Math.floor(normalizedTtl)));
-  }
-
   private requireStreamVariant(value: string): StreamVariant {
     if (
       value === 'sd' ||
@@ -630,5 +499,19 @@ export class LiveService {
     throw new BadRequestException(
       'variant must be one of sd|sd_h264|hd_hevc|hd_ai',
     );
+  }
+
+  private resolveAuthorizationRevision(user?: RequestUser) {
+    const raw = user?.raw as Record<string, unknown> | undefined;
+    const value =
+      raw?.authorizationRevision ??
+      raw?.authorization_revision ??
+      raw?.authzVersion ??
+      raw?.authz_version;
+    return typeof value === 'number' &&
+      Number.isSafeInteger(value) &&
+      value >= 0
+      ? value
+      : undefined;
   }
 }

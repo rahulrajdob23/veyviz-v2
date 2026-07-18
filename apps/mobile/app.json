@@ -3,23 +3,63 @@
     "name": "Veyviz Mobile",
     "slug": "veyviz-mobile-app-v1",
     "version": "0.1.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "scheme": "veyviz",
-    "userInterfaceStyle": "automatic",
+    "newArchEnabled": false,
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/branding/app-icon.png",
     "splash": {
+      "image": "./assets/branding/splash-dark.png",
+      "resizeMode": "contain",
       "backgroundColor": "#0B0E11"
     },
     "plugins": [
-      "expo-notifications",
-      "@config-plugins/react-native-webrtc"
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/branding/notification-icon.png",
+          "color": "#4D9EFF"
+        }
+      ],
+      "@config-plugins/react-native-webrtc",
+      "./plugins/withIosPrivacyManifest",
+      "./plugins/withAndroidSecurity.js"
     ],
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ai.veyviz.mobile.v1"
+      "bundleIdentifier": "ai.veyviz.mobile.v1",
+      "icon": "./assets/branding/app-icon.png",
+      "associatedDomains": [
+        "applinks:app.veyviz.com"
+      ]
     },
     "android": {
-      "package": "ai.veyviz.mobile.v1"
+      "package": "ai.veyviz.mobile.v1",
+      "icon": "./assets/branding/app-icon.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/adaptive-icon-light.png",
+        "backgroundColor": "#F5F7FA"
+      },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.veyviz.com",
+              "pathPrefix": "/mobile/notifications"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "bundler": "metro"

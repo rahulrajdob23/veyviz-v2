@@ -1,8 +1,10 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
   Get,
+  Headers,
   Param,
   Post,
   Put,
@@ -300,8 +302,10 @@ export class LprController {
     @Body(new ZodValidationPipe(LprVisitDecisionCreateSchema))
     body: LprVisitDecisionCreateInput,
     @Req() req: Request & { user?: RequestUser },
+    @Headers('idempotency-key') idempotencyKeyHeader?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    const idempotencyKey = normalizeIdempotencyKey(idempotencyKeyHeader);
     return this.lprAuthorityRouting.recordLprVisitDecision(
       tenantId,
       id,
@@ -312,8 +316,20 @@ export class LprController {
       },
       req.user,
       sourceIp,
+      idempotencyKey,
     );
   }
+}
+
+function normalizeIdempotencyKey(value?: string) {
+  if (value === undefined) return undefined;
+  const normalized = value.trim();
+  if (normalized.length < 8 || normalized.length > 200) {
+    throw new BadRequestException(
+      'Idempotency-Key must be 8 to 200 characters',
+    );
+  }
+  return normalized;
 }
 
 function stringifyLprQuery<T extends Record<string, unknown>>(query: T) {

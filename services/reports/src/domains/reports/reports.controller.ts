@@ -36,6 +36,27 @@ export class ReportsDomainController {
     return this.reportsService.run(payload);
   }
 
+  @MessagePattern({ cmd: 'reports.notification-facts.claim' })
+  claimNotificationFacts(
+    @Payload() payload: Parameters<ReportsDomainService['claimNotificationFacts']>[0],
+  ) {
+    return this.reportsService.claimNotificationFacts(payload);
+  }
+
+  @MessagePattern({ cmd: 'reports.notification-facts.ack' })
+  acknowledgeNotificationFact(
+    @Payload() payload: Parameters<ReportsDomainService['acknowledgeNotificationFact']>[0],
+  ) {
+    return this.reportsService.acknowledgeNotificationFact(payload);
+  }
+
+  @MessagePattern({ cmd: 'reports.notification-facts.fail' })
+  failNotificationFact(
+    @Payload() payload: Parameters<ReportsDomainService['failNotificationFact']>[0],
+  ) {
+    return this.reportsService.failNotificationFact(payload);
+  }
+
   @MessagePattern({ cmd: 'reports.upload' })
   upload(@Payload() payload: Parameters<ReportsDomainService['upload']>[0]) {
     return this.reportsService.upload(payload);
@@ -49,5 +70,27 @@ export class ReportsDomainController {
   @MessagePattern({ cmd: 'reports.send_attachment' })
   sendAttachment(@Payload() payload: Parameters<ReportsDomainService['sendAttachment']>[0]) {
     return this.reportsService.sendAttachment(payload);
+  }
+
+  @MessagePattern({ cmd: 'notification-deliveries.list' })
+  listNotificationDeliveries(
+    @Payload() payload: Parameters<ReportsDomainService['listNotificationDeliveries']>[0],
+  ) {
+    return this.reportsService.listNotificationDeliveries(payload);
+  }
+
+  @MessagePattern({ cmd: 'notification-deliveries.retry' })
+  retryNotificationDeliveries(
+    @Payload() payload: Parameters<ReportsDomainService['retryNotificationDeliveries']>[0],
+  ) {
+    return this.reportsService.retryNotificationDeliveries(payload);
+  }
+
+  @MessagePattern({ cmd: 'notification-deliveries.resend' })
+  resendNotificationDeliveries(
+    @Payload()
+    payload: Parameters<ReportsDomainService['resendNotificationDeliveries']>[0],
+  ) {
+    return this.reportsService.resendNotificationDeliveries(payload);
   }
 }

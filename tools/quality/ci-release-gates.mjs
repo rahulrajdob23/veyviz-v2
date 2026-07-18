@@ -45,6 +45,7 @@ export function buildSteps(options) {
     { name: 'software bill of materials', command: 'pnpm run check:sbom' },
     { name: 'workspace lint', command: 'pnpm run lint' },
     { name: 'workspace test', command: 'pnpm run test' },
+    { name: 'react type major isolation', command: 'pnpm run check:react-type-isolation' },
     { name: 'domain boundary regression', command: 'pnpm run check:domain-boundaries' },
     {
       name: 'tenant isolation static gate',

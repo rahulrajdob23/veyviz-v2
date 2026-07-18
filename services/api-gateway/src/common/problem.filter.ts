@@ -9,7 +9,6 @@ import {
 import { Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { AppI18nService } from '../i18n/app-i18n.service';
-import { getRequestAuditMetadata } from './request-audit';
 import { sanitizeLogText } from './log-sanitization';
 
 type ProblemDetails = {
@@ -20,19 +19,11 @@ type ProblemDetails = {
   instance?: string;
   traceId?: string;
   errors?: unknown;
+  code?: string;
 };
 
 type MongoLikeError = Error & {
   code?: number;
-};
-
-type MobileErrorEnvelope = {
-  error: {
-    code: string;
-    message: string;
-    requestId: string;
-    retryable: boolean;
-  };
 };
 
 @Catch()
@@ -46,121 +37,12 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    const mobileError = this.tryMapMobileException(exception, request);
-    if (mobileError) {
-      response.status(mobileError.status).type('application/json').json(
-        mobileError.body,
-      );
-      return;
-    }
-
     const { problem, status } = this.mapException(exception, request);
 
+    if (this.isIamUnavailable(exception)) {
+      response.setHeader('Retry-After', '1');
+    }
     response.status(status).type('application/problem+json').json(problem);
-  }
-
-  private tryMapMobileException(
-    exception: unknown,
-    request: Request,
-  ): { body: MobileErrorEnvelope; status: number } | null {
-    const path = request.url?.split('?')[0]?.toLowerCase() ?? '';
-    if (!path.startsWith('/api/mobile/v1')) {
-      return null;
-    }
-
-    const status =
-      exception instanceof HttpException
-        ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
-    if (status >= 500) {
-      this.logServerError(exception, request, status);
-    }
-
-    const response =
-      exception instanceof HttpException ? exception.getResponse() : undefined;
-    const existing = this.readMobileError(response);
-    const requestId =
-      existing?.requestId ?? getRequestAuditMetadata(request).requestId;
-
-    return {
-      status,
-      body: {
-        error: {
-          code: existing?.code ?? this.mobileCodeForStatus(status),
-          message:
-            existing?.message ?? this.mobileMessageForStatus(status),
-          requestId,
-          retryable:
-            typeof existing?.retryable === 'boolean'
-              ? existing.retryable
-              : status === HttpStatus.TOO_MANY_REQUESTS || status >= 500,
-        },
-      },
-    };
-  }
-
-  private readMobileError(response: unknown) {
-    if (!response || typeof response !== 'object') {
-      return undefined;
-    }
-    const error = (response as Record<string, unknown>).error;
-    if (!error || typeof error !== 'object') {
-      return undefined;
-    }
-    const candidate = error as Record<string, unknown>;
-    return {
-      code: typeof candidate.code === 'string' ? candidate.code : undefined,
-      message:
-        typeof candidate.message === 'string' ? candidate.message : undefined,
-      requestId:
-        typeof candidate.requestId === 'string'
-          ? candidate.requestId
-          : undefined,
-      retryable:
-        typeof candidate.retryable === 'boolean'
-          ? candidate.retryable
-          : undefined,
-    };
-  }
-
-  private mobileCodeForStatus(status: number): string {
-    switch (status) {
-      case HttpStatus.UNAUTHORIZED:
-        return 'MOBILE_UNAUTHENTICATED';
-      case HttpStatus.FORBIDDEN:
-        return 'MOBILE_PERMISSION_DENIED';
-      case HttpStatus.NOT_FOUND:
-        return 'MOBILE_NOT_FOUND';
-      case HttpStatus.CONFLICT:
-        return 'MOBILE_CONFLICT';
-      case HttpStatus.TOO_MANY_REQUESTS:
-        return 'MOBILE_RATE_LIMITED';
-      case HttpStatus.BAD_REQUEST:
-      case HttpStatus.UNPROCESSABLE_ENTITY:
-        return 'MOBILE_VALIDATION_FAILED';
-      default:
-        return 'MOBILE_UPSTREAM_UNAVAILABLE';
-    }
-  }
-
-  private mobileMessageForStatus(status: number): string {
-    switch (status) {
-      case HttpStatus.UNAUTHORIZED:
-        return 'Authentication is required.';
-      case HttpStatus.FORBIDDEN:
-        return 'You do not have access to this resource.';
-      case HttpStatus.NOT_FOUND:
-        return 'The requested mobile resource was not found.';
-      case HttpStatus.CONFLICT:
-        return 'The mobile request conflicts with current state.';
-      case HttpStatus.TOO_MANY_REQUESTS:
-        return 'Too many mobile requests. Try again later.';
-      case HttpStatus.BAD_REQUEST:
-      case HttpStatus.UNPROCESSABLE_ENTITY:
-        return 'The mobile request is invalid.';
-      default:
-        return 'Mobile service is temporarily unavailable.';
-    }
   }
 
   private mapException(
@@ -181,6 +63,21 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           detail: this.appI18n.t('problem.detail.validationFailed', lang),
           instance,
           errors: this.appI18n.formatZodIssues(zodError.errors, lang),
+        },
+      };
+    }
+
+    if (this.isIamUnavailable(exception)) {
+      this.logServerError(exception, request, HttpStatus.SERVICE_UNAVAILABLE);
+      return {
+        status: HttpStatus.SERVICE_UNAVAILABLE,
+        problem: {
+          type: 'urn:veyviz:problem:iam-unavailable',
+          title: this.titleForStatus(HttpStatus.SERVICE_UNAVAILABLE, lang),
+          status: HttpStatus.SERVICE_UNAVAILABLE,
+          detail: this.appI18n.t('problem.detail.internalServerError', lang),
+          instance,
+          code: 'IAM_UNAVAILABLE',
         },
       };
     }
@@ -371,13 +268,12 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     lang: string,
   ): string {
     if (typeof response === 'string') {
-      return (
-        this.appI18n.translateMessage(response, lang) ??
-        response
-      );
+      return this.appI18n.translateMessage(response, lang) ?? response;
     }
 
-    const message = this.readMessage((response as Record<string, unknown>)?.['message']);
+    const message = this.readMessage(
+      (response as Record<string, unknown>)?.['message'],
+    );
     return (
       this.appI18n.translateMessage(message, lang) ??
       message ??
@@ -385,10 +281,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     );
   }
 
-  private readErrors(
-    response: string | object,
-    lang: string,
-  ): unknown {
+  private readErrors(response: string | object, lang: string): unknown {
     if (!response || typeof response !== 'object') {
       return undefined;
     }
@@ -403,7 +296,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         return entry;
       }
 
-      const message = this.readMessage((entry as Record<string, unknown>)['message']);
+      const message = this.readMessage(
+        (entry as Record<string, unknown>)['message'],
+      );
       return {
         ...(entry as Record<string, unknown>),
         message:
@@ -422,6 +317,13 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     return (
       candidate['name'] === 'MongoServerError' &&
       typeof candidate['message'] === 'string'
+    );
+  }
+
+  private isIamUnavailable(exception: unknown) {
+    return (
+      exception instanceof Error &&
+      (exception as Error & { code?: unknown }).code === 'IAM_UNAVAILABLE'
     );
   }
 

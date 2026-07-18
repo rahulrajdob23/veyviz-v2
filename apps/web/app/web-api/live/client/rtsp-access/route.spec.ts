@@ -83,6 +83,9 @@ describe('machine RTSP access route', () => {
         }),
       }),
     );
+    expect(
+      new URL(String((global.fetch as jest.Mock).mock.calls[0]?.[0])).searchParams.get('protocol'),
+    ).toBe('rtsp');
     expect(response.status).toBe(200);
     expect(payload.data?.variant).toBe('hd_ai');
     expect(payload.data?.rtspUrl).toContain('/tenants/tenant-a/agents/agent-1/camera-1/hd_ai');

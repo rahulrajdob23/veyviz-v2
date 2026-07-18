@@ -8,6 +8,7 @@ import QuickChart from 'quickchart-js';
 import {
   buildDeliveryIdempotencyKey,
   DeliveryProviderError,
+  maskDeliveryRecipient,
   type DeliveryMessagePayload,
   type DeliveryProviderAdapter,
 } from '@veyviz/shared';
@@ -294,7 +295,18 @@ export class ReportsService {
     private readonly reportsNatsPublisher?: ReportsNatsPublisher,
     @Optional()
     private readonly deliveryOutbox?: DeliveryOutboxService,
-  ) {}
+  ) {
+    if (this.deliveryOutbox) {
+      this.deliveryOutbox.registerAdapter(
+        this.createReportEmailAdapter({
+          host: process.env.SMTP_HOST,
+          user: this.resolveSecretEnv(['SMTP_USER'], ['SMTP_USER_FILE']),
+          pass: this.resolveSecretEnv(['SMTP_PASS'], ['SMTP_PASS_FILE']),
+          from: process.env.SMTP_FROM,
+        }),
+      );
+    }
+  }
 
   private uniqueIds(values: Array<string | undefined | null>) {
     return Array.from(
@@ -373,6 +385,21 @@ export class ReportsService {
     }
 
     return catalog;
+  }
+
+  private resolveTenantIdsFromReportCatalog() {
+    return Object.keys(this.parseTenantReportCatalog());
+  }
+
+  private async resolveScheduledTenantIds() {
+    const agentTenantIds = await this.agentModel
+      .distinct('tenantId', { tenantId: { $exists: true, $ne: '' } })
+      .exec();
+
+    return this.uniqueIds([
+      ...agentTenantIds.map((tenantId) => String(tenantId)),
+      ...this.resolveTenantIdsFromReportCatalog(),
+    ]);
   }
 
   private resolveTenantReportIdentity(input: {
@@ -812,9 +839,7 @@ export class ReportsService {
     const windowMs = Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = process.env.REPORT_SITE ?? 'all';
     const now = Date.now();
-    const tenants = await this.agentModel
-      .distinct('tenantId', { tenantId: { $exists: true, $ne: '' } })
-      .exec();
+    const tenants = await this.resolveScheduledTenantIds();
     if (!tenants.length) {
       this.logger.warn('Scheduled report skipped: no tenants found');
       return;
@@ -910,9 +935,19 @@ export class ReportsService {
         runContext,
       );
       const link = await this.storePdf(pdfBuffer, filename, tenantId);
-      if (sendEmail) {
-        await this.sendEmail(templateData, link, filename, pdfBuffer, recipients, runContext);
-      }
+      const emailDelivery = sendEmail
+        ? ((await this.sendEmail(
+            templateData,
+            link,
+            filename,
+            pdfBuffer,
+            recipients,
+            runContext,
+          )) ?? [])
+        : [];
+      const providerAccepted =
+        emailDelivery.length > 0 &&
+        emailDelivery.every((job) => job.providerAcceptanceState === 'accepted');
       await this.publishReportGeneratedEvent({
         natsTenantContext,
         runContext,
@@ -925,10 +960,38 @@ export class ReportsService {
         `Report generated (${filename}) site=${site} windowMs=${windowMs} link=${this.summarizeReportLink(link)}`,
       );
       return {
+        reportId: runContext.reportRunId,
         filename,
         link,
         window: { from, to: now },
         site: runContext.site ?? site,
+        delivery: {
+          email: {
+            requested: sendEmail,
+            status: !sendEmail
+              ? 'not_requested'
+              : providerAccepted
+                ? 'provider_accepted'
+                : 'queued',
+            providerAcceptanceState: !sendEmail
+              ? undefined
+              : providerAccepted
+                ? 'accepted'
+                : 'not_started',
+            recipientCount: emailDelivery.length,
+            jobs: emailDelivery.map((job) => ({
+              deliveryJobId: String(job._id ?? ''),
+              recipientMasked: job.recipientMasked,
+              status: job.status,
+              providerAcceptanceState: job.providerAcceptanceState,
+            })),
+            semantics: !sendEmail
+              ? 'Email delivery was not requested'
+              : providerAccepted
+                ? 'Provider accepted the message for processing; recipient delivery is not confirmed'
+                : 'Queued for provider submission; recipient delivery is not confirmed',
+          },
+        },
       };
     } catch (error) {
       await this.publishReportFailedEvent({
@@ -2565,9 +2628,6 @@ export class ReportsService {
     executionContext?: ReportRunContext,
   ) {
     const asBuffer = this.toBuffer(pdfBuffer);
-    const enabled = /^true$/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false');
-    if (!enabled) return;
-
     const host = process.env.SMTP_HOST;
     const user = this.resolveSecretEnv(['SMTP_USER'], ['SMTP_USER_FILE']);
     const pass = this.resolveSecretEnv(['SMTP_PASS'], ['SMTP_PASS_FILE']);
@@ -2577,7 +2637,7 @@ export class ReportsService {
     });
     if (to.length === 0) {
       this.logger.warn('Email report skipped: SMTP env incomplete');
-      return;
+      return [];
     }
 
     const emailContent = renderReportDeliveryEmail({
@@ -2603,7 +2663,7 @@ export class ReportsService {
     const adapter = this.createReportEmailAdapter({ host, user, pass, from });
 
     if (this.deliveryOutbox && tenantId) {
-      await Promise.all(
+      return Promise.all(
         to.map((recipient) =>
           this.deliveryOutbox!.enqueueAndSend(
             {
@@ -2620,6 +2680,8 @@ export class ReportsService {
                 channel: 'email',
                 recipient,
               }),
+              correlationId: sourceId,
+              requester: executionContext?.requestedBy,
               payload: {
                 from,
                 to: recipient,
@@ -2634,12 +2696,17 @@ export class ReportsService {
           ),
         ),
       );
-      return;
+    }
+
+    if (this.isProductionRuntime()) {
+      throw new DeliveryProviderError('Durable report delivery outbox unavailable', {
+        retryable: true,
+      });
     }
 
     if (!host || !user || !pass || !from) {
       this.logger.warn('Email report skipped: SMTP env incomplete');
-      return;
+      return [];
     }
 
     const transporter = nodemailer.createTransport({
@@ -2660,6 +2727,12 @@ export class ReportsService {
 
     try {
       await transporter.sendMail(mailOptions);
+      return to.map((recipient) => ({
+        _id: '',
+        recipientMasked: maskDeliveryRecipient(recipient),
+        status: 'sent',
+        providerAcceptanceState: 'accepted',
+      }));
     } catch (error) {
       this.logger.warn(
         JSON.stringify(
@@ -2686,8 +2759,6 @@ export class ReportsService {
     executionContext?: ReportRunContext,
   ) {
     const asBuffer = this.toBuffer(pdfBuffer);
-    const enabled = /^true$/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false');
-    if (!enabled) return;
     const i18n = createReportI18n(localeInput ?? executionContext ?? { locale: 'en' });
 
     const host = process.env.SMTP_HOST;
@@ -2723,7 +2794,7 @@ export class ReportsService {
     const adapter = this.createReportEmailAdapter({ host, user, pass, from });
 
     if (this.deliveryOutbox && tenantId) {
-      await Promise.all(
+      return Promise.all(
         to.map((recipient) =>
           this.deliveryOutbox!.enqueueAndSend(
             {
@@ -2740,6 +2811,8 @@ export class ReportsService {
                 channel: 'email',
                 recipient,
               }),
+              correlationId: sourceId,
+              requester: executionContext?.requestedBy,
               payload: {
                 from,
                 to: recipient,
@@ -2754,7 +2827,12 @@ export class ReportsService {
           ),
         ),
       );
-      return;
+    }
+
+    if (this.isProductionRuntime()) {
+      throw new DeliveryProviderError('Durable report delivery outbox unavailable', {
+        retryable: true,
+      });
     }
 
     if (!host || !user || !pass || !from) {
@@ -2780,6 +2858,12 @@ export class ReportsService {
 
     try {
       await transporter.sendMail(mailOptions);
+      return to.map((recipient) => ({
+        _id: '',
+        recipientMasked: maskDeliveryRecipient(recipient),
+        status: 'sent',
+        providerAcceptanceState: 'accepted',
+      }));
     } catch (error) {
       this.logger.warn(
         JSON.stringify(
@@ -2844,6 +2928,10 @@ export class ReportsService {
     if (!result || typeof result !== 'object') return undefined;
     const value = (result as { messageId?: unknown }).messageId;
     return typeof value === 'string' ? value : undefined;
+  }
+
+  private isProductionRuntime() {
+    return (process.env.NODE_ENV ?? '').trim().toLowerCase() === 'production';
   }
 
   private toBuffer(data: Buffer | Uint8Array): Buffer {

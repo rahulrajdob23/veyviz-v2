@@ -13,10 +13,18 @@ import { AlertsOutboxStore } from '../workflow/alerts-outbox.store';
 import { TenantIndexMaintenanceService } from '../services/tenant-index-maintenance.service';
 import { NotificationRoutingService } from '../services/notification-routing.service';
 import { DeliveryOutboxService } from '../services/delivery-outbox.service';
+import { AlertsDeliveryMetricsController } from '../observability/delivery-metrics.controller';
+import { AlertsMediaOwnerController } from '../domains/media-owner.controller';
+import { AlertsMediaOwnerService } from '../services/media-owner.service';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
-  controllers: [AlertsDomainController, AlertsHealthController],
+  controllers: [
+    AlertsDomainController,
+    AlertsHealthController,
+    AlertsDeliveryMetricsController,
+    AlertsMediaOwnerController,
+  ],
   providers: [
     AppService,
     NotificationService,
@@ -29,6 +37,7 @@ import { DeliveryOutboxService } from '../services/delivery-outbox.service';
     TenantIndexMaintenanceService,
     NotificationRoutingService,
     DeliveryOutboxService,
+    AlertsMediaOwnerService,
   ],
 })
 export class AlertsCoreModule {}

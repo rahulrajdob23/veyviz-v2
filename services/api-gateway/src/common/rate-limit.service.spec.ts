@@ -2,6 +2,7 @@ import { RedisRateLimitService } from './rate-limit.service';
 
 describe('RedisRateLimitService', () => {
   const redis = {
+    connect: jest.fn(),
     set: jest.fn(),
     incr: jest.fn(),
     pttl: jest.fn(),
@@ -10,6 +11,7 @@ describe('RedisRateLimitService', () => {
 
   beforeEach(() => {
     Object.values(redis).forEach((command) => command.mockReset());
+    redis.connect.mockResolvedValue(undefined);
     redis.pttl.mockResolvedValue(60_000);
     redis.pexpire.mockResolvedValue(1);
   });
@@ -30,6 +32,7 @@ describe('RedisRateLimitService', () => {
       windowMs: 60_000,
     });
 
+    expect(redis.connect).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({
       allowed: true,
       remaining: 1,

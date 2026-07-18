@@ -25,6 +25,7 @@ function loadMobileApiClient() {
     AbortController,
     DOMException,
     Response,
+    URL,
     fetch,
     clearTimeout,
     setTimeout,
@@ -34,191 +35,218 @@ function loadMobileApiClient() {
   return module.exports.MobileApiClient;
 }
 
-async function captureRequestedUrl(MobileApiClient, requestedPath, baseUrl = 'https://app.veyviz.com') {
+test('calls only approved canonical /api roots and preserves bearer auth', async () => {
+  const MobileApiClient = loadMobileApiClient();
   const calls = [];
   const client = new MobileApiClient({
-    baseUrl,
-    fetchImpl: async (input) => {
-      calls.push(String(input));
-      return new Response(JSON.stringify({ data: { ok: true }, meta: {} }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
+    baseUrl: 'https://app.veyviz.com/api/mobile/v1',
+    accessToken: 'access-1',
+    fetchImpl: async (input, init) => {
+      calls.push({ url: String(input), headers: init.headers });
+      return new Response(JSON.stringify([{ id: 'site-1' }]), { status: 200 });
     },
   });
 
-  await client.request(requestedPath);
+  const result = await client.request('/api/sites');
 
-  return calls[0];
-}
-
-test('scopes every native request to /api/mobile/v1', async () => {
-  const MobileApiClient = loadMobileApiClient();
-
-  assert.equal(
-    await captureRequestedUrl(MobileApiClient, '/alerts'),
-    'https://app.veyviz.com/api/mobile/v1/alerts',
-  );
-  assert.equal(
-    await captureRequestedUrl(MobileApiClient, '/api/mobile/v1/dashboard'),
-    'https://app.veyviz.com/api/mobile/v1/dashboard',
-  );
-  assert.equal(
-    await captureRequestedUrl(
-      MobileApiClient,
-      '/dashboard',
-      'https://app.veyviz.com/web-api',
-    ),
-    'https://app.veyviz.com/api/mobile/v1/dashboard',
-  );
-  assert.equal(
-    await captureRequestedUrl(
-      MobileApiClient,
-      '/dashboard',
-      'https://app.veyviz.com/api',
-    ),
-    'https://app.veyviz.com/api/mobile/v1/dashboard',
-  );
-  assert.equal(
-    await captureRequestedUrl(
-      MobileApiClient,
-      '/dashboard',
-      'https://app.veyviz.com/api/mobile/v1',
-    ),
-    'https://app.veyviz.com/api/mobile/v1/dashboard',
-  );
+  assert.equal(result.ok, true);
+  assert.equal(result.data[0].id, 'site-1');
+  assert.equal(calls[0].url, 'https://app.veyviz.com/api/sites');
+  assert.equal(calls[0].headers.authorization, 'Bearer access-1');
 });
 
-test('rejects direct web and platform API paths before fetch', async () => {
+test('rejects non-HTTPS API bases before bearer or refresh material reaches fetch', async () => {
+  const MobileApiClient = loadMobileApiClient();
+  const calls = [];
+
+  for (const baseUrl of [
+    'http://app.veyviz.com',
+    'http://localhost:4000',
+    'https://user:password@app.veyviz.com',
+    'not-a-url',
+  ]) {
+    const bearerClient = new MobileApiClient({
+      baseUrl,
+      accessToken: 'access-secret',
+      fetchImpl: async (...args) => {
+        calls.push(args);
+        return jsonResponse({ data: { ok: true } });
+      },
+    });
+    const bearerResult = await bearerClient.request('/api/mobile/v1/me');
+    assert.equal(bearerResult.ok, false);
+    assert.equal(bearerResult.error.code, 'MOBILE_VALIDATION_FAILED');
+
+    const refreshClient = new MobileApiClient({
+      baseUrl,
+      fetchImpl: async (...args) => {
+        calls.push(args);
+        return jsonResponse({ data: { ok: true } });
+      },
+    });
+    const refreshResult = await refreshClient.request('/api/mobile/v1/auth/refresh', {
+      method: 'POST',
+      body: { refreshToken: 'refresh-secret' },
+      retry: false,
+    });
+    assert.equal(refreshResult.ok, false);
+    assert.equal(refreshResult.error.code, 'MOBILE_VALIDATION_FAILED');
+  }
+
+  assert.equal(calls.length, 0);
+});
+
+test('allows the pinned mobile v1 namespace and rejects web, absolute, traversal, and unknown paths', async () => {
   const MobileApiClient = loadMobileApiClient();
   const calls = [];
   const client = new MobileApiClient({
     baseUrl: 'https://app.veyviz.com',
     fetchImpl: async (input) => {
       calls.push(String(input));
-      return new Response(JSON.stringify({ data: { ok: true }, meta: {} }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
+      return new Response('{}', { status: 200 });
     },
   });
 
-  for (const pathToReject of [
+  const mobile = await client.request('/api/mobile/v1/alerts');
+  assert.equal(mobile.ok, true);
+  assert.equal(calls[0], 'https://app.veyviz.com/api/mobile/v1/alerts');
+  calls.length = 0;
+
+  for (const rejected of [
+    '/api/mobile/v2/alerts',
     '/web-api/dashboard/snapshot',
-    'web-api/alerts',
-    '/api/dashboard/snapshot',
-    'api/live/cameras',
-    '../../../api/dashboard',
-    '../../../web-api/dashboard',
-    '%2e%2e/%2e%2e/%2e%2e/api/dashboard',
-    '..\\..\\..\\api\\dashboard',
-    'api/mobile/v1/../dashboard',
-    '%61pi/dashboard',
-    '%41PI/dashboard',
-    '%2561pi/dashboard',
-    '%77eb-api/dashboard',
-    '%57EB-api/dashboard',
-    '%2577eb-api/dashboard',
-    '/api/mobile/v1/%61pi/dashboard',
-    '%2525252e%2525252e/api/dashboard',
-    'api/mobile/v1/%2525252e%2525252e/dashboard',
-    'alerts%2f..%2f..%2fapi',
-    '..%5c..%5capi%5cdashboard',
-    'https://app.veyviz.com/api/dashboard',
-    'https://app.veyviz.com/web-api/dashboard',
+    'api/sites',
+    'https://app.veyviz.com/api/sites',
+    '/api/sites/../iam/me',
+    '/api/sites/%252e%252e/iam/me',
+    '/api/internal/audit',
+    '/api/unknown',
+    '..\\api\\sites',
   ]) {
-    const result = await client.request(pathToReject);
+    const result = await client.request(rejected);
     assert.equal(result.ok, false);
     assert.equal(result.error.code, 'MOBILE_VALIDATION_FAILED');
-    assert.equal(result.error.retryable, false);
   }
-
   assert.deepEqual(calls, []);
 });
 
-test('persists offline only for explicitly safe mobile metadata reads', () => {
+test('normalizes raw and paged canonical responses', async () => {
   const MobileApiClient = loadMobileApiClient();
-  const client = new MobileApiClient({ baseUrl: 'https://app.veyviz.com' });
+  const responses = [
+    new Response(JSON.stringify([{ id: 'site-1' }]), { status: 200 }),
+    new Response(JSON.stringify({ data: [{ id: 'camera-1' }], meta: { page: 1, limit: 50 } }), {
+      status: 200,
+    }),
+  ];
+  const client = new MobileApiClient({
+    baseUrl: 'https://app.veyviz.com',
+    fetchImpl: async () => responses.shift(),
+  });
 
-  assert.equal(client.canPersistOffline('/me'), true);
-  assert.equal(client.canPersistOffline('/sites'), true);
-  assert.equal(client.canPersistOffline('/app/config'), true);
+  const raw = await client.request('/api/sites');
+  const paged = await client.request('/api/cameras?page=1&limit=50');
 
-  assert.equal(client.canPersistOffline('/alerts'), false);
-  assert.equal(client.canPersistOffline('/lnpr/visits'), false);
-  assert.equal(client.canPersistOffline('/notifications'), false);
-  assert.equal(client.canPersistOffline('/analytics/overview'), false);
-  assert.equal(client.canPersistOffline('/occupancy/summary'), false);
-  assert.equal(client.canPersistOffline('/cameras'), false);
-  assert.equal(client.canPersistOffline('/me', 'POST'), false);
-  assert.equal(client.canPersistOffline('../../../api/mobile/v1/me'), false);
+  assert.equal(raw.ok, true);
+  assert.equal(raw.data[0].id, 'site-1');
+  assert.equal(paged.ok, true);
+  assert.equal(paged.data[0].id, 'camera-1');
+  assert.equal(paged.meta.limit, 50);
 });
 
-test('retries GET network, 429, and 5xx failures with capped backoff', async () => {
+test('preserves legal 428 as an explicit non-retryable gate', async () => {
   const MobileApiClient = loadMobileApiClient();
-
-  for (const failure of ['network', 429, 503]) {
-    const calls = [];
-    const delays = [];
-    const client = new MobileApiClient({
-      baseUrl: 'https://app.veyviz.com',
-      maxGetRetries: 2,
-      retryBackoffMs: 5_000,
-      sleepImpl: async (delayMs) => delays.push(delayMs),
-      fetchImpl: async (_input, init) => {
-        calls.push(init.method);
-        if (calls.length < 3) {
-          if (failure === 'network') {
-            throw new TypeError('network unavailable');
-          }
-          return new Response(JSON.stringify({ error: { message: 'retry later' } }), {
-            status: failure,
-          });
-        }
-        return new Response(JSON.stringify({ data: { recovered: true }, meta: {} }), {
-          status: 200,
-        });
-      },
-    });
-
-    const result = await client.request('/sites');
-
-    assert.equal(result.ok, true);
-    assert.equal(calls.length, 3);
-    assert.deepEqual(delays, [1_000, 1_000]);
-  }
-});
-
-test('does not retry non-retryable HTTP failures or any mutation', async () => {
-  const MobileApiClient = loadMobileApiClient();
-  const calls = [];
+  let calls = 0;
   const client = new MobileApiClient({
     baseUrl: 'https://app.veyviz.com',
     maxGetRetries: 2,
-    retryBackoffMs: 0,
-    fetchImpl: async (_input, init) => {
-      calls.push(init.method);
-      if (init.method === 'POST') {
-        throw new TypeError('write outcome unknown');
-      }
-      return new Response(JSON.stringify({ error: { message: 'denied' } }), {
-        status: 403,
-      });
+    fetchImpl: async () => {
+      calls += 1;
+      return new Response(
+        JSON.stringify({ message: 'Accept current legal terms', requestId: 'req-1' }),
+        { status: 428 },
+      );
     },
   });
 
-  const read = await client.request('/me');
-  const mutation = await client.request('/notifications/read', {
+  const result = await client.request('/api/iam/me');
+
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'LEGAL_ACCEPTANCE_REQUIRED');
+  assert.equal(result.error.status, 428);
+  assert.equal(result.error.requestId, 'req-1');
+  assert.equal(result.error.retryable, false);
+  assert.equal(calls, 1);
+});
+
+test('surfaces safe RFC 7807 detail and title messages', async () => {
+  const MobileApiClient = loadMobileApiClient();
+  const responses = [
+    new Response(
+      JSON.stringify({ title: 'Not Found', detail: 'Required mobile route is unavailable.' }),
+      { status: 404, headers: { 'content-type': 'application/problem+json' } },
+    ),
+    new Response(JSON.stringify({ title: 'Service Unavailable' }), {
+      status: 503,
+      headers: { 'content-type': 'application/problem+json' },
+    }),
+  ];
+  const client = new MobileApiClient({
+    baseUrl: 'https://app.veyviz.com',
+    maxGetRetries: 0,
+    fetchImpl: async () => responses.shift(),
+  });
+
+  const detail = await client.request('/api/mobile/v1/preferences');
+  const title = await client.request('/api/mobile/v1/preferences');
+
+  assert.equal(detail.ok, false);
+  assert.equal(detail.error.message, 'Required mobile route is unavailable.');
+  assert.equal(title.ok, false);
+  assert.equal(title.error.message, 'Service Unavailable');
+});
+
+test('retries only GET network, 429, and 5xx failures with capped backoff', async () => {
+  const MobileApiClient = loadMobileApiClient();
+  const delays = [];
+  let readCalls = 0;
+  const client = new MobileApiClient({
+    baseUrl: 'https://app.veyviz.com',
+    maxGetRetries: 2,
+    retryBackoffMs: 5_000,
+    sleepImpl: async (delay) => delays.push(delay),
+    fetchImpl: async (_input, init) => {
+      if (init.method === 'POST') throw new TypeError('write outcome unknown');
+      readCalls += 1;
+      if (readCalls < 3) return new Response('{}', { status: 503 });
+      return new Response(JSON.stringify({ data: { recovered: true } }), { status: 200 });
+    },
+  });
+
+  const read = await client.request('/api/sites');
+  const mutation = await client.request('/api/iam/account/sessions/logout', {
     method: 'POST',
-    body: { notificationIds: ['notification-1'] },
+    body: { mode: 'all' },
     retry: true,
   });
 
-  assert.equal(read.ok, false);
-  assert.equal(read.error.retryable, false);
+  assert.equal(read.ok, true);
+  assert.equal(readCalls, 3);
+  assert.deepEqual(delays, [1_000, 1_000]);
   assert.equal(mutation.ok, false);
   assert.equal(mutation.error.code, 'NETWORK_UNAVAILABLE');
-  assert.deepEqual(calls, ['GET', 'POST']);
+});
+
+test('allows offline persistence only for safe canonical metadata', () => {
+  const MobileApiClient = loadMobileApiClient();
+  const client = new MobileApiClient({ baseUrl: 'https://app.veyviz.com' });
+
+  assert.equal(client.canPersistOffline('/api/iam/me'), false);
+  assert.equal(client.canPersistOffline('/api/sites'), true);
+  assert.equal(client.canPersistOffline('/api/mobile/v1/me'), false);
+  assert.equal(client.canPersistOffline('/api/mobile/v1/sites'), true);
+  assert.equal(client.canPersistOffline('/api/mobile/v1/alerts'), false);
+  assert.equal(client.canPersistOffline('/api/alerts'), false);
+  assert.equal(client.canPersistOffline('/api/sites', 'POST'), false);
 });
 
 test('aborts a request at the configured per-attempt timeout', async () => {
@@ -238,10 +266,26 @@ test('aborts a request at the configured per-attempt timeout', async () => {
     },
   });
 
-  const result = await client.request('/sites');
+  const result = await client.request('/api/sites');
 
   assert.equal(result.ok, false);
   assert.equal(result.error.code, 'REQUEST_TIMEOUT');
-  assert.equal(result.error.retryable, true);
   assert.equal(observedSignal.aborted, true);
+});
+
+test('fails closed on empty or malformed successful JSON without retrying writes', async () => {
+  const MobileApiClient = loadMobileApiClient();
+  for (const response of [
+    new Response('', { status: 200 }),
+    new Response('{broken', { status: 200 }),
+  ]) {
+    const client = new MobileApiClient({
+      baseUrl: 'https://app.veyviz.com',
+      fetchImpl: async () => response,
+    });
+    const result = await client.request('/api/mobile/v1/me');
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'MOBILE_INVALID_RESPONSE');
+    assert.equal(result.error.retryable, false);
+  }
 });

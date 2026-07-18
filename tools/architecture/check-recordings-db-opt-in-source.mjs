@@ -12,6 +12,7 @@ const RECORDINGS_SPEC = 'services/recordings/src/config/mongo.module.spec.ts';
 const RECORDINGS_PACKAGE = 'services/recordings/package.json';
 const RECORDINGS_DOCKERFILE = 'services/recordings/Dockerfile';
 const REPORTS_MONGO_MODULE = 'services/reports/src/config/mongo.module.ts';
+const SHARED_MONGO_AUTHORITY = 'libs/shared/src/config/service-mongo.ts';
 const API_GATEWAY_ROOT = 'services/api-gateway';
 const ARTIFACT_PATH =
   args.get('--artifact') ?? 'artifacts/architecture/phase-5a-recordings-db-opt-in-result.json';
@@ -21,41 +22,40 @@ const PROTECTED_ROOT = args.get('--protected-root') ?? '.';
 
 const REQUIRED_RECORDINGS_MODULE_FRAGMENTS = [
   'resolveRecordingsMongoConnectionOptions',
-  'RECORDINGS_DATABASE_CONFIG_OPT_IN',
-  "requireServiceDatabaseConfigSchema('recordings')",
-  'validateServiceDatabaseConfigEnvironment',
-  'resolveLegacyRecordingsMongoConnectionOptions',
-  "fileKeys: ['MONGO_URI_FILE']",
-  "valueKeys: ['MONGO_URI']",
-  'DEFAULT_URI',
-  'MONGO_DB',
-  "fileKeys: ['RECORDINGS_MONGO_URI_FILE']",
-  "valueKeys: ['RECORDINGS_MONGO_URI']",
-  'RECORDINGS_MONGO_DB',
-  'RECORDINGS database configuration is invalid:',
-  'ALLOW_SHARED_DEV_DATABASE',
-  'shared-dev-database',
-  'return resolveRecordingsMongoConnectionOptions(configService)',
+  "from '@veyviz/shared'",
+  'resolveServiceMongoAuthority',
+  "serviceName: 'Recordings'",
+  "envPrefix: 'RECORDINGS'",
+  "defaultDatabase: 'veyviz_prod_recordings'",
+  'getConfig: (key) => configService.get<string>(key)',
+  "readFile: readFile ?? ((filePath) => readFileSync(filePath, 'utf8'))",
+  'useFactory: resolveRecordingsMongoConnectionOptions',
 ];
 
 const REQUIRED_SPEC_FRAGMENTS = [
-  'uses legacy fallback when opt-in is absent',
-  'uses legacy global file and DB env when opt-in is absent',
-  'supports RECORDINGS_MONGO_URI_FILE in opt-in mode',
-  'supports inline RECORDINGS_MONGO_URI alternative in opt-in mode',
-  'RECORDINGS database configuration is invalid:',
-  'rejects development shared-dev-database without allow flag',
-  'falls back to legacy config for allowed development shared-dev-database',
-  'rejects production shared-dev-database even when allow flag is set',
-  'lets service-specific isolation override global isolation',
+  'reads the mounted Recordings authority URI',
+  'rejects generic shared fallback in production',
+  'uses a service-owned local database outside production',
+  'Generic MONGO_URI fallback is forbidden',
+  'veyviz_prod_recordings',
 ];
 
 const REQUIRED_DOCKERFILE_FRAGMENTS = [
-  'COPY libs/data-authority/package.json libs/data-authority/package.json',
-  '--filter @veyviz/data-authority...',
-  'COPY libs/data-authority ./libs/data-authority',
-  'pnpm --filter @veyviz/data-authority build',
+  'COPY libs/shared/package.json libs/shared/package.json',
+  '--filter @veyviz/shared...',
+  'COPY libs/shared ./libs/shared',
+  'pnpm --filter @veyviz/shared build',
   'pnpm --filter @veyviz/recordings build',
+  'CMD ["node", "dist/main.js"]',
+];
+
+const REQUIRED_SHARED_AUTHORITY_FRAGMENTS = [
+  'export function resolveServiceMongoAuthority',
+  '_MONGO_URI_FILE',
+  '_MONGO_URI',
+  '_MONGO_DB',
+  'Generic MONGO_URI fallback is forbidden in production',
+  'service-owned URI database',
 ];
 
 const REQUIRED_ARTIFACT_VALUES = {
@@ -189,6 +189,25 @@ function requireFragments(filePath, source, fragments) {
   }
 }
 
+function requireDigestPinnedNodeStages(filePath, source) {
+  const stages = [...source.matchAll(/^FROM node@sha256:([a-f0-9]{64}) AS (builder|runner)$/gm)];
+  if (stages.length !== 2) {
+    errors.push(filePath + ' must define exactly digest-pinned Node builder and runner stages.');
+    return;
+  }
+
+  const byName = new Map(stages.map((match) => [match[2], match[1]]));
+  if (!byName.has('builder') || !byName.has('runner')) {
+    errors.push(filePath + ' must include both builder and runner Node stages.');
+  }
+  if (byName.get('builder') !== byName.get('runner')) {
+    errors.push(filePath + ' must use the same immutable Node digest in both stages.');
+  }
+  if (/^FROM node:[^\s]+/m.test(source)) {
+    errors.push(filePath + ' must not use a mutable Node tag.');
+  }
+}
+
 function requireExactValues(object, expectedValues, label) {
   if (!object) return;
   for (const [key, expected] of Object.entries(expectedValues)) {
@@ -263,9 +282,7 @@ function scanRuntimeDataAuthorityImports() {
     if (!isDataAuthorityImport(source)) {
       continue;
     }
-    if (posixPath !== REPORTS_MONGO_MODULE && posixPath !== RECORDINGS_MONGO_MODULE) {
-      errors.push(`Unexpected runtime @veyviz/data-authority import: ${posixPath}`);
-    }
+    errors.push(`Runtime service source must use the shared authority resolver: ${posixPath}`);
   }
 }
 
@@ -298,6 +315,7 @@ const recordingsSpecSource = readRequiredFile(RECORDINGS_SPEC);
 const recordingsPackageSource = readRequiredFile(RECORDINGS_PACKAGE);
 const recordingsDockerfileSource = readRequiredFile(RECORDINGS_DOCKERFILE);
 const reportsModuleSource = readRequiredFile(REPORTS_MONGO_MODULE);
+const sharedMongoAuthoritySource = readRequiredFile(SHARED_MONGO_AUTHORITY);
 const artifactSource = readRequiredFile(ARTIFACT_PATH);
 const reportSource = readRequiredFile(REPORT_PATH);
 const artifact = readJson(ARTIFACT_PATH);
@@ -309,13 +327,18 @@ requireFragments(
 );
 requireFragments(RECORDINGS_SPEC, recordingsSpecSource, REQUIRED_SPEC_FRAGMENTS);
 requireFragments(RECORDINGS_DOCKERFILE, recordingsDockerfileSource, REQUIRED_DOCKERFILE_FRAGMENTS);
-requireFragments(RECORDINGS_PACKAGE, recordingsPackageSource, [
-  '"@veyviz/data-authority": "workspace:*"',
-]);
+requireDigestPinnedNodeStages(RECORDINGS_DOCKERFILE, recordingsDockerfileSource);
+requireFragments(RECORDINGS_PACKAGE, recordingsPackageSource, ['"@veyviz/shared": "workspace:*"']);
 requireFragments(REPORTS_MONGO_MODULE, reportsModuleSource, [
   'resolveReportsMongoConnectionOptions',
-  'REPORTS_DATABASE_CONFIG_OPT_IN',
+  'resolveServiceMongoAuthority',
+  "envPrefix: 'REPORTS'",
 ]);
+requireFragments(
+  SHARED_MONGO_AUTHORITY,
+  sharedMongoAuthoritySource,
+  REQUIRED_SHARED_AUTHORITY_FRAGMENTS,
+);
 
 requireExactValues(artifact, REQUIRED_ARTIFACT_VALUES, 'Phase 5A artifact');
 requireArrayEquals(

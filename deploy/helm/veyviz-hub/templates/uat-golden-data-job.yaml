@@ -349,23 +349,35 @@ data:
 
     function clientRepresentation(realm, clientId, secret, options = {}) {
       const isWeb = clientId === 'hub-web';
+      const isMobile = clientId === 'hub-mobile';
       return {
         clientId,
         name: clientId,
         enabled: true,
         protocol: 'openid-connect',
-        publicClient: false,
-        clientAuthenticatorType: 'client-secret',
-        secret,
-        standardFlowEnabled: isWeb,
+        publicClient: isMobile,
+        clientAuthenticatorType: isMobile ? undefined : 'client-secret',
+        secret: isMobile ? undefined : secret,
+        standardFlowEnabled: isWeb || isMobile,
         implicitFlowEnabled: false,
         directAccessGrantsEnabled: options.directAccessGrantsEnabled === true,
         serviceAccountsEnabled: options.serviceAccountsEnabled === true,
-        redirectUris: isWeb ? [`https://${appHost}/api/auth/callback/keycloak`] : [],
+        redirectUris: isWeb
+          ? [`https://${appHost}/api/auth/callback/keycloak`]
+          : isMobile
+            ? ['veyviz://auth/callback']
+            : [],
         webOrigins: isWeb ? [`https://${appHost}`] : [],
         baseUrl: isWeb ? `https://${appHost}` : undefined,
         rootUrl: isWeb ? `https://${appHost}` : undefined,
-        attributes: isWeb ? { 'post.logout.redirect.uris': `https://${appHost}/*` } : undefined,
+        attributes: isWeb
+          ? { 'post.logout.redirect.uris': `https://${appHost}/*` }
+          : isMobile
+            ? {
+                'pkce.code.challenge.method': 'S256',
+                'post.logout.redirect.uris': 'veyviz://auth/callback',
+              }
+            : undefined,
         protocolMappers: [
           {
             name: 'realm-roles',
@@ -394,7 +406,7 @@ data:
           },
         ],
         defaultClientScopes: ['openid', 'profile', 'email', 'roles', 'web-origins'],
-        optionalClientScopes: [],
+        optionalClientScopes: isMobile ? ['offline_access'] : [],
       };
     }
 
@@ -433,6 +445,23 @@ data:
             body: JSON.stringify(mapper),
           },
           [201],
+        );
+      }
+    }
+
+    async function ensureOptionalClientScopes(realm, clientUuid, scopeNames) {
+      if (!scopeNames?.length) return;
+      const available = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/client-scopes`);
+      const assigned = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/optional-client-scopes`);
+      const assignedNames = new Set((assigned ?? []).map((scope) => scope?.name).filter(Boolean));
+      for (const scopeName of scopeNames) {
+        if (assignedNames.has(scopeName)) continue;
+        const scope = (available ?? []).find((candidate) => candidate?.name === scopeName);
+        if (!scope?.id) throw new Error(`client scope ${scopeName} is unavailable in realm ${realm}`);
+        await adminFetch(
+          `/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/optional-client-scopes/${encodeURIComponent(scope.id)}`,
+          { method: 'PUT' },
+          [204],
         );
       }
     }
@@ -487,6 +516,7 @@ data:
           body: JSON.stringify(existingClientUpdateRepresentation(representation)),
         }, [204]);
         await ensureClientProtocolMappers(realm, matches[0].id, representation.protocolMappers);
+        await ensureOptionalClientScopes(realm, matches[0].id, representation.optionalClientScopes);
         return matches[0].id;
       }
       await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients`, {
@@ -497,6 +527,7 @@ data:
       const created = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients?clientId=${encodeURIComponent(clientId)}`);
       if (created?.[0]?.id) {
         await ensureClientProtocolMappers(realm, created[0].id, representation.protocolMappers);
+        await ensureOptionalClientScopes(realm, created[0].id, representation.optionalClientScopes);
       }
       return created?.[0]?.id;
     }
@@ -1348,6 +1379,10 @@ data:
       await ensureClient(tenant.id, 'hub-api', apiClientSecret);
       await ensureClient(tenant.id, 'hub-bridge', bridgeClientSecret, { serviceAccountsEnabled: true });
       await ensureClient(tenant.id, 'hub-web', webClientSecret);
+      await ensureClient(tenant.id, 'hub-mobile', undefined, {
+        publicClient: true,
+        directAccessGrantsEnabled: false,
+      });
       await ensureClient(tenant.id, 'hub-e2e', e2eClientSecret, { directAccessGrantsEnabled: true });
       await ensureRealmRole(tenant.id, 'admin');
       await ensureRealmRole(tenant.id, 'viewer');
@@ -1632,5 +1667,5 @@ spec:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: topology-service-secret-manager-placeholder
+              secretProviderClass: topology-service-secret-manager-owner-v2
 {{- end }}

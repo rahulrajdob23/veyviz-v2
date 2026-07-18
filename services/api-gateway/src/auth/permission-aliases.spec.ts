@@ -34,6 +34,12 @@ describe('permission aliases', () => {
     expect(expanded.has('topology.service_identity.configure')).toBe(true);
   });
 
+  it('keeps legacy LNPR recording roles compatible with protected recording media', () => {
+    process.env.IAM_ENABLE_PERMISSION_ALIASES = 'true';
+    const expanded = expandPermissionAliases(['lpr.recordings.read']);
+    expect(expanded.has('recording.files.read')).toBe(true);
+  });
+
   it('maps legacy watchlist subscriber permissions to the new alerting permission', () => {
     process.env.IAM_ENABLE_PERMISSION_ALIASES = 'true';
     const expanded = expandPermissionAliases([

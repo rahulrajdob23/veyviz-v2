@@ -57,40 +57,45 @@ test('checker passes current Phase 5A evidence', () => {
   assert.match(result.stdout, /Phase 5A recordings DB opt-in source check passed/);
 });
 
-test('recordings resolver contains required opt-in and legacy branches', () => {
+test('recordings resolver delegates to the shared fail-closed authority', () => {
   const source = readFileSync(recordingsModulePath, 'utf8');
 
   for (const fragment of [
     'resolveRecordingsMongoConnectionOptions',
-    'RECORDINGS_DATABASE_CONFIG_OPT_IN',
-    "requireServiceDatabaseConfigSchema('recordings')",
-    'validateServiceDatabaseConfigEnvironment',
-    "fileKeys: ['MONGO_URI_FILE']",
-    "valueKeys: ['MONGO_URI']",
-    'DEFAULT_URI',
-    "fileKeys: ['RECORDINGS_MONGO_URI_FILE']",
-    "valueKeys: ['RECORDINGS_MONGO_URI']",
-    'RECORDINGS_MONGO_DB',
-    'RECORDINGS database configuration is invalid:',
+    "from '@veyviz/shared'",
+    'resolveServiceMongoAuthority',
+    "serviceName: 'Recordings'",
+    "envPrefix: 'RECORDINGS'",
+    "defaultDatabase: 'veyviz_prod_recordings'",
+    'useFactory: resolveRecordingsMongoConnectionOptions',
   ]) {
     assertContains(source, fragment, recordingsModulePath);
   }
+
+  assert.doesNotMatch(source, /RECORDINGS_DATABASE_CONFIG_OPT_IN/);
+  assert.doesNotMatch(source, /resolveLegacyRecordingsMongoConnectionOptions/);
+  assert.doesNotMatch(source, /\bMONGO_URI(?:_FILE)?\b/);
+  assert.doesNotMatch(source, /\bMONGO_DB\b/);
 });
 
-test('recordings Dockerfile wires data-authority without changing runtime shape', () => {
+test('recordings Dockerfile wires shared authority with one immutable Node digest', () => {
   const source = readFileSync(recordingsDockerfilePath, 'utf8');
 
   for (const fragment of [
-    'FROM node:20-alpine AS builder',
-    'COPY libs/data-authority/package.json libs/data-authority/package.json',
-    '--filter @veyviz/data-authority...',
-    'COPY libs/data-authority ./libs/data-authority',
-    'pnpm --filter @veyviz/data-authority build',
-    'FROM node:20-alpine AS runner',
+    'COPY libs/shared/package.json libs/shared/package.json',
+    '--filter @veyviz/shared...',
+    'COPY libs/shared ./libs/shared',
+    'pnpm --filter @veyviz/shared build',
     'CMD ["node", "dist/main.js"]',
   ]) {
     assertContains(source, fragment, recordingsDockerfilePath);
   }
+
+  const stages = [...source.matchAll(/^FROM node@sha256:([a-f0-9]{64}) AS (builder|runner)$/gm)];
+  assert.equal(stages.length, 2);
+  assert.deepEqual(stages.map((match) => match[2]).sort(), ['builder', 'runner']);
+  assert.equal(stages[0][1], stages[1][1]);
+  assert.doesNotMatch(source, /^FROM node:[^\s]+/m);
 });
 
 test('artifact records Phase 5A flags and exact service allow/block lists', () => {
@@ -134,6 +139,8 @@ test('checker source rejects secret-looking fragments and protected production m
   ]) {
     assertContains(source, fragment, checkerPath);
   }
+  assertContains(source, 'requireDigestPinnedNodeStages', checkerPath);
+  assertContains(source, 'Generic MONGO_URI fallback is forbidden in production', checkerPath);
 });
 
 test('checker fails when artifact flags drift', () => {

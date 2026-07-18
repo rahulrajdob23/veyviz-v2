@@ -60,7 +60,7 @@ describe('machine WHEP proxy route', () => {
     expect(response.status).toBe(403);
   });
 
-  it('rewrites upstream session locations through the machine WHEP proxy', async () => {
+  it('requests a WebRTC-scoped hd_ai ticket and rewrites the machine session location', async () => {
     (authorizeLiveClientRequest as jest.Mock).mockResolvedValue({
       accessToken: 'access-token',
       subject: 'ai-service',
@@ -113,6 +113,9 @@ describe('machine WHEP proxy route', () => {
 
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
       '/api/live/rtsp-access?agentId=agent-1&cameraId=camera-1&variant=hd_ai',
+    );
+    expect(new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get('protocol')).toBe(
+      'webrtc',
     );
     expect(fetchMock.mock.calls[0]?.[1]).toEqual(
       expect.objectContaining({

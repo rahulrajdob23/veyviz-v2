@@ -4,136 +4,57 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 const reportsMongoModulePath = 'services/reports/src/config/mongo.module.ts';
-const servicesPath = 'services';
 
 function readRequiredSource(filePath) {
   assert.equal(existsSync(filePath), true, `${filePath} must exist`);
   return readFileSync(filePath, 'utf8');
 }
 
-function listFiles(path) {
-  if (!existsSync(path)) {
-    return [];
-  }
+function listMongoModules(path) {
+  if (!existsSync(path)) return [];
+  if (statSync(path).isFile()) return path.endsWith('mongo.module.ts') ? [path] : [];
 
-  const stats = statSync(path);
-  if (stats.isFile()) {
-    return [path];
-  }
-
-  const files = [];
-  for (const entry of readdirSync(path, { withFileTypes: true })) {
-    if (
-      entry.name === 'node_modules' ||
-      entry.name === 'dist' ||
-      entry.name === '.next' ||
-      entry.name === 'coverage'
-    ) {
-      continue;
-    }
-
-    const childPath = join(path, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...listFiles(childPath));
-    } else if (entry.name === 'mongo.module.ts') {
-      files.push(childPath);
-    }
-  }
-
-  return files;
+  return readdirSync(path, { withFileTypes: true }).flatMap((entry) => {
+    if (['node_modules', 'dist', '.next', 'coverage'].includes(entry.name)) return [];
+    return listMongoModules(join(path, entry.name));
+  });
 }
 
-test('reports Mongo module exposes explicit opt-in resolver entrypoint', () => {
+test('reports Mongo module delegates to the shared service-owned authority resolver', () => {
   const source = readRequiredSource(reportsMongoModulePath);
 
-  assert.match(source, /from\s+['"]@veyviz\/data-authority['"]/);
-  assert.match(source, /requireServiceDatabaseConfigSchema/);
-  assert.match(source, /validateServiceDatabaseConfigEnvironment/);
+  assert.match(source, /from\s+'@veyviz\/shared'/);
+  assert.match(source, /resolveServiceMongoAuthority/);
   assert.match(source, /export function resolveReportsMongoConnectionOptions/);
-  assert.match(source, /REPORTS_DATABASE_CONFIG_OPT_IN_ENV/);
-  assert.match(
-    source,
-    /if\s*\(\s*!isTruthyEnvFlag\(env\[REPORTS_DATABASE_CONFIG_OPT_IN_ENV\]\)\s*\)\s*{\s*return resolveLegacyReportsMongoConnectionOptions\(configService, env, readFile\);/s,
-  );
-  assert.match(
-    source,
-    /return resolveOptInReportsMongoConnectionOptions\(configService, env, readFile\);/,
-  );
+  assert.match(source, /serviceName:\s*'Reports'/);
+  assert.match(source, /envPrefix:\s*'REPORTS'/);
+  assert.match(source, /defaultDatabase:\s*'veyviz_prod_reports'/);
+  assert.match(source, /getConfig:\s*\(key\)\s*=>\s*configService\.get<string>\(key\)/);
 });
 
-test('reports legacy branch keeps existing global Mongo fallback contract', () => {
+test('reports Mongo module rejects the removed global Mongo fallback contract', () => {
   const source = readRequiredSource(reportsMongoModulePath);
 
-  assert.match(source, /function resolveLegacyReportsMongoConnectionOptions/);
-  assert.match(source, /const DEFAULT_URI = ['"]mongodb:\/\/mongo:27017\/veyviz['"]/);
-  assert.match(source, /MONGO_URI_FILE/);
-  assert.match(source, /MONGO_URI/);
-  assert.match(source, /MONGO_DB/);
-  assert.match(source, /['"]veyviz['"]/);
+  assert.doesNotMatch(source, /resolveLegacyReportsMongoConnectionOptions/);
+  assert.doesNotMatch(source, /REPORTS_DATABASE_CONFIG_OPT_IN/);
+  assert.doesNotMatch(source, /mongodb:\/\/mongo:27017\/veyviz/);
+  assert.doesNotMatch(source, /\bMONGO_URI(?:_FILE)?\b/);
+  assert.doesNotMatch(source, /\bMONGO_DB\b/);
 });
 
-test('reports opt-in branch validates service-specific DB config keys', () => {
+test('reports Mongoose factory delegates only to the authority resolver', () => {
   const source = readRequiredSource(reportsMongoModulePath);
 
-  assert.match(source, /requireServiceDatabaseConfigSchema\(['"]reports['"]\)/);
-  assert.match(source, /validateServiceDatabaseConfigEnvironment/);
-
-  for (const expectedKey of [
-    'REPORTS_DATABASE_ISOLATION_MODE',
-    'REPORTS_DATABASE_CLUSTER_REF',
-    'REPORTS_MONGO_URI_FILE',
-    'REPORTS_MONGO_URI',
-    'REPORTS_MONGO_DB',
-    'REPORTS_MONGO_USER',
-    'REPORTS_MONGO_PASSWORD',
-    'REPORTS_MONGO_PASSWORD_FILE',
-    'REPORTS_MONGO_TLS_MODE',
-    'ALLOW_SHARED_DEV_DATABASE',
-    'VEYVIZ_DATABASE_ISOLATION_MODE',
-    'NODE_ENV',
-  ]) {
-    assert.match(source, new RegExp(expectedKey), `reports opt-in path must use ${expectedKey}`);
-  }
-
-  assert.match(source, /fileKeys:\s*\['REPORTS_MONGO_URI_FILE'\]/);
-  assert.match(source, /valueKeys:\s*\['REPORTS_MONGO_URI'\]/);
+  assert.match(source, /useFactory:\s*resolveReportsMongoConnectionOptions/);
 });
 
-test('reports opt-in validation depends on data-authority URI alternative support', () => {
-  const reportsSource = readRequiredSource(reportsMongoModulePath);
-  const schemaSource = readRequiredSource('libs/data-authority/src/service-database-config.ts');
-
-  assert.match(reportsSource, /REPORTS_MONGO_URI_FILE/);
-  assert.match(reportsSource, /REPORTS_MONGO_URI/);
-  assert.match(schemaSource, /function hasConnectionAlternative/);
-  assert.match(schemaSource, /connection-uri-file/);
-  assert.match(schemaSource, /connection-uri/);
-});
-
-test('reports Mongoose factory delegates only to the resolver', () => {
-  const source = readRequiredSource(reportsMongoModulePath);
-
-  assert.match(
-    source,
-    /useFactory:\s*\(configService:\s*ConfigService\)\s*=>\s*{\s*return resolveReportsMongoConnectionOptions\(configService\);\s*}/s,
-  );
-});
-
-test('only reports and recordings service Mongo modules import data-authority', () => {
-  const allowedMongoModulePaths = new Set([
-    reportsMongoModulePath,
-    'services/recordings/src/config/mongo.module.ts',
-  ]);
-  const mongoModulePaths = listFiles(servicesPath).filter(
-    (filePath) => !allowedMongoModulePaths.has(filePath.replace(/\\/g, '/')),
-  );
-
+test('service Mongo modules do not bypass shared authority through data-authority', () => {
+  const mongoModulePaths = listMongoModules('services');
   assert.ok(mongoModulePaths.length > 0, 'expected to scan service Mongo modules');
 
   for (const filePath of mongoModulePaths) {
-    const source = readRequiredSource(filePath);
     assert.doesNotMatch(
-      source,
+      readRequiredSource(filePath),
       /@veyviz\/data-authority/,
       `${filePath} must not import @veyviz/data-authority`,
     );

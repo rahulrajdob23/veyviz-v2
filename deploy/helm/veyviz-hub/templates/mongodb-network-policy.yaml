@@ -1,0 +1,57 @@
+{{- $networkPolicy := .Values.mongodb.networkPolicy | default dict -}}
+{{- $mode := $networkPolicy.mode | default "clients" -}}
+{{- $bootstrapClients := list
+      (dict "component" "mongodb" "name" .Values.mongodb.name)
+      (dict "component" "mongodb" "name" (printf "%s-init" .Values.mongodb.name))
+      (dict "component" "mongodb-user-reconcile" "name" (printf "%s-user-reconcile" .Values.mongodb.name))
+      (dict "component" "iam" "name" "iam-service") -}}
+{{- $runtimeClients := list
+      (dict "component" "mongodb-authority-proof" "name" "mongodb-authority-proof")
+      (dict "component" "mongodb-logical-backup" "name" (printf "%s-logical-backup" .Values.mongodb.name))
+      (dict "component" "redis-publisher-lifecycle" "name" "redis-publisher-lifecycle-service")
+      (dict "component" "legal" "name" "legal-service")
+      (dict "component" "analytics" "name" "lpr-service")
+      (dict "component" "alerts" "name" "alerts-service")
+      (dict "component" "analytics" "name" "analytics-service")
+      (dict "component" "integrations" "name" "integration-dispatcher")
+      (dict "component" "platform-core" "name" "operations-ledger-service")
+      (dict "component" "recordings" "name" "recordings-service")
+      (dict "component" "reports" "name" "reports-service")
+      (dict "component" "runtime-config" "name" "runtime-config-controller")
+      (dict "component" "platform-core" "name" "topology-service")
+      (dict "component" "platform-core" "name" "mobile-experience-service")
+      (dict "component" "watchlist" "name" "watchlist-service") -}}
+{{- $allowedClients := $bootstrapClients -}}
+{{- if eq $mode "clients" -}}
+{{- $allowedClients = concat $allowedClients $runtimeClients -}}
+{{- end -}}
+{{- if and .Values.mongodb.enabled ($networkPolicy.enabled | default false) -}}
+{{- if not (has $mode (list "closed" "clients")) -}}
+{{- fail "mongodb.networkPolicy.mode must be closed or clients" -}}
+{{- end -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongodb-ingress
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.mongodb.name }}
+      app.kubernetes.io/component: mongodb
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        {{- range $allowedClients }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: {{ .component }}
+              app.kubernetes.io/name: {{ .name }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.mongodb.port }}
+{{- end }}

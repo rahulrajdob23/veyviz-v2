@@ -1,0 +1,363 @@
+import type { MobileApiError } from './mobileApiClient';
+import type { AuthSession, MobileAcknowledgeInput, VeyvizApiPorts } from './veyvizPorts';
+
+export type NativeAlertAcknowledgementStorageOptions = {
+  keychainAccessible?: number;
+  requireAuthentication?: boolean;
+};
+export type NativeAlertAcknowledgementStorage = {
+  getItemAsync(key: string, options?: NativeAlertAcknowledgementStorageOptions): Promise<string | null>;
+  setItemAsync(key: string, value: string, options?: NativeAlertAcknowledgementStorageOptions): Promise<void>;
+  deleteItemAsync(key: string, options?: NativeAlertAcknowledgementStorageOptions): Promise<void>;
+};
+export type NativeAlertAcknowledgementAuthority = { tenantId: string; principalId: string };
+export type NativeAlertAcknowledgementResult =
+  | { status: 'acknowledged'; alertId: string; terminalStatus: TerminalStatus }
+  | { status: 'pending-confirmation'; alertId: string }
+  | { status: 'unauthorized' | 'forbidden' | 'retryable-error' | 'rejected'; alertId: string; code: string }
+  | { status: 'local-error'; alertId?: string; reason: LocalErrorReason };
+export type NativeAlertAcknowledgementRuntimeOptions = {
+  api: Pick<VeyvizApiPorts, 'acknowledgeAlert'>;
+  secureStorage?: NativeAlertAcknowledgementStorage;
+  randomBytes?: (length: number) => Promise<Uint8Array>;
+  clock?: () => Date;
+  maxPendingIntents?: number;
+};
+
+type TerminalStatus = 'acknowledged' | 'resolved' | 'closed';
+type LocalErrorReason =
+  | 'invalid-authority'
+  | 'invalid-alert'
+  | 'secure-storage'
+  | 'namespace-full'
+  | 'random-source';
+type StoredIntent = NativeAlertAcknowledgementAuthority & {
+  alertId: string;
+  idempotencyKey: string;
+  createdAt: string;
+};
+type StoredBundle = { version: 1; intents: StoredIntent[] };
+type ExpoSecureStoreModule = NativeAlertAcknowledgementStorage & {
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: number;
+};
+type ExpoCryptoModule = { getRandomBytesAsync(length: number): Promise<Uint8Array> };
+declare const require: (specifier: string) => unknown;
+
+const STORE_KEY = 'veyviz.mobile.alert-acknowledgements.v1';
+const MAX_STORED_BYTES = 12_288;
+const MAX_IDENTIFIER_LENGTH = 256;
+const DEFAULT_MAX_PENDING_INTENTS = 16;
+const ABSOLUTE_MAX_PENDING_INTENTS = 24;
+const RANDOM_BYTES = 32;
+const KEY_PREFIX = 'ack_v1_';
+const TERMINAL = new Map<string, TerminalStatus>([
+  ['ack', 'acknowledged'], ['acknowledged', 'acknowledged'], ['resolved', 'resolved'], ['closed', 'closed'],
+]);
+
+/** Durable, authority-scoped alert acknowledgement intent and replay owner. */
+export class NativeMobileAlertAcknowledgementRuntime {
+  private readonly api: Pick<VeyvizApiPorts, 'acknowledgeAlert'>;
+  private readonly storage?: NativeAlertAcknowledgementStorage;
+  private readonly randomBytes: (length: number) => Promise<Uint8Array>;
+  private readonly clock: () => Date;
+  private readonly maxPending: number;
+  private readonly inFlight = new Map<string, Promise<NativeAlertAcknowledgementResult>>();
+  private storageQueue: Promise<void> = Promise.resolve();
+
+  constructor(options: NativeAlertAcknowledgementRuntimeOptions) {
+    this.api = options.api;
+    this.storage = options.secureStorage ?? expoSecureStorage();
+    this.randomBytes = options.randomBytes ?? expoRandomBytes;
+    this.clock = options.clock ?? (() => new Date());
+    this.maxPending = clamp(options.maxPendingIntents, 1, ABSOLUTE_MAX_PENDING_INTENTS, DEFAULT_MAX_PENDING_INTENTS);
+  }
+
+  acknowledge(
+    session: AuthSession,
+    alertId: string,
+    input: Omit<MobileAcknowledgeInput, 'idempotencyKey'> = {},
+  ): Promise<NativeAlertAcknowledgementResult> {
+    const authority = authorityFromSession(session);
+    const normalizedAlertId = normalizeId(alertId);
+    if (!authority) return Promise.resolve({ status: 'local-error', reason: 'invalid-authority' });
+    if (!normalizedAlertId) return Promise.resolve({ status: 'local-error', reason: 'invalid-alert' });
+    const scope = scoped(authority, normalizedAlertId);
+    const current = this.inFlight.get(scope);
+    if (current) return current;
+    const operation = this.perform(session, authority, normalizedAlertId, input).finally(() => {
+      if (this.inFlight.get(scope) === operation) this.inFlight.delete(scope);
+    });
+    this.inFlight.set(scope, operation);
+    return operation;
+  }
+
+  async confirmTerminalReceipt(
+    authority: NativeAlertAcknowledgementAuthority,
+    alertId: string,
+    receipt: unknown,
+  ): Promise<NativeAlertAcknowledgementResult> {
+    const normalizedAuthority = normalizeAuthority(authority);
+    const normalizedAlertId = normalizeId(alertId);
+    if (!normalizedAuthority) return { status: 'local-error', reason: 'invalid-authority' };
+    if (!normalizedAlertId) return { status: 'local-error', reason: 'invalid-alert' };
+    const terminalStatus = terminalFromReceipt(receipt);
+    if (!terminalStatus) return { status: 'pending-confirmation', alertId: normalizedAlertId };
+    if (!(await this.removeIntent(normalizedAuthority, normalizedAlertId))) {
+      return { status: 'local-error', alertId: normalizedAlertId, reason: 'secure-storage' };
+    }
+    return { status: 'acknowledged', alertId: normalizedAlertId, terminalStatus };
+  }
+
+  /** Explicitly purge one tenant/account authority during authority change. */
+  async purgeAuthority(authority: NativeAlertAcknowledgementAuthority): Promise<boolean> {
+    const normalized = normalizeAuthority(authority);
+    if (!normalized) return false;
+    return this.mutate((bundle) => ({
+      ...bundle,
+      intents: bundle.intents.filter(
+        (row) => row.tenantId !== normalized.tenantId || row.principalId !== normalized.principalId,
+      ),
+    }));
+  }
+
+  /** Explicitly purge all local acknowledgement authority during a full device reset. */
+  async purgeAllAuthorities(): Promise<boolean> {
+    if (!this.storage) return false;
+    return this.enqueue(async () => {
+      try {
+        await this.storage!.deleteItemAsync(STORE_KEY, storeOptions());
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  private async perform(
+    session: AuthSession,
+    authority: NativeAlertAcknowledgementAuthority,
+    alertId: string,
+    input: Omit<MobileAcknowledgeInput, 'idempotencyKey'>,
+  ): Promise<NativeAlertAcknowledgementResult> {
+    const prepared = await this.prepare(authority, alertId);
+    if (!prepared.ok) return prepared.result;
+    let result: Awaited<ReturnType<VeyvizApiPorts['acknowledgeAlert']>>;
+    try {
+      result = await this.api.acknowledgeAlert(session, alertId, { ...input, idempotencyKey: prepared.key });
+    } catch {
+      return { status: 'retryable-error', alertId, code: 'MOBILE_UPSTREAM_UNAVAILABLE' };
+    }
+    if (!result.ok) return classifyError(alertId, result.error);
+    const terminalStatus = terminalFromReceipt(result.data);
+    if (!terminalStatus) return { status: 'pending-confirmation', alertId };
+    if (!(await this.removeIntent(authority, alertId))) {
+      return { status: 'local-error', alertId, reason: 'secure-storage' };
+    }
+    return { status: 'acknowledged', alertId, terminalStatus };
+  }
+
+  private async prepare(
+    authority: NativeAlertAcknowledgementAuthority,
+    alertId: string,
+  ): Promise<{ ok: true; key: string } | { ok: false; result: NativeAlertAcknowledgementResult }> {
+    if (!this.storage) return { ok: false, result: { status: 'local-error', alertId, reason: 'secure-storage' } };
+    return this.enqueue(async () => {
+      const loaded = await this.read();
+      if (!loaded.ok) return { ok: false, result: { status: 'local-error', alertId, reason: 'secure-storage' } };
+      const scope = scoped(authority, alertId);
+      const prior = loaded.bundle.intents.find((row) => storedScope(row) === scope);
+      if (prior) return { ok: true, key: prior.idempotencyKey };
+      if (loaded.bundle.intents.length >= this.maxPending) {
+        return { ok: false, result: { status: 'local-error', alertId, reason: 'namespace-full' } };
+      }
+      let key: string;
+      try {
+        const bytes = await this.randomBytes(RANDOM_BYTES);
+        if (Object.prototype.toString.call(bytes) !== '[object Uint8Array]' || bytes.length !== RANDOM_BYTES) {
+          throw new Error();
+        }
+        key = `${KEY_PREFIX}${base64Url(bytes)}`;
+      } catch {
+        return { ok: false, result: { status: 'local-error', alertId, reason: 'random-source' } };
+      }
+      const bundle: StoredBundle = {
+        version: 1,
+        intents: [...loaded.bundle.intents, { ...authority, alertId, idempotencyKey: key, createdAt: this.clock().toISOString() }],
+      };
+      try {
+        await this.write(bundle);
+      } catch {
+        return { ok: false, result: { status: 'local-error', alertId, reason: 'secure-storage' } };
+      }
+      return { ok: true, key };
+    });
+  }
+
+  private removeIntent(authority: NativeAlertAcknowledgementAuthority, alertId: string) {
+    const scope = scoped(authority, alertId);
+    return this.mutate((bundle) => ({
+      ...bundle,
+      intents: bundle.intents.filter((row) => storedScope(row) !== scope),
+    }));
+  }
+
+  private mutate(change: (bundle: StoredBundle) => StoredBundle): Promise<boolean> {
+    if (!this.storage) return Promise.resolve(false);
+    return this.enqueue(async () => {
+      const loaded = await this.read();
+      if (!loaded.ok) return false;
+      const next = change(loaded.bundle);
+      try {
+        if (next.intents.length) await this.write(next);
+        else await this.storage!.deleteItemAsync(STORE_KEY, storeOptions());
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  private async read(): Promise<{ ok: true; bundle: StoredBundle } | { ok: false }> {
+    let raw: string | null;
+    try {
+      raw = await this.storage!.getItemAsync(STORE_KEY, storeOptions());
+    } catch {
+      return { ok: false };
+    }
+    if (!raw) return { ok: true, bundle: { version: 1, intents: [] } };
+    const bundle = parseBundle(raw, ABSOLUTE_MAX_PENDING_INTENTS);
+    if (bundle) return { ok: true, bundle };
+    try { await this.storage!.deleteItemAsync(STORE_KEY, storeOptions()); } catch { /* fail closed */ }
+    return { ok: false };
+  }
+
+  private async write(bundle: StoredBundle) {
+    const serialized = JSON.stringify(bundle);
+    if (serialized.length > MAX_STORED_BYTES || !parseBundle(serialized, ABSOLUTE_MAX_PENDING_INTENTS)) {
+      throw new Error();
+    }
+    await this.storage!.setItemAsync(STORE_KEY, serialized, storeOptions());
+  }
+
+  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const next = this.storageQueue.then(operation, operation);
+    this.storageQueue = next.then(() => undefined, () => undefined);
+    return next;
+  }
+}
+
+function authorityFromSession(session: AuthSession) {
+  return normalizeAuthority({ tenantId: session?.tenantId ?? '', principalId: session?.principalId ?? '' });
+}
+function normalizeAuthority(authority: NativeAlertAcknowledgementAuthority) {
+  const tenantId = normalizeId(authority?.tenantId);
+  const principalId = normalizeId(authority?.principalId);
+  return tenantId && principalId ? { tenantId, principalId } : undefined;
+}
+function normalizeId(value: unknown) {
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim();
+  return normalized && normalized.length <= MAX_IDENTIFIER_LENGTH && /^[a-z0-9._:-]+$/i.test(normalized)
+    ? normalized : undefined;
+}
+function scoped(authority: NativeAlertAcknowledgementAuthority, alertId: string) {
+  return `${authority.tenantId.length}:${authority.tenantId}${authority.principalId.length}:${authority.principalId}${alertId.length}:${alertId}`;
+}
+function storedScope(intent: StoredIntent) { return scoped(intent, intent.alertId); }
+
+function parseBundle(raw: string, maxPending: number): StoredBundle | undefined {
+  if (!raw || raw.length > MAX_STORED_BYTES) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Partial<StoredBundle>;
+    if (parsed.version !== 1 || !Array.isArray(parsed.intents) || parsed.intents.length > maxPending) return undefined;
+    const scopes = new Set<string>();
+    const intents: StoredIntent[] = [];
+    for (const candidate of parsed.intents) {
+      if (!candidate || typeof candidate !== 'object') return undefined;
+      const row = candidate as Partial<StoredIntent>;
+      const authority = normalizeAuthority({ tenantId: row.tenantId ?? '', principalId: row.principalId ?? '' });
+      const alertId = normalizeId(row.alertId);
+      if (!authority || !alertId || typeof row.idempotencyKey !== 'string' ||
+          !/^ack_v1_[A-Za-z0-9_-]{43}$/.test(row.idempotencyKey) || typeof row.createdAt !== 'string' ||
+          !Number.isFinite(Date.parse(row.createdAt))) return undefined;
+      const scope = scoped(authority, alertId);
+      if (scopes.has(scope)) return undefined;
+      scopes.add(scope);
+      intents.push({ ...authority, alertId, idempotencyKey: row.idempotencyKey, createdAt: row.createdAt });
+    }
+    return { version: 1, intents };
+  } catch { return undefined; }
+}
+
+function terminalFromReceipt(value: unknown): TerminalStatus | undefined {
+  const pending: unknown[] = [value];
+  const seen = new Set<unknown>();
+  for (let depth = 0; depth < 4 && pending.length; depth += 1) {
+    const count = pending.length;
+    for (let index = 0; index < count; index += 1) {
+      const item = pending.shift();
+      if (!item || typeof item !== 'object' || seen.has(item)) continue;
+      seen.add(item);
+      const row = item as Record<string, unknown>;
+      for (const field of ['status', 'state', 'disposition']) {
+        if (typeof row[field] === 'string') {
+          const status = TERMINAL.get((row[field] as string).trim().toLowerCase());
+          if (status) return status;
+        }
+      }
+      for (const field of ['alert', 'acknowledgement', 'data', 'result']) {
+        if (row[field] && typeof row[field] === 'object') pending.push(row[field]);
+      }
+    }
+  }
+  return undefined;
+}
+
+function classifyError(alertId: string, error: MobileApiError): NativeAlertAcknowledgementResult {
+  const code = safeCode(error?.code);
+  if (error?.status === 401 || code === 'MOBILE_UNAUTHORIZED' || code === 'MOBILE_SESSION_EXPIRED') {
+    return { status: 'unauthorized', alertId, code };
+  }
+  if (error?.status === 403 || code === 'MOBILE_FORBIDDEN' || code === 'MOBILE_PERMISSION_DENIED') {
+    return { status: 'forbidden', alertId, code };
+  }
+  if (error?.retryable || !error?.status || error.status >= 500) return { status: 'retryable-error', alertId, code };
+  return { status: 'rejected', alertId, code };
+}
+function safeCode(value: unknown) {
+  return typeof value === 'string' && /^[A-Z0-9_:-]{1,96}$/.test(value)
+    ? value : 'MOBILE_ALERT_ACKNOWLEDGEMENT_FAILED';
+}
+function secureStoreModule(): ExpoSecureStoreModule | undefined {
+  try {
+    const module = require('expo-secure-store') as ExpoSecureStoreModule;
+    return typeof module?.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY === 'number' ? module : undefined;
+  } catch { return undefined; }
+}
+function storeOptions(): NativeAlertAcknowledgementStorageOptions {
+  const module = secureStoreModule();
+  return { ...(module ? { keychainAccessible: module.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY } : {}), requireAuthentication: false };
+}
+function expoSecureStorage() {
+  const module = secureStoreModule();
+  return module && typeof module.getItemAsync === 'function' && typeof module.setItemAsync === 'function' &&
+    typeof module.deleteItemAsync === 'function' ? module : undefined;
+}
+async function expoRandomBytes(length: number) {
+  return (require('expo-crypto') as ExpoCryptoModule).getRandomBytesAsync(length);
+}
+function base64Url(bytes: Uint8Array) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  let output = '', accumulator = 0, bits = 0;
+  for (let index = 0; index < bytes.length; index += 1) {
+    const byte = bytes[index];
+    accumulator = (accumulator << 8) | byte;
+    bits += 8;
+    while (bits >= 6) { bits -= 6; output += alphabet[(accumulator >>> bits) & 63]; }
+  }
+  if (bits) output += alphabet[(accumulator << (6 - bits)) & 63];
+  return output;
+}
+function clamp(value: number | undefined, min: number, max: number, fallback: number) {
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.trunc(value!))) : fallback;
+}

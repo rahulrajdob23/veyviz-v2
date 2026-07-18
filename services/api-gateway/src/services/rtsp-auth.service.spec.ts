@@ -84,7 +84,9 @@ describe('RtspAuthService', () => {
     }
 
     const { RtspAuthService } = await import('./rtsp-auth.service');
-    return new RtspAuthService();
+    return new RtspAuthService({
+      resolveAllowedCameraIds: jest.fn(async () => ['camera-1']),
+    } as never);
   }
 
   async function signExpiredReadTicket(path: string) {
@@ -520,7 +522,7 @@ describe('RtspAuthService', () => {
         path: 'tenants/demo/agents/agent-1/camera-1/hd_ai',
         token: issued.token,
       }),
-    ).rejects.toThrow('read path not authorized');
+    ).rejects.toThrow('invalid read ticket');
   });
 
   it('denies malformed read JWTs without falling through to viewer credentials', async () => {

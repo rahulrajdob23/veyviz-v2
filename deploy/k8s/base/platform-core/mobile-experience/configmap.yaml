@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mobile-experience-service-config
+  annotations:
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    config.veyviz.com/overlay-fill: mobile-owner-service-discovery
+data:
+  MOBILE_EXPERIENCE_HOST: '0.0.0.0'
+  MOBILE_EXPERIENCE_PORT: '7001'
+  MOBILE_EXPERIENCE_MONGO_DB: veyviz_mobile_experience
+  MOBILE_EXPERIENCE_SERVICE_TLS_ENABLED: <mobile-experience-service-tls-enabled>
+  MOBILE_API_V1_ENABLED: <mobile-api-v1-enabled>
+  MOBILE_API_V1_ALLOWED_TENANTS: <mobile-api-v1-allowed-tenants>
+  MOBILE_STREAM_TOKEN_ENABLED: <mobile-stream-token-enabled>
+  MOBILE_RECORDING_EXPORT_ENABLED: <mobile-recording-export-enabled>
+  MOBILE_LNPR_ENABLED: <mobile-lnpr-enabled>
+  MOBILE_PUSH_ENABLED: <mobile-push-enabled>
+  INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
+  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
+  INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
+  NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
+  TOPOLOGY_SERVICE_TLS_ENABLED: <topology-service-tls-enabled>
+  ANALYTICS_SERVICE_HOST: analytics-service
+  ANALYTICS_SERVICE_PORT: '7001'
+  ANALYTICS_SERVICE_TLS_ENABLED: <analytics-service-tls-enabled>
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: <alerts-service-tls-enabled>
+  RECORDINGS_SERVICE_HOST: recordings-service
+  RECORDINGS_SERVICE_PORT: '7001'
+  RECORDINGS_SERVICE_TLS_ENABLED: <recordings-service-tls-enabled>
+  LPR_SERVICE_HOST: lpr-service
+  LPR_SERVICE_PORT: '7001'
+  LPR_SERVICE_TLS_ENABLED: <lpr-service-tls-enabled>
+  REPORTS_SERVICE_HOST: reports-service
+  REPORTS_SERVICE_PORT: '7001'
+  REPORTS_SERVICE_TLS_ENABLED: <reports-service-tls-enabled>

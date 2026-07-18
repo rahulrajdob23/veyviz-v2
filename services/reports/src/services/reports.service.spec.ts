@@ -21,7 +21,7 @@ type ReportsServiceTestAccess = {
   logger: TestLogger;
   renderBrandedPdf: (...args: unknown[]) => Promise<{ pdfBuffer: Buffer; filename: string }>;
   storePdf: (...args: unknown[]) => Promise<string>;
-  sendEmail: (...args: unknown[]) => Promise<void>;
+  sendEmail: (...args: unknown[]) => Promise<Array<Record<string, unknown>>>;
   buildChart: (
     title: string,
     config: Record<string, unknown>,
@@ -487,7 +487,7 @@ describe('ReportsService regression coverage', () => {
       const storePdfSpy = jest
         .spyOn(serviceAccess, 'storePdf')
         .mockResolvedValue('https://files/report.pdf');
-      const sendEmailSpy = jest.spyOn(serviceAccess, 'sendEmail').mockResolvedValue(undefined);
+      const sendEmailSpy = jest.spyOn(serviceAccess, 'sendEmail').mockResolvedValue([]);
 
       const result = await service.run(WINDOW_MS, 'site-a', true, 'tenant-1', ['ops@example.com']);
 
@@ -505,10 +505,21 @@ describe('ReportsService regression coverage', () => {
         .replace(/\..+$/, '')}-${String(FIXED_NOW % 1000).padStart(3, '0')}`;
 
       expect(result).toEqual({
+        reportId: expectedReportId,
         filename: 'Veyviz_Report_test.pdf',
         link: 'https://files/report.pdf',
         window: expectedWindow,
         site: 'site-a',
+        delivery: {
+          email: {
+            requested: true,
+            status: 'queued',
+            providerAcceptanceState: 'not_started',
+            recipientCount: 0,
+            jobs: [],
+            semantics: 'Queued for provider submission; recipient delivery is not confirmed',
+          },
+        },
       });
 
       expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
@@ -745,7 +756,7 @@ describe('ReportsService regression coverage', () => {
   it('enqueues report PDF artifact delivery through the durable delivery outbox per recipient', async () => {
     await withEnv(
       {
-        REPORT_EMAIL_ENABLED: 'true',
+        REPORT_EMAIL_ENABLED: 'false',
         SMTP_HOST: 'smtp.example.com',
         SMTP_USER: 'smtp-user',
         SMTP_PASS: 'smtp-pass',
@@ -822,7 +833,7 @@ describe('ReportsService regression coverage', () => {
   it('links a stored generated report PDF artifact to its durable delivery job', async () => {
     await withEnv(
       {
-        REPORT_EMAIL_ENABLED: 'true',
+        REPORT_EMAIL_ENABLED: 'false',
         SMTP_HOST: 'smtp.example.com',
         SMTP_USER: 'smtp-user',
         SMTP_PASS: 'smtp-pass',
@@ -1000,6 +1011,34 @@ describe('ReportsService regression coverage', () => {
     );
   });
 
+  it('fails closed in production instead of bypassing a missing durable outbox', async () => {
+    await withEnv(
+      {
+        NODE_ENV: 'production',
+        REPORT_EMAIL_ENABLED: 'true',
+        SMTP_HOST: 'smtp.example.com',
+        SMTP_USER: 'smtp-user',
+        SMTP_PASS: 'smtp-pass',
+        SMTP_FROM: 'reports@example.com',
+      },
+      async () => {
+        const { service } = createReportsServiceFixture();
+        const serviceAccess = reportsTestAccess(service);
+
+        await expect(
+          serviceAccess.sendAttachmentOnlyEmail(
+            'report.pdf',
+            Buffer.from('%PDF-1.4'),
+            'site-a',
+            ['ops@example.com'],
+            undefined,
+            { reportRunId: 'report-run-1', tenantId: 'tenant-1' },
+          ),
+        ).rejects.toThrow('Durable report delivery outbox unavailable');
+      },
+    );
+  });
+
   it('honors stored scheduling, locale, and delivery settings for scheduled runs', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
     const { service, agents } = createReportsServiceFixture();
@@ -1029,11 +1068,12 @@ describe('ReportsService regression coverage', () => {
     };
 
     const runSpy = jest.spyOn(service, 'run').mockResolvedValue({
+      reportId: 'scheduled-report-run',
       filename: 'scheduled.pdf',
       link: null,
       window: { from: FIXED_FROM, to: FIXED_NOW },
       site: 'all',
-    });
+    } as never);
 
     await withEnv(
       {
@@ -1054,6 +1094,63 @@ describe('ReportsService regression coverage', () => {
       ['ops@example.com'],
       {
         locale: 'ar',
+        timezone: 'Asia/Calcutta',
+      },
+    );
+  });
+
+  it('discovers scheduled report tenants from the catalog when agent rows are absent', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const { service, agents } = createReportsServiceFixture();
+    (agents.model as unknown as { distinct: jest.Mock }).distinct = jest.fn(() => ({
+      exec: jest.fn(async () => []),
+    }));
+    const serviceAccess = reportsTestAccess(service);
+    serviceAccess.logger = testLogger();
+    serviceAccess.reportSettings = {
+      getSettings: jest.fn(async () => ({
+        emails: ['ops@example.com'],
+        delivery: {
+          email: {
+            enabled: true,
+            recipients: ['ops@example.com'],
+            useConfiguredRecipients: true,
+          },
+        },
+        schedule: {
+          enabled: true,
+          cron: '* * * * *',
+          timezone: 'Asia/Calcutta',
+        },
+      })),
+    };
+
+    const runSpy = jest.spyOn(service, 'run').mockResolvedValue({
+      reportId: 'scheduled-report-run',
+      filename: 'scheduled.pdf',
+      link: null,
+      window: { from: FIXED_FROM, to: FIXED_NOW },
+      site: 'all',
+    } as never);
+
+    await withEnv(
+      {
+        REPORT_TENANT_CATALOG_JSON: JSON.stringify({
+          'tenant-1': { siteScope: 'tenant-one-site' },
+        }),
+      },
+      async () => {
+        await service.runScheduled();
+      },
+    );
+
+    expect(runSpy).toHaveBeenCalledWith(
+      24 * 60 * 60 * 1000,
+      'tenant-one-site',
+      true,
+      'tenant-1',
+      ['ops@example.com'],
+      {
         timezone: 'Asia/Calcutta',
       },
     );

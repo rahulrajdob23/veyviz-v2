@@ -16,6 +16,6 @@ export class RtspAuthInternalController {
   @Post('mediamtx')
   @SkipThrottle({ default: true })
   async mediamtxAuth(@Body() body: Record<string, unknown>) {
-    return this.rtspAuth.authorizeMediamtxRequest(body);
+    return this.rtspAuth.authorizeMediamtxHttpCallback(body);
   }
 }

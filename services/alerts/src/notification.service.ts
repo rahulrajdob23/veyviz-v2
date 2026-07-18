@@ -26,10 +26,40 @@ import {
 } from './observability/notification-observability';
 
 type WhatsappConfig = {
+  provider: WhatsappProviderName;
   enabled: boolean;
   accountSid?: string;
   authToken?: string;
   from?: string;
+};
+
+type WhatsappProviderName = 'aisensy' | 'twilio' | 'disabled';
+
+type AisensyConfig = {
+  apiBaseUrl: string;
+  apiCampaignKey?: string;
+  source: string;
+  requestTimeoutMs: number;
+  criticalAlertCampaign: string;
+  highAlertCampaign: string;
+  defaultAlertCampaign: string;
+  snapshotAlertCampaign?: string;
+  dryRun: boolean;
+  sendMediaEnabled: boolean;
+};
+
+type AisensyPayload = {
+  campaignName: string;
+  destination: string;
+  userName: string;
+  source: string;
+  templateParams: string[];
+  tags: string[];
+  attributes: Record<string, string>;
+  media?: {
+    url: string;
+    filename: string;
+  };
 };
 
 type EmailConfig = {
@@ -50,6 +80,7 @@ export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
   private readonly twilioClient: Twilio | null;
   private readonly waConfig: WhatsappConfig;
+  private readonly aisensyConfig: AisensyConfig;
   private readonly emailConfig: EmailConfig;
   private readonly mailer: nodemailer.Transporter | null;
   private readonly snapshotAllowedHosts: Set<string>;
@@ -81,18 +112,56 @@ export class NotificationService {
       ),
     );
 
+    const twilioEnabled = /^true$/i.test(
+      this.config.get<string>('ALERTS_TWILIO_ENABLED') ?? '',
+    );
+    const whatsappProvider = this.resolveWhatsappProvider(twilioEnabled);
+
     this.waConfig = {
-      enabled: /^true$/i.test(
-        this.config.get<string>('ALERTS_TWILIO_ENABLED') ?? '',
-      ),
+      provider: whatsappProvider,
+      enabled: whatsappProvider === 'twilio',
       accountSid: this.config.get<string>('TWILIO_ACCOUNT_SID'),
       authToken: this.resolveConfigSecret(
         'TWILIO_AUTH_TOKEN',
         'TWILIO_AUTH_TOKEN_FILE',
       ),
-      from: this.normalizeWhatsappNumber(
+      from: this.normalizeTwilioWhatsappNumber(
         this.config.get<string>('TWILIO_WHATSAPP_FROM') ??
           'whatsapp:+14155238886',
+      ),
+    };
+
+    this.aisensyConfig = {
+      apiBaseUrl:
+        this.config.get<string>('AISENSY_API_BASE_URL')?.trim() ||
+        'https://backend.aisensy.com/campaign/t1/api/v2',
+      apiCampaignKey: this.resolveConfigSecret(
+        'AISENSY_API_CAMPAIGN_KEY',
+        'AISENSY_API_CAMPAIGN_KEY_FILE',
+      ),
+      source:
+        this.config.get<string>('AISENSY_SOURCE')?.trim() || 'veyviz-alerts',
+      requestTimeoutMs: Math.max(
+        1000,
+        Number(this.config.get<string>('AISENSY_REQUEST_TIMEOUT_MS') ?? '5000'),
+      ),
+      criticalAlertCampaign:
+        this.config.get<string>('AISENSY_CRITICAL_ALERT_CAMPAIGN')?.trim() ||
+        'veyviz_critical_alert_v1',
+      highAlertCampaign:
+        this.config.get<string>('AISENSY_HIGH_ALERT_CAMPAIGN')?.trim() ||
+        'veyviz_critical_alert_v1',
+      defaultAlertCampaign:
+        this.config.get<string>('AISENSY_DEFAULT_ALERT_CAMPAIGN')?.trim() ||
+        'veyviz_critical_alert_v1',
+      snapshotAlertCampaign: this.config
+        .get<string>('AISENSY_SNAPSHOT_ALERT_CAMPAIGN')
+        ?.trim(),
+      dryRun: !/^false$/i.test(
+        this.config.get<string>('AISENSY_DRY_RUN') ?? 'true',
+      ),
+      sendMediaEnabled: /^true$/i.test(
+        this.config.get<string>('AISENSY_SEND_MEDIA_ENABLED') ?? 'false',
       ),
     };
 
@@ -100,7 +169,7 @@ export class NotificationService {
     const waToken = this.waConfig.authToken;
     const waSidValid = waSid && waSid.startsWith('AC');
 
-    if (this.waConfig.enabled && waSidValid && waToken) {
+    if (this.waConfig.provider === 'twilio' && waSidValid && waToken) {
       try {
         this.twilioClient = twilio(waSid, waToken) as unknown as Twilio;
         this.logger.log('Twilio WhatsApp client initialized');
@@ -112,7 +181,7 @@ export class NotificationService {
       }
     } else {
       this.twilioClient = null;
-      if (this.waConfig.enabled) {
+      if (this.waConfig.provider === 'twilio') {
         this.logger.warn(
           waSidValid
             ? 'ALERTS_TWILIO_ENABLED is true but TWILIO_ACCOUNT_SID or TWILIO_AUTH_TOKEN missing; WhatsApp notifications disabled'
@@ -163,6 +232,17 @@ export class NotificationService {
         );
       }
     }
+
+    if (this.deliveryOutbox) {
+      this.deliveryOutbox.registerAdapter(this.createEmailAdapter());
+      if (this.waConfig.provider === 'aisensy') {
+        this.deliveryOutbox.registerAdapter(
+          this.createAisensyWhatsappAdapter(),
+        );
+      } else if (this.waConfig.provider === 'twilio') {
+        this.deliveryOutbox.registerAdapter(this.createTwilioWhatsappAdapter());
+      }
+    }
   }
 
   private resolveConfigSecret(
@@ -189,19 +269,47 @@ export class NotificationService {
     return undefined;
   }
 
+  private resolveWhatsappProvider(
+    twilioEnabled: boolean,
+  ): WhatsappProviderName {
+    const explicit = this.config
+      .get<string>('ALERTS_WHATSAPP_PROVIDER')
+      ?.trim()
+      .toLowerCase();
+    if (
+      explicit === 'aisensy' ||
+      explicit === 'twilio' ||
+      explicit === 'disabled'
+    ) {
+      return explicit;
+    }
+    if (explicit) {
+      this.logger.warn(
+        'ALERTS_WHATSAPP_PROVIDER has unsupported value; WhatsApp notifications disabled',
+      );
+      return 'disabled';
+    }
+    return twilioEnabled ? 'twilio' : 'disabled';
+  }
+
   async notify(alert: TenantScopedAlertEvent) {
     const tasks: Promise<unknown>[] = [];
     const view = this.createAlertViewModel(alert);
 
+
     const whatsappRecipients = alert.notifications?.whatsapp ?? [];
     if (
-      (this.twilioClient || this.deliveryOutbox) &&
-      whatsappRecipients.length > 0
+      whatsappRecipients.length > 0 &&
+      this.waConfig.provider !== 'disabled'
     ) {
       this.logger.verbose(
         `WhatsApp alert queued ${summarizeRecipients('whatsapp', whatsappRecipients)} ${summarizeSnapshotUrl(alert.snapshotUrl)}`,
       );
       tasks.push(this.sendWhatsapp(alert, whatsappRecipients, view));
+    } else if (whatsappRecipients.length > 0) {
+      this.logger.verbose(
+        `WhatsApp alert skipped provider=disabled count=${whatsappRecipients.length}`,
+      );
     }
 
     const emailRecipients = (alert.notifications?.email ?? []).filter((entry) =>
@@ -235,20 +343,40 @@ export class NotificationService {
     recipients: string[],
     view: AlertViewModel,
   ) {
-    const mediaUrl =
-      alert.snapshotUrl && this.looksLikeUrl(alert.snapshotUrl)
-        ? alert.snapshotUrl
-        : undefined;
     const body = this.formatAlertText(view, 'whatsapp');
     const tenantId = this.getAlertTenantId(alert);
-    const adapter = this.createWhatsappAdapter();
+    const activeWhatsappProvider =
+      this.waConfig.provider === 'aisensy' ? 'aisensy' : 'twilio';
+    const adapter: DeliveryProviderAdapter<Record<string, unknown>> =
+      this.waConfig.provider === 'aisensy'
+        ? (this.createAisensyWhatsappAdapter(alert) as DeliveryProviderAdapter<
+            Record<string, unknown>
+          >)
+        : (this.createTwilioWhatsappAdapter() as DeliveryProviderAdapter<
+            Record<string, unknown>
+          >);
 
     const tasks = recipients.map(async (raw) => {
-      const to = this.normalizeWhatsappNumber(raw);
-      if (!to) {
+      const stableRecipient = this.normalizeTwilioWhatsappNumber(raw);
+      if (!stableRecipient) {
         this.logger.warn(
           `Skipping WhatsApp recipient with invalid number ${summarizeRecipient('whatsapp', raw)}`,
         );
+        return;
+      }
+      const payload =
+        this.waConfig.provider === 'aisensy'
+          ? this.buildAisensyPayload(alert, view, stableRecipient)
+          : {
+              from: this.waConfig.from,
+              to: stableRecipient,
+              body,
+              mediaUrl:
+                alert.snapshotUrl && this.looksLikeUrl(alert.snapshotUrl)
+                  ? [alert.snapshotUrl]
+                  : undefined,
+            };
+      if (!payload) {
         return;
       }
       if (this.deliveryOutbox && tenantId) {
@@ -257,45 +385,43 @@ export class NotificationService {
             tenantId,
             sourceDomain: 'alerts',
             sourceId: alert.id,
-            recipient: to,
+            recipient: stableRecipient,
             channel: 'whatsapp',
-            provider: 'twilio',
+            provider: activeWhatsappProvider,
             idempotencyKey: buildDeliveryIdempotencyKey({
               tenantId,
               sourceDomain: 'alerts',
               sourceId: alert.id,
               channel: 'whatsapp',
-              recipient: to,
+              recipient: stableRecipient,
             }),
-            payload: {
-              from: this.waConfig.from,
-              to,
-              body,
-              mediaUrl: mediaUrl ? [mediaUrl] : undefined,
-            },
+            payload,
           },
           adapter,
         );
         return;
       }
-      if (!this.twilioClient || !this.waConfig.from) return;
+      if (this.isProductionRuntime()) {
+        this.logger.error(
+          'WhatsApp delivery blocked: durable outbox or tenant context unavailable',
+        );
+        throw new DeliveryProviderError(
+          'Durable alert delivery outbox unavailable',
+          { retryable: true },
+        );
+      }
       try {
-        await this.twilioClient!.messages.create({
-          from: this.waConfig.from!,
-          to,
-          body,
-          mediaUrl: mediaUrl ? [mediaUrl] : undefined,
-        });
+        const result = await adapter.send(payload);
         this.logger.log(
-          `WhatsApp alert sent ${summarizeRecipient('whatsapp', to)}`,
+          `WhatsApp alert sent provider=${this.waConfig.provider} ${summarizeRecipient('whatsapp', stableRecipient)}${result.providerMessageId ? ` providerMessageId=${result.providerMessageId}` : ''}`,
         );
       } catch (error) {
         this.logger.warn(
           JSON.stringify(
             createNotificationDeliveryFailureMetric({
               channel: 'whatsapp',
-              provider: 'twilio',
-              recipient: to,
+              provider: activeWhatsappProvider,
+              recipient: stableRecipient,
               error,
               correlationId: notificationCorrelationId(
                 alert as unknown as Record<string, unknown>,
@@ -304,7 +430,7 @@ export class NotificationService {
           ),
         );
         this.logger.warn(
-          `WhatsApp send failed ${summarizeRecipient('whatsapp', to)} ${sanitizeLogError(error)}`,
+          `WhatsApp send failed provider=${this.waConfig.provider} ${summarizeRecipient('whatsapp', stableRecipient)} ${sanitizeLogError(error)}`,
         );
       }
     });
@@ -367,6 +493,15 @@ export class NotificationService {
         );
         return;
       }
+      if (this.isProductionRuntime()) {
+        this.logger.error(
+          'Email delivery blocked: durable outbox or tenant context unavailable',
+        );
+        throw new DeliveryProviderError(
+          'Durable alert delivery outbox unavailable',
+          { retryable: true },
+        );
+      }
       if (!this.mailer || !this.emailConfig.from) return;
       try {
         await this.mailer!.sendMail({
@@ -401,7 +536,7 @@ export class NotificationService {
     await Promise.allSettled(tasks);
   }
 
-  private createWhatsappAdapter(): DeliveryProviderAdapter {
+  private createTwilioWhatsappAdapter(): DeliveryProviderAdapter {
     return {
       channel: 'whatsapp',
       provider: 'twilio',
@@ -431,6 +566,195 @@ export class NotificationService {
           providerMessageId: (result as { sid?: string })?.sid,
         };
       },
+    };
+  }
+
+  private createAisensyWhatsappAdapter(
+    alert?: TenantScopedAlertEvent,
+  ): DeliveryProviderAdapter<AisensyPayload> {
+    return {
+      channel: 'whatsapp',
+      provider: 'aisensy',
+      send: async (payload) => {
+        if (!payload.destination?.trim()) {
+          throw new DeliveryProviderError('AiSensy recipient missing', {
+            retryable: false,
+          });
+        }
+        if (!this.aisensyConfig.apiCampaignKey) {
+          throw new DeliveryProviderError(
+            'AiSensy API campaign key unavailable',
+            { retryable: false },
+          );
+        }
+        if (this.aisensyConfig.dryRun) {
+          const alertId =
+            alert?.id ||
+            (typeof payload.attributes?.alertId === 'string'
+              ? payload.attributes.alertId
+              : 'unknown');
+          this.logger.log(
+            `WhatsApp alert dry-run provider=aisensy dryRun=true campaignName=${payload.campaignName} recipient=${summarizeRecipient('whatsapp', `+${payload.destination}`)} alertId=${alertId}`,
+          );
+          return {
+            providerMessageId: `aisensy-dry-run:${alertId}`,
+          };
+        }
+
+        const controller = new AbortController();
+        const timeout = setTimeout(
+          () => controller.abort(new Error('AiSensy request timeout')),
+          this.aisensyConfig.requestTimeoutMs,
+        );
+        let response: Response;
+        try {
+          response = await fetch(this.aisensyConfig.apiBaseUrl, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+              apiKey: this.aisensyConfig.apiCampaignKey,
+              ...payload,
+            }),
+            signal: controller.signal,
+          });
+        } catch (error) {
+          throw new DeliveryProviderError(
+            `AiSensy request failed ${sanitizeLogError(error)}`,
+            { retryable: true },
+          );
+        } finally {
+          clearTimeout(timeout);
+        }
+
+        const responseBody = await this.readProviderJson(response);
+        if (!response.ok) {
+          throw new DeliveryProviderError(
+            `AiSensy request failed status=${response.status} ${this.safeProviderErrorSummary(responseBody)}`,
+            { retryable: this.isRetryableAisensyStatus(response.status) },
+          );
+        }
+        return {
+          providerMessageId: this.aisensyProviderMessageId(responseBody),
+        };
+      },
+    };
+  }
+
+  private buildAisensyPayload(
+    alert: TenantScopedAlertEvent,
+    view: AlertViewModel,
+    stableRecipient: string,
+  ): AisensyPayload | undefined {
+    const destination = this.normalizeAisensyDestination(stableRecipient);
+    if (!destination) {
+      return undefined;
+    }
+    const campaignName = this.selectAisensyCampaign(alert, view);
+    if (!campaignName) {
+      this.logger.warn(
+        `Skipping AiSensy WhatsApp alert because campaign is not configured alertId=${alert.id}`,
+      );
+      return undefined;
+    }
+    const media = this.aisensyMediaPayload(alert, campaignName);
+    const tenantId = this.getAlertTenantId(alert) ?? '';
+    const severity = String(alert.severity ?? 'unknown');
+    const category = String(alert.category ?? 'uncategorized');
+    return {
+      campaignName,
+      destination,
+      userName: this.safeAisensyString(
+        (
+          (alert as Record<string, unknown>)?.user as
+            | { name?: unknown }
+            | undefined
+        )?.name,
+        alert.payload?.userName,
+        'Veyviz User',
+      ),
+      source: this.aisensyConfig.source,
+      templateParams: [
+        this.safeAisensyString(
+          (
+            (alert as Record<string, unknown>)?.tenant as
+              | { name?: unknown }
+              | undefined
+          )?.name,
+          alert.payload?.tenantName,
+          alert.payload?.siteName,
+          'Veyviz site',
+        ),
+        this.safeAisensyString(alert.type, 'Alert'),
+        this.safeAisensyString(
+          view.cameraName,
+          alert.payload?.cameraName,
+          alert.deviceId,
+          'Camera',
+        ),
+        this.safeAisensyString(
+          view.zoneName,
+          view.floorName,
+          alert.payload?.siteName,
+          'Not specified',
+        ),
+        this.safeAisensyString(
+          view.formattedTs,
+          alert.createdAt,
+          new Date().toISOString(),
+        ),
+      ],
+      tags: ['Veyviz', 'alerts', severity, category],
+      attributes: {
+        tenantId,
+        alertId: alert.id,
+        provider: 'aisensy',
+        severity,
+        category,
+      },
+      ...(media ? { media } : {}),
+    };
+  }
+
+  private selectAisensyCampaign(
+    alert: TenantScopedAlertEvent,
+    view: AlertViewModel,
+  ) {
+    if (
+      this.aisensyConfig.sendMediaEnabled &&
+      view.snapshotUrl &&
+      this.aisensyConfig.snapshotAlertCampaign
+    ) {
+      return this.aisensyConfig.snapshotAlertCampaign;
+    }
+    const severity = String(alert.severity ?? '').toLowerCase();
+    if (severity === 'critical')
+      return this.aisensyConfig.criticalAlertCampaign;
+    if (severity === 'high') return this.aisensyConfig.highAlertCampaign;
+    return this.aisensyConfig.defaultAlertCampaign;
+  }
+
+  private aisensyMediaPayload(
+    alert: TenantScopedAlertEvent,
+    campaignName: string,
+  ): AisensyPayload['media'] | undefined {
+    if (!this.aisensyConfig.sendMediaEnabled) return undefined;
+    if (!this.aisensyConfig.snapshotAlertCampaign) return undefined;
+    if (campaignName !== this.aisensyConfig.snapshotAlertCampaign)
+      return undefined;
+    if (!alert.snapshotUrl || !this.looksLikeUrl(alert.snapshotUrl)) {
+      return undefined;
+    }
+    if (!this.isSafeAisensyMediaUrl(alert.snapshotUrl)) {
+      this.logger.warn(
+        `Skipping AiSensy media for unsafe snapshot URL ${summarizeSnapshotUrl(alert.snapshotUrl)}`,
+      );
+      return undefined;
+    }
+    return {
+      url: alert.snapshotUrl,
+      filename: 'veyviz-alert-snapshot.jpg',
     };
   }
 
@@ -476,6 +800,72 @@ export class NotificationService {
     if (!result || typeof result !== 'object') return undefined;
     const value = (result as { messageId?: unknown }).messageId;
     return typeof value === 'string' ? value : undefined;
+  }
+
+  private isProductionRuntime() {
+    return (process.env.NODE_ENV ?? '').trim().toLowerCase() === 'production';
+  }
+
+  private aisensyProviderMessageId(result: unknown) {
+    if (!result || typeof result !== 'object') return undefined;
+    const record = result as Record<string, unknown>;
+    for (const key of ['messageId', 'id', 'requestId', 'campaignId']) {
+      const value = record[key];
+      if (typeof value === 'string' && value.trim()) return value.trim();
+      if (typeof value === 'number') return String(value);
+    }
+    return undefined;
+  }
+
+  private async readProviderJson(response: Response) {
+    try {
+      return await response.json();
+    } catch {
+      try {
+        const text = await response.text();
+        return text ? { message: text } : {};
+      } catch {
+        return {};
+      }
+    }
+  }
+
+  private safeProviderErrorSummary(value: unknown) {
+    if (!value || typeof value !== 'object') return '';
+    const record = value as Record<string, unknown>;
+    const apiCampaignKey = this.aisensyConfig.apiCampaignKey;
+    const parts = ['message', 'error', 'status', 'code']
+      .map((key) => record[key])
+      .filter((entry) => typeof entry === 'string' || typeof entry === 'number')
+      .map((entry) => {
+        let text = String(entry);
+        if (apiCampaignKey) {
+          text = text.split(apiCampaignKey).join('[redacted-secret]');
+        }
+        return text
+          .replace(/\+?\d[\d\s().-]{6,}\d/g, '[redacted-phone]')
+          .replace(/xsmtpsib-[A-Za-z0-9_-]+/g, '[redacted-secret]')
+          .replace(
+            /apiKey["'=:\s]+[A-Za-z0-9._-]+/gi,
+            'apiKey=[redacted-secret]',
+          )
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 160);
+      })
+      .filter(Boolean);
+    return parts.length ? `provider=${parts.join(';')}` : '';
+  }
+
+  private isRetryableAisensyStatus(status: number) {
+    if ([400, 401, 403, 404].includes(status)) return false;
+    return (
+      status === 408 ||
+      status === 409 ||
+      status === 425 ||
+      status === 429 ||
+      status >= 500
+    );
   }
 
   private getAlertTenantId(alert: TenantScopedAlertEvent) {
@@ -670,15 +1060,44 @@ export class NotificationService {
     }
   }
 
-  private normalizeWhatsappNumber(value: string | undefined) {
+  private normalizeWhatsappE164(value: string | undefined) {
     if (!value) return undefined;
-    const trimmed = value.trim();
+    const trimmed = value.trim().replace(/^whatsapp:/i, '');
     if (!trimmed) return undefined;
-    if (trimmed.startsWith('whatsapp:')) return trimmed;
     if (/^\+?[1-9]\d{6,14}$/.test(trimmed)) {
-      return `whatsapp:${trimmed.startsWith('+') ? trimmed : `+${trimmed}`}`;
+      return trimmed.startsWith('+') ? trimmed : `+${trimmed}`;
     }
     return undefined;
+  }
+
+  private normalizeTwilioWhatsappNumber(value: string | undefined) {
+    const e164 = this.normalizeWhatsappE164(value);
+    return e164 ? `whatsapp:${e164}` : undefined;
+  }
+
+  private normalizeAisensyDestination(value: string | undefined) {
+    const e164 = this.normalizeWhatsappE164(value);
+    return e164 ? e164.replace(/^\+/, '') : undefined;
+  }
+
+  private safeAisensyString(...values: unknown[]) {
+    for (const value of values) {
+      if (typeof value !== 'string') continue;
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (normalized) return normalized.slice(0, 160);
+    }
+    return 'Not specified';
+  }
+
+  private isSafeAisensyMediaUrl(value: string) {
+    try {
+      const url = new URL(value);
+      if (!['http:', 'https:'].includes(url.protocol)) return false;
+      if (url.username || url.password) return false;
+      return !this.isUnsafeHost(url.hostname.toLowerCase());
+    } catch {
+      return false;
+    }
   }
 
   private async validateSnapshotUrl(value: string) {

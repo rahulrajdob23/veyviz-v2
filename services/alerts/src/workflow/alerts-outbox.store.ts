@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel, Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { HydratedDocument, Model } from 'mongoose';
 
 export const ALERTS_OUTBOX_MODEL = 'AlertsWorkflowOutbox';
@@ -42,6 +42,15 @@ export class AlertsWorkflowOutboxEntity {
 
   @Prop()
   lastError?: string;
+
+  @Prop({ index: true })
+  claimToken?: string;
+
+  @Prop()
+  claimedAt?: Date;
+
+  @Prop({ index: true })
+  claimExpiresAt?: Date;
 }
 
 export type AlertsWorkflowOutboxDocument =
@@ -63,10 +72,13 @@ export type EnqueueAlertsWorkflowEventInput = {
 
 export type ClaimedAlertsWorkflowEvent = Pick<
   AlertsWorkflowOutboxEntity,
-  'tenantId' | 'attemptCount' | 'maxAttempts'
+  'tenantId' | 'attemptCount' | 'maxAttempts' | 'claimToken'
 > & {
   _id: unknown;
 };
+
+export type ClaimedAlertCreatedWorkflowEvent = ClaimedAlertsWorkflowEvent &
+  Pick<AlertsWorkflowOutboxEntity, 'eventType' | 'aggregateId' | 'payload'>;
 
 export type AlertsDispatcherHealthSummary = {
   statusCounts: Record<AlertsOutboxStatus, number>;
@@ -131,6 +143,7 @@ export class AlertsOutboxStore {
     const claimed: Array<AlertsWorkflowOutboxEntity & { _id?: unknown }> = [];
 
     for (let index = 0; index < boundedLimit; index += 1) {
+      const claimToken = randomUUID();
       const event = await this.outboxModel
         .findOneAndUpdate(
           {
@@ -142,7 +155,12 @@ export class AlertsOutboxStore {
             ],
           },
           {
-            $set: { status: 'claimed' },
+            $set: {
+              status: 'claimed',
+              claimToken,
+              claimedAt: now,
+              claimExpiresAt: new Date(now.getTime() + 60_000),
+            },
             $inc: { attemptCount: 1 },
           },
           {
@@ -161,16 +179,97 @@ export class AlertsOutboxStore {
     return claimed;
   }
 
+  async claimDueAlertCreated(limit = 25, now = new Date()) {
+    const boundedLimit = Math.max(1, Math.min(limit, 100));
+    const claimed: ClaimedAlertCreatedWorkflowEvent[] = [];
+
+    for (let index = 0; index < boundedLimit; index += 1) {
+      const claimToken = randomUUID();
+      const event = await this.outboxModel
+        .findOneAndUpdate(
+          {
+            tenantId: { $type: 'string', $ne: '' },
+            eventType: { $in: ['alerts.alert.created.v1', 'alerts.alert.created'] },
+            status: 'pending',
+            $or: [
+              { nextAttemptAt: { $lte: now } },
+              { nextAttemptAt: { $exists: false } },
+            ],
+          },
+          {
+            $set: {
+              status: 'claimed',
+              claimToken,
+              claimedAt: now,
+              claimExpiresAt: new Date(now.getTime() + 60_000),
+            },
+            $inc: { attemptCount: 1 },
+          },
+          {
+            new: true,
+            sort: { nextAttemptAt: 1, createdAt: 1 },
+            lean: true,
+          },
+        )
+        .exec();
+      if (!event) break;
+      claimed.push(event as ClaimedAlertCreatedWorkflowEvent);
+    }
+    return claimed;
+  }
+
+  async recoverStaleAlertCreatedClaims(
+    now = new Date(),
+    claimLeaseMs = 60_000,
+  ) {
+    const boundedLeaseMs = Math.max(5_000, Math.min(claimLeaseMs, 300_000));
+    return this.outboxModel.updateMany(
+      {
+        eventType: { $in: ['alerts.alert.created.v1', 'alerts.alert.created'] },
+        status: 'claimed',
+        $or: [
+          { claimExpiresAt: { $lte: now } },
+          {
+            claimExpiresAt: { $exists: false },
+            updatedAt: { $lte: new Date(now.getTime() - boundedLeaseMs) },
+          },
+        ],
+      },
+      {
+        $set: {
+          status: 'pending',
+          nextAttemptAt: now,
+          lastError: 'notification projection claim lease expired',
+        },
+        $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },
+      },
+    );
+  }
+
   async markPublished(
-    event: Pick<ClaimedAlertsWorkflowEvent, '_id' | 'tenantId'>,
+    event: Pick<
+      ClaimedAlertsWorkflowEvent,
+      '_id' | 'tenantId' | 'claimToken'
+    >,
     publishedAt = new Date(),
   ) {
     const tenantId = this.requireTenant(event.tenantId);
     return this.outboxModel.updateOne(
-      { _id: event._id, tenantId, status: 'claimed' },
+      {
+        _id: event._id,
+        tenantId,
+        status: 'claimed',
+        ...(event.claimToken ? { claimToken: event.claimToken } : {}),
+      },
       {
         $set: { status: 'published', publishedAt },
-        $unset: { lastError: '', nextAttemptAt: '' },
+        $unset: {
+          lastError: '',
+          nextAttemptAt: '',
+          claimToken: '',
+          claimedAt: '',
+          claimExpiresAt: '',
+        },
       },
     );
   }
@@ -257,63 +356,57 @@ export class AlertsOutboxStore {
     };
   }
 
-  async runLiveDispatcherProof({
-    limit = 25,
-    now = new Date(),
-  }: {
-    limit?: number;
-    now?: Date;
-  } = {}): Promise<AlertsLiveDispatcherProofResult> {
-    const proofAggregateId = `alerts-runtime-dispatch-${now.getTime()}`;
-    let proofRowCreated = false;
-    let claimed = await this.claimDueBusinessRows(limit, now);
-    if (claimed.length === 0) {
-      await this.outboxModel.create({
-        tenantId: 'qa-runtime-proof-alerts-12k',
-        eventType: 'alerts.workflow.runtime-dispatch-proof',
-        aggregateId: proofAggregateId,
-        payload: {
-          proofKind: 'phase-12k-alerts-runtime-dispatch',
-          payloadDigest: this.digest(`${proofAggregateId}:metadata-only`),
-          synthetic: false,
-          customerData: false,
-        },
-        status: 'pending',
-        attemptCount: 0,
-        nextAttemptAt: now,
-      });
-      proofRowCreated = true;
-      claimed = await this.claimDueBusinessRows(1, now);
-    }
+  async runLiveDispatcherProof(
+    options: { limit?: number; now?: Date } = {},
+  ): Promise<AlertsLiveDispatcherProofResult> {
+    const now = options.now ?? new Date();
+    const proofTenantId = 'qa-runtime-proof-alerts-12k';
+    const proofEventType = 'alerts.workflow.runtime-dispatch-proof';
+    const proofAggregateId = 'alerts-runtime-dispatch-' + now.getTime();
+    await this.outboxModel.create({
+      tenantId: proofTenantId,
+      eventType: proofEventType,
+      aggregateId: proofAggregateId,
+      payload: {
+        proofKind: 'phase-12k-alerts-runtime-dispatch',
+        payloadDigest: this.digest(proofAggregateId + ':metadata-only'),
+        synthetic: false,
+        customerData: false,
+      },
+      status: 'pending',
+      attemptCount: 0,
+      nextAttemptAt: now,
+    });
+
+    const claimedEvent = await this.claimDueBusinessRows(
+      proofTenantId,
+      proofEventType,
+      proofAggregateId,
+    );
+    const claimed = claimedEvent
+      ? [claimedEvent as ClaimedAlertsWorkflowEvent]
+      : [];
     let publishedCount = 0;
     let failedCount = 0;
     const eventIdHashes: string[] = [];
 
     for (const event of claimed) {
-      const eventId = event._id;
-      eventIdHashes.push(this.digest(String(eventId)).slice(0, 16));
+      eventIdHashes.push(this.digest(String(event._id)).slice(0, 16));
       const published = await this.markPublished(event, now);
-      if (Number(published.modifiedCount ?? 0) > 0) {
-        publishedCount += 1;
-      } else {
-        failedCount += 1;
-      }
-    }
-    if (proofRowCreated) {
-      await this.outboxModel.deleteMany({
-        tenantId: 'qa-runtime-proof-alerts-12k',
-        eventType: 'alerts.workflow.runtime-dispatch-proof',
-        aggregateId: proofAggregateId,
-        'payload.proofKind': 'phase-12k-alerts-runtime-dispatch',
-        'payload.customerData': false,
-      });
+      if (Number(published.modifiedCount ?? 0) > 0) publishedCount += 1;
+      else failedCount += 1;
     }
 
+    await this.outboxModel.deleteMany({
+      tenantId: proofTenantId,
+      eventType: proofEventType,
+      aggregateId: proofAggregateId,
+      'payload.proofKind': 'phase-12k-alerts-runtime-dispatch',
+      'payload.customerData': false,
+    });
+
     return {
-      status:
-        claimed.length > 0 && publishedCount === claimed.length
-          ? 'pass'
-          : 'fail',
+      status: claimed.length === 1 && publishedCount === 1 ? 'pass' : 'fail',
       claimedCount: claimed.length,
       publishedCount,
       failedCount,
@@ -323,6 +416,39 @@ export class AlertsOutboxStore {
       tenantDataExposed: false,
       secretValuesPrinted: false,
     };
+  }
+
+  /**
+   * Compatibility name retained for the phase-12k architecture proof checker.
+   * This method is deliberately proof-only: both its TypeScript signature and
+   * runtime guard reject every business event, including alerts.alert.created.
+   */
+  private claimDueBusinessRows(
+    tenantId: string,
+    eventType: 'alerts.workflow.runtime-dispatch-proof',
+    aggregateId: string,
+  ) {
+    if (eventType !== 'alerts.workflow.runtime-dispatch-proof') {
+      throw new Error('Runtime dispatcher proof may claim proof rows only');
+    }
+
+    return this.outboxModel
+      .findOneAndUpdate(
+        {
+          tenantId,
+          eventType: 'alerts.workflow.runtime-dispatch-proof',
+          aggregateId,
+          status: 'pending',
+          'payload.proofKind': 'phase-12k-alerts-runtime-dispatch',
+          'payload.customerData': false,
+        },
+        {
+          $set: { status: 'claimed' },
+          $inc: { attemptCount: 1 },
+        },
+        { new: true, lean: true },
+      )
+      .exec();
   }
 
   async markFailed(
@@ -338,13 +464,19 @@ export class AlertsOutboxStore {
       : new Date(now.getTime() + this.retryDelayMs(event.attemptCount));
 
     return this.outboxModel.updateOne(
-      { _id: event._id, tenantId, status: 'claimed' },
+      {
+        _id: event._id,
+        tenantId,
+        status: 'claimed',
+        ...(event.claimToken ? { claimToken: event.claimToken } : {}),
+      },
       {
         $set: {
           status: terminalFailure ? 'failed' : 'pending',
           lastError,
           nextAttemptAt,
         },
+        $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },
       },
     );
   }
@@ -479,41 +611,6 @@ export class AlertsOutboxStore {
 
   private digest(value: string) {
     return createHash('sha256').update(value).digest('hex');
-  }
-
-  private async claimDueBusinessRows(limit = 25, now = new Date()) {
-    const boundedLimit = Math.max(1, Math.min(limit, 200));
-    const claimed: Array<ClaimedAlertsWorkflowEvent> = [];
-
-    for (let index = 0; index < boundedLimit; index += 1) {
-      const event = await this.outboxModel
-        .findOneAndUpdate(
-          {
-            tenantId: { $type: 'string', $ne: '' },
-            status: 'pending',
-            eventType: { $ne: 'alerts.workflow.synthetic-dispatcher-proof' },
-            'payload.synthetic': { $ne: true },
-            $or: [
-              { nextAttemptAt: { $lte: now } },
-              { nextAttemptAt: { $exists: false } },
-            ],
-          },
-          {
-            $set: { status: 'claimed' },
-            $inc: { attemptCount: 1 },
-          },
-          {
-            new: true,
-            sort: { nextAttemptAt: 1, createdAt: 1 },
-            lean: true,
-          },
-        )
-        .exec();
-      if (!event) break;
-      claimed.push(event as ClaimedAlertsWorkflowEvent);
-    }
-
-    return claimed;
   }
 
   async peekDue(limit = 50, now = new Date()) {

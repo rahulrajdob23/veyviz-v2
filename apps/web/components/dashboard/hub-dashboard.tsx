@@ -47,7 +47,7 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
-import { alertMediaDownloadUrl, selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
+import { selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
 import {
   buildDashboardCameraLookupKeys,
   getDashboardCameraDisplayCount,
@@ -65,6 +65,13 @@ import {
   SheetDescription,
   SheetFooter,
 } from '@/components/ui/sheet';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   useAgents,
   useAlertTaxonomy,
@@ -85,6 +92,7 @@ import {
 } from '@/lib/dashboard-workspace-title';
 import { isRtlLocale } from '@/lib/i18n';
 import { buildDashboardReportRunPayload } from '@/lib/report-run';
+import { pollDashboardReportDelivery, requestDashboardReport } from '@/lib/report-delivery-status';
 import { useFiltersStore } from '@/store/filters';
 import { INVENTORY_NAV_ACCESS, REPORT_EXECUTE_ACCESS, hasAccess } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
@@ -176,7 +184,11 @@ type DashboardAlert = {
   floorId: string;
   category?: AlertCategory | string;
   snapshotUrl?: string;
+  snapshotBucket?: string;
+  snapshotObjectKey?: string;
   alertRecordingUrl?: string;
+  alertRecordingBucket?: string;
+  alertRecordingObjectKey?: string;
   watchlistPersonId?: string;
 };
 
@@ -663,7 +675,8 @@ function KpiOccupancy({
                           </p>
                           <p className="text-muted-foreground" style={{ margin: '2px 0' }}>
                             {t('occupancy.minimum')}{' '}
-                            <span className="text-sky-400">{d.min ?? '-'}</span> &nbsp;{' '}
+                            <span className="text-sky-400">{d.min ?? '-'}</span>
+                            {' - '}
                             {t('occupancy.maximum')}{' '}
                             <span className="text-rose-400">{d.max ?? '-'}</span>
                           </p>
@@ -1658,7 +1671,7 @@ function FloorMap({
         })}
         {!floor.cameras.length && (
           <div className="text-muted-foreground absolute inset-0 grid place-items-center text-sm">
-            No cameras are mapped to this floor yet.
+            {t('floorDetails.noCamerasMapped')}
           </div>
         )}
       </div>
@@ -2199,6 +2212,7 @@ export function HubDashboardExperience() {
   );
   const [historyReady, setHistoryReady] = useState(false);
   const [sendingReport, setSendingReport] = useState(false);
+  const reportPollAbortRef = useRef<AbortController | null>(null);
   const [refreshingDashboard, setRefreshingDashboard] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedDashAlert, setSelectedDashAlert] = useState<DashboardAlert | null>(null);
@@ -2478,11 +2492,19 @@ export function HubDashboardExperience() {
         snapshotUrl: selectAlertEvidenceMedia({
           alertId: alert.id,
           snapshotUrl: alert.snapshotUrl,
+          snapshotBucket: alert.snapshotBucket,
+          snapshotObjectKey: alert.snapshotObjectKey,
         }).imageUrl,
+        snapshotBucket: alert.snapshotBucket,
+        snapshotObjectKey: alert.snapshotObjectKey,
         alertRecordingUrl: selectAlertEvidenceMedia({
           alertId: alert.id,
           alertRecordingUrl: alert.alertRecordingUrl,
+          alertRecordingBucket: alert.alertRecordingBucket,
+          alertRecordingObjectKey: alert.alertRecordingObjectKey,
         }).videoUrl,
+        alertRecordingBucket: alert.alertRecordingBucket,
+        alertRecordingObjectKey: alert.alertRecordingObjectKey,
         watchlistPersonId: alert.watchlistPersonId,
       });
     });
@@ -2620,48 +2642,63 @@ export function HubDashboardExperience() {
     }
   };
 
+  useEffect(
+    () => () => {
+      reportPollAbortRef.current?.abort();
+    },
+    [],
+  );
+
+  const pollReportDeliveryStatus = useCallback(
+    async (reportId: string, controller: AbortController) => {
+      await pollDashboardReportDelivery(reportId, {
+        fetcher: fetch,
+        signal: controller.signal,
+        onRetrying: () => {
+          toast({
+            title: t('header.reportRetryingTitle'),
+            description: t('header.reportRetryingDescription'),
+          });
+        },
+        onAccepted: () => {
+          toast({
+            title: t('header.reportAcceptedTitle'),
+            description: t('header.reportAcceptedDescription'),
+          });
+        },
+        onFailed: () => {
+          toast({
+            title: t('header.reportDeliveryFailedTitle'),
+            description: t('header.reportDeliveryFailedDescription'),
+            variant: 'destructive',
+          });
+        },
+      });
+    },
+    [t],
+  );
   const handleSendReport = async () => {
     if (sendingReport) return;
     setSendingReport(true);
     try {
-      const webApiBase = '/web-api';
-      const recipients = await (async () => {
-        try {
-          const resp = await fetch(`${webApiBase}/reports/recipients`, {
-            headers: {},
+      const reportId = await requestDashboardReport({
+        fetcher: fetch,
+        payload: buildDashboardReportRunPayload(),
+        missingReportIdMessage: t('header.reportMissingIdDescription'),
+        onQueued: () => {
+          toast({
+            title: t('header.reportSentTitle'),
+            description: t('header.reportSentDescription'),
           });
-          if (!resp.ok) return [] as string[];
-          const data = (await resp.json()) as { emails?: unknown } | unknown;
-          const payload = data as unknown;
-          const emails =
-            payload &&
-            typeof payload === 'object' &&
-            Array.isArray((payload as { emails?: unknown }).emails)
-              ? ((payload as { emails?: unknown[] }).emails ?? [])
-              : [];
-          return emails
-            .map((item) => (typeof item === 'string' ? item.trim() : ''))
-            .filter(Boolean);
-        } catch {
-          return [] as string[];
-        }
-      })();
-      const recipientLabel = recipients.length
-        ? recipients.join(', ')
-        : t('header.noRecipientsConfigured');
-      const response = await fetch(`${webApiBase}/reports/run`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
         },
-        body: JSON.stringify(buildDashboardReportRunPayload()),
       });
-      if (!response.ok) {
-        throw new Error(`Status ${response.status}`);
-      }
-      toast({
-        title: 'Report sent',
-        description: `Delivery triggered for ${recipientLabel}.`,
+      reportPollAbortRef.current?.abort();
+      const controller = new AbortController();
+      reportPollAbortRef.current = controller;
+      void pollReportDeliveryStatus(reportId, controller).catch((error) => {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) {
+          console.warn('Report delivery status polling stopped before a terminal state.');
+        }
       });
     } catch (error) {
       if (isForbiddenStatusError(error)) {
@@ -2685,9 +2722,9 @@ export function HubDashboardExperience() {
   if (dashboardAccessDenied) {
     return (
       <AccessDeniedState
-        title="Dashboard Access Denied"
-        message="Your account is missing one or more required dashboard permissions. Contact your administrator."
-        actionLabel="Retry dashboard"
+        title={t('accessDenied.title')}
+        message={t('accessDenied.message')}
+        actionLabel={t('accessDenied.action')}
         actionHref="/"
       />
     );
@@ -3320,6 +3357,7 @@ function DashboardAlertSheet({
 }) {
   const locale = useLocale();
   const t = useTranslations('dashboard');
+  const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
   const isRtl = isRtlLocale(locale);
   const sevVariant =
     alert?.severity === 'critical'
@@ -3327,94 +3365,160 @@ function DashboardAlertSheet({
       : alert?.severity === 'attention'
         ? 'default'
         : 'secondary';
+  const evidenceMedia = alert
+    ? selectAlertEvidenceMedia({
+        alertId: alert.id,
+        snapshotUrl: alert.snapshotUrl,
+        snapshotBucket: alert.snapshotBucket,
+        snapshotObjectKey: alert.snapshotObjectKey,
+        alertRecordingUrl: alert.alertRecordingUrl,
+        alertRecordingBucket: alert.alertRecordingBucket,
+        alertRecordingObjectKey: alert.alertRecordingObjectKey,
+      })
+    : {};
+
+  useEffect(() => {
+    setMediaDialog(null);
+  }, [alert?.id]);
 
   return (
-    <Sheet open={!!alert} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        side={isRtl ? 'left' : 'right'}
-        className="w-full max-w-md space-y-4 overflow-y-auto"
-      >
-        {alert && (
-          <>
-            <SheetHeader>
-              <SheetTitle className="flex flex-wrap items-center gap-2 text-base font-semibold">
-                <Badge variant={sevVariant} className="uppercase">
-                  {t(
-                    `common.severity${alert.severity[0].toUpperCase()}${alert.severity.slice(1)}` as never,
-                  )}
-                </Badge>
-                <Badge variant="secondary" className="uppercase">
-                  {formatAlertCategoryLabel(alert.category, t)}
-                </Badge>
-                <span>{formatAlertTypeLabel(alert.type, t)}</span>
-              </SheetTitle>
-              <SheetDescription className="text-muted-foreground text-sm">
-                {formatDashboardDateTime(alert.ts, locale)} {' | '} {alert.cameraName}
-              </SheetDescription>
-              {alert.floorId && (
-                <p className="text-muted-foreground text-xs">
-                  {t('alertSheet.floor')}: {alert.floorId}
-                </p>
-              )}
-              {alert.payloadShort && (
-                <p
-                  className={cn(
-                    'text-foreground border-primary/50 mt-2 text-sm font-medium',
-                    isRtl ? 'border-r-2 pr-3' : 'border-l-2 pl-3',
-                  )}
+    <>
+      <Sheet open={!!alert} onOpenChange={(open) => !open && onClose()}>
+        <SheetContent
+          side={isRtl ? 'left' : 'right'}
+          className="w-full max-w-md space-y-4 overflow-y-auto"
+        >
+          {alert && (
+            <>
+              <SheetHeader>
+                <SheetTitle className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                  <Badge variant={sevVariant} className="uppercase">
+                    {t(
+                      `common.severity${alert.severity[0].toUpperCase()}${alert.severity.slice(1)}` as never,
+                    )}
+                  </Badge>
+                  <Badge variant="secondary" className="uppercase">
+                    {formatAlertCategoryLabel(alert.category, t)}
+                  </Badge>
+                  <span>{formatAlertTypeLabel(alert.type, t)}</span>
+                </SheetTitle>
+                <SheetDescription className="text-muted-foreground text-sm">
+                  {formatDashboardDateTime(alert.ts, locale)} {' | '} {alert.cameraName}
+                </SheetDescription>
+                {alert.floorId && (
+                  <p className="text-muted-foreground text-xs">
+                    {t('alertSheet.floor')}: {alert.floorId}
+                  </p>
+                )}
+                {alert.payloadShort && (
+                  <p
+                    className={cn(
+                      'text-foreground border-primary/50 mt-2 text-sm font-medium',
+                      isRtl ? 'border-r-2 pr-3' : 'border-l-2 pl-3',
+                    )}
+                  >
+                    {formatAlertPayloadShort(alert.payloadShort, t)}
+                  </p>
+                )}
+                {alert.watchlistPersonId && (
+                  <p className="text-xs text-red-400">
+                    {t('alertsPanel.watchlistMatch')}:{' '}
+                    <span className="font-semibold">{alert.watchlistPersonId}</span>
+                  </p>
+                )}
+              </SheetHeader>
+              {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    evidenceMedia.imageUrl ? setMediaDialog('snapshot') : setMediaDialog('clip')
+                  }
+                  className="focus-visible:ring-ring block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2"
+                  aria-label={t('alertSheet.openSnapshotPreview')}
                 >
-                  {formatAlertPayloadShort(alert.payloadShort, t)}
-                </p>
+                  <AlertSnapshotImage
+                    src={evidenceMedia.imageUrl}
+                    fallbackVideoSrc={evidenceMedia.videoUrl}
+                    alt={t('alertsPanel.alerts')}
+                    className="border-border/60 h-auto w-full rounded-lg border object-cover"
+                    videoClassName="border-border/60 aspect-video w-full rounded-lg border bg-black"
+                    fallbackClassName="border-border/60 h-40 w-full rounded-lg border"
+                    fallbackLabel={t('alertsPanel.noImage')}
+                    videoControls={false}
+                  />
+                </button>
               )}
-              {alert.watchlistPersonId && (
-                <p className="text-xs text-red-400">
-                  {t('alertsPanel.watchlistMatch')}:{' '}
-                  <span className="font-semibold">{alert.watchlistPersonId}</span>
-                </p>
+              {evidenceMedia.videoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setMediaDialog('clip')}
+                  className="text-primary text-left text-sm underline"
+                >
+                  {t('alertSheet.viewRecordingClip')}
+                </button>
               )}
-            </SheetHeader>
-            {(alert.snapshotUrl || alert.alertRecordingUrl) && (
-              <AlertSnapshotImage
-                src={alert.snapshotUrl}
-                fallbackVideoSrc={alert.alertRecordingUrl}
-                alt={t('alertsPanel.alerts')}
-                className="border-border/60 h-auto w-full rounded-lg border object-cover"
-                videoClassName="border-border/60 aspect-video w-full rounded-lg border bg-black"
-                fallbackClassName="border-border/60 h-40 w-full rounded-lg border"
-                fallbackLabel={t('alertsPanel.noImage')}
-                videoControls
+              <SheetFooter className="flex-col gap-2 sm:flex-row">
+                <Button
+                  variant="default"
+                  className="w-full gap-2"
+                  onClick={() => {
+                    onClose();
+                    onOpenLive(alert.cameraId);
+                  }}
+                >
+                  <MonitorSmartphone className="h-4 w-4" />
+                  {t('alertSheet.openLiveFeed')}
+                </Button>
+                <Button variant="secondary" onClick={onClose} className="w-full">
+                  {t('alertSheet.close')}
+                </Button>
+              </SheetFooter>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+      <Dialog open={mediaDialog !== null} onOpenChange={(open) => !open && setMediaDialog(null)}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl p-4">
+          <DialogHeader>
+            <DialogTitle>
+              {mediaDialog === 'clip'
+                ? t('alertSheet.recordingClipTitle')
+                : t('alertSheet.snapshotTitle')}
+            </DialogTitle>
+            <DialogDescription>
+              {alert
+                ? `${formatDashboardDateTime(alert.ts, locale)} - ${alert.cameraName}`
+                : t('alertSheet.mediaUnavailable')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="bg-muted/30 overflow-hidden rounded-lg border">
+            {mediaDialog === 'clip' && evidenceMedia.videoUrl ? (
+              <video
+                key={evidenceMedia.videoUrl}
+                src={evidenceMedia.videoUrl}
+                className="max-h-[75vh] w-full bg-black"
+                controls
+                autoPlay
+                playsInline
               />
+            ) : evidenceMedia.imageUrl ? (
+              <AlertSnapshotImage
+                src={evidenceMedia.imageUrl}
+                alt={t('alertSheet.snapshotAlt')}
+                className="max-h-[75vh] w-full object-contain"
+                fallbackClassName="h-64 w-full"
+                fallbackLabel={t('alertsPanel.noImage')}
+                loading="eager"
+              />
+            ) : (
+              <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
+                {t('alertSheet.mediaUnavailable')}
+              </div>
             )}
-            {alert.alertRecordingUrl && (
-              <a
-                href={alertMediaDownloadUrl(alert.id)}
-                target="_blank"
-                rel="noreferrer"
-                className="text-primary text-sm underline"
-              >
-                {t('alertSheet.viewRecordingClip')}
-              </a>
-            )}
-            <SheetFooter className="flex-col gap-2 sm:flex-row">
-              <Button
-                variant="default"
-                className="w-full gap-2"
-                onClick={() => {
-                  onClose();
-                  onOpenLive(alert.cameraId);
-                }}
-              >
-                <MonitorSmartphone className="h-4 w-4" />
-                {t('alertSheet.openLiveFeed')}
-              </Button>
-              <Button variant="secondary" onClick={onClose} className="w-full">
-                {t('alertSheet.close')}
-              </Button>
-            </SheetFooter>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

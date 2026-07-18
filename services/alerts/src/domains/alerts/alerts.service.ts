@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Optional,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { AppService } from '../../app.service';
 import { AlertIngestInput } from '../../dto/media.dto';
 import {
@@ -7,11 +13,15 @@ import {
 } from '../../services/alert-types.service';
 import { AlertTaxonomyMaintenanceService } from '../../services/alert-taxonomy-maintenance.service';
 import { NotificationRoutingService } from '../../services/notification-routing.service';
+import { DeliveryOutboxService } from '../../services/delivery-outbox.service';
+import { AlertsMediaOwnerService } from '../../services/media-owner.service';
 import {
   requireInternalServiceToken,
+  requireMobileNotificationSubscriber,
   type InternalMessage,
 } from '../internal-auth';
 import { sanitizeObjectKey } from '../../utils/storage';
+import { AlertsOutboxStore } from '../../workflow/alerts-outbox.store';
 
 type ListAlertsMessage = InternalMessage & {
   query: {
@@ -21,10 +31,12 @@ type ListAlertsMessage = InternalMessage & {
     cameraIds?: string[];
     type?: string;
     severity?: string;
+    status?: string;
     category?: string;
     floorId?: string;
     zoneId?: string;
     query?: string;
+    order?: 'occurredAt_desc' | 'occurredAt_asc';
     from?: number;
     to?: number;
   };
@@ -34,8 +46,31 @@ type StatsMessage = InternalMessage & {
   from?: number;
   to?: number;
   severity?: string;
+  status?: string;
+  type?: string;
+  category?: string;
+  floorId?: string;
+  zoneId?: string;
+  query?: string;
   cameraIds?: string[];
   agentId?: string;
+};
+
+type AlertObjectScopeMessage = InternalMessage & {
+  id: string;
+  permissionId: string;
+  allowedCameraIds: string[];
+};
+
+type AlertAcknowledgeMessage = AlertObjectScopeMessage & {
+  idempotencyKey: string;
+  actorId: string;
+  actorType?: 'user' | 'client' | 'device';
+  actorRole?: string;
+  requestId?: string;
+  sourceIp?: string;
+  userAgent?: string;
+  note?: string;
 };
 
 type CreateMessage = InternalMessage & {
@@ -66,6 +101,9 @@ type NotifyMessage = InternalMessage & Record<string, unknown>;
 
 type AlertTypePayload = InternalMessage & {
   id?: string;
+  owner?: string;
+  revision?: number;
+  idempotencyKey?: string;
   body?: Record<string, unknown>;
 };
 
@@ -85,17 +123,6 @@ type AlertMediaMetadataMessage = InternalMessage & {
   allowedCameraIds?: string[];
 };
 
-type AlertAcknowledgeMessage = InternalMessage & {
-  id: string;
-  body?: {
-    actorId?: string;
-    actorDisplayName?: string;
-    note?: string;
-    idempotencyKey?: string;
-  };
-  allowedCameraIds?: string[];
-};
-
 @Injectable()
 export class AlertsDomainService {
   constructor(
@@ -103,6 +130,9 @@ export class AlertsDomainService {
     private readonly alertTypes: AlertTypesService,
     private readonly taxonomyMaintenance: AlertTaxonomyMaintenanceService,
     private readonly notificationRouting: NotificationRoutingService,
+    private readonly deliveryOutbox: DeliveryOutboxService,
+    private readonly mediaOwner?: AlertsMediaOwnerService,
+    @Optional() private readonly alertsOutbox?: AlertsOutboxStore,
   ) {}
 
   async create(payload: CreateMessage) {
@@ -125,10 +155,12 @@ export class AlertsDomainService {
         cameraId: query?.cameraId,
         type: query?.type,
         severity: query?.severity,
+        status: query?.status,
         category: query?.category,
         floorId: query?.floorId,
         zoneId: query?.zoneId,
         query: query?.query,
+        order: query?.order,
         from: query?.from,
         to: query?.to,
         cameraIds: Array.isArray(query?.cameraIds)
@@ -139,6 +171,38 @@ export class AlertsDomainService {
     );
   }
 
+  async detail(payload: AlertObjectScopeMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const id = this.requireString(payload.id, 'id', 200);
+    this.requirePermission(payload.permissionId, 'alerts.alerts.read');
+    const allowedCameraIds = this.requireCameraScope(payload.allowedCameraIds);
+    return this.appService.getAlertDetail(id, tenantId, allowedCameraIds);
+  }
+
+  async acknowledge(payload: AlertAcknowledgeMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const id = this.requireString(payload.id, 'id', 200);
+    this.requirePermission(payload.permissionId, 'alerts.alerts.write');
+    const allowedCameraIds = this.requireCameraScope(payload.allowedCameraIds);
+    return this.appService.acknowledgeAlert(id, tenantId, allowedCameraIds, {
+      idempotencyKey: this.requireString(
+        payload.idempotencyKey,
+        'idempotencyKey',
+        200,
+      ),
+      actorId: this.requireString(payload.actorId, 'actorId', 200),
+      actorType: this.optionalActorType(payload.actorType),
+      actorRole: this.optionalString(payload.actorRole, 'actorRole', 160),
+      permissionId: 'alerts.alerts.write',
+      requestId: this.optionalString(payload.requestId, 'requestId', 200),
+      sourceIp: this.optionalString(payload.sourceIp, 'sourceIp', 160),
+      userAgent: this.optionalString(payload.userAgent, 'userAgent', 500),
+      note: this.optionalString(payload.note, 'note', 1000),
+    });
+  }
+
   async stats(payload: StatsMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
@@ -147,6 +211,12 @@ export class AlertsDomainService {
       from: payload.from,
       to: payload.to,
       severity: payload.severity,
+      status: payload.status,
+      type: payload.type,
+      category: payload.category,
+      floorId: payload.floorId,
+      zoneId: payload.zoneId,
+      query: payload.query,
       agentId: payload.agentId,
       cameraIds: Array.isArray(payload.cameraIds)
         ? payload.cameraIds
@@ -167,6 +237,45 @@ export class AlertsDomainService {
     }
 
     const body = payload.body;
+    if (!this.mediaOwner) {
+      throw new ServiceUnavailableException(
+        'alert media owner policy is unavailable',
+      );
+    }
+    this.mediaOwner.assertIngestAllowed(body);
+    const metadata = body.metadata ?? {};
+    const metadataWatchlist =
+      metadata.watchlist &&
+      typeof metadata.watchlist === 'object' &&
+      !Array.isArray(metadata.watchlist)
+        ? (metadata.watchlist as Record<string, unknown>)
+        : undefined;
+    const metadataWatchlistPerson =
+      metadata.watchlistPerson &&
+      typeof metadata.watchlistPerson === 'object' &&
+      !Array.isArray(metadata.watchlistPerson)
+        ? (metadata.watchlistPerson as Record<string, unknown>)
+        : undefined;
+    const metadataMatchedPerson =
+      metadata.matchedPerson &&
+      typeof metadata.matchedPerson === 'object' &&
+      !Array.isArray(metadata.matchedPerson)
+        ? (metadata.matchedPerson as Record<string, unknown>)
+        : undefined;
+    const metadataWatchlistPersonId =
+      stringValue(metadata.watchlistPersonId) ??
+      stringValue(metadata.personId) ??
+      stringValue(metadata.matchedPersonId) ??
+      stringValue(metadataWatchlist?.personId) ??
+      stringValue(metadataWatchlist?.id) ??
+      stringValue(metadataWatchlistPerson?.id) ??
+      stringValue(metadataMatchedPerson?.id);
+    const watchlistPersonId =
+      body.watchlistPerson?.id ?? metadataWatchlistPersonId;
+    const watchlistPersonName =
+      body.watchlistPerson?.name ??
+      stringValue(metadataWatchlistPerson?.name) ??
+      stringValue(metadataMatchedPerson?.name);
     const snapshotObjectKey =
       sanitizeObjectKey(body.snapshot?.bucket, body.snapshot?.objectKey) ??
       body.snapshot?.objectKey;
@@ -193,12 +302,13 @@ export class AlertsDomainService {
         alertRecordingUrl: body.alertRecording?.publicUrl,
         alertRecordingBucket: body.alertRecording?.bucket,
         alertRecordingObjectKey,
-        watchlistPersonId: body.watchlistPerson?.id,
+        watchlistPersonId,
         payload: {
-          ...(body.metadata ?? {}),
+          ...metadata,
           aiReportedSeverity: body.severity,
           aiReportedCategory: body.category,
-          watchlistPersonName: body.watchlistPerson?.name,
+          watchlistPersonId,
+          watchlistPersonName,
         },
       },
       tenantId,
@@ -217,22 +327,6 @@ export class AlertsDomainService {
       payload.id,
       tenantId,
       kind,
-      Array.isArray(payload.allowedCameraIds)
-        ? payload.allowedCameraIds
-        : undefined,
-    );
-  }
-
-  async acknowledge(payload: AlertAcknowledgeMessage) {
-    requireInternalServiceToken(payload);
-    const tenantId = this.requireTenant(payload);
-    if (!payload?.id) {
-      throw new BadRequestException('id is required');
-    }
-    return this.appService.acknowledge(
-      payload.id,
-      tenantId,
-      payload.body ?? {},
       Array.isArray(payload.allowedCameraIds)
         ? payload.allowedCameraIds
         : undefined,
@@ -264,6 +358,29 @@ export class AlertsDomainService {
       throw new BadRequestException('body is required');
     }
     return this.alertTypes.update(payload.id, payload.body as never, tenantId);
+  }
+
+  async upsertOwnedAlertType(payload: AlertTypePayload) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (
+      !payload.body ||
+      typeof payload.body !== 'object' ||
+      !payload.owner?.trim() ||
+      !payload.idempotencyKey?.trim() ||
+      !Number.isInteger(payload.revision)
+    ) {
+      throw new BadRequestException(
+        'body, owner, positive revision, and idempotencyKey are required',
+      );
+    }
+    return this.alertTypes.upsertOwnedPolicy({
+      tenantId,
+      owner: payload.owner,
+      revision: Number(payload.revision),
+      idempotencyKey: payload.idempotencyKey,
+      policy: payload.body as never,
+    });
   }
 
   async deleteAlertType(payload: AlertTypePayload) {
@@ -305,6 +422,161 @@ export class AlertsDomainService {
     return this.notificationRouting.setSettings(tenantId, payload.body ?? {});
   }
 
+  async claimNotificationFacts(
+    payload: InternalMessage & {
+      consumer?: string;
+      limit?: number;
+      now?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    requireMobileNotificationSubscriber(payload);
+    this.requireMobileExperienceConsumer(payload.consumer);
+    const now = payload.now ? new Date(payload.now) : new Date();
+    if (!Number.isFinite(now.getTime()))
+      throw new BadRequestException('now is invalid');
+    await this.requireAlertsOutbox().recoverStaleAlertCreatedClaims(now);
+    const rows = await this.requireAlertsOutbox().claimDueAlertCreated(
+      payload.limit,
+      now,
+    );
+    return rows.map((row) => ({
+      claimId: String(row._id),
+      claimToken: this.requireString(row.claimToken, 'claimToken', 200),
+      tenantId: row.tenantId,
+      eventType: row.eventType,
+      aggregateId: row.aggregateId,
+      attemptCount: row.attemptCount,
+      maxAttempts: row.maxAttempts,
+      payload: row.payload,
+    }));
+  }
+
+  async acknowledgeNotificationFact(
+    payload: InternalMessage & {
+      consumer?: string;
+      claimId?: string;
+      claimToken?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    requireMobileNotificationSubscriber(payload);
+    this.requireMobileExperienceConsumer(payload.consumer);
+    const tenantId = this.requireTenant(payload);
+    const result = await this.requireAlertsOutbox().markPublished({
+      _id: this.requireString(payload.claimId, 'claimId', 200),
+      tenantId,
+      claimToken: this.requireString(payload.claimToken, 'claimToken', 200),
+    });
+    return { acknowledged: Number(result.modifiedCount ?? 0) === 1 };
+  }
+
+  async failNotificationFact(
+    payload: InternalMessage & {
+      consumer?: string;
+      claimId?: string;
+      claimToken?: string;
+      attemptCount?: number;
+      maxAttempts?: number;
+      reason?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    requireMobileNotificationSubscriber(payload);
+    this.requireMobileExperienceConsumer(payload.consumer);
+    const tenantId = this.requireTenant(payload);
+    const result = await this.requireAlertsOutbox().markFailed(
+      {
+        _id: this.requireString(payload.claimId, 'claimId', 200),
+        tenantId,
+        claimToken: this.requireString(payload.claimToken, 'claimToken', 200),
+        attemptCount: Math.max(
+          1,
+          Math.floor(Number(payload.attemptCount ?? 1)),
+        ),
+        maxAttempts: Math.max(1, Math.floor(Number(payload.maxAttempts ?? 8))),
+      },
+      new Error('mobile notification projection failed'),
+    );
+    return { failed: Number(result.modifiedCount ?? 0) === 1 };
+  }
+
+  async listNotificationDeliveries(
+    payload: InternalMessage & {
+      sourceDomain?: 'alerts' | 'reports';
+      sourceId?: string;
+      deliveryJobId?: string;
+      channel?: 'email' | 'whatsapp';
+      provider?: 'smtp' | 'twilio' | 'aisensy';
+      status?:
+        | 'queued'
+        | 'sending'
+        | 'sent'
+        | 'failed'
+        | 'retry_scheduled'
+        | 'retry_dead';
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return {
+      data: await this.deliveryOutbox.listForTenant({
+        tenantId,
+        sourceDomain: payload.sourceDomain ?? 'alerts',
+        sourceId: payload.sourceId,
+        deliveryJobId: payload.deliveryJobId,
+        channel: payload.channel,
+        provider: payload.provider,
+        status: payload.status,
+      }),
+    };
+  }
+
+  async retryNotificationDeliveries(
+    payload: InternalMessage & {
+      sourceDomain?: 'alerts' | 'reports';
+      sourceId?: string;
+      deliveryJobId?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.deliveryOutbox.retryForTenant({
+      tenantId,
+      sourceDomain: payload.sourceDomain ?? 'alerts',
+      sourceId: payload.sourceId,
+      deliveryJobId: payload.deliveryJobId,
+      retryAfter: new Date(),
+    });
+  }
+
+  async resendNotificationDeliveries(
+    payload: InternalMessage & {
+      sourceDomain?: 'alerts' | 'reports';
+      sourceId?: string;
+      deliveryJobId?: string;
+    },
+  ) {
+    return this.retryNotificationDeliveries(payload);
+  }
+
+  private requireAlertsOutbox() {
+    if (!this.alertsOutbox) {
+      throw new ServiceUnavailableException(
+        'alerts notification fact outbox unavailable',
+      );
+    }
+    return this.alertsOutbox;
+  }
+
+  private requireMobileExperienceConsumer(value: unknown) {
+    if (value !== 'mobile-experience') {
+      throw new ForbiddenException(
+        'notification fact consumer is not authorized',
+      );
+    }
+  }
+
   private requireTenant(payload: InternalMessage): string {
     const tenantId = payload?.tenantId?.trim();
     if (!tenantId) {
@@ -312,4 +584,64 @@ export class AlertsDomainService {
     }
     return tenantId;
   }
+
+  private requirePermission(permissionId: string, expected: string) {
+    if (permissionId?.trim().toLowerCase() !== expected) {
+      throw new ForbiddenException(`permissionId must authorize ${expected}`);
+    }
+  }
+
+  private requireCameraScope(value: string[]) {
+    if (!Array.isArray(value)) {
+      throw new BadRequestException('allowedCameraIds is required');
+    }
+    return Array.from(
+      new Set(
+        value
+          .map((cameraId) =>
+            typeof cameraId === 'string' ? cameraId.trim() : '',
+          )
+          .filter(Boolean),
+      ),
+    );
+  }
+
+  private requireString(value: unknown, field: string, maxLength: number) {
+    const resolved = typeof value === 'string' ? value.trim() : '';
+    if (!resolved) {
+      throw new BadRequestException(`${field} is required`);
+    }
+    if (resolved.length > maxLength) {
+      throw new BadRequestException(`${field} is too long`);
+    }
+    return resolved;
+  }
+
+  private optionalString(value: unknown, field: string, maxLength: number) {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+    const resolved = typeof value === 'string' ? value.trim() : '';
+    if (!resolved) {
+      throw new BadRequestException(`${field} must be a non-empty string`);
+    }
+    if (resolved.length > maxLength) {
+      throw new BadRequestException(`${field} is too long`);
+    }
+    return resolved;
+  }
+
+  private optionalActorType(value: unknown) {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+    if (value === 'user' || value === 'client' || value === 'device') {
+      return value;
+    }
+    throw new BadRequestException('actorType must be user, client, or device');
+  }
+}
+
+function stringValue(value: unknown) {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }

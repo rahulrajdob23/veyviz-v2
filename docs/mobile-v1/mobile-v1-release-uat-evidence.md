@@ -1,0 +1,77 @@
+# Mobile v1 Release And UAT Evidence
+
+Status: `NO_GO`. This is an evidence ledger, not a claim that the missing runs passed.
+
+## Evidence Rules
+
+- `PASS` means a redacted artifact, exact build, timestamp, and owner are recorded.
+- `PARTIAL` means a bounded part of a gate passed; the missing parts still block release.
+- `PENDING` means the run has not been supplied.
+- `BLOCKED` means the required product/provider/store capability or environment is absent.
+- Never place credentials, tokens, private media, raw plates, provider payloads, signed URLs, or storage references in evidence.
+
+## 2026-07-17 Controlled Window
+
+| Evidence class                       | Result    | Exact evidence                                                                                                                                                                                                                                                           |
+| ------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Backend deployment                   | `PASS`    | Approved Terraform plan applied `8 added, 0 changed, 0 destroyed`; convergence plan clean. Helm `veyviz-product` revision `64` is healthy with eight digest-pinned affected images.                                                                                      |
+| Database authority                   | `PASS`    | Exactly 14 owners have own-database `readWrite`; cross-database and anonymous access are denied.                                                                                                                                                                         |
+| Public runtime                       | `PASS`    | SLO/security smoke `4/4`; KGF and Pukalakkatt discovery both return `201`, `Cache-Control: no-store`, and the expected tenant.                                                                                                                                           |
+| Source regression                    | `PASS`    | Mobile `309/309`, render `51/51`, complete affected-service lane `979/979`, and TypeScript pass against base `77351618` plus the native repair.                                                                                                                          |
+| Galaxy pre-login audit               | `PASS`    | Final independent Galaxy F22 proof on repaired candidate `C25D4D...683ED`: Continue clears the IME by 29 px/15.5 dp, Terms and Privacy are each 48x48 dp, organization-code Back restores email discovery while MainActivity stays focused, and crash/ANR scan is clean. |
+| Authenticated two-tenant/role matrix | `BLOCKED` | Requires interactive on-device sign-in. No credential may be injected through ADB, shell arguments, logs, files, or committed evidence.                                                                                                                                  |
+
+The backend deployment, native source repair, and device proof are separate evidence classes. Helm revision `64` does not deploy the native APK.
+
+## Current Ledger
+
+| Gate                                     | Current state               | What is actually evidenced                                                                                                                                                                                                                                                                                                                                                                                                                                         | Release effect                                                                                                          |
+| ---------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Local mobile contracts and screen bundle | `LOCAL_PASS`                | Existing verification lanes and local contracts pass according to `docs/mobile-v1/verification-lanes.md`.                                                                                                                                                                                                                                                                                                                                                          | Does not prove live release behavior.                                                                                   |
+| Android Galaxy F22                       | `PARTIAL`                   | On 2026-07-15, Samsung SM-E225F, Android 13/API 33, built and installed the debug APK (`SHA-256 796E7DB238137ABE02474206333D0A055EAA4BA5DC65ACBE73E7DBC3418445AD`), cold-launched in 1073 ms, and rendered the bundled exact A02 screen; the focused crash scan found no `AndroidRuntime` or `ReactNativeJS` error. Local screenshot: `artifacts/mobile-v1/android/20260715/galaxy-f22-a02-clean2.png` (ignored local evidence, not a committed release artifact). | Auth, offline, accessibility, release-grade performance, media, push, export, signing, and full acceptance remain open. |
+| iOS                                      | `PENDING`                   | No macOS signed build, physical iPhone run, TestFlight artifact, or VoiceOver record is supplied.                                                                                                                                                                                                                                                                                                                                                                  | Blocks release.                                                                                                         |
+| Authenticated tenant UAT                 | `PENDING`                   | Mobile auth and tenant-bounded routes exist locally; no accepted authenticated UAT artifact for KGF or Pukalakkatt.                                                                                                                                                                                                                                                                                                                                                | Blocks release.                                                                                                         |
+| Native WHEP SD camera                    | `LOCAL_PASS / LIVE_PENDING` | Default-off Gateway token/proxy source, native WHEP runtime, and focused contracts pass; no Galaxy/iOS real-camera playback artifact. Web SD playback is not mobile evidence.                                                                                                                                                                                                                                                                                      | Blocks media scope.                                                                                                     |
+| Push provider                            | `BLOCKED`                   | No FCM/APNs registration, fanout, tap, revoke, or provider acceptance artifact.                                                                                                                                                                                                                                                                                                                                                                                    | Blocks push scope.                                                                                                      |
+| Recording export                         | `LOCAL_PASS / LIVE_PENDING` | Private export generation, authenticated Gateway byte streaming, and native download/share runtime pass focused contracts; no live storage/device artifact.                                                                                                                                                                                                                                                                                                        | Blocks export scope.                                                                                                    |
+| Security and tenant crossing             | `PENDING`                   | Local guards and focused denial contracts pass; no live denial and audit-readback artifact for the matrix below.                                                                                                                                                                                                                                                                                                                                                   | Blocks release.                                                                                                         |
+| Performance                              | `PENDING`                   | No release-grade Galaxy measurements or pilot-volume backend run.                                                                                                                                                                                                                                                                                                                                                                                                  | Blocks release.                                                                                                         |
+| Canary and rollback                      | `PENDING`                   | No same-window canary or rollback rehearsal artifact.                                                                                                                                                                                                                                                                                                                                                                                                              | Blocks release.                                                                                                         |
+| Store gates                              | `PENDING`                   | No production-signed Android/iOS artifacts or console acceptance.                                                                                                                                                                                                                                                                                                                                                                                                  | Blocks release.                                                                                                         |
+
+## Required Admin/Viewer Tenant Matrix
+
+The four rows are required independently. A screen render or a local client contract does not satisfy a row.
+
+| Tenant      | Role   | Positive proof required                                                                                 | Negative proof required                                                        | Result    |
+| ----------- | ------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------- |
+| KGF         | Admin  | Login, tenant selection, allowed sites/cameras/alerts/recordings, admin audit, allowed actions, logout. | Pukalakkatt resource and action denial, with audit reference where applicable. | `PENDING` |
+| KGF         | Viewer | Login, KGF read-only dashboard/sites/cameras/alerts/recordings, logout.                                 | KGF admin-only action denial and all Pukalakkatt resource denial.              | `PENDING` |
+| Pukalakkatt | Admin  | Login, tenant selection, allowed sites/cameras/alerts/recordings, admin audit, allowed actions, logout. | KGF resource and action denial, with audit reference where applicable.         | `PENDING` |
+| Pukalakkatt | Viewer | Login, Pukalakkatt read-only dashboard/sites/cameras/alerts/recordings, logout.                         | Pukalakkatt admin-only action denial and all KGF resource denial.              | `PENDING` |
+
+Each run must record only a tenant alias, role, device, app/backend revision, timestamp, redacted request IDs, redacted audit IDs, and an artifact reference.
+
+## UAT Execution Record
+
+Run the existing scripts in `docs/mobile-v1/uat-scripts.md` only after the required backend and provider capabilities are available.
+
+| Script                   | Required result                                                            | Current result |
+| ------------------------ | -------------------------------------------------------------------------- | -------------- |
+| Auth and site entry      | OIDC PKCE, refresh, logout, disabled/revoked denial, secure state clearing | `PENDING`      |
+| Situation dashboard      | Tenant-bounded dashboard and optional-permission behavior                  | `PENDING`      |
+| Alerts                   | Permissioned action, idempotent retry, denial and audit readback           | `PENDING`      |
+| Live playback            | Native WHEP SD playback, expiry/wrong-camera denial, cleanup               | `PENDING`      |
+| Recordings and export    | Playback, async export, private download/share, failure and cleanup        | `PENDING`      |
+| LNPR review              | Masking, permission denial, history and triage audit                       | `PENDING`      |
+| Push and deep links      | Provider delivery, logged-in/out tap, re-auth, revoke                      | `BLOCKED`      |
+| Offline and poor network | Honest stale/error states and no false mutation success                    | `PENDING`      |
+
+UAT is complete only when all required roles and devices pass in one release window and the final redacted manifest links endpoint, device, media, push, export, performance, canary, rollback, and store evidence.
+
+## Evidence References
+
+- Device lane and current Galaxy result: `docs/mobile-v1/verification-lanes.md`.
+- Safe Android runner: `docs/mobile-v1/android-device-acceptance-performance-runbook.md`.
+- Existing UAT script detail: `docs/mobile-v1/uat-scripts.md`.
+- Bundle naming and redaction contract: `docs/mobile-v1/release-evidence-bundle-index.md`.

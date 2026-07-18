@@ -14,6 +14,7 @@ type RedisLike = {
   pttl(key: string): Promise<number>;
   pexpire(key: string, ttlMs: number): Promise<number>;
   on?(event: 'error', listener: (error: Error) => void): unknown;
+  connect?(): Promise<void>;
 };
 
 export type RateLimitConsumeInput = {
@@ -46,6 +47,7 @@ export class RedisRateLimitService {
   private readonly redisFactory: (redisUrl: string) => RedisLike;
   private redis: RedisLike | null = null;
   private errorHandlerAttached = false;
+  private redisConnection: Promise<void> | null = null;
 
   constructor(options: RedisRateLimitServiceOptions = {}) {
     this.redisUrl = options.redisUrl ?? resolveApiRateLimitRedisUrl();
@@ -64,7 +66,7 @@ export class RedisRateLimitService {
 
   async consume(input: RateLimitConsumeInput): Promise<RateLimitConsumeResult> {
     try {
-      const redis = this.getRedis();
+      const redis = await this.getRedis();
       if (!redis) {
         return this.failOpen(input);
       }
@@ -97,7 +99,7 @@ export class RedisRateLimitService {
     }
   }
 
-  private getRedis(): RedisLike | null {
+  private async getRedis(): Promise<RedisLike | null> {
     if (!this.redisUrl) {
       return null;
     }
@@ -111,6 +113,15 @@ export class RedisRateLimitService {
         );
       });
       this.errorHandlerAttached = true;
+    }
+    if (!this.redisConnection && this.redis.connect) {
+      this.redisConnection = this.redis.connect().catch((error) => {
+        this.redisConnection = null;
+        throw error;
+      });
+    }
+    if (this.redisConnection) {
+      await this.redisConnection;
     }
     return this.redis;
   }

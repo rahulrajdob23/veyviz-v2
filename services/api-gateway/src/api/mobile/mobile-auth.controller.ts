@@ -1,109 +1,112 @@
-import { Body, Controller, Header, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  type CanActivate,
+  Controller,
+  Get,
+  Header,
+  NotFoundException,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import {
+  MobileV1AuthConfigQuery,
+  MobileV1AuthConfigQuerySchema,
+  MobileV1AuthLoginInput,
+  MobileV1AuthLoginSchema,
+  MobileV1AuthRefreshInput,
+  MobileV1AuthRefreshSchema,
+  MobileV1LogoutInput,
+  MobileV1LogoutSchema,
+  MobileV1TenantDiscoveryInput,
+  MobileV1TenantDiscoverySchema,
+} from '@veyviz/contracts';
 import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
-import { getRequestAuditMetadata } from '../../common/request-audit';
 import { ZodValidationPipe } from '../../common/zod.pipe';
-import {
-  MobileLoginInput,
-  MobileLoginSchema,
-  MobileLogoutAllInput,
-  MobileLogoutAllSchema,
-  MobileLogoutInput,
-  MobileLogoutSchema,
-  MobileRefreshInput,
-  MobileRefreshSchema,
-} from './mobile-auth.schemas';
+import { mobileEnvelope } from './mobile-api-foundation';
+import { MobileAvailabilityGuard } from './mobile-availability.guard';
 import { MobileAuthService } from './mobile-auth.service';
-import { MobileRouteRateLimiter, mergeMobileMeta } from './mobile-api-foundation';
-import { MobileFeatureFlagsService } from './mobile-feature-flags.service';
 
-@ApiTags('mobile')
+type MobileRequest = Request & { id?: string; user?: RequestUser };
+
+const mobileDiscoveryAvailabilityGuard: CanActivate = {
+  canActivate() {
+    const mobileEnabled =
+      String(process.env.MOBILE_API_V1_ENABLED ?? '')
+        .trim()
+        .toLowerCase() === 'true';
+    const hasEnabledTenant = String(
+      process.env.MOBILE_API_V1_ALLOWED_TENANTS ?? '',
+    )
+      .split(',')
+      .some((tenantId) => tenantId.trim());
+    if (!mobileEnabled || !hasEnabledTenant) {
+      throw new NotFoundException('mobile_api_unavailable');
+    }
+    return true;
+  },
+};
+
+@ApiTags('mobile-auth')
 @Controller('api/mobile/v1/auth')
 export class MobileAuthController {
-  private readonly sensitiveRouteLimiter = new MobileRouteRateLimiter();
+  constructor(private readonly mobileAuth: MobileAuthService) {}
 
-  constructor(
-    private readonly mobileAuth: MobileAuthService,
-    private readonly mobileFlags: MobileFeatureFlagsService,
-  ) {}
+  @Get('config')
+  @UseGuards(MobileAvailabilityGuard)
+  @Header('Cache-Control', 'public, max-age=60')
+  config(
+    @Query(new ZodValidationPipe(MobileV1AuthConfigQuerySchema))
+    query: MobileV1AuthConfigQuery,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(this.mobileAuth.config(query.tenantId), req);
+  }
+
+  @Post('config')
+  @UseGuards(mobileDiscoveryAvailabilityGuard)
+  @Header('Cache-Control', 'no-store')
+  async discoverTenants(
+    @Body(new ZodValidationPipe(MobileV1TenantDiscoverySchema))
+    body: MobileV1TenantDiscoveryInput,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(await this.mobileAuth.discoverTenants(body), req);
+  }
 
   @Post('login')
+  @UseGuards(MobileAvailabilityGuard)
   @Header('Cache-Control', 'no-store')
   async login(
-    @Body(new ZodValidationPipe(MobileLoginSchema)) body: MobileLoginInput,
-    @Req() req: Request,
+    @Body(new ZodValidationPipe(MobileV1AuthLoginSchema))
+    body: MobileV1AuthLoginInput,
+    @Req() req: MobileRequest,
   ) {
-    const audit = getRequestAuditMetadata(req);
-    this.sensitiveRouteLimiter.assertAllowed({ route: 'auth.login', limit: 10, windowMs: 60_000 }, req, [body.tenantId, body.device.deviceId]);
-    this.mobileFlags.assertApiEnabled(body.tenantId, audit.requestId);
-    const result = await this.mobileAuth.login(body, {
-      requestId: audit.requestId,
-      sourceIp: audit.sourceIp,
-      userAgent: audit.userAgent,
-    });
-    return mergeMobileMeta(result, req);
+    return mobileEnvelope(await this.mobileAuth.login(body), req);
   }
 
   @Post('refresh')
+  @UseGuards(MobileAvailabilityGuard)
   @Header('Cache-Control', 'no-store')
   async refresh(
-    @Body(new ZodValidationPipe(MobileRefreshSchema)) body: MobileRefreshInput,
-    @Req() req: Request,
+    @Body(new ZodValidationPipe(MobileV1AuthRefreshSchema))
+    body: MobileV1AuthRefreshInput,
+    @Req() req: MobileRequest,
   ) {
-    const audit = getRequestAuditMetadata(req);
-    this.sensitiveRouteLimiter.assertAllowed({ route: 'auth.refresh', limit: 30, windowMs: 60_000 }, req, [body.tenantId, body.sessionId, body.deviceId]);
-    this.mobileFlags.assertApiEnabled(body.tenantId, audit.requestId);
-    const result = await this.mobileAuth.refresh(body, {
-      requestId: audit.requestId,
-      sourceIp: audit.sourceIp,
-      userAgent: audit.userAgent,
-    });
-    return mergeMobileMeta(result, req);
+    return mobileEnvelope(await this.mobileAuth.refresh(body), req);
   }
 
   @Post('logout')
+  @UseGuards(MobileAvailabilityGuard)
   @Header('Cache-Control', 'no-store')
   async logout(
-    @Body(new ZodValidationPipe(MobileLogoutSchema)) body: MobileLogoutInput,
-    @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(MobileV1LogoutSchema))
+    body: MobileV1LogoutInput,
+    @Req() req: MobileRequest,
   ) {
-    const audit = getRequestAuditMetadata(req);
-    this.sensitiveRouteLimiter.assertAllowed({ route: 'auth.logout', limit: 30, windowMs: 60_000 }, req, [body.tenantId ?? req.user?.tenantId, body.sessionId, body.deviceId]);
-    this.mobileFlags.assertApiEnabled(
-      body.tenantId ?? req.user?.tenantId,
-      audit.requestId,
-    );
-    return mergeMobileMeta(
-      await this.mobileAuth.logout(body, req.user, {
-        requestId: audit.requestId,
-        sourceIp: audit.sourceIp,
-        userAgent: audit.userAgent,
-      }),
-      req,
-    );
-  }
-
-  @Post('logout-all')
-  @Header('Cache-Control', 'no-store')
-  async logoutAll(
-    @Body(new ZodValidationPipe(MobileLogoutAllSchema))
-    body: MobileLogoutAllInput,
-    @Req() req: Request & { user?: RequestUser },
-  ) {
-    const audit = getRequestAuditMetadata(req);
-    this.sensitiveRouteLimiter.assertAllowed({ route: 'auth.logoutAll', limit: 10, windowMs: 60_000 }, req, [body.tenantId ?? req.user?.tenantId]);
-    this.mobileFlags.assertApiEnabled(
-      body.tenantId ?? req.user?.tenantId,
-      audit.requestId,
-    );
-    return mergeMobileMeta(
-      await this.mobileAuth.logoutAll(body, req.user, {
-        requestId: audit.requestId,
-        sourceIp: audit.sourceIp,
-        userAgent: audit.userAgent,
-      }),
-      req,
-    );
+    return mobileEnvelope(await this.mobileAuth.logout(body, req.user), req);
   }
 }

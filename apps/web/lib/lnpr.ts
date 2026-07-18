@@ -1,5 +1,11 @@
 import type { InventoryCamera } from '@veyviz/shared';
 import { normalizeId } from '@/lib/normalize-id';
+import {
+  alertMediaPreviewUrl,
+  recordingClipUrl,
+  sanitizeAlertMediaUrl,
+  sanitizeRecordingClipUrl,
+} from '@/lib/media-proxy-url';
 
 export type LnprWatchlistStatus = 'whitelisted' | 'blacklisted' | 'unknown';
 export type LnprDirection = 'inbound' | 'outbound' | 'unknown';
@@ -120,18 +126,24 @@ export type LnprVisitLedgerResponse = {
   };
 };
 
+export type LprMediaState = 'available' | 'restricted' | 'missing' | 'processing';
+
 export type LnprInspectorResponse = LnprVisitLedgerEntry | null;
 
 export type LprVisitSnapshot = {
   tag: 'entry' | 'exit' | 'pass';
   ts: string;
   imageUrl: string;
+  mediaState: LprMediaState;
+  mediaReason?: string;
 };
 
 export type LprRecordingRef = {
   source: 'ai-service';
   url: string;
   playable: boolean;
+  state: LprMediaState;
+  reason?: string;
   downloadable: boolean;
   mimeType?: string;
   durationSeconds?: number;
@@ -414,15 +426,44 @@ function normalizeSnapshot(value: unknown): LprVisitSnapshot | undefined {
 
   const record = value as Record<string, unknown>;
   const tag = typeof record.tag === 'string' ? record.tag.trim().toLowerCase() : '';
-  const imageUrl = typeof record.imageUrl === 'string' ? record.imageUrl.trim() : '';
-  if (!imageUrl || !['entry', 'exit', 'pass'].includes(tag)) {
+  if (!['entry', 'exit', 'pass'].includes(tag)) {
     return undefined;
   }
 
+  const media =
+    record.media && typeof record.media === 'object'
+      ? (record.media as Record<string, unknown>)
+      : undefined;
+  const relationRefs =
+    record.relationRefs && typeof record.relationRefs === 'object'
+      ? (record.relationRefs as Record<string, unknown>)
+      : undefined;
+  const alertRef = typeof relationRefs?.alertRef === 'string' ? relationRefs.alertRef.trim() : '';
+  const evidenceRef =
+    typeof relationRefs?.evidenceRef === 'string' ? relationRefs.evidenceRef.trim() : '';
+  const ownerRef = typeof media?.ref === 'string' ? media.ref.trim() : '';
+  const resolvedAlertRef =
+    media?.owner === 'alerts' && media?.state === 'available' ? ownerRef || alertRef : '';
+  const rawImageUrl = typeof record.imageUrl === 'string' ? record.imageUrl.trim() : '';
+  const imageUrl = resolvedAlertRef
+    ? (sanitizeAlertMediaUrl(rawImageUrl || undefined, resolvedAlertRef, 'preview', true) ??
+      alertMediaPreviewUrl(resolvedAlertRef))
+    : (sanitizeAlertMediaUrl(rawImageUrl || undefined, undefined, 'preview', false) ?? '');
+  const ownerState = media?.state;
+  const mediaState: LprMediaState = imageUrl
+    ? 'available'
+    : ownerState === 'restricted' || ownerState === 'processing' || ownerState === 'missing'
+      ? ownerState
+      : evidenceRef
+        ? 'processing'
+        : 'missing';
+
   return {
     tag: tag as LprVisitSnapshot['tag'],
-    ts: normalizeTimestamp(record.ts),
+    ts: normalizeTimestamp(record.ts ?? record.occurredAt),
     imageUrl,
+    mediaState,
+    mediaReason: typeof media?.reason === 'string' ? media.reason : undefined,
   };
 }
 
@@ -752,37 +793,57 @@ function normalizeLedgerEntry(raw: unknown): LnprVisitLedgerEntry | null {
       ),
   );
 
-  const recording =
+  const recordingRecord =
     record.recording && typeof record.recording === 'object'
+      ? (record.recording as Record<string, unknown>)
+      : undefined;
+  const relationRefs =
+    record.relationRefs && typeof record.relationRefs === 'object'
+      ? (record.relationRefs as Record<string, unknown>)
+      : undefined;
+  const recordingRef =
+    recordingRecord?.owner === 'recordings' &&
+    recordingRecord.state === 'available' &&
+    typeof recordingRecord.ref === 'string'
+      ? recordingRecord.ref.trim()
+      : '';
+  const rawRecordingUrl =
+    typeof recordingRecord?.url === 'string'
+      ? recordingRecord.url.trim()
+      : typeof record.recordingUrl === 'string'
+        ? record.recordingUrl.trim()
+        : '';
+  const recordingUrl = recordingRef
+    ? (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, recordingRef) ??
+      recordingClipUrl(recordingRef))
+    : (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, undefined) ?? '');
+  const recordingState: LprMediaState = recordingUrl
+    ? 'available'
+    : recordingRecord?.state === 'restricted' ||
+        recordingRecord?.state === 'processing' ||
+        recordingRecord?.state === 'missing'
+      ? recordingRecord.state
+      : 'missing';
+  const recording: LprRecordingRef | undefined =
+    recordingRecord || rawRecordingUrl || recordingRef
       ? {
-          source: 'ai-service' as const,
-          url:
-            typeof (record.recording as Record<string, unknown>).url === 'string'
-              ? ((record.recording as Record<string, unknown>).url as string).trim()
-              : '',
-          playable: (record.recording as Record<string, unknown>).playable !== false,
-          downloadable: (record.recording as Record<string, unknown>).downloadable !== false,
+          source: 'ai-service',
+          url: recordingUrl,
+          playable: recordingState === 'available' && recordingRecord?.playable !== false,
+          downloadable: recordingState === 'available' && recordingRecord?.downloadable !== false,
+          state: recordingState,
+          reason: typeof recordingRecord?.reason === 'string' ? recordingRecord.reason : undefined,
           mimeType:
-            typeof (record.recording as Record<string, unknown>).mimeType === 'string'
-              ? ((record.recording as Record<string, unknown>).mimeType as string).trim() ||
-                undefined
-              : undefined,
-          durationSeconds:
-            toNumber((record.recording as Record<string, unknown>).durationSeconds) ?? undefined,
-        }
-      : typeof record.recordingUrl === 'string' && record.recordingUrl.trim()
-        ? {
-            source: 'ai-service' as const,
-            url: record.recordingUrl.trim(),
-            playable: true,
-            downloadable: true,
-            mimeType:
-              typeof record.recordingMimeType === 'string' && record.recordingMimeType.trim()
+            typeof recordingRecord?.mimeType === 'string'
+              ? recordingRecord.mimeType.trim() || undefined
+              : typeof record.recordingMimeType === 'string' && record.recordingMimeType.trim()
                 ? record.recordingMimeType.trim()
                 : undefined,
-            durationSeconds: toNumber(record.recordingDurationSeconds) ?? undefined,
-          }
-        : undefined;
+          durationSeconds:
+            toNumber(recordingRecord?.durationSeconds ?? record.recordingDurationSeconds) ??
+            undefined,
+        }
+      : undefined;
 
   const visitorLog = Array.isArray(record.visitorLog)
     ? record.visitorLog
@@ -932,7 +993,7 @@ function normalizeLedgerEntry(raw: unknown): LnprVisitLedgerEntry | null {
     entrySnapshot: entrySnapshot ?? snapshots.find((item) => item.tag === 'entry'),
     exitSnapshot: exitSnapshot ?? snapshots.find((item) => item.tag === 'exit'),
     snapshots,
-    recording: recording && recording.url ? recording : undefined,
+    recording,
     visitorLog,
     visitDecisions,
     latestVisitDecision: visitDecisions[0],

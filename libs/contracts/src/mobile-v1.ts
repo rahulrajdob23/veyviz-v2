@@ -1,0 +1,529 @@
+import { z } from 'zod';
+
+export const MOBILE_V1_PREFIX = '/api/mobile/v1' as const;
+
+export const MobileV1ListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    siteId: z.string().trim().min(1).max(160).optional(),
+    floorId: z.string().trim().min(1).max(160).optional(),
+    zoneId: z.string().trim().min(1).max(160).optional(),
+    cameraId: z.string().trim().min(1).max(160).optional(),
+    from: z.coerce.number().int().nonnegative().optional(),
+    to: z.coerce.number().int().nonnegative().optional(),
+  })
+  .strict();
+
+export type MobileV1ListQuery = z.infer<typeof MobileV1ListQuerySchema>;
+
+const MobileAlertFilterListSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(240)
+  .regex(/^[A-Za-z0-9_.:-]+(?:,[A-Za-z0-9_.:-]+){0,7}$/);
+
+export const MobileV1AlertQuerySchema = MobileV1ListQuerySchema.extend({
+  severity: MobileAlertFilterListSchema.optional(),
+  status: MobileAlertFilterListSchema.optional(),
+  type: MobileAlertFilterListSchema.optional(),
+  category: MobileAlertFilterListSchema.optional(),
+  search: z.string().trim().min(1).max(200).optional(),
+  order: z.enum(['occurredAt_desc', 'occurredAt_asc']).default('occurredAt_desc'),
+})
+  .strict()
+  .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
+    message: 'from must be less than or equal to to',
+    path: ['from'],
+  });
+
+export type MobileV1AlertQuery = z.infer<typeof MobileV1AlertQuerySchema>;
+
+export const MobileV1AlertAggregateSchema = z
+  .object({
+    total: z.number().int().nonnegative(),
+    byStatus: z.array(
+      z
+        .object({ status: z.string().min(1).max(80), count: z.number().int().nonnegative() })
+        .strict(),
+    ),
+    bySeverity: z.array(
+      z
+        .object({ severity: z.string().min(1).max(80), count: z.number().int().nonnegative() })
+        .strict(),
+    ),
+    byCategory: z.array(
+      z
+        .object({ category: z.string().min(1).max(160), count: z.number().int().nonnegative() })
+        .strict(),
+    ),
+    from: z.number().int().nonnegative(),
+    to: z.number().int().nonnegative(),
+    generatedAt: z.string().datetime(),
+    completeness: z.literal('complete'),
+  })
+  .strict();
+
+export type MobileV1AlertAggregate = z.infer<typeof MobileV1AlertAggregateSchema>;
+
+const MobileLprDispositionListSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(240)
+  .regex(/^[A-Za-z0-9_.:-]+(?:,[A-Za-z0-9_.:-]+){0,7}$/);
+
+const MobileV1LprQueryShape = {
+  ...MobileV1ListQuerySchema.shape,
+  disposition: MobileLprDispositionListSchema.optional(),
+  order: z.enum(['occurredAt_desc', 'occurredAt_asc']).default('occurredAt_desc'),
+} as const;
+
+export const MobileV1LprQuerySchema = z
+  .object(MobileV1LprQueryShape)
+  .strict()
+  .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
+    message: 'from must be less than or equal to to',
+    path: ['from'],
+  });
+
+export type MobileV1LprQuery = z.infer<typeof MobileV1LprQuerySchema>;
+
+// Raw plate and free-text searches are body-only. They must never be placed in
+// mobile URLs, access logs, client history, or route telemetry.
+export const MobileV1LprSearchSchema = z
+  .object({
+    ...MobileV1LprQueryShape,
+    search: z.string().trim().min(1).max(120).optional(),
+    plateText: z.string().trim().min(1).max(32).optional(),
+  })
+  .strict()
+  .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
+    message: 'from must be less than or equal to to',
+    path: ['from'],
+  });
+
+export type MobileV1LprSearchInput = z.infer<typeof MobileV1LprSearchSchema>;
+
+const MobileV1LprHistoryShape = {
+  page: MobileV1ListQuerySchema.shape.page,
+  limit: MobileV1ListQuerySchema.shape.limit,
+  siteId: MobileV1ListQuerySchema.shape.siteId,
+  floorId: MobileV1ListQuerySchema.shape.floorId,
+  zoneId: MobileV1ListQuerySchema.shape.zoneId,
+  cameraId: MobileV1ListQuerySchema.shape.cameraId,
+  from: MobileV1ListQuerySchema.shape.from,
+  to: MobileV1ListQuerySchema.shape.to,
+  order: z.enum(['occurredAt_desc', 'occurredAt_asc']).default('occurredAt_desc'),
+} as const;
+
+export const MobileV1LprHistorySchema = z
+  .object(MobileV1LprHistoryShape)
+  .strict()
+  .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
+    message: 'from must be less than or equal to to',
+    path: ['from'],
+  });
+
+export type MobileV1LprHistoryInput = z.infer<typeof MobileV1LprHistorySchema>;
+
+export const MobileV1LprPlateHistorySchema = z
+  .object({
+    ...MobileV1LprHistoryShape,
+    plateText: z.string().trim().min(1).max(32),
+  })
+  .strict()
+  .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
+    message: 'from must be less than or equal to to',
+    path: ['from'],
+  });
+
+export type MobileV1LprPlateHistoryInput = z.infer<typeof MobileV1LprPlateHistorySchema>;
+
+export const MobileV1LprDecisionSchema = z.enum([
+  'denied_entry',
+  'authorized_once',
+  'authorized_by_manager',
+  'false_read',
+  'escalated',
+  'resolved',
+]);
+
+export const MobileV1LprTriageSchema = z
+  .object({
+    decision: MobileV1LprDecisionSchema,
+    note: z.string().trim().min(1).max(1_000).optional(),
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(16)
+      .max(128)
+      .regex(/^[A-Za-z0-9._:-]+$/),
+  })
+  .strict();
+
+export type MobileV1LprTriageInput = z.infer<typeof MobileV1LprTriageSchema>;
+
+export const MobileV1LprAggregateSchema = z
+  .object({
+    total: z.number().int().nonnegative(),
+    byDisposition: z.array(
+      z
+        .object({
+          disposition: z.string().trim().min(1).max(80),
+          count: z.number().int().nonnegative(),
+        })
+        .strict(),
+    ),
+    generatedAt: z.string().datetime(),
+    completeness: z.literal('complete'),
+  })
+  .strict();
+
+export type MobileV1LprAggregate = z.infer<typeof MobileV1LprAggregateSchema>;
+
+export const MobileV1LprTriageReceiptSchema = z
+  .object({
+    visitId: z.string().trim().min(1).max(256),
+    status: z.literal('recorded'),
+    replayed: z.boolean(),
+    occurredAt: z.string().datetime(),
+  })
+  .strict();
+
+export type MobileV1LprTriageReceipt = z.infer<typeof MobileV1LprTriageReceiptSchema>;
+
+const MobileDeviceSchema = z.object({
+  deviceId: z.string().trim().min(16).max(200),
+  platform: z.enum(['android', 'ios']),
+  appVersion: z.string().trim().min(1).max(40),
+  osVersion: z.string().trim().min(1).max(80).optional(),
+});
+
+export const MobileV1PushDeviceSchema = MobileDeviceSchema.extend({
+  pushToken: z
+    .string()
+    .trim()
+    .min(1)
+    .max(512)
+    .regex(/^(?:Expo|Exponent)PushToken\[[A-Za-z0-9_-]{16,256}\]$/),
+}).strict();
+
+export type MobileV1PushDeviceInput = z.infer<typeof MobileV1PushDeviceSchema>;
+
+export const MobileV1DeviceListQuerySchema = z
+  .object({ limit: z.coerce.number().int().min(1).max(50).default(20) })
+  .strict();
+
+export type MobileV1DeviceListQuery = z.infer<typeof MobileV1DeviceListQuerySchema>;
+
+export const MobileV1NotificationPreferencesSchema = z
+  .object({
+    criticalAlerts: z.boolean().default(true),
+    systemUpdates: z.boolean().default(true),
+    lnprHits: z.boolean().default(true),
+    backgroundPush: z.boolean().default(false),
+    defaultCameraQuality: z.literal('sd').default('sd'),
+    autoStartLive: z.boolean().default(false),
+  })
+  .strict();
+
+export const MobileV1PreferencesSchema = z
+  .object({
+    selectedSiteId: z.string().trim().min(1).max(256).optional(),
+    selectedFloorId: z.string().trim().min(1).max(256).optional(),
+    notificationPrefs: MobileV1NotificationPreferencesSchema,
+    revision: z.number().int().nonnegative(),
+    updatedAt: z.string().datetime().optional(),
+  })
+  .strict();
+
+export const MobileV1PreferencesUpdateSchema = z
+  .object({
+    mutationId: z.string().trim().min(16).max(128),
+    expectedRevision: z.number().int().nonnegative().optional(),
+    notificationPrefs: MobileV1NotificationPreferencesSchema.partial()
+      .strict()
+      .refine((value) => Object.keys(value).length > 0, {
+        message: 'At least one notification preference is required',
+      }),
+  })
+  .strict();
+
+export const MobileV1SelectedSiteUpdateSchema = z
+  .object({
+    mutationId: z.string().trim().min(16).max(128),
+    expectedRevision: z.number().int().nonnegative().optional(),
+    siteId: z.string().trim().min(1).max(256),
+  })
+  .strict();
+
+export type MobileV1Preferences = z.infer<typeof MobileV1PreferencesSchema>;
+export type MobileV1PreferencesUpdateInput = z.infer<typeof MobileV1PreferencesUpdateSchema>;
+export type MobileV1SelectedSiteUpdateInput = z.infer<typeof MobileV1SelectedSiteUpdateSchema>;
+
+const MobileNotificationIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .regex(/^[A-Za-z0-9._:-]+$/);
+
+const MobileBooleanQuerySchema = z.preprocess((value) => {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return value;
+}, z.boolean());
+
+export const MobileV1NotificationListQuerySchema = z
+  .object({
+    cursor: z
+      .string()
+      .trim()
+      .min(1)
+      .max(512)
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    unreadOnly: MobileBooleanQuerySchema.default(false),
+  })
+  .strict();
+
+export type MobileV1NotificationListQuery = z.infer<typeof MobileV1NotificationListQuerySchema>;
+
+export const MobileV1NotificationsReadSchema = z
+  .object({ notificationIds: z.array(MobileNotificationIdSchema).min(1).max(100) })
+  .strict();
+
+export type MobileV1NotificationsReadInput = z.infer<typeof MobileV1NotificationsReadSchema>;
+
+export const MobileV1NotificationsReadAllSchema = z
+  .object({ cutoff: z.string().datetime({ offset: true }).optional() })
+  .strict();
+
+export type MobileV1NotificationsReadAllInput = z.infer<typeof MobileV1NotificationsReadAllSchema>;
+
+export const MobileV1NotificationResolveSchema = z
+  .object({ notificationId: MobileNotificationIdSchema })
+  .strict();
+
+export type MobileV1NotificationResolveInput = z.infer<typeof MobileV1NotificationResolveSchema>;
+
+// Metadata-only owner event. Media, tokens, plates, recipients, provider
+// payloads, bucket/object identifiers, and URLs are deliberately absent.
+//
+// Alerts are visible through camera scope. Report delivery state is instead
+// visible only to the requesting principal, represented by a one-way hash.
+// That lets a user see the outcome of their own Send report action without
+// leaking recipients or provider data to every camera viewer.
+const MobileAlertNotificationSourceEventSchema = z
+  .object({
+    eventId: z.string().trim().min(1).max(200),
+    eventType: z.literal('alerts.alert.created'),
+    sourceDomain: z.literal('alerts'),
+    resourceType: z.literal('alert'),
+    resourceId: z.string().trim().min(1).max(200),
+    cameraId: z.string().trim().min(1).max(200),
+    siteId: z.string().trim().min(1).max(200).optional(),
+    floorId: z.string().trim().min(1).max(200).optional(),
+    zoneId: z.string().trim().min(1).max(200).optional(),
+    alertType: z.string().trim().min(1).max(160).optional(),
+    category: z.string().trim().min(1).max(80).optional(),
+    severity: z.string().trim().min(1).max(40),
+    occurredAt: z.string().datetime(),
+  })
+  .strict();
+
+const MobileReportDeliveryNotificationSourceEventSchema = z
+  .object({
+    eventId: z.string().trim().min(1).max(200),
+    eventType: z.enum([
+      'reports.delivery.accepted',
+      'reports.delivery.retrying',
+      'reports.delivery.failed',
+    ]),
+    sourceDomain: z.literal('reports'),
+    resourceType: z.literal('report-delivery'),
+    resourceId: z.string().trim().min(1).max(200),
+    requesterHash: z
+      .string()
+      .trim()
+      .regex(/^sha256:[a-f0-9]{64}$/),
+    severity: z.enum(['info', 'warning', 'critical']),
+    occurredAt: z.string().datetime(),
+  })
+  .strict();
+
+export const MobileNotificationSourceEventSchema = z.union([
+  MobileAlertNotificationSourceEventSchema,
+  MobileReportDeliveryNotificationSourceEventSchema,
+]);
+
+export type MobileNotificationSourceEvent = z.infer<typeof MobileNotificationSourceEventSchema>;
+
+const MobileNormalizedEmailSchema = z.string().trim().toLowerCase().email().max(320);
+
+export const MobileV1AuthConfigQuerySchema = z
+  .object({
+    tenantId: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .max(100),
+  })
+  .strict();
+
+export type MobileV1AuthConfigQuery = z.infer<typeof MobileV1AuthConfigQuerySchema>;
+
+export const MobileV1AuthCodeSchema = z
+  .object({
+    tenantId: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .max(100),
+    code: z.string().trim().min(8).max(4096),
+    codeVerifier: z
+      .string()
+      .min(43)
+      .max(128)
+      .regex(/^[A-Za-z0-9._~-]+$/),
+    redirectUri: z.string().trim().url().max(500),
+    device: MobileDeviceSchema,
+  })
+  .strict();
+
+export type MobileV1AuthCodeInput = z.infer<typeof MobileV1AuthCodeSchema>;
+
+export const MobileV1TenantDiscoverySchema = z
+  .object({
+    email: MobileNormalizedEmailSchema,
+  })
+  .strict();
+
+export type MobileV1TenantDiscoveryInput = z.infer<typeof MobileV1TenantDiscoverySchema>;
+
+export const MobileV1TenantDiscoveryResponseSchema = z
+  .object({
+    tenants: z.array(
+      z
+        .object({
+          tenantId: z
+            .string()
+            .trim()
+            .regex(/^[A-Za-z0-9._-]+$/)
+            .max(100),
+          displayLabel: z.string().trim().min(1).max(200),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+
+export type MobileV1TenantDiscoveryResponse = z.infer<typeof MobileV1TenantDiscoveryResponseSchema>;
+
+// Transitional browser-free native authentication. Keep this schema isolated so
+// it can be removed when the parked passkey/MFA migration is complete.
+export const MobileV1NativeCredentialSchema = z
+  .object({
+    tenantId: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .max(100),
+    email: MobileNormalizedEmailSchema.optional(),
+    operatorId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .regex(/^[A-Za-z0-9._@+-]+$/)
+      .optional(),
+    // Passwords are deliberately not trimmed or normalized.
+    password: z.string().min(1).max(128),
+    device: MobileDeviceSchema,
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (Number(Boolean(value.email)) + Number(Boolean(value.operatorId)) !== 1) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'exactly one of email or operatorId is required',
+        path: ['email'],
+      });
+    }
+  });
+
+export type MobileV1NativeCredentialInput = z.infer<typeof MobileV1NativeCredentialSchema>;
+
+export const MobileV1AuthLoginSchema = z.union([
+  MobileV1AuthCodeSchema,
+  MobileV1NativeCredentialSchema,
+]);
+
+export type MobileV1AuthLoginInput = z.infer<typeof MobileV1AuthLoginSchema>;
+
+export const MobileV1AuthRefreshSchema = z
+  .object({
+    tenantId: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .max(100),
+    refreshToken: z.string().trim().min(16).max(16_384),
+    sessionId: z.string().trim().min(1).max(200),
+    deviceId: z.string().trim().min(16).max(200),
+    authMode: z.enum(['pkce', 'native-credential']).optional(),
+  })
+  .strict();
+
+export type MobileV1AuthRefreshInput = z.infer<typeof MobileV1AuthRefreshSchema>;
+
+export const MobileV1LogoutSchema = z
+  .object({
+    mode: z.enum(['session', 'others', 'all']).default('session'),
+  })
+  .strict();
+
+export type MobileV1LogoutInput = z.infer<typeof MobileV1LogoutSchema>;
+
+export const MobileV1AlertAcknowledgeSchema = z
+  .object({
+    idempotencyKey: z.string().trim().min(8).max(200),
+    note: z.string().trim().min(1).max(1000).optional(),
+  })
+  .strict();
+
+export type MobileV1AlertAcknowledgeInput = z.infer<typeof MobileV1AlertAcknowledgeSchema>;
+
+export const MobileV1RecordingExportSchema = z
+  .object({
+    idempotencyKey: z.string().trim().min(8).max(200),
+  })
+  .strict();
+
+export type MobileV1RecordingExportInput = z.infer<typeof MobileV1RecordingExportSchema>;
+
+export const MobileV1EnvelopeSchema = z.object({
+  data: z.unknown(),
+  meta: z
+    .object({
+      requestId: z.string().optional(),
+      generatedAt: z.string().datetime(),
+      page: z.number().int().positive().optional(),
+      limit: z.number().int().positive().optional(),
+      total: z.number().int().nonnegative().optional(),
+      warnings: z.array(z.string()).optional(),
+    })
+    .passthrough(),
+});
+
+export const MobileV1ErrorSchema = z.object({
+  error: z.object({
+    code: z.string().min(1),
+    message: z.string().min(1),
+    requestId: z.string().optional(),
+    retryable: z.boolean(),
+  }),
+});

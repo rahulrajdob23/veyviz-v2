@@ -15,6 +15,25 @@ The permanent production default is `logical-db-per-service`. Dedicated domain o
 
 ## Services
 
+### mobile-experience
+
+Provider: `mongodb`
+
+Logical database: `veyviz_mobile_experience`
+
+Logical user: `veyviz_mobile_experience_app`
+
+Cluster reference: `shared-managed-mongodb`
+
+| Key                                         | Reference value                                               | Notes                                              |
+| ------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------- |
+| `MOBILE_EXPERIENCE_DATABASE_ISOLATION_MODE` | `logical-db-per-service`                                      | Service-specific isolation mode override.          |
+| `MOBILE_EXPERIENCE_DATABASE_CLUSTER_REF`    | `shared-managed-mongodb`                                      | Operator-owned database cluster reference.         |
+| `MOBILE_EXPERIENCE_MONGO_URI_FILE`          | `/var/run/secrets/veyviz/db/mobile-experience-mongo-uri`      | File path containing the service Mongo URI.        |
+| `MOBILE_EXPERIENCE_MONGO_DB`                | `veyviz_mobile_experience`                                    | Service-owned Mongo database name.                 |
+| `MOBILE_EXPERIENCE_MONGO_USER`              | `veyviz_mobile_experience_app`                                | Least-privilege Mongo user.                        |
+| `MOBILE_EXPERIENCE_MONGO_PASSWORD_FILE`     | `/var/run/secrets/veyviz/db/mobile-experience-mongo-password` | File path containing the service Mongo credential. |
+
 ### alerts
 
 Provider: `mongodb`

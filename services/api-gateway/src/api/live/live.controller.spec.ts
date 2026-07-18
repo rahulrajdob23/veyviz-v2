@@ -1,4 +1,6 @@
 import type { Request } from 'express';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { RequestMethod } from '@nestjs/common';
 import type { RequestUser } from '../../auth/types';
 import { LiveController } from './live.controller';
 
@@ -97,6 +99,103 @@ describe('LiveController source IP forwarding', () => {
     );
   });
 
+  it('forwards the explicit read protocol when issuing a stream ticket', async () => {
+    const { controller, liveService } = createHarness();
+    const req = trustedProxyRequest();
+
+    await controller.rtspAccess(
+      {
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        variant: 'sd_h264',
+        protocol: 'webrtc',
+      },
+      'demo',
+      req,
+    );
+
+    expect(liveService.issueRtspReadAccess).toHaveBeenCalledWith(
+      'demo',
+      req.user,
+      '198.51.100.77',
+      {
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        variant: 'sd_h264',
+        protocol: 'webrtc',
+      },
+    );
+  });
+
+  it('forwards the explicit read protocol from the POST contract', async () => {
+    const { controller, liveService } = createHarness();
+    const req = trustedProxyRequest();
+    const body = {
+      agentId: 'agent-1',
+      cameraId: 'camera-1',
+      variant: 'hd_ai' as const,
+      protocol: 'rtsp' as const,
+    };
+
+    await controller.createRtspAccess(body, 'demo', req);
+
+    expect(liveService.issueRtspReadAccess).toHaveBeenCalledWith(
+      'demo',
+      req.user,
+      '198.51.100.77',
+      body,
+    );
+  });
+
+  it('preserves legacy service-client RTSP reads without weakening human callers', async () => {
+    const { controller, liveService } = createHarness();
+    const req = trustedProxyRequest();
+    req.user = {
+      ...baseUser(),
+      principalType: 'client',
+      authnMethod: 'service-client-mtls',
+    };
+
+    await controller.rtspAccess(
+      {
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        variant: 'hd_ai',
+      },
+      'demo',
+      req,
+    );
+
+    expect(liveService.issueRtspReadAccess).toHaveBeenCalledWith(
+      'demo',
+      req.user,
+      '198.51.100.77',
+      {
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        variant: 'hd_ai',
+        protocol: 'rtsp',
+      },
+    );
+  });
+
+  it('rejects an ambiguous human admission request', async () => {
+    const { controller } = createHarness();
+    const req = trustedProxyRequest();
+
+    await expect(
+      controller.rtspAccess(
+        {
+          agentId: 'agent-1',
+          cameraId: 'camera-1',
+          variant: 'sd',
+        },
+        'demo',
+        req,
+      ),
+    ).rejects.toThrow('protocol is required');
+  });
+
   it('uses the auth source IP resolver when releasing an HD lease', async () => {
     const { controller, hdLeases } = createHarness();
     const req = trustedProxyRequest();
@@ -115,5 +214,59 @@ describe('LiveController source IP forwarding', () => {
       req.user,
       '198.51.100.77',
     );
+  });
+});
+
+describe('LiveController public lease route contract', () => {
+  it('publishes both GET and POST admission-ticket contracts', () => {
+    expect(
+      Reflect.getMetadata(PATH_METADATA, LiveController.prototype.rtspAccess),
+    ).toBe('/rtsp-access');
+    expect(
+      Reflect.getMetadata(METHOD_METADATA, LiveController.prototype.rtspAccess),
+    ).toBe(RequestMethod.GET);
+    expect(
+      Reflect.getMetadata(
+        PATH_METADATA,
+        LiveController.prototype.createRtspAccess,
+      ),
+    ).toBe('/rtsp-access');
+    expect(
+      Reflect.getMetadata(
+        METHOD_METADATA,
+        LiveController.prototype.createRtspAccess,
+      ),
+    ).toBe(RequestMethod.POST);
+  });
+
+  it('preserves the existing HD lease create route', () => {
+    expect(Reflect.getMetadata(PATH_METADATA, LiveController)).toBe('api/live');
+    expect(
+      Reflect.getMetadata(
+        PATH_METADATA,
+        LiveController.prototype.createHdLease,
+      ),
+    ).toBe('/hd-leases');
+    expect(
+      Reflect.getMetadata(
+        METHOD_METADATA,
+        LiveController.prototype.createHdLease,
+      ),
+    ).toBe(RequestMethod.POST);
+  });
+
+  it('preserves the existing SD H264 lease create route', () => {
+    expect(
+      Reflect.getMetadata(
+        PATH_METADATA,
+        LiveController.prototype.createSdH264Lease,
+      ),
+    ).toBe('/sd-h264-leases');
+    expect(
+      Reflect.getMetadata(
+        METHOD_METADATA,
+        LiveController.prototype.createSdH264Lease,
+      ),
+    ).toBe(RequestMethod.POST);
   });
 });

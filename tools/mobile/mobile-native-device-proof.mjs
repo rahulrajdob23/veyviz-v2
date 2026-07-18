@@ -206,16 +206,17 @@ export async function buildNativeDeviceProofReport(options = {}) {
   const emulator = probeAndroidSdkTool('emulator', ['-version']);
   const sdkmanager = probeAndroidSdkTool('sdkmanager', ['--version']);
 
+  const apiBaseUrl = String(options.apiBaseUrl ?? 'https://app.veyviz.com').replace(/\/+$/u, '');
   const urls = await Promise.all([
-    probeUrl(options.stitchPreviewUrl ?? 'http://localhost:3000/mobile-preview/stitch/a02_sign_in_redesigned/code.html'),
-    probeUrl(options.expoHostUrl ?? 'http://localhost:8082'),
+    probeUrl(`${apiBaseUrl}/api/healthz`),
+    probeUrl(`${apiBaseUrl}/api/mobile/v1/auth/config?tenantId=kgf-studio`),
   ]);
 
   const blockers = [];
   if (!android.available) blockers.push(android.error?.includes('ENOENT') ? 'Android Platform Tools adb is not installed or not on PATH.' : 'No authorized Android device/emulator detected by adb.');
-  if (!emulator.available) blockers.push('Android emulator binary is not installed or not discoverable.');
+  if (!android.available && !emulator.available) blockers.push('Android emulator binary is not installed or not discoverable.');
   if (!sdkmanager.available) blockers.push('Android SDK command-line tools sdkmanager is not installed or not discoverable.');
-  if (!ios.available) blockers.push(ios.error);
+  if (!ios.available && !options.exemptIos) blockers.push(ios.error);
 
   return {
     schema: 'veyviz.mobile.v1.native-device-proof-preflight',
@@ -229,18 +230,23 @@ export async function buildNativeDeviceProofReport(options = {}) {
     localSurfaces: urls,
     android,
     ios,
+    approvedExemptions: {
+      physicalIosValidation: Boolean(options.exemptIos),
+      actualFcmApnsDelivery: Boolean(options.exemptPushProvider),
+      signedArtifactsCanaryRollback: Boolean(options.exemptSignedArtifacts),
+    },
     androidTooling: {
       adb: { available: !android.error?.includes('ENOENT'), command: android.command },
       emulator,
       sdkmanager,
     },
     requiredEvidenceStillNeeded: [
-      'Android screenshot/video of exact Stitch host running through native WebView',
-      'iOS screenshot/video of exact Stitch host running through native WebView',
+      'Android screenshot/video of the exact native candidate build with candidate checksum and source revision',
+      ...(options.exemptIos ? [] : ['iOS screenshot/video of the exact native candidate build']),
       'OIDC PKCE login/refresh/logout request ids and audit ids',
       'WHEP playback proof with expired/wrong-camera denial',
       'Recording playback/export/download/share proof with no media/storage refs exposed',
-      'Push register/fanout/tap/revoked-device proof',
+      ...(options.exemptPushProvider ? [] : ['Push register/fanout/tap/revoked-device proof']),
     ],
     blockers,
   };
@@ -302,8 +308,10 @@ if (path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
     const outDir = path.resolve(repoRoot, args.get('out') || defaultOutDir);
     fs.mkdirSync(outDir, { recursive: true });
     const report = await buildNativeDeviceProofReport({
-      stitchPreviewUrl: args.get('stitch-preview-url'),
-      expoHostUrl: args.get('expo-host-url'),
+      apiBaseUrl: args.get('api-base-url'),
+      exemptIos: args.has('exempt-ios'),
+      exemptPushProvider: args.has('exempt-push-provider'),
+      exemptSignedArtifacts: args.has('exempt-signed-artifacts'),
     });
     const outFile = path.join(outDir, 'native-device-proof-preflight.json');
     fs.writeFileSync(outFile, `${JSON.stringify(report, null, 2)}\n`);

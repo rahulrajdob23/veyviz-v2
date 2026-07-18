@@ -62,6 +62,7 @@ export async function issueWhepReadTicket(
   upstreamUrl.searchParams.set('agentId', target.agentId);
   upstreamUrl.searchParams.set('cameraId', target.cameraId);
   upstreamUrl.searchParams.set('variant', variant);
+  upstreamUrl.searchParams.set('protocol', 'webrtc');
 
   let upstream: Response;
   try {

@@ -1,5 +1,7 @@
 global:
+  environment: prod
   gcpProjectId: vevyiz-tenants
+  region: asia-south1
   imageRegistry: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
 
 tenant:
@@ -29,8 +31,33 @@ runtimeConfig:
   statusConfigMap:
     enabled: false
 
+cloudProcessor:
+  enabled: false
+  replicas: 1
+
 terraformEdgeServices:
   enabled: true
+
+observability:
+  operationsLedger:
+    enabled: true
+    provider: gke-managed-prometheus
+    metricsPath: /observability/metrics
+    runtimeContractPath: /observability/runtime-contract
+    interval: 30s
+    scrapeTimeout: 10s
+    alertFor: 10m
+    prometheusOperator:
+      enabled: false
+
+operationsLedger:
+  rolloutNonce: tpc-ledger-replay-20260711
+
+apiGateway:
+  rolloutNonce: recording-validation-http-400-20260712
+
+deviceIdentity:
+  rolloutNonce: migrated-certificate-expiry-20260712
 
 publicAppIngress:
   enabled: true
@@ -70,6 +97,19 @@ policyAuditService:
     limits:
       cpu: '1'
       memory: 768Mi
+
+internalHttpPki:
+  expectedCaSha256: 6afafe66ef025599023bf59e48532ec33abc34e3b307622bb86db1113fb4fed2
+  rotation:
+    enabled: false
+    nonce: 20260712-policy-audit-owner
+
+deviceIdentityMigration:
+  # Idempotently creates current authority schema before Device Identity starts.
+  enabled: true
+  schemaOnly: true
+  sourceDatabase: veyviz_prod_topology
+  nonce: device-identity-runtime-projection-outbox-20260713
 
 runtime:
   apiRateLimitLimit: '12000'
@@ -118,11 +158,19 @@ autoscaling:
         maxReplicas: 6
       reports-service:
         minReplicas: 1
-        maxReplicas: 4
+        # Scheduled report generation is process-local and has no distributed
+        # lock. Keep this service singleton until that contract changes.
+        maxReplicas: 1
       device-identity-service:
         minReplicas: 1
         maxReplicas: 4
       integration-dispatcher:
+        minReplicas: 1
+        maxReplicas: 4
+      iam-service:
+        minReplicas: 1
+        maxReplicas: 4
+      redis-publisher-lifecycle-service:
         minReplicas: 1
         maxReplicas: 4
       lpr-service:
@@ -235,19 +283,13 @@ autoscaling:
         blocker: no-durable-forensics-dispatch-backlog-metric-exposed
 
 mongodb:
-  initJob:
-    enabled: false
-  backup:
-    enabled: true
-    schedule: '17 20 * * *'
-    bucket: vevyiz-tenants-reports
-    prefix: ops-backups/mongodb/vevyiz-tenants
-    serviceAccountName: reports-service
-    restoreDatabase: veyviz_prod_analytics
-    restoreSmokeSuffix: restore_smoke
+  auth:
+    # Deployment must first override this to bootstrap, prove authenticated
+    # service URIs, then apply this committed enforced state.
+    phase: enforced
+    rolloutNonce: mongodb-authority-v1
     proofJob:
       enabled: true
-      runId: live-proof-20260707
       ttlSecondsAfterFinished: 86400
   nodeSelector:
     cloud.google.com/machine-family: n2
@@ -265,18 +307,123 @@ mongodb:
       cpu: '1'
       memory: 2Gi
   userReconcile:
-    enabled: false
+    enabled: true
     users:
       - name: analytics
-        secretName: vevyiz-tenants-analytics-mongo-auth
-        databaseKey: MONGO_DB
-        usernameKey: MONGO_USER
-        passwordKey: MONGO_PASSWORD
+        secretSuffix: mongodb-bootstrap-analytics-uri
+        secretPath: ANALYTICS_URI
       - name: lpr
-        secretName: vevyiz-tenants-lpr-mongo-auth
-        databaseKey: MONGO_DB
-        usernameKey: MONGO_USER
-        passwordKey: MONGO_PASSWORD
+        secretSuffix: mongodb-bootstrap-lpr-uri
+        secretPath: LPR_URI
+      - name: mobile-experience
+        secretSuffix: mongodb-bootstrap-mobile-experience-uri
+        secretPath: MOBILE_EXPERIENCE_URI
+      - name: alerts
+        secretSuffix: mongodb-bootstrap-alerts-uri
+        secretPath: ALERTS_URI
+      - name: integrations
+        secretSuffix: mongodb-bootstrap-integrations-uri
+        secretPath: INTEGRATIONS_URI
+      - name: iam
+        secretSuffix: mongodb-bootstrap-iam-uri
+        secretPath: IAM_URI
+      - name: legal
+        secretSuffix: mongodb-bootstrap-legal-uri
+        secretPath: LEGAL_URI
+      - name: operations-ledger
+        secretSuffix: mongodb-bootstrap-operations-ledger-uri
+        secretPath: OPERATIONS_LEDGER_URI
+      - name: recordings
+        secretSuffix: mongodb-bootstrap-recordings-uri
+        secretPath: RECORDINGS_URI
+      - name: reports
+        secretSuffix: mongodb-bootstrap-reports-uri
+        secretPath: REPORTS_URI
+      - name: redis-publisher-lifecycle
+        secretSuffix: mongodb-bootstrap-redis-publisher-lifecycle-uri
+        secretPath: REDIS_PUBLISHER_LIFECYCLE_URI
+      - name: runtime-config
+        secretSuffix: mongodb-bootstrap-runtime-config-uri
+        secretPath: RUNTIME_CONFIG_URI
+      - name: topology
+        secretSuffix: mongodb-bootstrap-topology-uri
+        secretPath: TOPOLOGY_URI
+      - name: watchlist
+        secretSuffix: mongodb-bootstrap-watchlist-uri
+        secretPath: WATCHLIST_URI
+      - name: backup
+        secretSuffix: mongodb-backup-uri
+        secretPath: BACKUP_URI
+        authDatabase: admin
+        roles:
+          - role: backup
+            db: admin
+          - role: restore
+            db: admin
+          - role: clusterMonitor
+            db: admin
+          - role: dbAdminAnyDatabase
+            db: admin
+      - name: operations-ledger-migration
+        secretSuffix: mongodb-operations-ledger-migration-uri
+        secretPath: LEDGER_MIGRATION_URI
+        authDatabase: admin
+        roles:
+          - role: read
+            db: veyviz_prod_analytics
+          - role: readWrite
+            db: veyviz_operations_ledger
+      - name: iam-migration
+        secretSuffix: mongodb-iam-migration-uri
+        secretPath: IAM_MIGRATION_URI
+        authDatabase: admin
+        roles:
+          - role: read
+            db: veyviz_prod_topology
+          - role: readWrite
+            db: veyviz_iam
+      - name: redis-publisher-lifecycle-migration
+        secretSuffix: mongodb-redis-publisher-lifecycle-migration-uri
+        secretPath: REDIS_PUBLISHER_LIFECYCLE_MIGRATION_URI
+        authDatabase: admin
+        roles:
+          - role: read
+            db: veyviz_prod_topology
+          - role: readWrite
+            db: veyviz_redis_publisher_lifecycle
+  backup:
+    enabled: true
+    bucket: vevyiz-tenants-mongodb-backups
+    prefix: ops-backups/mongodb
+    schedule: '17 20 * * *'
+    serviceAccountName: mongodb
+    restoreDatabases:
+      - veyviz_prod_alerts
+      - veyviz_prod_analytics
+      - veyviz_prod_integrations
+      - veyviz_iam
+      - veyviz_legal
+      - veyviz_lpr
+      - veyviz_mobile_experience
+      - veyviz_operations_ledger
+      - veyviz_prod_recordings
+      - veyviz_prod_reports
+      - veyviz_redis_publisher_lifecycle
+      - veyviz_runtime_config
+      - veyviz_prod_topology
+      - veyviz_prod_watchlist
+    restoreSmokeSuffix: restore_smoke
+    proofJob:
+      enabled: false
+      runId: tpc-restore-20260710
+      ttlSecondsAfterFinished: 86400
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
 
 workloadResources:
   web:
@@ -380,81 +527,115 @@ externalSecrets:
       serviceAccountName: integration-dispatcher
 
 images:
+  haproxy:
+    repository: docker.io/library/haproxy
+    digest: sha256:45ea835f850da6ba34d5756b0010e202750aa5011a80c99d9b72ff26fc90dbcc
+  clamav:
+    repository: clamav/clamav
+    digest: sha256:fad72143e999615f84dc4130bdf33c4e4a2dc99e0b4de49d0a8f3055a24363f9
+  cloud-sql-proxy:
+    repository: gcr.io/cloud-sql-connectors/cloud-sql-proxy
+    digest: sha256:2eb10ca8e8a8ba90fa7a93c7fff4f2bcabf4e1e6aa7e153b72bf926b628472c6
   cloud-sdk:
-    repository: gcr.io/google.com/cloudsdktool/cloud-sdk
-    digest: sha256:7805e8f25c698ac26606177ae77f1d68a14e6e276570bab4ecbb75de898cb4cb
+    repository: gcr.io/google.com/cloudsdktool/google-cloud-cli
+    digest: sha256:5690e4ba4f96c2709edaaa2bc96ead50615fc1b55774e86dda78e50d801f7521
+  coturn:
+    repository: coturn/coturn
+    digest: sha256:0af754b429a67dad88c22cc1557d87fd3721d96c6f3b7a65e0e2087f82450676
+  mediamtx:
+    repository: bluenviron/mediamtx
+    digest: sha256:383ac8566c17a6a6bc2eef092ef46d489176b8713869d091fc3506af375e284c
+  mongodb:
+    repository: mongo
+    digest: sha256:486795b20c58fd338291e1552118a59a810a4c30dd7f56c690198085797b6c70
+  vernemq:
+    repository: vernemq/vernemq
+    digest: sha256:00db31560102dc2d198607dc65fbb5b1eb73d9e6fb286b89b9a5ef9d6b0acebe
+  kubectl:
+    repository: registry.k8s.io/kubectl
+    digest: sha256:ff356990e02178e814b92ff1ba27895231804ab2294a8873f4e7e1d66f1e3f93
   alerts-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service
-    digest: sha256:fe2152c03781d084d37c8fab6166cabe9ab5ba10dc5ecf54e24c1d9ab9367f1b
+    digest: sha256:0d39422db3f2253ec03b652dea47204443f9101645e81b03bb2bb4f46ca8432a
   analytics-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/analytics-service
-    digest: sha256:3b2cf57de6176fac992880e7c9f209c90f162f3e3fd2ec6394479f2a0a76ff01
+    digest: sha256:73e5de6af23d5e8bd322db067bdb7317c9f9bb2401b5c91f5e1d016e2f92409a
   api-gateway:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway
-    digest: sha256:eeeada25c305dd66c2a3c2c10dbda71eb78e24992be845adff5aa8a448fcbddb
+    digest: sha256:59953421a80d0c12c531a75007b88e53d14d46c19b09671265795e599a08116d
   cloud-processor:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/cloud-processor
-    digest: sha256:0ddcac5e811c042fecf8604b21c26b769e53cb8c60017a8f86bb661be341b54b
+    digest: sha256:9a4f5d46fd43f48a47acbca858afd3522138bafc13c6bf99ecf6aa8371cc427c
   device-identity-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/device-identity-service
-    digest: sha256:0f449424ebac3138dd66bd652807706058f9dd39684ff617ba8b690a96863a6e
+    digest: sha256:af0331c43310e5e2792c948e1ec3a00ea02d72881fa11c3067ee2e8c67143376
   forensics-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/forensics-service
-    digest: sha256:c03288ed0e2a84abe8ff3dfd23a413e46e3bdc7ac3298268b13da0efef1d1d12
+    digest: sha256:5f44c2b20b6a3f2a7f36bb7eb084c0cb152eba6763d1967db65503c85bed67a1
   integration-dispatcher:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/integration-dispatcher
-    digest: sha256:386d677f065201e530e82024f32230a6b24d3e9c8d5f009c792a7d569085fc73
+    digest: sha256:7d35609d568b86fa16fc1f38f926aeb4cf82895f0586b8de4259f86e85fab2a4
+  iam-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/iam-service
+    digest: sha256:693fa79ac76e664b722f0b17a16400f32751c3e23a80ad4579e8c202080c5ae5
   keycloak:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/keycloak
-    digest: sha256:46187a88ac9f632f66681c7ded510e1416e4044a2c0377097560c81b683374eb
+    digest: sha256:3515a4a77fa03c52d4cd6d6bc0e769e2b423fa3a143bd59162f2a8d408d9fe7a
   lpr-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/lpr-service
-    digest: sha256:bc2fc3fd89857e63bdbbbcdb745631c073db4abca03f90609bfcc93a75ac480e
+    digest: sha256:89bf23e2873a77f0be3e890547a91a346f823994f65bb10cd505b5e44ea5328e
   legal-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/legal-service
-    digest: sha256:b32872132fa59c508183682d92c4199c51922ca33479dee162f8f58ffe203a99
+    digest: sha256:d208d7cfe8fff1d3945628558f8430c766be155dd8cad3fbb0cbe22168b99fa0
   policy-audit-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/policy-audit-service
-    digest: sha256:5767b9cb508be4562d85fd66d0706f3fff83b31b327a1c5def67e86cda429581
+    digest: sha256:6e4af4e99370534a2b2d0c82e74d26c96c0333aa79cad37fec3710969b865986
   redis-publisher-bridge:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-bridge
-    digest: sha256:3fbb878eb8ef0b09d6412801daf22d9a662ee10e2e1b9ba16ad643dc7c35d08d
+    digest: sha256:1a5c78ff81e08bdd28325ac75ea5120eff803ef2fccb4d86d322ec5bfeca84ee
+  redis-publisher-lifecycle-service:
+    repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/redis-publisher-lifecycle-service
+    digest: sha256:e9af6ac3768f68acb96db9bc285a662fd836f60ee6f8e8336afc18af44c1a6d8
   live-transcoder:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/live-transcoder
-    digest: sha256:7a121aa858d96853fa353dbf624ff36e086f548daadd8c8fcdd43e2e80be1b0a
+    digest: sha256:e3c2e95e5a3b211778a6774fc919265c47f430398a18d33ae2e8e6240b6a509c
   mqtt-bridge:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/mqtt-bridge
-    digest: sha256:c590f6427872488fa8e7184834eba1c5c24c47ac003c61a384b2243f2ab7779d
+    digest: sha256:c784a3a510c9dbdd89b72499b6629d7dc99cae0d814014d33ff6e045b7ff7f28
   operations-ledger-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/operations-ledger-service
-    digest: sha256:bf9ab805c2b0540f0be5f6e7dc1a9a3402878434e297c1920dec569ada555f8a
+    digest: sha256:5918682225aa4bd416068ed61ec9bc1ebf770567d9574e5a832c713ea7b74d08
   recordings-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service
-    digest: sha256:c72a0faf287f93e84df5e426e1393436522cfd5e08a33e015846f1a70054f79c
+    digest: sha256:989a26ca7adb2487e09927f9da650948948dcaa2b2f5dd49eca75b7598d6a5a6
   reports-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service
-    digest: sha256:4d3c2af9c70a8192cf9b4369e084e5afa9e0c7ebfa742220b24e59507ff2c84c
+    digest: sha256:d6cf177f1fb709f64b09c094ab68fb4e10a3fff76f2e8199f941beb2202d1c9d
   runtime-config-controller:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller
-    digest: sha256:c853106d5079f86a3a1ae77fd5f43f873aef53b1304327a831f59fe00003601d
+    digest: sha256:ea0d86d75065ed2ecb170882bebfc52cd869e13d42c3d8a45e4b86482536906f
   signaling:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/signaling
-    digest: sha256:77bd573e881d81546bb57ba9ddc887b88fb2af2d42c260d7b055c7a0cf248d7c
+    digest: sha256:7ec20385e92234f55765e567bba91e4e9ee0bb821e16cbf68a70513c924dc205
   topology-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service
-    digest: sha256:6c3d11b27518ff603440f13cbc6c02474abfba4ad191581930d991bba711a24f
+    digest: sha256:535801f5924fa01d51da087ece7d62278a8db1dc656b30971671eeeadfcfad2a
   watchlist-service:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service
-    digest: sha256:39c2492619d49bb8d428edc54c697031291f57992f07bffd9875a8097a0909d1
+    digest: sha256:e6d151c2469fb789dc7252e03a542ad530df2a2aab63d10977fb4878929c98a7
   web:
     repository: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web
-    digest: sha256:ded6dc5e1a59d0f87e7eeaa82ce1d7c444fac008431afa23fcb6bb83bc928c37
+    digest: sha256:c9268d6c0da7fbaca94b6616f119952aebcb7b9c4a990510de841cd26b312965
 
 runtimePlaceholders:
+  internal-http-pki-rotation-nonce: 20260712-policy-audit-owner
   secret-prefix: vevyiz-tenants-premium-cell
   project-id: vevyiz-tenants
+  cluster-dns-ip: 10.53.0.10
+  api-redis-host: '10.176.202.147'
+  api-redis-port: '6379'
   gcs-project-id: vevyiz-tenants
-  env: qa
+  env: prod
   cell-or-tier: premium-cell
   version: latest
   namespace: vevyiz-tenants
@@ -473,10 +654,19 @@ runtimePlaceholders:
   lpr-service-authority-fallback-to-analytics: 'false'
   lpr-service-tls-enabled: 'false'
   operations-ledger-service-tls-enabled: 'false'
+  operations-ledger-authority-enabled: 'true'
+  media-proof-publisher-enabled: 'false'
   recordings-service-tls-enabled: 'false'
   reports-service-tls-enabled: 'false'
   watchlist-service-tls-enabled: 'false'
   forensics-service-tls-enabled: 'false'
+  forensics-processor-enabled: 'true'
+  forensics-processor-base-url: https://kgfaiservices.veyviz.com/api
+  forensics-approved-processor-base-urls: https://kgfaiservices.veyviz.com/api
+  forensics-processor-callback-base-url: https://ingest.veyviz.com
+  forensics-callback-client-id: mock-test
+  forensics-callback-client-ids-by-tenant-json: '{"kgf-studio":"mock-test","pukalakkatt-builders":"pukalakkattil-test"}'
+  forensics-approved-source-hosts: app.veyviz.com,ingest.veyviz.com
   keycloak-allowed-tenants-overlay: kgf-studio,indian-oil-corp,bhive-workspace,pukalakkatt-builders
   neg-api-alerts-name: vevyiz-tenants-ingest-api-gateway-alerts
   neg-api-core-name: vevyiz-tenants-ingest-api-gateway-core
@@ -487,17 +677,27 @@ runtimePlaceholders:
   integration-sync-allowed-webhook-base-urls: https://kgfaiservices.veyviz.com
   topology-sync-allowed-webhook-base-urls: https://kgfaiservices.veyviz.com
   watchlist-sync-allowed-webhook-base-urls: https://kgfaiservices.veyviz.com
-  integration-dispatcher-webhook-egress-cidrs: 8.232.26.9/32
   report-summary-llm-enabled: 'true'
   report-summary-llm-model: gpt-4o-mini
   report-summary-llm-provider: openai
   report-email-enabled: 'true'
   alerts-email-enabled: 'true'
-  alerts-twilio-enabled: 'true'
+  notification-delivery-retention-days: '180'
+  alerts-twilio-enabled: 'false'
+  alerts-whatsapp-provider: aisensy
   alerts-notification-provider-mode: live
-  alerts-smtp-user: 9c0650001@smtp-brevo.com
-  alerts-twilio-account-sid: AC2e9ff10abc1c74dbace39d8b837f06e0
-  alerts-twilio-whatsapp-from: 'whatsapp:+14155238886'
+  alerts-smtp-user: acb0bc001@smtp-brevo.com
+  alerts-aisensy-api-base-url: https://backend.aisensy.com/campaign/t1/api/v2
+  alerts-aisensy-critical-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-default-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-dry-run: 'false'
+  alerts-aisensy-high-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-request-timeout-ms: '5000'
+  alerts-aisensy-send-media-enabled: 'true'
+  alerts-aisensy-snapshot-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-source: veyviz-alerts
+  alerts-twilio-account-sid: ''
+  alerts-twilio-whatsapp-from: ''
   smtp-host: smtp-relay.brevo.com
   smtp-port: '587'
   smtp-secure: 'false'
@@ -530,7 +730,9 @@ runtimePlaceholders:
   analytics-redis-port: '6379'
   watchlist-redis-host: '10.176.202.147'
   watchlist-redis-port: '6379'
+  forensics-redis-ip: '10.176.202.147'
   integration-dispatcher-redis-ip: '10.176.202.147'
+  integration-dispatcher-webhook-egress-cidrs: ''
   live-video-redis-ip: '10.176.202.147'
 tenantCatalog:
   tenants:
@@ -631,8 +833,17 @@ tenantCatalog:
         iam: true
         settings: true
 
+operationsLedgerAuthorityMigration:
+  # Completed and digest-verified in production on 2026-07-10.
+  enabled: false
+  sourceDatabase: veyviz_prod_analytics
+  targetDatabase: veyviz_operations_ledger
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+
 operationsLedgerSeed:
-  enabled: true
+  # Seed completed after the authority migration; normal upgrades must not replay it.
+  enabled: false
   metadata:
     source: helm-production-operations-ledger-seed
     managedBy: veyviz-helm
@@ -705,30 +916,22 @@ operationsLedgerSeed:
 keycloakBootstrap:
   adminUsername: kgf-studio-admin@veyviz.com
   viewerUsername: kgf-studio-user@veyviz.com
-  sharedViewerUsernames:
-    - rahul.raj@gmail.com
   lnprDeniedUsername: kgf-studio-lnpr-denied@veyviz.com
   extraRealms:
     - realm: indian-oil-corp
       displayName: Indian Oil Corp Pump Site
       adminUsername: indianoilcorp-admin@veyviz.com
       viewerUsername: indianoilcorp-viewer@veyviz.com
-      disabledViewerUsernames:
-        - rahul.raj@gmail.com
       lnprDeniedUsername: indianoilcorp-lnpr-denied@veyviz.com
     - realm: bhive-workspace
       displayName: Bhive Workspace Site
       adminUsername: bhive-workspace-admin@veyviz.com
       viewerUsername: bhive-workspace-viewer@veyviz.com
-      disabledViewerUsernames:
-        - rahul.raj@gmail.com
       lnprDeniedUsername: bhive-workspace-lnpr-denied@veyviz.com
     - realm: pukalakkatt-builders
       displayName: Pukalakkatt Builders Site
       adminUsername: pukalakkatt-builders-admin@veyviz.com
       viewerUsername: pukalakkatt-builders-viewer@veyviz.com
-      sharedViewerUsernames:
-        - rahul.raj@gmail.com
       lnprDeniedUsername: pukalakkatt-builders-lnpr-denied@veyviz.com
 
 redisPublisherBridge:
@@ -770,16 +973,33 @@ keycloakAdminPrivateAccess:
 mediaProofPublisher:
   enabled: false
 
+iamService:
+  enabled: true
+  migration:
+    enabled: false
+    sourceDatabase: veyviz_prod_topology
+    nonce: ''
+
+redisPublisherLifecycleService:
+  enabled: true
+  migration:
+    enabled: false
+    sourceDatabase: veyviz_prod_topology
+    nonce: ''
+
 workloadIdentity:
   deriveGoogleServiceAccounts:
     - alerts-service
     - analytics-service
     - api-gateway-alerts
     - api-gateway-core
-    - cloud-processor
     - device-identity-service
+    - device-identity-migration
+    - forensics-dependency-facade
     - forensics-service
     - integration-dispatcher
+    - iam-service
+    - iam-migration
     - keycloak
     - lpr-service
     - legal-service
@@ -787,11 +1007,15 @@ workloadIdentity:
     - live-transcoder
     - mediamtx
     - mqtt-bridge
+    - mongodb
     - operations-ledger-service
+    - operations-ledger-migration
     - recordings-service
     - reports-service
     - redis-publisher-bridge
     - redis-publisher-gateway
+    - redis-publisher-lifecycle-service
+    - redis-publisher-lifecycle-migration
     - runtime-config-controller
     - signaling
     - topology-service

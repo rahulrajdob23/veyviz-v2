@@ -339,6 +339,7 @@ async function forward(req: NextRequest, ctx: RouteContext) {
   copyForwardedHeader(req, upstreamHeaders, 'x-forwarded-for');
   copyForwardedHeader(req, upstreamHeaders, 'x-forwarded-host');
   copyForwardedHeader(req, upstreamHeaders, 'x-forwarded-proto');
+  copyForwardedHeader(req, upstreamHeaders, 'idempotency-key');
   if (contentType) upstreamHeaders.set('Content-Type', contentType);
   if (accept) upstreamHeaders.set('Accept', accept);
   if (range) upstreamHeaders.set('Range', range);

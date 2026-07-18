@@ -23,6 +23,7 @@ data:
     const apiClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_API');
     const bridgeClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_BRIDGE');
     const e2eClientSecret = requiredEnv('KEYCLOAK_CLIENT_SECRET_E2E');
+    const mobileNativeClientSecret = readSecretFile(requiredEnv('MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE'));
     const realmDisplayName = env('KEYCLOAK_REALM_DISPLAY_NAME', realm);
     const loginTheme = env('KEYCLOAK_LOGIN_THEME', 'veyviz');
     const masterRealmFrontendUrl = env('KEYCLOAK_MASTER_FRONTEND_URL', '').replace(/\/$/, '');
@@ -37,6 +38,10 @@ data:
     const bootstrapDisabledViewerUsernames = listEnv('KEYCLOAK_BOOTSTRAP_DISABLED_VIEWER_USERNAMES');
     const bootstrapLnprDeniedUsername = env('KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME', '');
     const bootstrapLnprDeniedPassword = env('KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD', '');
+    const mobileApiEnabled = env('MOBILE_API_V1_ENABLED', 'false') === 'true';
+    const mobileNativeCredentialLoginEnabled = env('MOBILE_NATIVE_CREDENTIAL_CLIENT_ENABLED', 'false') === 'true';
+    const mobileNativeCredentialLoginAllowedTenants = listEnv('MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS');
+    const mobileNativeCredentialLoginEnabledForRealm = mobileNativeCredentialLoginEnabled && mobileNativeCredentialLoginAllowedTenants.includes(realm);
     const internalServiceToken = readSecretFile(requiredEnv('INTERNAL_SERVICE_TOKEN_FILE'));
 
     const fallbackAdminPermissionKeys = [
@@ -437,19 +442,25 @@ data:
 
     function clientRepresentation(clientId, secret, options = {}) {
       const isWeb = clientId === 'hub-web';
+      const isMobile = clientId === 'hub-mobile';
+      const isNativeMobile = clientId === 'hub-mobile-native-direct';
       return {
         clientId,
         name: clientId,
         enabled: true,
         protocol: 'openid-connect',
-        publicClient: false,
-        clientAuthenticatorType: 'client-secret',
-        secret,
-        standardFlowEnabled: isWeb,
+        publicClient: isMobile,
+        clientAuthenticatorType: isMobile ? undefined : 'client-secret',
+        secret: isMobile ? undefined : secret,
+        standardFlowEnabled: isWeb || isMobile,
         implicitFlowEnabled: false,
         directAccessGrantsEnabled: options.directAccessGrantsEnabled === true,
         serviceAccountsEnabled: options.serviceAccountsEnabled === true,
-        redirectUris: isWeb ? [`https://${appHost}/api/auth/callback/keycloak`] : [],
+        redirectUris: isWeb
+          ? [`https://${appHost}/api/auth/callback/keycloak`]
+          : isMobile
+            ? ['veyviz://auth/callback']
+            : [],
         webOrigins: isWeb ? [`https://${appHost}`] : [],
         baseUrl: isWeb ? `https://${appHost}` : undefined,
         rootUrl: isWeb ? `https://${appHost}` : undefined,
@@ -457,6 +468,11 @@ data:
           ? {
               'post.logout.redirect.uris': `https://${appHost}/*`,
             }
+          : isMobile
+            ? {
+                'pkce.code.challenge.method': 'S256',
+                'post.logout.redirect.uris': 'veyviz://auth/callback',
+              }
           : undefined,
         protocolMappers: [
           {
@@ -486,7 +502,7 @@ data:
           },
         ],
         defaultClientScopes: ['openid', 'profile', 'email', 'roles', 'web-origins'],
-        optionalClientScopes: [],
+        optionalClientScopes: isMobile || isNativeMobile ? ['offline_access'] : [],
       };
     }
 
@@ -529,6 +545,23 @@ data:
       }
     }
 
+    async function ensureOptionalClientScopes(clientUuid, scopeNames) {
+      if (!scopeNames?.length) return;
+      const available = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/client-scopes`);
+      const assigned = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/optional-client-scopes`);
+      const assignedNames = new Set((assigned ?? []).map((scope) => scope?.name).filter(Boolean));
+      for (const scopeName of scopeNames) {
+        if (assignedNames.has(scopeName)) continue;
+        const scope = (available ?? []).find((candidate) => candidate?.name === scopeName);
+        if (!scope?.id) throw new Error(`client scope ${scopeName} is unavailable in realm ${realm}`);
+        await adminFetch(
+          `/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/optional-client-scopes/${encodeURIComponent(scope.id)}`,
+          { method: 'PUT' },
+          [204],
+        );
+      }
+    }
+
     async function ensureClient(clientId, secret, options) {
       const matches = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients?clientId=${encodeURIComponent(clientId)}`);
       const representation = clientRepresentation(clientId, secret, options);
@@ -539,6 +572,7 @@ data:
           body: JSON.stringify(existingClientUpdateRepresentation(representation)),
         }, [204]);
         await ensureClientProtocolMappers(matches[0].id, representation.protocolMappers);
+        await ensureOptionalClientScopes(matches[0].id, representation.optionalClientScopes);
         return matches[0].id;
       }
       await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients`, {
@@ -551,6 +585,7 @@ data:
         throw new Error(`client ${clientId} was not created`);
       }
       await ensureClientProtocolMappers(created[0].id, representation.protocolMappers);
+      await ensureOptionalClientScopes(created[0].id, representation.optionalClientScopes);
       return created[0].id;
     }
 
@@ -760,9 +795,23 @@ data:
           'x-internal-token': internalServiceToken,
         },
         body: JSON.stringify({
-          tenantId: realm,
+          tenantId: 'platform',
           actorId: adminSub,
           permissions: permissions.map(permissionInput),
+          roles: [],
+          bindings: [],
+        }),
+      }, [200, 201]);
+      await fetchJson(`${gatewayBaseUrl}/internal/iam/demo-access-bootstrap`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-internal-token': internalServiceToken,
+        },
+        body: JSON.stringify({
+          tenantId: realm,
+          actorId: adminSub,
+          permissions: [],
           roles,
           bindings,
         }),
@@ -780,8 +829,17 @@ data:
       await ensureClient('hub-api', apiClientSecret);
       await ensureClient('hub-bridge', bridgeClientSecret, { serviceAccountsEnabled: true });
       await ensureClient('hub-web', webClientSecret);
+      if (mobileApiEnabled) {
+        await ensureClient('hub-mobile', undefined, {
+          publicClient: true,
+          directAccessGrantsEnabled: false,
+        });
+      }
       await ensureClient('hub-e2e', e2eClientSecret, { directAccessGrantsEnabled: true });
       await ensureRealmRole('admin');
+      await ensureClient('hub-mobile-native-direct', mobileNativeClientSecret, {
+        directAccessGrantsEnabled: mobileNativeCredentialLoginEnabledForRealm,
+      });
       await ensureRealmRole('viewer');
       const adminSub = await ensureUser(bootstrapAdminUsername, bootstrapAdminPassword, ['admin']);
       const viewerSub = await ensureUser(bootstrapViewerUsername, bootstrapViewerPassword, ['viewer']);
@@ -874,10 +932,18 @@ spec:
               value: {{ .Values.keycloakBootstrap.ssoSessionMaxLifespanSeconds | quote }}
             - name: APP_HOST
               value: {{ .Values.tenant.domains.hub | quote }}
+            - name: MOBILE_API_V1_ENABLED
+              value: {{ ternary "true" "false" (.Values.mobileApi.enabled | default false) | quote }}
             - name: KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME
               value: {{ .Values.keycloakBootstrap.adminUsername | quote }}
             - name: KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME
               value: {{ .Values.keycloakBootstrap.viewerUsername | quote }}
+            - name: MOBILE_NATIVE_CREDENTIAL_CLIENT_ENABLED
+              value: {{ ternary "true" "false" (.Values.mobileApi.nativeCredentialClientEnabled | default false) | quote }}
+            - name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS
+              value: {{ join "," (.Values.mobileApi.nativeCredentialLoginAllowedTenants | default list) | quote }}
+            - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_MOBILE_NATIVE_DIRECT_CLIENT_SECRET
             - name: KEYCLOAK_BOOTSTRAP_SHARED_VIEWER_USERNAMES
               value: {{ join "," (.Values.keycloakBootstrap.sharedViewerUsernames | default list) | quote }}
             - name: KEYCLOAK_BOOTSTRAP_DISABLED_VIEWER_USERNAMES
@@ -958,7 +1024,7 @@ spec:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: api-gateway-core-secret-manager-placeholder
+              secretProviderClass: api-gateway-core-secret-manager-owner-v2
 {{- $primaryRealm := include "veyviz-hub.defaultTenantRealm" . }}
 {{- $extraRealms := dict }}
 {{- range .Values.keycloakBootstrap.extraRealms }}
@@ -1034,10 +1100,18 @@ spec:
               value: {{ $.Values.keycloakBootstrap.ssoSessionMaxLifespanSeconds | quote }}
             - name: APP_HOST
               value: {{ $.Values.tenant.domains.hub | quote }}
+            - name: MOBILE_API_V1_ENABLED
+              value: {{ ternary "true" "false" ($.Values.mobileApi.enabled | default false) | quote }}
             - name: KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME
               value: {{ default (printf "admin-%s@veyviz.com" $realm) $realmConfig.adminUsername | quote }}
             - name: KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME
               value: {{ default (printf "viewer-%s@veyviz.com" $realm) $realmConfig.viewerUsername | quote }}
+            - name: MOBILE_NATIVE_CREDENTIAL_CLIENT_ENABLED
+              value: {{ ternary "true" "false" ($.Values.mobileApi.nativeCredentialClientEnabled | default false) | quote }}
+            - name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS
+              value: {{ join "," ($.Values.mobileApi.nativeCredentialLoginAllowedTenants | default list) | quote }}
+            - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_MOBILE_NATIVE_DIRECT_CLIENT_SECRET
             - name: KEYCLOAK_BOOTSTRAP_SHARED_VIEWER_USERNAMES
               value: {{ join "," ($realmConfig.sharedViewerUsernames | default list) | quote }}
             - name: KEYCLOAK_BOOTSTRAP_DISABLED_VIEWER_USERNAMES
@@ -1118,6 +1192,6 @@ spec:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: api-gateway-core-secret-manager-placeholder
+              secretProviderClass: api-gateway-core-secret-manager-owner-v2
 {{- end }}
 {{- end }}

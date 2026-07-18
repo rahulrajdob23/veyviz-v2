@@ -20,7 +20,16 @@ export const DASHBOARD_MESSAGES = {
         reportAccessDeniedDescription: 'You do not have permission to send reports.',
         reportFailedTitle: 'Failed to send report',
         reportFailedDescription: 'Unable to trigger report generation right now.',
-        noRecipientsConfigured: 'no recipients configured',
+        reportSentTitle: 'Report queued',
+        reportSentDescription: 'A delivery job was created for the configured recipients.',
+        reportMissingIdDescription: 'The report service did not return a tracking identifier.',
+        reportAcceptedTitle: 'Accepted by mail provider',
+        reportAcceptedDescription:
+          'The mail provider accepted the message. Recipient delivery is not yet confirmed.',
+        reportRetryingTitle: 'Delivery delayed — retrying',
+        reportRetryingDescription: 'The delivery job will retry automatically.',
+        reportDeliveryFailedTitle: 'Delivery failed',
+        reportDeliveryFailedDescription: 'The mail provider did not accept the report.',
       },
       occupancy: {
         title: 'Total Mall Occupancy',
@@ -89,6 +98,7 @@ export const DASHBOARD_MESSAGES = {
         floorPlanAlt: '{floorName} floor plan',
         noRegisteredZones: 'No zones registered for this floor.',
         registerZonesInInventory: 'Register zones in Inventory',
+        noCamerasMapped: 'No cameras are mapped to this floor yet.',
       },
       alertsPanel: {
         alerts: 'Alerts',
@@ -131,8 +141,26 @@ export const DASHBOARD_MESSAGES = {
       alertSheet: {
         floor: 'Floor',
         openLiveFeed: 'Open Live Feed',
+        openSnapshotPreview: 'Open alert snapshot preview',
+        snapshotTitle: 'Alert snapshot',
+        snapshotAlt: 'Alert snapshot full-size preview',
+        recordingClipTitle: 'Alert recording clip',
+        mediaUnavailable: 'Media unavailable',
         viewRecordingClip: 'View alert recording clip',
+        deliveryTitle: 'Delivery',
+        deliveryLoading: 'Loading delivery proof...',
+        noDeliveryConfigured: 'No delivery configured.',
+        deliveryProviderId: 'id {id}',
+        deliveryAcceptedAt: 'accepted {value}',
+        deliveryFailedAt: 'failed {value}',
+        deliveryLastAttemptAt: 'last {value}',
         close: 'Close',
+      },
+      accessDenied: {
+        title: 'Dashboard Access Denied',
+        message:
+          'Your account is missing one or more required dashboard permissions. Contact your administrator.',
+        action: 'Retry dashboard',
       },
       floatingPlayer: {
         agent: 'Agent {agentId}',
@@ -226,8 +254,24 @@ export const DASHBOARD_MESSAGES = {
           '\u0641\u0634\u0644 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u0631\u064a\u0631',
         reportFailedDescription:
           '\u062a\u0639\u0630\u0631 \u062a\u0634\u063a\u064a\u0644 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062a\u0642\u0631\u064a\u0631 \u0627\u0644\u0622\u0646.',
-        noRecipientsConfigured:
-          '\u0644\u0627 \u064a\u0648\u062c\u062f \u0645\u0633\u062a\u0644\u0645\u0648\u0646 \u0645\u0636\u0628\u0648\u0637\u0648\u0646',
+        reportSentTitle:
+          '\u062a\u0645\u062a \u062c\u062f\u0648\u0644\u0629 \u0627\u0644\u062a\u0642\u0631\u064a\u0631',
+        reportSentDescription:
+          '\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u0645\u0647\u0645\u0629 \u062a\u0633\u0644\u064a\u0645 \u0644\u0644\u0645\u0633\u062a\u0644\u0645\u064a\u0646 \u0627\u0644\u0645\u0643\u0648\u0651\u0646\u064a\u0646.',
+        reportMissingIdDescription:
+          '\u0644\u0645 \u062a\u064f\u0639\u0650\u062f \u062e\u062f\u0645\u0629 \u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631 \u0645\u0639\u0631\u0641 \u062a\u062a\u0628\u0639.',
+        reportAcceptedTitle:
+          '\u0642\u0628\u0644 \u0645\u0632\u0648\u062f \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0631\u0633\u0627\u0644\u0629',
+        reportAcceptedDescription:
+          '\u0642\u0628\u0644 \u0645\u0632\u0648\u062f \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0631\u0633\u0627\u0644\u0629\u060c \u0648\u0644\u0645 \u064a\u062a\u0645 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u0644\u0644\u0645\u0633\u062a\u0644\u0645 \u0628\u0639\u062f.',
+        reportRetryingTitle:
+          '\u062a\u0623\u062e\u0631 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u2014 \u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629',
+        reportRetryingDescription:
+          '\u0633\u062a\u0639\u064a\u062f \u0645\u0647\u0645\u0629 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629 \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627.',
+        reportDeliveryFailedTitle:
+          '\u0641\u0634\u0644 \u0627\u0644\u062a\u0633\u0644\u064a\u0645',
+        reportDeliveryFailedDescription:
+          '\u0644\u0645 \u064a\u0642\u0628\u0644 \u0645\u0632\u0648\u062f \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u062a\u0642\u0631\u064a\u0631.',
       },
       occupancy: {
         title:
@@ -326,6 +370,8 @@ export const DASHBOARD_MESSAGES = {
           '\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0646\u0627\u0637\u0642 \u0645\u0633\u062c\u0644\u0629 \u0644\u0647\u0630\u0627 \u0627\u0644\u0637\u0627\u0628\u0642.',
         registerZonesInInventory:
           '\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u0645\u0646\u0627\u0637\u0642 \u0641\u064a \u0627\u0644\u062c\u0631\u062f',
+        noCamerasMapped:
+          '\u0644\u0627 \u062a\u0648\u062c\u062f \u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0645\u0631\u0628\u0648\u0637\u0629 \u0628\u0647\u0630\u0627 \u0627\u0644\u0637\u0627\u0628\u0642 \u062d\u062a\u0649 \u0627\u0644\u0622\u0646.',
       },
       alertsPanel: {
         alerts: '\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a',
@@ -381,9 +427,35 @@ export const DASHBOARD_MESSAGES = {
         floor: '\u0627\u0644\u0637\u0627\u0628\u0642',
         openLiveFeed:
           '\u0641\u062a\u062d \u0627\u0644\u0628\u062b \u0627\u0644\u0645\u0628\u0627\u0634\u0631',
+        openSnapshotPreview:
+          '\u0641\u062a\u062d \u0645\u0639\u0627\u064a\u0646\u0629 \u0644\u0642\u0637\u0629 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
+        snapshotTitle: '\u0644\u0642\u0637\u0629 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
+        snapshotAlt:
+          '\u0645\u0639\u0627\u064a\u0646\u0629 \u0643\u0627\u0645\u0644\u0629 \u0627\u0644\u062d\u062c\u0645 \u0644\u0644\u0642\u0637\u0629 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
+        recordingClipTitle:
+          '\u0645\u0642\u0637\u0639 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
+        mediaUnavailable:
+          '\u0627\u0644\u0648\u0633\u064a\u0637 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
         viewRecordingClip:
           '\u0639\u0631\u0636 \u0645\u0642\u0637\u0639 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
+        deliveryTitle: '\u0627\u0644\u062a\u0633\u0644\u064a\u0645',
+        deliveryLoading:
+          '\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0625\u062b\u0628\u0627\u062a \u0627\u0644\u062a\u0633\u0644\u064a\u0645...',
+        noDeliveryConfigured:
+          '\u0644\u0627 \u064a\u0648\u062c\u062f \u062a\u0633\u0644\u064a\u0645 \u0645\u0643\u0648\u0651\u0646.',
+        deliveryProviderId: '\u0645\u0639\u0631\u0641 {id}',
+        deliveryAcceptedAt: '\u062a\u0645 \u0627\u0644\u0642\u0628\u0648\u0644 {value}',
+        deliveryFailedAt: '\u0641\u0634\u0644 {value}',
+        deliveryLastAttemptAt: '\u0622\u062e\u0631 \u0645\u062d\u0627\u0648\u0644\u0629 {value}',
         close: '\u0625\u063a\u0644\u0627\u0642',
+      },
+      accessDenied: {
+        title:
+          '\u062a\u0645 \u0631\u0641\u0636 \u0627\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062d\u0643\u0645',
+        message:
+          '\u064a\u0641\u062a\u0642\u0631 \u062d\u0633\u0627\u0628\u0643 \u0625\u0644\u0649 \u0648\u0627\u062d\u062f \u0623\u0648 \u0623\u0643\u062b\u0631 \u0645\u0646 \u0623\u0630\u0648\u0646\u0627\u062a \u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062d\u0643\u0645 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629. \u062a\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0633\u0624\u0648\u0644.',
+        action:
+          '\u0625\u0639\u0627\u062f\u0629 \u0645\u062d\u0627\u0648\u0644\u0629 \u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062d\u0643\u0645',
       },
       floatingPlayer: {
         agent: '\u0627\u0644\u0648\u0643\u064a\u0644 {agentId}',

@@ -40,6 +40,7 @@ export async function GET(req: NextRequest) {
   upstreamUrl.searchParams.set('agentId', agentId);
   upstreamUrl.searchParams.set('cameraId', cameraId);
   upstreamUrl.searchParams.set('variant', variant);
+  upstreamUrl.searchParams.set('protocol', 'rtsp');
 
   let upstream: Response;
   try {

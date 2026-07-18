@@ -25,106 +25,304 @@ const session = {
   accessToken: 'access-redacted',
   refreshToken: 'refresh-redacted',
   sessionId: 'session-1',
+  principalId: 'principal-1',
   deviceId: 'device-1',
   tenantId: 'tenant-a',
+  expiresAt: '2030-01-01T00:00:00.000Z',
 };
 
-test('defers a cold tap until auth and navigates only to the backend-resolved target', async () => {
+function notification(resourceType = 'alert', resourceId = 'resource-1', overrides = {}) {
+  return {
+    id: 'notification-1',
+    type: resourceType,
+    tenantId: 'tenant-a',
+    title: 'Authorized event',
+    message: 'Open securely',
+    source: 'Site A',
+    resource: { resourceType, resourceId },
+    scope: { cameraId: 'camera-1', siteId: 'site-a' },
+    category: 'critical',
+    severity: 'high',
+    read: false,
+    ...overrides,
+  };
+}
+
+function resolution(resourceType = 'alert', resourceId = 'resource-1', overrides = {}) {
+  return {
+    ok: true,
+    data: {
+      notification: notification(resourceType, resourceId, overrides.notification),
+      target: { resourceType, resourceId },
+      ...overrides.data,
+    },
+    meta: {},
+  };
+}
+
+function memoryStorage(seed = {}) {
+  const values = new Map(Object.entries(seed));
+  return {
+    values,
+    async getItemAsync(key) {
+      return values.get(key) ?? null;
+    },
+    async setItemAsync(key, value) {
+      values.set(key, value);
+    },
+    async deleteItemAsync(key) {
+      values.delete(key);
+    },
+  };
+}
+
+function runtimeHarness(options = {}) {
   const NativeNotificationTapRuntime = loadRuntime();
-  let storedSession = null;
+  let storedSession = options.session ?? null;
   const calls = [];
+  const storage = options.storage ?? memoryStorage();
   const runtime = new NativeNotificationTapRuntime({
     sessionRuntime: { loadSession: async () => storedSession },
+    pendingStorage: storage,
+    currentSiteId: () => options.currentSiteId ?? 'site-a',
+    clock: () => new Date(options.now ?? '2029-01-01T00:00:00.000Z'),
     api: {
       resolveNotification: async (authenticatedSession, notificationId) => {
         calls.push({ authenticatedSession, notificationId });
-        return {
-          ok: true,
-          data: { target: { resourceType: 'alert', resourceId: 'alert-9' } },
-          meta: {},
-        };
+        return options.resolve?.(authenticatedSession, notificationId) ?? resolution();
       },
     },
   });
+  return {
+    runtime,
+    storage,
+    calls,
+    setSession(value) {
+      storedSession = value;
+    },
+  };
+}
 
+test('defers an opaque cold link and resumes after authentication independent of push', async () => {
+  const harness = runtimeHarness();
   assert.deepEqual(
-    JSON.parse(JSON.stringify(await runtime.handleColdStartTap({ notificationId: 'notification-1' }))),
+    JSON.parse(
+      JSON.stringify(
+        await harness.runtime.handleColdStartTap({ notificationId: 'notification-1' }),
+      ),
+    ),
     { status: 'deferred', notificationId: 'notification-1', source: 'cold' },
   );
-  assert.equal(calls.length, 0);
-
-  storedSession = session;
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(await runtime.resumeDeferredTapAfterAuthentication(session))),
-    {
-      status: 'resolved',
-      notificationId: 'notification-1',
-      target: {
-        resourceType: 'alert',
-        resourceId: 'alert-9',
-        screenId: 'e03-alert-detail-investigation',
-      },
-    },
-  );
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].authenticatedSession, session);
+  assert.equal(harness.calls.length, 0);
+  harness.setSession(session);
+  const result = await harness.runtime.resumeDeferredTapAfterAuthentication(session);
+  assert.equal(result.status, 'resolved');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.target)), {
+    resourceType: 'alert',
+    resourceId: 'resource-1',
+    screenId: 'e03-alert-detail-investigation',
+    tenantId: 'tenant-a',
+    siteId: 'site-a',
+  });
+  assert.equal(harness.storage.values.size, 0);
 });
 
-test('ignores invalid taps and backend responses without a permitted target', async () => {
-  const NativeNotificationTapRuntime = loadRuntime();
-  let calls = 0;
-  const runtime = new NativeNotificationTapRuntime({
-    sessionRuntime: { loadSession: async () => session },
-    api: {
-      resolveNotification: async () => {
-        calls += 1;
-        return { ok: true, data: { target: { resourceType: 'admin', resourceId: 'user-1' } }, meta: {} };
-      },
-    },
+test('maps every permitted target kind with exact tenant and site scope', async () => {
+  const expectedScreens = {
+    alert: 'e03-alert-detail-investigation',
+    camera: 'd05-camera-detail',
+    recording: 'g01-recordings-browser',
+    lnpr: 'f04-plate-visit-detail-standard',
+  };
+  for (const [kind, screenId] of Object.entries(expectedScreens)) {
+    const harness = runtimeHarness({ session, resolve: () => resolution(kind, `${kind}-1`) });
+    const result = await harness.runtime.handleWarmTap({ notificationId: `notification-${kind}` });
+    assert.equal(result.status, 'resolved');
+    assert.deepEqual(JSON.parse(JSON.stringify(result.target)), {
+      resourceType: kind,
+      resourceId: `${kind}-1`,
+      screenId,
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+    });
+  }
+});
+
+test('accepts requester-scoped report lifecycle taps as intentional non-navigation', async () => {
+  const harness = runtimeHarness({
+    session,
+    resolve: () =>
+      resolution('report-delivery', 'delivery-job-1', {
+        notification: {
+          type: 'report-delivery',
+          source: 'Reports',
+          category: 'reports',
+          severity: 'warning',
+          scope: { cameraId: null, siteId: null },
+        },
+      }),
   });
+  const result = await harness.runtime.handleWarmTap({ notificationId: 'notification-report' });
 
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), {
+    status: 'informational',
+    notificationId: 'notification-report',
+    resourceType: 'report-delivery',
+  });
+  assert.equal(harness.storage.values.size, 0);
+});
+
+test('restores only the bounded opaque pending id after process restart', async () => {
+  const storage = memoryStorage();
+  const first = runtimeHarness({ storage });
+  await first.runtime.handleColdStartTap({ notificationId: 'opaque-notification' });
+  const serialized = [...storage.values.values()][0];
+  assert.equal(serialized.includes('resource-1'), false);
+  assert.equal(serialized.includes('access-redacted'), false);
+
+  const second = runtimeHarness({ storage, session });
+  const result = await second.runtime.resumeDeferredTapAfterAuthentication(session);
+  assert.equal(result.status, 'resolved');
+  assert.equal(second.calls[0].notificationId, 'opaque-notification');
+});
+
+test('requires explicit site switch and re-authorizes after the handoff', async () => {
+  const harness = runtimeHarness({ session, currentSiteId: 'site-b' });
+  const first = await harness.runtime.handleWarmTap({ notificationId: 'notification-cross-site' });
+  assert.equal(first.status, 'site-switch-required');
+  assert.equal(first.target.siteId, 'site-a');
+  assert.equal(harness.storage.values.size, 1);
+
+  const resumed = await harness.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a');
+  assert.equal(resumed.status, 'resolved');
+  assert.equal(harness.calls.length, 2);
+  assert.equal(harness.storage.values.size, 0);
+});
+
+test('rejects cross-tenant and mismatched target responses', async () => {
+  const crossTenant = runtimeHarness({
+    session,
+    resolve: () => resolution('alert', 'alert-1', { notification: { tenantId: 'tenant-b' } }),
+  });
   assert.deepEqual(
-    JSON.parse(JSON.stringify(await runtime.handleWarmTap({ notificationId: '../unsafe' }))),
-    { status: 'ignored', reason: 'invalid-notification-id' },
+    JSON.parse(
+      JSON.stringify(await crossTenant.runtime.handleWarmTap({ notificationId: 'notification-x' })),
+    ),
+    { status: 'ignored', reason: 'cross-tenant-target' },
   );
-  assert.equal(calls, 0);
 
+  const confusedTarget = runtimeHarness({
+    session,
+    resolve: () => ({
+      ...resolution('alert', 'alert-1'),
+      data: {
+        notification: notification('alert', 'alert-2'),
+        target: { resourceType: 'camera', resourceId: 'camera-1' },
+      },
+    }),
+  });
   assert.deepEqual(
-    JSON.parse(JSON.stringify(await runtime.handleWarmTap({ notificationId: 'notification-2' }))),
+    JSON.parse(
+      JSON.stringify(
+        await confusedTarget.runtime.handleWarmTap({ notificationId: 'notification-y' }),
+      ),
+    ),
     { status: 'ignored', reason: 'no-permitted-target' },
   );
-  assert.equal(calls, 1);
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(await runtime.resumeDeferredTapAfterAuthentication(session))),
-    { status: 'ignored', reason: 'no-pending-tap' },
-  );
 });
 
-test('retains retryable resolution failures but clears denied taps', async () => {
-  const NativeNotificationTapRuntime = loadRuntime();
-  let retryable = true;
-  const runtime = new NativeNotificationTapRuntime({
-    sessionRuntime: { loadSession: async () => session },
-    api: {
-      resolveNotification: async () => ({
-        ok: false,
-        error: {
-          code: retryable ? 'MOBILE_UPSTREAM_UNAVAILABLE' : 'MOBILE_PERMISSION_DENIED',
-          message: 'Resolution unavailable.',
-          retryable,
-        },
-        meta: {},
-      }),
-    },
-  });
-
-  const retryResult = await runtime.handleWarmTap({ notificationId: 'notification-3' });
-  assert.equal(retryResult.status, 'error');
-  retryable = false;
-  const deniedResult = await runtime.resumeDeferredTapAfterAuthentication(session);
-  assert.equal(deniedResult.status, 'error');
+test('rejects a restored pending tap bound to another account or session', async () => {
+  const storage = memoryStorage();
+  const first = runtimeHarness({ storage, session, currentSiteId: 'site-b' });
+  await first.runtime.handleWarmTap({ notificationId: 'notification-bound' });
+  const otherSession = { ...session, principalId: 'principal-2', sessionId: 'session-2' };
+  const second = runtimeHarness({ storage, session: otherSession });
   assert.deepEqual(
-    JSON.parse(JSON.stringify(await runtime.resumeDeferredTapAfterAuthentication(session))),
+    JSON.parse(
+      JSON.stringify(await second.runtime.resumeDeferredTapAfterAuthentication(otherSession)),
+    ),
+    { status: 'ignored', reason: 'stale-session' },
+  );
+  assert.equal(storage.values.size, 0);
+});
+
+test('expires stale pending ids and rejects expired sessions before network resolution', async () => {
+  const storage = memoryStorage({
+    'veyviz.mobile.pending-notification.v1': JSON.stringify({
+      version: 1,
+      notificationId: 'notification-old',
+      source: 'cold',
+      createdAt: Date.parse('2028-01-01T00:00:00.000Z'),
+    }),
+  });
+  const stale = runtimeHarness({ storage, session });
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(await stale.runtime.resumeDeferredTapAfterAuthentication(session))),
     { status: 'ignored', reason: 'no-pending-tap' },
   );
+
+  const expiredSession = { ...session, expiresAt: '2028-01-01T00:00:00.000Z' };
+  const expired = runtimeHarness({ session: expiredSession });
+  const result = await expired.runtime.handleWarmTap({ notificationId: 'notification-expired' });
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'MOBILE_SESSION_EXPIRED');
+  assert.equal(expired.calls.length, 0);
+});
+
+test('retains retryable failures and clears terminal denial or explicit cancellation', async () => {
+  let retryable = true;
+  const harness = runtimeHarness({
+    session,
+    resolve: () => ({
+      ok: false,
+      error: {
+        code: retryable ? 'MOBILE_UPSTREAM_UNAVAILABLE' : 'MOBILE_PERMISSION_DENIED',
+        message: 'Resolution unavailable.',
+        retryable,
+      },
+      meta: {},
+    }),
+  });
+  assert.equal(
+    (await harness.runtime.handleWarmTap({ notificationId: 'notification-retry' })).status,
+    'error',
+  );
+  assert.equal(harness.storage.values.size, 1);
+  retryable = false;
+  assert.equal(
+    (await harness.runtime.resumeDeferredTapAfterAuthentication(session)).status,
+    'error',
+  );
+  assert.equal(harness.storage.values.size, 0);
+
+  const cancelled = runtimeHarness();
+  await cancelled.runtime.handleColdStartTap({ notificationId: 'notification-cancel' });
+  await cancelled.runtime.clearDeferredTap();
+  assert.equal(cancelled.storage.values.size, 0);
+});
+
+test('newer intent supersedes an older in-flight resolver without stale navigation', async () => {
+  const NativeNotificationTapRuntime = loadRuntime();
+  const resolvers = [];
+  const runtime = new NativeNotificationTapRuntime({
+    sessionRuntime: { loadSession: async () => session },
+    pendingStorage: memoryStorage(),
+    currentSiteId: () => 'site-a',
+    clock: () => new Date('2029-01-01T00:00:00.000Z'),
+    api: {
+      resolveNotification: async (_session, id) =>
+        new Promise((resolve) => resolvers.push({ id, resolve })),
+    },
+  });
+  const oldResult = runtime.handleWarmTap({ notificationId: 'notification-old' });
+  await new Promise((resolve) => setImmediate(resolve));
+  const newResult = runtime.handleWarmTap({ notificationId: 'notification-new' });
+  await new Promise((resolve) => setImmediate(resolve));
+  resolvers[0].resolve(resolution('alert', 'alert-old'));
+  assert.deepEqual(JSON.parse(JSON.stringify(await oldResult)), {
+    status: 'ignored',
+    reason: 'no-pending-tap',
+  });
+  resolvers[1].resolve(resolution('alert', 'alert-new'));
+  assert.equal((await newResult).status, 'resolved');
 });

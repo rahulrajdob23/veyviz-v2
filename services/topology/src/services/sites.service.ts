@@ -28,7 +28,14 @@ export class SitesService {
       .sort({ name: 1 })
       .lean()
       .exec()) as Array<SiteEntity>;
-    return { data: docs.map((doc) => ({ id: doc.id, name: doc.name, groupId: doc.groupId })) };
+    return {
+      data: docs.map((doc) => ({
+        id: doc.id,
+        tenantId: doc.tenantId,
+        name: doc.name,
+        groupId: doc.groupId,
+      })),
+    };
   }
 
   async upsert(input: Record<string, unknown>, tenantId: string) {
@@ -66,12 +73,22 @@ export class SitesService {
 
     await this.topologySyncOutbox.withTransaction('site delete', async (session) => {
       const [site, agents] = await Promise.all([
-        this.siteModel.findOne({ id: trimmed, tenantId }).session(session).lean<SiteEntity | null>().exec(),
-        this.agentModel.find({ tenantId, siteId: trimmed }, { id: 1 }).session(session).lean<Array<Pick<AgentEntity, 'id'>>>().exec(),
+        this.siteModel
+          .findOne({ id: trimmed, tenantId })
+          .session(session)
+          .lean<SiteEntity | null>()
+          .exec(),
+        this.agentModel
+          .find({ tenantId, siteId: trimmed }, { id: 1 })
+          .session(session)
+          .lean<Array<Pick<AgentEntity, 'id'>>>()
+          .exec(),
       ]);
       const agentIds = agents.map((agent) => agent.id).filter(Boolean);
       const zoneFilter =
-        agentIds.length > 0 ? { tenantId, floorId: { $in: agentIds } } : { tenantId, floorId: { $in: [] } };
+        agentIds.length > 0
+          ? { tenantId, floorId: { $in: agentIds } }
+          : { tenantId, floorId: { $in: [] } };
       const cameraFilter =
         agentIds.length > 0
           ? {

@@ -8,6 +8,68 @@ function chainLean<T>(value: T) {
 }
 
 describe('LprAuthorityService', () => {
+  function makeDurableDecisionService() {
+    const session: Record<string, any> = {
+      _id: 'session-object-1',
+      id: 'visit-1',
+      tenantId: 'tenant-a',
+      plateText: 'MH 12 AB 1234',
+      cameraId: 'cam-1',
+      entryAt: 1_800_000_000_000,
+      operatorActions: [],
+      visitorLog: [],
+    };
+    const updateOne = jest.fn(async (query: any, update: any) => {
+      if (query.tenantId !== session.tenantId) return { modifiedCount: 0 };
+      const pushed = update?.$push?.operatorActions;
+      if (pushed) {
+        const key = query.operatorActions?.$not?.$elemMatch;
+        const duplicate = session.operatorActions.some(
+          (entry: any) =>
+            entry.action === key?.action &&
+            entry.principalId === key?.principalId &&
+            entry.idempotencyKey === key?.idempotencyKey,
+        );
+        if (duplicate) return { modifiedCount: 0 };
+        session.operatorActions.push(pushed);
+        if (update.$set?.disposition) session.disposition = update.$set.disposition;
+        return { modifiedCount: 1 };
+      }
+      const actionId = query.operatorActions?.$elemMatch?.id ?? query['operatorActions.id'];
+      const action = session.operatorActions.find((entry: any) => entry.id === actionId);
+      if (!action) return { modifiedCount: 0 };
+      const set = update?.$set ?? {};
+      const statusEntry = Object.entries(set).find(([key]) => key.endsWith('.status'));
+      if (!statusEntry) return { modifiedCount: 1 };
+      const [path, status] = statusEntry;
+      const effect = path.includes('notificationIntent') ? 'notificationIntent' : 'ledgerDelivery';
+      const expected = query.operatorActions?.$elemMatch?.[`${effect}.status`];
+      if (expected && action[effect]?.status !== expected) return { modifiedCount: 0 };
+      action[effect] = { ...(action[effect] ?? {}), status };
+      return { modifiedCount: 1 };
+    });
+    const visitSessionModel = {
+      findOne: jest.fn((query: any) =>
+        chainLean(query.tenantId === session.tenantId ? session : null),
+      ),
+      updateOne,
+    };
+    const alertsClient = { send: jest.fn().mockReturnValue(of({ ok: true })) };
+    const ledgerClient = { send: jest.fn().mockReturnValue(of({ id: 'ledger-1' })) };
+    return {
+      service: new LprAuthorityService(
+        visitSessionModel as never,
+        { findOneAndUpdate: jest.fn() } as never,
+        { find: jest.fn() } as never,
+        alertsClient as never,
+        ledgerClient as never,
+      ),
+      session,
+      updateOne,
+      alertsClient,
+      ledgerClient,
+    };
+  }
   function makeService() {
     const session = {
       _id: 'session-object-1',
@@ -294,6 +356,8 @@ describe('LprAuthorityService', () => {
       service.recordVisitDecision({
         tenantId: 'tenant-a',
         id: 'session-1',
+        principalId: 'operator-1',
+        idempotencyKey: 'decision-attempt-1',
         body: {
           decision: 'denied_entry',
           approvalNote: 'Gate denied',
@@ -301,16 +365,10 @@ describe('LprAuthorityService', () => {
         },
       }),
     ).resolves.toMatchObject({
-      visitDecisions: [
-        {
-          decision: 'denied_entry',
-          approvalNote: 'Gate denied',
-          approvalExpiresAt: '2026-04-19T12:00:00.000Z',
-        },
-      ],
-      latestVisitDecision: {
-        decision: 'denied_entry',
-      },
+      tenantId: 'tenant-a',
+      visitId: 'session-1',
+      status: 'recorded',
+      replayed: false,
     });
     expect(vehiclePolicyModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
@@ -364,18 +422,18 @@ describe('LprAuthorityService', () => {
       service.recordVisitDecision({
         tenantId: 'tenant-a',
         id: 'session-1',
+        principalId: 'operator-1',
+        idempotencyKey: 'decision-attempt-2',
         body: {
           decision: 'authorized_once',
           approvalNote: 'Manager approved this visit only',
         },
       }),
     ).resolves.toMatchObject({
-      visitDecisions: [
-        {
-          decision: 'authorized_once',
-          approvalNote: 'Manager approved this visit only',
-        },
-      ],
+      tenantId: 'tenant-a',
+      visitId: 'session-1',
+      status: 'recorded',
+      replayed: false,
     });
     expect(vehiclePolicyModel.findOneAndUpdate).not.toHaveBeenCalled();
     expect(vehiclePolicyModel.updateOne).not.toHaveBeenCalled();
@@ -401,6 +459,8 @@ describe('LprAuthorityService', () => {
       entrySnapshot: {
         imageUrl: 'https://media.example.test/snapshots/session-1.jpg',
       },
+      snapshotId: 'snapshot-session-1',
+      recordingId: 'recording-session-1',
       recording: {
         url: 'gs://veyviz-recordings/session-1.mp4',
       },
@@ -444,6 +504,8 @@ describe('LprAuthorityService', () => {
     await service.recordVisitDecision({
       tenantId: 'tenant-a',
       id: 'session-1',
+      principalId: 'operator-1',
+      idempotencyKey: 'decision-attempt-3',
       body: {
         decision: 'denied_entry',
         approvalNote: 'Gate denied',
@@ -465,11 +527,155 @@ describe('LprAuthorityService', () => {
         actorId: 'operator-1',
         actorDisplayName: 'operator@example.test',
         evidenceRefs: {
-          snapshotObjectId: 'https://media.example.test/snapshots/session-1.jpg',
-          recordingId: 'gs://veyviz-recordings/session-1.mp4',
+          snapshotObjectId: 'snapshot-session-1',
+          recordingId: 'recording-session-1',
         },
       }),
     );
     expect(vehiclePolicyModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('persists one action and one ledger event for concurrent and lost-response retries', async () => {
+    const { service, session, ledgerClient } = makeDurableDecisionService();
+    const command = {
+      tenantId: 'tenant-a',
+      visitId: 'visit-1',
+      principalId: 'operator-1',
+      idempotencyKey: 'mobile-decision-1',
+      body: { decision: 'denied_entry', note: 'Gate denied' },
+    };
+
+    const [first, concurrent] = await Promise.all([
+      service.recordVisitDecision(command),
+      service.recordVisitDecision(command),
+    ]);
+    const retry = await service.recordVisitDecision(command);
+
+    expect([first.replayed, concurrent.replayed].sort()).toEqual([false, true]);
+    expect(retry).toEqual({ ...first, replayed: true });
+    expect(session.operatorActions).toHaveLength(1);
+    expect(session.disposition).toBe('denied_entry');
+    expect(ledgerClient.send).toHaveBeenCalledTimes(1);
+    expect(ledgerClient.send).toHaveBeenCalledWith(
+      { cmd: 'operations.ledger.lpr_visit_decision.record' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        visitId: 'visit-1',
+        actionId: first.actionId,
+      }),
+    );
+  });
+
+  it('rejects idempotency payload conflicts without a second action or ledger event', async () => {
+    const { service, session, ledgerClient } = makeDurableDecisionService();
+    const base = {
+      tenantId: 'tenant-a',
+      visitId: 'visit-1',
+      principalId: 'operator-1',
+      idempotencyKey: 'mobile-decision-conflict',
+    };
+    await service.recordVisitDecision({
+      ...base,
+      body: { decision: 'denied_entry', note: 'Gate denied' },
+    });
+
+    await expect(
+      service.recordVisitDecision({
+        ...base,
+        body: { decision: 'authorized_once', note: 'Changed after retry' },
+      }),
+    ).rejects.toThrow('payload conflict');
+    expect(session.operatorActions).toHaveLength(1);
+    expect(ledgerClient.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('atomically emits one escalation notification intent and never claims it in the receipt', async () => {
+    const { service, session, alertsClient, ledgerClient } = makeDurableDecisionService();
+    const command = {
+      tenantId: 'tenant-a',
+      visitId: 'visit-1',
+      principalId: 'operator-1',
+      idempotencyKey: 'mobile-escalation-1',
+      body: { decision: 'escalated', note: 'Security response required' },
+    };
+
+    const first = await service.recordVisitDecision(command);
+    const retry = await service.recordVisitDecision(command);
+
+    expect(first).toEqual(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        visitId: 'visit-1',
+        status: 'recorded',
+        replayed: false,
+      }),
+    );
+    expect(first).not.toHaveProperty('notification');
+    expect(retry.replayed).toBe(true);
+    expect(session.operatorActions).toHaveLength(1);
+    expect(alertsClient.send).toHaveBeenCalledTimes(1);
+    expect(ledgerClient.send).toHaveBeenCalledTimes(1);
+    expect(alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'alerts.notify' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        id: expect.stringContaining('lpr-escalated:tenant-a:'),
+        type: 'lpr_visit_escalated',
+      }),
+    );
+  });
+
+  it('derives a stable retry key from the trusted principal and ignores a body-supplied principal', async () => {
+    const { service, session, ledgerClient } = makeDurableDecisionService();
+    const command = {
+      tenantId: 'tenant-a',
+      visitId: 'visit-1',
+      principalId: 'authenticated-operator',
+      body: {
+        decision: 'authorized_once',
+        principalId: 'body-supplied-attacker',
+      },
+    };
+
+    const first = await service.recordVisitDecision(command);
+    const retry = await service.recordVisitDecision(command);
+
+    expect(first.replayed).toBe(false);
+    expect(retry.replayed).toBe(true);
+    expect(session.operatorActions).toHaveLength(1);
+    expect(session.operatorActions[0]).toMatchObject({ principalId: 'authenticated-operator' });
+    expect(ledgerClient.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a durable decision when the internal caller omits its trusted principal', async () => {
+    const { service } = makeDurableDecisionService();
+
+    await expect(
+      service.recordVisitDecision({
+        tenantId: 'tenant-a',
+        visitId: 'visit-1',
+        body: {
+          decision: 'authorized_once',
+          principalId: 'body-supplied-attacker',
+          actorId: 'body-supplied-attacker',
+        },
+      }),
+    ).rejects.toThrow('principalId is required');
+  });
+
+  it('denies a cross-tenant decision before writing or emitting effects', async () => {
+    const { service, updateOne, alertsClient, ledgerClient } = makeDurableDecisionService();
+    await expect(
+      service.recordVisitDecision({
+        tenantId: 'tenant-b',
+        visitId: 'visit-1',
+        principalId: 'operator-1',
+        idempotencyKey: 'wrong-tenant',
+        body: { decision: 'denied_entry' },
+      }),
+    ).rejects.toThrow('not found');
+    expect(updateOne).not.toHaveBeenCalled();
+    expect(alertsClient.send).not.toHaveBeenCalled();
+    expect(ledgerClient.send).not.toHaveBeenCalled();
   });
 });

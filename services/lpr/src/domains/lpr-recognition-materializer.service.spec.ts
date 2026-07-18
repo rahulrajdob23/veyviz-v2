@@ -72,6 +72,36 @@ describe('LprRecognitionMaterializer', () => {
     );
   });
 
+  it('preserves legacy nested watchlist and evidence metadata as opaque owner references', async () => {
+    const { service, lnprEventModel } = createService();
+
+    await service.materialize({
+      tenantId: 'tenant-a',
+      eventId: 'evt-lpr-compat',
+      occurredAt: '2026-06-12T00:00:00.000Z',
+      cameraId: 'camera-1',
+      agentId: 'agent-1',
+      plateText: 'MH 12 AB 1234',
+      watchlist: { status: 'blacklisted', label: 'High-risk vehicle' },
+      evidence: { id: 'evidence-1', alertId: 'alert-1' },
+      recording: { id: 'recording-1' },
+    });
+
+    expect(lnprEventModel.updateOne).toHaveBeenCalledWith(
+      { tenantId: 'tenant-a', sourceEventId: 'evt-lpr-compat' },
+      expect.objectContaining({
+        $setOnInsert: expect.objectContaining({
+          watchlistStatus: 'blacklisted',
+          watchlistLabel: 'High-risk vehicle',
+          alertId: 'alert-1',
+          snapshotId: 'evidence-1',
+          recordingId: 'recording-1',
+        }),
+      }),
+      { upsert: true },
+    );
+  });
+
   it('does not write incomplete recognitions', async () => {
     const { service, lnprEventModel, visitSessionModel } = createService();
 

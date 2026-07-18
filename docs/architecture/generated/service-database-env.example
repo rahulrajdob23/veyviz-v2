@@ -7,6 +7,14 @@
 VEYVIZ_DATABASE_ISOLATION_MODE=logical-db-per-service
 ALLOW_SHARED_DEV_DATABASE=false
 
+# mobile-experience (mongodb)
+MOBILE_EXPERIENCE_DATABASE_ISOLATION_MODE=logical-db-per-service
+MOBILE_EXPERIENCE_DATABASE_CLUSTER_REF=shared-managed-mongodb
+MOBILE_EXPERIENCE_MONGO_URI_FILE=/var/run/secrets/veyviz/db/mobile-experience-mongo-uri
+MOBILE_EXPERIENCE_MONGO_DB="veyviz_mobile_experience"
+MOBILE_EXPERIENCE_MONGO_USER=veyviz_mobile_experience_app
+MOBILE_EXPERIENCE_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/mobile-experience-mongo-password
+
 # alerts (mongodb)
 ALERTS_DATABASE_ISOLATION_MODE=logical-db-per-service
 ALERTS_DATABASE_CLUSTER_REF=shared-managed-mongodb

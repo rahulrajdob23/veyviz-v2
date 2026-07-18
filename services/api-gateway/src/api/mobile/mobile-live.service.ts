@@ -1,0 +1,492 @@
+import {
+  BadGatewayException,
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { RequestUser } from '../../auth/types';
+import { fetchWithTimeoutAndRetry } from '../../common/internal-fetch';
+import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
+import { LiveService } from '../live/live.service';
+import { RtspAuthService } from '../../services/rtsp-auth.service';
+import { LiveSdTranscodeLeaseService } from '../live/live-sd-transcode-lease.service';
+
+type LiveCameraRow = {
+  id?: string;
+  agentId?: string;
+  cameraId?: string;
+  name?: string;
+  site?: string;
+  siteId?: string;
+  floorId?: string;
+  floorLabel?: string;
+  zoneId?: string;
+  zoneLabel?: string;
+  status?: string;
+  fps?: number;
+  alertCount?: number;
+  lnprEnabled?: boolean;
+  streamCapabilities?: {
+    sd?: { codec?: string };
+  };
+};
+
+type MobileLiveTargetRequest = {
+  cameraId: string;
+  agentId?: string;
+  resourceId?: string;
+};
+
+type WhepTarget = {
+  tenantId: string;
+  agentId: string;
+  cameraId: string;
+  mediaPath: string;
+  upstreamPath: string;
+  variant: 'sd' | 'sd_h264';
+};
+
+export type MobileWhepProxyResponse = {
+  status: number;
+  contentType?: string;
+  etag?: string;
+  location?: string;
+  body: Buffer;
+};
+
+const MOBILE_WHEP_PROXY_PREFIX = '/api/mobile/v1/live/whep/';
+const MOBILE_WHEP_ALLOWED_BASE_URLS = [
+  'http://mediamtx:8889',
+  'https://mediamtx:8889',
+];
+const MOBILE_WHEP_MAX_RESPONSE_BYTES = 1_000_000;
+
+@Injectable()
+export class MobileLiveService {
+  constructor(
+    private readonly liveService: LiveService,
+    private readonly rtspAuth: RtspAuthService,
+    private readonly sdH264Leases: LiveSdTranscodeLeaseService,
+  ) {}
+
+  async listCameras(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    siteId?: string,
+  ) {
+    const cameras = (await this.liveService.listCameras(
+      tenantId,
+      user,
+      sourceIp,
+      siteId ? { siteId } : undefined,
+    )) as LiveCameraRow[];
+    if (!Array.isArray(cameras)) return [];
+    return cameras.flatMap((camera) => {
+      const id = camera.id?.trim() || camera.cameraId?.trim();
+      const cameraId = camera.cameraId?.trim();
+      const agentId = camera.agentId?.trim();
+      if (!id || !cameraId || !agentId) return [];
+      const status = camera.status?.trim().toLowerCase();
+      return [
+        {
+          id,
+          cameraId,
+          agentId,
+          name: camera.name?.trim() || cameraId,
+          siteId: camera.site?.trim() || camera.siteId?.trim(),
+          floorId: camera.floorId?.trim() || camera.floorLabel?.trim(),
+          zoneId: camera.zoneId?.trim(),
+          zoneLabel: camera.zoneLabel?.trim(),
+          status:
+            status === 'online'
+              ? 'online'
+              : status === 'offline'
+                ? 'offline'
+                : 'degraded',
+          fps: finiteNonNegative(camera.fps),
+          alertCount: finiteNonNegative(camera.alertCount),
+          lnprEnabled: camera.lnprEnabled === true,
+        },
+      ];
+    });
+  }
+
+  async issueWhepSession(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    requestedTarget: string | MobileLiveTargetRequest,
+  ) {
+    const target = await this.resolveTarget(
+      tenantId,
+      user,
+      sourceIp,
+      requestedTarget,
+    );
+    const variant = nativePlaybackVariant(target);
+    const compatibilityLease =
+      variant === 'sd_h264'
+        ? await this.sdH264Leases.createLease(
+            {
+              agentId: target.agentId,
+              cameraId: target.cameraId,
+              ttlSec: 90,
+              surfaceId: `mobile:${target.cameraId}`,
+              tabId: 'native',
+              reason: 'native_h264_compatibility',
+            },
+            tenantId,
+            user,
+            sourceIp,
+          )
+        : undefined;
+    let issued;
+    try {
+      if (compatibilityLease) {
+        await this.sdH264Leases.waitForPlaybackReady(
+          compatibilityLease.playback.targetPath,
+        );
+      }
+      issued = await this.liveService.issueRtspReadAccess(
+        tenantId,
+        user,
+        sourceIp,
+        {
+          agentId: target.agentId,
+          cameraId: target.cameraId,
+          variant,
+          protocol: 'webrtc',
+          clientSurface: 'mobile',
+        },
+      );
+    } catch (error) {
+      if (compatibilityLease) {
+        await this.sdH264Leases
+          .releaseLease(
+            compatibilityLease.leaseId,
+            { reason: 'playback_failed' },
+            tenantId,
+            user,
+            sourceIp,
+          )
+          .catch(() => undefined);
+      }
+      throw error;
+    }
+
+    return {
+      resourceId: target.resourceId,
+      agentId: target.agentId,
+      cameraId: target.cameraId,
+      transport: 'whep' as const,
+      variant,
+      whepEndpoint: `${MOBILE_WHEP_PROXY_PREFIX}${this.whepPath(tenantId, target, variant)}`,
+      streamToken: issued.password,
+      expiresAt: issued.expiresAt,
+      expiresInSec: issued.expiresInSec,
+      ...(compatibilityLease
+        ? {
+            compatibilityLease: {
+              leaseId: compatibilityLease.leaseId,
+              expiresAt: compatibilityLease.expiresAt,
+              renewAfterMs: compatibilityLease.renewAfterMs,
+            },
+          }
+        : {}),
+    };
+  }
+
+  async renewCompatibilityLease(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    leaseId: string,
+  ) {
+    const lease = await this.sdH264Leases.renewLease(
+      leaseId,
+      { ttlSec: 90, reason: 'native_live_renew' },
+      tenantId,
+      user,
+      sourceIp,
+    );
+    return {
+      leaseId: lease.leaseId,
+      state: lease.state,
+      expiresAt: lease.expiresAt,
+      renewAfterMs: lease.renewAfterMs,
+    };
+  }
+
+  async releaseCompatibilityLease(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    leaseId: string,
+    reason: string,
+  ) {
+    const lease = await this.sdH264Leases.releaseLease(
+      leaseId,
+      { reason },
+      tenantId,
+      user,
+      sourceIp,
+    );
+    return { leaseId: lease.leaseId, state: lease.state };
+  }
+
+  async proxyWhep(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    rawPath: string,
+    streamToken: string | undefined,
+    request: {
+      method: 'POST' | 'PATCH' | 'DELETE';
+      body?: Buffer;
+      accept?: string;
+      contentType?: string;
+      ifMatch?: string;
+    },
+  ): Promise<MobileWhepProxyResponse> {
+    const target = this.parseWhepTarget(rawPath);
+    if (target.tenantId !== tenantId.trim()) {
+      throw new ForbiddenException('stream tenant mismatch');
+    }
+    const token = streamToken?.trim();
+    if (!token) {
+      throw new UnauthorizedException('stream token is required');
+    }
+
+    // Permission changes take effect on every SDP operation, not only issuance.
+    await this.liveService.authorizeStreamAccess(tenantId, user, sourceIp, {
+      agentId: target.agentId,
+      cameraId: target.cameraId,
+    });
+    await this.rtspAuth.authorizeMediamtxRequest({
+      action: 'read',
+      path: target.mediaPath,
+      token,
+      protocol: 'webrtc',
+    });
+
+    const upstreamBase = this.whepBase();
+    const upstreamUrl = new URL(`${upstreamBase}/${target.upstreamPath}`);
+    let upstream: Response;
+    try {
+      upstream = await fetchWithTimeoutAndRetry(upstreamUrl.toString(), {
+        method: request.method,
+        headers: {
+          authorization: `Basic ${Buffer.from(`jwt:${token}`).toString('base64')}`,
+          ...(request.accept ? { accept: request.accept } : {}),
+          ...(request.contentType
+            ? { 'content-type': request.contentType }
+            : {}),
+          ...(request.ifMatch ? { 'if-match': request.ifMatch } : {}),
+        },
+        body: request.body as unknown as BodyInit | undefined,
+        cache: 'no-store',
+        redirect: 'manual',
+        timeoutMs: 15_000,
+        retries: 0,
+        policy: {
+          label: 'mobile WHEP MediaMTX',
+          allowedBaseUrls: MOBILE_WHEP_ALLOWED_BASE_URLS,
+        },
+      });
+    } catch {
+      throw new BadGatewayException('mobile WHEP upstream is unavailable');
+    }
+
+    const body = await readBoundedResponseBody(
+      upstream,
+      MOBILE_WHEP_MAX_RESPONSE_BYTES,
+    );
+    const location = this.proxyLocation(
+      upstream.headers.get('location'),
+      target,
+    );
+    return {
+      status:
+        request.method === 'DELETE' &&
+        (upstream.status === 401 || upstream.status === 404)
+          ? 204
+          : upstream.status,
+      contentType: upstream.headers.get('content-type') ?? undefined,
+      etag: upstream.headers.get('etag') ?? undefined,
+      location,
+      body,
+    };
+  }
+
+  private async resolveTarget(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    requestedTarget: string | MobileLiveTargetRequest,
+  ) {
+    const request =
+      typeof requestedTarget === 'string'
+        ? { cameraId: requestedTarget }
+        : requestedTarget;
+    const cameraId = this.requiredPart(request.cameraId, 'cameraId');
+    const requestedAgentId = request.agentId?.trim();
+    const requestedResourceId = request.resourceId?.trim();
+    if (Boolean(requestedAgentId) !== Boolean(requestedResourceId)) {
+      throw new ForbiddenException('camera access denied');
+    }
+    const cameras = (await this.liveService.listCameras(
+      tenantId,
+      user,
+      sourceIp,
+    )) as LiveCameraRow[];
+    const matches = cameras.filter((camera) => {
+      const rowCameraId = camera.cameraId?.trim() ?? '';
+      const rowId = camera.id?.trim() ?? '';
+      const rowAgentId = camera.agentId?.trim() ?? '';
+      if (requestedAgentId && requestedResourceId) {
+        return (
+          rowCameraId === cameraId &&
+          rowAgentId === requestedAgentId &&
+          rowId === requestedResourceId
+        );
+      }
+      return rowCameraId === cameraId || rowId === cameraId;
+    });
+    const target = matches.length === 1 ? matches[0] : undefined;
+    const resourceId = target?.id?.trim();
+    const agentId = target?.agentId?.trim();
+    const resolvedCameraId = target?.cameraId?.trim();
+    if (!target || !resourceId || !agentId || !resolvedCameraId) {
+      throw new ForbiddenException('camera access denied');
+    }
+    return {
+      resourceId,
+      agentId,
+      cameraId: resolvedCameraId,
+      streamCapabilities: target.streamCapabilities,
+    };
+  }
+
+  private parseWhepTarget(rawPath: string): WhepTarget {
+    let decoded: string[];
+    try {
+      decoded = rawPath
+        .split('/')
+        .map((part) => decodeURIComponent(part).trim())
+        .filter(Boolean);
+    } catch {
+      throw new BadRequestException('invalid mobile WHEP session path');
+    }
+    if (
+      decoded.length < 7 ||
+      decoded[0] !== 'tenants' ||
+      decoded[2] !== 'agents' ||
+      (decoded[5] !== 'sd' && decoded[5] !== 'sd_h264') ||
+      decoded[6] !== 'whep'
+    ) {
+      throw new BadRequestException('invalid mobile WHEP session path');
+    }
+    const tenantId = this.requiredPart(decoded[1], 'tenantId');
+    const agentId = this.requiredPart(decoded[3], 'agentId');
+    const cameraId = this.requiredPart(decoded[4], 'cameraId');
+    const variant = decoded[5] as 'sd' | 'sd_h264';
+    const tail = decoded.slice(7);
+    if (tail.some((part) => !/^[A-Za-z0-9._-]{1,255}$/.test(part))) {
+      throw new BadRequestException('invalid mobile WHEP session path');
+    }
+    const mediaPath = `tenants/${tenantId}/agents/${agentId}/${cameraId}/${variant}`;
+    return {
+      tenantId,
+      agentId,
+      cameraId,
+      mediaPath,
+      upstreamPath: `${mediaPath}/whep${tail.length ? `/${tail.join('/')}` : ''}`,
+      variant,
+    };
+  }
+
+  private whepPath(
+    tenantId: string,
+    target: { agentId: string; cameraId: string },
+    variant: 'sd' | 'sd_h264',
+  ) {
+    return `tenants/${this.requiredPart(tenantId, 'tenantId')}/agents/${this.requiredPart(target.agentId, 'agentId')}/${this.requiredPart(target.cameraId, 'cameraId')}/${variant}/whep`;
+  }
+
+  private proxyLocation(location: string | null, expected: WhepTarget) {
+    if (!location) return undefined;
+    try {
+      const resolved = new URL(location, `${this.whepBase()}/`);
+      if (resolved.origin !== new URL(this.whepBase()).origin) return undefined;
+      if (!resolved.pathname.startsWith('/')) return undefined;
+      const target = this.parseWhepTarget(resolved.pathname);
+      if (
+        target.tenantId !== expected.tenantId ||
+        target.agentId !== expected.agentId ||
+        target.cameraId !== expected.cameraId ||
+        target.variant !== expected.variant
+      ) {
+        return undefined;
+      }
+      return `${MOBILE_WHEP_PROXY_PREFIX}${target.upstreamPath}`;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private whepBase() {
+    return resolveAllowlistedBaseUrl(
+      'mobile WHEP MediaMTX',
+      [process.env.MEDIA_MTX_WHEP_BASE],
+      'http://mediamtx:8889',
+      MOBILE_WHEP_ALLOWED_BASE_URLS,
+    );
+  }
+
+  private requiredPart(value: string, field: string) {
+    const normalized = value?.trim();
+    if (!normalized || !/^[A-Za-z0-9._:-]{1,255}$/.test(normalized)) {
+      throw new BadRequestException(`${field} is invalid`);
+    }
+    return normalized;
+  }
+}
+
+function nativePlaybackVariant(camera: LiveCameraRow): 'sd' | 'sd_h264' {
+  const codec = camera.streamCapabilities?.sd?.codec?.trim().toLowerCase();
+  return codec === 'h265' || codec === 'hevc' ? 'sd_h264' : 'sd';
+}
+
+function finiteNonNegative(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : 0;
+}
+
+async function readBoundedResponseBody(response: Response, limit: number) {
+  const declaredLength = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declaredLength) && declaredLength > limit) {
+    throw new BadGatewayException('mobile WHEP upstream response is too large');
+  }
+  if (!response.body) return Buffer.alloc(0);
+
+  const reader = response.body.getReader();
+  const chunks: Buffer[] = [];
+  let length = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = Buffer.from(value);
+    length += chunk.length;
+    if (length > limit) {
+      await reader.cancel();
+      throw new BadGatewayException(
+        'mobile WHEP upstream response is too large',
+      );
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, length);
+}

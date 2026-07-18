@@ -1,11 +1,13 @@
 import { ReportsDomainService } from './reports.service';
 import type { ReportSettingsService } from '../../services/report-settings.service';
 import type { ReportsService } from '../../services/reports.service';
+import type { DeliveryOutboxService } from '../../services/delivery-outbox.service';
 
-function createService(reportSettings: object, reports: object) {
+function createService(reportSettings: object, reports: object, deliveryOutbox: object = {}) {
   return new ReportsDomainService(
     reportSettings as unknown as ReportSettingsService,
     reports as unknown as ReportsService,
+    deliveryOutbox as unknown as DeliveryOutboxService,
   );
 }
 
@@ -109,6 +111,12 @@ describe('ReportsDomainService', () => {
       email: true,
       site: 'site-a',
       windowMs: 60_000,
+      context: {
+        source: 'mobile-dashboard',
+        trigger: 'explicit-user-action',
+        reason: 'operator-requested',
+        requestedBy: 'admin@example.com',
+      },
     });
 
     expect(reportSettings.getEmails).toHaveBeenCalledWith('tenant-1');
@@ -125,6 +133,10 @@ describe('ReportsDomainService', () => {
       expect.objectContaining({
         tenantId: 'tenant-1',
         site: 'site-a',
+        source: 'mobile-dashboard',
+        trigger: 'explicit-user-action',
+        reason: 'operator-requested',
+        requestedBy: 'admin@example.com',
       }),
       expect.objectContaining({
         tenantId: 'tenant-1',
@@ -133,7 +145,7 @@ describe('ReportsDomainService', () => {
     );
   });
 
-  it('does not fall back to global report recipients when tenant settings are empty', async () => {
+  it('rejects email delivery when tenant settings have no configured recipients', async () => {
     const reportSettings = {
       getEmails: jest.fn(async () => []),
       setEmails: jest.fn(),
@@ -143,36 +155,20 @@ describe('ReportsDomainService', () => {
     };
     const service = createService(reportSettings, reports);
 
-    await service.run({
-      internalToken: 'test-token',
-      tenantId: 'tenant-1',
-      email: true,
-      site: 'site-a',
-      windowMs: 60_000,
-    });
-
-    expect(reports.run).toHaveBeenCalledWith(
-      60_000,
-      'site-a',
-      true,
-      'tenant-1',
-      [],
-      expect.objectContaining({
+    await expect(
+      service.run({
+        internalToken: 'test-token',
+        tenantId: 'tenant-1',
         email: true,
-        tenantId: 'tenant-1',
-      }),
-      expect.objectContaining({
-        tenantId: 'tenant-1',
         site: 'site-a',
+        windowMs: 60_000,
       }),
-      expect.objectContaining({
-        tenantId: 'tenant-1',
-        source: 'authenticated-tenant-context',
-      }),
-    );
+    ).rejects.toThrow('Report email delivery requires at least one configured recipient');
+
+    expect(reports.run).not.toHaveBeenCalled();
   });
 
-  it('preserves an explicit opt-out from configured recipients', async () => {
+  it('rejects an explicit email request that opts out of configured recipients', async () => {
     const reportSettings = {
       getEmails: jest.fn(async () => ['ops@example.com']),
       setEmails: jest.fn(),
@@ -182,40 +178,24 @@ describe('ReportsDomainService', () => {
     };
     const service = createService(reportSettings, reports);
 
-    await service.run({
-      internalToken: 'test-token',
-      tenantId: 'tenant-1',
-      email: true,
-      site: 'site-a',
-      windowMs: 60_000,
-      delivery: {
-        email: {
-          enabled: true,
-          useConfiguredRecipients: false,
+    await expect(
+      service.run({
+        internalToken: 'test-token',
+        tenantId: 'tenant-1',
+        email: true,
+        site: 'site-a',
+        windowMs: 60_000,
+        delivery: {
+          email: {
+            enabled: true,
+            useConfiguredRecipients: false,
+          },
         },
-      },
-    });
+      }),
+    ).rejects.toThrow('Report email delivery requires at least one configured recipient');
 
     expect(reportSettings.getEmails).not.toHaveBeenCalled();
-    expect(reports.run).toHaveBeenCalledWith(
-      60_000,
-      'site-a',
-      true,
-      'tenant-1',
-      null,
-      expect.objectContaining({
-        email: true,
-        tenantId: 'tenant-1',
-      }),
-      expect.objectContaining({
-        tenantId: 'tenant-1',
-        site: 'site-a',
-      }),
-      expect.objectContaining({
-        tenantId: 'tenant-1',
-        source: 'authenticated-tenant-context',
-      }),
-    );
+    expect(reports.run).not.toHaveBeenCalled();
   });
 
   it('accepts expanded report settings without breaking emails-only callers', async () => {
@@ -346,5 +326,81 @@ describe('ReportsDomainService', () => {
     ).rejects.toThrow('Uploaded report must be a valid PDF document');
     expect(reports.storePdf).not.toHaveBeenCalled();
     expect(reports.sendAttachmentOnlyEmail).not.toHaveBeenCalled();
+  });
+
+  it('lists report delivery proof only inside the authenticated tenant', async () => {
+    const deliveryOutbox = {
+      listForTenant: jest.fn(async () => [{ id: 'delivery-1' }]),
+    };
+    const service = createService({}, {}, deliveryOutbox);
+
+    await expect(
+      service.listNotificationDeliveries({
+        internalToken: 'test-token',
+        tenantId: 'tenant-1',
+        sourceDomain: 'reports',
+        sourceId: 'report-run-1',
+        channel: 'email',
+        provider: 'smtp',
+        status: 'sent',
+      }),
+    ).resolves.toEqual({ data: [{ id: 'delivery-1' }] });
+    expect(deliveryOutbox.listForTenant).toHaveBeenCalledWith({
+      tenantId: 'tenant-1',
+      sourceDomain: 'reports',
+      sourceId: 'report-run-1',
+      deliveryJobId: undefined,
+      channel: 'email',
+      provider: 'smtp',
+      status: 'sent',
+    });
+  });
+
+  it('requeues retryable report deliveries inside the authenticated tenant', async () => {
+    const deliveryOutbox = {
+      retryForTenant: jest.fn(async () => ({ modifiedCount: 1 })),
+    };
+    const service = createService({}, {}, deliveryOutbox);
+
+    await expect(
+      service.retryNotificationDeliveries({
+        internalToken: 'test-token',
+        tenantId: 'tenant-1',
+        sourceDomain: 'reports',
+        sourceId: 'report-run-1',
+        deliveryJobId: 'job-1',
+      }),
+    ).resolves.toEqual({ modifiedCount: 1 });
+    expect(deliveryOutbox.retryForTenant).toHaveBeenCalledWith({
+      tenantId: 'tenant-1',
+      sourceDomain: 'reports',
+      sourceId: 'report-run-1',
+      deliveryJobId: 'job-1',
+      retryAfter: expect.any(Date),
+    });
+  });
+
+  it('resends report deliveries through the same tenant-scoped requeue path', async () => {
+    const deliveryOutbox = {
+      retryForTenant: jest.fn(async () => ({ modifiedCount: 1 })),
+    };
+    const service = createService({}, {}, deliveryOutbox);
+
+    await expect(
+      service.resendNotificationDeliveries({
+        internalToken: 'test-token',
+        tenantId: 'tenant-1',
+        sourceDomain: 'reports',
+        sourceId: 'report-run-1',
+        deliveryJobId: 'job-1',
+      }),
+    ).resolves.toEqual({ modifiedCount: 1 });
+    expect(deliveryOutbox.retryForTenant).toHaveBeenCalledWith({
+      tenantId: 'tenant-1',
+      sourceDomain: 'reports',
+      sourceId: 'report-run-1',
+      deliveryJobId: 'job-1',
+      retryAfter: expect.any(Date),
+    });
   });
 });

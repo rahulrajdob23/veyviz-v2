@@ -14,6 +14,10 @@ export function recordingClipUrl(recordingId: string) {
   return `/web-api/media/recordings/${encodeURIComponent(recordingId)}/clip`;
 }
 
+export function recordingThumbnailUrl(recordingId: string) {
+  return `/web-api/media/recordings/${encodeURIComponent(recordingId)}/thumbnail`;
+}
+
 export type AlertEvidenceMedia = {
   imageUrl?: string;
   videoUrl?: string;
@@ -22,10 +26,24 @@ export type AlertEvidenceMedia = {
 export function selectAlertEvidenceMedia(input: {
   alertId: string | undefined | null;
   snapshotUrl?: string | null;
+  snapshotBucket?: string | null;
+  snapshotObjectKey?: string | null;
   alertRecordingUrl?: string | null;
+  alertRecordingBucket?: string | null;
+  alertRecordingObjectKey?: string | null;
 }): AlertEvidenceMedia {
-  const imageUrl = sanitizeAlertMediaUrl(input.snapshotUrl, input.alertId, 'preview');
-  const videoUrl = sanitizeAlertMediaUrl(input.alertRecordingUrl, input.alertId, 'clip');
+  const imageUrl = sanitizeAlertMediaUrl(
+    input.snapshotUrl,
+    input.alertId,
+    'preview',
+    hasMediaObjectRef(input.snapshotBucket, input.snapshotObjectKey),
+  );
+  const videoUrl = sanitizeAlertMediaUrl(
+    input.alertRecordingUrl,
+    input.alertId,
+    'clip',
+    hasMediaObjectRef(input.alertRecordingBucket, input.alertRecordingObjectKey),
+  );
   return {
     ...(imageUrl ? { imageUrl } : {}),
     ...(videoUrl ? { videoUrl } : {}),
@@ -36,13 +54,14 @@ export function sanitizeAlertMediaUrl(
   url: string | undefined | null,
   alertId: string | undefined | null,
   kind: 'preview' | 'clip' | 'download',
+  hasObjectRef = false,
 ) {
   const appOwnedMediaProxyPath = normalizeAppOwnedMediaProxyPath(url);
   if (appOwnedMediaProxyPath) {
     return appOwnedMediaProxyPath;
   }
   const normalizedId = alertId?.trim();
-  if (normalizedId && url) {
+  if (normalizedId && (url || hasObjectRef)) {
     if (kind === 'download') {
       return alertMediaDownloadUrl(normalizedId);
     }
@@ -52,6 +71,13 @@ export function sanitizeAlertMediaUrl(
     return alertMediaPreviewUrl(normalizedId);
   }
   return stripDirectSignedReadUrl(url);
+}
+
+function hasMediaObjectRef(
+  bucket: string | undefined | null,
+  objectKey: string | undefined | null,
+) {
+  return Boolean(bucket?.trim() && objectKey?.trim());
 }
 
 export function sanitizeRecordingClipUrl(
@@ -73,7 +99,7 @@ export function stripDirectSignedReadUrl(url: string | undefined | null) {
   if (!url) {
     return undefined;
   }
-  return isDirectGcsReadUrl(url) ? undefined : url;
+  return normalizeAppOwnedMediaProxyPath(url);
 }
 
 export function isDirectGcsReadUrl(url: string) {

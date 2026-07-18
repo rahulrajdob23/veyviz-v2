@@ -1,62 +1,190 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import test from 'node:test';
 import assert from 'node:assert/strict';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const module = loadServiceModule('mobileReactNativeWebRtcAdapter.ts');
 
-function loadFactory() {
-  const sourcePath = path.join(currentDir, 'mobileReactNativeWebRtcAdapter.ts');
-  const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: sourcePath,
-  }).outputText;
-  const module = { exports: {} };
-  vm.runInContext(compiled, vm.createContext({ module, exports: module.exports, require: () => ({}) }), {
-    filename: sourcePath,
-  });
-  return module.exports.createReactNativeWebRtcVideoAdapter;
+function fakeWebRtcModule() {
+  const peers = [];
+  class FakeSessionDescription {
+    constructor(value) {
+      Object.assign(this, value);
+    }
+  }
+  class FakePeerConnection {
+    constructor(configuration) {
+      this.configuration = configuration;
+      this.listeners = new Map();
+      this.closed = false;
+      this.iceGatheringState = 'new';
+      this.iceConnectionState = 'new';
+      this.connectionState = 'new';
+      this.stats = [];
+      peers.push(this);
+    }
+    addTransceiver(kind, init) {
+      this.transceiver = { kind, init };
+    }
+    async createOffer() {
+      return { type: 'offer', sdp: 'v=0\r\n' };
+    }
+    async setLocalDescription(value) {
+      this.local = value;
+    }
+    async setRemoteDescription(value) {
+      this.remote = value;
+    }
+    async getStats() {
+      return this.stats;
+    }
+    addEventListener(type, listener) {
+      this.listeners.set(type, listener);
+    }
+    removeEventListener(type, listener) {
+      if (this.listeners.get(type) === listener) this.listeners.delete(type);
+    }
+    emitTrack(stream) {
+      this.listeners.get('track')?.({ streams: [stream] });
+    }
+    emitConnectionState(state) {
+      this.connectionState = state;
+      this.iceConnectionState = state;
+      this.listeners.get('connectionstatechange')?.({});
+      this.listeners.get('iceconnectionstatechange')?.({});
+    }
+    completeIce(sdp) {
+      this.localDescription = { type: 'offer', sdp };
+      this.iceGatheringState = 'complete';
+      this.listeners.get('icegatheringstatechange')?.({});
+    }
+    close() {
+      this.closed = true;
+    }
+  }
+  return {
+    peers,
+    module: {
+      RTCPeerConnection: FakePeerConnection,
+      RTCSessionDescription: FakeSessionDescription,
+    },
+  };
 }
 
-test('creates a native peer and exposes only an opaque stream handle to native state', async () => {
-  const createAdapter = loadFactory();
-  let peer;
-  class FakePeer {
-    constructor() { peer = this; }
-    listeners = new Map();
-    calls = [];
-    async createOffer() { return { type: 'offer', sdp: 'offer-sdp' }; }
-    async setLocalDescription(value) { this.calls.push(['local', value]); }
-    async setRemoteDescription(value) { this.calls.push(['remote', value]); }
-    addEventListener(name, listener) { this.listeners.set(name, listener); }
-    removeEventListener(name, listener) { if (this.listeners.get(name) === listener) this.listeners.delete(name); }
-    close() { this.calls.push(['close']); }
-  }
-  const urls = [];
-  const adapter = createAdapter({
-    moduleLoader: () => ({ RTCPeerConnection: FakePeer }),
-    onRemoteStreamUrl: (value) => urls.push(value),
+test('React Native WebRTC adapter creates a receive-only peer and emits only ephemeral render handles', async () => {
+  const emitted = [];
+  const native = fakeWebRtcModule();
+  const adapter = module.createReactNativeWebRtcVideoAdapter({
+    onRemoteStreamUrl: (value) => emitted.push(value),
+    moduleLoader: () => native.module,
   });
-  const wrapped = adapter.createPeerConnection();
-  assert.ok(wrapped);
-  const unsubscribe = wrapped.subscribeToRemoteStream((stream) => adapter.videoPlayback.attachRemoteStream(stream));
-  peer.listeners.get('track')({ streams: [{ toURL: () => 'stream-opaque-1' }] });
-  assert.deepEqual(urls, ['stream-opaque-1']);
-  await adapter.videoPlayback.detachRemoteStream();
-  assert.deepEqual(urls, ['stream-opaque-1', undefined]);
+
+  const peer = adapter.createPeerConnection([
+    {
+      urls: ['turn:turn.veyviz.com:3478?transport=tcp', 'https://invalid.example'],
+      username: 'ephemeral-user',
+      credential: 'ephemeral-credential',
+    },
+  ]);
+  assert.ok(peer);
+  assert.deepEqual(JSON.parse(JSON.stringify(native.peers[0].configuration.iceServers)), [
+    {
+      urls: ['turn:turn.veyviz.com:3478?transport=tcp'],
+      username: 'ephemeral-user',
+      credential: 'ephemeral-credential',
+    },
+  ]);
+  assert.equal(native.peers[0].transceiver.kind, 'video');
+  assert.equal(native.peers[0].transceiver.init.direction, 'recvonly');
+  const offer = await peer.createOffer();
+  assert.equal(offer.type, 'offer');
+  assert.equal(offer.sdp, 'v=0\r\n');
+  await peer.setLocalDescription({ type: 'offer', sdp: 'v=0' });
+  const gathered = peer.waitForIceGatheringComplete(500);
+  native.peers[0].completeIce('v=0\r\na=candidate:gathered\r\n');
+  await gathered;
+  assert.match(peer.getLocalDescription().sdp, /candidate:gathered/);
+  await peer.setRemoteDescription({ type: 'answer', sdp: 'v=0' });
+  assert.equal(native.peers[0].local.constructor.name, 'FakeSessionDescription');
+  assert.equal(native.peers[0].remote.constructor.name, 'FakeSessionDescription');
+
+  const unsubscribe = peer.subscribeToRemoteStream((stream) => {
+    void adapter.videoPlayback.attachRemoteStream(stream);
+  });
+  native.peers[0].emitTrack({ toURL: () => 'native-stream-handle' });
+  native.peers[0].stats = [
+    { type: 'inbound-rtp', kind: 'video', framesDecoded: 1, bytesReceived: 4096 },
+  ];
+  await peer.waitForRenderableMedia(500);
+  assert.deepEqual(emitted, ['native-stream-handle']);
   unsubscribe();
-  wrapped.close();
-  assert.equal(peer.listeners.size, 0);
+  native.peers[0].emitTrack({ toURL: () => 'stale-stream-handle' });
+  await peer.close();
+  await adapter.videoPlayback.detachRemoteStream();
+  assert.equal(native.peers[0].closed, true);
+  assert.deepEqual(emitted, ['native-stream-handle', undefined]);
 });
 
-test('fails closed when a remote stream has no opaque native handle', () => {
-  const createAdapter = loadFactory();
-  const adapter = createAdapter({
-    moduleLoader: () => ({ RTCPeerConnection: class {} }),
-    onRemoteStreamUrl: () => undefined,
+test('React Native WebRTC adapter requires media stats and surfaces failed peer state', async () => {
+  const native = fakeWebRtcModule();
+  const adapter = module.createReactNativeWebRtcVideoAdapter({
+    onRemoteStreamUrl: () => {},
+    moduleLoader: () => native.module,
   });
-  assert.throws(() => adapter.videoPlayback.attachRemoteStream({}), /stream handle is unavailable/);
+  const peer = adapter.createPeerConnection();
+  assert.ok(peer);
+
+  native.peers[0].stats = [
+    { type: 'inbound-rtp', kind: 'video', bytesReceived: 100 },
+  ];
+  setTimeout(() => {
+    native.peers[0].stats = [
+      { type: 'inbound-rtp', kind: 'video', bytesReceived: 200 },
+    ];
+  }, 20);
+  await peer.waitForRenderableMedia(500);
+
+  const failures = [];
+  const unsubscribe = peer.subscribeToConnectionFailure((state) => failures.push(state));
+  native.peers[0].emitConnectionState('disconnected');
+  assert.deepEqual(failures, ['disconnected']);
+  await assert.rejects(peer.waitForRenderableMedia(100), /disconnected/i);
+  unsubscribe();
+});
+
+test('React Native WebRTC adapter does not treat track attachment as first-frame proof', async () => {
+  const native = fakeWebRtcModule();
+  const adapter = module.createReactNativeWebRtcVideoAdapter({
+    onRemoteStreamUrl: () => {},
+    moduleLoader: () => native.module,
+  });
+  const peer = adapter.createPeerConnection();
+  assert.ok(peer);
+  const unsubscribe = peer.subscribeToRemoteStream(() => {});
+  native.peers[0].emitTrack({ toURL: () => 'track-without-media' });
+  native.peers[0].stats = [
+    {
+      type: 'inbound-rtp',
+      kind: 'video',
+      framesDecoded: 0,
+      framesReceived: 1,
+      bytesReceived: 4096,
+    },
+  ];
+  await assert.rejects(peer.waitForRenderableMedia(20), /timed out/i);
+  unsubscribe();
+});
+
+test('React Native WebRTC adapter fails closed when the native module or stream is unavailable', async () => {
+  const emitted = [];
+  const adapter = module.createReactNativeWebRtcVideoAdapter({
+    onRemoteStreamUrl: (value) => emitted.push(value),
+    moduleLoader: () => {
+      throw new Error('native module missing');
+    },
+  });
+
+  assert.equal(adapter.createPeerConnection(), null);
+  assert.throws(() => adapter.videoPlayback.attachRemoteStream({}), /unavailable/i);
+  await adapter.videoPlayback.detachRemoteStream();
+  assert.deepEqual(emitted, [undefined]);
 });

@@ -1,8 +1,8 @@
 global:
   environment: prod
-  gcpProjectId: ''
+  gcpProjectId: surveillance-demo-490508
   region: asia-south1
-  imageRegistry: ''
+  imageRegistry: asia-south1-docker.pkg.dev/surveillance-demo-490508/veyviz-images
 
 terraform:
   namePrefix: veyviz
@@ -12,6 +12,13 @@ runtimeBundle:
   profile: default
   sourceOverlay: deploy/k8s/overlays/env/prod
   generatedBy: tools/deploy/render-helm-runtime-bundle.mjs
+
+cloudProcessor:
+  enabled: false
+  replicas: 1
+
+mediaMtx:
+  logLevel: info
 
 imagePolicy:
   requireDigestImages: false
@@ -28,6 +35,14 @@ publicAppIngress:
   frontendConfigName: app-veyviz-com
   redirectToHttps: true
   allowHttp: true
+
+availability:
+  criticalWorkloads:
+    enabled: false
+    minAvailable: 1
+    minDomains: 2
+    topologyKey: topology.kubernetes.io/zone
+    workloads: {}
 
 autoscaling:
   hpa:
@@ -67,30 +82,62 @@ observability:
     prometheusOperator:
       enabled: false
 
+operationsLedger:
+  rolloutNonce: ''
+
+apiGateway:
+  rolloutNonce: ''
+
+mobileApi:
+  enabled: false
+  nativeCredentialClientEnabled: false
+  allowedTenants: []
+  nativeCredentialLoginEnabled: false
+  nativeCredentialLoginAllowedTenants: []
+  streamEnabled: false
+  recordingExportEnabled: false
+  lnprEnabled: false
+  pushEnabled: false
+  # Operator-owned provider/key material is intentionally absent by default.
+  pushProviderMode: no-send
+  alertFactConsumerEnabled: false
+  pushKeySecretEnabled: false
+  pushRegistrationMigrationEnabled: false
+  # Alerts remains authoritative until copy/readback proof and an explicit
+  # reviewed cutover select mobile-experience.
+  pushRegistrationAuthority: alerts
+
+deviceIdentity:
+  rolloutNonce: ''
+
 images:
   alerts-service: {}
   analytics-service: {}
   api-gateway: {}
   clamav: {}
   cloud-sql-proxy: {}
-  cloud-sdk: {}
+  cloud-sdk:
+    repository: gcr.io/google.com/cloudsdktool/google-cloud-cli
+    digest: ''
   cloud-processor: {}
   coturn: {}
   device-identity-service: {}
   forensics-service: {}
   haproxy: {}
   integration-dispatcher: {}
+  iam-service: {}
   keycloak: {}
-  kubectl: {}
   lpr-service: {}
   legal-service: {}
   policy-audit-service: {}
   redis-publisher-bridge: {}
+  redis-publisher-lifecycle-service: {}
   redis-publisher-gateway:
     repository: redis
     digest: sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
   live-transcoder: {}
   mediamtx: {}
+  mobile-experience-service: {}
   mongodb: {}
   mqtt-bridge: {}
   operations-ledger-service: {}
@@ -355,6 +402,9 @@ redisPublisherGateway:
 internalHttpPki:
   enabled: true
   secretName: internal-http-pki
+  # Optional fail-closed fingerprint for operator-approved CA material. When
+  # set, Helm refuses to reconcile an existing Secret with a different CA.
+  expectedCaSha256: ''
   validityDays: 3650
   rotation:
     enabled: false
@@ -363,9 +413,14 @@ internalHttpPki:
     - alerts-service
     - analytics-service
     - device-identity-service
+    - forensics-dependency-facade
     - forensics-service
+    - iam-service
+    - mobile-experience-service
+    - policy-audit-service
     - recordings-service
     - redis-publisher-gateway
+    - redis-publisher-lifecycle-service
     - reports-service
     - topology-service
     - watchlist-service
@@ -373,41 +428,47 @@ internalHttpPki:
 mongodb:
   enabled: true
   name: mongodb
+  auth:
+    # disabled: legacy unauthenticated runtime; bootstrap: reconcile credentials
+    # without enforcing auth; enforced: require keyfile/SCRAM for every client.
+    phase: disabled
+    rolloutNonce: ''
+    proofJob:
+      enabled: false
+      ttlSecondsAfterFinished: 86400
+  networkPolicy:
+    enabled: false
+    # closed permits only Mongo bootstrap/reconcile jobs. clients permits pods
+    # in this namespace after SCRAM authentication is enforced.
+    mode: clients
   replicas: 1
   storageSize: 50Gi
   storageClassName: standard-rwo
   nodeSelector: {}
   port: 27017
   replicaSetName: rs0
-  initJob:
-    enabled: true
-  userReconcile:
-    enabled: false
-    users: []
   backup:
     enabled: false
-    schedule: '17 20 * * *'
     bucket: ''
     prefix: ops-backups/mongodb
+    schedule: '17 20 * * *'
     serviceAccountName: ''
-    concurrencyPolicy: Forbid
-    startingDeadlineSeconds: 1800
-    successfulJobsHistoryLimit: 3
-    failedJobsHistoryLimit: 3
-    ttlSecondsAfterFinished: 86400
     restoreDatabase: veyviz_prod_analytics
     restoreSmokeSuffix: restore_smoke
+    proofJob:
+      enabled: false
+      runId: ''
+      ttlSecondsAfterFinished: 86400
     resources:
       requests:
         cpu: 50m
-        memory: 256Mi
+        memory: 128Mi
       limits:
         cpu: 500m
-        memory: 1Gi
-    proofJob:
-      enabled: false
-      runId: manual
-      ttlSecondsAfterFinished: 86400
+        memory: 512Mi
+  userReconcile:
+    enabled: false
+    users: []
   resources:
     requests:
       cpu: 250m
@@ -441,6 +502,48 @@ workloadResources:
     limits:
       cpu: '1'
       memory: 768Mi
+  analyticsService:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  apiGatewayCore:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  clamav:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  keycloak:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  liveTranscoder:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  vernemq:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
 
 lprService:
   replicas: 1
@@ -457,6 +560,44 @@ lprService:
     limits:
       cpu: '1'
       memory: 768Mi
+
+deviceIdentityMigration:
+  enabled: false
+  schemaOnly: false
+  sourceDatabase: veyviz_prod_topology
+  nonce: ''
+
+iamService:
+  enabled: false
+  replicas: 1
+  databaseName: veyviz_iam
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  migration:
+    enabled: false
+    sourceDatabase: veyviz_prod_topology
+    nonce: ''
+
+redisPublisherLifecycleService:
+  enabled: false
+  replicas: 1
+  databaseName: veyviz_redis_publisher_lifecycle
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  migration:
+    enabled: false
+    sourceDatabase: veyviz_prod_topology
+    nonce: ''
 dataPlane:
   postgres:
     backend: cloudsql
@@ -474,8 +615,6 @@ keycloakBootstrap:
   ssoSessionMaxLifespanSeconds: 28800
   adminUsername: admin@veyviz.com
   viewerUsername: viewer@veyviz.com
-  sharedViewerUsernames: []
-  disabledViewerUsernames: []
   lnprDeniedUsername: lnpr-denied@veyviz.com
   extraRealms: []
   backoffLimit: 3
@@ -590,6 +729,13 @@ operationsLedgerSeed:
   ttlSecondsAfterFinished: 86400
   tenants: []
 
+operationsLedgerAuthorityMigration:
+  enabled: false
+  sourceDatabase: veyviz_prod_analytics
+  targetDatabase: veyviz_operations_ledger
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+
 mediaProofPublisher:
   enabled: false
   agentId: full_screen_cinemas_ground
@@ -610,8 +756,8 @@ mediaProofPublisher:
 
 runtimePlaceholders:
   env: prod
-  project-id: vevyiz-tenants
-  gcs-project-id: vevyiz-tenants
+  project-id: surveillance-demo-490508
+  gcs-project-id: surveillance-demo-490508
   cell-or-tier: premium-cell
   version: latest
   browser-origin-list: https://hub.veyviz.com,https://idp-admin.veyviz.com
@@ -622,14 +768,14 @@ runtimePlaceholders:
   topology-sync-outbox-non-transactional-fallback: 'false'
   runtime-config-refresh-wait-poll-ms: '500'
   runtime-config-refresh-wait-timeout-ms: '120000'
-  alerts-gcs-bucket: vevyiz-tenants-alerts
-  recordings-gcs-bucket: vevyiz-tenants-recordings
-  reports-gcs-bucket: vevyiz-tenants-reports
-  watchlist-gcs-bucket: vevyiz-tenants-watchlist
-  tenant-or-cell-alerts-prefix: vevyiz-tenants/alerts
-  tenant-or-cell-recordings-prefix: vevyiz-tenants/recordings
-  tenant-or-cell-reports-prefix: vevyiz-tenants/reports
-  tenant-or-cell-watchlist-prefix: vevyiz-tenants/watchlist
+  alerts-gcs-bucket: veyviz-prod-alerts
+  recordings-gcs-bucket: veyviz-prod-recordings
+  reports-gcs-bucket: veyviz-prod-reports
+  watchlist-gcs-bucket: veyviz-prod-watchlist
+  tenant-or-cell-alerts-prefix: veyviz-prod/alerts
+  tenant-or-cell-recordings-prefix: veyviz-prod/recordings
+  tenant-or-cell-reports-prefix: veyviz-prod/reports
+  tenant-or-cell-watchlist-prefix: veyviz-prod/watchlist
   gcs-public-base-url: https://storage.googleapis.com
   optional-ai-endpoint-overlay: ''
   optional-analytics-combined-stream-key: ''
@@ -640,15 +786,15 @@ runtimePlaceholders:
   integration-sync-allowed-webhook-base-urls: ''
   topology-sync-allowed-webhook-base-urls: ''
   watchlist-sync-allowed-webhook-base-urls: ''
-  integration-dispatcher-webhook-egress-cidrs: ''
   internal-service-tls-enabled: 'true'
   alerts-service-tls-enabled: 'true'
   analytics-service-tls-enabled: 'true'
-  topology-service-tls-enabled: 'true'
   lpr-service-authority-enabled: 'false'
   lpr-service-authority-fallback-to-analytics: 'false'
   lpr-service-tls-enabled: 'true'
+  mobile-experience-service-tls-enabled: 'true'
   operations-ledger-service-tls-enabled: 'true'
+  operations-ledger-authority-enabled: 'false'
   recordings-service-tls-enabled: 'true'
   reports-service-tls-enabled: 'true'
   watchlist-service-tls-enabled: 'true'
@@ -696,9 +842,11 @@ runtimePlaceholders:
   watchlist-redis-host: 10.193.92.92
   watchlist-redis-port: '6379'
   watchlist-redis-tls-mode: disabled
+  forensics-redis-ip: 10.193.92.92
   cluster-dns-ip: 10.48.0.10
   cluster-pod-cidr: 10.44.0.0/14
   integration-dispatcher-redis-ip: 10.193.92.92
+  integration-dispatcher-webhook-egress-cidrs: ''
   live-video-redis-ip: 10.193.92.92
   lnpr-redis-compatibility-approved: 'true'
   operations-ledger-bootstrap-enabled: 'true'
@@ -723,6 +871,16 @@ runtimePlaceholders:
   alerts-notification-provider-mode: ''
   alerts-notification-no-send-enabled: 'false'
   alerts-smtp-user: ''
+  alerts-whatsapp-provider: disabled
+  alerts-aisensy-api-base-url: https://backend.aisensy.com/campaign/t1/api/v2
+  alerts-aisensy-critical-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-default-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-dry-run: 'true'
+  alerts-aisensy-high-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-request-timeout-ms: '5000'
+  alerts-aisensy-send-media-enabled: 'false'
+  alerts-aisensy-snapshot-alert-campaign: veyviz_critical_alert_v1
+  alerts-aisensy-source: veyviz-alerts
   alerts-twilio-account-sid: ''
   alerts-twilio-whatsapp-from: ''
   media-proof-publisher-enabled: 'false'
@@ -739,12 +897,12 @@ runtimePlaceholders:
   turn-static-ip-name-overlay-only: veyviz-veyviz-prod-turn-ip
   turn-external-ip-overlay-only: 34.14.194.77
   mediamtx-webrtc-turn-url-overlay: turn:34.14.194.77:3478?transport=tcp
-  keycloak-cloudsql-connection-name: vevyiz-tenants:asia-south1:vevyiz-vevyiz-tenants-keycloak-pg
+  keycloak-cloudsql-connection-name: surveillance-demo-490508:asia-south1:veyviz-veyviz-prod-keycloak-pg
   keycloak-postgres-host: 127.0.0.1
   keycloak-postgres-port: '5432'
   keycloak-postgres-database: keycloak
   keycloak-postgres-ssl-mode: disable
-  forensics-cloudsql-connection-name: vevyiz-tenants:asia-south1:vevyiz-vevyiz-tenants-keycloak-pg
+  forensics-cloudsql-connection-name: surveillance-demo-490508:asia-south1:veyviz-veyviz-prod-forensics-pg
   forensics-cloudsql-private-ip: 10.249.0.2
   forensics-cloudsql-postgres-host-or-proxy: 10.249.0.2
   forensics-cloudsql-postgres-port: '5432'
@@ -757,6 +915,7 @@ runtimePlaceholders:
   forensics-approved-processor-base-urls: https://forensics-processor.disabled.invalid/api
   forensics-processor-callback-base-url: https://ingest.veyviz.com
   forensics-callback-client-id: pending-forensics-processor
+  forensics-callback-client-ids-by-tenant-json: '{}'
   forensics-approved-source-hosts: disabled.invalid
   forensics-allow-internal-http-processor-urls: 'false'
   forensics-service-jwt-issuer: api-gateway-core
@@ -773,10 +932,10 @@ workloadIdentity:
     - analytics-service
     - api-gateway-alerts
     - api-gateway-core
-    - cloud-processor
     - device-identity-service
     - forensics-service
     - integration-dispatcher
+    - iam-service
     - keycloak
     - lpr-service
     - legal-service
@@ -784,11 +943,13 @@ workloadIdentity:
     - live-transcoder
     - mediamtx
     - mqtt-bridge
+    - mongodb
     - operations-ledger-service
     - recordings-service
     - reports-service
     - redis-publisher-bridge
     - redis-publisher-gateway
+    - redis-publisher-lifecycle-service
     - runtime-config-controller
     - signaling
     - topology-service

@@ -2,13 +2,21 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Readable } from 'node:stream';
 import { of, throwError } from 'rxjs';
 import { MediaService } from './media.service';
 
 describe('MediaService', () => {
+  const authenticatedViewer = {
+    sub: 'viewer-1',
+    tenantId: 'kgf-studio',
+    principalType: 'user' as const,
+    roles: ['viewer'],
+    permissions: ['alerts.alerts.read'],
+    raw: {},
+  };
+
   beforeEach(() => {
     process.env.RECORDINGS_SERVICE_HOST = 'recordings-service';
     process.env.ALERTS_SERVICE_HOST = 'alerts-service';
@@ -137,14 +145,21 @@ describe('MediaService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejects alert ingest when media points at an unapproved bucket', async () => {
+  it('delegates alert ingest bucket policy to the Alerts owner', async () => {
     const { service, alertsSend } = createService();
+    alertsSend.mockReturnValue(
+      throwError(() => ({
+        statusCode: 400,
+        message:
+          'alert media bucket is not in the configured media bucket allowlist',
+      })),
+    );
 
-    expect(() =>
+    await expect(
       service.ingestAlert(
         {
           alertId: 'alert-1',
-          camera: { id: 'cam-1' },
+          camera: { id: 'full-screen-cinemas-ground-cam-1' },
           floor: { id: 'floor-1' },
           zone: { id: 'zone-1' },
           timestamp: 1780000000000,
@@ -156,18 +171,25 @@ describe('MediaService', () => {
         } as any,
         'kgf-studio',
       ),
-    ).toThrow(BadRequestException);
-    expect(alertsSend).not.toHaveBeenCalled();
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(alertsSend).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects recording ingest when media points at an unapproved bucket', async () => {
+  it('delegates recording ingest bucket policy to the Recordings owner', async () => {
     const { service, recordingsSend } = createService();
+    recordingsSend.mockReturnValue(
+      throwError(() => ({
+        statusCode: 400,
+        message:
+          'recording media bucket is not in the configured media bucket allowlist',
+      })),
+    );
 
-    expect(() =>
+    await expect(
       service.ingestRecording(
         {
           recordingId: 'recording-1',
-          camera: { id: 'cam-1' },
+          camera: { id: 'full-screen-cinemas-ground-cam-1' },
           floor: { id: 'floor-1' },
           zone: { id: 'zone-1' },
           time: { start: 1, end: 2 },
@@ -178,8 +200,8 @@ describe('MediaService', () => {
         } as any,
         'kgf-studio',
       ),
-    ).toThrow(BadRequestException);
-    expect(recordingsSend).not.toHaveBeenCalled();
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(recordingsSend).toHaveBeenCalledTimes(1);
   });
 
   it('allows recording ingest to reference current alert-uploaded clip media', async () => {
@@ -190,7 +212,7 @@ describe('MediaService', () => {
       service.ingestRecording(
         {
           recordingId: 'recording-1',
-          camera: { id: 'cam-1' },
+          camera: { id: 'full-screen-cinemas-ground-cam-1' },
           floor: { id: 'floor-1' },
           zone: { id: 'zone-1' },
           time: { start: 1, end: 2 },
@@ -243,225 +265,106 @@ describe('MediaService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('issues a tenant-scoped signed upload URL for alert snapshots', async () => {
-    const { service, createSignedUploadUrl } = createService();
-
-    await expect(
-      service.createAlertMediaUploadUrl(
-        {
-          alertId: 'alert-1',
-          kind: 'snapshot',
-          contentType: 'image/png',
-          fileName: '../camera frame.png',
-          ttlSeconds: 120,
-        },
-        'kgf-studio',
-      ),
-    ).resolves.toEqual({
+  it('delegates alert upload decisions to the Alerts owner', async () => {
+    const { service, alertsSend, createSignedUploadUrl } = createService();
+    const decision = {
       bucket: 'alerts-bucket',
-      objectKey: 'tenants/kgf-studio/alerts/alert-1/snapshot-camera-frame.png',
+      objectKey: 'tenants/kgf-studio/alerts/alert-1/snapshot.png',
       uploadUrl: 'https://storage-upload.example.test/signed',
       method: 'PUT',
       expiresAt: 1780000900000,
       expiresInSeconds: 120,
-      headers: {
-        'Content-Type': 'image/png',
-      },
+      headers: { 'Content-Type': 'image/png' },
       alertMedia: {
         bucket: 'alerts-bucket',
-        objectKey:
-          'tenants/kgf-studio/alerts/alert-1/snapshot-camera-frame.png',
+        objectKey: 'tenants/kgf-studio/alerts/alert-1/snapshot.png',
       },
-    });
-
-    expect(createSignedUploadUrl).toHaveBeenCalledWith(
-      'alerts-bucket',
-      'tenants/kgf-studio/alerts/alert-1/snapshot-camera-frame.png',
-      {
-        contentType: 'image/png',
-        ttlSeconds: 120,
-      },
-    );
-  });
-
-  it('uses the configured bounded default TTL for alert recording upload URLs', async () => {
-    process.env.ALERT_MEDIA_UPLOAD_URL_TTL_SECONDS = '300';
-    const { service, createSignedUploadUrl } = createService();
-
-    await service.createAlertMediaUploadUrl(
-      {
-        alertId: 'alert-2',
-        kind: 'alertRecording',
-        contentType: 'video/mp4',
-      },
-      'kgf-studio',
-    );
-
-    expect(createSignedUploadUrl).toHaveBeenCalledWith(
-      'alerts-bucket',
-      'tenants/kgf-studio/alerts/alert-2/clip.mp4',
-      {
-        contentType: 'video/mp4',
-        ttlSeconds: 300,
-      },
-    );
-  });
-
-  it('does not duplicate the default snapshot filename stem', async () => {
-    const { service, createSignedUploadUrl } = createService();
-
-    await service.createAlertMediaUploadUrl(
-      {
-        alertId: 'alert-3',
-        kind: 'snapshot',
-        contentType: 'image/jpeg',
-        fileName: 'snapshot.jpg',
-      },
-      'kgf-studio',
-    );
-
-    expect(createSignedUploadUrl).toHaveBeenCalledWith(
-      'alerts-bucket',
-      'tenants/kgf-studio/alerts/alert-3/snapshot.jpg',
-      {
-        contentType: 'image/jpeg',
-        ttlSeconds: 300,
-      },
-    );
-  });
-
-  it('uses the authenticated tenant, not caller-supplied body tenant text, for object keys', async () => {
-    const { service, createSignedUploadUrl } = createService();
-
-    await service.createAlertMediaUploadUrl(
-      {
-        alertId: 'shared-alert-id',
-        kind: 'snapshot',
-        contentType: 'image/jpeg',
-        tenantId: 'pukalakkatt-builders',
-      } as any,
-      'kgf-studio',
-    );
-
-    expect(createSignedUploadUrl).toHaveBeenCalledWith(
-      'alerts-bucket',
-      'tenants/kgf-studio/alerts/shared-alert-id/snapshot.jpg',
-      {
-        contentType: 'image/jpeg',
-        ttlSeconds: 300,
-      },
-    );
-  });
-
-  it('keeps identical vendor alert IDs separated by tenant prefix', async () => {
-    const { service, createSignedUploadUrl } = createService();
-
-    await service.createAlertMediaUploadUrl(
-      {
-        alertId: 'shared-alert-id',
-        kind: 'snapshot',
-        contentType: 'image/jpeg',
-      },
-      'kgf-studio',
-    );
-    await service.createAlertMediaUploadUrl(
-      {
-        alertId: 'shared-alert-id',
-        kind: 'snapshot',
-        contentType: 'image/jpeg',
-      },
-      'pukalakkatt-builders',
-    );
-
-    expect(createSignedUploadUrl).toHaveBeenNthCalledWith(
-      1,
-      'alerts-bucket',
-      'tenants/kgf-studio/alerts/shared-alert-id/snapshot.jpg',
-      {
-        contentType: 'image/jpeg',
-        ttlSeconds: 300,
-      },
-    );
-    expect(createSignedUploadUrl).toHaveBeenNthCalledWith(
-      2,
-      'alerts-bucket',
-      'tenants/pukalakkatt-builders/alerts/shared-alert-id/snapshot.jpg',
-      {
-        contentType: 'image/jpeg',
-        ttlSeconds: 300,
-      },
-    );
-  });
-
-  it('fails closed when the alert media bucket is not configured', async () => {
-    delete process.env.GCS_ALERTS_BUCKET;
-    const { service } = createService();
+    };
+    alertsSend.mockReturnValue(of(decision));
+    const body = {
+      alertId: 'alert-1',
+      kind: 'snapshot' as const,
+      contentType: 'image/png' as const,
+      fileName: '../camera frame.png',
+      ttlSeconds: 120,
+    };
 
     await expect(
-      service.createAlertMediaUploadUrl(
-        {
-          alertId: 'alert-1',
-          kind: 'snapshot',
-          contentType: 'image/jpeg',
-        },
-        'kgf-studio',
-      ),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      service.createAlertMediaUploadUrl(body, 'kgf-studio'),
+    ).resolves.toEqual(decision);
+
+    expect(alertsSend).toHaveBeenCalledWith(
+      { cmd: 'alerts.media_upload_url' },
+      {
+        tenantId: 'kgf-studio',
+        internalToken: 'test-internal-token',
+        body,
+      },
+    );
+    expect(createSignedUploadUrl).not.toHaveBeenCalled();
   });
 
-  it('issues a tenant-scoped signed upload URL for recording clips', async () => {
-    const { service, createSignedUploadUrl } = createService();
-
-    await expect(
-      service.createRecordingMediaUploadUrl(
-        {
-          recordingId: 'recording-1',
-          camera: { id: 'cam-1' },
-          contentType: 'video/mp4',
-          fileName: '../clip.mp4',
-          ttlSeconds: 180,
-        },
-        'kgf-studio',
-      ),
-    ).resolves.toEqual({
+  it('delegates recording upload decisions to the Recordings owner', async () => {
+    const { service, recordingsSend, createSignedUploadUrl } = createService();
+    const decision = {
       bucket: 'recordings-bucket',
-      objectKey: 'tenants/kgf-studio/recordings/cam-1/recording-1/clip.mp4',
+      objectKey: 'tenants/kgf-studio/recordings/recording-1/clip.mp4',
       uploadUrl: 'https://storage-upload.example.test/signed',
       method: 'PUT',
       expiresAt: 1780000900000,
       expiresInSeconds: 180,
-      headers: {
-        'Content-Type': 'video/mp4',
-      },
+      headers: { 'Content-Type': 'video/mp4' },
       recordingMedia: {
         bucket: 'recordings-bucket',
-        objectKey: 'tenants/kgf-studio/recordings/cam-1/recording-1/clip.mp4',
+        objectKey: 'tenants/kgf-studio/recordings/recording-1/clip.mp4',
       },
-    });
+    };
+    recordingsSend.mockReturnValue(of(decision));
+    const body = {
+      recordingId: 'recording-1',
+      contentType: 'video/mp4' as const,
+      ttlSeconds: 180,
+    };
 
-    expect(createSignedUploadUrl).toHaveBeenCalledWith(
-      'recordings-bucket',
-      'tenants/kgf-studio/recordings/cam-1/recording-1/clip.mp4',
+    await expect(
+      service.createRecordingMediaUploadUrl(body, 'kgf-studio'),
+    ).resolves.toEqual(decision);
+
+    expect(recordingsSend).toHaveBeenCalledWith(
+      { cmd: 'recordings.media_upload_url' },
       {
-        contentType: 'video/mp4',
-        ttlSeconds: 180,
+        tenantId: 'kgf-studio',
+        internalToken: 'test-internal-token',
+        body,
       },
     );
+    expect(createSignedUploadUrl).not.toHaveBeenCalled();
   });
 
-  it('fails closed when the recording media upload bucket is not configured', async () => {
-    delete process.env.GCS_RECORDINGS_BUCKET;
-    const { service } = createService();
+  it('returns the Recordings owner short-camera validation as a clear bad request', async () => {
+    const { service, recordingsSend } = createService();
+    const message =
+      'floor.id is required when recording upload uses a short camera.id';
+    recordingsSend.mockReturnValue(
+      throwError(() => ({
+        status: 'error',
+        message: JSON.stringify({ statusCode: 400, message }),
+      })),
+    );
 
     await expect(
       service.createRecordingMediaUploadUrl(
         {
           recordingId: 'recording-1',
           contentType: 'video/mp4',
+          camera: { id: 'cam-01' },
         },
-        'kgf-studio',
+        'pukalakkatt-builders',
       ),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    ).rejects.toMatchObject({
+      status: 400,
+      response: expect.objectContaining({ message }),
+    });
   });
 
   it('streams tenant-scoped alert preview media without issuing a signed read URL', async () => {
@@ -522,6 +425,22 @@ describe('MediaService', () => {
       { rangeHeader: undefined },
     );
     expect(JSON.stringify(result)).not.toContain('storage.googleapis.com');
+  });
+
+  it('fails closed before owner or storage access when media scope has no authenticated principal', async () => {
+    const { service, alertsSend, createReadStream, permissionsResolver } = createService();
+
+    await expect(
+      (service as any).streamAlertMedia({
+        alertId: 'alert-1',
+        kind: 'preview',
+        tenantId: 'kgf-studio',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(permissionsResolver.resolveAllowedCameraIds).not.toHaveBeenCalled();
+    expect(alertsSend).not.toHaveBeenCalled();
+    expect(createReadStream).not.toHaveBeenCalled();
   });
 
   it('streams alert recording clips inline through the app proxy', async () => {
@@ -622,23 +541,16 @@ describe('MediaService', () => {
         alertId: 'alert-1',
         kind: 'preview',
         tenantId: 'kgf-studio',
+        user: authenticatedViewer,
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(createReadStream).not.toHaveBeenCalled();
+    expect(createReadStream).toHaveBeenCalledTimes(1);
   });
 
-  it('treats alert media in buckets outside the read allowlist as missing before GCS access', async () => {
+  it('preserves owner rejection for alert media outside the read allowlist', async () => {
     const { service, alertsSend, createReadStream } = createService();
     alertsSend.mockReturnValue(
-      of({
-        id: 'alert-1',
-        tenantId: 'kgf-studio',
-        cameraId: 'cam-1',
-        bucket: 'legacy-alerts',
-        objectKey: 'tenants/kgf-studio/alerts/alert-1/snapshot.jpg',
-        contentType: 'image/jpeg',
-        fileName: 'alert-1-snapshot.jpg',
-      }),
+      throwError(() => ({ statusCode: 404, message: 'alert media not found' })),
     );
 
     await expect(
@@ -646,6 +558,7 @@ describe('MediaService', () => {
         alertId: 'alert-1',
         kind: 'preview',
         tenantId: 'kgf-studio',
+        user: authenticatedViewer,
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(createReadStream).not.toHaveBeenCalled();
@@ -668,6 +581,7 @@ describe('MediaService', () => {
         alertId: 'alert-1',
         kind: 'preview',
         tenantId: 'kgf-studio',
+        user: authenticatedViewer,
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(createReadStream).not.toHaveBeenCalled();
@@ -769,18 +683,93 @@ describe('MediaService', () => {
     );
   });
 
-  it('treats recording media in buckets outside the read allowlist as missing before GCS access', async () => {
+  it('maps unavailable recording thumbnails to not found instead of leaking a 500', async () => {
     const { service, recordingsSend, createReadStream } = createService();
+    recordingsSend.mockReturnValue(
+      throwError(() => new Error('Recording rec-legacy thumbnail unavailable')),
+    );
+
+    await expect(
+      (service as any).streamRecordingThumbnail({
+        recordingId: 'rec-legacy',
+        tenantId: 'kgf-studio',
+        user: {
+          sub: 'viewer-1',
+          tenantId: 'kgf-studio',
+          principalType: 'user',
+          roles: ['viewer'],
+          permissions: ['recording.files.read'],
+          raw: {},
+        },
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(createReadStream).not.toHaveBeenCalled();
+  });
+
+  it('streams generated recording thumbnails through the app proxy', async () => {
+    const { service, recordingsSend, createReadStream } = createService();
+    createReadStream.mockResolvedValueOnce({
+      stream: Readable.from(Buffer.from('jpeg')),
+      contentType: 'image/jpeg',
+      contentLength: 4,
+      statusCode: 200,
+      headers: {
+        'accept-ranges': 'bytes',
+      },
+    });
     recordingsSend.mockReturnValue(
       of({
         id: 'recording-1',
         tenantId: 'kgf-studio',
         cameraId: 'cam-1',
-        bucket: 'legacy-recordings',
-        objectKey: 'tenants/kgf-studio/recordings/cam-1/recording-1.mp4',
-        contentType: 'video/mp4',
-        fileName: 'recording-1.mp4',
+        bucket: 'recordings-bucket',
+        objectKey:
+          'tenants/kgf-studio/recordings/cam-1/recording-1/thumbnail.jpg',
+        contentType: 'image/jpeg',
+        fileName: 'thumbnail.jpg',
       }),
+    );
+
+    const result = await (service as any).streamRecordingThumbnail({
+      recordingId: 'recording-1',
+      tenantId: 'kgf-studio',
+      user: {
+        sub: 'viewer-1',
+        tenantId: 'kgf-studio',
+        principalType: 'user',
+        roles: ['viewer'],
+        permissions: ['recording.files.read'],
+        raw: {},
+      },
+    });
+
+    expect(result).toMatchObject({
+      statusCode: 200,
+      contentType: 'image/jpeg',
+      contentDisposition: 'inline; filename="thumbnail.jpg"',
+    });
+    expect(recordingsSend).toHaveBeenCalledWith(
+      { cmd: 'recordings.thumbnail_metadata' },
+      expect.objectContaining({
+        tenantId: 'kgf-studio',
+        id: 'recording-1',
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+    expect(createReadStream).toHaveBeenCalledWith(
+      'recordings-bucket',
+      'tenants/kgf-studio/recordings/cam-1/recording-1/thumbnail.jpg',
+      { rangeHeader: undefined },
+    );
+  });
+  it('preserves owner rejection for recording media outside the read allowlist', async () => {
+    const { service, recordingsSend, createReadStream } = createService();
+    recordingsSend.mockReturnValue(
+      throwError(() => ({
+        statusCode: 404,
+        message: 'recording media not found',
+      })),
     );
 
     await expect(

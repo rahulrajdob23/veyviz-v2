@@ -10,13 +10,13 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 
 | Metric | Count |
 | --- | --- |
-| Services | 21 |
-| MessagePattern commands | 348 |
-| Gateway direct client.send commands | 69 |
+| Services | 24 |
+| MessagePattern commands | 276 |
+| Gateway direct client.send commands | 58 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
-| Shared Mongo default findings | 10 |
+| Shared Mongo default findings | 4 |
 | Loose @Payload() types | 1 |
-| TCP-only health check findings | 22 |
+| TCP-only health check findings | 25 |
 
 
 ## Services
@@ -28,15 +28,18 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | api-gateway | @veyviz/api-gateway | yes | yes |
 | device-identity | @veyviz/device-identity | yes | yes |
 | forensics | @veyviz/forensics | yes | yes |
+| iam | @veyviz/iam | yes | yes |
 | integration-dispatcher | @veyviz/integration-dispatcher | yes | yes |
 | legal | @veyviz/legal | yes | yes |
 | lpr | @veyviz/lpr | yes | yes |
 | mobile | @veyviz/mobile | no | no |
+| mobile-experience | @veyviz/mobile-experience | yes | yes |
 | mqtt-bridge | @veyviz/mqtt-bridge | yes | no |
 | operations-ledger | @veyviz/operations-ledger | yes | yes |
 | policy-audit | @veyviz/policy-audit | yes | yes |
 | recordings | @veyviz/recordings | yes | yes |
 | redis-publisher-bridge | @veyviz/redis-publisher-bridge | yes | yes |
+| redis-publisher-lifecycle | @veyviz/redis-publisher-lifecycle | yes | yes |
 | reports | @veyviz/reports | yes | yes |
 | runtime-config-controller | @veyviz/runtime-config-controller | yes | yes |
 | runtime-config-refresher | @veyviz/runtime-config-refresher | yes | yes |
@@ -50,23 +53,29 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 
 | File | Command count |
 | --- | --- |
-| services/topology/src/domains/topology/topology.controller.ts | 131 |
-| services/analytics/src/domains/analytics/analytics.controller.ts | 54 |
-| services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts | 22 |
-| services/operations-ledger/src/operations-ledger-command.controller.ts | 22 |
-| services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 18 |
-| services/alerts/src/domains/alerts/alerts.controller.ts | 15 |
-| services/analytics/src/domains/lpr/lpr.controller.ts | 15 |
-| services/topology/src/domains/topology/redis-publisher-access.controller.ts | 13 |
-| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 11 |
-| services/reports/src/domains/reports/reports.controller.ts | 9 |
+| services/topology/src/domains/topology/topology.controller.ts | 40 |
+| services/mobile-experience/src/mobile-experience.controller.ts | 28 |
+| services/iam/src/iam.controller.ts | 27 |
+| services/operations-ledger/src/operations-ledger-command.controller.ts | 24 |
+| services/alerts/src/domains/alerts/alerts.controller.ts | 23 |
+| services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 22 |
+| services/analytics/src/domains/lpr/lpr.controller.ts | 17 |
+| services/reports/src/domains/reports/reports.controller.ts | 15 |
+| services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts | 13 |
+| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 12 |
 | services/lpr/src/domains/lpr-write.controller.ts | 8 |
+| services/recordings/src/domains/recording-exports/recording-exports.controller.ts | 8 |
 | services/lpr/src/domains/lpr-read.controller.ts | 7 |
-| services/policy-audit/src/policy-audit.controller.ts | 6 |
-| services/recordings/src/domains/recordings/recordings.controller.ts | 6 |
+| services/policy-audit/src/policy-audit.controller.ts | 7 |
+| services/recordings/src/domains/recordings/recordings.controller.ts | 7 |
 | services/legal/src/domains/legal.controller.ts | 4 |
 | services/legal/src/legal-command.controller.ts | 4 |
+| services/device-identity/src/device-identity-policy.controller.ts | 3 |
 | services/forensics/src/domains/forensics/forensics.controller.ts | 3 |
+| services/alerts/src/domains/media-owner.controller.ts | 1 |
+| services/device-identity/src/domain/device-identity.controller.ts | 1 |
+| services/forensics/src/dependencies/dependency-facade.controller.ts | 1 |
+| services/recordings/src/domains/media-owner.controller.ts | 1 |
 
 
 ## MessagePattern Command Inventory
@@ -75,9 +84,10 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | --- | --- |
 | agents.create | services/topology/src/domains/topology/topology.controller.ts |
 | agents.delete | services/topology/src/domains/topology/topology.controller.ts |
-| agents.health | services/topology/src/domains/topology/topology.controller.ts |
-| agents.heartbeats.ingest | services/topology/src/domains/topology/topology.controller.ts |
+| agents.health | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
+| agents.heartbeats.ingest | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | agents.list | services/topology/src/domains/topology/topology.controller.ts |
+| agents.reference.touch | services/topology/src/domains/topology/topology.controller.ts |
 | ai-rule-criteria.activate | services/topology/src/domains/topology/topology.controller.ts |
 | ai-rule-criteria.active-for-calibration | services/topology/src/domains/topology/topology.controller.ts |
 | ai-rule-criteria.list | services/topology/src/domains/topology/topology.controller.ts |
@@ -88,80 +98,54 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | alert-types.list | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alert-types.load-defaults | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alert-types.update | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alert-types.upsert-owned-policy | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.acknowledge | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.create | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.detail | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.ingest | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.list | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.media_metadata | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.media_upload_url | services/alerts/src/domains/media-owner.controller.ts |
+| alerts.notification-facts.ack | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.notification-facts.claim | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.notification-facts.fail | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notify | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.stats | services/alerts/src/domains/alerts/alerts.controller.ts |
 | analytics.ai_rule_measurements.ingest | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.ai_rule_measurements.ingest | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.camera_analytics | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.camera_analytics | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.conversion | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.conversion | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.delete_perimeter | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.delete_perimeter | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.directory | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.directory | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.floor_traffic | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.floor_traffic | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.global_kpis | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.global_kpis | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.history | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.history | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.hot_cold_zones | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.hot_cold_zones | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.infrastructure | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.infrastructure | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.kpis | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.kpis | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.leaderboards | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.leaderboards | services/analytics/src/domains/analytics/analytics.controller.ts |
-| analytics.lnpr_events | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lnpr_events | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lnpr_stats | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lnpr_stats | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_purposes.list | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_purposes.list | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_purposes.replace | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_purposes.replace | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_recognitions.ingest | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_recognitions.ingest | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_vehicle_policies.delete | services/analytics/src/domains/analytics/analytics.controller.ts |
+| analytics.lpr_summary_facts.ingest | services/analytics/src/domains/lpr/lpr.controller.ts |
+| analytics.lpr_summary_facts.status | services/analytics/src/domains/lpr/lpr.controller.ts |
 | analytics.lpr_vehicle_policies.delete | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_vehicle_policies.list | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_vehicle_policies.list | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_vehicle_policies.upsert | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_vehicle_policies.upsert | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_visit_session | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_visit_session | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_visit_sessions | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_visit_sessions | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_visit_sessions.authority_flag | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_visit_sessions.authority_flag | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_visit_sessions.decision | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_visit_sessions.decision | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_visit_sessions.rebuild | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_visit_sessions.rebuild | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_visit_sessions.visitor_log | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_visit_sessions.visitor_log | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.lpr_visit_summary | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.lpr_visit_summary | services/analytics/src/domains/lpr/lpr.controller.ts |
-| analytics.operations_ledger_outbox.replay | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | analytics.perimeters | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.perimeters | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.queue_breaches | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.queue_breaches | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.reset_camera | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.reset_camera | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.tree_grid | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.tree_grid | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.trends | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.trends | services/analytics/src/domains/analytics/analytics.controller.ts |
 | analytics.unit_history | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
-| analytics.unit_history | services/analytics/src/domains/analytics/analytics.controller.ts |
 | camera-calibration-frame.create | services/topology/src/domains/topology/topology.controller.ts |
 | camera-calibration-frame.get | services/topology/src/domains/topology/topology.controller.ts |
 | camera-calibration-frame.image | services/topology/src/domains/topology/topology.controller.ts |
@@ -173,82 +157,60 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | camera-calibration.publish | services/topology/src/domains/topology/topology.controller.ts |
 | cameras.delete | services/topology/src/domains/topology/topology.controller.ts |
 | cameras.list | services/topology/src/domains/topology/topology.controller.ts |
+| cameras.live-reference.resolve | services/topology/src/domains/topology/topology.controller.ts |
 | cameras.registry | services/topology/src/domains/topology/topology.controller.ts |
-| cameras.stream-policy.set | services/topology/src/domains/topology/topology.controller.ts |
 | cameras.upsert | services/topology/src/domains/topology/topology.controller.ts |
-| dashboard.events | services/topology/src/domains/topology/topology.controller.ts |
-| dashboard.history | services/topology/src/domains/topology/topology.controller.ts |
-| dashboard.snapshot | services/topology/src/domains/topology/topology.controller.ts |
-| device.bootstrap-cert | services/topology/src/domains/topology/topology.controller.ts |
-| device.bootstrap-token.issue | services/topology/src/domains/topology/topology.controller.ts |
-| device.ca | services/topology/src/domains/topology/topology.controller.ts |
-| device.certificate.active | services/topology/src/domains/topology/topology.controller.ts |
-| device.certificate.revoke-active | services/topology/src/domains/topology/topology.controller.ts |
-| device.certificates.list | services/topology/src/domains/topology/topology.controller.ts |
-| device.csr | services/topology/src/domains/topology/topology.controller.ts |
-| device.delete | services/topology/src/domains/topology/topology.controller.ts |
-| device.enroll | services/topology/src/domains/topology/topology.controller.ts |
-| device.get | services/topology/src/domains/topology/topology.controller.ts |
-| device.list | services/topology/src/domains/topology/topology.controller.ts |
-| device.mappings.add-agents | services/topology/src/domains/topology/topology.controller.ts |
-| device.mappings.add-cameras | services/topology/src/domains/topology/topology.controller.ts |
-| device.mappings.conflicts | services/topology/src/domains/topology/topology.controller.ts |
-| device.mappings.get | services/topology/src/domains/topology/topology.controller.ts |
-| device.mappings.remove-agent | services/topology/src/domains/topology/topology.controller.ts |
-| device.mappings.remove-camera | services/topology/src/domains/topology/topology.controller.ts |
-| device.mappings.replace | services/topology/src/domains/topology/topology.controller.ts |
-| device.mappings.resolve | services/topology/src/domains/topology/topology.controller.ts |
-| device.mappings.violations | services/topology/src/domains/topology/topology.controller.ts |
-| device.rotate-cert | services/topology/src/domains/topology/topology.controller.ts |
-| device.rtsp.publish-authorize | services/topology/src/domains/topology/topology.controller.ts |
-| device.rtsp.publish-paths | services/topology/src/domains/topology/topology.controller.ts |
+| device-identity.references.validate | services/topology/src/domains/topology/topology.controller.ts |
+| device.bootstrap-token.issue | services/device-identity/src/device-identity-policy.controller.ts |
+| device.certificate.active | services/device-identity/src/device-identity-policy.controller.ts |
+| device.mappings.violations | services/device-identity/src/device-identity-policy.controller.ts |
 | features.create | services/topology/src/domains/topology/topology.controller.ts |
 | features.delete | services/topology/src/domains/topology/topology.controller.ts |
 | features.list | services/topology/src/domains/topology/topology.controller.ts |
 | forensics.callbacks.ingest | services/forensics/src/domains/forensics/forensics.controller.ts |
+| forensics.dependencies.execute | services/forensics/src/dependencies/dependency-facade.controller.ts |
 | forensics.searches.get | services/forensics/src/domains/forensics/forensics.controller.ts |
 | forensics.searches.start | services/forensics/src/domains/forensics/forensics.controller.ts |
-| iam.allowed_cameras.resolve | services/topology/src/domains/topology/topology.controller.ts |
+| iam.allowed_cameras.resolve | services/iam/src/iam.controller.ts |
 | iam.audit.list | services/policy-audit/src/policy-audit.controller.ts |
-| iam.audit.list | services/topology/src/domains/topology/topology.controller.ts |
 | iam.audit.record | services/policy-audit/src/policy-audit.controller.ts |
-| iam.audit.record | services/topology/src/domains/topology/topology.controller.ts |
-| iam.bindings.delete | services/topology/src/domains/topology/topology.controller.ts |
-| iam.bindings.list | services/topology/src/domains/topology/topology.controller.ts |
-| iam.bindings.upsert | services/topology/src/domains/topology/topology.controller.ts |
-| iam.permissions.delete | services/topology/src/domains/topology/topology.controller.ts |
-| iam.permissions.list | services/topology/src/domains/topology/topology.controller.ts |
-| iam.permissions.resolve | services/topology/src/domains/topology/topology.controller.ts |
-| iam.permissions.resolve_allowed_in_any_scope | services/topology/src/domains/topology/topology.controller.ts |
-| iam.permissions.resolve_any_scope | services/topology/src/domains/topology/topology.controller.ts |
-| iam.permissions.upsert | services/topology/src/domains/topology/topology.controller.ts |
-| iam.revocations.check | services/topology/src/domains/topology/topology.controller.ts |
-| iam.revocations.create | services/topology/src/domains/topology/topology.controller.ts |
-| iam.revocations.list | services/topology/src/domains/topology/topology.controller.ts |
-| iam.roles.delete | services/topology/src/domains/topology/topology.controller.ts |
-| iam.roles.list | services/topology/src/domains/topology/topology.controller.ts |
-| iam.roles.migrate-legacy-permissions | services/topology/src/domains/topology/topology.controller.ts |
-| iam.roles.seed-built-in | services/topology/src/domains/topology/topology.controller.ts |
-| iam.roles.upsert | services/topology/src/domains/topology/topology.controller.ts |
-| iam.session-history.list | services/topology/src/domains/topology/topology.controller.ts |
-| integration.subscription.active | services/topology/src/domains/topology/topology.controller.ts |
-| integration.subscription.get | services/topology/src/domains/topology/topology.controller.ts |
-| integration.subscription.upsert | services/topology/src/domains/topology/topology.controller.ts |
+| iam.bindings.delete | services/iam/src/iam.controller.ts |
+| iam.bindings.list | services/iam/src/iam.controller.ts |
+| iam.bindings.upsert | services/iam/src/iam.controller.ts |
+| iam.permissions.delete | services/iam/src/iam.controller.ts |
+| iam.permissions.list | services/iam/src/iam.controller.ts |
+| iam.permissions.resolve | services/iam/src/iam.controller.ts |
+| iam.permissions.resolve_allowed_in_any_scope | services/iam/src/iam.controller.ts |
+| iam.permissions.resolve_any_scope | services/iam/src/iam.controller.ts |
+| iam.permissions.upsert | services/iam/src/iam.controller.ts |
+| iam.revocations.check | services/iam/src/iam.controller.ts |
+| iam.revocations.create | services/iam/src/iam.controller.ts |
+| iam.revocations.list | services/iam/src/iam.controller.ts |
+| iam.roles.delete | services/iam/src/iam.controller.ts |
+| iam.roles.list | services/iam/src/iam.controller.ts |
+| iam.roles.migrate-legacy-permissions | services/iam/src/iam.controller.ts |
+| iam.roles.seed-built-in | services/iam/src/iam.controller.ts |
+| iam.roles.upsert | services/iam/src/iam.controller.ts |
+| iam.user-sessions.list | services/iam/src/iam.controller.ts |
+| iam.user-sessions.logout | services/iam/src/iam.controller.ts |
+| iam.user-sessions.logout-all | services/iam/src/iam.controller.ts |
+| iam.user-sessions.logout-own | services/iam/src/iam.controller.ts |
+| iam.users.delete | services/iam/src/iam.controller.ts |
+| iam.users.disable | services/iam/src/iam.controller.ts |
+| iam.users.discover-tenants-by-email | services/iam/src/iam.controller.ts |
+| iam.users.display-name.resolve | services/iam/src/iam.controller.ts |
+| iam.users.list | services/iam/src/iam.controller.ts |
+| integration.subscription.active | services/device-identity/src/domain/device-identity.controller.ts |
 | legal.acceptance.accept | services/legal/src/domains/legal.controller.ts |
 | legal.acceptance.accept | services/legal/src/legal-command.controller.ts |
-| legal.acceptance.accept | services/topology/src/domains/topology/topology.controller.ts |
 | legal.acceptance.audit.list | services/legal/src/domains/legal.controller.ts |
 | legal.acceptance.audit.list | services/legal/src/legal-command.controller.ts |
-| legal.acceptance.audit.list | services/topology/src/domains/topology/topology.controller.ts |
 | legal.acceptance.status | services/legal/src/domains/legal.controller.ts |
 | legal.acceptance.status | services/legal/src/legal-command.controller.ts |
-| legal.acceptance.status | services/topology/src/domains/topology/topology.controller.ts |
 | legal.documents.current | services/legal/src/domains/legal.controller.ts |
 | legal.documents.current | services/legal/src/legal-command.controller.ts |
-| legal.documents.current | services/topology/src/domains/topology/topology.controller.ts |
-| live_state.upsert | services/topology/src/domains/topology/topology.controller.ts |
-| live.cameras | services/topology/src/domains/topology/topology.controller.ts |
-| live.hd | services/topology/src/domains/topology/topology.controller.ts |
+| live_state.upsert | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
+| live.cameras | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | lpr.lnpr_events | services/lpr/src/domains/lpr-read.controller.ts |
 | lpr.lnpr_stats | services/lpr/src/domains/lpr-read.controller.ts |
 | lpr.purposes.list | services/lpr/src/domains/lpr-read.controller.ts |
@@ -264,128 +226,109 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | lpr.visit_sessions.rebuild | services/lpr/src/domains/lpr-write.controller.ts |
 | lpr.visit_sessions.visitor_log | services/lpr/src/domains/lpr-write.controller.ts |
 | lpr.visit_summary | services/lpr/src/domains/lpr-read.controller.ts |
-| mobile.device.register | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.device.unregister | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.devices.list | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.notification.get | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.notifications.list | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.notifications.read | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.pin.delete | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.pin.upsert | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.pins.list | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.preference.get | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.preference.upsert | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.push.delivery.claim | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.push.delivery.complete | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.push.delivery.fail | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.push.delivery.request | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.push.recipients.list | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.recording-export.claim | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.recording-export.complete | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.recording-export.download | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.recording-export.fail | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.recording-export.get | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.recording-export.request | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.session.create | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.session.revoke | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.session.revoke-principal | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.session.rotate-refresh | services/topology/src/domains/topology/topology.controller.ts |
-| mobile.session.verify-refresh | services/topology/src/domains/topology/topology.controller.ts |
+| mobile.v1.alerts.acknowledge | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.alerts.detail | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.alerts.list | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.cameras.list | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.capability.authorize | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.dashboard | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.lpr.plates.history | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.lpr.visits.detail | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.lpr.visits.history | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.lpr.visits.list | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.lpr.visits.triage | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.me | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.notifications.ingest | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.notifications.list | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.notifications.read | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.notifications.read_all | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.notifications.resolve | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.preferences.get | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.preferences.select_site | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.preferences.update | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.push_devices.list | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.push_devices.register | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.push_devices.unregister | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.recording_exports.read | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.recording_exports.request | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.recordings.detail | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.recordings.list | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.sites.list | services/mobile-experience/src/mobile-experience.controller.ts |
+| notification-deliveries.list | services/alerts/src/domains/alerts/alerts.controller.ts |
+| notification-deliveries.list | services/reports/src/domains/reports/reports.controller.ts |
+| notification-deliveries.resend | services/alerts/src/domains/alerts/alerts.controller.ts |
+| notification-deliveries.resend | services/reports/src/domains/reports/reports.controller.ts |
+| notification-deliveries.retry | services/alerts/src/domains/alerts/alerts.controller.ts |
+| notification-deliveries.retry | services/reports/src/domains/reports/reports.controller.ts |
 | notification-routing.get | services/alerts/src/domains/alerts/alerts.controller.ts |
 | notification-routing.set | services/alerts/src/domains/alerts/alerts.controller.ts |
-| operations.ledger.area_camera_mappings | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.area_camera_mappings | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
+| operations.ledger.analytics_events.publish | services/operations-ledger/src/operations-ledger-command.controller.ts |
 | operations.ledger.area_camera_mappings | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.areas | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.areas | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.areas | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.areas.upsert | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.areas.upsert | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.areas.upsert | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.calibration_published | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.calibration_published | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.calibration_published | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.camera_capabilities | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.camera_capabilities | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.camera_capabilities | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.camera_capabilities.update | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.camera_capabilities.update | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.camera_capabilities.update | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.contexts | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.contexts | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.contexts | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.contexts.create | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.contexts.create | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.contexts.create | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.contexts.update | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.contexts.update | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.contexts.update | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.events | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.events | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.events | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.events.review | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.events.review | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.events.review | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.evidence_health | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.evidence_health | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.evidence_health | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.exceptions.decision | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.exceptions.decision | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.exceptions.decision | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.exceptions.get | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.exceptions.get | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.exceptions.get | services/operations-ledger/src/operations-ledger-command.controller.ts |
 | operations.ledger.lpr_visit_decision.record | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.report_data | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.report_data | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
+| operations.ledger.outbox.replay | services/operations-ledger/src/operations-ledger-command.controller.ts |
 | operations.ledger.report_data | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.reports.create | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.reports.create | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.reports.create | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.reports.get | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.reports.get | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.reports.get | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.rule_instances.create | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.rule_instances.create | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.rule_instances.create | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.rule_instances.update | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.rule_instances.update | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.rule_instances.update | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.rule_templates | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.rule_templates | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.rule_templates | services/operations-ledger/src/operations-ledger-command.controller.ts |
-| operations.ledger.rules | services/analytics/src/domains/analytics/analytics.controller.ts |
-| operations.ledger.rules | services/analytics/src/domains/operations-ledger/operations-ledger.controller.ts |
 | operations.ledger.rules | services/operations-ledger/src/operations-ledger-command.controller.ts |
 | policy-audit.list | services/policy-audit/src/policy-audit.controller.ts |
 | policy-audit.list-by-action | services/policy-audit/src/policy-audit.controller.ts |
 | policy-audit.list-by-actions | services/policy-audit/src/policy-audit.controller.ts |
 | policy-audit.record | services/policy-audit/src/policy-audit.controller.ts |
+| policy-audit.verify-chain | services/policy-audit/src/policy-audit.controller.ts |
 | polygons.delete | services/topology/src/domains/topology/topology.controller.ts |
 | polygons.list | services/topology/src/domains/topology/topology.controller.ts |
 | polygons.replace | services/topology/src/domains/topology/topology.controller.ts |
 | polygons.upsert | services/topology/src/domains/topology/topology.controller.ts |
 | recordings.delete | services/recordings/src/domains/recordings/recordings.controller.ts |
+| recordings.export.read | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
+| recordings.export.request | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
+| recordings.export.status | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
+| recordings.export.worker.claim | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
+| recordings.export.worker.complete | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
+| recordings.export.worker.expire | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
+| recordings.export.worker.fail | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
+| recordings.export.worker.renew | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
 | recordings.get | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.ingest | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.list | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.media_metadata | services/recordings/src/domains/recordings/recordings.controller.ts |
+| recordings.media_upload_url | services/recordings/src/domains/media-owner.controller.ts |
 | recordings.signed_url | services/recordings/src/domains/recordings/recordings.controller.ts |
-| redis-publisher-access.acl-fragment | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.ca-certificate | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.canary | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.create | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.delete | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.get | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.handoff | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.list | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.reactivate | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.revoke | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.rotate-password | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.runtime-registry | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
-| redis-publisher-access.runtime-status | services/topology/src/domains/topology/redis-publisher-access.controller.ts |
+| recordings.thumbnail_metadata | services/recordings/src/domains/recordings/recordings.controller.ts |
+| redis-publisher-access.acl-fragment | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.ca-certificate | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.canary | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.create | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.delete | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.get | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.handoff | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.list | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.reactivate | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.revoke | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.rotate-password | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.runtime-registry | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
+| redis-publisher-access.runtime-status | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
 | report-settings.getEmails | services/reports/src/domains/reports/reports.controller.ts |
 | report-settings.setEmails | services/reports/src/domains/reports/reports.controller.ts |
+| reports.notification-facts.ack | services/reports/src/domains/reports/reports.controller.ts |
+| reports.notification-facts.claim | services/reports/src/domains/reports/reports.controller.ts |
+| reports.notification-facts.fail | services/reports/src/domains/reports/reports.controller.ts |
 | reports.run | services/reports/src/domains/reports/reports.controller.ts |
 | reports.send_attachment | services/reports/src/domains/reports/reports.controller.ts |
 | reports.store_pdf | services/reports/src/domains/reports/reports.controller.ts |
@@ -393,18 +336,11 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | reports.template_data | services/reports/src/domains/reports/reports.controller.ts |
 | reports.template_html | services/reports/src/domains/reports/reports.controller.ts |
 | reports.upload | services/reports/src/domains/reports/reports.controller.ts |
-| service-client.bootstrap-cert | services/topology/src/domains/topology/topology.controller.ts |
-| service-client.bootstrap-token.issue | services/topology/src/domains/topology/topology.controller.ts |
-| service-client.certificate.revoke-active | services/topology/src/domains/topology/topology.controller.ts |
-| service-client.certificates.list | services/topology/src/domains/topology/topology.controller.ts |
-| service-client.registry.create | services/topology/src/domains/topology/topology.controller.ts |
-| service-client.registry.get | services/topology/src/domains/topology/topology.controller.ts |
-| service-client.registry.list | services/topology/src/domains/topology/topology.controller.ts |
-| service-client.registry.update | services/topology/src/domains/topology/topology.controller.ts |
-| service-client.rotate-cert | services/topology/src/domains/topology/topology.controller.ts |
+| runtime-config.acl.device-identity-projection | services/topology/src/domains/topology/topology.controller.ts |
 | sites.delete | services/topology/src/domains/topology/topology.controller.ts |
 | sites.list | services/topology/src/domains/topology/topology.controller.ts |
 | sites.upsert | services/topology/src/domains/topology/topology.controller.ts |
+| topology.iam-camera-references.list | services/topology/src/domains/topology/topology.controller.ts |
 | topology.sync.changes | services/topology/src/domains/topology/topology.controller.ts |
 | topology.sync.snapshot | services/topology/src/domains/topology/topology.controller.ts |
 | watchlist.changes | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
@@ -413,7 +349,8 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | watchlist.get | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.ingest_alert_match | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.list | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
-| watchlist.policy.upsert | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
+| watchlist.policy.get | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
+| watchlist.policy.update | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.snapshot | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.sync-config.get | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.sync-config.upsert | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
@@ -427,13 +364,11 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 
 | File | Command count |
 | --- | --- |
-| services/api-gateway/src/api/analytics/analytics.service.ts | 12 |
-| services/api-gateway/src/api/cameras/cameras.service.ts | 6 |
+| services/api-gateway/src/api/analytics/analytics.service.ts | 10 |
+| services/api-gateway/src/api/alerts/alerts.service.ts | 6 |
 | services/api-gateway/src/api/agents/agents.service.ts | 4 |
-| services/api-gateway/src/api/alerts/alerts.service.ts | 4 |
+| services/api-gateway/src/api/cameras/cameras.service.ts | 4 |
 | services/api-gateway/src/api/polygons/polygons.service.ts | 4 |
-| services/api-gateway/src/auth/permissions-resolver.service.ts | 4 |
-| services/api-gateway/src/services/reports.service.ts | 4 |
 | services/api-gateway/src/api/dashboard/dashboard.service.ts | 3 |
 | services/api-gateway/src/api/features/features.service.ts | 3 |
 | services/api-gateway/src/api/sites/sites.service.ts | 3 |
@@ -446,8 +381,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/api-gateway/src/auth/revocations-resolver.service.ts | 2 |
 | services/api-gateway/src/api/heartbeats/heartbeats.service.ts | 1 |
 | services/api-gateway/src/api/live/live-state.service.ts | 1 |
-| services/api-gateway/src/api/live/live.service.ts | 1 |
-| services/api-gateway/src/api/topology/camera-calibrations.service.ts | 1 |
+| services/api-gateway/src/auth/permissions-resolver.service.ts | 1 |
 | services/api-gateway/src/services/report-settings.service.ts | 1 |
 
 
@@ -464,6 +398,8 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | ai-rule-criteria.active-for-calibration | services/api-gateway/src/api/topology/ai-rule-criteria.service.ts |
 | ai-rule-criteria.list | services/api-gateway/src/api/topology/ai-rule-criteria.service.ts |
 | ai-rule-measurements.validate | services/api-gateway/src/api/topology/ai-rule-measurements.service.ts |
+| alerts.acknowledge | services/api-gateway/src/api/alerts/alerts.service.ts |
+| alerts.detail | services/api-gateway/src/api/alerts/alerts.service.ts |
 | alerts.list | services/api-gateway/src/api/alerts/alerts.service.ts |
 | alerts.stats | services/api-gateway/src/api/alerts/alerts.service.ts |
 | alerts.stats | services/api-gateway/src/api/analytics/analytics.service.ts |
@@ -473,8 +409,6 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | analytics.delete_perimeter | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.history | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.infrastructure | services/api-gateway/src/api/analytics/analytics.service.ts |
-| analytics.lpr_purposes.list | services/api-gateway/src/api/analytics/analytics.service.ts |
-| analytics.lpr_purposes.replace | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.perimeters | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.reset_camera | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.trends | services/api-gateway/src/api/analytics/analytics.service.ts |
@@ -486,9 +420,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | camera-calibration-readiness.ingest | services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts |
 | cameras.delete | services/api-gateway/src/api/cameras/cameras.service.ts |
 | cameras.list | services/api-gateway/src/api/cameras/cameras.service.ts |
-| cameras.list | services/api-gateway/src/api/cameras/cameras.service.ts |
 | cameras.registry | services/api-gateway/src/api/cameras/cameras.service.ts |
-| cameras.stream-policy.set | services/api-gateway/src/api/cameras/cameras.service.ts |
 | cameras.upsert | services/api-gateway/src/api/cameras/cameras.service.ts |
 | dashboard.events | services/api-gateway/src/api/dashboard/dashboard.service.ts |
 | dashboard.history | services/api-gateway/src/api/dashboard/dashboard.service.ts |
@@ -496,26 +428,17 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | features.create | services/api-gateway/src/api/features/features.service.ts |
 | features.delete | services/api-gateway/src/api/features/features.service.ts |
 | features.list | services/api-gateway/src/api/features/features.service.ts |
-| iam.allowed_cameras.resolve | services/api-gateway/src/auth/permissions-resolver.service.ts |
-| iam.audit.record | services/api-gateway/src/auth/permissions-resolver.service.ts |
-| iam.permissions.resolve | services/api-gateway/src/auth/permissions-resolver.service.ts |
-| iam.permissions.resolve_allowed_in_any_scope | services/api-gateway/src/auth/permissions-resolver.service.ts |
 | iam.revocations.check | services/api-gateway/src/auth/revocations-resolver.service.ts |
 | iam.revocations.check | services/api-gateway/src/auth/revocations-resolver.service.ts |
 | live_state.upsert | services/api-gateway/src/api/live/live-state.service.ts |
-| live.cameras | services/api-gateway/src/api/live/live.service.ts |
 | notification-routing.get | services/api-gateway/src/api/alerts/alerts.service.ts |
 | notification-routing.set | services/api-gateway/src/api/alerts/alerts.service.ts |
-| operations.ledger.calibration_published | services/api-gateway/src/api/topology/camera-calibrations.service.ts |
+| policy-audit.record | services/api-gateway/src/auth/permissions-resolver.service.ts |
 | polygons.delete | services/api-gateway/src/api/polygons/polygons.service.ts |
 | polygons.list | services/api-gateway/src/api/polygons/polygons.service.ts |
 | polygons.replace | services/api-gateway/src/api/polygons/polygons.service.ts |
 | polygons.upsert | services/api-gateway/src/api/polygons/polygons.service.ts |
 | report-settings.setEmails | services/api-gateway/src/services/report-settings.service.ts |
-| reports.summary | services/api-gateway/src/services/reports.service.ts |
-| reports.template_data | services/api-gateway/src/services/reports.service.ts |
-| reports.template_html | services/api-gateway/src/services/reports.service.ts |
-| reports.upload | services/api-gateway/src/services/reports.service.ts |
 | sites.delete | services/api-gateway/src/api/sites/sites.service.ts |
 | sites.list | services/api-gateway/src/api/sites/sites.service.ts |
 | sites.upsert | services/api-gateway/src/api/sites/sites.service.ts |
@@ -535,16 +458,10 @@ _None found._
 
 | File | Shared URI | Shared DB fallback |
 | --- | --- | --- |
-| services/alerts/src/config/mongo.module.ts | yes | yes |
-| services/analytics/src/config/mongo.module.ts | yes | yes |
-| services/integration-dispatcher/src/main.mjs | yes | yes |
-| services/lpr/src/config/lpr-mongo.module.ts | yes | no |
-| services/operations-ledger/src/config/operations-ledger-mongo.module.ts | yes | no |
-| services/recordings/src/config/mongo.module.ts | yes | yes |
-| services/reports/src/config/mongo.module.ts | yes | yes |
-| services/runtime-config-refresher/src/main.mjs | yes | yes |
-| services/topology/src/config/mongo.module.ts | yes | yes |
-| services/watchlist/src/config/mongo.module.ts | yes | yes |
+| services/integration-dispatcher/src/main.mjs | yes | no |
+| services/recordings/src/config/mongo.module.spec.ts | yes | no |
+| services/reports/src/config/mongo.module.spec.ts | yes | no |
+| services/runtime-config-refresher/src/main.mjs | yes | no |
 
 
 ## Loose Payload Types
@@ -558,6 +475,8 @@ _None found._
 
 | File | tcpSocket probe | node net.connect healthcheck |
 | --- | --- | --- |
+| deploy/helm/veyviz-hub/templates/extracted-owner-services.yaml | yes | no |
+| deploy/helm/veyviz-hub/templates/forensics-dependency-facade.yaml | yes | no |
 | deploy/helm/veyviz-hub/templates/legal-service.yaml | yes | no |
 | deploy/helm/veyviz-hub/templates/machine-ingress-tailscale.yaml | yes | no |
 | deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml | yes | no |
@@ -571,6 +490,7 @@ _None found._
 | deploy/k8s/base/live-video/vernemq/workload.yaml | yes | no |
 | deploy/k8s/base/platform-core/device-identity/deployment.yaml | yes | no |
 | deploy/k8s/base/platform-core/keycloak/deployment.yaml | yes | no |
+| deploy/k8s/base/platform-core/mobile-experience/deployment.yaml | yes | no |
 | deploy/k8s/base/platform-core/topology-service/deployment.yaml | yes | no |
 | deploy/k8s/base/platform-core/web/deployment.yaml | yes | no |
 | deploy/k8s/base/recordings/recordings-service/deployment.yaml | yes | no |

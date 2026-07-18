@@ -9,6 +9,7 @@ test('ci release gates include tenant-isolation static checks without requiring 
     .join('\n');
 
   assert.match(commandList, /pnpm run check:tenant-isolation:static-gate/);
+  assert.match(commandList, /pnpm run check:react-type-isolation/);
   assert.doesNotMatch(commandList, /check:tenant-isolation:live/);
   assert.doesNotMatch(commandList, /check:tenant-isolation:release-gate/);
   assert.doesNotMatch(commandList, /check:vendor-integration:readiness/);

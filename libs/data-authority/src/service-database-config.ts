@@ -97,6 +97,7 @@ const PRODUCTION_ENVIRONMENTS = ['production'] as const;
 const OPTIONAL_ENVIRONMENTS = [] as const;
 
 export const SERVICE_DATABASE_CONFIG_SERVICE_IDS = [
+  'mobile-experience',
   'alerts',
   'analytics',
   'lpr',
@@ -113,6 +114,12 @@ export const SERVICE_DATABASE_CONFIG_SERVICE_IDS = [
 ] as const satisfies readonly ServiceDatabaseAuthorityId[];
 
 export const SERVICE_DATABASE_CONFIG_REQUIRED_ENV_KEYS = [
+  'MOBILE_EXPERIENCE_DATABASE_ISOLATION_MODE',
+  'MOBILE_EXPERIENCE_DATABASE_CLUSTER_REF',
+  'MOBILE_EXPERIENCE_MONGO_URI_FILE',
+  'MOBILE_EXPERIENCE_MONGO_DB',
+  'MOBILE_EXPERIENCE_MONGO_USER',
+  'MOBILE_EXPERIENCE_MONGO_PASSWORD_FILE',
   'ALERTS_DATABASE_ISOLATION_MODE',
   'ALERTS_DATABASE_CLUSTER_REF',
   'ALERTS_MONGO_URI_FILE',
@@ -330,6 +337,7 @@ function postgresEnv(prefix: string): ProviderEnvKeys {
 }
 
 const SERVICE_ENV_KEYS = {
+  'mobile-experience': mongoEnv('MOBILE_EXPERIENCE'),
   alerts: mongoEnv('ALERTS'),
   analytics: mongoEnv('ANALYTICS'),
   lpr: mongoEnv('LPR'),

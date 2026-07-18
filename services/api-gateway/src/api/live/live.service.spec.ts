@@ -32,13 +32,15 @@ describe('LiveService authorizeStreamAccess', () => {
 
   it('returns a stable client subject and confirms access to a bound camera', async () => {
     const service = createService();
-    const listSpy = jest.spyOn(service, 'listCameras').mockResolvedValue([
-      {
-        id: 'agent-1-camera-1',
-        agentId: 'agent-1',
-        cameraId: 'camera-1',
-      },
-    ] as never);
+    const listSpy = jest
+      .spyOn(service, 'listAuthorizedCameras')
+      .mockResolvedValue([
+        {
+          id: 'agent-1-camera-1',
+          agentId: 'agent-1',
+          cameraId: 'camera-1',
+        },
+      ] as never);
 
     const result = await service.authorizeStreamAccess(
       'demo',
@@ -46,6 +48,9 @@ describe('LiveService authorizeStreamAccess', () => {
         sub: 'service-account-ai-service',
         principalType: 'client',
         principalIds: ['service-account-ai-service', 'ai-service'],
+        sid: 'parent-session',
+        jti: 'parent-token',
+        raw: { authorizationRevision: 9 },
       }),
       '203.0.113.10',
       {
@@ -73,7 +78,7 @@ describe('LiveService authorizeStreamAccess', () => {
 
   it('returns normalized caller context without fetching cameras when no target is provided', async () => {
     const service = createService();
-    const listSpy = jest.spyOn(service, 'listCameras');
+    const listSpy = jest.spyOn(service, 'listAuthorizedCameras');
 
     const result = await service.authorizeStreamAccess(
       'demo',
@@ -95,7 +100,7 @@ describe('LiveService authorizeStreamAccess', () => {
 
   it('rejects a camera that is not returned from the accessible camera set', async () => {
     const service = createService();
-    jest.spyOn(service, 'listCameras').mockResolvedValue([
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
       {
         id: 'agent-2-camera-2',
         agentId: 'agent-2',
@@ -109,6 +114,30 @@ describe('LiveService authorizeStreamAccess', () => {
         cameraId: 'camera-1',
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('authorizes from topology without consulting readiness', async () => {
+    const readiness = {
+      readiness: jest.fn().mockRejectedValue(new Error('offline')),
+    };
+    const service = new LiveService(
+      { issueReadTicket: jest.fn() } as never,
+      undefined,
+      readiness as never,
+    );
+    jest
+      .spyOn(service, 'listAuthorizedCameras')
+      .mockResolvedValue([
+        { agentId: 'agent-1', cameraId: 'camera-1' },
+      ] as never);
+
+    await expect(
+      service.authorizeStreamAccess('demo', baseUser(), undefined, {
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+      }),
+    ).resolves.toMatchObject({ agentId: 'agent-1', cameraId: 'camera-1' });
+    expect(readiness.readiness).not.toHaveBeenCalled();
   });
 
   it('rejects missing user context', async () => {
@@ -134,7 +163,7 @@ describe('LiveService authorizeStreamAccess', () => {
       }),
     };
     const service = new LiveService(rtspAuth as never);
-    jest.spyOn(service, 'listCameras').mockResolvedValue([
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
       {
         id: 'agent-1-camera-1',
         agentId: 'agent-1',
@@ -148,12 +177,16 @@ describe('LiveService authorizeStreamAccess', () => {
         sub: 'service-account-ai-service',
         principalType: 'client',
         principalIds: ['service-account-ai-service', 'ai-service'],
+        sid: 'parent-session',
+        jti: 'parent-token',
+        raw: { authorizationRevision: 9 },
       }),
       '203.0.113.10',
       {
         agentId: 'agent-1',
         cameraId: 'camera-1',
         variant: 'hd_ai',
+        protocol: 'rtsp',
       },
     );
 
@@ -162,6 +195,11 @@ describe('LiveService authorizeStreamAccess', () => {
         tenantId: 'demo',
         subject: 'ai-service',
         principalType: 'client',
+        principalIds: ['service-account-ai-service', 'ai-service'],
+        parentSid: 'parent-session',
+        parentJti: 'parent-token',
+        authorizationRevision: 9,
+        protocol: 'rtsp',
         agentId: 'agent-1',
         cameraId: 'camera-1',
         variant: 'hd_ai',
@@ -178,6 +216,7 @@ describe('LiveService authorizeStreamAccess', () => {
         'rtsp://hub.tailnet.ts.net:8554/tenants/demo/agents/agent-1/camera-1/hd_ai',
       username: 'jwt',
       password: 'signed-ticket',
+      protocol: 'rtsp',
     });
   });
 
@@ -187,7 +226,7 @@ describe('LiveService authorizeStreamAccess', () => {
       listReadyPublishPaths: jest.fn().mockResolvedValue(new Set()),
     };
     const service = new LiveService(rtspAuth as never);
-    jest.spyOn(service, 'listCameras').mockResolvedValue([
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
       {
         id: 'agent-1-camera-1',
         agentId: 'agent-1',
@@ -208,35 +247,36 @@ describe('LiveService authorizeStreamAccess', () => {
           agentId: 'agent-2',
           cameraId: 'camera-2',
           variant: 'hd_ai',
+          protocol: 'rtsp',
         },
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(rtspAuth.issueReadTicket).not.toHaveBeenCalled();
   });
 
-  it('marks a camera online when MediaMTX reports a ready SD publish path', async () => {
+  it('passes authorized inventory and caller identity to the signaling projection owner', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
-    const rtspAuth = {
-      issueReadTicket: jest.fn(),
-      listReadyPublishPaths: jest
-        .fn()
-        .mockResolvedValue(
-          new Set([
-            'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-01/sd',
-          ]),
-        ),
-      listReadyPublishPathDetails: jest
-        .fn()
-        .mockResolvedValue(
-          new Map([
-            [
-              'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-01/sd',
-              { tracks: ['H265'] },
-            ],
-          ]),
-        ),
+    const ownerProjection = [
+      {
+        id: 'owner-projected-camera',
+        status: 'online',
+        streams: { sd: 'owner/path' },
+        streamCapabilities: { sd: { preferredPlayback: 'owner-policy' } },
+      },
+    ];
+    const liveControl = {
+      identity: jest.fn().mockReturnValue({
+        tenantId: 'demo',
+        ownerSubject: 'user-sub',
+        principalType: 'user',
+      }),
+      project: jest.fn().mockResolvedValue(ownerProjection),
     };
-    const service = new LiveService(rtspAuth as never);
+    const service = new LiveService(
+      { issueReadTicket: jest.fn() } as never,
+      undefined,
+      liveControl as never,
+    );
     const send = jest.fn(() =>
       of([
         {
@@ -252,28 +292,26 @@ describe('LiveService authorizeStreamAccess', () => {
 
     await expect(
       service.listCameras('demo', baseUser(), '203.0.113.10'),
-    ).resolves.toEqual([
+    ).resolves.toBe(ownerProjection);
+    expect(liveControl.identity).toHaveBeenCalledWith(
+      'demo',
+      expect.objectContaining({ sub: 'user-sub' }),
+    );
+    expect(liveControl.project).toHaveBeenCalledWith(
       {
-        id: 'full_screen_cinemas_ground-Gate-cam-01',
-        agentId: 'full_screen_cinemas_ground',
-        cameraId: 'Gate-cam-01',
-        status: 'online',
-        streams: {
-          sd: 'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-01/sd',
-          hd: '',
-        },
-        streamCapabilities: {
-          sd: {
-            codec: 'h265',
-            ready: true,
-            browserPlayable: false,
-            preferredPlayback: 'whep',
-            fallbackPlayback: 'mqtt_jpeg',
-            requiresPlaybackProbe: true,
-          },
-        },
+        tenantId: 'demo',
+        ownerSubject: 'user-sub',
+        principalType: 'user',
       },
-    ]);
+      [
+        {
+          id: 'full_screen_cinemas_ground-Gate-cam-01',
+          agentId: 'full_screen_cinemas_ground',
+          cameraId: 'Gate-cam-01',
+          status: 'offline',
+        },
+      ],
+    );
   });
 
   it('forwards selected siteId when listing live cameras', async () => {
@@ -305,182 +343,6 @@ describe('LiveService authorizeStreamAccess', () => {
         }),
       }),
     );
-  });
-
-  it('advertises the HD path only after MediaMTX marks hd_hevc ready', async () => {
-    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
-    const rtspAuth = {
-      issueReadTicket: jest.fn(),
-      listReadyPublishPaths: jest
-        .fn()
-        .mockResolvedValue(
-          new Set([
-            'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-02/sd',
-            'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-02/hd_hevc',
-          ]),
-        ),
-    };
-    const service = new LiveService(rtspAuth as never);
-    const send = jest.fn(() =>
-      of([
-        {
-          id: 'full_screen_cinemas_ground-Gate-cam-02',
-          agentId: 'full_screen_cinemas_ground',
-          cameraId: 'Gate-cam-02',
-          status: 'offline',
-          streams: {
-            sd: '',
-            hd: '',
-          },
-        },
-      ]),
-    );
-
-    (service as any).alertsClient = { send };
-
-    await expect(
-      service.listCameras('demo', baseUser(), '203.0.113.10'),
-    ).resolves.toEqual([
-      {
-        id: 'full_screen_cinemas_ground-Gate-cam-02',
-        agentId: 'full_screen_cinemas_ground',
-        cameraId: 'Gate-cam-02',
-        status: 'online',
-        streams: {
-          sd: 'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-02/sd',
-          hd: 'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-02/hd_hevc',
-        },
-      },
-    ]);
-  });
-
-  it('does not leak a stale HD path before MediaMTX marks hd_hevc ready', async () => {
-    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
-    const rtspAuth = {
-      issueReadTicket: jest.fn(),
-      listReadyPublishPaths: jest
-        .fn()
-        .mockResolvedValue(
-          new Set([
-            'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-02/sd',
-          ]),
-        ),
-    };
-    const service = new LiveService(rtspAuth as never);
-    const send = jest.fn(() =>
-      of([
-        {
-          id: 'full_screen_cinemas_ground-Gate-cam-02',
-          agentId: 'full_screen_cinemas_ground',
-          cameraId: 'Gate-cam-02',
-          status: 'offline',
-          streams: {
-            sd: '',
-            hd: 'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-02/hd_hevc',
-          },
-        },
-      ]),
-    );
-
-    (service as any).alertsClient = { send };
-
-    await expect(
-      service.listCameras('demo', baseUser(), '203.0.113.10'),
-    ).resolves.toEqual([
-      {
-        id: 'full_screen_cinemas_ground-Gate-cam-02',
-        agentId: 'full_screen_cinemas_ground',
-        cameraId: 'Gate-cam-02',
-        status: 'online',
-        streams: {
-          sd: 'tenants/demo/agents/full_screen_cinemas_ground/Gate-cam-02/sd',
-          hd: '',
-        },
-      },
-    ]);
-  });
-});
-
-describe('LiveService requestHdForward', () => {
-  function createService() {
-    return new LiveService({
-      issueReadTicket: jest.fn(),
-      listReadyPublishPaths: jest.fn().mockResolvedValue(new Set()),
-    } as never);
-  }
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-    delete process.env.INTERNAL_SERVICE_TOKEN;
-    delete process.env.LIVE_HD_MAX_TTL_SEC;
-  });
-
-  it('clamps oversized HD TTL values before forwarding to mqtt-bridge', async () => {
-    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
-    process.env.LIVE_HD_MAX_TTL_SEC = '300';
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }),
-    );
-    const service = createService();
-
-    await expect(
-      service.requestHdForward(
-        {
-          agentId: 'agent-1',
-          cameraId: 'camera-1',
-          hdForward: true,
-          ttlSec: 3600,
-          reason: 'viewer_live',
-        },
-        'demo',
-      ),
-    ).resolves.toEqual({ ok: true });
-
-    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toMatchObject({
-      tenantId: 'demo',
-      agentId: 'agent-1',
-      cameraId: 'camera-1',
-      hdForward: true,
-      ttlSec: 300,
-      reason: 'viewer_live',
-    });
-  });
-
-  it('forces disable requests to send ttlSec=0', async () => {
-    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }),
-    );
-    const service = createService();
-
-    await expect(
-      service.requestHdForward(
-        {
-          agentId: 'agent-1',
-          cameraId: 'camera-1',
-          hdForward: false,
-          reason: 'viewer_live',
-        },
-        'demo',
-      ),
-    ).resolves.toEqual({ ok: true });
-
-    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toMatchObject({
-      tenantId: 'demo',
-      agentId: 'agent-1',
-      cameraId: 'camera-1',
-      hdForward: false,
-      ttlSec: 0,
-      reason: 'viewer_live',
-    });
   });
 });
 

@@ -3,12 +3,13 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  OnModuleDestroy,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
-import { RtspAuthService } from '../../services/rtsp-auth.service';
+import { requireOwnerInternalToken } from '../../common/owner-internal-token';
 
 type InternalMessage = {
   internalToken?: string;
@@ -20,27 +21,38 @@ type DeviceCommandMessage = InternalMessage & {
   actorId?: string;
   body?: Record<string, unknown>;
   query?: Record<string, unknown>;
+  responseConfig?: Record<string, string | undefined>;
+};
+
+export const DEVICE_IDENTITY_TCP_CLIENT_CONFIG = {
+  hostEnvKeys: ['DEVICE_IDENTITY_SERVICE_HOST', 'DEVICE_IDENTITY_HOST'],
+  portEnvKeys: ['DEVICE_IDENTITY_SERVICE_PORT', 'DEVICE_IDENTITY_PORT'],
+  defaultHost: 'device-identity-service',
+  defaultPort: 7012,
 };
 
 @Injectable()
-export class DeviceService {
-  private readonly topologyClient: ClientProxy;
+export class DeviceService implements OnModuleDestroy {
+  private readonly identityClient: ClientProxy;
 
-  constructor(private readonly rtspAuth: RtspAuthService) {
-    this.topologyClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
-      defaultHost: 'topology-service',
-    });
+  constructor();
+  constructor(_legacyTestOnly: unknown);
+  constructor() {
+    this.identityClient = createInternalTcpClient(
+      DEVICE_IDENTITY_TCP_CLIENT_CONFIG,
+    );
+  }
+
+  async onModuleDestroy() {
+    await this.identityClient.close();
   }
 
   private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
+    const token = requireOwnerInternalToken(
+      'Device Identity',
+      'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
+      'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE',
+    );
     return {
       ...payload,
       internalToken: token,
@@ -171,7 +183,7 @@ export class DeviceService {
     cmd: string,
     payload: DeviceCommandMessage,
   ): Promise<TResponse> {
-    return firstValueFrom(this.topologyClient.send({ cmd }, payload));
+    return firstValueFrom(this.identityClient.send({ cmd }, payload));
   }
 
   async enroll(
@@ -188,7 +200,6 @@ export class DeviceService {
   }
 
   async csr(tenantId: string, body: Record<string, unknown>, actorId?: string) {
-    this.assertDeviceScopedSelfRequest(body, actorId);
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       actorId,
@@ -207,68 +218,31 @@ export class DeviceService {
     if (!deviceId) {
       throw new BadRequestException('deviceId is required');
     }
-    const mappings = (await this.getMappings(tenantId, deviceId)) as
-      | {
-          data?: {
-            agents?: string[];
-            cameras?: Array<{
-              cameraId?: string;
-              agentId?: string;
-              siteId?: string;
-            }>;
-          };
-        }
-      | undefined;
-    const mappedCameras = Array.isArray(mappings?.data?.cameras)
-      ? mappings.data.cameras
-      : [];
-    const mappedAgents = Array.isArray(mappings?.data?.agents)
-      ? mappings.data.agents.filter(
-          (agentId) => typeof agentId === 'string' && agentId.trim(),
-        )
-      : [];
-    if (!mappedCameras.length && !mappedAgents.length) {
-      throw new BadRequestException(
-        'device has no camera or agent mappings; add a mapped agentId or mapped cameraId+agentId before issuing bootstrap token',
-      );
-    }
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       actorId,
       body,
-    }) as DeviceCommandMessage;
-    let result: {
-      data?: Record<string, unknown>;
-    };
-    try {
-      result = await this.sendTopology<{
-        data?: Record<string, unknown>;
-      }>('device.bootstrap-token.issue', payload);
-    } catch (error) {
-      if (await this.deviceHasActiveCertificate(tenantId, deviceId)) {
-        throw new BadRequestException(
-          'active certificate already exists; use rotate-cert',
-        );
-      }
-      throw error;
-    }
-    const base = this.resolveConnectorBootstrapBase();
-    const publishBase = this.resolveConnectorApiBase();
-    const mqttEndpoint = this.resolveConnectorMqttEndpoint();
-    return {
-      data: {
-        ...(result?.data ?? {}),
-        tenantId,
-        bootstrapEndpoint: this.resolveBootstrapCertEndpoint(base),
-        publishTicketEndpoint: `${publishBase}/api/device/publish-ticket`,
-        ...(mqttEndpoint
-          ? {
-              mqttEndpoint,
-              mqttUri: mqttEndpoint,
-            }
-          : {}),
+      responseConfig: {
+        connectorApiBase: process.env.CONNECTOR_API_BASE,
+        publicApiBase: process.env.NEXT_PUBLIC_API_BASE,
+        appHost: process.env.APP_HOST,
+        connectorApiHost: process.env.CONNECTOR_API_HOST,
+        connectorBootstrapBase: process.env.CONNECTOR_BOOTSTRAP_BASE,
+        connectorBootstrapHost: process.env.CONNECTOR_BOOTSTRAP_HOST,
+        mqttPublicUrl: process.env.CONNECTOR_MQTT_PUBLIC_URL,
+        fallbackMqttPublicUrl: process.env.MQTT_PUBLIC_URL,
+        deviceBootstrapCertEndpoint: process.env.DEVICE_BOOTSTRAP_CERT_ENDPOINT,
       },
-    };
+    }) as DeviceCommandMessage;
+    return this.sendTopology<{
+      data: Record<string, unknown> & {
+        tenantId?: string;
+        bootstrapEndpoint?: string;
+        publishTicketEndpoint?: string;
+        mqttEndpoint?: string;
+        mqttUri?: string;
+      };
+    }>('device.bootstrap-token.issue', payload);
   }
 
   async bootstrapCert(body: Record<string, unknown>, actorId?: string) {
@@ -284,22 +258,12 @@ export class DeviceService {
     body: Record<string, unknown>,
     actorId?: string,
   ) {
-    this.assertDeviceScopedSelfRequest(body, actorId);
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       actorId,
       body,
     }) as DeviceCommandMessage;
-    const result = await this.sendTopology<{
-      data?: { deviceId?: string };
-    }>('device.rotate-cert', payload);
-    const deviceId =
-      typeof body.deviceId === 'string' ? body.deviceId.trim() : '';
-    if (deviceId) {
-      const paths = await this.listRtspPublishPaths(tenantId, deviceId);
-      await this.rtspAuth.kickPublishersForPaths(paths);
-    }
-    return result;
+    return this.sendTopology('device.rotate-cert', payload);
   }
 
   async list(tenantId: string, limit?: number) {
@@ -318,24 +282,37 @@ export class DeviceService {
       id: deviceId,
     }) as DeviceCommandMessage;
     try {
-      return await this.rawSendTopology('device.certificate.active', payload);
+      return await this.rawSendTopology(
+        'device.certificate.active',
+        payload,
+      );
     } catch (error) {
-      const certificates = (await this.listCertificates(
-        tenantId,
-        deviceId,
-        true,
-      )) as
-        | {
-            data?: Array<{
-              revokedAt?: string | null;
-            }>;
-          }
-        | undefined;
-      const hasActiveCertificate = Array.isArray(certificates?.data)
-        ? certificates.data.some((row) => !row?.revokedAt)
-        : false;
-      if (!hasActiveCertificate) {
-        throw new NotFoundException('active certificate not found');
+      // Some owner transports collapse a missing active certificate into a
+      // generic RPC error. Confirm absence through the authoritative
+      // certificate list before returning a deterministic 404. A failed
+      // fallback never becomes a false not-found response.
+      try {
+        const certificates = await this.rawSendTopology<unknown>(
+          'device.certificates.list',
+          {
+            ...payload,
+            query: { includeRevoked: true },
+          },
+        );
+        const rows = Array.isArray(certificates)
+          ? certificates
+          : certificates &&
+              typeof certificates === 'object' &&
+              Array.isArray((certificates as { data?: unknown }).data)
+            ? (certificates as { data: unknown[] }).data
+            : undefined;
+        if (rows?.length === 0) {
+          throw new NotFoundException('active certificate not found');
+        }
+      } catch (fallbackError) {
+        if (fallbackError instanceof NotFoundException) {
+          throw fallbackError;
+        }
       }
       this.mapRpcError(error);
     }
@@ -356,46 +333,12 @@ export class DeviceService {
     return this.sendTopology('device.certificates.list', payload);
   }
 
-  private async deviceHasActiveCertificate(
-    tenantId: string,
-    deviceId: string,
-  ): Promise<boolean> {
-    try {
-      const certificate = (await this.getActiveCertificate(
-        tenantId,
-        deviceId,
-      )) as { data?: { serial?: string } } | undefined;
-      return Boolean(certificate?.data?.serial);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        return false;
-      }
-      return false;
-    }
-  }
-
   async getMappings(tenantId: string, deviceId: string) {
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       id: deviceId,
     }) as DeviceCommandMessage;
     return this.sendTopology('device.mappings.get', payload);
-  }
-
-  private async getDevice(tenantId: string, deviceId: string) {
-    const payload: DeviceCommandMessage = this.withInternalToken({
-      tenantId,
-      id: deviceId,
-    }) as DeviceCommandMessage;
-    const result = (await this.sendTopology<{
-      data?: Record<string, unknown> | null;
-    }>('device.get', payload)) as
-      | { data?: Record<string, unknown> | null }
-      | undefined;
-    if (!result?.data) {
-      throw new NotFoundException('device not enrolled');
-    }
-    return result;
   }
 
   async replaceMappings(
@@ -491,10 +434,7 @@ export class DeviceService {
         limit,
       },
     }) as DeviceCommandMessage;
-    const result = await this.sendTopology<{
-      data?: Array<Record<string, unknown>>;
-    }>('device.mappings.violations', payload);
-    return this.redactMappingViolationContext(result);
+    return this.sendTopology('device.mappings.violations', payload);
   }
 
   async listMappingConflicts(tenantId: string) {
@@ -502,36 +442,6 @@ export class DeviceService {
       tenantId,
     }) as DeviceCommandMessage;
     return this.sendTopology('device.mappings.conflicts', payload);
-  }
-
-  private redactMappingViolationContext<T extends { data?: unknown }>(
-    result: T,
-  ): T {
-    if (!Array.isArray(result?.data)) return result;
-    return {
-      ...result,
-      data: result.data.map((row) => {
-        if (!row || typeof row !== 'object' || Array.isArray(row)) {
-          return row;
-        }
-        const entry = row as Record<string, unknown>;
-        const context = entry.context;
-        if (!context || typeof context !== 'object') {
-          return entry;
-        }
-        const fieldCount = Array.isArray(context)
-          ? context.length
-          : Object.keys(context as Record<string, unknown>).length;
-        return {
-          ...entry,
-          context: {
-            redacted: true,
-            redactionReason: 'raw_device_mapping_context_hidden',
-            fieldCount,
-          },
-        };
-      }),
-    };
   }
 
   async getCertificateAuthorityBundle(tenantId: string) {
@@ -554,90 +464,10 @@ export class DeviceService {
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       id: normalizedDeviceId,
-      body,
+      body: { ...body, authenticatedDeviceId: normalizedDeviceId },
       actorId: normalizedDeviceId,
     }) as DeviceCommandMessage;
-    const grants = await this.sendTopology<{
-      data?: {
-        deviceId?: string;
-        streams?: Array<{
-          tenantId?: string;
-          agentId: string;
-          cameraId: string;
-          variant: 'sd' | 'hd_hevc' | 'hd_ai' | 'hd_source';
-          path: string;
-        }>;
-      };
-    }>('device.rtsp.publish-authorize', payload);
-    const streams = Array.isArray(grants?.data?.streams)
-      ? grants.data.streams
-      : [];
-    const tickets = await Promise.all(
-      streams.map(async (item) => {
-        if (item.tenantId && item.tenantId !== tenantId) {
-          throw new ForbiddenException(
-            'topology publish grant tenant mismatch',
-          );
-        }
-        this.requirePublishGrantPath(tenantId, item);
-        const issued = await this.rtspAuth.issuePublishTicket({
-          tenantId,
-          deviceId: normalizedDeviceId,
-          agentId: item.agentId,
-          cameraId: item.cameraId,
-          variant: item.variant,
-          path: item.path,
-        });
-        return {
-          agentId: item.agentId,
-          cameraId: item.cameraId,
-          variant: item.variant,
-          path: item.path,
-          publishUrl: issued.publishUrl,
-          rtspTransport: issued.rtspTransport,
-          token: issued.token,
-          expiresAt: issued.expiresAt,
-          refreshAt: issued.refreshAt,
-        };
-      }),
-    );
-    return {
-      data: {
-        deviceId: normalizedDeviceId,
-        streams: tickets,
-      },
-    };
-  }
-
-  private requirePublishGrantPath(
-    tenantId: string,
-    item: {
-      agentId: string;
-      cameraId: string;
-      variant: string;
-      path: string;
-    },
-  ) {
-    const normalizedTenantId = tenantId?.trim();
-    const agentId = item.agentId?.trim();
-    const cameraId = item.cameraId?.trim();
-    const variant = item.variant?.trim();
-    const path =
-      typeof item.path === 'string'
-        ? item.path.trim().replace(/^\/+/, '').replace(/\/+$/, '')
-        : '';
-    const expected = `tenants/${normalizedTenantId}/agents/${agentId}/${cameraId}/${variant}`;
-    if (
-      !normalizedTenantId ||
-      !agentId ||
-      !cameraId ||
-      !variant ||
-      path !== expected
-    ) {
-      throw new ForbiddenException(
-        'topology publish grant path tenant mismatch',
-      );
-    }
+    return this.sendTopology('device.rtsp.publish-authorize', payload);
   }
 
   async revokeActiveCertificate(
@@ -649,21 +479,12 @@ export class DeviceService {
     if (!normalizedDeviceId) {
       throw new BadRequestException('deviceId is required');
     }
-    await this.getActiveCertificate(tenantId, normalizedDeviceId);
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       id: normalizedDeviceId,
       actorId,
     }) as DeviceCommandMessage;
-    const result = await this.sendTopology<{
-      data?: { deviceId?: string; serial?: string; revokedAt?: string };
-    }>('device.certificate.revoke-active', payload);
-    const paths = await this.listRtspPublishPaths(tenantId, normalizedDeviceId);
-    const teardown = await this.kickPublishersBestEffort(paths);
-    return {
-      ...result,
-      teardown,
-    };
+    return this.sendTopology('device.certificate.revoke-active', payload);
   }
 
   async deleteDevice(tenantId: string, deviceId: string, actorId?: string) {
@@ -671,158 +492,12 @@ export class DeviceService {
     if (!normalizedDeviceId) {
       throw new BadRequestException('deviceId is required');
     }
-    await this.getDevice(tenantId, normalizedDeviceId);
-    const paths = await this.listRtspPublishPaths(
-      tenantId,
-      normalizedDeviceId,
-    ).catch(() => [] as string[]);
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       id: normalizedDeviceId,
       actorId,
     }) as DeviceCommandMessage;
-    const result = await this.sendTopology<{
-      data?: {
-        deviceId?: string;
-        deletedDevice?: boolean;
-        deletedCertificates?: number;
-        deletedBootstrapTokens?: number;
-        deletedAgentBindings?: number;
-        deletedCameraBindings?: number;
-        deletedCertificateRevocations?: number;
-        deletedIamBindings?: number;
-        deletedIamRolePermissions?: number;
-        deletedIamRoles?: number;
-      };
-    }>('device.delete', payload);
-    const teardown = await this.kickPublishersBestEffort(paths);
-    return {
-      ...result,
-      teardown,
-    };
+    return this.sendTopology('device.delete', payload);
   }
 
-  private async listRtspPublishPaths(tenantId: string, deviceId: string) {
-    const payload: DeviceCommandMessage = this.withInternalToken({
-      tenantId,
-      id: deviceId,
-    }) as DeviceCommandMessage;
-    const result = await this.sendTopology<{
-      data?: { paths?: string[] };
-    }>('device.rtsp.publish-paths', payload);
-    return Array.isArray(result?.data?.paths) ? result.data.paths : [];
-  }
-
-  private async kickPublishersBestEffort(paths: string[]) {
-    try {
-      return await this.rtspAuth.kickPublishersForPaths(paths);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      return {
-        kickedPublishers: 0,
-        requestedPaths: paths.length,
-        warning: message,
-      };
-    }
-  }
-
-  private resolveConnectorApiBase(): string {
-    return this.resolveConnectorBase({
-      explicitBase:
-        process.env.CONNECTOR_API_BASE?.trim() ||
-        process.env.NEXT_PUBLIC_API_BASE?.trim() ||
-        process.env.APP_HOST?.trim() ||
-        undefined,
-      explicitHost: undefined,
-      fallbackHost: process.env.CONNECTOR_API_HOST?.trim() || undefined,
-      pathPrefix: '/connector-api',
-      fallback: 'https://app.veyviz.com/connector-api',
-    });
-  }
-
-  private resolveConnectorBootstrapBase(): string {
-    return this.resolveConnectorBase({
-      explicitBase:
-        process.env.CONNECTOR_BOOTSTRAP_BASE?.trim() ||
-        process.env.NEXT_PUBLIC_API_BASE?.trim() ||
-        process.env.APP_HOST?.trim() ||
-        undefined,
-      explicitHost: undefined,
-      fallbackHost: process.env.CONNECTOR_BOOTSTRAP_HOST?.trim() || undefined,
-      pathPrefix: '/connector-bootstrap',
-      fallback: 'https://app.veyviz.com/connector-bootstrap',
-    });
-  }
-
-  private resolveConnectorMqttEndpoint(): string {
-    const explicit =
-      process.env.CONNECTOR_MQTT_PUBLIC_URL?.trim() ||
-      process.env.MQTT_PUBLIC_URL?.trim() ||
-      '';
-    if (!explicit) {
-      return '';
-    }
-    const url = /^mqtts?:\/\//i.test(explicit)
-      ? new URL(explicit)
-      : new URL(`mqtts://${explicit}`);
-    url.pathname = '';
-    url.search = '';
-    url.hash = '';
-    return url.toString().replace(/\/$/, '');
-  }
-
-  private resolveConnectorBase(input: {
-    explicitBase?: string;
-    explicitHost?: string;
-    fallbackHost?: string;
-    pathPrefix: '/connector-api' | '/connector-bootstrap';
-    fallback: string;
-  }): string {
-    const candidate =
-      input.explicitBase || input.explicitHost || input.fallbackHost;
-    if (!candidate) {
-      return input.fallback;
-    }
-    const baseUrl = /^https?:\/\//i.test(candidate)
-      ? new URL(candidate)
-      : new URL(`https://${candidate}`);
-    const normalizedPath = baseUrl.pathname.replace(/\/+$/, '');
-    if (
-      normalizedPath === '' ||
-      normalizedPath === '/' ||
-      !normalizedPath.startsWith(input.pathPrefix)
-    ) {
-      baseUrl.pathname = input.pathPrefix;
-    }
-    baseUrl.search = '';
-    baseUrl.hash = '';
-    return baseUrl.toString().replace(/\/$/, '');
-  }
-
-  private resolveBootstrapCertEndpoint(defaultBase: string): string {
-    const explicit = process.env.DEVICE_BOOTSTRAP_CERT_ENDPOINT?.trim();
-    if (explicit) {
-      const url = /^https?:\/\//i.test(explicit)
-        ? new URL(explicit)
-        : new URL(`https://${explicit}`);
-      url.search = '';
-      url.hash = '';
-      return url.toString().replace(/\/$/, '');
-    }
-    return `${defaultBase}/api/device/bootstrap-cert`;
-  }
-
-  private assertDeviceScopedSelfRequest(
-    body: Record<string, unknown>,
-    actorId?: string,
-  ) {
-    const actor = typeof actorId === 'string' ? actorId.trim() : '';
-    const target =
-      typeof body.deviceId === 'string' ? body.deviceId.trim() : '';
-    if (actor && target && actor !== target) {
-      throw new ForbiddenException(
-        'device certificate identity does not match requested deviceId',
-      );
-    }
-  }
 }

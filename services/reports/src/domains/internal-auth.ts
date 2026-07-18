@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 export type InternalMessage = {
   tenantId?: string;
   internalToken?: string;
+  subscriberToken?: string;
 };
 
 export function requireInternalServiceToken(
@@ -24,6 +25,18 @@ export function requireInternalServiceToken(
   }
 }
 
+export function requireMobileNotificationSubscriber(payload: InternalMessage) {
+  // A shared service token alone must never authorize a broad event puller.
+  // The puller itself is disabled unless ME has the independent token mounted.
+  const expected = getSubscriberToken();
+  const provided = normalizeToken(
+    typeof payload?.subscriberToken === 'string' ? payload.subscriberToken : '',
+  );
+  if (!provided || !timingSafeEqual(hashToken(provided), hashToken(expected))) {
+    throw new ForbiddenException('report notification subscriber is not authorized');
+  }
+}
+
 function normalizeToken(value: string): string {
   return value.trim();
 }
@@ -37,9 +50,7 @@ function getInternalServiceToken(serviceLabel: string): string {
   if (filePath) {
     const fileToken = readFileSync(filePath, 'utf8').trim();
     if (!fileToken) {
-      throw new Error(
-        `INTERNAL_SERVICE_TOKEN_FILE is empty for ${serviceLabel}.`,
-      );
+      throw new Error(`INTERNAL_SERVICE_TOKEN_FILE is empty for ${serviceLabel}.`);
     }
     return fileToken;
   }
@@ -49,4 +60,18 @@ function getInternalServiceToken(serviceLabel: string): string {
     throw new Error(`INTERNAL_SERVICE_TOKEN is required for ${serviceLabel}.`);
   }
   return canonical;
+}
+
+function getSubscriberToken(): string {
+  const filePath = process.env.MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN_FILE?.trim();
+  if (filePath) {
+    const value = readFileSync(filePath, 'utf8').trim();
+    if (value) return value;
+  }
+  const value = process.env.MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN?.trim();
+  if (!value)
+    throw new Error(
+      'MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN is required when report consumer is enabled',
+    );
+  return value;
 }

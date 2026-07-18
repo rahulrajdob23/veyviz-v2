@@ -562,11 +562,14 @@ function formatRealtimeDetectionLabel(
   detection: LnprDetection,
   t: TranslationFn,
   noBboxLabel: string,
+  canViewWatchlist = true,
 ) {
   const pieces = [
     detection.plateText,
     `${formatConfidence(detection.confidence)}`,
-    formatWatchlistStatus(detection.watchlistStatus, t),
+    canViewWatchlist
+      ? formatWatchlistStatus(detection.watchlistStatus, t)
+      : t('evidence.restricted'),
   ];
   if (!hasLnprDetectionBBox(detection)) {
     pieces.push(noBboxLabel);
@@ -589,18 +592,38 @@ function formatAlertTypeLabel(
   return fallbackLabel || type || '--';
 }
 
+const UNTRUSTED_LNPR_PRINCIPAL_FIELDS = new Set([
+  'principalId',
+  'actorId',
+  'actorDisplayName',
+  'approvedByName',
+  'approvedByRole',
+  'createdBy',
+  'createdBySubject',
+]);
+
+function sanitizeLnprMutationBody(body: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.entries(body).filter(([key]) => !UNTRUSTED_LNPR_PRINCIPAL_FIELDS.has(key)),
+  );
+}
+
 async function sendJson(
   path: string,
   method: 'POST' | 'PUT' | 'DELETE',
   body?: Record<string, unknown>,
+  options?: { idempotencyKey?: string },
 ) {
+  const headers: Record<string, string> = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (options?.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
   const response = await fetch(
     path.startsWith('/api/') ? `/web-api/${path.slice('/api/'.length)}` : path,
     {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: Object.keys(headers).length ? headers : undefined,
       cache: 'no-store',
-      body: body ? JSON.stringify(body) : undefined,
+      body: body ? JSON.stringify(sanitizeLnprMutationBody(body)) : undefined,
     },
   );
   const text = await response.text();
@@ -617,17 +640,21 @@ function LprSnapshotImage({
   noImageLabel,
   fallbackClassName,
   imageClassName,
+  canView = true,
 }: {
   snapshot?: {
     imageUrl: string;
     tag: string;
     ts: string;
+    mediaState?: 'available' | 'restricted' | 'missing' | 'processing';
+    mediaReason?: string;
   } | null;
   plateText: string;
   fallbackLabel?: string;
   noImageLabel?: string;
   fallbackClassName?: string;
   imageClassName?: string;
+  canView?: boolean;
 }) {
   const t = useTranslations('lnpr') as TranslationFn;
   const [failed, setFailed] = React.useState(false);
@@ -636,7 +663,15 @@ function LprSnapshotImage({
     setFailed(false);
   }, [snapshot?.imageUrl]);
 
-  if (!snapshot?.imageUrl || failed) {
+  const stateLabel = !canView
+    ? t('evidence.restricted')
+    : snapshot?.mediaState === 'processing'
+      ? t('evidence.processing')
+      : snapshot?.mediaState === 'missing'
+        ? t('evidence.missing')
+        : fallbackLabel;
+
+  if (!canView || !snapshot?.imageUrl || failed) {
     return (
       <div
         className={cn(
@@ -645,7 +680,7 @@ function LprSnapshotImage({
         )}
       >
         {snapshot
-          ? (fallbackLabel ?? t('ledger.snapshotUnavailable'))
+          ? (stateLabel ?? t('ledger.snapshotUnavailable'))
           : (noImageLabel ?? t('ledger.noImage'))}
       </div>
     );
@@ -676,7 +711,11 @@ export default function LnprPage() {
     canRead && hasAccess(access, { all: ['lpr.policies.read', 'lpr.purposes.read'] });
   const canPolicies = hasAccess(access, { any: ['lpr.policies.write'] });
   const canAnnotate = hasAccess(access, { any: ['lpr.visits.annotate'] });
-  const canRecordings = hasAccess(access, { any: ['lpr.recordings.read'] });
+  const canRecordings = hasAccess(access, { any: ['recording.files.read'] });
+  const canEvidence = hasAccess(access, { any: ['alerts.alerts.read'] });
+  const canWatchlistDetails = hasAccess(access, {
+    any: ['watchlist.matches.read', 'watchlist.people.read'],
+  });
   const canAuthorities = hasAccess(access, { any: ['lpr.authorities.notify'] });
   const { cameras, loading: camerasLoading } = useInventoryCameras();
   const { agents } = useAgents();
@@ -703,6 +742,7 @@ export default function LnprPage() {
   const [liveCameraId, setLiveCameraId] = React.useState<string | null>(null);
   const [policyOpen, setPolicyOpen] = React.useState(false);
   const [visitOpen, setVisitOpen] = React.useState(false);
+  const visitDecisionKeys = React.useRef(new Map<string, string>());
   const [flagAuthoritiesPending, setFlagAuthoritiesPending] = React.useState(false);
   const [visitDecisionPending, setVisitDecisionPending] = React.useState(false);
   const [policyDraft, setPolicyDraft] = React.useState<PolicyDraft>(emptyPolicy);
@@ -1215,35 +1255,48 @@ export default function LnprPage() {
     }
   }, [canAuthorities, flagAuthoritiesPending, inspector, ledger, selectedVisit, t, toast]);
 
-  const recordVisitDecision = React.useCallback(async (decision: LprVisitDecisionValue) => {
-    if (!selectedVisit?.id || !canAnnotate || visitDecisionPending) {
-      return;
-    }
-    setVisitDecisionPending(true);
-    try {
-      await sendJson(`/api/lpr/visit-sessions/${selectedVisit.id}/decision`, 'POST', {
-        decision,
-        approvalNote: formatLprVisitDecisionLabel(decision),
-      });
-      toast({
-        title: t('toasts.visitDecisionSavedTitle'),
-        description: t('toasts.visitDecisionSavedDescription', {
-          plate: selectedVisit.plateText,
-        }),
-      });
-      ledger.refetch();
-      inspector.refetch();
-    } catch (error) {
-      toast({
-        title: t('toasts.visitDecisionFailedTitle'),
-        description:
-          error instanceof Error ? error.message : t('toasts.visitDecisionRejectedDescription'),
-        variant: 'destructive',
-      });
-    } finally {
-      setVisitDecisionPending(false);
-    }
-  }, [canAnnotate, inspector, ledger, selectedVisit, t, toast, visitDecisionPending]);
+  const recordVisitDecision = React.useCallback(
+    async (decision: LprVisitDecisionValue) => {
+      if (!selectedVisit?.id || !canAnnotate || visitDecisionPending) {
+        return;
+      }
+      const intent = `${selectedVisit.id}:${decision}`;
+      let idempotencyKey = visitDecisionKeys.current.get(intent);
+      if (!idempotencyKey) {
+        idempotencyKey = `lnpr-visit-decision:${crypto.randomUUID()}`;
+        visitDecisionKeys.current.set(intent, idempotencyKey);
+      }
+
+      setVisitDecisionPending(true);
+      try {
+        await sendJson(
+          `/api/lpr/visit-sessions/${selectedVisit.id}/decision`,
+          'POST',
+          { decision, approvalNote: formatLprVisitDecisionLabel(decision) },
+          { idempotencyKey },
+        );
+        visitDecisionKeys.current.delete(intent);
+        toast({
+          title: t('toasts.visitDecisionSavedTitle'),
+          description: t('toasts.visitDecisionSavedDescription', {
+            plate: selectedVisit.plateText,
+          }),
+        });
+        ledger.refetch();
+        inspector.refetch();
+      } catch (error) {
+        toast({
+          title: t('toasts.visitDecisionFailedTitle'),
+          description:
+            error instanceof Error ? error.message : t('toasts.visitDecisionRejectedDescription'),
+          variant: 'destructive',
+        });
+      } finally {
+        setVisitDecisionPending(false);
+      }
+    },
+    [canAnnotate, inspector, ledger, selectedVisit, t, toast, visitDecisionPending],
+  );
 
   const exportVisibleLedger = React.useCallback(() => {
     if (
@@ -1381,14 +1434,25 @@ export default function LnprPage() {
                     variant="outline"
                     className={cn(
                       'border px-2 py-0 text-[10px]',
-                      getLnprStatusClassName(detection.watchlistStatus),
+                      getLnprStatusClassName(
+                        canWatchlistDetails ? detection.watchlistStatus : 'unknown',
+                      ),
                     )}
                   >
-                    {formatWatchlistStatus(detection.watchlistStatus, t)}
+                    {canWatchlistDetails
+                      ? formatWatchlistStatus(detection.watchlistStatus, t)
+                      : t('evidence.restricted')}
                   </Badge>
                 </div>
                 <div className="text-muted-foreground mt-1 flex flex-wrap gap-2 text-[10px] uppercase tracking-[0.12em] dark:text-slate-400">
-                  <span>{formatRealtimeDetectionLabel(detection, t, t('liveView.noBbox'))}</span>
+                  <span>
+                    {formatRealtimeDetectionLabel(
+                      detection,
+                      t,
+                      t('liveView.noBbox'),
+                      canWatchlistDetails,
+                    )}
+                  </span>
                 </div>
               </div>
             ))}
@@ -1436,6 +1500,8 @@ export default function LnprPage() {
           canPolicies={canPolicies}
           canAnnotate={canAnnotate}
           canRecordings={canRecordings}
+          canEvidence={canEvidence}
+          canWatchlistDetails={canWatchlistDetails}
           selectedVisitId={selectedVisitId}
           summary={summary.summary}
           ledger={ledger}
@@ -1459,6 +1525,8 @@ export default function LnprPage() {
           selectedPolicy={selectedPolicy}
           canPolicies={canPolicies}
           canRecordings={canRecordings}
+          canEvidence={canEvidence}
+          canWatchlistDetails={canWatchlistDetails}
           canAnnotate={canAnnotate}
           canAuthorities={canAuthorities}
           flagAuthoritiesPending={flagAuthoritiesPending}
@@ -1527,6 +1595,8 @@ type LprDashboardProps = {
   canPolicies: boolean;
   canAnnotate: boolean;
   canRecordings: boolean;
+  canEvidence: boolean;
+  canWatchlistDetails: boolean;
   selectedVisitId: string | null;
   summary: ReturnType<typeof useLprVisitSummary>['summary'];
   ledger: ReturnType<typeof useLnprVisitLedger>;
@@ -1559,6 +1629,8 @@ function LprDashboard({
   canPolicies,
   canAnnotate,
   canRecordings,
+  canEvidence,
+  canWatchlistDetails,
   selectedVisitId,
   summary,
   ledger,
@@ -1737,6 +1809,8 @@ function LprDashboard({
             canPolicies={canPolicies}
             canAnnotate={canAnnotate}
             canRecordings={canRecordings}
+            canEvidence={canEvidence}
+            canWatchlistDetails={canWatchlistDetails}
             openLiveView={openLiveView}
             limit={limit}
             setLimit={setLimit}
@@ -1882,6 +1956,8 @@ type LprVisitLedgerTableProps = {
   canPolicies: boolean;
   canAnnotate: boolean;
   canRecordings: boolean;
+  canEvidence: boolean;
+  canWatchlistDetails: boolean;
   openLiveView: (cameraId?: string | null) => void;
   limit: number;
   setLimit: (value: number) => void;
@@ -1939,6 +2015,8 @@ function LprVisitLedgerTable({
   canPolicies,
   canAnnotate,
   canRecordings,
+  canEvidence,
+  canWatchlistDetails,
   openLiveView,
   limit,
   setLimit,
@@ -2069,6 +2147,7 @@ function LprVisitLedgerTable({
                         <td className="px-4 py-3 align-top">
                           <div className="border-border bg-muted/60 relative h-12 w-20 overflow-hidden rounded border dark:border-[#1e2d3e] dark:bg-[#1a2435]">
                             <LprSnapshotImage
+                              canView={canEvidence}
                               snapshot={snapshot}
                               plateText={entry.plateText}
                               fallbackLabel={t('ledger.unavailable')}
@@ -2117,10 +2196,14 @@ function LprVisitLedgerTable({
                             <Badge
                               className={cn(
                                 'border',
-                                getLnprStatusClassName(entry.watchlistStatus),
+                                getLnprStatusClassName(
+                                  canWatchlistDetails ? entry.watchlistStatus : 'unknown',
+                                ),
                               )}
                             >
-                              {formatWatchlistStatus(entry.watchlistStatus, t)}
+                              {canWatchlistDetails
+                                ? formatWatchlistStatus(entry.watchlistStatus, t)
+                                : t('evidence.restricted')}
                             </Badge>
                             <Badge
                               className={cn('border', getLprPolicyClassName(entry.policyStatus))}
@@ -2173,7 +2256,7 @@ function LprVisitLedgerTable({
                         </td>
                         <td className="px-4 py-3 align-top">
                           <div className="text-foreground font-medium dark:text-slate-100">
-                            {latestPassengerCount(entry) || '--'}
+                            {canAnnotate ? latestPassengerCount(entry) || '--' : '--'}
                           </div>
                         </td>
                         <td className="px-4 py-3 align-top">
@@ -2319,6 +2402,8 @@ function LprVisitInspector({
   selectedPolicy,
   canPolicies,
   canRecordings,
+  canEvidence,
+  canWatchlistDetails,
   canAnnotate,
   canAuthorities,
   flagAuthoritiesPending,
@@ -2339,6 +2424,8 @@ function LprVisitInspector({
   };
   canPolicies: boolean;
   canRecordings: boolean;
+  canEvidence: boolean;
+  canWatchlistDetails: boolean;
   canAnnotate: boolean;
   canAuthorities: boolean;
   flagAuthoritiesPending: boolean;
@@ -2428,10 +2515,14 @@ function LprVisitInspector({
                     <Badge
                       className={cn(
                         'border',
-                        getLnprStatusClassName(selectedVisit.watchlistStatus),
+                        getLnprStatusClassName(
+                          canWatchlistDetails ? selectedVisit.watchlistStatus : 'unknown',
+                        ),
                       )}
                     >
-                      {formatWatchlistStatus(selectedVisit.watchlistStatus, t)}
+                      {canWatchlistDetails
+                        ? formatWatchlistStatus(selectedVisit.watchlistStatus, t)
+                        : t('evidence.restricted')}
                     </Badge>
                     <Badge
                       className={cn('border', getLprPolicyClassName(selectedVisit.policyStatus))}
@@ -2816,6 +2907,7 @@ function LprVisitInspector({
                     >
                       <div className="bg-muted/60 aspect-video overflow-hidden dark:bg-[#1a2435]">
                         <LprSnapshotImage
+                          canView={canEvidence}
                           snapshot={snapshot}
                           plateText={selectedVisit.plateText}
                           fallbackClassName={cn(
@@ -2857,7 +2949,10 @@ function LprVisitInspector({
                   <Camera className="h-4 w-4" />
                   {t('inspector.recordings')}
                 </div>
-                {selectedVisit.recording && canRecordings ? (
+                {selectedVisit.recording &&
+                selectedVisit.recording.state === 'available' &&
+                selectedVisit.recording.url &&
+                canRecordings ? (
                   <div className="space-y-3">
                     <div className={cn('text-sm', lprMutedTextClass)}>
                       {t('inspector.recordingDescription')}
@@ -2881,9 +2976,13 @@ function LprVisitInspector({
                   </div>
                 ) : (
                   <div className={cn('text-sm', lprSubtleTextClass)}>
-                    {canRecordings
-                      ? t('inspector.noRecording')
-                      : t('inspector.recordingUnauthorized')}
+                    {!canRecordings
+                      ? t('inspector.recordingUnauthorized')
+                      : selectedVisit.recording?.state === 'processing'
+                        ? t('evidence.processing')
+                        : selectedVisit.recording?.state === 'restricted'
+                          ? t('evidence.restricted')
+                          : t('inspector.noRecording')}
                   </div>
                 )}
               </div>
@@ -2909,7 +3008,7 @@ function LprVisitInspector({
                     {t('inspector.addEntry')}
                   </Button>
                 </div>
-                {selectedVisit.visitorLog.length ? (
+                {canAnnotate && selectedVisit.visitorLog.length ? (
                   <div className="space-y-3">
                     {selectedVisit.visitorLog.map((log) => (
                       <div key={log.id} className={cn('rounded-xl border p-3', lprInsetClass)}>
@@ -2955,7 +3054,7 @@ function LprVisitInspector({
                   </div>
                 ) : (
                   <div className={cn('text-sm', lprSubtleTextClass)}>
-                    {t('inspector.noVisitDetails')}
+                    {canAnnotate ? t('inspector.noVisitDetails') : t('evidence.restricted')}
                   </div>
                 )}
               </div>

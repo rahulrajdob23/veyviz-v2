@@ -16,6 +16,7 @@ describe('GatewayHealthController', () => {
       API_GATEWAY_ROUTE_GROUPS: 'core,reports',
       CORS_ALLOWED_ORIGINS: 'https://app.veyviz.com',
       INTERNAL_SERVICE_TOKEN: 'test-internal-token',
+      IAM_INTERNAL_SERVICE_TOKEN: 'test-iam-internal-token',
       REPORTS_SERVICE_HOST: 'reports-service',
       REPORTS_SERVICE_PORT: '7001',
     };
@@ -110,6 +111,24 @@ describe('GatewayHealthController', () => {
       ]),
     );
     expect(JSON.stringify(response)).not.toContain('test-internal-token');
+  });
+
+  it('fails readiness when the IAM owner credential is not configured', () => {
+    delete process.env.IAM_INTERNAL_SERVICE_TOKEN;
+    delete process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE;
+
+    const response = controller.ready();
+
+    expect(response.status).toBe('fail');
+    expect(response.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'api-gateway.config.iam-internal-service-token',
+          status: 'fail',
+          reasonCode: 'iam-internal-service-token-missing',
+        }),
+      ]),
+    );
   });
 
   it('marks deep reports dependency as pending instead of unproven pass', () => {

@@ -1,4 +1,7 @@
-import { createRateLimitMiddleware } from './rate-limit.middleware';
+import {
+  createMobileAuthRateLimitMiddleware,
+  createRateLimitMiddleware,
+} from './rate-limit.middleware';
 
 describe('api gateway rate-limit middleware', () => {
   const originalEnabled = process.env.API_RATE_LIMIT_ENABLED;
@@ -151,6 +154,75 @@ describe('api gateway rate-limit middleware', () => {
 
     expect(service.consume).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(1);
+  });
+  it('limits discovery by normalized account plus source IP', async () => {
+    const service = {
+      consume: jest.fn().mockResolvedValue({
+        allowed: false,
+        failOpen: false,
+        limit: 10,
+        remaining: 0,
+        resetMs: 12000,
+      }),
+    };
+    const middleware = createMobileAuthRateLimitMiddleware({ service });
+    const res = responseMock();
+    const next = jest.fn();
+    await middleware(
+      {
+        method: 'POST',
+        path: '/api/mobile/v1/auth/config',
+        originalUrl: '/api/mobile/v1/auth/config',
+        headers: { 'x-forwarded-for': '198.51.100.44' },
+        ip: '10.0.0.1',
+        body: { email: ' Admin@Example.COM ' },
+      } as never,
+      res as never,
+      next,
+    );
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(service.consume).toHaveBeenCalledWith({
+      scope: 'mobile-auth:/api/mobile/v1/auth/config:ip',
+      identifiers: ['ip:198.51.100.44'],
+      limit: 10,
+      windowMs: 60000,
+    });
+    expect(service.consume).toHaveBeenCalledWith({
+      scope: 'mobile-auth:/api/mobile/v1/auth/config:account',
+      identifiers: ['tenant:unknown', 'account:admin@example.com'],
+      limit: 10,
+      windowMs: 60000,
+    });
+  });
+
+  it('fails sensitive mobile authentication closed when distributed limiting is unavailable', async () => {
+    const service = {
+      consume: jest.fn().mockResolvedValue({
+        allowed: true,
+        failOpen: true,
+        limit: 10,
+        remaining: 10,
+        resetMs: 60000,
+      }),
+    };
+    const middleware = createMobileAuthRateLimitMiddleware({ service });
+    const res = responseMock();
+    const next = jest.fn();
+    await middleware(
+      {
+        method: 'POST',
+        path: '/api/mobile/v1/auth/login',
+        headers: {},
+        ip: '10.0.0.1',
+        body: { tenantId: 'kgf', device: { deviceId: 'device-a' } },
+      } as never,
+      res as never,
+      next,
+    );
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.setHeader).toHaveBeenCalledWith('Retry-After', '5');
   });
 });
 
