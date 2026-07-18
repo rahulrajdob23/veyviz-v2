@@ -26,8 +26,7 @@ data:
   MONGO_ENDPOINT_REF: topology-mongodb
   MONGO_HOST: <topology-mongodb-host>
   MONGO_PORT: <topology-mongodb-port>
-  MONGO_DATABASE: <topology-mongodb-database>
-  MONGO_DB: <topology-mongodb-database>
+  TOPOLOGY_MONGO_DB: <topology-mongodb-database>
   MONGO_TLS_MODE: <topology-mongodb-tls-mode>
   PHASE1_DURABLE_AUTHORITY: managed-mongodb
   POLICY_AUDIT_SERVICE_HOST: policy-audit-service

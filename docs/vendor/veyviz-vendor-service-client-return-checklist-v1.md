@@ -123,6 +123,7 @@ Plain English: Veyviz must know which cameras and how much video load the vendor
 | Data Type             | Will Vendor Send? | Endpoint Planned | Idempotency Field             |
 | --------------------- | ----------------: | ---------------- | ----------------------------- |
 | Alert events          |                   |                  | `alertId`                     |
+| Watchlist match alerts |                   |                  | `alertId` + Watchlist person id |
 | Recording metadata    |                   |                  | `recordingId`                 |
 | LPR recognitions      |                   |                  | vendor event ID / timestamp   |
 | Calibration readiness |                   |                  | `cameraId` + `topologyCursor` |
@@ -130,6 +131,22 @@ Plain English: Veyviz must know which cameras and how much video load the vendor
 | Forensics callbacks   |                   |                  | search/job ID                 |
 
 Plain English: every write path must have a way to avoid duplicates.
+
+## 6.1 Camera And Stream Identity Contract
+
+Vendor must confirm the exact camera identity shape used for every alert, recording, stream, analytics, calibration, and AI-rule write.
+
+| Contract item | Required answer/evidence |
+| ------------- | ------------------------ |
+| Preferred alert/recording camera id | `camera.id = topology.cameras[].id` |
+| Short-id fallback | Allowed only when `floor.id` equals the same topology camera `agentId` |
+| KGF example | `camera.id=full-screen-cinemas-ground-cam-03`, short fallback `camera.id=cam-03` with `floor.id=full-screen-cinemas-ground` |
+| Pukalakkatt example | `camera.id=pukalakkatt-builders-edappally-cam-01`, short fallback `camera.id=cam-01` with `floor.id=pukalakkatt-builders-edappally` |
+| Wrong-tenant proof | A KGF service-client cannot write Pukalakkatt camera ids, and a Pukalakkatt service-client cannot write KGF camera ids |
+| Stream/analytics payloads | Must include `tenant_id`, `agent_id`, and `camera_id` |
+| Calibration/rule events | Must include `registryId`, `cameraId`, `calibrationVersion`, and relevant `geometryId`/`ruleId` identifiers |
+
+Plain English: short camera ids are aliases, not global ids. Veyviz only accepts them with floor/agent context inside the authenticated tenant.
 
 ## 7. Vendor Runtime Architecture
 
@@ -179,6 +196,8 @@ Attach or paste evidence for each item.
 | Wrong tenant denial            | Attempted tenant/camera, denied status                                   |
 | Retry/idempotency proof        | Same event sent twice without duplicate business result                  |
 | Live feed proof, if applicable | read-ticket response redacted, stream path, duration, frame/packet proof |
+| Watchlist match proof, if applicable | `watchlist_match` alert id, explicit Watchlist person id field, snapshot/clip object refs, Watchlist person match-history readback, no cross-tenant visibility; omitted person id is unlinked alert evidence only and must not be counted as a person match |
+| Camera identity proof          | Canonical KGF and Pukalakkatt camera examples above, plus wrong-tenant denial for reused short camera ids |
 | Log redaction proof            | Sample log line without secrets                                          |
 
 Plain English: Veyviz needs proof, not only confirmation.

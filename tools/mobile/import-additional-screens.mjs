@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const sourceZip = process.argv[2];
 const repoRoot = process.cwd();
-const defaultDestination = path.resolve(repoRoot, 'apps/web/public/mobile-preview/stitch/additional_screens');
+const defaultDestination = path.resolve(repoRoot, 'apps/mobile/assets/stitch-source/additional_screens');
 const destination = path.resolve(repoRoot, process.argv[3] ?? defaultDestination);
 const bundlePrefix = 'additional_screens/';
 const maxArchiveBytes = 50 * 1024 * 1024;

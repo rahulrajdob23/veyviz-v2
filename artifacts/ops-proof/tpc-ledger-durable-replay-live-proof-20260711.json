@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "veyviz.ops-proof.tpc-ledger-durable-replay-live.v1",
+  "proofDate": "2026-07-11",
+  "helmRevision": 321,
+  "tenant": "kgf-studio",
+  "secondTenantReplayScopeChecked": "pukalakkatt-builders",
+  "firstDelivery": {
+    "processed": 1,
+    "deadLettered": 0,
+    "failed": 0
+  },
+  "duplicateDelivery": {
+    "processed": 0,
+    "deadLettered": 0,
+    "failed": 0
+  },
+  "malformedTenantMismatch": {
+    "published": 0,
+    "deadLettered": 1
+  },
+  "postRestart": {
+    "eventCount": 1,
+    "outboxStatus": "processed",
+    "outboxAttempts": 1,
+    "deadLetterCount": 1,
+    "duplicateReplayProcessed": 0
+  },
+  "tenantScopedDueReplayQueuesClean": true,
+  "deadLetterRedactionPassed": true,
+  "helmOnlyRestart": true,
+  "directDatabaseMutationUsed": false,
+  "kubectlMutationUsed": false,
+  "secretMaterialPrinted": false,
+  "status": "PASS"
+}

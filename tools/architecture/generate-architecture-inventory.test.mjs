@@ -20,13 +20,13 @@ test('builds a stable architecture inventory from services, message contracts, a
   assert.deepEqual(inventory.messagePatterns, [
     {
       file: 'services/alerts/src/alerts.controller.ts',
-      command: 'alerts.create',
+      command: 'alerts.detail',
     },
   ]);
   assert.deepEqual(inventory.gatewayClientSends, [
     {
       file: 'services/api-gateway/src/alerts.service.ts',
-      command: 'alerts.create',
+      command: 'alerts.detail',
     },
   ]);
   assert.deepEqual(inventory.unsafeEnvFallbacks, [
@@ -103,7 +103,7 @@ test('builds a stable architecture inventory from services, message contracts, a
   const markdown = renderMarkdown(inventory);
   assert.match(markdown, /Runtime behavior unchanged/);
   assert.match(markdown, /External AI and service-client ingest contracts remain stable/);
-  assert.match(markdown, /alerts.create/);
+  assert.match(markdown, /alerts.detail/);
 });
 
 async function makeFixtureRepo() {
@@ -124,8 +124,9 @@ async function makeFixtureRepo() {
     path.join(repoRoot, 'services/alerts/src/alerts.controller.ts'),
     [
       "import { MessagePattern, Payload } from '@nestjs/microservices';",
+      "import { ALERTS_OBJECT_INTERNAL_COMMANDS } from '@veyviz/contracts';",
       'class AlertsController {',
-      "  @MessagePattern({ cmd: 'alerts.create' })",
+      '  @MessagePattern({ cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.detail })',
       '  create(@Payload() payload: any) {',
       '    return payload;',
       '  }',
@@ -153,7 +154,18 @@ async function makeFixtureRepo() {
       "  hostEnvKeys: ['ALERTS_SERVICE_HOST', 'ALERTS_HOST'],",
       "  portEnvKeys: ['ALERTS_SERVICE_PORT', 'ALERTS_PORT'],",
       '});',
-      "client.send({ cmd: 'alerts.create' }, payload);",
+      'client.send({ cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.detail }, payload);',
+      '',
+    ].join('\n'),
+  );
+
+  await writeFileEnsured(
+    path.join(repoRoot, 'libs/contracts/src/api-gateway-commands.ts'),
+    [
+      'export const ALERTS_OBJECT_INTERNAL_COMMANDS = {',
+      "  detail: 'alerts.detail',",
+      "  acknowledge: 'alerts.acknowledge',",
+      '} as const;',
       '',
     ].join('\n'),
   );

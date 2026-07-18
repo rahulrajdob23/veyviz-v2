@@ -24,6 +24,26 @@ Tenant body value: "tenantId": "kgf-studio"
 
 Service-client certificate SAN: urn:veyviz:service-client:kgf-studio:<clientId>
 
+## Camera And Stream Identity Confirmation
+
+Preferred alert/recording camera id: camera.id = topology.cameras[].id
+
+Short camera fallback: accepted only when floor.id equals the same topology camera agentId
+
+KGF canonical example: camera.id = full-screen-cinemas-ground-cam-03
+
+KGF short fallback example: camera.id = cam-03 with floor.id = full-screen-cinemas-ground
+
+Pukalakkatt canonical example: camera.id = pukalakkatt-builders-edappally-cam-01
+
+Pukalakkatt short fallback example: camera.id = cam-01 with floor.id = pukalakkatt-builders-edappally
+
+Wrong-tenant denial evidence: same short camera id under the wrong tenant is denied
+
+Stream/analytics payloads: tenant_id, agent_id, and camera_id are present
+
+Calibration/rule events: registryId, cameraId, calibrationVersion, and relevant geometryId/ruleId are present
+
 ## Topology Delivery Choice
 
 Choose exactly one topology delivery option and delete the unused option before returning this file.

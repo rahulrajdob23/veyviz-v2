@@ -1,5 +1,7 @@
 # Stitch Runtime Security And BFF Population
 
+Historical client/design record only. It does not prove BFF population because the immutable backend has no Mobile BFF implementation.
+
 Status: locally implemented and verified; real tenant/device evidence remains pending.
 
 ## RCA

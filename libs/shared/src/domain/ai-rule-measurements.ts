@@ -53,7 +53,7 @@ const AiRuleMeasurementCorrelationSchema = z
     siteId: z.string().min(1),
     cameraId: z.string().min(1),
     registryId: z.string().min(1),
-    agentId: z.string().min(1).optional(),
+    agentId: z.string().min(1),
     cameraName: z.string().min(1).optional(),
     zoneId: z.string().min(1).optional(),
     zoneName: z.string().min(1).optional(),
@@ -75,6 +75,14 @@ export const AiRuleQueueMeasurementSchema = AiRuleMeasurementCorrelationSchema.e
   kind: z.literal('queue_data'),
   intent: z.literal('queue_zone'),
   queueDepth: NonNegativeIntegerSchema,
+  occupancy: NonNegativeIntegerSchema,
+  subjectCount: NonNegativeIntegerSchema,
+  objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
+}).strict();
+
+export const AiRuleCountMeasurementSchema = AiRuleMeasurementCorrelationSchema.extend({
+  kind: z.literal('count_data'),
+  intent: z.literal('count_zone'),
   occupancy: NonNegativeIntegerSchema,
   subjectCount: NonNegativeIntegerSchema,
   objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
@@ -109,6 +117,7 @@ export const AiRuleLprGateMeasurementSchema = AiRuleMeasurementCorrelationSchema
 
 export const AiRuleMeasurementEventSchema = z.union([
   AiRuleQueueMeasurementSchema,
+  AiRuleCountMeasurementSchema,
   AiRuleDwellMeasurementSchema,
   AiRuleRestrictedPresenceMeasurementSchema,
   AiRuleLprGateMeasurementSchema,
@@ -117,6 +126,7 @@ export const AiRuleMeasurementEventSchema = z.union([
 export type AiRuleEvidenceRefs = z.infer<typeof AiRuleEvidenceRefsSchema>;
 export type AiRuleMeasurementBoundingBox = z.infer<typeof AiRuleMeasurementBoundingBoxSchema>;
 export type AiRuleQueueMeasurement = z.infer<typeof AiRuleQueueMeasurementSchema>;
+export type AiRuleCountMeasurement = z.infer<typeof AiRuleCountMeasurementSchema>;
 export type AiRuleDwellMeasurement = z.infer<typeof AiRuleDwellMeasurementSchema>;
 export type AiRuleRestrictedPresenceMeasurement = z.infer<
   typeof AiRuleRestrictedPresenceMeasurementSchema

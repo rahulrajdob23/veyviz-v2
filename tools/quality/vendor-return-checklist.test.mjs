@@ -199,6 +199,26 @@ test('published vendor return checklist carries current KGF production contract 
   assert.match(checklist, /liveCanaryEvidence\.wrongTenantDenied/);
 });
 
+test('published vendor return checklist carries authoritative camera identity examples', () => {
+  const checklist = readFileSync(
+    'docs/vendor/veyviz-vendor-service-client-return-checklist-v1.md',
+    'utf8',
+  );
+
+  assert.match(checklist, /camera\.id = topology\.cameras\[\]\.id/);
+  assert.match(checklist, /`floor\.id` equals the same topology camera `agentId`/);
+  assert.match(checklist, /camera\.id=full-screen-cinemas-ground-cam-03/);
+  assert.match(checklist, /camera\.id=cam-03` with `floor\.id=full-screen-cinemas-ground/);
+  assert.match(checklist, /camera\.id=pukalakkatt-builders-edappally-cam-01/);
+  assert.match(checklist, /camera\.id=cam-01` with `floor\.id=pukalakkatt-builders-edappally/);
+  assert.match(checklist, /Must include `tenant_id`, `agent_id`, and `camera_id`/);
+  assert.match(
+    checklist,
+    /Must include `registryId`, `cameraId`, `calibrationVersion`, and relevant `geometryId`\/`ruleId`/,
+  );
+  assert.match(checklist, /omitted person id is unlinked alert evidence only/);
+});
+
 test('AI-team correction packet carries current KGF production contract instructions', () => {
   const correctionPacket = readFileSync(
     'docs/vendor/ai-owned-api-team-required-corrections-2026-06-26.md',
@@ -281,6 +301,11 @@ test('fillable corrected vendor return template does not pass until vendor choos
   assert.match(correctedTemplate, /liveCanaryEvidence\.alertWhatsApp/);
   assert.match(correctedTemplate, /liveCanaryEvidence\.reportEmail/);
   assert.match(correctedTemplate, /liveCanaryEvidence\.forensicsProcessor/);
+  assert.match(correctedTemplate, /camera\.id = topology\.cameras\[\]\.id/);
+  assert.match(correctedTemplate, /full-screen-cinemas-ground-cam-03/);
+  assert.match(correctedTemplate, /pukalakkatt-builders-edappally-cam-01/);
+  assert.match(correctedTemplate, /tenant_id, agent_id, and camera_id are present/);
+  assert.match(correctedTemplate, /registryId, cameraId, calibrationVersion/);
 });
 
 test('vendor return correction report converts failed checks into send-back instructions', () => {

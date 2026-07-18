@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Integration Orchestrator'
+  short_description: 'Route a Veyviz integration through focused skills'
+  default_prompt: 'Plan and close a Veyviz product integration'

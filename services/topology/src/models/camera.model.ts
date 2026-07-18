@@ -1,26 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { CallbackWithoutResultAndOptionalError, HydratedDocument } from 'mongoose';
 
-type CameraHealth = {
-  status: 'healthy' | 'warning' | 'critical';
-  lastStreamUp?: number;
-};
-
 type CameraStreamPolicy = {
   sdEnabled?: boolean;
   aiHdEnabled?: boolean;
   version?: number;
   updatedAt?: number;
   updatedBy?: string;
-};
-
-type CameraStreamRuntime = {
-  sdRunning?: boolean;
-  aiHdRunning?: boolean;
-  viewerHdRunning?: boolean;
-  lastAppliedVersion?: number;
-  lastPolicyAckAt?: number;
-  lastError?: string;
 };
 
 type CameraCapabilityAudit = {
@@ -184,19 +170,6 @@ export class CameraEntity {
 
   @Prop({
     type: {
-      status: {
-        type: String,
-        enum: ['healthy', 'warning', 'critical'],
-        default: 'healthy',
-      },
-      lastStreamUp: { type: Number },
-    },
-    default: undefined,
-  })
-  health?: CameraHealth;
-
-  @Prop({
-    type: {
       sdEnabled: { type: Boolean },
       aiHdEnabled: { type: Boolean },
       version: { type: Number },
@@ -206,19 +179,6 @@ export class CameraEntity {
     default: undefined,
   })
   streamPolicy?: CameraStreamPolicy;
-
-  @Prop({
-    type: {
-      sdRunning: { type: Boolean },
-      aiHdRunning: { type: Boolean },
-      viewerHdRunning: { type: Boolean },
-      lastAppliedVersion: { type: Number },
-      lastPolicyAckAt: { type: Number },
-      lastError: { type: String },
-    },
-    default: undefined,
-  })
-  streamRuntime?: CameraStreamRuntime;
 }
 
 export type CameraDocument = HydratedDocument<CameraEntity>;

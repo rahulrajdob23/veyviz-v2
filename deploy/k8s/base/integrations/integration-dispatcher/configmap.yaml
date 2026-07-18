@@ -18,7 +18,7 @@ data:
   INTEGRATION_DISPATCHER_MAX_RETRY_AGE_MS: '86400000'
   INTEGRATION_DISPATCHER_DEAD_LETTER_AUTHORITY: managed-mongodb-fields
   MONGO_ENDPOINT_REF: integration-dispatcher-mongodb
-  MONGO_DB: <integration-dispatcher-mongodb-database>
+  INTEGRATIONS_MONGO_DB: <integration-dispatcher-mongodb-database>
   INTEGRATION_SUBSCRIPTIONS_COLLECTION: integration_subscriptions
   TOPOLOGY_SYNC_EVENTS_COLLECTION: topology_sync_events
   INTEGRATION_DISPATCHER_MONGO_AUTHORITY: managed-mongodb

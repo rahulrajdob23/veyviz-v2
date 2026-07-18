@@ -19,7 +19,7 @@ data:
   MONGO_ENDPOINT_REF: watchlist-mongodb
   MONGO_HOST: <watchlist-mongodb-host>
   MONGO_PORT: <watchlist-mongodb-port>
-  MONGO_DB: <watchlist-mongodb-database>
+  WATCHLIST_MONGO_DB: <watchlist-mongodb-database>
   MONGO_TLS_MODE: <watchlist-mongodb-tls-mode>
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
   WATCHLIST_DURABLE_AUTHORITY: mongodb

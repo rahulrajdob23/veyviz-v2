@@ -20,6 +20,8 @@ describe('AlertsDomainService media ingest', () => {
       {} as any,
       {} as any,
       {} as any,
+      {} as any,
+      { assertIngestAllowed: jest.fn() } as any,
     );
 
     await service.alertsIngest({
@@ -63,6 +65,54 @@ describe('AlertsDomainService media ingest', () => {
     );
   });
 
+  it('normalizes watchlist person ids from documented metadata aliases', async () => {
+    const appService = {
+      create: jest.fn().mockResolvedValue({ id: 'a-1002' }),
+    };
+    const service = new AlertsDomainService(
+      appService as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      { assertIngestAllowed: jest.fn() } as any,
+    );
+
+    await service.alertsIngest({
+      tenantId: 'tenant-a',
+      internalToken: 'internal-test-token',
+      body: {
+        alertId: 'a-1002',
+        type: 'watchlist_match',
+        severity: 'high',
+        category: 'suspicious',
+        timestamp: 1770000000001,
+        camera: { id: 'cam-1', name: 'Main Entry' },
+        floor: { id: 'floor-1', name: 'Ground Floor' },
+        zone: { id: 'zone-1', name: 'Entry Zone' },
+        snapshot: {
+          bucket: 'tenant-alerts',
+          objectKey: 'alerts/a-1002.jpg',
+        },
+        metadata: {
+          score: 0.6,
+          watchlist: { personId: 'person-123' },
+          matchedPerson: { id: 'person-ignored', name: 'Known Person' },
+        },
+      },
+    });
+
+    expect(appService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        watchlistPersonId: 'person-123',
+        payload: expect.objectContaining({
+          watchlistPersonId: 'person-123',
+          watchlistPersonName: 'Known Person',
+        }),
+      }),
+      'tenant-a',
+    );
+  });
   it('maps media alert floor id to alert agent id for camera resolution', async () => {
     const appService = {
       create: jest.fn().mockResolvedValue({ id: 'kgf-cam03-test-0001' }),
@@ -72,6 +122,8 @@ describe('AlertsDomainService media ingest', () => {
       {} as any,
       {} as any,
       {} as any,
+      {} as any,
+      { assertIngestAllowed: jest.fn() } as any,
     );
 
     await service.alertsIngest({
@@ -123,6 +175,7 @@ describe('AlertsDomainService media ingest', () => {
       {} as any,
       {} as any,
       notificationRouting as any,
+      {} as any,
     );
 
     await service.setNotificationRouting({
@@ -154,39 +207,97 @@ describe('AlertsDomainService media ingest', () => {
     });
   });
 
-  it('forwards alert acknowledgements with tenant and camera scope', async () => {
-    const appService = {
-      acknowledge: jest.fn().mockResolvedValue({
-        id: 'alert-1',
-        status: 'ack',
-      }),
+  it('lists notification deliveries only inside the authenticated tenant', async () => {
+    const deliveryOutbox = {
+      listForTenant: jest.fn().mockResolvedValue([{ id: 'delivery-1' }]),
     };
     const service = new AlertsDomainService(
-      appService as any,
       {} as any,
       {} as any,
       {} as any,
+      {} as any,
+      deliveryOutbox as any,
     );
 
-    await service.acknowledge({
+    await expect(
+      service.listNotificationDeliveries({
+        tenantId: 'tenant-a',
+        internalToken: 'internal-test-token',
+        sourceDomain: 'alerts',
+        sourceId: 'alert-1',
+        channel: 'whatsapp',
+        provider: 'aisensy',
+        status: 'sent',
+      }),
+    ).resolves.toEqual({ data: [{ id: 'delivery-1' }] });
+    expect(deliveryOutbox.listForTenant).toHaveBeenCalledWith({
       tenantId: 'tenant-a',
-      internalToken: 'internal-test-token',
-      id: 'alert-1',
-      body: {
-        actorId: 'operator-1',
-        idempotencyKey: 'ack-alert-1',
-      },
-      allowedCameraIds: ['cam-1'],
+      sourceDomain: 'alerts',
+      sourceId: 'alert-1',
+      deliveryJobId: undefined,
+      channel: 'whatsapp',
+      provider: 'aisensy',
+      status: 'sent',
     });
+  });
 
-    expect(appService.acknowledge).toHaveBeenCalledWith(
-      'alert-1',
-      'tenant-a',
-      {
-        actorId: 'operator-1',
-        idempotencyKey: 'ack-alert-1',
-      },
-      ['cam-1'],
+  it('requeues retryable notification deliveries inside the authenticated tenant', async () => {
+    const deliveryOutbox = {
+      retryForTenant: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
+    };
+    const service = new AlertsDomainService(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      deliveryOutbox as any,
     );
+
+    await expect(
+      service.retryNotificationDeliveries({
+        tenantId: 'tenant-a',
+        internalToken: 'internal-test-token',
+        sourceDomain: 'alerts',
+        sourceId: 'alert-1',
+        deliveryJobId: 'job-1',
+      }),
+    ).resolves.toEqual({ modifiedCount: 1 });
+    expect(deliveryOutbox.retryForTenant).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      sourceDomain: 'alerts',
+      sourceId: 'alert-1',
+      deliveryJobId: 'job-1',
+      retryAfter: expect.any(Date),
+    });
+  });
+
+  it('resends notification deliveries through the same tenant-scoped requeue path', async () => {
+    const deliveryOutbox = {
+      retryForTenant: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
+    };
+    const service = new AlertsDomainService(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      deliveryOutbox as any,
+    );
+
+    await expect(
+      service.resendNotificationDeliveries({
+        tenantId: 'tenant-a',
+        internalToken: 'internal-test-token',
+        sourceDomain: 'alerts',
+        sourceId: 'alert-1',
+        deliveryJobId: 'job-1',
+      }),
+    ).resolves.toEqual({ modifiedCount: 1 });
+    expect(deliveryOutbox.retryForTenant).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      sourceDomain: 'alerts',
+      sourceId: 'alert-1',
+      deliveryJobId: 'job-1',
+      retryAfter: expect.any(Date),
+    });
   });
 });

@@ -59,8 +59,13 @@ export class WatchlistDomainController {
     return this.watchlistService.ingestAlertMatch(payload);
   }
 
-  @MessagePattern({ cmd: 'watchlist.policy.upsert' })
-  recordPolicyChange(@Payload() payload: WatchlistControllerPayload<'recordPolicyChange'>) {
-    return this.watchlistService.recordPolicyChange(payload);
+  @MessagePattern({ cmd: 'watchlist.policy.get' })
+  getAlertPolicy(@Payload() payload: WatchlistControllerPayload<'getAlertPolicy'>) {
+    return this.watchlistService.getAlertPolicy(payload);
+  }
+
+  @MessagePattern({ cmd: 'watchlist.policy.update' })
+  updateAlertPolicy(@Payload() payload: WatchlistControllerPayload<'updateAlertPolicy'>) {
+    return this.watchlistService.updateAlertPolicy(payload);
   }
 }

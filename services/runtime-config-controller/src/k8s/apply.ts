@@ -207,6 +207,20 @@ export async function applyRuntimeConfigPlan({
       });
       await kubernetes.upsertGeneratedConfigMap(configMap);
       const patchedWorkload = await kubernetes.patchWorkloadAnnotations(workloadPatch);
+      if (!patchedWorkload.patched) {
+        if (!patchedWorkload.optional) {
+          throw new Error(
+            `Required ${patchedWorkload.kind}/${patchedWorkload.name} was not patched`,
+          );
+        }
+        applied[generated.target] = {
+          hash: generated.hash,
+          message:
+            `${generated.target} ConfigMap upserted; optional ` +
+            `${patchedWorkload.kind}/${patchedWorkload.name} is absent, workload patch and rollout wait skipped`,
+        };
+        continue;
+      }
       const observedConfigMap = patchedWorkload.namespace
         ? normalizeKubernetesConfigMap(configMap, {
             namespace: patchedWorkload.namespace,

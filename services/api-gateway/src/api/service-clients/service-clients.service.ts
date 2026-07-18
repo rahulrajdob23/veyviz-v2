@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  OnModuleDestroy,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
@@ -12,6 +13,7 @@ import {
   SINGLE_TRANSIENT_TCP_RETRY,
 } from '../../common/internal-rpc-client';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { requireOwnerInternalToken } from '../../common/owner-internal-token';
 
 type InternalMessage = {
   internalToken?: string;
@@ -23,26 +25,6 @@ type ServiceClientCommandMessage = InternalMessage & {
   clientId?: string;
   domain?: 'watchlist' | 'topology' | 'forensics';
   body?: Record<string, unknown>;
-};
-
-type WebhookPolicyResponse = {
-  data: {
-    integrationAllowlistConfigured: boolean;
-    watchlistAllowlistConfigured: boolean;
-    topologyAllowlistConfigured: boolean;
-    dispatcherAllowlistConfigured: boolean;
-    forensicsProcessorEnabled: boolean;
-    forensicsProcessorConfigured: boolean;
-    forensicsProcessorAllowlistConfigured: boolean;
-    forensicsProcessorCallbackConfigured: boolean;
-    integrationAllowedWebhookBaseUrls: string[];
-    watchlistAllowedWebhookBaseUrls: string[];
-    topologyAllowedWebhookBaseUrls: string[];
-    forensicsAllowedProcessorBaseUrls: string[];
-    forensicsProcessorBaseUrl?: string;
-    forensicsProcessorCallbackBaseUrl?: string;
-    forensicsCallbackRouteRef?: string;
-  };
 };
 
 type ServiceClientPrincipalOption = {
@@ -57,39 +39,21 @@ type ServiceClientPrincipalOption = {
 
 type IntegrationSyncDomain = 'watchlist' | 'topology' | 'forensics';
 
-const PLATFORM_DISPATCHER_SIGNING_SECRET_REF = 'env:DISPATCHER_SIGNING_SECRET';
-const INTEGRATION_SYNC_EVENTS_BY_DOMAIN: Record<
-  IntegrationSyncDomain,
-  Set<string>
-> = {
-  watchlist: new Set(['watchlist.person.upsert', 'watchlist.person.delete']),
-  topology: new Set([
-    'topology.site.upsert',
-    'topology.site.delete',
-    'topology.zone.upsert',
-    'topology.zone.delete',
-    'topology.camera.upsert',
-    'topology.camera.delete',
-  ]),
-  forensics: new Set(['forensics.search.requested', 'forensics.job.cancelled']),
-};
-
 @Injectable()
-export class ServiceClientsService {
-  private readonly topologyClient: ClientProxy;
-  private readonly watchlistClient: ClientProxy;
+export class ServiceClientsService implements OnModuleDestroy {
+  private readonly identityClient: ClientProxy;
 
   constructor() {
-    this.topologyClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
-      defaultHost: 'topology-service',
+    this.identityClient = createInternalTcpClient({
+      hostEnvKeys: ['DEVICE_IDENTITY_SERVICE_HOST', 'DEVICE_IDENTITY_HOST'],
+      portEnvKeys: ['DEVICE_IDENTITY_SERVICE_PORT', 'DEVICE_IDENTITY_PORT'],
+      defaultHost: 'device-identity-service',
+      defaultPort: 7012,
     });
-    this.watchlistClient = createInternalTcpClient({
-      hostEnvKeys: ['WATCHLIST_SERVICE_HOST', 'WATCHLIST_HOST'],
-      portEnvKeys: ['WATCHLIST_SERVICE_PORT', 'WATCHLIST_PORT'],
-      defaultHost: 'watchlist-service',
-    });
+  }
+
+  async onModuleDestroy() {
+    await this.identityClient.close();
   }
 
   async issueBootstrapToken(
@@ -102,33 +66,14 @@ export class ServiceClientsService {
       actorId,
       body,
     }) as ServiceClientCommandMessage;
-    const result = await this.sendTopology<{ data?: Record<string, unknown> }>(
+    return this.sendIdentity<{ data: Record<string, unknown> }>(
       'service-client.bootstrap-token.issue',
       payload,
     );
-    return {
-      data: {
-        ...(result?.data ?? {}),
-        bootstrapEndpoint: this.resolveBootstrapCertEndpoint(),
-        rotateEndpoint: `${this.resolveIngestApiBase()}/api/service-clients/rotate-cert`,
-        alertsIngestEndpoint: `${this.resolveIngestApiBase()}/api/media/alerts`,
-        alertMediaUploadUrlEndpoint: `${this.resolveIngestApiBase()}/api/media/alerts/upload-url`,
-        recordingsIngestEndpoint: `${this.resolveIngestApiBase()}/api/media/recordings`,
-        recordingMediaUploadUrlEndpoint: `${this.resolveIngestApiBase()}/api/media/recordings/upload-url`,
-        lprRecognitionsIngestEndpoint: `${this.resolveIngestApiBase()}/api/lpr/recognitions`,
-        watchlistSnapshotEndpoint: `${this.resolveIngestApiBase()}/api/watchlist/snapshot`,
-        watchlistChangesEndpoint: `${this.resolveIngestApiBase()}/api/watchlist/changes`,
-        topologySnapshotEndpoint: `${this.resolveIngestApiBase()}/api/topology/snapshot`,
-        topologyChangesEndpoint: `${this.resolveIngestApiBase()}/api/topology/changes`,
-        aiRuleMeasurementsIngestEndpoint: `${this.resolveIngestApiBase()}/api/topology/ai-rule-measurements`,
-        forensicsWebhookEndpoint: `${this.resolveIngestApiBase()}/api/forensics/webhook`,
-        forensicsSearchResultsEndpoint: `${this.resolveIngestApiBase()}/api/forensics/callbacks/search-results`,
-      },
-    };
   }
 
   async listServiceClients(tenantId: string) {
-    return this.sendTopology(
+    return this.sendIdentity(
       'service-client.registry.list',
       this.withInternalToken({ tenantId }) as ServiceClientCommandMessage,
     );
@@ -153,11 +98,11 @@ export class ServiceClientsService {
       actorId,
       body,
     }) as ServiceClientCommandMessage;
-    return this.sendTopology('service-client.registry.create', payload);
+    return this.sendIdentity('service-client.registry.create', payload);
   }
 
   async getServiceClient(tenantId: string, clientId: string) {
-    return this.sendTopology(
+    return this.sendIdentity(
       'service-client.registry.get',
       this.withInternalToken({
         tenantId,
@@ -178,11 +123,11 @@ export class ServiceClientsService {
       actorId,
       body,
     }) as ServiceClientCommandMessage;
-    return this.sendTopology('service-client.registry.update', payload);
+    return this.sendIdentity('service-client.registry.update', payload);
   }
 
   async listServiceClientCertificates(tenantId: string, clientId: string) {
-    return this.sendTopology(
+    return this.sendIdentity(
       'service-client.certificates.list',
       this.withInternalToken({
         tenantId,
@@ -196,7 +141,7 @@ export class ServiceClientsService {
     clientId: string,
     actorId?: string,
   ) {
-    return this.sendTopology(
+    return this.sendIdentity(
       'service-client.certificate.revoke-active',
       this.withInternalToken({
         tenantId,
@@ -216,7 +161,7 @@ export class ServiceClientsService {
       actorId,
       body,
     }) as ServiceClientCommandMessage;
-    return this.sendTopology('service-client.bootstrap-cert', payload);
+    return this.sendIdentity('service-client.bootstrap-cert', payload);
   }
 
   async rotateCert(
@@ -224,13 +169,12 @@ export class ServiceClientsService {
     body: Record<string, unknown>,
     actorId?: string,
   ) {
-    this.assertServiceClientScopedSelfRequest(body, actorId);
     const payload: ServiceClientCommandMessage = this.withInternalToken({
       tenantId,
       actorId,
       body,
     }) as ServiceClientCommandMessage;
-    return this.sendTopology('service-client.rotate-cert', payload);
+    return this.sendIdentity('service-client.rotate-cert', payload);
   }
 
   async getWatchlistSyncConfig(tenantId: string, clientId: string) {
@@ -289,9 +233,8 @@ export class ServiceClientsService {
     clientId: string,
     domain: IntegrationSyncDomain,
   ) {
-    this.assertIntegrationSyncDomain(domain);
-    return this.sendTopology(
-      'integration.subscription.get',
+    return this.sendIdentity(
+      'service-client.integration-subscription.get',
       this.withInternalToken({
         tenantId,
         clientId,
@@ -306,177 +249,43 @@ export class ServiceClientsService {
     domain: IntegrationSyncDomain,
     body: Record<string, unknown>,
   ) {
-    this.assertIntegrationSyncDomain(domain);
-    const normalizedBody = this.normalizeIntegrationSyncBody(domain, body);
-    return this.sendTopology(
-      'integration.subscription.upsert',
+    return this.sendIdentity(
+      'service-client.integration-subscription.upsert',
       this.withInternalToken({
         tenantId,
         clientId,
         domain,
-        body: normalizedBody,
+        body,
       }) as ServiceClientCommandMessage,
     );
   }
 
-  getWebhookPolicy(): WebhookPolicyResponse {
-    const integrationAllowedWebhookBaseUrls = this.parseListEnv(
-      'INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS',
+  getWebhookPolicy(tenantId = 'platform') {
+    return this.sendIdentity(
+      'service-client.webhook-policy.get',
+      this.withInternalToken({ tenantId }) as ServiceClientCommandMessage,
     );
-    const watchlistAllowedWebhookBaseUrls = this.parseListEnv(
-      'WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS',
-    );
-    const topologyAllowedWebhookBaseUrls = this.parseListEnv(
-      'TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS',
-    );
-    const forensicsAllowedProcessorBaseUrls = this.parseListEnv(
-      'FORENSICS_ALLOWED_PROCESSOR_BASE_URLS',
-    );
-    const forensicsProcessorBaseUrl =
-      process.env.FORENSICS_PROCESSOR_BASE_URL?.trim() || undefined;
-    const forensicsProcessorCallbackBaseUrl =
-      process.env.FORENSICS_PROCESSOR_CALLBACK_BASE_URL?.trim() || undefined;
-    const forensicsCallbackRouteRef =
-      process.env.FORENSICS_CALLBACK_ROUTE_REF?.trim() || undefined;
-    const integrationAllowlistConfigured =
-      integrationAllowedWebhookBaseUrls.length > 0;
-    const watchlistAllowlistConfigured =
-      watchlistAllowedWebhookBaseUrls.length > 0;
-    const topologyAllowlistConfigured =
-      topologyAllowedWebhookBaseUrls.length > 0;
-    const forensicsProcessorEnabled =
-      process.env.FORENSICS_PROCESSOR_ENABLED?.trim().toLowerCase() === 'true';
-    const forensicsProcessorAllowlistConfigured =
-      forensicsAllowedProcessorBaseUrls.length > 0;
-    const forensicsProcessorCallbackConfigured =
-      Boolean(forensicsProcessorCallbackBaseUrl) &&
-      Boolean(forensicsCallbackRouteRef);
-    const forensicsProcessorConfigured =
-      forensicsProcessorEnabled &&
-      Boolean(forensicsProcessorBaseUrl) &&
-      forensicsProcessorAllowlistConfigured &&
-      forensicsProcessorCallbackConfigured;
-
-    return {
-      data: {
-        integrationAllowlistConfigured,
-        watchlistAllowlistConfigured,
-        topologyAllowlistConfigured,
-        dispatcherAllowlistConfigured:
-          integrationAllowlistConfigured &&
-          (watchlistAllowlistConfigured || topologyAllowlistConfigured),
-        forensicsProcessorEnabled,
-        forensicsProcessorConfigured,
-        forensicsProcessorAllowlistConfigured,
-        forensicsProcessorCallbackConfigured,
-        integrationAllowedWebhookBaseUrls,
-        watchlistAllowedWebhookBaseUrls,
-        topologyAllowedWebhookBaseUrls,
-        forensicsAllowedProcessorBaseUrls,
-        forensicsProcessorBaseUrl,
-        forensicsProcessorCallbackBaseUrl,
-        forensicsCallbackRouteRef,
-      },
-    };
   }
 
   private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
+    const token = requireOwnerInternalToken(
+      'Device Identity',
+      'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
+      'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE',
+    );
     return {
       ...payload,
       internalToken: token,
     } as T;
   }
 
-  private parseListEnv(name: string): string[] {
-    const value = process.env[name]?.trim();
-    if (!value) {
-      return [];
-    }
-    return value
-      .split(',')
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-  }
-
-  private assertIntegrationSyncDomain(
-    domain: string,
-  ): asserts domain is IntegrationSyncDomain {
-    if (
-      !Object.prototype.hasOwnProperty.call(
-        INTEGRATION_SYNC_EVENTS_BY_DOMAIN,
-        domain,
-      )
-    ) {
-      throw new BadRequestException(
-        `Invalid integration sync domain "${domain}". Expected watchlist, topology, or forensics.`,
-      );
-    }
-  }
-
-  private normalizeIntegrationSyncBody(
-    domain: IntegrationSyncDomain,
-    body: Record<string, unknown>,
-  ) {
-    const next = { ...body };
-    this.assertSubscribedEventsMatchDomain(domain, next.subscribedEvents);
-    if (domain === 'watchlist' || domain === 'topology') {
-      delete next.signingSecret;
-      delete next.clearSigningSecret;
-      next.signingSecretRef = PLATFORM_DISPATCHER_SIGNING_SECRET_REF;
-    }
-    return next;
-  }
-
-  private assertSubscribedEventsMatchDomain(
-    domain: IntegrationSyncDomain,
-    subscribedEvents: unknown,
-  ) {
-    if (!Array.isArray(subscribedEvents)) {
-      return;
-    }
-    const allowedEvents = INTEGRATION_SYNC_EVENTS_BY_DOMAIN[domain];
-    const invalidEvents = subscribedEvents
-      .map((value) => (typeof value === 'string' ? value.trim() : ''))
-      .filter((value) => value && !allowedEvents.has(value));
-    if (invalidEvents.length) {
-      throw new BadRequestException(
-        `${domain} sync accepts only ${domain} events; invalid events: ${invalidEvents.join(', ')}`,
-      );
-    }
-  }
-
-  private async sendTopology<TResponse>(
+  private async sendIdentity<TResponse>(
     cmd: string,
     payload: ServiceClientCommandMessage,
   ): Promise<TResponse> {
     try {
       return await sendNestTcpInternalRpc<TResponse>(
-        this.topologyClient,
-        {
-          tenantId: payload.tenantId ?? '',
-          command: cmd,
-          payload,
-        },
-        SINGLE_TRANSIENT_TCP_RETRY,
-      );
-    } catch (error) {
-      this.mapRpcError(error);
-    }
-  }
-
-  private async sendWatchlist<TResponse>(
-    cmd: string,
-    payload: ServiceClientCommandMessage,
-  ): Promise<TResponse> {
-    try {
-      return await sendNestTcpInternalRpc<TResponse>(
-        this.watchlistClient,
+        this.identityClient,
         {
           tenantId: payload.tenantId ?? '',
           command: cmd,
@@ -585,66 +394,6 @@ export class ServiceClientsService {
     throw new Error(message ?? 'internal service call failed');
   }
 
-  private resolveIngestApiBase(): string {
-    return this.resolveIngestBase({
-      explicitBase:
-        process.env.INGEST_API_BASE?.trim() ||
-        process.env.APP_HOST?.trim() ||
-        undefined,
-      pathPrefix: '/ingest-api',
-      fallback: 'https://app.veyviz.com/ingest-api',
-    });
-  }
-
-  private resolveIngestBootstrapBase(): string {
-    return this.resolveIngestBase({
-      explicitBase:
-        process.env.INGEST_BOOTSTRAP_BASE?.trim() ||
-        process.env.APP_HOST?.trim() ||
-        undefined,
-      pathPrefix: '/ingest-bootstrap',
-      fallback: 'https://app.veyviz.com/ingest-bootstrap',
-    });
-  }
-
-  private resolveBootstrapCertEndpoint(): string {
-    const explicit = process.env.SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT?.trim();
-    if (explicit) {
-      const url = /^https?:\/\//i.test(explicit)
-        ? new URL(explicit)
-        : new URL(`https://${explicit}`);
-      url.search = '';
-      url.hash = '';
-      return url.toString().replace(/\/$/, '');
-    }
-    return `${this.resolveIngestBootstrapBase()}/api/service-clients/bootstrap-cert`;
-  }
-
-  private resolveIngestBase(input: {
-    explicitBase?: string;
-    pathPrefix: '/ingest-api' | '/ingest-bootstrap';
-    fallback: string;
-  }): string {
-    const candidate = input.explicitBase;
-    if (!candidate) {
-      return input.fallback;
-    }
-    const baseUrl = /^https?:\/\//i.test(candidate)
-      ? new URL(candidate)
-      : new URL(`https://${candidate}`);
-    const normalizedPath = baseUrl.pathname.replace(/\/+$/, '');
-    if (
-      normalizedPath === '' ||
-      normalizedPath === '/' ||
-      !normalizedPath.startsWith(input.pathPrefix)
-    ) {
-      baseUrl.pathname = input.pathPrefix;
-    }
-    baseUrl.search = '';
-    baseUrl.hash = '';
-    return baseUrl.toString().replace(/\/$/, '');
-  }
-
   private toPrincipalOptions(value: unknown): ServiceClientPrincipalOption[] {
     const options: ServiceClientPrincipalOption[] = [];
     for (const row of this.extractServiceClientRows(value)) {
@@ -711,19 +460,5 @@ export class ServiceClientsService {
   private stringField(row: Record<string, unknown>, key: string): string {
     const value = row[key];
     return typeof value === 'string' ? value.trim() : '';
-  }
-
-  private assertServiceClientScopedSelfRequest(
-    body: Record<string, unknown>,
-    actorId?: string,
-  ) {
-    const actor = typeof actorId === 'string' ? actorId.trim() : '';
-    const target =
-      typeof body.clientId === 'string' ? body.clientId.trim() : '';
-    if (actor && target && actor !== target) {
-      throw new ForbiddenException(
-        'service client certificate identity does not match requested clientId',
-      );
-    }
   }
 }

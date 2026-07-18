@@ -105,15 +105,22 @@ export class ForensicsProcessorAdapterService {
     ).toString();
   }
 
+  assertSourceAllowed(source: ForensicsSearchSource): void {
+    if (source.type === 'approvedUrl') {
+      assertApprovedSourceUrl(source.url, this.allowedSourceHosts);
+      return;
+    }
+    if (!source.url) {
+      throw new Error('recording source url is required');
+    }
+    assertRecordingSourceUrl(source.url, this.allowedSourceHosts);
+  }
+
   async submitSearchTask(input: ProcessorRequest): Promise<SubmitResult> {
     if (!this.enabled) {
       throw new Error('Forensics processor integration is disabled.');
     }
-    if (input.source.type === 'approvedUrl') {
-      assertApprovedSourceUrl(input.source.url, this.allowedSourceHosts);
-    } else if (input.source.url) {
-      assertRecordingSourceUrl(input.source.url, this.allowedSourceHosts);
-    }
+    this.assertSourceAllowed(input.source);
 
     const targetUrl = resolveProcessorTargetUrl(input.processorEndpointUrl, this.processorBaseUrl);
     const allowedBaseUrls = input.processorEndpointUrl

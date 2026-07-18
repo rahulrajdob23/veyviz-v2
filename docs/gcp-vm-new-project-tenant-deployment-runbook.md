@@ -1,5 +1,11 @@
 # GCP VM Deployment Runbook For A New Project And Tenant
 
+> **Legacy/local validation only (not production).** This project-agnostic VM
+> runbook is preserved for historical reference and isolated validation. It is
+> not an alternative production path. Production is `vevyiz-tenants` GKE via
+> Cloud Build, Terraform, and Helm; use
+> `docs/terraform-helm-product-deployment.md`.
+
 This is the project-agnostic operator runbook. Use this when the GCP project,
 VM, DNS names, and tenant/realm are not the current `<current-product-host>` deployment.
 

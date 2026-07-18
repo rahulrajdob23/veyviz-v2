@@ -81,6 +81,7 @@ export type WatchlistListResponse = {
   data: WatchlistPerson[];
   matches: Array<{
     id: string;
+    alertId?: string;
     personId: string;
     cameraId: string;
     cameraName: string;

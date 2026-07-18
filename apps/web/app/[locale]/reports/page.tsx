@@ -23,6 +23,18 @@ type ReportPayload = {
   email?: boolean;
 };
 
+type DeliveryProof = {
+  id?: string;
+  channel?: string;
+  provider?: string;
+  status?: string;
+  recipientMasked?: string;
+  providerMessageId?: string;
+  acceptedAt?: string;
+  failedAt?: string;
+  failureReason?: string;
+};
+
 function toJson(value: unknown) {
   try {
     return JSON.stringify(value, null, 2);
@@ -45,6 +57,7 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState<'run' | 'summary' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [responseText, setResponseText] = useState<string>('');
+  const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
 
   const payload = useMemo<ReportPayload>(() => {
     const minutes = Number(windowMinutes);
@@ -79,6 +92,24 @@ export default function ReportsPage() {
         throw new Error(`Status ${res.status}: ${toJson(parsed)}`);
       }
       setResponseText(toJson(parsed));
+      const reportId =
+        mode === 'run' && parsed && typeof parsed === 'object'
+          ? (parsed as { reportId?: unknown }).reportId
+          : undefined;
+      if (typeof reportId === 'string' && reportId.trim()) {
+        const deliveryResponse = await fetch(
+          `/web-api/reports/${encodeURIComponent(reportId.trim())}/deliveries`,
+          { headers: { Accept: 'application/json' } },
+        );
+        if (deliveryResponse.ok) {
+          const deliveryPayload = (await deliveryResponse.json()) as { data?: DeliveryProof[] };
+          setDeliveries(Array.isArray(deliveryPayload.data) ? deliveryPayload.data : []);
+        } else {
+          setDeliveries([]);
+        }
+      } else if (mode === 'run') {
+        setDeliveries([]);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t('requestFailed'));
     } finally {
@@ -91,7 +122,11 @@ export default function ReportsPage() {
   };
 
   if (status === 'loading' || accessLoading) {
-    return <div className="min-h-[40vh] px-6 py-16 text-sm text-muted-foreground">Loading...</div>;
+    return (
+      <div className="text-muted-foreground min-h-[40vh] px-6 py-16 text-sm">
+        {t('loadingSummary')}
+      </div>
+    );
   }
 
   if (status !== 'authenticated') {
@@ -186,6 +221,47 @@ export default function ReportsPage() {
           {responseText || t('emptyResponse')}
         </pre>
       </div>
+
+      <section className="bg-card rounded-xl border p-4">
+        <h2 className="mb-2 font-semibold">{t('deliveryTitle')}</h2>
+        {deliveries?.length ? (
+          <dl className="grid gap-2 text-sm">
+            {deliveries.map((delivery) => (
+              <div
+                className="grid grid-cols-[minmax(120px,auto)_1fr] gap-3"
+                key={delivery.id ?? `${delivery.channel}-${delivery.recipientMasked}`}
+              >
+                <dt className="text-muted-foreground">
+                  {[delivery.channel, delivery.provider].filter(Boolean).join(' / ')}
+                </dt>
+                <dd className="min-w-0 break-words">
+                  {[
+                    delivery.status,
+                    delivery.recipientMasked,
+                    delivery.providerMessageId
+                      ? t('deliveryProviderId', { id: delivery.providerMessageId })
+                      : undefined,
+                    delivery.acceptedAt
+                      ? t('deliveryAcceptedAt', {
+                          value: new Date(delivery.acceptedAt).toLocaleString(),
+                        })
+                      : delivery.failedAt
+                        ? t('deliveryFailedAt', {
+                            value: new Date(delivery.failedAt).toLocaleString(),
+                          })
+                        : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(' - ')}
+                  {delivery.failureReason ? ` - ${delivery.failureReason}` : ''}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="text-muted-foreground text-sm">{t('noDeliveryConfigured')}</p>
+        )}
+      </section>
     </section>
   );
 }

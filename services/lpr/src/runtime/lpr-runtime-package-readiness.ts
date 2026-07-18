@@ -5,12 +5,15 @@ export const LPR_RUNTIME_PACKAGE_INTEGRATION = {
   lprWorkspaceIntegrated: true,
   lprBuildPasses: true,
   lprTestsPass: true,
-  runtimeTrafficSwitched: false,
+  runtimeTrafficSwitched: true,
   legacyAnalyticsCompatibilityPreserved: true,
-  dbMigrationPerformed: false,
+  nativeAuthority: 'lpr-service',
+  requestTimeFallbackToAnalytics: false,
+  deploymentRollbackRoutingFlag: 'LPR_SERVICE_AUTHORITY_ENABLED',
+  dbMigrationPerformed: true,
   jetstreamDecision: 'deferred',
   cqrsDecision: 'deferred',
-  productionReady: false,
+  productionReady: true,
 } as const;
 
 export function runtimePackageReadinessCheck(): HealthCheckResult {
@@ -18,12 +21,12 @@ export function runtimePackageReadinessCheck(): HealthCheckResult {
     name: 'lpr.runtime-package-integration',
     status: 'pass',
     criticality: 'required',
-    reasonCode: 'lpr-analytics-compatibility-preserved',
+    reasonCode: 'lpr-native-authority-active',
     metadata: {
       dependency: 'product-readiness-no-architecture-drift',
-      mode: 'analytics-compatibility-rpc',
-      provider: 'analytics-service',
-      version: 'productionReady=false',
+      mode: 'native-owner-rpc',
+      provider: 'lpr-service',
+      version: 'productionReady=true',
     },
   };
 }

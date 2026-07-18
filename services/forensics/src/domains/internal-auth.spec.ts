@@ -25,9 +25,7 @@ describe('internal service jwt', () => {
       () => ({
         decodeProtectedHeader: jest
           .fn()
-          .mockImplementation(
-            options.decodeHeader ?? (() => ({ alg: 'HS256', kid: 'current' })),
-          ),
+          .mockImplementation(options.decodeHeader ?? (() => ({ alg: 'HS256', kid: 'current' }))),
         jwtVerify: jest.fn().mockImplementation(
           options.verifyImpl ??
             (async (_token, _key, input) => ({
@@ -38,6 +36,7 @@ describe('internal service jwt', () => {
                 purpose: 'forensics.searches.start',
                 tenantId: 'tenant-a',
                 tokenUse: 'internal_service',
+                requestedBy: { sub: 'user-1', principalType: 'user' },
               },
             })),
         ),
@@ -56,8 +55,7 @@ describe('internal service jwt', () => {
       FORENSICS_SERVICE_JWT_ISSUER: 'veyviz-api-gateway',
       FORENSICS_SERVICE_JWT_AUDIENCE: 'veyviz-forensics-service',
       FORENSICS_SERVICE_JWT_SUBJECT: 'api-gateway',
-      FORENSICS_SERVICE_JWT_SECRETS:
-        'current=current-secret-value,previous=previous-secret-value',
+      FORENSICS_SERVICE_JWT_SECRETS: 'current=current-secret-value,previous=previous-secret-value',
       FORENSICS_SERVICE_JWT_ACTIVE_KID: 'current',
       FORENSICS_SERVICE_JWT_CLOCK_SKEW_SEC: '10',
     };
@@ -110,6 +108,7 @@ describe('internal service jwt', () => {
             purpose: 'forensics.searches.get',
             tenantId: 'tenant-a',
             tokenUse: 'internal_service',
+            requestedBy: { sub: 'user-1', principalType: 'user' },
           },
         };
       },
@@ -162,6 +161,7 @@ describe('internal service jwt', () => {
             purpose: 'forensics.callbacks.ingest',
             tenantId: 'tenant-a',
             tokenUse: 'internal_service',
+            requestedBy: { sub: 'processor-client', principalType: 'client' },
           },
         };
       },
@@ -192,6 +192,7 @@ describe('internal service jwt', () => {
           purpose: 'forensics.searches.start',
           tenantId: 'tenant-a',
           tokenUse: 'internal_service',
+          requestedBy: { sub: 'user-1', principalType: 'user' },
         },
       }),
     });
@@ -207,5 +208,22 @@ describe('internal service jwt', () => {
         },
       ),
     ).rejects.toThrow(/tenantId claim does not match/i);
+  });
+
+  it('does not accept a generic platform JWT secret when the Forensics key is absent', async () => {
+    const { assertInternalServiceJwtConfig } = await loadJwtVerifier({});
+    delete process.env.FORENSICS_SERVICE_JWT_SECRET;
+    delete process.env.FORENSICS_SERVICE_JWT_SECRET_FILE;
+    delete process.env.FORENSICS_SERVICE_JWT_SECRETS;
+    delete process.env.FORENSICS_SERVICE_JWT_SECRETS_FILE;
+    delete process.env.FORENSICS_INTERNAL_JWT_SECRET;
+    delete process.env.FORENSICS_INTERNAL_JWT_SECRET_FILE;
+    delete process.env.FORENSICS_INTERNAL_JWT_SECRETS;
+    delete process.env.FORENSICS_INTERNAL_JWT_SECRETS_FILE;
+    process.env.INTERNAL_SERVICE_JWT_SECRET = 'generic-jwt-secret';
+
+    expect(() => assertInternalServiceJwtConfig()).toThrow(
+      /FORENSICS_SERVICE_JWT_SECRETS or FORENSICS_SERVICE_JWT_SECRET is required/,
+    );
   });
 });

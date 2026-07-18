@@ -80,16 +80,18 @@ const analyticsQueriesService = 'services/analytics/src/services/analytics-queri
 const analyticsQueriesTests = 'services/analytics/src/services/analytics-queries.service.spec.ts';
 const analyticsRealtimeWs = 'services/analytics/src/ws/realtime-ws.service.ts';
 const apiGatewayRealtimeWs = 'services/api-gateway/src/ws/realtime-ws.service.ts';
-const iamService = 'services/topology/src/services/iam.service.ts';
-const iamBindingsTests = 'services/topology/src/services/iam.bindings.spec.ts';
+const iamService = 'services/iam/src/domain/iam.service.ts';
+const iamBindingsTests = 'services/iam/src/domain/iam.bindings.spec.ts';
 const lprWriteController = 'services/lpr/src/domains/lpr-write.controller.ts';
 const lprWriteControllerTests = 'services/lpr/src/domains/lpr-write.controller.spec.ts';
 const lprWorkflowStore = 'services/lpr/src/workflow/lpr-workflow.store.ts';
 const lprWorkflowStoreTests = 'services/lpr/src/workflow/lpr-workflow.store.spec.ts';
 const alertsOutboxStore = 'services/alerts/src/workflow/alerts-outbox.store.ts';
 const alertsOutboxStoreTests = 'services/alerts/src/workflow/alerts-outbox.store.spec.ts';
-const operationsLedgerOutboxStore =
-  'services/operations-ledger/src/outbox/operations-ledger-outbox.store.ts';
+const operationsLedgerOutboxModel =
+  'services/operations-ledger/src/models/operations-ledger-outbox-event.model.ts';
+const operationsLedgerDomain =
+  'services/operations-ledger/src/domain/operations-ledger-domain.service.ts';
 const operationsLedgerFoundationTests =
   'services/operations-ledger/src/operations-ledger-source-foundation.spec.mjs';
 const integrationDispatcherMain = 'services/integration-dispatcher/src/main.mjs';
@@ -179,15 +181,11 @@ requireNotContains(
   'allowWildcardFallback',
   'runtime-config MQTT ACL renderer must not grant wildcard fallback ACLs when topology is empty',
 );
-requireContains(
+requireMatchCount(
   runtimeConfigRenderers,
-  /if \(!scopedAgentTopics\.length \|\| !scopedCameraTopics\.length\) \{\s*return \[\];\s*\}/,
-  'MQTT bridge internal ACL must fail closed when scoped topology is unavailable',
-);
-requireContains(
-  runtimeConfigRenderers,
-  /topic: 'tenants\/\+\/agents\/\+\/cameras\/\+\/proc\/state'/,
-  'central MQTT bridge read wildcard must remain tenant-prefixed, not tenantless',
+  /'tenants\/\+\/agents\/\+\/(?:heartbeats|cameras\/\+\/(?:state|proc\/state|sd\/frame))'/g,
+  4,
+  'central MQTT bridge baseline must contain exactly four tenant-prefixed reads',
 );
 requireNotContains(
   runtimeConfigRenderers,
@@ -201,8 +199,8 @@ requireContains(
 );
 requireContains(
   runtimeConfigRendererTests,
-  'renderMqttAclDocument fails closed for internal users without scoped topology',
-  'runtime-config tests must prove internal users do not receive fallback wildcard ACLs before topology exists',
+  'renderMqttAclDocument emits only bridge baseline reads without scoped topology',
+  'runtime-config tests must prove empty topology receives only the bridge baseline reads',
 );
 requireContains(
   runtimeConfigRendererTests,
@@ -529,38 +527,13 @@ requireContains(
 );
 requireContains(
   topologyDomainService,
-  /async agentsHealth\(payload: AgentsCommandMessage\)[\s\S]*const tenantId = this\.requireTenant\(payload\);[\s\S]*this\.agents\.health\(Number\(payload\?\.thresholdMs \?\? 15000\), tenantId\)/,
-  'topology internal agents.health RPC must require tenant before reading agent inventory',
-);
-requireContains(
-  topologyDomainService,
   /private requireTenant\(payload: InternalMessage\): string \{[\s\S]*const tenantId = payload\?\.tenantId\?\.trim\(\);[\s\S]*throw new BadRequestException\('tenantId is required'\)[\s\S]*return tenantId;/,
   'topology domain service must trim and reject blank tenantId at the shared boundary',
 );
-requireContains(
-  topologyDomainService,
-  /async liveHd\(payload: LiveHdMessage\)[\s\S]*const tenantId = this\.requireTenant\(payload\);[\s\S]*tenantId,/,
-  'topology live HD command path must use normalized tenantId',
-);
-requireContains(
-  agentsService,
-  /async health\(thresholdMs: number, tenantId: string\)[\s\S]*throw new BadRequestException\('tenantId is required'\)[\s\S]*\.find\(\{ tenantId: normalizedTenantId \}\)/,
-  'topology agent health service must fail closed and query by explicit tenant',
-);
 requireNotContains(
-  agentsService,
-  /\.find\(tenantId \? \{ tenantId \} : \{\}\)/,
-  'topology agent health must not fall back to all-tenant inventory when tenantId is missing',
-);
-requireContains(
-  topologyDomainTests,
-  'rejects tenantless internal agent health checks before reading agent inventory',
-  'topology tests must cover tenantless internal agent health rejection',
-);
-requireContains(
-  topologyDomainTests,
-  'normalizes tenant ids before forwarding live HD commands',
-  'topology tests must prove live HD commands use normalized tenantId',
+  topologyDomainService,
+  /async (?:agentsHealth|liveHd)\(/,
+  'Topology must not regain extracted agent-health or live-HD ownership',
 );
 requireContains(
   liveController,
@@ -579,7 +552,7 @@ requireContains(
 );
 requireContains(
   liveService,
-  /const cameras = \(await this\.listCameras\(\s*resolvedTenantId,\s*user,\s*sourceIp,/,
+  /const cameras = \(await this\.listAuthorizedCameras\(\s*resolvedTenantId,\s*user,\s*sourceIp,?\s*\)\)/,
   'stream authorization must check camera membership through tenant-scoped live camera listing',
 );
 requireContains(
@@ -593,14 +566,14 @@ requireContains(
   'live-transcoder internal tickets must preserve manifest tenantId in MediaMTX grants',
 );
 requireContains(
-  deviceService,
-  /item\.tenantId && item\.tenantId !== tenantId[\s\S]*topology publish grant tenant mismatch/,
-  'API Gateway must reject topology publish grants whose tenantId differs from the device mTLS tenant',
+  'services/device-identity/src/domain/device-identity-authority.service.ts',
+  /stream\.tenantId !== tenantId[\s\S]*topology publish grant path tenant mismatch/,
+  'Device Identity must reject publish grants outside the authenticated tenant',
 );
 requireContains(
-  deviceServiceTests,
-  'rejects publish-ticket grants whose topology tenant does not match the mTLS tenant',
-  'API Gateway device tests must cover topology publish grant tenant mismatch rejection',
+  'services/device-identity/src/domain/device-identity-authority.service.spec.ts',
+  'issues tenant-scoped publish tickets through the signaling owner',
+  'Device Identity tests must prove tenant-scoped publish grants',
 );
 requireContains(
   liveTranscoderInternalController,
@@ -1006,49 +979,19 @@ requireContains(
   'alerts tests must cover tenant-qualified fail transitions',
 );
 requireContains(
-  operationsLedgerOutboxStore,
-  /tenantId:\s*this\.requireTenant\(input\.tenantId\)/,
-  'operations-ledger outbox enqueue must reject tenantless writes before DB insert',
+  operationsLedgerOutboxModel,
+  /OperationsLedgerOutboxEventSchema\.index\(\s*\{ tenantId: 1, idempotencyKey: 1 \},\s*\{ unique: true/,
+  'operations-ledger outbox idempotency must be tenant-scoped',
 );
 requireContains(
-  operationsLedgerOutboxStore,
-  /\{\s*_id:\s*event\._id,\s*tenantId:\s*event\.tenantId,\s*status:\s*'publishing'\s*\}/,
-  'operations-ledger outbox publish/fail transitions must be tenant-qualified',
-);
-requireContains(
-  operationsLedgerOutboxStore,
-  /const TENANT_SCOPED_OUTBOX_FILTER = \{\s*tenantId:\s*\{\s*\$type:\s*'string',\s*\$ne:\s*''\s*\},?\s*\}/,
-  'operations-ledger outbox must define a tenant-present filter for worker claims and replay',
-);
-requireContains(
-  operationsLedgerOutboxStore,
-  /findOneAndUpdate\(\s*\{\s*\.\.\.TENANT_SCOPED_OUTBOX_FILTER,[\s\S]*status:\s*\{\s*\$in:\s*\['pending',\s*'failed'\]\s*\}/,
-  'operations-ledger outbox claim queries must only claim tenant-scoped rows',
-);
-requireContains(
-  operationsLedgerOutboxStore,
-  /return \{\s*\.\.\.TENANT_SCOPED_OUTBOX_FILTER,[\s\S]*status:\s*\{\s*\$in:\s*\['pending',\s*'failed'\]\s*\}/,
-  'operations-ledger outbox replay filters must only select tenant-scoped rows',
-);
-requireNotContains(
-  operationsLedgerOutboxStore,
-  /\{\s*_id:\s*id,\s*status:\s*'publishing'\s*\}/,
-  'operations-ledger outbox state transitions must not update by id without tenantId',
+  operationsLedgerDomain,
+  /const tenantId = String\(row\.tenantId \?\? ''\)\.trim\(\);[\s\S]*if \(!tenantId \|\| !id\)[\s\S]*\{ tenantId, id \}/,
+  'operations-ledger replay must reject tenantless rows and tenant-qualify transitions',
 );
 requireContains(
   operationsLedgerFoundationTests,
-  'owner service outbox enqueue rejects tenantless writes before DB insert',
-  'operations-ledger tests must cover tenantless outbox enqueue rejection',
-);
-requireContains(
-  operationsLedgerFoundationTests,
-  'owner service outbox publish/fail transitions are tenant-qualified',
-  'operations-ledger tests must cover tenant-qualified outbox state transitions',
-);
-requireContains(
-  operationsLedgerFoundationTests,
-  'owner service outbox claims and replay filters skip tenantless rows',
-  'operations-ledger tests must cover tenant-present claim and replay filtering',
+  'owner service is local authority and has no Analytics compatibility client',
+  'operations-ledger tests must prove extracted local authority',
 );
 
 for (const path of [

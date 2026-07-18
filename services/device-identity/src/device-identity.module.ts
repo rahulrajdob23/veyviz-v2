@@ -1,9 +1,37 @@
 import { Module } from '@nestjs/common';
 import { DeviceIdentityPostgresService } from './persistence/device-identity-postgres.service';
 import { DeviceIdentityHealthController } from './health/device-identity-health.controller';
+import { DeviceIdentityController } from './domain/device-identity.controller';
+import { DeviceIdentityAuthorityService } from './domain/device-identity-authority.service';
+import { CertificateAuthorityService } from './domain/certificate-authority.service';
+import { DeviceIdentityStore } from './persistence/device-identity.store';
+import { TopologyIdentityDependenciesClient } from './domain/topology-identity-dependencies.client';
+import { ServiceClientLifecycleOwnerService } from './domain/service-client-lifecycle-owner.service';
+import { IntegrationSubscriptionsService } from './domain/integration-subscriptions.service';
+import { IntegrationSubscriptionStore } from './persistence/integration-subscription.store';
+import { DeviceIdentityPolicyController } from './device-identity-policy.controller';
+import { DeviceIdentityPolicyService } from './device-identity-policy.service';
+import { RuntimeProjectionOutboxWorker } from './domain/runtime-projection-outbox.worker';
+import { IamDeviceRuntimeClient } from './domain/iam-device-runtime.client';
 
 @Module({
-  controllers: [DeviceIdentityHealthController],
-  providers: [DeviceIdentityPostgresService],
+  controllers: [
+    DeviceIdentityHealthController,
+    DeviceIdentityController,
+    DeviceIdentityPolicyController,
+  ],
+  providers: [
+    DeviceIdentityPostgresService,
+    DeviceIdentityStore,
+    CertificateAuthorityService,
+    DeviceIdentityAuthorityService,
+    TopologyIdentityDependenciesClient,
+    ServiceClientLifecycleOwnerService,
+    IntegrationSubscriptionStore,
+    IntegrationSubscriptionsService,
+    DeviceIdentityPolicyService,
+    RuntimeProjectionOutboxWorker,
+    IamDeviceRuntimeClient,
+  ],
 })
 export class DeviceIdentityModule {}

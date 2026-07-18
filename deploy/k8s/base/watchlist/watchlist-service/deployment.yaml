@@ -59,7 +59,7 @@ spec:
           env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
-            - name: MONGO_URI_FILE
+            - name: WATCHLIST_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: WATCHLIST_REDIS_URL_FILE
               value: /run/secrets/veyviz/WATCHLIST_REDIS_URL

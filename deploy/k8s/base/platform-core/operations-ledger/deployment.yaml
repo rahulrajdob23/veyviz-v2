@@ -22,6 +22,7 @@ spec:
         veyviz.io/service-pack: platform-core
       annotations:
         bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        rollout.veyviz.com/nonce: <operations-ledger-rollout-nonce>
         config.veyviz.com/configmap-ref: operations-ledger-config
         config.veyviz.com/ref-kind: platform-core-config-ref
         connectivity.veyviz.com/public-https-routes: none
@@ -55,7 +56,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace
-            - name: MONGO_URI_FILE
+            - name: OPERATIONS_LEDGER_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN

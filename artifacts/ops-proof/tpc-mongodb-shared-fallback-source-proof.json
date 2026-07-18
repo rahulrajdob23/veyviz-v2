@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "veyviz.ops-proof.mongodb-shared-fallback-source.v1",
+  "capturedAtUtc": "2026-07-11T00:00:00Z",
+  "status": "SOURCE_PASS_DEPLOY_PENDING",
+  "serviceOwnerCount": 11,
+  "productionGenericMongoFallbackRemoved": true,
+  "productionMissingAuthorityFailsClosed": true,
+  "localDefaultsAreServiceOwned": true,
+  "helmServiceSpecificAuthorityWiring": true,
+  "kustomizeServiceSpecificAuthorityWiring": true,
+  "restoreProofDatabaseCount": 11,
+  "existingLiveAuthorityProof": "artifacts/ops-proof/tpc-mongodb-authority-live-proof.json",
+  "focusedValidation": {
+    "sharedResolverBuildPassed": true,
+    "serviceBuildsPassed": 10,
+    "mongoConfigTestsPassed": 8,
+    "fallbackGuardPassed": true,
+    "authorityValidatorPassed": true,
+    "helmRuntimeTestsPassed": 94,
+    "helmLintPassed": true
+  },
+  "deployment": {
+    "cloudBuildCompleted": false,
+    "helmDeployed": false,
+    "allOwnerReadbackPassed": false,
+    "allOwnerRestoreReadbackPassed": false,
+    "rollbackProofPassed": false
+  },
+  "guardrails": {
+    "directDatabaseMutationUsed": false,
+    "kubectlMutationUsed": false,
+    "localDockerBuildOrPushUsed": false,
+    "secretMaterialPrinted": false
+  },
+  "blockers": [
+    "Digest-pinned Cloud Build and Helm rollout pending",
+    "Eleven-database restore proof Job pending"
+  ]
+}

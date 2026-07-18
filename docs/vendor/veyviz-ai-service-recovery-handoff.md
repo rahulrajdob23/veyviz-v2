@@ -241,7 +241,7 @@ Media handoff reality:
 - In the current `vevyiz-tenants` cell, approved alert media uses bucket `vevyiz-tenants-alerts` and tenant-scoped object prefixes such as `tenants/kgf-studio/alerts/...` or `tenants/pukalakkatt-builders/alerts/...`.
 - Preferred vendor upload model: ask Veyviz for a short-lived upload URL, upload the media with `PUT`, then post the alert with the returned bucket/objectKey.
 - Direct GCS prefix write can still be used for trusted/staged integrations, but vendors should receive only the minimum object-store permission required for their tenant prefix. For a direct GCS handoff that usually means create-only access to `tenants/<tenantId>/alerts/...`; list, delete, cross-tenant prefixes, and bucket-wide admin access are not required.
-- Veyviz owns dashboard/API readback. After ingest stores the bucket and object key, `alerts-service` generates short-lived signed read URLs for authorized users. Vendors should not send signed read URLs in the alert payload.
+- Veyviz owns dashboard/API readback. After ingest stores the bucket and object key, the browser reads alert snapshots and clips through authenticated Veyviz media proxy routes. Vendors should not send signed read URLs in the alert payload.
 - The upload URL endpoint is source-backed by API Gateway and requires the same service-client mTLS identity plus `alerts.ingest.write` permission as alert ingest. It also requires the Terraform-owned `api-gateway-alerts` GCS signing/object IAM to be applied before live use.
 
 Plain English: the alert endpoint is "save this alert and point to this already-stored evidence," not "receive and store this image/video file." A vendor-realistic media test must use the same storage handoff the vendor will use in production.
@@ -254,8 +254,8 @@ Veyviz returns short-lived upload URL
 AI uploads image/video before expiry
 AI posts alert with bucket/objectKey
 Dashboard asks Veyviz for alert
-Veyviz creates fresh signed read URL
-UI shows preview
+Veyviz serves evidence through an authenticated media proxy
+UI shows preview without exposing direct GCS signed-read URLs
 ```
 
 Copy/paste vendor instruction for signed upload URL flow:
@@ -330,7 +330,7 @@ Veyviz alert media upload handoff
      "durationSeconds": 10
    }
 
-6. Veyviz will generate short-lived signed read URLs for authorized dashboard/API users.
+6. Veyviz will serve authorized dashboard/API reads through Product-owned media proxy routes.
    Your service must not put signed read URLs, public URLs, or raw image/video bytes in the alert ingest request.
 
 Rules:
@@ -431,6 +431,85 @@ GET /ingest-api/api/watchlist/snapshot
 GET /ingest-api/api/watchlist/changes?after=<cursor>&limit=500
 ```
 
+## 8A. Live Watchlist Match Alerts
+
+When AI detects a watched person in a live feed, it must create a normal Veyviz alert with `type = watchlist_match`.
+
+The alert must include:
+
+- stable `alertId`
+- camera/floor/zone ids from topology
+- snapshot media `bucket` and `objectKey`
+- optional alert recording `bucket` and `objectKey`
+- the matched Watchlist person id in an explicit field
+
+Accepted explicit person-id fields:
+
+```text
+watchlistPersonId
+personId
+matchedPersonId
+watchlist.personId
+watchlist.id
+watchlistPerson.id
+matchedPerson.id
+```
+
+Preferred payload shape:
+
+```json
+{
+  "alertId": "watchlist-cam01-20260709-001",
+  "type": "watchlist_match",
+  "severity": "high",
+  "category": "suspicious",
+  "timestamp": 1783577931833,
+  "camera": {
+    "id": "pukalakkatt-builders-edappally-cam-01",
+    "name": "cam-01"
+  },
+  "floor": {
+    "id": "pukalakkatt-builders-edappally",
+    "name": "Edappally"
+  },
+  "zone": {
+    "id": "pukalakkatt-builders-edappally-entrance",
+    "name": "Entrance"
+  },
+  "snapshot": {
+    "bucket": "vevyiz-tenants-alerts",
+    "objectKey": "tenants/pukalakkatt-builders/alerts/watchlist-cam01-20260709-001/snapshot.jpg"
+  },
+  "alertRecording": {
+    "bucket": "vevyiz-tenants-recordings",
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/watchlist-cam01-20260709-001/clip.mp4"
+  },
+  "watchlistPersonId": "c8c9edf2-b73f-4cf1-8884-9c1acaa8c307",
+  "metadata": {
+    "source": "vendor-ai",
+    "score": 0.6,
+    "matchType": "face"
+  }
+}
+```
+
+Temporary migration behavior:
+
+- Veyviz may bind a match if the only person id is a UUID in `metadata.tags`.
+- Veyviz validates that UUID against the same tenant Watchlist before creating the match row.
+- This fallback exists so current AI rows can be rescued while AI updates payloads.
+- Do not rely on `summary` text or person names. Names are not stable identifiers.
+
+Operator result:
+
+- Alerts page shows the source `watchlist_match` alert.
+- Watchlist page shows the person's match history.
+- Person click opens all match entries.
+- Match click opens the linked alert evidence through Veyviz private media proxy.
+- If no snapshot was uploaded, Product can show the match but cannot show an evidence image.
+
+Plain English: Watchlist sync gives AI the person id. Live alert ingest must send that same person id back when a match happens.
+
 ## 9. Redis Publisher Handoff
 
 Redis publisher access is separate from service-client mTLS. Do not use the service-client certificate or `service-client-ca.pem` for Redis.
@@ -481,7 +560,9 @@ KGF publisher:
 Tenant: kgf-studio
 Username: redis_test_writer
 Redis URL:
-rediss://redis_test_writer:<ONE_TIME_PASSWORD>@veyviz-tenants-redis-publisher.tail4507f4.ts.net:16379/0
+rediss://<redis-username>:<one-time-password>@veyviz-tenants-redis-publisher.tail4507f4.ts.net:16379/0
+
+The one-time password is delivered only through the approved credential channel. Do not place it in this handoff, source control, logs, or test artifacts.
 
 Allowed streams:
 tenant:kgf-studio:img:stream
@@ -497,7 +578,9 @@ Pukalakkatt publisher:
 Tenant: pukalakkatt-builders
 Username: redis_pukalakkat_test_writer
 Redis URL:
-rediss://redis_pukalakkat_test_writer:<ONE_TIME_PASSWORD>@veyviz-tenants-redis-publisher.tail4507f4.ts.net:16379/0
+rediss://<redis-username>:<one-time-password>@veyviz-tenants-redis-publisher.tail4507f4.ts.net:16379/0
+
+The one-time password is delivered only through the approved credential channel. Do not place it in this handoff, source control, logs, or test artifacts.
 
 Allowed streams:
 tenant:pukalakkatt-builders:img:stream

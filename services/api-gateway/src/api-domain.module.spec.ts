@@ -27,19 +27,21 @@ describe('ApiDomainModule route wiring', () => {
     expect(providerNames).toEqual(
       expect.arrayContaining([
         'LiveService',
+        'LiveControlClient',
         'LiveHdLeaseService',
         'LiveSdTranscodeLeaseService',
-        'RedisLiveHdLeaseStore',
-        'RedisLiveSdTranscodeLeaseStore',
       ]),
     );
+    expect(providerNames).not.toContain('RedisLiveHdLeaseStore');
+    expect(providerNames).not.toContain('RedisLiveSdTranscodeLeaseStore');
   });
 
   it('exposes health on an alerts-only gateway for load balancer checks', async () => {
     process.env.API_GATEWAY_ROUTE_GROUPS = 'alerts';
     process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
     jest.resetModules();
-    const { buildRouteBundle } = await import('./api-domain.module');
+    const { buildMobileLivePreviewTicketProviders, buildRouteBundle } =
+      await import('./api-domain.module');
     const bundle = buildRouteBundle(['alerts']);
     const controllerNames = bundle.controllers.map(
       (controller) => controller.name,
@@ -56,6 +58,19 @@ describe('ApiDomainModule route wiring', () => {
     expect(providerNames).toEqual(
       expect.arrayContaining(['MediaService', 'StorageService']),
     );
+    expect(buildMobileLivePreviewTicketProviders(['alerts'])).toEqual([]);
+  });
+
+  it('registers the mobile preview ticket alias only with the core ticket authority', async () => {
+    process.env.API_GATEWAY_ROUTE_GROUPS = 'core';
+    process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
+    jest.resetModules();
+    const { buildMobileLivePreviewTicketProviders } = await import(
+      './api-domain.module'
+    );
+
+    expect(buildMobileLivePreviewTicketProviders(['core'])).toHaveLength(1);
+    expect(buildMobileLivePreviewTicketProviders(['alerts'])).toHaveLength(0);
   });
 
   it('routes connector heartbeats through the topology bundle used by api-gateway-core', async () => {
@@ -94,40 +109,6 @@ describe('ApiDomainModule route wiring', () => {
     expect(providerNames).toEqual(
       expect.arrayContaining([
         'RecordingsService',
-        'MediaService',
-        'StorageService',
-      ]),
-    );
-  });
-
-  it('routes the mobile auth facade through the mobile bundle', async () => {
-    process.env.API_GATEWAY_ROUTE_GROUPS = 'mobile';
-    process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
-    jest.resetModules();
-    const { buildRouteBundle } = await import('./api-domain.module');
-    const bundle = buildRouteBundle(['mobile']);
-    const controllerNames = bundle.controllers.map(
-      (controller) => controller.name,
-    );
-    const providerNames = bundle.providers.map((provider) => provider.name);
-
-    expect(controllerNames).toEqual(
-      expect.arrayContaining(['HealthController', 'MobileAuthController']),
-    );
-    expect(providerNames).toEqual(
-      expect.arrayContaining([
-        'MobileAuthService',
-        'MobileFeatureFlagsService',
-        'MobilePriorityService',
-        'MobileCameraGroupsService',
-        'MobileDashboardComposerService',
-        'MobileStreamTokenService',
-        'MobileWhepProxyService',
-        'MobileRecordingPlaybackService',
-        'MobileRecordingExportsService',
-        'MobileAnalyticsSummaryService',
-        'MobilePushDeliveryWorkerService',
-        'LiveService',
         'MediaService',
         'StorageService',
       ]),

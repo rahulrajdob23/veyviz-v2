@@ -1,6 +1,15 @@
 steps:
+  - id: verify-release-provenance
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        test "${_SOURCE_REVISION}" != "REQUIRED_SOURCE_REVISION"
+        test "${_RELEASE_CONFIG_DIGEST}" != "REQUIRED_RELEASE_CONFIG_DIGEST"
+        test "${_RELEASE_SERVICE_ACCOUNT}" = "projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com"
   - id: pull-mediamtx
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'pull',
@@ -8,7 +17,7 @@ steps:
         'docker.io/bluenviron/mediamtx@sha256:383ac8566c17a6a6bc2eef092ef46d489176b8713869d091fc3506af375e284c',
       ]
   - id: tag-mediamtx
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
@@ -16,7 +25,7 @@ steps:
         '${_REGISTRY}/mediamtx:${_MIRROR_TAG}',
       ]
   - id: pull-coturn
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'pull',
@@ -24,7 +33,7 @@ steps:
         'docker.io/coturn/coturn@sha256:0af754b429a67dad88c22cc1557d87fd3721d96c6f3b7a65e0e2087f82450676',
       ]
   - id: tag-coturn
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
@@ -32,7 +41,7 @@ steps:
         '${_REGISTRY}/coturn:${_MIRROR_TAG}',
       ]
   - id: pull-haproxy
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'pull',
@@ -40,7 +49,7 @@ steps:
         'docker.io/library/haproxy@sha256:45ea835f850da6ba34d5756b0010e202750aa5011a80c99d9b72ff26fc90dbcc',
       ]
   - id: tag-haproxy
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
@@ -48,7 +57,7 @@ steps:
         '${_REGISTRY}/haproxy:${_MIRROR_TAG}',
       ]
   - id: pull-vernemq
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'pull',
@@ -56,31 +65,31 @@ steps:
         'docker.io/vernemq/vernemq@sha256:00db31560102dc2d198607dc65fbb5b1eb73d9e6fb286b89b9a5ef9d6b0acebe',
       ]
   - id: tag-vernemq
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
         'docker.io/vernemq/vernemq@sha256:00db31560102dc2d198607dc65fbb5b1eb73d9e6fb286b89b9a5ef9d6b0acebe',
         '${_REGISTRY}/vernemq:${_MIRROR_TAG}',
       ]
-  - id: pull-keycloak
-    name: gcr.io/cloud-builders/docker
+  - id: pull-cloud-sdk
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'pull',
         '--platform=linux/amd64',
-        'quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4',
+        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:5690e4ba4f96c2709edaaa2bc96ead50615fc1b55774e86dda78e50d801f7521',
       ]
-  - id: tag-keycloak
-    name: gcr.io/cloud-builders/docker
+  - id: tag-cloud-sdk
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4',
-        '${_REGISTRY}/keycloak:${_MIRROR_TAG}',
+        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:5690e4ba4f96c2709edaaa2bc96ead50615fc1b55774e86dda78e50d801f7521',
+        '${_REGISTRY}/cloud-sdk:${_MIRROR_TAG}',
       ]
   - id: pull-kubectl
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'pull',
@@ -88,7 +97,7 @@ steps:
         'registry.k8s.io/kubectl@sha256:ff356990e02178e814b92ff1ba27895231804ab2294a8873f4e7e1d66f1e3f93',
       ]
   - id: tag-kubectl
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
@@ -96,7 +105,7 @@ steps:
         '${_REGISTRY}/kubectl:${_MIRROR_TAG}',
       ]
   - id: pull-clamav
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'pull',
@@ -104,7 +113,7 @@ steps:
         'docker.io/clamav/clamav@sha256:e2a4608d88aa6b9fc13700316a34570e16dee6e400824f0409e279673d0d0a65',
       ]
   - id: tag-clamav
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
@@ -112,7 +121,7 @@ steps:
         '${_REGISTRY}/clamav:${_MIRROR_TAG}',
       ]
   - id: pull-cloud-sql-proxy
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'pull',
@@ -120,7 +129,7 @@ steps:
         'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:2eb10ca8e8a8ba90fa7a93c7fff4f2bcabf4e1e6aa7e153b72bf926b628472c6',
       ]
   - id: tag-cloud-sql-proxy
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
@@ -128,7 +137,7 @@ steps:
         '${_REGISTRY}/cloud-sql-proxy:${_MIRROR_TAG}',
       ]
   - id: pull-mongodb
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'pull',
@@ -136,25 +145,82 @@ steps:
         'docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243',
       ]
   - id: tag-mongodb
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
         'docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243',
         '${_REGISTRY}/mongodb:${_MIRROR_TAG}',
       ]
+  - id: pull-redis-publisher-gateway
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    args:
+      [
+        'pull',
+        '--platform=linux/amd64',
+        'docker.io/library/redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99',
+      ]
+  - id: tag-redis-publisher-gateway
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    args:
+      [
+        'tag',
+        'docker.io/library/redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99',
+        '${_REGISTRY}/redis-publisher-gateway:${_MIRROR_TAG}',
+      ]
+  - id: pull-tailscale-operator
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    args:
+      [
+        'pull',
+        '--platform=linux/amd64',
+        'docker.io/tailscale/k8s-operator@sha256:8f32c872f3bf2e072e4e96ecf0aeae2c9993d1850f11c29616fe98828bca1a0a',
+      ]
+  - id: tag-tailscale-operator
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    args:
+      [
+        'tag',
+        'docker.io/tailscale/k8s-operator@sha256:8f32c872f3bf2e072e4e96ecf0aeae2c9993d1850f11c29616fe98828bca1a0a',
+        '${_REGISTRY}/tailscale-operator:${_MIRROR_TAG}',
+      ]
+  - id: pull-tailscale-proxy
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    args:
+      [
+        'pull',
+        '--platform=linux/amd64',
+        'docker.io/tailscale/tailscale@sha256:b5b24d7e6a1e99bf5b418f2f7cb890e4afa6ec12848f9c26a29730bb6c7acc8a',
+      ]
+  - id: tag-tailscale-proxy
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    args:
+      [
+        'tag',
+        'docker.io/tailscale/tailscale@sha256:b5b24d7e6a1e99bf5b418f2f7cb890e4afa6ec12848f9c26a29730bb6c7acc8a',
+        '${_REGISTRY}/tailscale-proxy:${_MIRROR_TAG}',
+      ]
 images:
   - '${_REGISTRY}/mediamtx:${_MIRROR_TAG}'
   - '${_REGISTRY}/coturn:${_MIRROR_TAG}'
   - '${_REGISTRY}/haproxy:${_MIRROR_TAG}'
   - '${_REGISTRY}/vernemq:${_MIRROR_TAG}'
-  - '${_REGISTRY}/keycloak:${_MIRROR_TAG}'
+  - '${_REGISTRY}/cloud-sdk:${_MIRROR_TAG}'
   - '${_REGISTRY}/kubectl:${_MIRROR_TAG}'
   - '${_REGISTRY}/clamav:${_MIRROR_TAG}'
   - '${_REGISTRY}/cloud-sql-proxy:${_MIRROR_TAG}'
   - '${_REGISTRY}/mongodb:${_MIRROR_TAG}'
+  - '${_REGISTRY}/redis-publisher-gateway:${_MIRROR_TAG}'
+  - '${_REGISTRY}/tailscale-operator:${_MIRROR_TAG}'
+  - '${_REGISTRY}/tailscale-proxy:${_MIRROR_TAG}'
 substitutions:
-  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _REGISTRY: asia-south1-docker.pkg.dev/veyviz-product/veyviz
   _MIRROR_TAG: approved-external
+  _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
+
 options:
+  logging: CLOUD_LOGGING_ONLY
   requestedVerifyOption: VERIFIED

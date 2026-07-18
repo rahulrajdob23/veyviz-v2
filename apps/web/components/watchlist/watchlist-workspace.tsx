@@ -94,6 +94,53 @@ function faceCount(person: WatchlistPerson) {
   return Math.max(person.photoCount, person.attachments?.length ?? 0);
 }
 
+function linkedAlertId(match: WatchlistMatch) {
+  return match.alertId || match.id;
+}
+
+function alertEvidenceUrl(match: WatchlistMatch) {
+  const alertId = linkedAlertId(match);
+  return alertId ? `/web-api/media/alerts/${encodeURIComponent(alertId)}/preview` : match.snapshotUrl;
+}
+
+function AlertEvidenceImage({
+  match,
+  personName,
+}: {
+  match: WatchlistMatch;
+  personName: string;
+}) {
+  const t = useTranslations('watchlist.workspace');
+  const [failed, setFailed] = React.useState(false);
+  const evidenceUrl = failed ? match.snapshotUrl : alertEvidenceUrl(match);
+
+  if (!evidenceUrl) {
+    return (
+      <div className="text-muted-foreground rounded-lg border border-dashed p-8 text-sm">
+        {t('matchContext.noSnapshot')}
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-lg border">
+      <img
+        src={evidenceUrl}
+        alt={t('matchContext.evidenceAlt', { name: personName })}
+        className="h-40 w-full object-cover"
+        data-testid="watchlist-match-evidence-image"
+        onError={() => {
+          if (!failed && match.snapshotUrl && match.snapshotUrl !== evidenceUrl) {
+            setFailed(true);
+            return;
+          }
+          setFailed(true);
+        }}
+      />
+    </div>
+  );
+}
+
 function useCompactContextSurface() {
   const [compact, setCompact] = React.useState(false);
 
@@ -138,6 +185,7 @@ function PersonContextContent({
   onDelete,
   onAlertPolicy,
   onRunForensics,
+  onOpenMatch,
 }: {
   person: WatchlistPerson;
   matches: WatchlistMatch[];
@@ -149,6 +197,7 @@ function PersonContextContent({
   onDelete: () => void;
   onAlertPolicy: () => void;
   onRunForensics: () => void;
+  onOpenMatch: (match: WatchlistMatch) => void;
 }) {
   const t = useTranslations('watchlist.workspace');
 
@@ -196,9 +245,15 @@ function PersonContextContent({
 
       {matches.length ? (
         <div className="space-y-2">
-          <p className="text-sm font-medium">{t('personContext.recentLiveMatches')}</p>
-          {matches.slice(0, 3).map((match) => (
-            <div key={match.id} className="rounded-lg border p-3 text-sm">
+          <p className="text-sm font-medium">All match entries</p>
+          {matches.map((match) => (
+            <button
+              key={match.id}
+              type="button"
+              className="hover:bg-muted/35 focus-visible:ring-ring w-full rounded-lg border p-3 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2"
+              data-testid={`watchlist-person-match-${match.id}`}
+              onClick={() => onOpenMatch(match)}
+            >
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-medium">{match.cameraName}</p>
@@ -208,7 +263,7 @@ function PersonContextContent({
                 </div>
                 <Badge variant="outline">{formatConfidence(match.similarity)}</Badge>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       ) : null}
@@ -281,24 +336,7 @@ function MatchContextContent({
         </div>
       </div>
 
-      {match.snapshotUrl ? (
-        <a
-          href={match.snapshotUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="block overflow-hidden rounded-lg border"
-        >
-          <img
-            src={match.snapshotUrl}
-            alt={t('matchContext.evidenceAlt', { name: person?.name ?? t('matchContext.match') })}
-            className="h-40 w-full object-cover"
-          />
-        </a>
-      ) : (
-        <div className="text-muted-foreground rounded-lg border border-dashed p-8 text-sm">
-          {t('matchContext.noSnapshot')}
-        </div>
-      )}
+      <AlertEvidenceImage match={match} personName={person?.name ?? t('matchContext.match')} />
 
       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
         <span className="text-muted-foreground">{t('fields.cameraSource')}</span>
@@ -314,6 +352,13 @@ function MatchContextContent({
       </div>
 
       <div className="grid gap-2 border-t pt-3">
+        {linkedAlertId(match) ? (
+          <Button type="button" variant="outline" asChild>
+            <a href={`/alerts?alertId=${encodeURIComponent(linkedAlertId(match))}`}>
+              Open linked alert
+            </a>
+          </Button>
+        ) : null}
         {match.snapshotUrl ? (
           <Button type="button" variant="outline" asChild>
             <a href={match.snapshotUrl} target="_blank" rel="noreferrer">
@@ -958,6 +1003,10 @@ export default function WatchlistWorkspace() {
                 }}
                 onAlertPolicy={() => setPolicyOpen(true)}
                 onRunForensics={() => openForensicsForPerson(contextPerson.id)}
+                onOpenMatch={(match) => {
+                  setPersonContextId(null);
+                  setMatchContextId(match.id);
+                }}
               />
             </DialogContent>
           </Dialog>
@@ -992,6 +1041,10 @@ export default function WatchlistWorkspace() {
                 }}
                 onAlertPolicy={() => setPolicyOpen(true)}
                 onRunForensics={() => openForensicsForPerson(contextPerson.id)}
+                onOpenMatch={(match) => {
+                  setPersonContextId(null);
+                  setMatchContextId(match.id);
+                }}
               />
             </DrawerContent>
           </Drawer>

@@ -1,27 +1,24 @@
 # Veyviz Mobile v1 Operator Proof Request
 
-Status: parked operator action items; not release-ready.
+Status: `NO_GO`; operator inputs are parked and no live proof is claimed.
 
-This packet turns the remaining external blockers into exact asks. It is safe to share with the operator team because it asks for references and redacted evidence, not secrets, tokens, private media, raw plates, provider payloads, or storage keys. Generate the machine-readable intake scaffold with `node tools/quality/mobile-v1-operator-inputs-template.mjs --output artifacts/mobile-v1/operator-inputs/operator-inputs.template.json`; validate a filled manifest with `node tools/quality/mobile-v1-operator-inputs-template.mjs --validate artifacts/mobile-v1/operator-inputs/operator-inputs.json`.
+This request covers external inputs for implemented local-contract workflows only. It asks for safe references, not secrets, credentials in chat, private media, raw plates, provider payloads, storage identifiers, or raw production data.
 
-## What We Need From You
+## Inputs For Implemented Workflows
 
-| Area | Exact ask | Unblocks | Safe evidence reference |
+| Area | Implementation state | Exact operator ask | Unblocks |
 | --- | --- | --- | --- |
-| OIDC/Auth | Mobile redirect URI/app scheme, tenant/client config, allowed user, disabled user, revoked-session user, missing-permission user, cross-tenant user, and a non-chat credential source | PKCE login, refresh, logout, logout-all, disabled-user denial, permission denial, tenant denial | `ticket://mobile-v1/oidc-auth`, `evidence://mobile-v1/auth-smoke`, `artifact:artifacts/mobile-v1/auth/summary.json` |
-| Devices | Android low/mid/high devices, recent iPhone, older supported iPhone, OS versions, app build, foreground/background capability, and secure-storage proof method | Real device smoke, offline, background/foreground, secure session storage, cache clearing | `ticket://mobile-v1/device-matrix`, `evidence://mobile-v1/device-smoke`, `artifact:artifacts/mobile-v1/native-device/summary.json` |
-| Camera/WHEP | Allowed camera IDs, denied camera ID, WHEP-capable path, native WebRTC adapter/library, expired-token case, wrong-camera-token case, and cleanup expectation | Live playback, stream-token expiry, resource-scope denial, cleanup | `ticket://mobile-v1/whep-camera`, `evidence://mobile-v1/media-live`, `artifact:artifacts/mobile-v1/media/live-summary.json` |
-| Recordings/media | Allowed recordings, denied recording, playback clip, exportable MP4, expected watermark policy, and private-media redaction rule | Recording playback, export status, export download/share, denied-path proof | `ticket://mobile-v1/recordings-media`, `evidence://mobile-v1/recording-playback`, `artifact:artifacts/mobile-v1/media/recordings-summary.json` |
-| Storage/export | Approved export bucket allowlist, lifecycle expectation, range-read proof, native file target, native share target, and cleanup expectation | Completed export download, share sheet, object cleanup, storage boundary proof | `ticket://mobile-v1/storage-export`, `evidence://mobile-v1/storage-export`, `artifact:artifacts/mobile-v1/storage-export/summary.json` |
-| Push | FCM/APNs runtime config owner, bundle IDs, sandbox token source, alert canary source, push tap scenario, unregister path, and revoked-device scenario | Push fanout, deep link tap, permission recheck, revoked/unregistered device denial | `ticket://mobile-v1/push`, `evidence://mobile-v1/push-canary`, `artifact:artifacts/mobile-v1/push/summary.json` |
-| Pilot data volume | Counts for sites, floors, zones, cameras, online/offline/degraded cameras, alerts, recordings, LNPR visits, notifications, devices, occupancy rows, and operations events | Pilot-volume load, bounded dashboard/live groups, pagination, response-size proof | `ticket://mobile-v1/pilot-data-volume`, `evidence://mobile-v1/load`, `artifact:artifacts/mobile-v1/load-evidence/summary.json` |
-| UAT roles/window | Guard, security operator, manager, admin, viewer, test window, workflow checklist owner, redaction rules, and evidence destination | Operator UAT signoff across role-specific workflows | `ticket://mobile-v1/uat-window`, `evidence://mobile-v1/uat`, `artifact:artifacts/mobile-v1/uat-evidence/summary.json` |
-| Monitoring/audit access | Log query access, audit readback query, dashboard refs, request-id correlation method, and same-window web smoke refs | Endpoint/audit matrix, observability evidence, web non-regression at canary time | `ticket://mobile-v1/monitoring-audit`, `evidence://mobile-v1/observability`, `artifact:artifacts/mobile-v1/observability-evidence/summary.json` |
-| Canary/rollback authority | Internal tenant, pilot tenant, feature-flag owner, enablement window, support owner, rollback owner, rollback approval path, and escalation contact | Internal canary, pilot canary, rollback proof, final release decision | `ticket://mobile-v1/canary-rollback`, `evidence://mobile-v1/canary`, `artifact:artifacts/mobile-v1/canary-evidence/summary.json` |
+| OIDC/Auth | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` | Approved mobile redirect/app scheme, tenant/client reference, allowed/disabled/revoked/missing-permission/cross-tenant users, and non-chat credential source | PKCE login, refresh, logout modes, and denial proof |
+| Physical devices | `PARTIAL_ANDROID_DEBUG / LIVE_PROOF_PENDING` | Galaxy F22 plus required Android/iOS models, OS versions, app build, foreground/background window, and secure-storage inspection method | Authenticated device, offline, media, export, accessibility, and performance proof |
+| Camera/WHEP | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` | Allowed and denied camera aliases, WHEP-capable SD path, approved native adapter/build, expiry/mismatch cases, and cleanup expectation | Live playback, resource denial, and cleanup proof |
+| Recordings/export | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` | Allowed/denied recording aliases, private clip/thumbnail playback canary, exportable MP4, watermark policy decision, owner storage canary reference, and lifecycle expectation | Authenticated playback media, export lifecycle/content stream, failure, and audit proof |
+| Export file/share | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` | Native file target, native share target, cleanup expectation, and approved `HEAD`/full `GET`/single-range/invalid-range test window | Authenticated byte streaming, range behavior, file/share, and cleanup proof |
+| Pilot data volume | `LIVE_PROOF_PENDING` | Safe counts for sites, cameras/status, alerts, recordings, export jobs, and LPR visits | Bounded endpoint/load proof for implemented routes |
+| UAT roles/window | `LIVE_PROOF_PENDING` | Viewer/operator/admin/restricted roles, approved window, workflow owner, redaction rules, and evidence destination | Partial UAT for implemented scripts |
+| Monitoring/audit | `LIVE_PROOF_PENDING` | Log-query access, audit-readback method, dashboard refs, request-ID correlation, web-smoke refs, and safe artifact destination | Endpoint, observability, load, and web non-regression evidence |
+| Canary/rollback authority | `LIVE_PROOF_PENDING` | Internal/pilot tenant aliases, flag/allowlist owner, enablement window, support owner, rollback owner, approval path, and escalation contact | Default-off canary and rollback rehearsal |
 
-## Safe Evidence Format
-
-Use only safe references:
+Suggested safe references:
 
 ```text
 ticket://mobile-v1/<area>
@@ -29,30 +26,38 @@ evidence://mobile-v1/<area>
 artifact:artifacts/mobile-v1/<area>/summary.json
 ```
 
-Evidence notes may include environment name, tenant alias, role name, device model, OS version, app build, redacted screenshot/video reference, timestamps, request IDs, audit IDs, and pass/fail result.
+Evidence notes may include safe environment/revision/tenant aliases, role, device model, OS, app build, timestamps, request IDs, audit IDs, redacted screenshot/video references, and pass/fail state.
 
-Never include bearer tokens, refresh tokens, stream tokens, push tokens, RTSP, MediaMTX, signed URLs, bucket/object keys, `file://` paths, raw plate text, private media, provider payloads, raw production payload dumps, `/web-api` mobile proof, `/api/media` mobile proof, secrets, passwords, certificates, or direct database/storage credentials.
+## Engineering Blockers, Not Operator Proof Requests
+
+| Area | Current state | Required before operator proof can be requested |
+| --- | --- | --- |
+| Notification inbox/read/resolve routes | `UNIMPLEMENTED` | Implement approved Mobile BFF routes, ownership, auth/scope, audit, client wiring, and focused contracts |
+| Device list/register/unregister routes | `UNIMPLEMENTED` | Implement the backend contract and tenant/principal/device lifecycle checks |
+| Push fanout | `UNIMPLEMENTED` | Implement durable fanout, intended-recipient checks, revoke/unregister behavior, retries, and observability |
+| FCM/APNs providers | `UNIMPLEMENTED` | Define provider ownership and secret handling, implement redaction and safe failure behavior, then pass local contracts |
+
+Do not send an operator a provider-config, sandbox-token, push-canary, fanout, tap, or revoke request yet. Operator configuration cannot prove code paths that do not exist.
+
+Server preferences/pins, dedicated occupancy/operations routes, and an export download-token route are also absent. Current recording media and export content use authenticated streaming; no export/download token should be requested.
+
+## Safe Handling
+
+Never include bearer/refresh/stream/provider credential material, RTSP, MediaMTX internals, signed URLs, bucket/object identifiers, local file paths, raw plates, private media, raw provider/production payloads, passwords, certificates, or direct database/storage credentials.
+
+Storage-side proof may be retained privately by the owner, but the repo artifact should reference only the safe canary/result and must not expose storage location or credentials.
 
 ## Resume Order
 
-1. OIDC/Auth, Devices, and Camera/WHEP.
-2. Push and Storage/export.
-3. Pilot data volume plus Monitoring/audit access.
-4. UAT roles/window.
-5. Canary/rollback authority.
-
-This order gives us the fastest real proof path: first prove users can sign in and see live media on real devices, then prove push/export, then run load/audit, then UAT, then canary.
-
-## Commands We Will Run After Inputs Arrive
-
-```bash
-pnpm run check:mobile-v1:operator-inputs-template
-pnpm run check:mobile-v1:operator-proof-request
-pnpm run check:mobile-v1:release-readiness-local
-pnpm run check:mobile-v1:release-evidence-finalizer
-node tools/quality/mobile-v1-release-evidence-finalizer.mjs --manifest artifacts/mobile-v1/release-final/manifest.json
-```
+1. OIDC/Auth, physical devices, and Camera/WHEP.
+2. Recordings/export authenticated stream plus native file/share.
+3. Pilot data volume and Monitoring/audit access.
+4. Partial UAT for implemented scripts.
+5. Canary/rollback authority after prior live gates pass.
+6. Separately implement push routes, fanout, and providers before requesting push proof.
 
 ## Completion Rule
 
-This operator request is complete only when every row above has a safe `ticket://mobile-v1/`, `evidence://mobile-v1/`, or `artifact:artifacts/mobile-v1/` reference and a filled `artifacts/mobile-v1/operator-inputs/operator-inputs.json` manifest validates against `tools/quality/mobile-v1-operator-inputs-template.mjs`. Mobile v1 still remains not release-ready until the final live manifest passes the release evidence finalizer with same-window endpoint, load, UAT, observability, canary, native device, media, push, storage/export, web regression, and rollback proof.
+This request packet is satisfied only when every applicable implemented-workflow row has a safe reference and the supplied evidence is independently reviewed. There is no claim here that an automated finalizer or live run passed.
+
+Mobile v1 remains `NO_GO` until same-window endpoint, load, UAT, observability, canary, native device, media/export, web-regression, and rollback evidence is accepted, and push is either implemented and proved or formally removed from the mobile v1 release scope.

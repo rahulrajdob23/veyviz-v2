@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "veyviz.product-readiness.tpc-ops-proof-final.v2",
+  "branch": "codex/tpc-final-integration",
+  "helmRelease": "vevyiz-tenants",
+  "finalHelmRevision": 348,
+  "cloudSqlBackupsPresent": true,
+  "cloudSqlPointInTimeRecoveryEnabled": true,
+  "cloudSqlDeletionProtectionAligned": true,
+  "mongoBackupProven": true,
+  "mongoAllOwnerRestoreReadbackProven": true,
+  "mongoOwnerDatabaseCount": 11,
+  "gcsBackupObjectReadbackProven": true,
+  "rollbackExecutionProven": true,
+  "rollbackRevision": 347,
+  "reforwardRevision": 348,
+  "terraformBackendValidated": true,
+  "terraformPlanNoChanges": true,
+  "auditCurrentWriteSerializationPassed": true,
+  "historicalPreProductionAuditRowsExcludedByOwnerDecision": true,
+  "signedUrlExpiryNegativeProofPassed": true,
+  "tenantIsolationWorklistPassed": true,
+  "tenantIsolationSourcePassed": true,
+  "tenantIsolationBoundaryPassed": true,
+  "veleroInstalled": false,
+  "noExtraCostReplacementPostureProven": true,
+  "restoreDrillDeferredBecauseNoProductionUserData": true,
+  "restoreDrillRequiredBeforeCustomerData": true,
+  "cloudSqlDisposableRestoreProven": false,
+  "finalStatus": "PASS_WITH_PRE_CUSTOMER_DATA_CONDITION",
+  "conditionsBeforeCustomerData": [
+    {
+      "id": "CLOUD_SQL_DISPOSABLE_RESTORE_REQUIRED",
+      "owner": "platform-sre",
+      "evidence": "Backups, PITR, and deletion protection are live; a disposable Cloud SQL restore was not executed.",
+      "nextAction": "Run the approved disposable restore/readback drill before onboarding customer data."
+    }
+  ],
+  "evidence": [
+    "artifacts/ops-proof/tpc-topology-db-authority-live-proof-20260711.json",
+    "artifacts/ops-proof/tpc-mongodb-backup-restore-revision-220.json",
+    "artifacts/ops-proof/tpc-ledger-durable-replay-live-proof-20260711.json",
+    "artifacts/ops-proof/tpc-ledger-restart-readback-final.json",
+    "artifacts/product-readiness/gcs-signed-url-expiry-final-proof.json"
+  ],
+  "forbiddenActionsUsed": {
+    "kubectlMutation": false,
+    "directDatabaseMutation": false,
+    "secretManagerMutation": false,
+    "localDockerBuildOrPush": false
+  }
+}

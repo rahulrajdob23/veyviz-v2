@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "veyviz.product-readiness.tpc-db-authority-final.v2",
+  "branch": "codex/tpc-final-integration",
+  "sharedMongoFallbackRemoved": true,
+  "serviceOwnedAuthorityCount": 13,
+  "liveAuthorityReadWritePassed": true,
+  "crossDatabaseDenied": true,
+  "mongoOwnerBackupRestoreReadbackPassed": true,
+  "mongoOwnerDatabaseCount": 11,
+  "terraformPlanNoChanges": true,
+  "cloudSqlBackupPitrDeletionProtectionPassed": true,
+  "cloudSqlDisposableRestoreDeferredBeforeCustomerData": true,
+  "finalStatus": "PASS_WITH_PRE_CUSTOMER_DATA_CONDITION",
+  "evidence": [
+    "artifacts/ops-proof/tpc-topology-db-authority-live-proof-20260711.json",
+    "artifacts/product-readiness/tpc-ops-proof-final.json"
+  ],
+  "blockers": []
+}

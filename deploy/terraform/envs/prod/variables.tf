@@ -214,9 +214,15 @@ variable "release_signing_key_algorithm" {
   default     = "EC_SIGN_P256_SHA256"
 }
 
-variable "cloud_build_signing_service_account_email" {
+variable "cloud_build_release_service_account_id" {
   type        = string
-  description = "Cloud Build service account email allowed to use the release signing key. Defaults to the project-number Cloud Build service account."
+  description = "Account ID for the Terraform-owned custom service account used by all release build and signing jobs."
+  default     = null
+}
+
+variable "cloud_build_release_source_bucket_name" {
+  type        = string
+  description = "Globally unique bucket name for release source archives consumed by the custom Cloud Build service account."
   default     = null
 }
 
@@ -261,6 +267,18 @@ variable "manage_secret_material" {
   default     = true
 }
 
+variable "mongodb_authority_enabled" {
+  type        = bool
+  description = "Generate Mongo root/keyfile, operational identities, and least-privilege service URIs. Helm controls bootstrap versus enforced authentication."
+  default     = false
+}
+
+variable "mongodb_authority_publish_service_uris" {
+  type        = bool
+  description = "Publish authenticated per-service Mongo URI versions after bootstrap user reconciliation has passed."
+  default     = false
+}
+
 variable "create_sql_users_with_external_passwords" {
   type        = bool
   description = "When true, Terraform creates DB users from write-only externally supplied passwords instead of generated password resources."
@@ -300,6 +318,20 @@ variable "runtime_secret_value_overrides" {
   sensitive   = true
 }
 
+variable "runtime_secret_value_override_versions" {
+  type        = map(number)
+  description = "Write-only Secret Manager payload version counters keyed by operator-owned secret name. Increment a counter to rotate that secret."
+  default     = {}
+
+  validation {
+    condition = alltrue([
+      for version in values(var.runtime_secret_value_override_versions) :
+      version >= 1 && floor(version) == version
+    ])
+    error_message = "Runtime secret override versions must be positive integers."
+  }
+}
+
 variable "edge_backend_destination_ranges" {
   type        = list(string)
   description = "Pod and service CIDR ranges that Google external HTTPS load balancer health/proxy ranges may reach."
@@ -335,6 +367,32 @@ variable "edge_browser_admin_domains" {
   type        = list(string)
   description = "Hostnames served by the browser/admin edge certificate."
   default     = ["hub.veyviz.com", "idp-admin.veyviz.com"]
+}
+
+variable "edge_browser_admin_certificate_generations" {
+  type        = set(string)
+  description = "Managed certificate generations attached during browser/admin DNS cutover or rotation."
+  default     = []
+}
+
+variable "edge_browser_admin_attached_certificate_generations" {
+  type        = set(string)
+  description = "Managed browser/admin certificate generations attached to the certificate map. Null attaches all managed generations; set explicitly for detach-before-delete rotation."
+  default     = null
+  nullable    = true
+}
+
+variable "edge_retain_legacy_browser_admin_certificate" {
+  type        = bool
+  description = "Keep the original unsuffixed browser/admin certificate attached until a replacement generation is ACTIVE."
+  default     = true
+}
+
+variable "edge_attach_legacy_browser_admin_certificate" {
+  type        = bool
+  description = "Attach the retained unsuffixed browser/admin certificate. Null follows the retain setting; false detaches it before a later deletion apply."
+  default     = null
+  nullable    = true
 }
 
 variable "edge_browser_admin_rate_limit_count" {
@@ -552,16 +610,19 @@ variable "network_name" {
 
 variable "node_pools" {
   type = map(object({
-    disk_size_gb       = number
-    disk_type          = optional(string, "pd-standard")
-    initial_node_count = number
-    labels             = map(string)
-    machine_type       = string
-    max_node_count     = number
-    min_node_count     = number
-    max_surge          = optional(number, null)
-    max_unavailable    = optional(number, null)
-    node_locations     = optional(list(string), null)
+    disk_size_gb         = number
+    disk_type            = optional(string, "pd-standard")
+    initial_node_count   = number
+    labels               = map(string)
+    location_policy      = optional(string, null)
+    machine_type         = string
+    max_node_count       = optional(number, null)
+    min_node_count       = optional(number, null)
+    max_surge            = optional(number, null)
+    max_unavailable      = optional(number, null)
+    node_locations       = optional(list(string), null)
+    total_max_node_count = optional(number, null)
+    total_min_node_count = optional(number, null)
     taints = list(object({
       effect = string
       key    = string
@@ -609,6 +670,24 @@ variable "node_pools" {
       node_locations     = null
       taints             = []
     }
+  }
+
+  validation {
+    condition = alltrue([
+      for pool in values(var.node_pools) :
+      (
+        pool.total_min_node_count != null &&
+        pool.total_max_node_count != null &&
+        pool.min_node_count == null &&
+        pool.max_node_count == null
+        ) || (
+        pool.total_min_node_count == null &&
+        pool.total_max_node_count == null &&
+        pool.min_node_count != null &&
+        pool.max_node_count != null
+      )
+    ])
+    error_message = "Each node pool must use either total_min/total_max_node_count or per-location min/max_node_count, never both."
   }
 }
 
@@ -818,6 +897,12 @@ variable "workload_service_accounts" {
 variable "workload_identity_namespaces" {
   type        = map(string)
   description = "Optional per-workload Kubernetes namespace overrides for Workload Identity members."
+  default     = {}
+}
+
+variable "workload_identity_service_account_names" {
+  type        = map(string)
+  description = "Optional per-workload Kubernetes service account name overrides for Workload Identity members."
   default     = {}
 }
 

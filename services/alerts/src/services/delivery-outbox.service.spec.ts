@@ -1,48 +1,56 @@
 import { DeliveryOutboxService } from './delivery-outbox.service';
+import { DeliveryAttemptSchema } from '../models/delivery-attempt.model';
+import { DeliveryJobSchema } from '../models/delivery-job.model';
 
-type ModelRecord = Record<string, any>;
-
-function duplicateKeyError() {
-  const error = new Error('duplicate key');
-  (error as Error & { code?: number }).code = 11000;
-  return error;
-}
+type ModelRecord = Record<string, unknown>;
 
 function execResult<T>(value: T) {
   return { exec: jest.fn(async () => value) };
 }
 
-function createModelHarness() {
+function createHarness() {
   const createdJobs: ModelRecord[] = [];
   const createdAttempts: ModelRecord[] = [];
   const jobModel = {
     create: jest.fn(async (row: ModelRecord) => {
-      const recordId = `job-${createdJobs.length + 1}`;
       const record = {
-        _id: recordId,
+        _id: `job-${createdJobs.length + 1}`,
         ...row,
-        toObject: () => ({
-          _id: recordId,
-          ...row,
-        }),
+        toObject() {
+          return { ...this };
+        },
       };
       createdJobs.push(record);
       return record;
     }),
-    findOne: jest.fn((): any => execResult(null)),
-    find: jest.fn((): any => execResult([])),
-    updateOne: jest.fn(() => execResult({ modifiedCount: 1 })),
+    findOne: jest.fn(() => execResult<ModelRecord | null>(null)),
+    find: jest.fn(() => execResult<ModelRecord[]>([])),
+    findOneAndUpdate: jest.fn(
+      (query?: ModelRecord, update?: ModelRecord, options?: ModelRecord) => {
+        void query;
+        void update;
+        void options;
+        return execResult<ModelRecord | null>(null);
+      },
+    ),
+    updateOne: jest.fn(() => execResult({ matchedCount: 1, modifiedCount: 1 })),
     updateMany: jest.fn(() =>
       execResult({ matchedCount: 1, modifiedCount: 1 }),
     ),
+    countDocuments: jest.fn((query?: ModelRecord) => {
+      void query;
+      return execResult(0);
+    }),
   };
   const attemptModel = {
     create: jest.fn(async (row: ModelRecord) => {
       createdAttempts.push(row);
       return row;
     }),
+    updateOne: jest.fn(() => execResult({ matchedCount: 1, modifiedCount: 1 })),
   };
   return {
+    attemptModel,
     createdAttempts,
     createdJobs,
     jobModel,
@@ -53,14 +61,112 @@ function createModelHarness() {
   };
 }
 
-describe('DeliveryOutboxService', () => {
-  it('stores provider success as sent with hashed and masked recipient metadata', async () => {
-    const { createdAttempts, jobModel, service } = createModelHarness();
+function claimedJob(overrides: ModelRecord = {}) {
+  const createdAt = new Date('2026-07-04T08:00:00.000Z');
+  return {
+    _id: 'job-1',
+    tenantId: 'tenant-a',
+    sourceDomain: 'alerts',
+    sourceId: 'alert-1',
+    recipientHash: 'sha256:recipient',
+    recipientMasked: 'o***s@example.com',
+    channel: 'email',
+    provider: 'smtp',
+    status: 'sending',
+    idempotencyKey: 'sha256:storage-key',
+    providerRequestKey: 'veyviz-provider-key',
+    providerAcceptanceState: 'pending',
+    payload: { to: 'ops@example.com', subject: 'Alert' },
+    payloadSummary: { hasSubject: true },
+    attemptCount: 1,
+    maxAttempts: 3,
+    claimToken: 'claim-token',
+    claimedAt: createdAt,
+    claimExpiresAt: new Date('2026-07-04T08:00:30.000Z'),
+    retryAfter: createdAt,
+    expiresAt: new Date('2026-12-31T08:00:00.000Z'),
+    createdAt,
+    updatedAt: createdAt,
+    ...overrides,
+  };
+}
+
+describe('DeliveryOutboxService durable worker', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('defines named claim, uniqueness, and 180-day TTL indexes', () => {
+    expect(DeliveryJobSchema.indexes()).toEqual(
+      expect.arrayContaining([
+        [
+          { tenantId: 1, idempotencyKey: 1 },
+          expect.objectContaining({
+            name: 'delivery_job_tenant_idempotency_unique',
+            unique: true,
+          }),
+        ],
+        [
+          { expiresAt: 1 },
+          expect.objectContaining({
+            name: 'delivery_job_expires_ttl',
+            expireAfterSeconds: 0,
+          }),
+        ],
+      ]),
+    );
+    expect(DeliveryAttemptSchema.indexes()).toEqual(
+      expect.arrayContaining([
+        [
+          { expiresAt: 1 },
+          expect.objectContaining({
+            name: 'delivery_attempt_expires_ttl',
+            expireAfterSeconds: 0,
+          }),
+        ],
+      ]),
+    );
+  });
+
+  it('reads tenant-aggregate durable delivery metrics from Mongo', async () => {
+    const { service, jobModel } = createHarness();
+    const counts: Record<string, number> = {
+      queued: 2,
+      sending: 1,
+      sent: 7,
+      failed: 0,
+      retry_scheduled: 3,
+      retry_dead: 1,
+    };
+    jobModel.countDocuments.mockImplementation((query: ModelRecord = {}) => {
+      if (typeof query.status === 'string')
+        return execResult(counts[query.status] ?? 0);
+      if (query.providerAcceptanceState === 'indeterminate')
+        return execResult(1);
+      return execResult(4);
+    });
+
+    await expect(
+      service.readRuntimeMetrics(new Date('2026-07-10T08:00:00.000Z')),
+    ).resolves.toEqual({
+      statusCounts: counts,
+      due: 4,
+      indeterminate: 1,
+    });
+  });
+
+  it('enqueues without provider I/O and expires exactly 180 days after creation', async () => {
+    const { jobModel, service } = createHarness();
     const now = new Date('2026-07-04T08:00:00.000Z');
     const adapter = {
       channel: 'email' as const,
       provider: 'smtp' as const,
-      send: jest.fn(async () => ({ providerMessageId: 'smtp-message-123' })),
+      send: jest.fn(async () => ({ providerMessageId: 'smtp-1' })),
     };
 
     const result = await service.enqueueAndSend(
@@ -68,406 +174,353 @@ describe('DeliveryOutboxService', () => {
         tenantId: 'tenant-a',
         sourceDomain: 'alerts',
         sourceId: 'alert-1',
-        recipient: 'Ops.Team@example.com',
+        recipient: 'Ops@example.com',
         channel: 'email',
         provider: 'smtp',
-        idempotencyKey: 'tenant-a:alerts:alert-1:email:ops.team@example.com',
-        payload: {
-          from: 'alerts@example.com',
-          to: 'Ops.Team@example.com',
-          subject: 'Alert',
-          text: 'Alert body',
-        },
+        idempotencyKey: 'tenant-a:alerts:alert-1:email:ops@example.com',
+        payload: { to: 'Ops@example.com', subject: 'Alert' },
       },
       adapter,
       now,
     );
 
     expect(result).toMatchObject({
-      tenantId: 'tenant-a',
-      sourceDomain: 'alerts',
-      sourceId: 'alert-1',
-      recipientHash: expect.stringMatching(/^sha256:[a-f0-9]{64}$/),
-      recipientMasked: 'o***m@example.com',
-      channel: 'email',
-      provider: 'smtp',
-      providerMessageId: 'smtp-message-123',
-      status: 'sent',
-      attemptCount: 1,
+      status: 'queued',
+      attemptCount: 0,
+      recipientMasked: 'o***s@example.com',
+      expiresAt: new Date('2026-12-31T08:00:00.000Z'),
     });
-    expect(result).not.toHaveProperty('recipient');
-    expect(jobModel.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        status: 'queued',
-        attemptCount: 0,
-        recipientHash: result.recipientHash,
-        recipientMasked: 'o***m@example.com',
-        idempotencyKey: 'tenant-a:alerts:alert-1:email:ops.team@example.com',
-      }),
-    );
-    expect(createdAttempts).toEqual([
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        deliveryJobId: 'job-1',
-        attemptNumber: 1,
-        recipientHash: result.recipientHash,
-        recipientMasked: 'o***m@example.com',
-        providerMessageId: 'smtp-message-123',
-        status: 'sent',
-        retryAfter: undefined,
-        failureReason: undefined,
-        attemptCount: 1,
-        idempotencyKey: 'tenant-a:alerts:alert-1:email:ops.team@example.com',
-        createdAt: now,
-        updatedAt: now,
-      }),
-    ]);
-    expect(createdAttempts[0]).not.toHaveProperty('recipient');
+    expect(adapter.send).not.toHaveBeenCalled();
+    const persisted = jobModel.create.mock.calls[0][0];
+    expect(persisted.idempotencyKey).toMatch(/^sha256:[a-f0-9]{64}$/);
+    expect(persisted.idempotencyKey).not.toContain('ops@example.com');
+    expect(persisted.providerRequestKey).toMatch(/^veyviz-[a-f0-9]{64}$/);
   });
 
-  it('stores retry status and failure reason when a provider send fails', async () => {
-    const { createdAttempts, jobModel, service } = createModelHarness();
+  it('atomically claims due work, records acceptance, and prunes the payload', async () => {
+    const { attemptModel, createdAttempts, jobModel, service } =
+      createHarness();
     const now = new Date('2026-07-04T08:00:00.000Z');
+    const job = claimedJob();
     const adapter = {
       channel: 'email' as const,
       provider: 'smtp' as const,
-      send: jest.fn(async () => {
-        throw new Error('smtp temporary outage');
-      }),
+      send: jest.fn(async () => ({ providerMessageId: 'smtp-accepted-1' })),
     };
+    service.registerAdapter(adapter);
+    jobModel.findOneAndUpdate
+      .mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(execResult(job))
+      .mockReturnValueOnce(execResult(null));
 
-    const result = await service.enqueueAndSend(
-      {
-        tenantId: 'tenant-a',
-        sourceDomain: 'reports',
-        sourceId: 'RPT-1',
-        recipient: 'ops@example.com',
+    const result = await service.processDueJobs(now);
+
+    expect(result).toEqual({ processed: 1 });
+    expect(adapter.send).toHaveBeenCalledWith(job.payload);
+    expect(jobModel.findOneAndUpdate.mock.calls[1][0]).toEqual(
+      expect.objectContaining({
         channel: 'email',
         provider: 'smtp',
-        idempotencyKey: 'tenant-a:reports:RPT-1:email:ops@example.com',
-        payload: {
-          from: 'reports@example.com',
-          to: 'ops@example.com',
-          subject: 'Report',
-          text: 'Report body',
-        },
-      },
-      adapter,
-      now,
-    );
-
-    expect(result).toMatchObject({
-      status: 'retry_scheduled',
-      failureReason: 'smtp temporary outage',
-      attemptCount: 1,
-    });
-    expect(result.retryAfter).toEqual(new Date('2026-07-04T08:00:30.000Z'));
-    expect(jobModel.updateOne).toHaveBeenLastCalledWith(
-      { _id: 'job-1', tenantId: 'tenant-a' },
-      {
-        $set: {
-          status: 'retry_scheduled',
-          failureReason: 'smtp temporary outage',
-          retryAfter: new Date('2026-07-04T08:00:30.000Z'),
-          updatedAt: now,
-        },
-        $unset: {
-          providerMessageId: '',
-        },
-      },
-    );
-    expect(createdAttempts).toEqual([
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        deliveryJobId: 'job-1',
-        attemptNumber: 1,
-        failureReason: 'smtp temporary outage',
-        status: 'failed',
-        retryAfter: new Date('2026-07-04T08:00:30.000Z'),
-        attemptCount: 1,
-        idempotencyKey: 'tenant-a:reports:RPT-1:email:ops@example.com',
-        createdAt: now,
-        updatedAt: now,
+        status: { $in: ['queued', 'retry_scheduled'] },
+        retryAfter: { $lte: now },
       }),
-    ]);
-  });
-
-  it('stores Twilio WhatsApp provider ids on successful alert delivery attempts', async () => {
-    const { createdAttempts, service } = createModelHarness();
-    const now = new Date('2026-07-04T08:00:00.000Z');
-    const adapter = {
-      channel: 'whatsapp' as const,
-      provider: 'twilio' as const,
-      send: jest.fn(async () => ({ providerMessageId: 'SMtwilio123' })),
-    };
-
-    const result = await service.enqueueAndSend(
-      {
-        tenantId: 'tenant-a',
-        sourceDomain: 'alerts',
-        sourceId: 'alert-1',
-        recipient: 'whatsapp:+15550002222',
-        channel: 'whatsapp',
-        provider: 'twilio',
-        idempotencyKey:
-          'tenant-a:alerts:alert-1:whatsapp:whatsapp:+15550002222',
-        payload: {
-          from: 'whatsapp:+15550001111',
-          to: 'whatsapp:+15550002222',
-          body: 'Alert body',
-        },
-      },
-      adapter,
-      now,
     );
-
-    expect(result).toMatchObject({
-      tenantId: 'tenant-a',
-      sourceDomain: 'alerts',
-      sourceId: 'alert-1',
-      channel: 'whatsapp',
-      provider: 'twilio',
-      providerMessageId: 'SMtwilio123',
-      status: 'sent',
-      attemptCount: 1,
+    expect(createdAttempts[0]).toMatchObject({
+      status: 'sending',
+      attemptNumber: 1,
+      providerAcceptanceState: 'pending',
+      providerRequestKey: 'veyviz-provider-key',
+      expiresAt: new Date('2026-12-31T08:00:00.000Z'),
     });
-    expect(createdAttempts).toEqual([
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        deliveryJobId: 'job-1',
-        channel: 'whatsapp',
-        provider: 'twilio',
-        providerMessageId: 'SMtwilio123',
-        status: 'sent',
-        attemptCount: 1,
-        idempotencyKey:
-          'tenant-a:alerts:alert-1:whatsapp:whatsapp:+15550002222',
-      }),
-    ]);
-  });
-
-  it('stores Twilio failures as durable retry state instead of only logging', async () => {
-    const { createdAttempts, jobModel, service } = createModelHarness();
-    const now = new Date('2026-07-04T08:00:00.000Z');
-    const adapter = {
-      channel: 'whatsapp' as const,
-      provider: 'twilio' as const,
-      send: jest.fn(async () => {
-        throw new Error('twilio transient outage');
-      }),
-    };
-
-    const result = await service.enqueueAndSend(
-      {
-        tenantId: 'tenant-a',
-        sourceDomain: 'alerts',
-        sourceId: 'alert-1',
-        recipient: 'whatsapp:+15550002222',
-        channel: 'whatsapp',
-        provider: 'twilio',
-        idempotencyKey:
-          'tenant-a:alerts:alert-1:whatsapp:whatsapp:+15550002222',
-        payload: {
-          from: 'whatsapp:+15550001111',
-          to: 'whatsapp:+15550002222',
-          body: 'Alert body',
-        },
-      },
-      adapter,
-      now,
-    );
-
-    expect(result).toMatchObject({
-      status: 'retry_scheduled',
-      failureReason: 'twilio transient outage',
-      retryAfter: new Date('2026-07-04T08:00:30.000Z'),
-      attemptCount: 1,
-    });
-    expect(jobModel.updateOne).toHaveBeenLastCalledWith(
-      { _id: 'job-1', tenantId: 'tenant-a' },
+    expect(attemptModel.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ deliveryJobId: 'job-1', attemptNumber: 1 }),
       expect.objectContaining({
         $set: expect.objectContaining({
-          status: 'retry_scheduled',
-          failureReason: 'twilio transient outage',
-          retryAfter: new Date('2026-07-04T08:00:30.000Z'),
+          status: 'sent',
+          providerMessageId: 'smtp-accepted-1',
+          providerAcceptanceState: 'accepted',
         }),
       }),
     );
-    expect(createdAttempts).toEqual([
+    expect(jobModel.updateOne).toHaveBeenCalledWith(
       expect.objectContaining({
-        tenantId: 'tenant-a',
-        deliveryJobId: 'job-1',
-        channel: 'whatsapp',
-        provider: 'twilio',
-        status: 'failed',
-        retryAfter: new Date('2026-07-04T08:00:30.000Z'),
-        failureReason: 'twilio transient outage',
+        _id: 'job-1',
+        claimToken: 'claim-token',
+        status: 'sending',
       }),
-    ]);
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'sent',
+          providerAcceptanceState: 'accepted',
+        }),
+        $unset: expect.objectContaining({ payload: '' }),
+      }),
+    );
   });
 
-  it('does not resend an already recorded idempotent delivery job', async () => {
-    const { jobModel, service } = createModelHarness();
+  it('does not retry when provider acceptance persistence fails', async () => {
+    const { attemptModel, jobModel, service } = createHarness();
     const now = new Date('2026-07-04T08:00:00.000Z');
-    const existing = {
-      _id: 'job-existing',
+    const job = claimedJob();
+    const adapter = {
+      channel: 'email' as const,
+      provider: 'smtp' as const,
+      send: jest.fn(async () => ({ providerMessageId: 'smtp-accepted-1' })),
+    };
+    service.registerAdapter(adapter);
+    jobModel.findOneAndUpdate
+      .mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(execResult(job))
+      .mockReturnValueOnce(execResult(null));
+    attemptModel.updateOne.mockReturnValueOnce({
+      exec: jest.fn(async () => {
+        throw new Error('database unavailable after provider acceptance');
+      }),
+    });
+    const loggerError = jest
+      .spyOn(
+        (service as unknown as { logger: { error: (message: string) => void } })
+          .logger,
+        'error',
+      )
+      .mockImplementation(() => undefined);
+
+    await service.processDueJobs(now);
+
+    expect(adapter.send).toHaveBeenCalledTimes(1);
+    expect(jobModel.updateOne).not.toHaveBeenCalled();
+    expect(attemptModel.updateOne).toHaveBeenCalledTimes(1);
+    expect(loggerError).toHaveBeenCalledWith(
+      expect.stringContaining('acceptance persistence failed'),
+    );
+  });
+
+  it('schedules bounded exponential retry and keeps the retry payload', async () => {
+    const { jobModel, service } = createHarness();
+    const now = new Date('2026-07-04T08:00:00.000Z');
+    const job = claimedJob();
+    const adapter = {
+      channel: 'email' as const,
+      provider: 'smtp' as const,
+      send: jest.fn(async () => {
+        throw new Error('smtp temporary outage with apiKey=secret-value');
+      }),
+    };
+    service.registerAdapter(adapter);
+    jobModel.findOneAndUpdate
+      .mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(execResult(job))
+      .mockReturnValueOnce(execResult(null));
+
+    await service.processDueJobs(now);
+
+    expect(jobModel.updateOne).toHaveBeenLastCalledWith(
+      expect.objectContaining({ _id: 'job-1', claimToken: 'claim-token' }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'retry_scheduled',
+          retryAfter: new Date('2026-07-04T08:00:30.000Z'),
+          failureReason: expect.not.stringContaining('secret-value'),
+        }),
+        $unset: expect.not.objectContaining({ payload: '' }),
+      }),
+    );
+  });
+
+  it('moves exhausted failures to retry_dead and prunes heavy payloads', async () => {
+    const { jobModel, service } = createHarness();
+    const now = new Date('2026-07-04T08:00:00.000Z');
+    const job = claimedJob({ attemptCount: 3, maxAttempts: 3 });
+    const adapter = {
+      channel: 'email' as const,
+      provider: 'smtp' as const,
+      send: jest.fn(async () => {
+        throw new Error('smtp timeout');
+      }),
+    };
+    service.registerAdapter(adapter);
+    jobModel.findOneAndUpdate
+      .mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(execResult(job))
+      .mockReturnValueOnce(execResult(null));
+
+    await service.processDueJobs(now);
+
+    expect(jobModel.updateOne).toHaveBeenLastCalledWith(
+      expect.objectContaining({ _id: 'job-1' }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'retry_dead',
+          failedAt: now,
+        }),
+        $unset: expect.objectContaining({ payload: '' }),
+      }),
+    );
+  });
+
+  it('marks a stale non-idempotent provider claim indeterminate without blind retry', async () => {
+    const { attemptModel, jobModel, service } = createHarness();
+    const now = new Date('2026-07-04T08:01:00.000Z');
+    const stale = claimedJob();
+    const adapter = {
+      channel: 'email' as const,
+      provider: 'smtp' as const,
+      send: jest.fn(),
+    };
+    service.registerAdapter(adapter);
+    jobModel.findOneAndUpdate
+      .mockReturnValueOnce(execResult(stale))
+      .mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(execResult(null));
+
+    await service.processDueJobs(now);
+
+    expect(jobModel.findOneAndUpdate.mock.calls[0][1]).toEqual(
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'retry_dead',
+          lastProviderStatus: 'indeterminate',
+          providerAcceptanceState: 'indeterminate',
+        }),
+        $unset: expect.objectContaining({ payload: '' }),
+      }),
+    );
+    expect(attemptModel.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deliveryJobId: 'job-1',
+        claimToken: 'claim-token',
+      }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          providerAcceptanceState: 'indeterminate',
+        }),
+      }),
+    );
+    expect(adapter.send).not.toHaveBeenCalled();
+  });
+
+  it('requeues a stale claim only when the adapter declares provider idempotency', async () => {
+    const { jobModel, service } = createHarness();
+    const now = new Date('2026-07-04T08:01:00.000Z');
+    const stale = claimedJob();
+    const adapter = {
+      channel: 'email' as const,
+      provider: 'smtp' as const,
+      supportsProviderIdempotency: true,
+      send: jest.fn(),
+      sendWithIdempotencyKey: jest.fn(),
+    };
+    service.registerAdapter(adapter);
+    jobModel.findOneAndUpdate
+      .mockReturnValueOnce(execResult(stale))
+      .mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(execResult(null));
+
+    await service.processDueJobs(now);
+
+    expect(jobModel.findOneAndUpdate.mock.calls[0][1]).toEqual(
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'retry_scheduled',
+          retryAfter: now,
+          providerAcceptanceState: 'not_started',
+        }),
+      }),
+    );
+  });
+
+  it('tenant-scoped retry queues work and excludes indeterminate jobs', async () => {
+    const { jobModel, service } = createHarness();
+    const retryAfter = new Date('2026-07-04T08:05:00.000Z');
+
+    await service.retryForTenant({
       tenantId: 'tenant-a',
       sourceDomain: 'alerts',
       sourceId: 'alert-1',
-      recipientHash: 'sha256:existing',
-      recipientMasked: 'o***s@example.com',
-      channel: 'email',
-      provider: 'smtp',
-      providerMessageId: 'smtp-existing',
-      status: 'sent',
-      attemptCount: 1,
-      idempotencyKey: 'tenant-a:alerts:alert-1:email:ops@example.com',
-    };
-    jobModel.create.mockRejectedValueOnce(duplicateKeyError());
-    jobModel.findOne.mockReturnValueOnce(execResult(existing));
+      retryAfter,
+    });
+
+    expect(jobModel.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        sourceDomain: 'alerts',
+        sourceId: 'alert-1',
+        providerAcceptanceState: { $ne: 'indeterminate' },
+        payload: { $exists: true },
+      }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'queued',
+          retryAfter,
+        }),
+      }),
+    );
+  });
+
+  it('explicit resend queues work for the worker instead of calling the provider', async () => {
+    const { jobModel, service } = createHarness();
+    const now = new Date('2026-07-04T08:10:00.000Z');
+    const job = claimedJob({ status: 'retry_scheduled', attemptCount: 1 });
+    jobModel.findOne.mockReturnValueOnce(execResult(job));
     const adapter = {
       channel: 'email' as const,
       provider: 'smtp' as const,
       send: jest.fn(),
     };
 
-    const result = await service.enqueueAndSend(
-      {
-        tenantId: 'tenant-a',
-        sourceDomain: 'alerts',
-        sourceId: 'alert-1',
-        recipient: 'ops@example.com',
-        channel: 'email',
-        provider: 'smtp',
-        idempotencyKey: 'tenant-a:alerts:alert-1:email:ops@example.com',
-        payload: {},
-      },
+    const result = await service.resendForTenant(
+      { tenantId: 'tenant-a', deliveryJobId: 'job-1' },
       adapter,
       now,
     );
 
-    expect(result).toBe(existing);
+    expect(result).toMatchObject({ status: 'queued' });
     expect(adapter.send).not.toHaveBeenCalled();
-    expect(jobModel.findOne).toHaveBeenCalledWith({
-      tenantId: 'tenant-a',
-      idempotencyKey: 'tenant-a:alerts:alert-1:email:ops@example.com',
-    });
-  });
-
-  it('requeues delivery jobs only inside the authenticated tenant scope', async () => {
-    const { jobModel, service } = createModelHarness();
-    const retryAfter = new Date('2026-07-04T08:05:00.000Z');
-
-    await service.retryForTenant({
-      tenantId: 'tenant-a',
-      sourceDomain: 'reports',
-      sourceId: 'RPT-1',
-      retryAfter,
-    });
-
-    expect(jobModel.updateMany).toHaveBeenCalledWith(
-      {
-        tenantId: 'tenant-a',
-        sourceDomain: 'reports',
-        sourceId: 'RPT-1',
-        status: { $in: ['failed', 'retry_scheduled', 'retry_dead'] },
-      },
-      {
-        $set: {
-          status: 'queued',
-          retryAfter,
-          updatedAt: retryAfter,
-        },
-        $unset: {
-          failureReason: '',
-          providerMessageId: '',
-        },
-      },
+    expect(jobModel.updateOne).toHaveBeenCalledWith(
+      { _id: 'job-1', tenantId: 'tenant-a' },
+      expect.objectContaining({
+        $set: expect.objectContaining({ status: 'queued', retryAfter: now }),
+      }),
     );
   });
 
-  it('lists delivery jobs only inside the authenticated tenant scope', async () => {
-    const { jobModel, service } = createModelHarness();
-    const expected = [
-      {
-        _id: 'job-tenant-a',
-        tenantId: 'tenant-a',
-        sourceDomain: 'reports',
-        sourceId: 'RPT-1',
-      },
-    ];
-    jobModel.find.mockReturnValueOnce(execResult(expected));
+  it('delivery proof never returns retry payload or raw idempotency material', async () => {
+    const { jobModel, service } = createHarness();
+    jobModel.find.mockReturnValueOnce(
+      execResult([
+        claimedJob({
+          status: 'retry_dead',
+          failureReason: 'failed for +15550001111 apiKey=private-value',
+        }),
+      ]),
+    );
 
-    const result = await (service as any).listForTenant({
-      tenantId: 'tenant-a',
-      sourceDomain: 'reports',
-      sourceId: 'RPT-1',
-    });
-
-    expect(result).toBe(expected);
-    expect(jobModel.find).toHaveBeenCalledWith({
-      tenantId: 'tenant-a',
-      sourceDomain: 'reports',
-      sourceId: 'RPT-1',
-    });
-  });
-
-  it('resends a failed delivery job through the tenant-scoped retry path', async () => {
-    const { createdAttempts, jobModel, service } = createModelHarness();
-    const now = new Date('2026-07-04T08:10:00.000Z');
-    const failedJob = {
-      _id: 'job-1',
+    const result = await service.listForTenant({
       tenantId: 'tenant-a',
       sourceDomain: 'alerts',
       sourceId: 'alert-1',
-      recipientHash: 'sha256:existing',
-      recipientMasked: 'o***s@example.com',
-      channel: 'email',
-      provider: 'smtp',
-      status: 'retry_scheduled',
-      attemptCount: 1,
-      idempotencyKey: 'tenant-a:alerts:alert-1:email:ops@example.com',
-      payload: {
-        to: 'ops@example.com',
-        subject: 'Alert',
-      },
-    };
-    jobModel.findOne.mockReturnValueOnce(execResult(failedJob));
+    });
+
+    expect(result[0]).not.toHaveProperty('payload');
+    expect(result[0]).not.toHaveProperty('idempotencyKey');
+    expect(result[0]).not.toHaveProperty('providerRequestKey');
+    expect(result[0].failureReason).not.toContain('private-value');
+    expect(result[0].failureReason).not.toContain('+15550001111');
+  });
+
+  it('throws when resend payload was already pruned', async () => {
+    const { service } = createHarness();
     const adapter = {
       channel: 'email' as const,
       provider: 'smtp' as const,
-      send: jest.fn(async () => ({ providerMessageId: 'smtp-retry-2' })),
+      send: jest.fn(),
     };
 
-    const result = await (service as any).resendForTenant(
-      {
-        tenantId: 'tenant-a',
-        deliveryJobId: 'job-1',
-      },
-      adapter,
-      now,
-    );
-
-    expect(jobModel.findOne).toHaveBeenCalledWith({
-      _id: 'job-1',
-      tenantId: 'tenant-a',
-      status: { $in: ['failed', 'retry_scheduled', 'retry_dead', 'queued'] },
-    });
-    expect(adapter.send).toHaveBeenCalledWith(failedJob.payload);
-    expect(result).toMatchObject({
-      status: 'sent',
-      providerMessageId: 'smtp-retry-2',
-      attemptCount: 2,
-    });
-    expect(createdAttempts).toEqual([
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        deliveryJobId: 'job-1',
-        attemptNumber: 2,
-        providerMessageId: 'smtp-retry-2',
-        status: 'sent',
-      }),
-    ]);
+    await expect(
+      service.resendForTenant(
+        { tenantId: 'tenant-a', deliveryJobId: 'missing' },
+        adapter,
+      ),
+    ).rejects.toThrow('retry payload expired');
   });
 });

@@ -25,12 +25,6 @@
     "paths": {
       "@/*": [
         "./*"
-      ],
-      "@veyviz/shared": [
-        "../../libs/shared/src/index.ts"
-      ],
-      "@veyviz/shared/*": [
-        "../../libs/shared/src/*"
       ]
     },
     "target": "ES2017"

@@ -1,5 +1,11 @@
 # Loki + Promtail Zero-to-Hero Runbook
 
+> **Legacy/local validation only (not production).** This Compose/VM logging
+> runbook is retained for historical reference and isolated validation.
+> Production observability changes follow the `vevyiz-tenants` Cloud Build,
+> Terraform, and Helm path documented in
+> `docs/terraform-helm-product-deployment.md`.
+
 Last validated: March 26, 2026
 Applies to: `docker-compose.vm.yml` on the Hub VM
 
@@ -26,12 +32,12 @@ Simple mental model:
 
 ## 1) What Runs Where
 
-| Component | Repo location | Purpose | Runtime endpoint / path |
-| --- | --- | --- | --- |
-| Caddy | `docker/caddy/Caddyfile` | External authenticated ingress to Loki | `https://hub.veyviz.com/logs` |
-| Loki | `docker-compose.vm.yml`, `docker/loki/local-config.yaml` | Central log store and index | `https://loki:3100` internally, `/loki` data dir |
-| Promtail | `docker-compose.vm.yml`, `docker/promtail/config.yml` | Docker log discovery and shipping | `/var/run/docker.sock`, `/var/lib/docker/containers` |
-| Grafana | not in this compose file | Query and visualize Loki data | existing external Grafana instance |
+| Component | Repo location                                            | Purpose                                | Runtime endpoint / path                              |
+| --------- | -------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------- |
+| Caddy     | `docker/caddy/Caddyfile`                                 | External authenticated ingress to Loki | `https://hub.veyviz.com/logs`                        |
+| Loki      | `docker-compose.vm.yml`, `docker/loki/local-config.yaml` | Central log store and index            | `https://loki:3100` internally, `/loki` data dir     |
+| Promtail  | `docker-compose.vm.yml`, `docker/promtail/config.yml`    | Docker log discovery and shipping      | `/var/run/docker.sock`, `/var/lib/docker/containers` |
+| Grafana   | not in this compose file                                 | Query and visualize Loki data          | existing external Grafana instance                   |
 
 ## 2) Basics: End-to-End Flow
 
@@ -57,15 +63,15 @@ Runtime characteristics:
 
 ## 3) Which Labels And Services Matter
 
-| Use case | Preferred selector |
-| --- | --- |
-| All Hub logs from this stack | `{project="hub_dashboard"}` |
-| Edge routing, TLS, public ingress, Loki edge path | `{service="caddy"}` |
-| API request tracing, auth failures, API 5xx | `{service="api-gateway-core"}` |
-| Domain service debugging | `{service="topology-service"}`, `{service="alerts-service"}`, `{service="recordings-service"}`, `{service="watchlist-service"}`, `{service="reports-service"}`, `{service="analytics-service"}` |
-| MQTT and realtime transport | `{service="mqtt"}`, `{service="mqtt-bridge"}`, `{service="signaling"}` |
-| Media pipeline | `{service="mediamtx"}`, `{service="turn"}` |
-| Exact container instance | `{container=~".*api-gateway-core.*"}` |
+| Use case                                          | Preferred selector                                                                                                                                                                              |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All Hub logs from this stack                      | `{project="hub_dashboard"}`                                                                                                                                                                     |
+| Edge routing, TLS, public ingress, Loki edge path | `{service="caddy"}`                                                                                                                                                                             |
+| API request tracing, auth failures, API 5xx       | `{service="api-gateway-core"}`                                                                                                                                                                  |
+| Domain service debugging                          | `{service="topology-service"}`, `{service="alerts-service"}`, `{service="recordings-service"}`, `{service="watchlist-service"}`, `{service="reports-service"}`, `{service="analytics-service"}` |
+| MQTT and realtime transport                       | `{service="mqtt"}`, `{service="mqtt-bridge"}`, `{service="signaling"}`                                                                                                                          |
+| Media pipeline                                    | `{service="mediamtx"}`, `{service="turn"}`                                                                                                                                                      |
+| Exact container instance                          | `{container=~".*api-gateway-core.*"}`                                                                                                                                                           |
 
 Operational rule:
 

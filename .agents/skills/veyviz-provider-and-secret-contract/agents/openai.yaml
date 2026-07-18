@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Provider Contracts'
+  short_description: 'Integrate providers and secrets safely'
+  default_prompt: 'Add a Veyviz provider or webhook integration'

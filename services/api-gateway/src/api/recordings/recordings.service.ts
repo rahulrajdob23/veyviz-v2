@@ -3,6 +3,12 @@ import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { firstValueFrom } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
+import {
+  API_GATEWAY_INTERNAL_COMMANDS,
+  RECORDING_EXPORT_INTERNAL_COMMANDS,
+  type InternalCommandName,
+  parseApiGatewayCommandPayload,
+} from '@veyviz/contracts';
 
 type InternalMessage = {
   internalToken?: string;
@@ -14,9 +20,6 @@ type RecordingsListQuery = {
   camera?: string;
   cameraId?: string;
   cameraIds?: string[];
-  siteId?: string;
-  floorId?: string;
-  zoneId?: string;
   from?: number;
   to?: number;
 };
@@ -59,17 +62,16 @@ export class RecordingsService {
   }
 
   private async sendRecordings<TResponse>(
-    command:
-      | 'recordings.list'
-      | 'recordings.signed_url'
-      | 'recordings.get'
-      | 'recordings.delete',
+    command: InternalCommandName,
     payload: Record<string, unknown>,
   ): Promise<TResponse> {
     const client = this.createRecordingsClient();
     try {
       return await firstValueFrom(
-        client.send<TResponse>({ cmd: command }, payload),
+        client.send<TResponse>(
+          { cmd: command },
+          parseApiGatewayCommandPayload(command, payload),
+        ),
       );
     } finally {
       await Promise.resolve(client.close?.()).catch(() => undefined);
@@ -101,29 +103,30 @@ export class RecordingsService {
       user,
       sourceIp,
     );
-    const requestedCameraId = query.cameraId ?? query.camera;
-    const scopedCameraIds = this.intersectCameraScope(
-      requestedCameraId ? [requestedCameraId] : query.cameraIds,
-      allowedCameraIds,
-    );
-    if (scopedCameraIds?.length === 0) {
-      return {
-        data: [],
-        meta: {
-          page: query.page,
-          limit: query.limit,
-          total: 0,
-        },
-      };
+    if (allowedCameraIds && (query.cameraId || query.camera)) {
+      const requestedCameraId = (query.cameraId ?? query.camera)?.trim();
+      if (requestedCameraId && !allowedCameraIds.includes(requestedCameraId)) {
+        return {
+          data: [],
+          meta: {
+            page: query.page,
+            limit: query.limit,
+            total: 0,
+          },
+        };
+      }
     }
     const payload: RecordingsListMessage = this.withInternalToken({
       tenantId: this.requireTenant(tenantId),
       query: {
         ...query,
-        cameraIds: scopedCameraIds,
+        cameraIds: allowedCameraIds,
       },
     });
-    return this.sendRecordings('recordings.list', payload);
+    return this.sendRecordings(
+      API_GATEWAY_INTERNAL_COMMANDS.recordings.list,
+      payload,
+    );
   }
 
   async getSignedUrl(
@@ -145,7 +148,10 @@ export class RecordingsService {
       ttl,
       allowedCameraIds,
     });
-    return this.sendRecordings('recordings.signed_url', payload);
+    return this.sendRecordings(
+      API_GATEWAY_INTERNAL_COMMANDS.recordings.signedUrl,
+      payload,
+    );
   }
 
   async getMetadataForForensics(
@@ -165,27 +171,10 @@ export class RecordingsService {
       id,
       allowedCameraIds,
     });
-    return this.sendRecordings('recordings.get', payload);
-  }
-
-  async getMetadataForMobileExport(
-    id: string,
-    tenantId: string,
-    user?: RequestUser,
-    sourceIp?: string,
-  ) {
-    const allowedCameraIds = await this.resolveAllowedCameraIds(
-      tenantId,
-      'recording.signed_urls.export',
-      user,
-      sourceIp,
+    return this.sendRecordings(
+      API_GATEWAY_INTERNAL_COMMANDS.recordings.get,
+      payload,
     );
-    const payload: RecordingGetMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
-      id,
-      allowedCameraIds,
-    });
-    return this.sendRecordings('recordings.get', payload);
   }
 
   async getSignedUrlForForensics(
@@ -207,7 +196,10 @@ export class RecordingsService {
       ttl,
       allowedCameraIds,
     });
-    return this.sendRecordings('recordings.signed_url', payload);
+    return this.sendRecordings(
+      API_GATEWAY_INTERNAL_COMMANDS.recordings.signedUrl,
+      payload,
+    );
   }
 
   async delete(
@@ -227,7 +219,58 @@ export class RecordingsService {
       id,
       allowedCameraIds,
     });
-    return this.sendRecordings('recordings.delete', payload);
+    return this.sendRecordings(
+      API_GATEWAY_INTERNAL_COMMANDS.recordings.delete,
+      payload,
+    );
+  }
+
+  async requestExport(
+    recordingId: string,
+    idempotencyKey: string,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const allowedCameraIds = await this.resolveAllowedCameraIds(
+      tenantId,
+      'recording.signed_urls.export',
+      user,
+      sourceIp,
+    );
+    return this.sendRecordings(
+      RECORDING_EXPORT_INTERNAL_COMMANDS.request,
+      this.withInternalToken({
+        tenantId: this.requireTenant(tenantId),
+        principalId: user?.sub ?? '',
+        recordingId,
+        idempotencyKey,
+        allowedCameraIds: allowedCameraIds ?? [],
+      }),
+    );
+  }
+
+  async readExport(
+    jobId: string,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const allowedCameraIds = await this.resolveAllowedCameraIds(
+      tenantId,
+      'recording.signed_urls.export',
+      user,
+      sourceIp,
+    );
+    return this.sendRecordings(
+      RECORDING_EXPORT_INTERNAL_COMMANDS.read,
+      this.withInternalToken({
+        tenantId: this.requireTenant(tenantId),
+        principalId: user?.sub ?? '',
+        jobId,
+        allowedCameraIds: allowedCameraIds ?? [],
+      }),
+    );
   }
 
   private requireTenant(tenantId: string) {
@@ -267,30 +310,6 @@ export class RecordingsService {
         [user.sub, ...(user.principalIds ?? [])]
           .map((value) => value?.trim())
           .filter((value): value is string => Boolean(value)),
-      ),
-    );
-  }
-
-  private intersectCameraScope(
-    requestedCameraIds: string[] | undefined,
-    allowedCameraIds: string[] | undefined,
-  ) {
-    const requested = this.normalizeCameraIds(requestedCameraIds);
-    const allowed = this.normalizeCameraIds(allowedCameraIds);
-    if (allowedCameraIds === undefined) {
-      return requestedCameraIds === undefined ? undefined : requested;
-    }
-    if (requestedCameraIds === undefined) return allowed;
-    const allowedSet = new Set(allowed);
-    return requested.filter((cameraId) => allowedSet.has(cameraId));
-  }
-
-  private normalizeCameraIds(cameraIds?: string[]) {
-    return Array.from(
-      new Set(
-        (cameraIds ?? [])
-          .map((cameraId) => cameraId?.trim())
-          .filter((cameraId): cameraId is string => Boolean(cameraId)),
       ),
     );
   }

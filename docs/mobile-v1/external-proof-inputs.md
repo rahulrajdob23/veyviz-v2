@@ -1,5 +1,7 @@
 # Veyviz Mobile v1 External Proof Inputs
 
+Historical intake template only. Inputs do not cure the missing immutable-backend implementation.
+
 Status: blocked until operators provide these inputs and evidence references outside the repo.
 
 Do not commit secrets, tokens, certificates, passwords, provider payloads, private media, or raw plate values. Store durable evidence in approved artifacts and reference only safe IDs, timestamps, request IDs, and redacted screenshots/videos here or in the release handoff.

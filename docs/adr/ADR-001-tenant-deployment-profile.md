@@ -1,5 +1,10 @@
 # ADR-001 TenantDeploymentProfile
 
+> **Historical migration context.** Statements below about VM/Compose being the
+> current production shape describe the state when this ADR was written. The
+> migration is complete for production: `vevyiz-tenants` GKE via Cloud Build,
+> Terraform, and Helm is now authoritative.
+
 ## Status
 
 Final draft for phase 1 architecture freeze.

@@ -39,9 +39,6 @@ export class SecurityAuditInterceptor implements NestInterceptor {
       method: metadata.method,
       path: metadata.path,
       routeTemplate,
-      params: nonEmptyObject(req.params),
-      query: nonEmptyObject(req.query),
-      body: nonEmptyObject(req.body),
     };
 
     return next.handle().pipe(
@@ -118,12 +115,4 @@ export class SecurityAuditInterceptor implements NestInterceptor {
     }
     return 'mutation_request_failed';
   }
-}
-
-function nonEmptyObject(value: unknown) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return undefined;
-  }
-  const entries = Object.entries(value);
-  return entries.length ? Object.fromEntries(entries) : undefined;
 }

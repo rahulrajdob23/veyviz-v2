@@ -53,9 +53,12 @@ export function analyzeNativeLprCutoverSourceProof() {
       flagTrueRoutesToNative:
         /LPR_SERVICE_AUTHORITY_ENABLED/.test(source.gatewayRouter) &&
         /nativeOrScopedAnalytics/.test(source.gatewayRouter) &&
-        /lpr\.visit_sessions/.test(source.gatewayRouter) &&
-        (/lpr\.recognitions\.ingest/.test(source.gatewayRouter) ||
-          /nativeLpr\.recognitionsIngest/.test(source.gatewayRouter)),
+        hasNativeLprCommand(source.gatewayRouter, 'visitSessions', 'lpr.visit_sessions') &&
+        hasNativeLprCommand(
+          source.gatewayRouter,
+          'recognitionsIngest',
+          'lpr.recognitions.ingest',
+        ),
       flagFalseRoutesToAnalyticsCompatibility:
         /return analyticsCall\(\);/.test(source.gatewayRouter) &&
         /LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS/.test(source.gatewayRouter),
@@ -65,22 +68,28 @@ export function analyzeNativeLprCutoverSourceProof() {
         /@Post\('recognitions'\)/.test(source.gatewayController),
     },
     helm: {
-      productionAuthorityEnabled: /lpr-service-authority-enabled:\s*'true'/.test(source.helmVevyiz),
-      defaultAuthorityDisabled: /lpr-service-authority-enabled:\s*'false'/.test(source.helmValues),
+      productionAuthorityEnabled: /lpr-service-authority-enabled:\s*'true'/.test(
+        source.helmVevyiz,
+      ),
+      defaultAuthorityDisabled: /lpr-service-authority-enabled:\s*'false'/.test(
+        source.helmValues,
+      ),
       rollbackFallbackDisabled:
         /lpr-service-authority-fallback-to-analytics:\s*'false'/.test(source.helmVevyiz) &&
         /lpr-service-authority-fallback-to-analytics:\s*'false'/.test(source.helmValues),
-      lprLedgerDiscoveryPresent: /OPERATIONS_LEDGER_SERVICE_HOST:\s*operations-ledger-service/.test(
-        source.helmLprService,
-      ),
+      lprLedgerDiscoveryPresent:
+        /OPERATIONS_LEDGER_SERVICE_HOST:\s*operations-ledger-service/.test(
+          source.helmLprService,
+        ),
     },
     nativeLpr: {
       recognitionIngestNative: /@MessagePattern\(\{ cmd: 'lpr\.recognitions\.ingest' \}\)/.test(
         source.lprWrite,
       ),
       visitSessionsNative:
-        /@MessagePattern\(\{ cmd: 'lpr\.visit_sessions\.rebuild' \}\)/.test(source.lprWrite) &&
-        /async getLprVisitSessions/.test(source.lprRead),
+        /@MessagePattern\(\{ cmd: 'lpr\.visit_sessions\.rebuild' \}\)/.test(
+          source.lprWrite,
+        ) && /async getLprVisitSessions/.test(source.lprRead),
       vehiclePoliciesNative: /lpr\.vehicle_policies\.upsert/.test(source.lprWrite),
       purposesNative: /lpr\.purposes\.replace/.test(source.lprWrite),
       visitorLogsNative: /lpr\.visit_sessions\.visitor_log/.test(source.lprWrite),
@@ -150,6 +159,13 @@ function readRepoFile(file) {
     throw new Error(`Missing required proof source: ${file}`);
   }
   return readFileSync(absolute, 'utf8');
+}
+
+function hasNativeLprCommand(source, constantName, literalCommand) {
+  return (
+    new RegExp(`API_GATEWAY_INTERNAL_COMMANDS\\.nativeLpr\\.${constantName}`).test(source) ||
+    source.includes(literalCommand)
+  );
 }
 
 function main() {

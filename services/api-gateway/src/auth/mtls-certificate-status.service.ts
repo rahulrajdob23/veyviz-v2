@@ -1,6 +1,16 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
+import {
+  DEVICE_IDENTITY_COMMANDS,
+  SERVICE_CLIENT_IDENTITY_COMMANDS,
+} from '@veyviz/contracts';
 import { firstValueFrom } from 'rxjs';
+import { requireOwnerInternalToken } from '../common/owner-internal-token';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 
 type CertificateRow = {
@@ -21,16 +31,22 @@ type ServiceClientCertificateMessage = {
   internalToken?: string;
 };
 
+type ServiceClientRegistryRow = {
+  effectiveRuntimePermissions?: unknown;
+  grantedRuntimePermissions?: unknown;
+};
+
 @Injectable()
 export class MtlsCertificateStatusService {
   private readonly logger = new Logger(MtlsCertificateStatusService.name);
-  private readonly topologyClient: ClientProxy;
+  private readonly identityClient: ClientProxy;
 
   constructor() {
-    this.topologyClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
-      defaultHost: 'topology-service',
+    this.identityClient = createInternalTcpClient({
+      hostEnvKeys: ['DEVICE_IDENTITY_SERVICE_HOST'],
+      portEnvKeys: ['DEVICE_IDENTITY_SERVICE_PORT'],
+      defaultHost: 'device-identity-service',
+      defaultPort: 7012,
     });
   }
 
@@ -39,11 +55,14 @@ export class MtlsCertificateStatusService {
     deviceId: string,
     fingerprint: string,
   ) {
-    const response = (await this.sendTopology('device.certificate.active', {
-      tenantId,
-      id: deviceId,
-      internalToken: this.requireInternalToken(),
-    } satisfies DeviceCertificateMessage)) as { data?: CertificateRow };
+    const response = (await this.sendIdentity(
+      DEVICE_IDENTITY_COMMANDS.activeCertificate,
+      {
+        tenantId,
+        id: deviceId,
+        internalToken: this.requireInternalToken(),
+      } satisfies DeviceCertificateMessage,
+    )) as { data?: CertificateRow };
 
     this.assertActiveFingerprint(response?.data, fingerprint);
   }
@@ -53,8 +72,8 @@ export class MtlsCertificateStatusService {
     clientId: string,
     fingerprint: string,
   ) {
-    const response = (await this.sendTopology(
-      'service-client.certificates.list',
+    const response = (await this.sendIdentity(
+      SERVICE_CLIENT_IDENTITY_COMMANDS.listCertificates,
       {
         tenantId,
         clientId,
@@ -73,19 +92,44 @@ export class MtlsCertificateStatusService {
       matchedFingerprint: Boolean(matching),
       checkType: 'service-client',
     });
+
+    const registry = (await this.sendIdentity(
+      SERVICE_CLIENT_IDENTITY_COMMANDS.registryGet,
+      {
+        tenantId,
+        clientId,
+        internalToken: this.requireInternalToken(),
+      } satisfies ServiceClientCertificateMessage,
+    )) as { data?: ServiceClientRegistryRow };
+    return this.permissionList(
+      registry?.data?.effectiveRuntimePermissions ??
+        registry?.data?.grantedRuntimePermissions,
+    );
   }
 
-  private async sendTopology(cmd: string, payload: Record<string, unknown>) {
+  private async sendIdentity(cmd: string, payload: Record<string, unknown>) {
     try {
-      return await firstValueFrom(this.topologyClient.send({ cmd }, payload));
-    } catch {
+      return await firstValueFrom(this.identityClient.send({ cmd }, payload));
+    } catch (error) {
+      if (isConfirmedMissingCertificate(error)) {
+        this.logger.warn(
+          JSON.stringify({
+            event: 'mtls_certificate_status_rejected',
+            reason: 'active_certificate_missing',
+            checkType: cmd,
+          }),
+        );
+        throw new UnauthorizedException('mTLS certificate is not active');
+      }
       this.logger.warn(
         JSON.stringify({
-          event: 'mtls_certificate_status_lookup_failed',
+          event: 'mtls_certificate_authority_unavailable',
           checkType: cmd,
         }),
       );
-      throw new UnauthorizedException('mTLS certificate is not active');
+      throw new ServiceUnavailableException(
+        'mTLS certificate authority is unavailable',
+      );
     }
   }
 
@@ -138,7 +182,11 @@ export class MtlsCertificateStatusService {
   }
 
   private requireInternalToken() {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    const token = requireOwnerInternalToken(
+      'Device Identity',
+      'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
+      'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE',
+    );
     if (!token) {
       throw new UnauthorizedException(
         'mTLS certificate status check unavailable',
@@ -165,6 +213,18 @@ export class MtlsCertificateStatusService {
     return compact.toLowerCase();
   }
 
+  private permissionList(value: unknown): string[] {
+    if (!Array.isArray(value)) return [];
+    return Array.from(
+      new Set(
+        value
+          .filter((entry): entry is string => typeof entry === 'string')
+          .map((entry) => entry.trim())
+          .filter(Boolean),
+      ),
+    );
+  }
+
   private isExpired(value?: string | Date | null) {
     if (!value) {
       return false;
@@ -172,4 +232,29 @@ export class MtlsCertificateStatusService {
     const date = value instanceof Date ? value : new Date(value);
     return Number.isFinite(date.getTime()) && date <= new Date();
   }
+}
+
+function isConfirmedMissingCertificate(error: unknown) {
+  if (typeof error === 'string') {
+    return error.toLowerCase().includes('active certificate not found');
+  }
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as {
+    getStatus?: () => number;
+    status?: number;
+    statusCode?: number;
+    message?: string;
+    error?: string;
+    response?: { statusCode?: number; message?: string };
+  };
+  const status =
+    (typeof candidate.getStatus === 'function'
+      ? candidate.getStatus()
+      : undefined) ??
+    candidate.status ??
+    candidate.statusCode ??
+    candidate.response?.statusCode;
+  const message =
+    `${candidate.message ?? ''} ${candidate.error ?? ''} ${candidate.response?.message ?? ''}`.toLowerCase();
+  return status === 404 || message.includes('active certificate not found');
 }

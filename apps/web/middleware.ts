@@ -33,7 +33,6 @@ const PUBLIC_PATHS = [
   '/api/auth',
   '/api/legal/public',
   '/legal/docs',
-  '/mobile-preview',
   '/manifest.webmanifest',
   '/sw.js',
   '/offline.html',
@@ -66,11 +65,7 @@ function isServiceClientsApiPathname(pathname: string): boolean {
 }
 
 function shouldLocalizePath(pathname: string): boolean {
-  return (
-    !isPathMatch(pathname, '/api') &&
-    !isPathMatch(pathname, '/web-api') &&
-    !isPathMatch(pathname, '/mobile-preview')
-  );
+  return !isPathMatch(pathname, '/api') && !isPathMatch(pathname, '/web-api');
 }
 
 function parseOrigin(raw: string | undefined): string | undefined {

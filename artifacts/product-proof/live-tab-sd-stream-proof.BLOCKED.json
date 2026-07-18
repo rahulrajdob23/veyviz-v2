@@ -1,0 +1,13 @@
+{
+  "proof": "live-tab-sd-stream",
+  "status": "BLOCKED",
+  "liveTabSdProof": false,
+  "blockers": [
+    {
+      "id": "TPC_LIVE_TAB_SD_NOT_RUN",
+      "owner": "TPC browser live stream lane",
+      "evidence": "No browser Live tab SD proof was run from codex/tpc-final-integration.",
+      "nextAction": "Run scoped browser Live tab proof after deployment and capture SD variant, auth, publisher state, and denial for unscoped users."
+    }
+  ]
+}

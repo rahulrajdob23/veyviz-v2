@@ -356,16 +356,12 @@ function validateTopologyConfigContracts(documents) {
     return issues;
   }
 
-  const mongoDatabase = String(topologyConfig?.data?.MONGO_DATABASE ?? '').trim();
-  const mongoDb = String(topologyConfig?.data?.MONGO_DB ?? '').trim();
+  const mongoDb = String(topologyConfig?.data?.TOPOLOGY_MONGO_DB ?? '').trim();
   if (!mongoDb) {
     issues.push(
-      'topology-service-config must define MONGO_DB because topology-service and bootstrap code read MONGO_DB, not only MONGO_DATABASE',
+      'topology-service-config must define TOPOLOGY_MONGO_DB for service-owned database authority',
     );
     return issues;
-  }
-  if (mongoDatabase && mongoDb !== mongoDatabase) {
-    issues.push('topology-service-config MONGO_DB must match MONGO_DATABASE');
   }
 
   return issues;
@@ -380,7 +376,7 @@ function validateTopologyDeviceCaContracts(documents) {
   const topologySecrets = documents.find(
     (document) =>
       document?.kind === 'SecretProviderClass' &&
-      document?.metadata?.name === 'topology-service-secret-manager-placeholder',
+      document?.metadata?.name === 'topology-service-secret-manager-owner-v2',
   );
 
   if (!topologyDeployment && !topologySecrets) {
@@ -840,6 +836,10 @@ function validateNetworkPolicyContracts(documents) {
       document?.kind === 'NetworkPolicy' &&
       document?.metadata?.name === 'platform-core-ingress-boundary',
   );
+  const iamPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' && document?.metadata?.name === 'iam-service-boundary',
+  );
 
   if (
     platformCorePolicy &&
@@ -865,6 +865,36 @@ function validateNetworkPolicyContracts(documents) {
   ) {
     issues.push(
       'platform-core-ingress-boundary must allow alerts-service to reach topology-service on TCP 7001 for AI rule alert camera fallback',
+    );
+  }
+
+  if (
+    platformCorePolicy &&
+    !allowsIngressFromPodOnPort(platformCorePolicy, 'device-identity-service', 7001)
+  ) {
+    issues.push(
+      'platform-core-ingress-boundary must allow device-identity-service to reach topology-service on TCP 7001 for tenant-scoped identity reference validation',
+    );
+  }
+
+  if (iamPolicy && !allowsIngressFromPodOnPort(iamPolicy, 'device-identity-service', 7013)) {
+    issues.push(
+      'iam-service-boundary must allow device-identity-service to reach iam-service on TCP 7013 for durable enrolled-device runtime authorization',
+    );
+  }
+
+  if (platformCorePolicy && !allowsIngressFromPodOnPort(platformCorePolicy, 'iam-service', 7001)) {
+    issues.push(
+      'platform-core-ingress-boundary must allow iam-service to reach topology-service on TCP 7001 for authoritative camera-scope resolution',
+    );
+  }
+
+  if (
+    platformCorePolicy &&
+    !allowsIngressFromPodOnPort(platformCorePolicy, 'topology-service', 7012)
+  ) {
+    issues.push(
+      'platform-core-ingress-boundary must allow topology-service to reach device-identity-service on TCP 7012 for tenant-scoped runtime identity snapshots',
     );
   }
 
@@ -900,6 +930,11 @@ function validateNetworkPolicyContracts(documents) {
   ) {
     issues.push(
       'analytics-ingress-boundary must allow operations-ledger-service to reach analytics-service on TCP 7001 for operations-ledger compatibility reads',
+    );
+  }
+  if (analyticsPolicy && !allowsIngressFromPodOnPort(analyticsPolicy, 'lpr-service', 7001)) {
+    issues.push(
+      'analytics-ingress-boundary must allow lpr-service to reach analytics-service on TCP 7001 for versioned LPR summary facts',
     );
   }
 
@@ -1132,55 +1167,35 @@ function validateLiveStreamPolicyContracts(documents) {
   if (!apiGatewayCoreConfig) {
     return issues;
   }
-
-  const bridgeBase = String(apiGatewayCoreConfig?.data?.MQTT_BRIDGE_INTERNAL_BASE ?? '').trim();
-  if (bridgeBase !== 'http://mqtt-bridge:4000') {
+  const ownerBase = String(apiGatewayCoreConfig?.data?.RUNTIME_CONFIG_OWNER_BASE_URL ?? '').trim();
+  if (ownerBase !== 'http://runtime-config-controller:4012') {
     issues.push(
-      'api-gateway-core-config must define MQTT_BRIDGE_INTERNAL_BASE=http://mqtt-bridge:4000 for stream-policy publish',
+      'api-gateway-core-config must route camera stream-policy writes to Runtime Config owner',
     );
   }
 
-  const timeoutMs = Number(
-    apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_PUBLISH_TIMEOUT_MS ?? 0,
+  const deployment = documents.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'runtime-config-controller',
   );
-  if (!Number.isFinite(timeoutMs) || timeoutMs < 100 || timeoutMs > 2000) {
-    issues.push(
-      'api-gateway-core-config CAMERA_STREAM_POLICY_PUBLISH_TIMEOUT_MS must stay between 100 and 2000 so stream-policy writes do not exceed the web BFF timeout',
-    );
-  }
-
-  const retries = Number(apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_PUBLISH_RETRIES ?? 0);
-  if (!Number.isFinite(retries) || retries < 0 || retries > 2) {
-    issues.push(
-      'api-gateway-core-config CAMERA_STREAM_POLICY_PUBLISH_RETRIES must be between 0 and 2 because transient MQTT recovery is handled by background publish retry',
-    );
-  }
-
-  const backgroundRetries = Number(
-    apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_BACKGROUND_RETRIES ?? 0,
+  const env = Object.fromEntries(
+    (deployment?.spec?.template?.spec?.containers?.[0]?.env ?? []).map((entry) => [
+      entry.name,
+      entry.value,
+    ]),
   );
-  if (!Number.isFinite(backgroundRetries) || backgroundRetries < 10) {
-    issues.push(
-      'api-gateway-core-config CAMERA_STREAM_POLICY_BACKGROUND_RETRIES must be at least 10 so transient MQTT bridge recovery is retried after durable stream-policy writes',
-    );
-  }
-
-  const backgroundDelayMs = Number(
-    apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_BACKGROUND_RETRY_DELAY_MS ?? 0,
-  );
-  if (!Number.isFinite(backgroundDelayMs) || backgroundDelayMs < 100 || backgroundDelayMs > 5000) {
-    issues.push(
-      'api-gateway-core-config CAMERA_STREAM_POLICY_BACKGROUND_RETRY_DELAY_MS must stay between 100 and 5000',
-    );
-  }
-
-  const backgroundTimeoutMs = Number(
-    apiGatewayCoreConfig?.data?.CAMERA_STREAM_POLICY_BACKGROUND_TIMEOUT_MS ?? 0,
-  );
-  if (!Number.isFinite(backgroundTimeoutMs) || backgroundTimeoutMs < 3000) {
-    issues.push(
-      'api-gateway-core-config CAMERA_STREAM_POLICY_BACKGROUND_TIMEOUT_MS must be at least 3000 for background stream-policy publish recovery',
-    );
+  for (const [key, expected] of [
+    [
+      'RUNTIME_CONFIG_INTERNAL_TOKEN_FILE',
+      '/run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN',
+    ],
+    ['AI_REDIS_URL_FILE', '/run/secrets/veyviz/AI_REDIS_URL'],
+    ['MQTT_BRIDGE_INTERNAL_BASE', 'http://mqtt-bridge:4000'],
+    ['MQTT_BRIDGE_INTERNAL_TOKEN_FILE', '/run/secrets/veyviz/MQTT_BRIDGE_INTERNAL_TOKEN'],
+  ]) {
+    if (env[key] !== expected) {
+      issues.push(`runtime-config-controller must define ${key}=${expected}`);
+    }
   }
 
   return issues;
@@ -1327,6 +1342,11 @@ function validateMediaMtxContracts(documents) {
   const signalingConfig = documents.find(
     (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'signaling-config',
   );
+  const keycloakLiveVideoTokenIngress = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'platform-core-keycloak-token-ingress-from-mqtt-bridge',
+  );
   const liveVideoSecrets = documents.find(
     (document) =>
       document?.kind === 'SecretProviderClass' &&
@@ -1340,6 +1360,11 @@ function validateMediaMtxContracts(documents) {
     (document) =>
       document?.kind === 'NetworkPolicy' &&
       document?.metadata?.name === 'live-video-private-first-boundary',
+  );
+  const liveVideoEgressPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'live-video-egress-boundary',
   );
   if (!mediaMtxConfig) {
     return issues;
@@ -1424,7 +1449,57 @@ function validateMediaMtxContracts(documents) {
         `mediamtx Deployment must configure MTX_WEBRTCICESERVERS2_0_URL as ${expectedMediaMtxTurnUrl || 'turn:<turn external IP>:3478?transport=tcp'} so it does not depend on missing external DNS`,
       );
     }
+    if (
+      turnExternalIp &&
+      !networkPolicyHasIpBlockPort(
+        liveVideoEgressPolicy,
+        'egress',
+        `${turnExternalIp}/32`,
+        3478,
+        'TCP',
+      )
+    ) {
+      issues.push(
+        'live-video-egress-boundary must allow TCP 3478 to the exact TURN external IP used by MediaMTX',
+      );
+    }
     const iceTurns = String(signalingConfig?.data?.ICE_TURNS ?? '');
+    const signalingKeycloakBase = String(signalingConfig?.data?.KEYCLOAK_BASE_URL ?? '');
+    const signalingIssuer = String(signalingConfig?.data?.KEYCLOAK_ISSUER ?? '');
+    const signalingJwksUrl = String(signalingConfig?.data?.KEYCLOAK_JWKS_URL ?? '');
+    const signalingCanReachKeycloak = (keycloakLiveVideoTokenIngress?.spec?.ingress ?? []).some(
+      (rule) =>
+        (rule?.ports ?? []).some(
+          (port) => port?.protocol === 'TCP' && Number(port?.port) === 8080,
+        ) &&
+        (rule?.from ?? []).some(
+          (peer) => peer?.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'signaling',
+        ),
+    );
+    if (!signalingCanReachKeycloak) {
+      issues.push(
+        'Keycloak token ingress must allow signaling TCP 8080 for mobile ICE bearer verification',
+      );
+    }
+    if (signalingKeycloakBase !== 'http://keycloak:8080/keycloak') {
+      issues.push(
+        'signaling-config KEYCLOAK_BASE_URL must use the in-cluster Keycloak HTTP service',
+      );
+    }
+    if (!/^https:\/\/[^/]+\/keycloak\/realms\/[A-Za-z0-9._-]+$/.test(signalingIssuer)) {
+      issues.push(
+        'signaling-config KEYCLOAK_ISSUER must use the public tenant issuer so native bearer tokens verify',
+      );
+    }
+    if (
+      !/^http:\/\/keycloak:8080\/keycloak\/realms\/[A-Za-z0-9._-]+\/protocol\/openid-connect\/certs$/.test(
+        signalingJwksUrl,
+      )
+    ) {
+      issues.push(
+        'signaling-config KEYCLOAK_JWKS_URL must use the in-cluster tenant JWKS endpoint',
+      );
+    }
     if (turnExternalIp && !iceTurns.includes(`turn:${turnExternalIp}:3478?transport=tcp`)) {
       issues.push(
         'signaling-config ICE_TURNS must include the public TURN external IP TCP URI for browser fallback without external DNS dependency',
@@ -1743,6 +1818,12 @@ function validateServiceDiscoveryContracts(documents) {
     const topologyPort = String(analyticsConfig?.data?.TOPOLOGY_SERVICE_PORT ?? '').trim();
     const topologyTls = String(analyticsConfig?.data?.TOPOLOGY_SERVICE_TLS_ENABLED ?? '').trim();
     const alertsTls = String(analyticsConfig?.data?.ALERTS_SERVICE_TLS_ENABLED ?? '').trim();
+    const lprAuthorityEnabled = String(
+      analyticsConfig?.data?.LPR_SERVICE_AUTHORITY_ENABLED ?? '',
+    ).trim();
+    const lprHost = String(analyticsConfig?.data?.LPR_SERVICE_HOST ?? '').trim();
+    const lprPort = String(analyticsConfig?.data?.LPR_SERVICE_PORT ?? '').trim();
+    const lprTls = String(analyticsConfig?.data?.LPR_SERVICE_TLS_ENABLED ?? '').trim();
     const analyticsContainer = findContainer(analyticsDeployment, 'analytics-service');
     if (topologyHost !== 'topology-service') {
       issues.push(
@@ -1762,6 +1843,26 @@ function validateServiceDiscoveryContracts(documents) {
     if (alertsTls.length === 0) {
       issues.push(
         'analytics-service-config must define ALERTS_SERVICE_TLS_ENABLED so analytics alert publishing does not inherit the wrong global internal TCP TLS mode',
+      );
+    }
+    if (lprAuthorityEnabled.length === 0) {
+      issues.push(
+        'analytics-service-config must define LPR_SERVICE_AUTHORITY_ENABLED so AI-rule LPR events use the selected write authority',
+      );
+    }
+    if (lprHost !== 'lpr-service') {
+      issues.push(
+        'analytics-service-config must define LPR_SERVICE_HOST=lpr-service for authoritative AI-rule LPR materialization',
+      );
+    }
+    if (lprPort !== '7001') {
+      issues.push(
+        'analytics-service-config must define LPR_SERVICE_PORT=7001 for authoritative AI-rule LPR materialization',
+      );
+    }
+    if (lprTls.length === 0) {
+      issues.push(
+        'analytics-service-config must define LPR_SERVICE_TLS_ENABLED so analytics uses the LPR service transport contract',
       );
     }
     const operationsLedgerHost = String(
@@ -1886,9 +1987,9 @@ function validateOperationsLedgerOwnerContracts(documents) {
       'operations-ledger-service Deployment must contain operations-ledger-service container',
     );
   }
-  if (container && !containerHasExplicitEnv(container, 'MONGO_URI_FILE')) {
+  if (container && !containerHasExplicitEnv(container, 'OPERATIONS_LEDGER_MONGO_URI_FILE')) {
     issues.push(
-      'operations-ledger-service must mount MONGO_URI_FILE from Secret Manager CSI for private DB ownership',
+      'operations-ledger-service must mount OPERATIONS_LEDGER_MONGO_URI_FILE from Secret Manager CSI for private DB ownership',
     );
   }
   if (config) {
@@ -2058,6 +2159,23 @@ function networkPolicyHasIpBlockPortRange(policy, direction, cidr, port, endPort
   });
 }
 
+function networkPolicyHasIpBlockPort(policy, direction, cidr, port, protocol) {
+  const rules = Array.isArray(policy?.spec?.[direction]) ? policy.spec[direction] : [];
+  const peerKey = direction === 'egress' ? 'to' : 'from';
+  return rules.some((rule) => {
+    const peers = Array.isArray(rule?.[peerKey]) ? rule[peerKey] : [];
+    const peerMatches = peers.some((peer) => String(peer?.ipBlock?.cidr ?? '') === cidr);
+    if (!peerMatches) return false;
+
+    const ports = Array.isArray(rule?.ports) ? rule.ports : [];
+    return ports.some(
+      (entry) =>
+        Number(entry?.port) === port &&
+        String(entry?.protocol ?? 'TCP').toUpperCase() === protocol.toUpperCase(),
+    );
+  });
+}
+
 function networkPolicyHasIpBlockProtocolAnyPort(policy, direction, cidr, protocol) {
   const rules = Array.isArray(policy?.spec?.[direction]) ? policy.spec[direction] : [];
   const peerKey = direction === 'egress' ? 'to' : 'from';
@@ -2158,19 +2276,19 @@ function validateApiGatewayRouteGroups(documents) {
 
 function validateInternalServiceTokenContract(documents) {
   const issues = [];
-  const sharedTokenWorkloads = [
-    'api-gateway-core',
-    'api-gateway-alerts',
-    'alerts-service',
-    'analytics-service',
-    'recordings-service',
-    'watchlist-service',
-    'reports-service',
-    'topology-service',
-    'live-video',
-  ];
+  const sharedTokenWorkloads = new Map([
+    ['api-gateway-core', '-api-internal-service-token/versions'],
+    ['api-gateway-alerts', '-api-internal-service-token/versions'],
+    ['alerts-service', '-api-internal-service-token/versions'],
+    ['analytics-service', '-api-internal-service-token/versions'],
+    ['recordings-service', '-api-internal-service-token/versions'],
+    ['watchlist-service', '-api-internal-service-token/versions'],
+    ['reports-service', '-api-internal-service-token/versions'],
+    ['topology-service', '-api-internal-service-token/versions'],
+    ['live-video', '-live-video-internal-service-token/versions'],
+  ]);
 
-  for (const workload of sharedTokenWorkloads) {
+  for (const [workload, expectedToken] of sharedTokenWorkloads) {
     const secretProviderClass = documents.find(
       (document) =>
         document?.kind === 'SecretProviderClass' &&
@@ -2186,9 +2304,23 @@ function validateInternalServiceTokenContract(documents) {
       issues.push(`${secretProviderClass.metadata.name} does not mount INTERNAL_SERVICE_TOKEN`);
       continue;
     }
-    if (!internalTokenLine.includes('-api-internal-service-token/versions')) {
+    if (!internalTokenLine.includes(expectedToken)) {
       issues.push(
-        `${secretProviderClass.metadata.name} must mount the shared api-internal-service-token for internal RPC auth`,
+        `${secretProviderClass.metadata.name} must mount ${expectedToken} for internal RPC auth`,
+      );
+    }
+  }
+
+  const forensicsDependencySecrets = documents.find(
+    (document) =>
+      document?.kind === 'SecretProviderClass' &&
+      document?.metadata?.name === 'forensics-dependency-facade-secrets-owner-v2',
+  );
+  if (forensicsDependencySecrets) {
+    const secretsText = String(forensicsDependencySecrets?.spec?.parameters?.secrets ?? '');
+    if (!secretsText.includes('-api-internal-service-token/versions')) {
+      issues.push(
+        'forensics-dependency-facade-secrets-owner-v2 must mount shared internal auth for its fixed command adapter',
       );
     }
   }

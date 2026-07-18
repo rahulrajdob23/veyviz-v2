@@ -18,11 +18,18 @@ describe('AnalyticsDomainService operations ledger messages', () => {
       {} as never,
       operationsLedger as never,
       {} as never,
+      {} as never,
     );
   }
 
   function makeServiceWithRuntime(runtime: Record<string, jest.Mock>) {
-    return new AnalyticsDomainService({} as never, runtime as never, {} as never, {} as never);
+    return new AnalyticsDomainService(
+      {} as never,
+      runtime as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
   }
 
   function makeServiceWithDashboardReadModel(dashboardReadModel: Record<string, jest.Mock>) {
@@ -31,6 +38,7 @@ describe('AnalyticsDomainService operations ledger messages', () => {
       {} as never,
       {} as never,
       dashboardReadModel as never,
+      {} as never,
     );
   }
 
@@ -40,8 +48,48 @@ describe('AnalyticsDomainService operations ledger messages', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   }
+
+  function makeServiceWithOperationalTelemetry(telemetry: Record<string, jest.Mock>) {
+    return new AnalyticsDomainService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      telemetry as never,
+    );
+  }
+
+  it('owns heartbeat ingest and live camera reads in analytics-core', async () => {
+    const telemetry = {
+      ingestHeartbeat: jest.fn().mockResolvedValue({ ok: true }),
+      listLiveCameras: jest.fn().mockResolvedValue([{ id: 'cam-1' }]),
+    };
+    const service = makeServiceWithOperationalTelemetry(telemetry);
+    const heartbeat = {
+      internalToken: 'test-token',
+      tenantId: ' tenant-a ',
+      body: { tenantId: 'tenant-a', agentId: 'agent-1' },
+    };
+
+    await expect(service.agentsHeartbeatIngest(heartbeat)).resolves.toEqual({ ok: true });
+    await expect(
+      service.liveCameras({
+        internalToken: 'test-token',
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+      }),
+    ).resolves.toEqual([{ id: 'cam-1' }]);
+
+    expect(telemetry.ingestHeartbeat).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a', body: heartbeat.body }),
+    );
+    expect(telemetry.listLiveCameras).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a', siteId: 'site-a' }),
+    );
+  });
 
   it('forwards operations ledger event queries with tenant and camera scope', async () => {
     const operationsLedger = {

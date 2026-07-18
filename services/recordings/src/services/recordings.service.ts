@@ -4,9 +4,12 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types, isValidObjectId } from 'mongoose';
+import { spawn } from 'node:child_process';
+import { PassThrough } from 'node:stream';
 import { RecordingEntity } from '../models/recording.model';
 import { RecordingListQuery } from '../dto/common';
 import { paginate } from '../db/paginate';
@@ -16,6 +19,7 @@ import { StorageService } from './storage.service';
 import { RecordingIngestInput } from '../dto/media.dto';
 import { normalizeId, normalizeString } from '../utils/normalize';
 import { parseGcsUrl, sanitizeObjectKey } from '../utils/storage';
+import { RecordingsMediaOwnerService } from './media-owner.service';
 
 type ScopedRecordingListQuery = RecordingListQuery & {
   cameraIds?: string[];
@@ -30,22 +34,25 @@ export class RecordingsService {
     private readonly recordingModel: Model<RecordingEntity>,
     private readonly vaultService: VaultService,
     private readonly storage: StorageService,
+    private readonly mediaOwner?: RecordingsMediaOwnerService,
   ) {}
 
   async ingest(dto: RecordingIngestInput, tenantId: string) {
+    if (!this.mediaOwner) {
+      throw new ServiceUnavailableException('recording media owner policy is unavailable');
+    }
+    this.mediaOwner.assertIngestAllowed(dto);
     const normalizedTenantId = this.requireTenantId(tenantId, 'recording ingest');
     if (!dto?.recordingId) {
       throw new BadRequestException('recordingId is required');
     }
-    const cameraId = normalizeId(dto.camera?.id) ?? dto.camera?.id;
+    const rawCameraId = normalizeId(dto.camera?.id) ?? dto.camera?.id;
     const floorId = normalizeId(dto.floor?.id) ?? dto.floor?.id;
     const zoneId = normalizeId(dto.zone?.id) ?? dto.zone?.id;
-    const siteId = normalizeId(
-      typeof dto.metadata?.siteId === 'string' ? dto.metadata.siteId : undefined,
-    );
-    if (!cameraId || !floorId || !zoneId) {
+    if (!rawCameraId || !floorId || !zoneId) {
       throw new BadRequestException('camera.id, floor.id and zone.id are required');
     }
+    const cameraId = this.resolveCanonicalCameraId(rawCameraId, floorId);
     if (dto.time?.start === undefined || dto.time?.end === undefined) {
       throw new BadRequestException('recording time start/end are required');
     }
@@ -76,7 +83,6 @@ export class RecordingsService {
           id: dto.recordingId,
           cameraId,
           cameraName: normalizeString(dto.camera?.name) ?? dto.camera.id,
-          siteId,
           floorId,
           floorName: normalizeString(dto.floor?.name) ?? dto.floor.id,
           zoneId,
@@ -98,6 +104,15 @@ export class RecordingsService {
     return { id: doc?.id ?? dto.recordingId };
   }
 
+  private resolveCanonicalCameraId(cameraId: string, floorId: string) {
+    const normalizedCameraId = normalizeId(cameraId) ?? cameraId;
+    const normalizedFloorId = normalizeId(floorId) ?? floorId;
+    if (/^cam-[A-Za-z0-9]+$/i.test(normalizedCameraId)) {
+      return `${normalizedFloorId}-${normalizedCameraId}`;
+    }
+    return normalizedCameraId;
+  }
+
   async list(query: ScopedRecordingListQuery, tenantId?: string) {
     const { page, limit, camera, cameraId, from, to } = query;
     const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
@@ -114,27 +129,14 @@ export class RecordingsService {
       filter.cameraId = normalizedCameraIds.length > 0 ? { $in: normalizedCameraIds } : { $in: [] };
     }
 
-    const siteId = normalizeId(query.siteId);
-    if (siteId && siteId !== 'all') {
-      filter.siteId = siteId;
-    }
-    const floorId = normalizeId(query.floorId);
-    if (floorId && floorId !== 'all') {
-      filter.floorId = floorId;
-    }
-    const zoneId = normalizeId(query.zoneId);
-    if (zoneId && zoneId !== 'all') {
-      filter.zoneId = zoneId;
-    }
-
-    if (from !== undefined) {
+    if (from) {
       filter.tEnd = {
         ...(filter.tEnd as Record<string, unknown> | undefined),
         $gte: from,
       };
     }
 
-    if (to !== undefined) {
+    if (to) {
       filter.tStart = {
         ...(filter.tStart as Record<string, unknown> | undefined),
         $lte: to,
@@ -145,7 +147,7 @@ export class RecordingsService {
       page,
       limit,
       filter,
-      sort: { tStart: -1, id: -1 },
+      sort: { tStart: -1 },
     });
 
     const data = pageResult.data.map((record) =>
@@ -227,6 +229,10 @@ export class RecordingsService {
     if (!bucket) {
       throw new BadRequestException(`Recording ${record.id ?? id} does not have a storage bucket`);
     }
+    if (!this.mediaOwner) {
+      throw new ServiceUnavailableException('recording media owner policy is unavailable');
+    }
+    this.mediaOwner.assertReadAllowed(bucket);
     const objectKey = record.vaultKey
       ? await this.resolveTenantScopedStorageObjectKey(
           normalizedTenantId,
@@ -250,6 +256,80 @@ export class RecordingsService {
     };
   }
 
+  async getThumbnailMetadata(id: string, tenantId?: string, allowedCameraIds?: string[]) {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
+    const record = await this.findRecording(id, normalizedTenantId);
+    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
+    if (!bucket) {
+      throw new BadRequestException(`Recording ${record.id ?? id} does not have a storage bucket`);
+    }
+    if (!this.mediaOwner) {
+      throw new ServiceUnavailableException('recording media owner policy is unavailable');
+    }
+    this.mediaOwner.assertReadAllowed(bucket);
+    this.ensureThumbnailGenerationAllowed(bucket, record.id ?? id);
+    const mediaObjectKey = record.vaultKey
+      ? await this.resolveTenantScopedStorageObjectKey(
+          normalizedTenantId,
+          bucket,
+          record.vaultKey,
+          'recording media',
+        )
+      : undefined;
+    if (!mediaObjectKey) {
+      throw new BadRequestException(`Recording ${record.id ?? id} does not have media object key`);
+    }
+
+    const canonicalId = record.id ?? (record._id ? record._id.toString() : id);
+    const storedThumbnailKey = this.isTenantScopedObjectKey(normalizedTenantId, record.thumbnailKey)
+      ? record.thumbnailKey
+      : undefined;
+    const storedThumbnailBucket =
+      record.thumbnailBucket === bucket ? record.thumbnailBucket : undefined;
+    if (
+      storedThumbnailKey &&
+      storedThumbnailBucket &&
+      (await this.storage.hasObject(storedThumbnailBucket, storedThumbnailKey))
+    ) {
+      return this.buildThumbnailMetadata(
+        canonicalId,
+        normalizedTenantId,
+        record.cameraId,
+        storedThumbnailBucket,
+        storedThumbnailKey,
+      );
+    }
+
+    const thumbnailKey = this.thumbnailKeyFromMediaKey(mediaObjectKey);
+    const tenantScopedThumbnailKey = this.requireTenantScopedObjectKey(
+      normalizedTenantId,
+      bucket,
+      thumbnailKey,
+      'recording thumbnail',
+    );
+    if (!(await this.storage.hasObject(bucket, tenantScopedThumbnailKey))) {
+      await this.generateAndStoreThumbnail(bucket, mediaObjectKey, tenantScopedThumbnailKey);
+    }
+    await this.recordingModel
+      .updateOne(
+        { tenantId: normalizedTenantId, id: canonicalId },
+        {
+          thumbnailBucket: bucket,
+          thumbnailKey: tenantScopedThumbnailKey,
+          thumbnailGeneratedAt: Date.now(),
+        },
+      )
+      .exec();
+
+    return this.buildThumbnailMetadata(
+      canonicalId,
+      normalizedTenantId,
+      record.cameraId,
+      bucket,
+      tenantScopedThumbnailKey,
+    );
+  }
   async get(id: string, tenantId?: string, allowedCameraIds?: string[]) {
     const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
     const record = await this.findRecording(id, normalizedTenantId);
@@ -366,6 +446,130 @@ export class RecordingsService {
     );
   }
 
+  private buildThumbnailMetadata(
+    id: string,
+    tenantId: string,
+    cameraId: string | undefined,
+    bucket: string,
+    objectKey: string,
+  ) {
+    return {
+      id,
+      tenantId,
+      cameraId,
+      bucket,
+      objectKey,
+      contentType: 'image/jpeg',
+      fileName: this.fileNameFromObjectKey(objectKey, `${id}-thumbnail.jpg`),
+    };
+  }
+
+  private thumbnailKeyFromMediaKey(objectKey: string) {
+    const cleaned = objectKey.replace(/^\/+/, '').replace(/^\.[/\\]+/, '');
+    const parts = cleaned.split('/').filter(Boolean);
+    parts.pop();
+    return [...parts, 'thumbnail.jpg'].join('/');
+  }
+
+  private ensureThumbnailGenerationAllowed(bucket: string, recordingId: string) {
+    const currentBucket = process.env.GCS_RECORDINGS_BUCKET?.trim();
+    if (currentBucket && bucket !== currentBucket) {
+      this.logger.warn(
+        `Recording ${recordingId} thumbnail unavailable because the media is not in the current recordings bucket`,
+      );
+      throw new NotFoundException(`Recording ${recordingId} thumbnail unavailable`);
+    }
+  }
+
+  private async generateAndStoreThumbnail(
+    bucket: string,
+    mediaObjectKey: string,
+    thumbnailObjectKey: string,
+  ) {
+    if (!this.storage.isEnabled()) {
+      throw new ServiceUnavailableException('Storage not configured');
+    }
+
+    const input = await this.storage.createReadStream(bucket, mediaObjectKey);
+    const thumbnail = await this.extractJpegThumbnail(input);
+    await this.storage.saveBuffer(bucket, thumbnailObjectKey, thumbnail, 'image/jpeg');
+  }
+
+  private extractJpegThumbnail(input: NodeJS.ReadableStream): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      const ffmpeg = spawn('ffmpeg', [
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-i',
+        'pipe:0',
+        '-frames:v',
+        '1',
+        '-vf',
+        'scale=320:-1',
+        '-f',
+        'image2pipe',
+        '-vcodec',
+        'mjpeg',
+        'pipe:1',
+      ]);
+      const outputChunks: Buffer[] = [];
+      const errorChunks: Buffer[] = [];
+      const inputPipe = new PassThrough();
+      let settled = false;
+
+      const fail = (error: unknown) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        const message = error instanceof Error ? error.message : String(error);
+        const readable = input as NodeJS.ReadableStream & { destroy?: (error?: Error) => void };
+        readable.destroy?.(error instanceof Error ? error : new Error(message));
+        inputPipe.destroy();
+        ffmpeg.stdin.destroy();
+        if (!ffmpeg.killed) {
+          ffmpeg.kill('SIGKILL');
+        }
+        reject(
+          new ServiceUnavailableException(
+            `recording thumbnail generation failed${message ? `: ${message}` : ''}`,
+          ),
+        );
+      };
+
+      input.on('error', fail);
+      inputPipe.on('error', fail);
+      ffmpeg.stdin.on('error', (error: NodeJS.ErrnoException) => {
+        if (!settled && error.code !== 'EPIPE') {
+          fail(error);
+        }
+      });
+      input.pipe(inputPipe).pipe(ffmpeg.stdin);
+
+      ffmpeg.stdout.on('data', (chunk: Buffer) => outputChunks.push(chunk));
+      ffmpeg.stderr.on('data', (chunk: Buffer) => errorChunks.push(chunk));
+      ffmpeg.on('error', fail);
+      ffmpeg.on('close', (code) => {
+        if (settled) {
+          return;
+        }
+        const output = Buffer.concat(outputChunks);
+        if (code === 0 && output.length > 0) {
+          settled = true;
+          resolve(output);
+          return;
+        }
+        settled = true;
+        const message = Buffer.concat(errorChunks).toString('utf8').trim();
+        reject(
+          new ServiceUnavailableException(
+            `recording thumbnail generation failed${message ? `: ${message}` : ''}`,
+          ),
+        );
+      });
+    });
+  }
   private ensureCameraAllowed(cameraId: string, allowedCameraIds?: string[]): void {
     if (!Array.isArray(allowedCameraIds)) {
       return;

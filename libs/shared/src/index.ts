@@ -19,6 +19,7 @@ export * from './config/dashboard';
 export * from './domain/zone';
 export * from './config/timeline';
 export * from './config/secret-env';
+export * from './config/service-mongo';
 export * from './domain/history';
 export * from './domain/alert-type';
 export * from './domain/permission-catalog';

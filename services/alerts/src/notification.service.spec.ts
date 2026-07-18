@@ -13,12 +13,42 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import nodemailer from 'nodemailer';
 import twilio from 'twilio';
+import { DeliveryProviderError, DELIVERY_PROVIDERS } from '@veyviz/shared';
 import { NotificationService } from './notification.service';
 
 describe('NotificationService provider secrets', () => {
   afterEach(() => {
     jest.clearAllMocks();
+    jest.restoreAllMocks();
+    delete (global as unknown as { fetch?: unknown }).fetch;
   });
+
+  const configFrom = (values: Record<string, string | undefined>) =>
+    ({
+      get: (key: string) => values[key],
+    }) as never;
+
+  const alertEvent = (overrides: Record<string, unknown> = {}) =>
+    ({
+      tenantId: 'tenant-a',
+      id: 'alert-1',
+      deviceId: 'cam-1',
+      type: 'crowd_threshold_exceeded',
+      category: 'operational',
+      severity: 'critical',
+      level: 'critical',
+      message: 'Crowd threshold exceeded',
+      createdAt: '2026-07-04T08:00:00.000Z',
+      notifications: {
+        whatsapp: ['+919999999999'],
+      },
+      payload: {
+        siteName: 'Kgf Studio',
+        cameraName: 'Camera 1',
+        zoneName: 'Entrance',
+      },
+      ...overrides,
+    }) as never;
 
   it('loads Twilio and SMTP secrets from CSI-mounted files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'alerts-notification-'));
@@ -62,8 +92,218 @@ describe('NotificationService provider secrets', () => {
     }
   });
 
+  it('includes AiSensy in shared delivery provider enum', () => {
+    expect(DELIVERY_PROVIDERS).toContain('aisensy');
+  });
+
+  it('sends AiSensy as primary WhatsApp provider without Twilio', async () => {
+    const fetchMock = jest.fn(async (url: unknown, init?: unknown) => {
+      void url;
+      void init;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ messageId: 'aisensy-msg-1' }),
+      };
+    });
+    (global as unknown as { fetch: typeof fetchMock }).fetch = fetchMock;
+
+    const service = new NotificationService(
+      configFrom({
+        ALERTS_WHATSAPP_PROVIDER: 'aisensy',
+        AISENSY_API_CAMPAIGN_KEY: 'campaign-key',
+        AISENSY_DRY_RUN: 'false',
+        AISENSY_CRITICAL_ALERT_CAMPAIGN: 'veyviz_critical_alert_v1',
+      }),
+    );
+
+    await service.notify(alertEvent());
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mockTwilioCreate).not.toHaveBeenCalled();
+    const requestInit = fetchMock.mock.calls[0]?.[1] as { body: string };
+    const body = JSON.parse(requestInit.body);
+    expect(body.apiKey).toBe('campaign-key');
+    expect(body.campaignName).toBe('veyviz_critical_alert_v1');
+    expect(body.destination).toBe('919999999999');
+    expect(body.destination).not.toContain('+');
+    expect(body.destination).not.toContain('whatsapp:');
+    expect(body.templateParams).toHaveLength(5);
+  });
+
+  it('dry-runs AiSensy without calling fetch or Twilio', async () => {
+    const fetchMock = jest.fn();
+    (global as unknown as { fetch: typeof fetchMock }).fetch = fetchMock;
+    const service = new NotificationService(
+      configFrom({
+        ALERTS_WHATSAPP_PROVIDER: 'aisensy',
+        AISENSY_API_CAMPAIGN_KEY: 'campaign-key',
+        AISENSY_DRY_RUN: 'true',
+      }),
+    );
+
+    await service.notify(alertEvent());
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockTwilioCreate).not.toHaveBeenCalled();
+  });
+
+  it('keeps AiSensy non-2xx failures inside notify and logs safe provider metrics', async () => {
+    const fetchMock = jest.fn(async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        message: 'bad phone +919999999999 for key campaign-key',
+      }),
+    }));
+    (global as unknown as { fetch: typeof fetchMock }).fetch = fetchMock;
+    const service = new NotificationService(
+      configFrom({
+        ALERTS_WHATSAPP_PROVIDER: 'aisensy',
+        AISENSY_API_CAMPAIGN_KEY: 'campaign-key',
+        AISENSY_DRY_RUN: 'false',
+      }),
+    ) as unknown as {
+      notify: NotificationService['notify'];
+      logger: { log: jest.Mock; warn: jest.Mock; verbose: jest.Mock };
+    };
+    service.logger = { log: jest.fn(), warn: jest.fn(), verbose: jest.fn() };
+
+    await expect(service.notify(alertEvent())).resolves.toBeUndefined();
+
+    const warnings = service.logger.warn.mock.calls.flat().join('\n');
+    expect(warnings).toContain('"provider":"aisensy"');
+    expect(warnings).not.toContain('campaign-key');
+    expect(warnings).not.toContain('+919999999999');
+    expect(warnings).not.toContain('9999999999');
+  });
+
+  it('marks AiSensy adapter retryability by status and network errors', async () => {
+    const service = new NotificationService(
+      configFrom({
+        ALERTS_WHATSAPP_PROVIDER: 'aisensy',
+        AISENSY_API_CAMPAIGN_KEY: 'campaign-key',
+        AISENSY_DRY_RUN: 'false',
+      }),
+    ) as any;
+    const adapter = service.createAisensyWhatsappAdapter(alertEvent()) as {
+      send: (payload: Record<string, unknown>) => Promise<unknown>;
+    };
+    const payload = service.buildAisensyPayload(
+      alertEvent(),
+      service.createAlertViewModel(alertEvent()),
+      'whatsapp:+919999999999',
+    );
+
+    (global as unknown as { fetch: jest.Mock }).fetch = jest.fn(async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ message: 'bad request' }),
+    }));
+    await expect(adapter.send(payload)).rejects.toMatchObject({
+      retryable: false,
+    } satisfies Partial<DeliveryProviderError>);
+
+    (global as unknown as { fetch: jest.Mock }).fetch = jest.fn(async () => ({
+      ok: false,
+      status: 429,
+      json: async () => ({ message: 'rate limited' }),
+    }));
+    await expect(adapter.send(payload)).rejects.toMatchObject({
+      retryable: true,
+    } satisfies Partial<DeliveryProviderError>);
+
+    (global as unknown as { fetch: jest.Mock }).fetch = jest.fn(async () => {
+      throw new Error('network down');
+    });
+    await expect(adapter.send(payload)).rejects.toMatchObject({
+      retryable: true,
+    } satisfies Partial<DeliveryProviderError>);
+  });
+
+  it('skips invalid AiSensy WhatsApp recipients without leaking raw numbers', async () => {
+    const fetchMock = jest.fn();
+    (global as unknown as { fetch: typeof fetchMock }).fetch = fetchMock;
+    const service = new NotificationService(
+      configFrom({
+        ALERTS_WHATSAPP_PROVIDER: 'aisensy',
+        AISENSY_API_CAMPAIGN_KEY: 'campaign-key',
+        AISENSY_DRY_RUN: 'false',
+      }),
+    ) as unknown as {
+      notify: NotificationService['notify'];
+      logger: { log: jest.Mock; warn: jest.Mock; verbose: jest.Mock };
+    };
+    service.logger = { log: jest.fn(), warn: jest.fn(), verbose: jest.fn() };
+
+    await service.notify(
+      alertEvent({ notifications: { whatsapp: ['bad-number-raw'] } }),
+    );
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(service.logger.warn.mock.calls.flat().join('\n')).not.toContain(
+      'bad-number-raw',
+    );
+  });
+
+  it('enqueues AiSensy delivery without storing the API key in outbox payload', async () => {
+    const deliveryOutbox = {
+      registerAdapter: jest.fn(),
+      enqueueAndSend: jest.fn(async () => ({ status: 'sent' })),
+    };
+    const service = new (NotificationService as any)(
+      configFrom({
+        ALERTS_WHATSAPP_PROVIDER: 'aisensy',
+        AISENSY_API_CAMPAIGN_KEY: 'campaign-key',
+        AISENSY_DRY_RUN: 'true',
+      }),
+      deliveryOutbox,
+    );
+
+    await service.notify(alertEvent());
+
+    expect(deliveryOutbox.enqueueAndSend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        provider: 'aisensy',
+        channel: 'whatsapp',
+        recipient: 'whatsapp:+919999999999',
+        idempotencyKey:
+          'tenant-a:alerts:alert-1:whatsapp:whatsapp:+919999999999',
+        payload: expect.not.objectContaining({
+          apiKey: expect.anything(),
+        }),
+      }),
+      expect.objectContaining({
+        provider: 'aisensy',
+        channel: 'whatsapp',
+      }),
+    );
+  });
+
+  it('keeps Twilio available when explicitly selected', async () => {
+    mockTwilioCreate.mockResolvedValue({ sid: 'SM123' });
+    const fetchMock = jest.fn();
+    (global as unknown as { fetch: typeof fetchMock }).fetch = fetchMock;
+    const service = new NotificationService(
+      configFrom({
+        ALERTS_WHATSAPP_PROVIDER: 'twilio',
+        ALERTS_TWILIO_ENABLED: 'true',
+        TWILIO_ACCOUNT_SID: 'AC1234567890',
+        TWILIO_AUTH_TOKEN: 'twilio-token',
+        TWILIO_WHATSAPP_FROM: 'whatsapp:+15550001111',
+      }),
+    );
+
+    await service.notify(alertEvent());
+
+    expect(mockTwilioCreate).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('enqueues alert email delivery through the durable delivery outbox with tenant idempotency', async () => {
     const deliveryOutbox = {
+      registerAdapter: jest.fn(),
       enqueueAndSend: jest.fn(async () => ({
         status: 'sent',
         providerMessageId: 'smtp-alert-1',
@@ -120,6 +360,7 @@ describe('NotificationService provider secrets', () => {
 
   it('uses tenant-scoped idempotency keys for identical alert recipients in different tenants', async () => {
     const deliveryOutbox = {
+      registerAdapter: jest.fn(),
       enqueueAndSend: jest.fn(async () => ({ status: 'sent' })),
     };
     const service = new (NotificationService as any)(
@@ -172,6 +413,30 @@ describe('NotificationService provider secrets', () => {
       }),
       expect.any(Object),
     );
+  });
+
+  it('fails closed in production instead of bypassing a missing durable outbox', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    const fetchMock = jest.fn();
+    (global as unknown as { fetch: typeof fetchMock }).fetch = fetchMock;
+    try {
+      const service = new NotificationService(
+        configFrom({
+          ALERTS_WHATSAPP_PROVIDER: 'aisensy',
+          AISENSY_API_CAMPAIGN_KEY: 'campaign-key',
+          AISENSY_DRY_RUN: 'false',
+        }),
+      );
+
+      await expect(service.notify(alertEvent())).resolves.toBeUndefined();
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockTwilioCreate).not.toHaveBeenCalled();
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+    }
   });
 
   it('emits tenant-safe delivery failure metric events for provider failures', async () => {

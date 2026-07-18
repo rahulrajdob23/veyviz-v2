@@ -1,44 +1,28 @@
 jest.mock('@nestjs/microservices', () => ({
-  ClientProxyFactory: {
-    create: jest.fn(() => ({
-      send: jest.fn(),
-    })),
-  },
-  Transport: {
-    TCP: 'TCP',
-  },
+  ClientProxyFactory: { create: jest.fn(() => ({ send: jest.fn() })) },
+  Transport: { TCP: 'TCP' },
 }));
 
-jest.mock('../../common/internal-fetch', () => ({
-  fetchWithTimeoutAndRetry: jest.fn(),
-}));
-
-jest.mock('../../common/outbound-target-policy', () => ({
-  resolveAllowlistedBaseUrl: jest.fn(
-    (_label: string, _allowlisted: string[], candidate: string) => candidate,
-  ),
-}));
-
-import { fetchWithTimeoutAndRetry } from '../../common/internal-fetch';
+import { ClientProxyFactory } from '@nestjs/microservices';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { of, throwError } from 'rxjs';
 import { IamService } from './iam.service';
 
-const mockedFetch = fetchWithTimeoutAndRetry as jest.MockedFunction<
-  typeof fetchWithTimeoutAndRetry
->;
-
-describe('IamService Keycloak session management', () => {
+describe('IamService owner routing contract', () => {
   const originalEnv = process.env;
 
   beforeEach(() => {
     jest.clearAllMocks();
     process.env = {
       ...originalEnv,
-      KEYCLOAK_BASE_URL: 'https://keycloak.example.test',
-      KEYCLOAK_ADMIN: 'admin',
-      KEYCLOAK_ADMIN_PASSWORD: 'secret',
-      KEYCLOAK_ADMIN_REALM: 'master',
-      IAM_KEYCLOAK_TIMEOUT_MS: '5000',
-      IAM_KEYCLOAK_RETRIES: '1',
+      INTERNAL_SERVICE_TOKEN: 'internal-token',
+      IAM_INTERNAL_SERVICE_TOKEN: 'internal-token',
+      IAM_SERVICE_HOST: 'iam.internal',
+      IAM_SERVICE_PORT: '7013',
+      POLICY_AUDIT_SERVICE_HOST: 'policy-audit.internal',
+      POLICY_AUDIT_SERVICE_PORT: '7011',
     };
   });
 
@@ -46,347 +30,164 @@ describe('IamService Keycloak session management', () => {
     process.env = originalEnv;
   });
 
-  it('lists active sessions for a user through the Keycloak admin API', async () => {
-    mockedFetch
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
-          {
-            id: 'session-1',
-            ipAddress: '10.1.2.3',
-            start: 1_710_000_000_000,
-            lastAccess: 1_710_000_030_000,
-            clients: {
-              'account-console': 'account-console',
-              'hub-web': 'hub-web',
-            },
-          },
-        ],
-      } as Response);
-
+  function clients() {
     const service = new IamService();
-    const result = await service.listUserSessions('demo', 'user-123');
+    return {
+      service,
+      iam: (ClientProxyFactory.create as jest.Mock).mock.results[0].value,
+      audit: (ClientProxyFactory.create as jest.Mock).mock.results[1].value,
+    };
+  }
 
-    expect(result).toEqual({
-      data: [
-        {
-          id: 'session-1',
-          ipAddress: '10.1.2.3',
-          start: new Date(1_710_000_000_000).toISOString(),
-          lastAccess: new Date(1_710_000_030_000).toISOString(),
-          clients: ['account-console', 'hub-web'],
-        },
-      ],
+  it('routes catalog mutations to IAM without applying gateway feature flags', async () => {
+    process.env.IAM_CATALOG_MUTATION_ENABLED = 'false';
+    const { service, iam } = clients();
+    iam.send.mockReturnValue(of({ key: 'camera.streams.read' }));
+
+    await service.upsertPermission('platform', 'admin-1', {
+      key: 'camera.streams.read',
     });
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      2,
-      'https://keycloak.example.test/admin/realms/demo/users/user-123/sessions',
+
+    expect(iam.send).toHaveBeenCalledWith(
+      { cmd: 'iam.permissions.upsert' },
+      {
+        tenantId: 'platform',
+        actorId: 'admin-1',
+        body: { key: 'camera.streams.read' },
+        internalToken: 'internal-token',
+      },
+    );
+  });
+
+  it('delegates the complete bootstrap workflow to one IAM owner command', async () => {
+    const { service, iam } = clients();
+    const input = {
+      tenantId: 'tenant-a',
+      actorId: 'admin-1',
+      permissions: [{ key: 'camera.streams.read' }],
+      roles: [{ id: 'viewer', name: 'viewer' }],
+      bindings: [{ id: 'binding-1', principalId: 'user-1' }],
+    };
+    iam.send.mockReturnValue(
+      of({ ok: true, permissions: 0, roles: 1, bindings: 1 }),
+    );
+
+    await service.bootstrapDemoAccess(input);
+
+    expect(iam.send).toHaveBeenCalledWith(
+      { cmd: 'iam.demo-access.bootstrap' },
       expect.objectContaining({
-        method: 'GET',
-        headers: expect.objectContaining({
-          Authorization: 'Bearer admin-token',
-        }),
+        tenantId: 'tenant-a',
+        actorId: 'admin-1',
+        body: input,
+        internalToken: 'internal-token',
       }),
     );
   });
 
-  it('discovers a tenant by exact enabled Keycloak user email', async () => {
-    mockedFetch
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => [],
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
-          {
-            id: 'user-123',
-            email: 'karthikababu3050@gmail.com',
-            enabled: true,
-          },
-        ],
-      } as Response);
+  it('routes Keycloak administration through IAM owner commands', async () => {
+    const { service, iam } = clients();
+    iam.send.mockReturnValue(of({ success: true }));
 
-    const service = new IamService();
-    const result = await service.discoverTenantsByUserEmail(
-      ' KarthikaBabu3050@gmail.com ',
-      [
-        { realm: 'veyviz-prod', displayName: 'Veyviz Production' },
-        { realm: 'veyviz-prod-b', displayName: 'Veyviz Production B' },
-      ],
-    );
-
-    expect(result).toEqual({
-      status: 'single',
-      tenant: { realm: 'veyviz-prod-b', displayName: 'Veyviz Production B' },
-    });
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      2,
-      expect.stringContaining('/admin/realms/veyviz-prod/users'),
-      expect.objectContaining({
-        method: 'GET',
-        headers: expect.objectContaining({
-          Authorization: 'Bearer admin-token',
-        }),
-      }),
-    );
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      3,
-      expect.stringContaining('/admin/realms/veyviz-prod-b/users'),
-      expect.objectContaining({
-        method: 'GET',
-      }),
-    );
-    expect(mockedFetch.mock.calls[2][0]).toContain(
-      'email=karthikababu3050%40gmail.com',
-    );
-    expect(mockedFetch.mock.calls[2][0]).toContain('exact=true');
-  });
-
-  it('logs out all sessions for a selected user', async () => {
-    mockedFetch
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-        json: async () => ({}),
-      } as Response);
-
-    const service = new IamService();
-    const result = await service.logoutUserSessions('demo', 'user-456');
-
-    expect(result).toEqual({ success: true });
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      2,
-      'https://keycloak.example.test/admin/realms/demo/users/user-456/logout',
-      expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({
-          Authorization: 'Bearer admin-token',
-        }),
-      }),
-    );
-  });
-
-  it('logs out all sessions in the realm for emergency response', async () => {
-    mockedFetch
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-        json: async () => ({}),
-      } as Response);
-
-    const service = new IamService();
-    const result = await service.logoutAllSessions('demo');
-
-    expect(result).toEqual({ success: true });
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      2,
-      'https://keycloak.example.test/admin/realms/demo/logout-all',
-      expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({
-          Authorization: 'Bearer admin-token',
-        }),
-      }),
-    );
-  });
-
-  it('deletes all other sessions for the authenticated user', async () => {
-    mockedFetch
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token-a' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
-          { id: 'current-sid' },
-          { id: 'other-sid-1' },
-          { id: 'other-sid-2' },
-        ],
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token-b' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-        json: async () => ({}),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token-c' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-        json: async () => ({}),
-      } as Response);
-
-    const service = new IamService();
-    const result = await service.logoutOwnSessions(
-      'demo',
-      'user-123',
+    await service.listUserSessions('tenant-a', 'user-1');
+    await service.logoutOwnSessions(
+      'tenant-a',
+      'user-1',
       'others',
-      'current-sid',
+      'session-1',
     );
+    await service.disableUser('tenant-a', 'user-1');
+    await service.deleteUser('tenant-a', 'user-1');
 
-    expect(result).toEqual({ success: true, deletedSessionCount: 2 });
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      4,
-      'https://keycloak.example.test/admin/realms/demo/sessions/other-sid-1',
-      expect.objectContaining({ method: 'DELETE' }),
-    );
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      6,
-      'https://keycloak.example.test/admin/realms/demo/sessions/other-sid-2',
-      expect.objectContaining({ method: 'DELETE' }),
-    );
-  });
-
-  it('disables a user after revoking their active sessions', async () => {
-    mockedFetch
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token-a' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-        json: async () => ({}),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token-b' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          id: 'user-789',
-          username: 'alice',
-          enabled: true,
+    expect(iam.send.mock.calls.map((call: unknown[]) => call[0])).toEqual([
+      { cmd: 'iam.user-sessions.list' },
+      { cmd: 'iam.user-sessions.logout-own' },
+      { cmd: 'iam.users.disable' },
+      { cmd: 'iam.users.delete' },
+    ]);
+    for (const call of iam.send.mock.calls) {
+      expect(call[1]).toEqual(
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          internalToken: 'internal-token',
         }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-        json: async () => ({}),
-      } as Response);
-
-    const service = new IamService();
-    const result = await service.disableUser('demo', 'user-789');
-
-    expect(result).toEqual({ success: true });
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      2,
-      'https://keycloak.example.test/admin/realms/demo/users/user-789/logout',
-      expect.objectContaining({ method: 'POST' }),
-    );
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      5,
-      'https://keycloak.example.test/admin/realms/demo/users/user-789',
-      expect.objectContaining({
-        method: 'PUT',
-        body: JSON.stringify({
-          id: 'user-789',
-          username: 'alice',
-          enabled: false,
-        }),
-      }),
-    );
+      );
+    }
   });
 
-  it('deletes a user after revoking active sessions', async () => {
-    mockedFetch
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token-a' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-        json: async () => ({}),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token-b' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-        json: async () => ({}),
-      } as Response);
+  it('routes discovery and translates display-name owner responses', async () => {
+    const { service, iam } = clients();
+    iam.send
+      .mockReturnValueOnce(of({ status: 'none' }))
+      .mockReturnValueOnce(of({ displayName: 'alice@example.com' }));
 
-    const service = new IamService();
-    const result = await service.deleteUser('demo', 'user-999');
-
-    expect(result).toEqual({ success: true });
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      4,
-      'https://keycloak.example.test/admin/realms/demo/users/user-999',
-      expect.objectContaining({ method: 'DELETE' }),
-    );
-  });
-
-  it('prefers direct claims when resolving a user display name', async () => {
-    const service = new IamService();
-
+    await service.discoverTenantsByUserEmail('alice@example.com', [
+      { realm: 'tenant-a', displayName: 'Tenant A' },
+    ]);
     await expect(
-      service.resolveUserDisplayName('demo', 'user-123', {
-        email: 'admin@example.com',
-        preferredUsername: 'admin',
+      service.resolveUserDisplayName('tenant-a', 'user-1', {
+        username: 'alice',
       }),
-    ).resolves.toBe('admin@example.com');
-    expect(mockedFetch).not.toHaveBeenCalled();
+    ).resolves.toBe('alice@example.com');
+
+    expect(iam.send).toHaveBeenNthCalledWith(
+      1,
+      { cmd: 'iam.users.discover-tenants-by-email' },
+      expect.objectContaining({ internalToken: 'internal-token' }),
+    );
+    expect(iam.send).toHaveBeenNthCalledWith(
+      2,
+      { cmd: 'iam.users.display-name.resolve' },
+      expect.objectContaining({ tenantId: 'tenant-a' }),
+    );
   });
 
-  it('falls back to Keycloak admin user lookup when claims are not available', async () => {
-    mockedFetch
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'admin-token' }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          id: 'user-123',
-          username: 'inventory-admin',
-          email: '',
-          firstName: 'Inventory',
-          lastName: 'Admin',
-        }),
-      } as Response);
-
-    const service = new IamService();
-    const result = await service.resolveUserDisplayName('demo', 'user-123');
-
-    expect(result).toBe('inventory-admin');
-    expect(mockedFetch).toHaveBeenNthCalledWith(
-      2,
-      'https://keycloak.example.test/admin/realms/demo/users/user-123',
-      expect.objectContaining({
-        method: 'GET',
-        headers: expect.objectContaining({
-          Authorization: 'Bearer admin-token',
-        }),
-      }),
+  it('preserves Policy Audit routing and IAM RPC error translation', async () => {
+    const { service, iam, audit } = clients();
+    audit.send.mockReturnValue(of({ data: [] }));
+    iam.send.mockReturnValue(
+      throwError(() => ({
+        statusCode: 403,
+        message: 'catalog mutation disabled',
+      })),
     );
+
+    await expect(service.listAudit('tenant-a', 20)).resolves.toEqual({
+      data: [],
+    });
+    await expect(
+      service.upsertPermission('tenant-a', 'admin-1', {
+        key: 'camera.streams.read',
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('reads the Policy Audit token from the production file mount', async () => {
+    const directory = mkdtempSync(
+      join(tmpdir(), 'gateway-policy-audit-token-'),
+    );
+    const tokenFile = join(directory, 'INTERNAL_SERVICE_TOKEN');
+    writeFileSync(tokenFile, 'file-backed-token');
+    delete process.env.INTERNAL_SERVICE_TOKEN;
+    process.env.INTERNAL_SERVICE_TOKEN_FILE = tokenFile;
+
+    try {
+      const { service, audit } = clients();
+      audit.send.mockReturnValue(of({ data: [] }));
+
+      await expect(service.listAudit('tenant-a', 20)).resolves.toEqual({
+        data: [],
+      });
+      expect(audit.send).toHaveBeenCalledWith(
+        { cmd: 'policy-audit.list' },
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          internalToken: 'file-backed-token',
+        }),
+      );
+    } finally {
+      delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });

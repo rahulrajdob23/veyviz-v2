@@ -62,6 +62,7 @@ describe('AlertsHealthController', () => {
       'SMTP_PASSWORD_FILE',
       'ALERTS_NOTIFICATION_NO_SEND_ENABLED',
       'ALERTS_NOTIFICATION_PROVIDER_MODE',
+      'MOBILE_PUSH_ENABLED',
       'GCS_ALERTS_BUCKET',
       'GCS_PROJECT_ID',
       'GOOGLE_CLOUD_PROJECT',
@@ -303,6 +304,33 @@ describe('AlertsHealthController', () => {
         `${['redis', '//'].join(':')}|${['rediss', '//'].join(':')}|BEGIN PRIVATE KEY|password=|token=|${['Bearer', ''].join(' ')}`,
         'i',
       ),
+    );
+  });
+
+  it('recognizes an explicitly enabled Expo mobile push provider', () => {
+    process.env.WATCHLIST_REDIS_URL_FILE =
+      '/run/secrets/veyviz/WATCHLIST_REDIS_URL';
+    process.env.MOBILE_PUSH_ENABLED = 'true';
+    process.env.ALERTS_NOTIFICATION_PROVIDER_MODE = 'expo';
+    process.env.GCS_ALERTS_BUCKET = 'alerts-bucket';
+    process.env.GOOGLE_CLOUD_PROJECT = 'qa-project';
+    process.env.WORKLOAD_IDENTITY_REQUIRED = 'true';
+    process.env.INTERNAL_SERVICE_TOKEN_FILE =
+      '/run/secrets/veyviz/internal-token';
+    process.env.WATCHLIST_SERVICE_HOST = 'watchlist-service';
+    process.env.WATCHLIST_SERVICE_PORT = '7001';
+    process.env.ALERTS_WEBSOCKET_GATEWAY_PROOF_CARRIED_FORWARD = 'true';
+
+    const response = connected().deep();
+
+    expect(response.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'alerts.notification.deep',
+          status: 'pass',
+          reasonCode: 'alerts-notification-provider-config-present',
+        }),
+      ]),
     );
   });
 

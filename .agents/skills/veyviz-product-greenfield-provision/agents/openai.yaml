@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Greenfield Provision'
+  short_description: 'Deploy a clean Veyviz production cell safely'
+  default_prompt: 'Use $veyviz-product-greenfield-provision to provision and prove a clean Veyviz production cell using Terraform, Cloud Build, and Helm.'

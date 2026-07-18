@@ -77,10 +77,7 @@ test.describe('auth entry surfaces', () => {
     });
 
     await page.goto('/en/login?callbackUrl=%2Falerts', { waitUntil: 'domcontentloaded' });
-    const emailInput = page.locator('#tenant-email');
-    await emailInput.click();
-    await emailInput.pressSequentially('Alice@Example.COM');
-    await expect(emailInput).toHaveValue('Alice@Example.COM');
+    await page.getByLabel(/work email/i).fill(' Alice@Example.COM ');
 
     const signInRequestPromise = page.waitForRequest('**/api/auth/signin/keycloak**');
     await page.getByRole('button', { name: /continue/i }).click();
@@ -96,12 +93,7 @@ test.describe('auth entry surfaces', () => {
     page,
   }) => {
     await page.route('**/api/auth/discovery', async (route) => {
-      let body: { email?: string } = {};
-      try {
-        body = route.request().postDataJSON() as { email?: string };
-      } catch {
-        body = {};
-      }
+      const body = route.request().postDataJSON() as { email?: string };
       await route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({
@@ -124,9 +116,7 @@ test.describe('auth entry surfaces', () => {
     });
 
     await page.goto('/en/login', { waitUntil: 'domcontentloaded' });
-    await page.locator('#tenant-email').click();
-    await page.locator('#tenant-email').pressSequentially('alice@example.com');
-    await expect(page.locator('#tenant-email')).toHaveValue('alice@example.com');
+    await page.getByLabel(/work email/i).fill('alice@example.com');
     await page.getByLabel(/remember this email on this device/i).check();
     await Promise.all([
       page.waitForRequest('**/api/auth/signin/keycloak**'),
@@ -137,10 +127,7 @@ test.describe('auth entry surfaces', () => {
     await expect(page.getByLabel(/work email/i)).toHaveValue('alice@example.com');
     await expect(page.getByLabel(/remember this email on this device/i)).toBeChecked();
 
-    await page.locator('#tenant-email').click();
-    await page.locator('#tenant-email').fill('');
-    await page.locator('#tenant-email').pressSequentially('bob@example.com');
-    await expect(page.locator('#tenant-email')).toHaveValue('bob@example.com');
+    await page.getByLabel(/work email/i).fill('bob@example.com');
     await Promise.all([
       page.waitForRequest('**/api/auth/signin/keycloak**'),
       page.getByRole('button', { name: /continue/i }).click(),
@@ -222,55 +209,38 @@ test.describe('auth entry surfaces', () => {
     expect(cookies.find((cookie) => cookie.name === 'next-auth.session-token')).toBeUndefined();
   });
 
-  test('login page reaches Keycloak or shows a retryable sign-in error', async ({ browser }) => {
+  test('login page reaches Keycloak or shows a retryable sign-in error', async ({ page }) => {
     const keycloakUrlPattern = /keycloak|realms|protocol\/openid-connect/i;
     const tenant = process.env.E2E_DEFAULT_TENANT ?? 'demo';
+    await page.goto(`/en/login?tenant=${encodeURIComponent(tenant)}`, {
+      waitUntil: 'domcontentloaded',
+    });
 
-    const runAttempt = async () => {
-      const context = await browser.newContext({ ignoreHTTPSErrors: true });
-      const page = await context.newPage();
-      try {
-        await page.goto(`/en/login?tenant=${encodeURIComponent(tenant)}`, {
-          waitUntil: 'domcontentloaded',
-        });
+    const retryButton = page.getByRole('button', { name: /continue to secure sign in/i });
 
-        const retryButton = page.getByRole('button', { name: /continue to secure sign in/i });
-
-        const assertRetryableLoginFailure = async () => {
-          await expect(retryButton).toBeVisible();
-          const errorParam = new URL(page.url()).searchParams.get('error');
-          if (!errorParam) {
-            await expect(page.getByText(/secure sign-in could not be started/i)).toBeVisible();
-          }
-        };
-
-        const assertReachedKeycloak = async () => {
-          await page.waitForURL(keycloakUrlPattern, { timeout: 10_000 });
-          await expect(page.locator('input[name="username"]').first()).toBeVisible();
-          await expect(page.locator('input[name="password"]').first()).toBeVisible();
-        };
-
-        try {
-          await assertReachedKeycloak();
-          return true;
-        } catch {
-          const landedOnDiscovery = await page.getByLabel(/work email/i).isVisible().catch(() => false);
-          if (landedOnDiscovery && !new URL(page.url()).searchParams.get('tenant')) {
-            return false;
-          }
-          await assertRetryableLoginFailure();
-          await retryButton.click();
-          await Promise.race([assertReachedKeycloak(), assertRetryableLoginFailure()]);
-          return true;
-        }
-      } finally {
-        await context.close();
+    const assertRetryableLoginFailure = async () => {
+      await expect(retryButton).toBeVisible();
+      const errorParam = new URL(page.url()).searchParams.get('error');
+      if (!errorParam) {
+        await expect(page.getByText(/secure sign-in could not be started/i)).toBeVisible();
       }
     };
 
-    if (await runAttempt()) return;
-    expect(await runAttempt()).toBe(true);
+    const assertReachedKeycloak = async () => {
+      await page.waitForURL(keycloakUrlPattern, { timeout: 10_000 });
+      await expect(page.locator('input[name="username"]').first()).toBeVisible();
+      await expect(page.locator('input[name="password"]').first()).toBeVisible();
+    };
+
+    try {
+      await assertReachedKeycloak();
+    } catch {
+      await assertRetryableLoginFailure();
+      await retryButton.click();
+      await Promise.race([assertReachedKeycloak(), assertRetryableLoginFailure()]);
+    }
   });
+
   test('public PWA assets remain available without auth in dev smoke mode', async ({
     request,
     baseURL,
@@ -284,8 +254,3 @@ test.describe('auth entry surfaces', () => {
     expect(offlinePage.ok()).toBeTruthy();
   });
 });
-
-
-
-
-

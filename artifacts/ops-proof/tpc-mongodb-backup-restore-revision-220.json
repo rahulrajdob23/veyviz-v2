@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "veyviz.ops-proof.tpc-mongodb-backup-restore.v1",
+  "helmRevision": 220,
+  "runId": "tpc-restore-20260710",
+  "method": "mongodump-mongorestore-smoke-proof",
+  "sourceDatabase": "veyviz_prod_analytics",
+  "sourceCollections": 31,
+  "restoredCollections": 31,
+  "restoreSmokeDbDropped": true,
+  "remainingRestoreSmokeDbs": [],
+  "archiveBucket": "vevyiz-tenants-reports",
+  "archiveObject": "ops-backups/mongodb/tpc-restore-20260710/mongodb.archive.gz",
+  "proofObject": "ops-backups/mongodb/tpc-restore-20260710/restore-proof.json",
+  "archiveBytes": 9216565,
+  "dailyBackupSchedule": "17 20 * * *",
+  "dailyBackupEnabled": true,
+  "noProductionCustomerDataClaimed": true,
+  "directOperatorDatabaseMutationUsed": false,
+  "kubectlMutationUsed": false,
+  "secretMaterialPrinted": false,
+  "status": "PASS"
+}

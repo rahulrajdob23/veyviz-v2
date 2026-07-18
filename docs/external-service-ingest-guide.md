@@ -902,9 +902,24 @@ Live watchlist monitoring uses the same alert-ingest endpoint as other alerts:
 For a live watchlist hit:
 
 - set `type` to `watchlist_match`
-- include `watchlistPerson.id`
+- include the matched Watchlist person id explicitly
 - include similarity or score in metadata
 - include camera, floor, zone, and snapshot media
+- include optional `alertRecording` media when a clip exists
+
+Accepted explicit person-id fields:
+
+```text
+watchlistPersonId
+personId
+matchedPersonId
+watchlist.personId
+watchlist.id
+watchlistPerson.id
+matchedPerson.id
+```
+
+Do not rely on a person display name or summary text. During migration, Veyviz can validate a UUID in `metadata.tags`, but that is fallback behavior only. The production payload should send the person id in one of the explicit fields above.
 
 Use the validated script:
 
@@ -914,6 +929,8 @@ Expected result:
 
 - the alert lands in Alerts as `watchlist_match`
 - Watchlist recent matches updates
+- clicking the Watchlist person opens all match entries
+- clicking a match opens the linked alert snapshot/clip through Veyviz proxy routes
 - the person `lastSeenAt` changes
 
 ## 10. Run forensics callbacks
@@ -1011,12 +1028,20 @@ These product-side checks were validated on `app.example.test` with Playwright f
 - dashboard history populated from the ingested occupancy samples
 - analytics directory and KPIs updated from the Redis analytics streams
 - alerts page showed the ingested alert
-- alert snapshot URL resolved to a signed GCS URL and fetched `200`
+- alert snapshot displayed through the authenticated Veyviz alert media proxy
 - recordings page showed the ingested recording
-- recording signed URL resolved to a signed GCS URL and fetched `200`
+- recording clip played through the authenticated Veyviz recording media proxy
+- browser-facing recording signed-read routes returned `410 Gone` when tested directly
 - watchlist upload worked and returned a signed GCS attachment URL
 - forensics search started from the UI, reached `DONE`, and returned a result item
 - reports upload worked and returned a signed GCS PDF URL
+
+Current security rule:
+
+- vendors may receive short-lived signed upload URLs for `PUT` uploads
+- human browser reads must use Veyviz authenticated proxy routes
+- do not use direct GCS signed read URLs for alert snapshot or recording playback in the product UI
+- `/web-api/recordings/<recordingId>/signed-url` is not the approved browser playback path
 
 Validated Playwright scripts:
 

@@ -32,8 +32,7 @@ data:
   MONGO_ENDPOINT_REF: analytics-mongodb
   MONGO_HOST: <analytics-mongodb-host>
   MONGO_PORT: <analytics-mongodb-port>
-  MONGO_DATABASE: <analytics-mongodb-database>
-  MONGO_DB: <analytics-mongodb-database>
+  ANALYTICS_MONGO_DB: <analytics-mongodb-database>
   MONGO_TLS_MODE: <analytics-mongodb-tls-mode>
   PHASE1_DURABLE_AUTHORITY: managed-mongodb
   ANALYTICS_METADATA_AUTHORITY: managed-mongodb

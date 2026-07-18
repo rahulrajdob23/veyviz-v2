@@ -1,0 +1,195 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { of } from 'rxjs';
+import { OperationalTelemetryService } from './operational-telemetry.service';
+
+function query<T>(value: T) {
+  return {
+    sort: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(value),
+  };
+}
+
+describe('OperationalTelemetryService ownership', () => {
+  const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+
+  beforeEach(() => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+  });
+
+  afterAll(() => {
+    process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+  });
+
+  function fixture() {
+    const cameraModel = {
+      bulkWrite: jest.fn().mockResolvedValue({ acknowledged: true }),
+      find: jest.fn().mockReturnValue(query([])),
+    };
+    const agentModel = {
+      bulkWrite: jest.fn().mockResolvedValue({ acknowledged: true }),
+      find: jest.fn().mockReturnValue(query([])),
+    };
+    const heartbeatModel = {
+      create: jest.fn().mockResolvedValue({}),
+      aggregate: jest.fn().mockReturnValue(query([])),
+    };
+    const liveStateModel = {
+      findOneAndUpdate: jest.fn().mockReturnValue(query({})),
+      find: jest.fn().mockReturnValue(query([])),
+    };
+    const perimeterModel = { find: jest.fn().mockReturnValue(query([])) };
+    const perimeterEventModel = { find: jest.fn().mockReturnValue(query([])) };
+    const service = new OperationalTelemetryService(
+      cameraModel as never,
+      agentModel as never,
+      heartbeatModel as never,
+      liveStateModel as never,
+      perimeterModel as never,
+      perimeterEventModel as never,
+    );
+    return {
+      service,
+      cameraModel,
+      agentModel,
+      heartbeatModel,
+      liveStateModel,
+      perimeterModel,
+      perimeterEventModel,
+    };
+  }
+
+  it('persists heartbeat telemetry in Analytics after Topology validates the reference', async () => {
+    const { service, heartbeatModel, agentModel } = fixture();
+    const send = jest.fn().mockReturnValue(
+      of({
+        deviceId: 'device-1',
+        agent: {
+          tenantId: 'tenant-a',
+          id: 'agent-1',
+          name: 'Floor 1',
+          siteId: 'site-1',
+          lastSeen: 1000,
+        },
+      }),
+    );
+    (service as any).topologyClient = { send };
+
+    await expect(
+      service.ingestHeartbeat({
+        tenantId: 'tenant-a',
+        body: {
+          tenantId: 'tenant-a',
+          agentId: 'agent-1',
+          ts: 1000,
+          live: { camerasOnline: 3, status: 'degraded' },
+        },
+      }),
+    ).resolves.toEqual({ ok: true, agentId: 'agent-1', ts: 1000 });
+
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'agents.reference.touch' },
+      expect.objectContaining({ tenantId: 'tenant-a', internalToken: 'test-token' }),
+    );
+    expect(heartbeatModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        agentId: 'agent-1',
+        deviceId: 'device-1',
+        live: { camerasOnline: 3, status: 'degraded' },
+      }),
+    );
+    expect(agentModel.bulkWrite).toHaveBeenCalled();
+  });
+
+  it('serves live camera alert counts from Analytics telemetry with Topology inventory', async () => {
+    const { service, liveStateModel } = fixture();
+    liveStateModel.find.mockReturnValueOnce(
+      query([
+        {
+          tenantId: 'tenant-a',
+          cameraId: 'agent-1-cam-1',
+          agentId: 'agent-1',
+          status: 'online',
+          fps: 15,
+          alertsInLastMin: 7,
+          streamRuntime: { sdRunning: true },
+          updatedAt: Date.now(),
+        },
+      ]),
+    );
+    (service as any).topologyClient = {
+      send: jest.fn().mockReturnValue(
+        of({
+          items: [
+            {
+              tenantId: 'tenant-a',
+              id: 'agent-1-cam-1',
+              agentId: 'agent-1',
+              cameraId: 'cam-1',
+              site: 'site-1',
+              name: 'Entrance',
+              rtspUrl: 'rtsp://camera',
+            },
+          ],
+        }),
+      ),
+    };
+
+    await expect(service.listLiveCameras({ tenantId: 'tenant-a' })).resolves.toEqual([
+      expect.objectContaining({
+        id: 'agent-1-cam-1',
+        status: 'online',
+        fps: 15,
+        alertCount: 7,
+        streams: expect.objectContaining({
+          sd: 'tenants/tenant-a/agents/agent-1/cam-1/sd',
+        }),
+      }),
+    ]);
+  });
+
+  it('builds dashboard history from Analytics perimeter events, not Topology dashboard handlers', async () => {
+    const { service, perimeterEventModel } = fixture();
+    perimeterEventModel.find.mockReturnValueOnce(
+      query([
+        {
+          tenantId: 'tenant-a',
+          type: 'perimeter',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+          count: 4,
+          ts: Date.now(),
+        },
+      ]),
+    );
+    const send = jest.fn().mockReturnValue(
+      of({
+        items: [
+          {
+            tenantId: 'tenant-a',
+            id: 'agent-1-cam-1',
+            agentId: 'agent-1',
+            cameraId: 'cam-1',
+            zoneId: 'zone-1',
+            site: 'site-1',
+            name: 'Entrance',
+          },
+        ],
+      }),
+    );
+    (service as any).topologyClient = { send };
+
+    const history = await service.getDashboardHistory({ tenantId: 'tenant-a' });
+
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'cameras.registry' },
+      expect.objectContaining({ tenantId: 'tenant-a' }),
+    );
+    expect(history.cameras['agent-1-cam-1']).toEqual([expect.objectContaining({ value: 4 })]);
+    expect(send).not.toHaveBeenCalledWith(
+      expect.objectContaining({ cmd: expect.stringMatching(/^dashboard\./) }),
+      expect.anything(),
+    );
+  });
+});

@@ -1,13 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
 import { CameraEntity } from '../models/camera.model';
 import { ZoneEntity } from '../models/zone.model';
-import { HeartbeatEntity } from '../models/heartbeat.model';
-import { LiveStateEntity } from '../models/livestate.model';
-import { DeviceEntity } from '../models/device.model';
-import { DevicesService } from './devices.service';
 
 @Injectable()
 export class AgentsService {
@@ -18,13 +14,6 @@ export class AgentsService {
     private readonly cameraModel: Model<CameraEntity>,
     @InjectModel(ZoneEntity.name)
     private readonly zoneModel: Model<ZoneEntity>,
-    @InjectModel(HeartbeatEntity.name)
-    private readonly heartbeatModel: Model<HeartbeatEntity>,
-    @InjectModel(LiveStateEntity.name)
-    private readonly liveStateModel: Model<LiveStateEntity>,
-    @InjectModel(DeviceEntity.name)
-    private readonly deviceModel: Model<DeviceEntity>,
-    private readonly devices: DevicesService,
   ) {}
 
   async list(query: Record<string, unknown>, tenantId: string) {
@@ -105,14 +94,10 @@ export class AgentsService {
     }
   }
 
-  async ingestHeartbeat(
+  async touchHeartbeatReference(
     input: {
       agentId: string;
       ts: number;
-      deviceId?: string;
-      userPropertyDeviceId?: string;
-      originProducerPrincipal?: string;
-      live?: { camerasOnline?: number; status?: 'online' | 'degraded' | 'offline' };
     },
     tenantId: string,
   ) {
@@ -120,62 +105,20 @@ export class AgentsService {
     if (!agentId) {
       throw new BadRequestException('agentId is required');
     }
-    const mappingMode = this.deviceMappingMode();
-    const mappingDecision = await this.devices.evaluateHeartbeatIngestMapping({
-      tenantId,
-      agentId,
-      resolvedAgentId: agentId,
-      deviceId: input.deviceId,
-      userPropertyDeviceId: input.userPropertyDeviceId,
-      mode: mappingMode,
-      deviceIdRequired: this.isDeviceIdRequired(),
-    });
-    if (!mappingDecision.allowed) {
-      throw new ForbiddenException(
-        `device mapping denied: ${mappingDecision.reason ?? 'unmapped_device'}`,
-      );
-    }
-
     const ts = Number.isFinite(input.ts) ? Math.trunc(input.ts) : Date.now();
-    const live = input.live && typeof input.live === 'object' ? input.live : {};
-    await this.heartbeatModel.create({
-      tenantId,
-      agentId,
-      ts,
-      tsDate: new Date(ts),
-      deviceId: mappingDecision.normalizedDeviceId,
-      originProducerPrincipal: input.originProducerPrincipal,
-      live: {
-        camerasOnline: Number.isFinite(live.camerasOnline)
-          ? Math.max(0, Math.trunc(live.camerasOnline as number))
-          : 0,
-        status: live.status === 'degraded' || live.status === 'offline' ? live.status : 'online',
-      },
-    });
-
     await this.agentModel
       .updateOne({ tenantId, id: agentId }, { $set: { lastSeen: ts } }, { upsert: false })
       .exec();
-    if (mappingDecision.normalizedDeviceId) {
-      await this.deviceModel
-        .updateOne(
-          { tenantId, deviceId: mappingDecision.normalizedDeviceId },
-          { $set: { lastSeen: new Date(ts) } },
-          { upsert: false },
-        )
-        .exec();
-    }
-
-    return { ok: true, agentId, ts };
-  }
-
-  private deviceMappingMode(): 'audit' | 'enforce' {
-    const mode = process.env.DEVICE_MAPPING_MODE?.trim().toLowerCase();
-    return mode === 'enforce' ? 'enforce' : 'audit';
-  }
-
-  private isDeviceIdRequired(): boolean {
-    return process.env.DEVICE_ID_REQUIRED === 'true';
+    const agent = await this.agentModel
+      .findOne({ tenantId, id: agentId })
+      .lean<AgentEntity | null>()
+      .exec();
+    return {
+      ok: true,
+      agentId,
+      ts,
+      agent,
+    };
   }
 
   async delete(id: string, tenantId: string) {
@@ -189,119 +132,6 @@ export class AgentsService {
     ]);
     await this.agentModel.deleteOne({ id: trimmed, tenantId }).exec();
     return { id: trimmed };
-  }
-
-  async health(thresholdMs: number, tenantId: string) {
-    const normalizedTenantId = tenantId?.trim();
-    if (!normalizedTenantId) {
-      throw new BadRequestException('tenantId is required');
-    }
-    const aggregateMatch = [{ $match: { tenantId: normalizedTenantId } }];
-    const latest = (await this.heartbeatModel
-      .aggregate([
-        ...aggregateMatch,
-        { $sort: { agentId: 1, ts: -1 } },
-        {
-          $group: {
-            _id: '$agentId',
-            ts: { $first: '$ts' },
-            live: { $first: '$live' },
-          },
-        },
-      ])
-      .exec()) as Array<{ _id: string; ts?: number; live?: Record<string, unknown> }>;
-
-    const hbByAgent = new Map<string, { ts?: number; live?: Record<string, unknown> }>(
-      latest.map((item) => [item._id?.toString?.() ?? item._id, { ts: item.ts, live: item.live }]),
-    );
-
-    type AgentLean = {
-      id?: string;
-      name?: string;
-      siteId?: string;
-      version?: string;
-      lastSeen?: number;
-      _id?: { toString(): string };
-    };
-
-    const agents = (await this.agentModel
-      .find({ tenantId: normalizedTenantId })
-      .lean()
-      .exec()) as unknown as AgentLean[];
-    const now = Date.now();
-    const normalizedThresholdMs = Number.isFinite(Number(thresholdMs))
-      ? Math.max(0, Number(thresholdMs))
-      : 15000;
-    const [cameras, liveStates] = await Promise.all([
-      this.cameraModel.find({ tenantId: normalizedTenantId }).lean().exec(),
-      this.liveStateModel.find({ tenantId: normalizedTenantId }).lean().exec(),
-    ]);
-    const cameraAgentById = new Map<string, string>();
-    for (const camera of cameras as Array<{ id?: string; cameraId?: string; agentId?: string }>) {
-      const agentId = camera.agentId?.trim();
-      if (!agentId) {
-        continue;
-      }
-      for (const cameraId of [camera.id, camera.cameraId]) {
-        const normalizedCameraId = cameraId?.trim();
-        if (normalizedCameraId) {
-          cameraAgentById.set(normalizedCameraId, agentId);
-        }
-      }
-    }
-    const liveCameraCountsByAgent = new Map<string, number>();
-    const latestLiveStateByAgent = new Map<string, number>();
-    for (const state of liveStates as Array<{
-      cameraId?: string;
-      status?: 'online' | 'degraded' | 'offline';
-      updatedAt?: number;
-    }>) {
-      const updatedAt = Number(state.updatedAt ?? 0);
-      if (!updatedAt || now - updatedAt > normalizedThresholdMs || state.status === 'offline') {
-        continue;
-      }
-      const agentId = state.cameraId ? cameraAgentById.get(state.cameraId) : undefined;
-      if (!agentId) {
-        continue;
-      }
-      liveCameraCountsByAgent.set(agentId, (liveCameraCountsByAgent.get(agentId) ?? 0) + 1);
-      latestLiveStateByAgent.set(
-        agentId,
-        Math.max(latestLiveStateByAgent.get(agentId) ?? 0, updatedAt),
-      );
-    }
-
-    const data = agents.map((agent) => {
-      const agentId = agent.id ?? agent._id?.toString?.();
-      const heartbeat = agentId ? hbByAgent.get(agentId) : undefined;
-      const latestLiveState = agentId ? (latestLiveStateByAgent.get(agentId) ?? 0) : 0;
-      const lastSeen = Math.max(agent.lastSeen ?? 0, heartbeat?.ts ?? 0, latestLiveState);
-      const online = now - lastSeen <= normalizedThresholdMs;
-      const liveStateCamerasOnline = agentId ? (liveCameraCountsByAgent.get(agentId) ?? 0) : 0;
-      const heartbeatCamerasOnline = Number(heartbeat?.live?.camerasOnline ?? 0);
-      const camerasOnline = Math.max(heartbeatCamerasOnline, liveStateCamerasOnline);
-      const heartbeatStatus = heartbeat?.live?.status;
-      const status = !online
-        ? 'offline'
-        : liveStateCamerasOnline > 0
-          ? heartbeatStatus === 'degraded'
-            ? 'degraded'
-            : 'online'
-          : (heartbeatStatus ?? 'online');
-
-      return {
-        id: agentId,
-        name: agent.name,
-        siteId: agent.siteId,
-        version: agent.version,
-        lastSeen,
-        online,
-        camerasOnline,
-        status,
-      };
-    });
-
-    return { data, meta: { count: data.length, thresholdMs: normalizedThresholdMs } };
   }
 }
 

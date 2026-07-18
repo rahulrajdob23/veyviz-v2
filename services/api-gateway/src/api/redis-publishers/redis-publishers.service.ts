@@ -4,11 +4,14 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  OnModuleDestroy,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { requireOwnerInternalToken } from '../../common/owner-internal-token';
 import {
   recordApiGatewayDownstreamCommandFailure,
   recordProviderCanaryFailure,
@@ -26,26 +29,37 @@ type RedisPublisherCommandMessage = InternalMessage & {
 };
 
 @Injectable()
-export class RedisPublishersService {
-  private readonly topologyClient: ClientProxy;
+export class RedisPublishersService implements OnModuleDestroy {
+  private readonly lifecycleClient: ClientProxy;
 
   constructor() {
-    this.topologyClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
-      defaultHost: 'topology-service',
+    this.lifecycleClient = createInternalTcpClient({
+      hostEnvKeys: [
+        'REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST',
+        'REDIS_PUBLISHER_LIFECYCLE_HOST',
+      ],
+      portEnvKeys: [
+        'REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT',
+        'REDIS_PUBLISHER_LIFECYCLE_PORT',
+      ],
+      defaultHost: 'redis-publisher-lifecycle-service',
+      defaultPort: 7013,
     });
   }
 
+  async onModuleDestroy(): Promise<void> {
+    await this.lifecycleClient.close();
+  }
+
   list(tenantId: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.list',
       this.withInternalToken({ tenantId }) as RedisPublisherCommandMessage,
     );
   }
 
   create(tenantId: string, body: Record<string, unknown>, actorId?: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.create',
       this.withInternalToken({
         tenantId,
@@ -56,7 +70,7 @@ export class RedisPublishersService {
   }
 
   get(tenantId: string, publisherId: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.get',
       this.withInternalToken({
         tenantId,
@@ -66,7 +80,7 @@ export class RedisPublishersService {
   }
 
   rotatePassword(tenantId: string, publisherId: string, actorId?: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.rotate-password',
       this.withInternalToken({
         tenantId,
@@ -77,7 +91,7 @@ export class RedisPublishersService {
   }
 
   revoke(tenantId: string, publisherId: string, actorId?: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.revoke',
       this.withInternalToken({
         tenantId,
@@ -88,7 +102,7 @@ export class RedisPublishersService {
   }
 
   reactivate(tenantId: string, publisherId: string, actorId?: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.reactivate',
       this.withInternalToken({
         tenantId,
@@ -99,7 +113,7 @@ export class RedisPublishersService {
   }
 
   delete(tenantId: string, publisherId: string, actorId?: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.delete',
       this.withInternalToken({
         tenantId,
@@ -110,7 +124,7 @@ export class RedisPublishersService {
   }
 
   handoff(tenantId: string, publisherId: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.handoff',
       this.withInternalToken({
         tenantId,
@@ -120,7 +134,7 @@ export class RedisPublishersService {
   }
 
   runtimeStatus(tenantId: string, publisherId?: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.runtime-status',
       this.withInternalToken({
         tenantId,
@@ -134,7 +148,7 @@ export class RedisPublishersService {
     publisherId: string,
     body: Record<string, unknown> = {},
   ) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.canary',
       this.withInternalToken({
         tenantId,
@@ -152,41 +166,40 @@ export class RedisPublishersService {
   }
 
   aclFragment(tenantId: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.acl-fragment',
       this.withInternalToken({ tenantId }) as RedisPublisherCommandMessage,
     );
   }
 
   caCertificate(tenantId: string) {
-    return this.sendTopology(
+    return this.sendLifecycle(
       'redis-publisher-access.ca-certificate',
       this.withInternalToken({ tenantId }) as RedisPublisherCommandMessage,
     );
   }
 
   private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
+    const token = requireOwnerInternalToken(
+      'Redis Publisher Lifecycle',
+      'REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN',
+      'REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE',
+    );
     return {
       ...payload,
       internalToken: token,
     } as T;
   }
 
-  private async sendTopology<TResponse>(
+  private async sendLifecycle<TResponse>(
     cmd: string,
     payload: RedisPublisherCommandMessage,
   ): Promise<TResponse> {
     try {
-      return await firstValueFrom(this.topologyClient.send({ cmd }, payload));
+      return await firstValueFrom(this.lifecycleClient.send({ cmd }, payload));
     } catch (error) {
       recordApiGatewayDownstreamCommandFailure({
-        service: 'topology',
+        service: 'redis-publisher-lifecycle',
         command: cmd,
         error,
       });
@@ -195,6 +208,9 @@ export class RedisPublishersService {
   }
 
   private extractRpcErrorMessage(error: unknown): string | undefined {
+    if (typeof error === 'string' && error.trim()) {
+      return error.trim();
+    }
     if (!error || typeof error !== 'object') return undefined;
     const directMessage = (error as { message?: unknown }).message;
     if (typeof directMessage === 'string' && directMessage.trim()) {
@@ -241,6 +257,19 @@ export class RedisPublishersService {
     }
     if (statusCode === 409) {
       throw new ConflictException(message ?? 'conflict');
+    }
+    if (message && /already exists|duplicate/i.test(message)) {
+      throw new ConflictException(message);
+    }
+    if (
+      message &&
+      /connection closed|connection refused|socket hang up|econnreset/i.test(
+        message,
+      )
+    ) {
+      throw new ServiceUnavailableException(
+        'Redis publisher lifecycle service is temporarily unavailable',
+      );
     }
     if (message && /invalid|required|unsupported|not found/i.test(message)) {
       throw new BadRequestException(message);

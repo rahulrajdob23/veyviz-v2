@@ -1,166 +1,70 @@
 # Veyviz Mobile App V1 Integration Plan
 
-## Target repository
+Status: active implementation plan; release remains `NO_GO`.
 
-The implementation target is `accumenbridge/veyviz-mobile-app-v1`.
+The initial client-only recovery restriction was superseded by explicit additive backend authorization on 2026-07-13 at 11:19 Asia/Calcutta. The implementation target is this canonical monorepo and branch `codex/mobile-v1-reconciliation`.
 
-This repository contains the latest Veyviz web application and already follows the Veyviz monorepo model with `apps/*`, `services/*`, and `libs/*` workspaces. The mobile application is added under `apps/mobile` so web and mobile can share the same repository, backend contracts, deployment context, and future API client.
+## Product Shape
 
-## Non-negotiable UI rule
+Phase 1 covers operator review, monitoring, triage, and export:
 
-The uploaded Stitch screens are the source of truth.
+- native OIDC/PKCE sign-in, MFA, tenant/site selection, and session controls;
+- situation dashboard, sites, cameras, live SD monitoring;
+- alerts list/detail and replay-safe acknowledge;
+- recordings playback and private export/download/share;
+- LPR review/triage;
+- notification/device flows when push is enabled;
+- settings/account and honest offline/error/permission/maintenance/storage states.
 
-The mobile implementation must not recreate, redesign, recolor, rename, reword, or relayout those screens. No React Native screen should attempt to imitate the design. The app must load the exact exported Stitch `code.html` or `screen.png` assets.
+The exact recovered Stitch assets remain the visual source of truth. Native code hosts/navigates them and supplies secure data/action bridges; it must not silently redesign their visible layout or copy.
 
-## Phase 1 scope
-
-Phase 1 is operator review, monitoring, triage, and export.
-
-Phase 1 includes:
-
-- Sign In
-- MFA
-- Site Selection
-- Dashboard / Operator Center
-- Live Monitoring
-- Alert Review
-- LNPR/LPR Review
-- Recordings and Export
-- Read-only Analytics inside Dashboard or operational tabs
-- Settings / Account
-- fallback states: offline, API error, permission denied, maintenance, storage full
-
-Phase 2/backend-dependent controls are visible only as disabled/reference paths until the backend explicitly supports them.
-
-## Repository layout
+## Target Architecture
 
 ```text
-apps/
-  web/
-    public/
-      mobile-preview/
-        stitch/
-          ...exact uploaded Stitch assets...
-  mobile/
-    App.tsx
-    src/
-      stitch/
-        screenHost.ts
-        screenRegistry.ts
-        types.ts
-      services/
-        veyvizPorts.ts
-libs/
-  shared/
-services/
-  api-gateway/
+apps/mobile
+  -> HTTPS /api/mobile/v1
+services/api-gateway
+  -> one-hop mobile-experience adapter for composed reads/policy
+services/mobile-experience
+  -> typed calls to Product owners
+Product owners
+  -> durable state, mutations, audit, media/export authority
 ```
 
-## Exact screen asset hosting
+Rules:
 
-The exact uploaded Stitch screen bundle belongs under:
+- Gateway authenticates/translates/routes; it does not own mobile composition, stream policy, export state, or durable records.
+- Mobile-experience owns mobile projection/composition only; it does not duplicate owner databases.
+- Alerts owns alert detail/acknowledge behavior.
+- Recordings owns export lifecycle, private object authority, and authenticated stream source.
+- Signaling/live owner owns stream authorization/session policy; MediaMTX details never reach the client.
+- Shared contracts/catalogs define every internal command.
+- All mobile capabilities and allowed tenants are disabled/empty by default.
 
-```text
-apps/web/public/mobile-preview/stitch/
-```
+## Current Completion
 
-The folder structure inside the bundle must be preserved exactly. Example expected paths:
+- Recovered Expo client and 47 hash-bound Stitch screens are present.
+- Local client contracts, secure-state policy, PKCE foundation, HTTPS-only requests, and media/export handoff candidates are present.
+- Typed Alerts detail/acknowledge and Recordings export owner commands are present.
+- Default-off mobile API/tenant/capability guards and scope-aware permission routing are present.
+- Signed Keycloak token-response checks and bounded/query-free WHEP controls have focused local proof.
+- Mobile-experience source exists disabled by default.
+- Recordings export owner/worker/private-object source exists.
+- Galaxy F22 debug APK install and launch passed on Samsung SM-E225F / Android 13.
 
-```text
-apps/web/public/mobile-preview/stitch/a02_sign_in_redesigned/code.html
-apps/web/public/mobile-preview/stitch/c01_dashboard_operator_center_v3/code.html
-apps/web/public/mobile-preview/stitch/h01_settings_home_1e9fb22b.png/screen.png
-```
+## Continuation Plan
 
-The mobile app reads from this static asset root. In local development, run the web app and point mobile to:
+1. Complete mobile-experience one-hop Gateway integration and default-off Helm/network/bootstrap contract.
+2. Complete authenticated Product-owned recording-export stream through Gateway to the native download/share runtime.
+3. Move any remaining live grant/policy behavior to its owner and keep Gateway transport thin.
+4. Wire real native live/export handoffs only after owner contracts stabilize.
+5. Run focused contracts, owner/Gateway builds, architecture recurrence checks, Helm render/default-off checks, mobile tests/typecheck, verifier, and diff check.
+6. Build a final Android candidate and rerun Galaxy F22 credentialed auth/live/export/offline/accessibility/security/performance lanes.
+7. Run two-tenant KGF/Pukalakkatt admin/viewer positive and negative UAT with audit references.
+8. Produce iOS, FCM/APNs, signed-store, observability, canary, rollback, legal, and console evidence.
 
-```text
-EXPO_PUBLIC_STITCH_ASSET_BASE_URL=http://localhost:3000/mobile-preview/stitch
-```
+## Promotion Rules
 
-For deployed previews, point it to the hosted web application:
+Do not deploy, enable flags, distribute builds, or use operator credentials while local/security gates are red or the decision is `NO_GO`. Production mutations, when separately approved by a GO review, use Cloud Build, Terraform, and digest-pinned Helm only.
 
-```text
-EXPO_PUBLIC_STITCH_ASSET_BASE_URL=https://<veyviz-web-host>/mobile-preview/stitch
-```
-
-## Mobile implementation rule
-
-`apps/mobile/App.tsx` is only a host and navigator.
-
-It may:
-
-- load the current exact Stitch screen
-- keep navigation history
-- inject transparent click handlers into exact HTML/image screens
-- route allowed Phase 1 taps
-- block Phase 2/backend-pending actions from pretending success
-
-It may not:
-
-- define screen colors
-- define screen copy
-- rebuild cards/buttons/layouts
-- replace Stitch screens with React Native equivalents
-
-## Backend plan
-
-Backend wiring is intentionally not implemented in this phase.
-
-The mobile app exposes backend ports in `apps/mobile/src/services/veyvizPorts.ts` so later wiring can happen without touching the visual screens.
-
-Future shared contract plan:
-
-```text
-apps/web    -> libs/api-client -> services/api-gateway
-apps/mobile -> libs/api-client -> services/api-gateway
-```
-
-Planned environment variables:
-
-```text
-NEXT_PUBLIC_API_BASE_URL
-EXPO_PUBLIC_API_BASE_URL
-```
-
-## Navigation model
-
-After login and site selection, the app has exactly five bottom tabs:
-
-- Live
-- Alerts
-- Dashboard
-- LNPR
-- Recordings
-
-Dashboard is the landing screen after site selection.
-
-Analytics is not a sixth bottom tab. Analytics screens remain reachable from Dashboard and relevant operational tabs only.
-
-## Demo order
-
-Recommended test flow:
-
-1. Sign In
-2. MFA
-3. Site Selection
-4. Dashboard
-5. Critical alert -> Alert Detail -> Evidence Viewer
-6. Back to Dashboard
-7. Live tab -> Camera Detail
-8. LNPR tab -> Plate Hit Triage -> Vehicle History
-9. Recordings tab -> Playback -> Export -> Export Complete
-10. Dashboard -> Operational Analytics -> Analytics Overview
-11. Alerts -> Alert Analytics
-12. LNPR -> LNPR Analytics
-13. Settings -> Security -> Active Sessions
-14. System states: Offline, Permission Denied, Storage Full
-15. Phase 2 references: Acknowledge, Assign, Resolve, Incident, Watchlist Admin, Legal Hold
-
-## Ready-for-merge criteria
-
-- Exact Stitch assets are present under `apps/web/public/mobile-preview/stitch/`.
-- `apps/mobile` loads only exact Stitch assets.
-- Phase 1 screen-to-screen flow works.
-- No custom screen UI exists in mobile code.
-- Backend remains modular and unwired unless separately approved.
+No source file, local test count, debug launch, or proposed contract is runtime or release evidence by itself.

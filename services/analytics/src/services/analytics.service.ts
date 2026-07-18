@@ -961,6 +961,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         tenantId,
         id: event.registryId,
         cameraId: event.cameraId,
+        agentId: event.agentId,
         siteId: event.siteId,
       })
       .lean();
@@ -1003,6 +1004,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         candidateTenantId === tenantId &&
         this.toOptionalString(candidate.id) === event.registryId &&
         this.toOptionalString(candidate.cameraId) === event.cameraId &&
+        this.toOptionalString(candidate.agentId) === event.agentId &&
         candidateSiteId === event.siteId
       );
     });
@@ -1067,6 +1069,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     if (!Number.isFinite(ts)) {
       throw new BadRequestException('AI rule measurement occurredAt is invalid');
     }
+    this.assertAiRuleMeasurementMeasurable(event, criteria);
     const count = this.resolveAiRuleMeasurementCount(event, criteria);
     const perimeterId = `ai:${event.registryId}:${event.geometryId}`;
     const correlation = this.aiRuleMeasurementCorrelation(event);
@@ -1205,6 +1208,10 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       vehicleClass: 'vehicle',
     };
     this.indexCameraRegistryEntry(camera as unknown as Record<string, unknown>, event.tenantId);
+    const nativeLprAuthoritative = this.isNativeLprAuthorityEnabled();
+    if (nativeLprAuthoritative) {
+      await this.mirrorLnprEventsToNativeLprService([lnprEvent], { required: true });
+    }
     const eventResult = await this.lnprEventModel.updateOne(
       { tenantId: event.tenantId, sourceEventId: event.eventId },
       { $setOnInsert: lnprEvent },
@@ -1212,7 +1219,9 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     );
     const matchedExistingEvent = this.didMatchExistingEvent(eventResult);
     if (!matchedExistingEvent) {
-      await this.sessionizeLnprEvents([lnprEvent]);
+      if (!nativeLprAuthoritative) {
+        await this.sessionizeLnprEvents([lnprEvent]);
+      }
       this.realtimeWs.broadcast(
         {
           kind: 'lnpr_update',
@@ -1241,7 +1250,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       data: {
         persisted: !matchedExistingEvent,
         eventId: event.eventId,
-        downstream: ['lnpr'],
+        downstream: nativeLprAuthoritative ? ['native-lpr'] : ['lnpr'],
       },
     };
   }
@@ -1291,10 +1300,28 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     if (event.intent === 'queue_zone') {
       return criteria.contributesToOccupancy === true ? event.occupancy : event.queueDepth;
     }
+    if (event.intent === 'count_zone') {
+      return event.occupancy;
+    }
     if (event.intent === 'dwell_zone') {
       return event.subjectCount;
     }
     return event.occupancy;
+  }
+
+  private assertAiRuleMeasurementMeasurable(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    criteria: AiRuleMeasurementCriteria,
+  ) {
+    if (
+      event.intent === 'restricted_zone' &&
+      typeof criteria.dwellThresholdSeconds === 'number' &&
+      typeof event.dwellSeconds !== 'number'
+    ) {
+      throw new BadRequestException(
+        'dwell not measurable: dwellSeconds or stable track timing is required',
+      );
+    }
   }
 
   private async createAiRuleThresholdAlert(
@@ -2383,18 +2410,33 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     } as T;
   }
 
-  private async mirrorLnprEventsToNativeLprService(events: Array<Partial<LnprEventEntity>>) {
+  private isNativeLprAuthorityEnabled() {
+    return process.env.LPR_SERVICE_AUTHORITY_ENABLED?.trim().toLowerCase() === 'true';
+  }
+
+  private async mirrorLnprEventsToNativeLprService(
+    events: Array<Partial<LnprEventEntity>>,
+    options: { required?: boolean } = {},
+  ) {
     const payloads = events
       .map((event) => this.toNativeLprRecognitionPayload(event))
       .filter((payload): payload is Record<string, unknown> => payload !== undefined);
-    if (payloads.length === 0) return;
+    if (payloads.length === 0) {
+      if (options.required) {
+        throw new Error('Native LPR authority payload is missing required recognition fields');
+      }
+      return [];
+    }
 
     const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
     if (!internalToken) {
+      if (options.required) {
+        throw new Error('INTERNAL_SERVICE_TOKEN is required for native LPR authority');
+      }
       this.logger.warn(
         'Skipped non-authoritative native LPR read-model mirror because INTERNAL_SERVICE_TOKEN is not configured',
       );
-      return;
+      return [];
     }
 
     const results = await Promise.allSettled(
@@ -2410,10 +2452,38 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     );
     const failed = results.filter((result) => result.status === 'rejected');
     if (failed.length > 0) {
+      if (options.required) {
+        throw new Error(
+          `Native LPR authority rejected ${failed.length}/${payloads.length} recognition event(s)`,
+        );
+      }
       this.logger.warn(
         `Failed to mirror ${failed.length}/${payloads.length} LNPR event(s) into the non-authoritative native LPR read model`,
       );
     }
+    const accepted = results
+      .filter(
+        (result): result is PromiseFulfilledResult<Record<string, unknown>> =>
+          result.status === 'fulfilled' &&
+          Boolean(result.value) &&
+          typeof result.value === 'object',
+      )
+      .map((result) => result.value);
+    if (options.required) {
+      const notMaterialized = accepted.filter((result) => {
+        const materialized = result.materialized;
+        return (
+          result.accepted !== true ||
+          !materialized ||
+          typeof materialized !== 'object' ||
+          (materialized as Record<string, unknown>).materialized !== true
+        );
+      });
+      if (accepted.length !== payloads.length || notMaterialized.length > 0) {
+        throw new Error('Native LPR authority did not durably materialize every recognition event');
+      }
+    }
+    return accepted;
   }
 
   private toNativeLprRecognitionPayload(
@@ -2433,7 +2503,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       sourceEventId,
       eventId: sourceEventId,
       cameraId,
-      registryId: cameraId,
+      registryId: this.toOptionalString(event.registryId) ?? cameraId,
       cameraName: this.toOptionalString(event.cameraName),
       agentId: this.toOptionalString(event.agentId),
       siteId: this.toOptionalString(event.siteId),
@@ -2446,34 +2516,18 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       watchlistStatus: this.toOptionalString(event.watchlistStatus) ?? 'unknown',
       watchlistLabel: this.toOptionalString(event.watchlistLabel),
       vehicleClass: this.toOptionalString(event.vehicleClass) ?? 'vehicle',
+      ruleId: this.toOptionalString(event.ruleId),
+      geometryId:
+        this.toOptionalString(event.lineCalibrationId) ?? this.toOptionalString(event.lineId),
+      lineId: this.toOptionalString(event.lineId),
+      lineCalibrationId: this.toOptionalString(event.lineCalibrationId),
+      criteriaHash: this.toOptionalString(event.criteriaHash),
+      criteriaRevisionId: this.toOptionalString(event.criteriaRevisionId),
+      calibrationVersion: event.calibrationVersion,
+      topologyCursor: this.toOptionalString(event.topologyCursor),
       ts,
       occurredAt: new Date(ts).toISOString(),
     };
-  }
-
-  dashboardSnapshot(payload: Record<string, unknown>) {
-    return firstValueFrom(
-      this.topologyClient.send(
-        { cmd: 'dashboard.snapshot' },
-        this.withInternalToken({ ...payload }),
-      ),
-    );
-  }
-
-  dashboardHistory(payload: Record<string, unknown>) {
-    return firstValueFrom(
-      this.topologyClient.send(
-        { cmd: 'dashboard.history' },
-        this.withInternalToken({ ...payload }),
-      ),
-    );
-  }
-
-  dashboardEvents(payload: Record<string, unknown>) {
-    return this.topologyClient.send(
-      { cmd: 'dashboard.events' },
-      this.withInternalToken({ ...payload }),
-    );
   }
 
   private normalizePlateText(value?: string | null) {

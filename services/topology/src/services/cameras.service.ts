@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { CameraEntity } from '../models/camera.model';
-import { LiveStateEntity } from '../models/livestate.model';
 import { AiCameraRegistryService } from './ai-camera-registry.service';
 import { PolicyAuditService } from './policy-audit.service';
 import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
@@ -60,27 +59,9 @@ const AI_RULE_INTENT_SET = new Set<string>(AI_RULE_INTENTS);
 @Injectable()
 export class CamerasService {
   private readonly logger = new Logger(CamerasService.name);
-  private readonly onlineThresholdMs = Number(
-    process.env.CAMERA_ONLINE_THRESHOLD_MS ??
-      process.env.CAMERA_STALE_MS ??
-      process.env.CAMERA_STALE_TIMEOUT_MS ??
-      60000,
-  );
-  private readonly cameraHealthTtlMs = Number(
-    process.env.CAMERA_HEALTH_TTL_MS ??
-      process.env.CAMERA_ONLINE_THRESHOLD_MS ??
-      process.env.CAMERA_STALE_MS ??
-      process.env.CAMERA_STALE_TIMEOUT_MS ??
-      60000,
-  );
-  private readonly countStreamRuntimeAsOnline =
-    String(process.env.CAMERA_COUNT_STREAM_RUNTIME_AS_ONLINE ?? 'false').toLowerCase() === 'true';
-
   constructor(
     @InjectModel(CameraEntity.name)
     private readonly cameraModel: Model<CameraEntity>,
-    @InjectModel(LiveStateEntity.name)
-    private readonly liveStateModel: Model<LiveStateEntity>,
     private readonly aiRegistry: AiCameraRegistryService,
     private readonly runtimeConfigRefresh: RuntimeConfigRefreshService = {
       requestProcessorRefresh: async () => undefined,
@@ -112,21 +93,15 @@ export class CamerasService {
   }
 
   async registry(tenantId: string) {
-    const [docs, liveStates] = await Promise.all([
-      this.cameraModel.find({ tenantId }).sort({ name: 1 }).lean<CameraEntity[]>().exec(),
-      this.liveStateModel.find({ tenantId }).lean<LiveStateEntity[]>().exec(),
-    ]);
-    const liveStateByCameraId = new Map<string, LiveStateEntity>();
-    for (const liveState of liveStates as LiveStateEntity[]) {
-      liveStateByCameraId.set(liveState.cameraId, liveState);
-    }
-    const now = Date.now();
+    const docs = await this.cameraModel
+      .find({ tenantId })
+      .sort({ name: 1 })
+      .lean<CameraEntity[]>()
+      .exec();
 
     return {
       tenantId,
-      items: (docs as CameraEntity[]).map((camera) =>
-        this.toRegistry(camera, liveStateByCameraId.get(camera.id), now),
-      ),
+      items: docs.map((camera) => this.toRegistry(camera)),
     };
   }
 
@@ -187,7 +162,6 @@ export class CamerasService {
       permitted: Boolean(input.permitted),
       floorLabel: typeof input.floorLabel === 'string' ? input.floorLabel.trim() : undefined,
       zoneLabel: typeof input.zoneLabel === 'string' ? input.zoneLabel.trim() : undefined,
-      health: input.health as CameraEntity['health'],
       rtspUrl: String(input.rtspUrl ?? '').trim(),
       lnprEnabled: nextLnprEnabled,
       gateControlEnabled: nextGateControlEnabled,
@@ -310,78 +284,11 @@ export class CamerasService {
       }
     }
 
-    await Promise.all([
-      this.runtimeConfigRefresh.requestProcessorRefresh('cameras.upsert'),
-      this.runtimeConfigRefresh.requestTranscoderRefresh?.('cameras.upsert'),
-    ]);
-
-    return doc;
-  }
-
-  async setStreamPolicy(
-    tenantId: string,
-    cameraId: string,
-    body: { aiHdEnabled?: boolean },
-    actorId?: string,
-  ) {
-    const camera = await this.cameraModel
-      .findOne({
-        tenantId,
-        $or: [{ id: cameraId }, { cameraId }],
-      })
-      .lean<CameraEntity>()
-      .exec();
-
-    if (!camera) {
-      throw new Error(`Camera not found: ${cameraId}`);
-    }
-
-    const currentVersion = camera.streamPolicy?.version ?? 0;
-    const nextVersion = currentVersion + 1;
-    const now = Date.now();
-
-    const doc = await this.topologySyncOutbox.withTransaction(
-      'camera stream policy update',
-      async (session) => {
-        const updated = await this.cameraModel
-          .findOneAndUpdate(
-            { tenantId, id: camera.id },
-            {
-              $set: {
-                'streamPolicy.aiHdEnabled': body.aiHdEnabled ?? false,
-                'streamPolicy.sdEnabled': camera.streamPolicy?.sdEnabled ?? true,
-                'streamPolicy.version': nextVersion,
-                'streamPolicy.updatedAt': now,
-                'streamPolicy.updatedBy': actorId ?? 'system',
-              },
-            },
-            { new: true, session },
-          )
-          .lean<CameraEntity>()
-          .exec();
-        if (updated) {
-          await this.topologySyncOutbox.appendCameraUpsert(session, tenantId, updated);
-        }
-        return updated;
-      },
+    await this.runtimeConfigRefresh.requestRefresh(
+      ['processor', 'transcoder'],
+      'cameras.upsert',
+      tenantId,
     );
-
-    if (doc) {
-      try {
-        await this.aiRegistry.upsert(doc as CameraEntity);
-      } catch (error) {
-        if (error instanceof Error) {
-          this.logger.warn(
-            `Failed to sync stream policy for ${camera.id} to AI registry: ${error.message}`,
-          );
-        }
-      }
-    }
-
-    await Promise.all([
-      this.runtimeConfigRefresh.requestProcessorRefresh('cameras.stream-policy.set'),
-      this.runtimeConfigRefresh.requestTranscoderRefresh?.('cameras.stream-policy.set'),
-    ]);
 
     return doc;
   }
@@ -425,21 +332,18 @@ export class CamerasService {
         this.logger.warn(`Failed to remove camera ${camera.id} from AI registry: ${error.message}`);
       }
     }
-    await Promise.all([
-      this.runtimeConfigRefresh.requestProcessorRefresh('cameras.delete'),
-      this.runtimeConfigRefresh.requestTranscoderRefresh?.('cameras.delete'),
-    ]);
+    await this.runtimeConfigRefresh.requestRefresh(
+      ['processor', 'transcoder'],
+      'cameras.delete',
+      tenantId,
+    );
     return {
       id,
       deleted: (result.deletedCount ?? 0) > 0,
     };
   }
 
-  private toRegistry(
-    camera: CameraEntity,
-    liveState?: LiveStateEntity,
-    now = Date.now(),
-  ): CameraRegistryItem {
+  private toRegistry(camera: CameraEntity): CameraRegistryItem {
     return {
       tenantId: camera.tenantId,
       id: camera.id,
@@ -448,7 +352,7 @@ export class CamerasService {
       cameraId: camera.cameraId,
       zoneId: camera.zoneId,
       site: camera.siteId,
-      streamStatus: this.toStreamStatus(camera, liveState, now),
+      streamStatus: 'down',
       permitted: camera.permitted ?? true,
       floorLabel: camera.floorLabel,
       zoneLabel: camera.zoneLabel,
@@ -489,56 +393,7 @@ export class CamerasService {
             updatedAt: camera.streamPolicy.updatedAt,
           }
         : undefined,
-      streamRuntime: camera.streamRuntime
-        ? {
-            sdRunning: camera.streamRuntime.sdRunning,
-            aiHdRunning: camera.streamRuntime.aiHdRunning,
-            viewerHdRunning: camera.streamRuntime.viewerHdRunning,
-            lastAppliedVersion: camera.streamRuntime.lastAppliedVersion,
-            lastPolicyAckAt: camera.streamRuntime.lastPolicyAckAt,
-            lastError: camera.streamRuntime.lastError,
-          }
-        : undefined,
     };
-  }
-
-  private toStreamStatus(
-    camera: CameraEntity,
-    liveState: LiveStateEntity | undefined,
-    now: number,
-  ): 'up' | 'down' {
-    if (liveState) {
-      const updatedAt = Number(liveState.updatedAt);
-      const isFresh = Number.isFinite(updatedAt) && now - updatedAt <= this.onlineThresholdMs;
-      if (isFresh && liveState.status === 'online') {
-        return 'up';
-      }
-      if (isFresh && liveState.status !== 'offline') {
-        return 'down';
-      }
-    }
-    if (this.countStreamRuntimeAsOnline && this.hasActiveStreamRuntime(camera)) {
-      return 'up';
-    }
-    return this.hasFreshHealthyCameraHealth(camera, now) ? 'up' : 'down';
-  }
-
-  private hasActiveStreamRuntime(camera: CameraEntity): boolean {
-    return (
-      camera.streamRuntime?.sdRunning === true ||
-      camera.streamRuntime?.aiHdRunning === true ||
-      camera.streamRuntime?.viewerHdRunning === true
-    );
-  }
-
-  private hasFreshHealthyCameraHealth(camera: CameraEntity, now: number): boolean {
-    const lastStreamUp = Number(camera.health?.lastStreamUp);
-    return (
-      camera.health?.status === 'healthy' &&
-      Number.isFinite(lastStreamUp) &&
-      lastStreamUp > 0 &&
-      now - lastStreamUp <= this.cameraHealthTtlMs
-    );
   }
 
   private buildCapabilityChange(

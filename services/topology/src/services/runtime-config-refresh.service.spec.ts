@@ -1,247 +1,205 @@
 import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
 
-describe('RuntimeConfigRefreshService', () => {
-  function createModel(overrides: Partial<Record<'findOneAndUpdate' | 'findById', jest.Mock>>) {
+describe('RuntimeConfigRefreshService owner compatibility boundary', () => {
+  const snapshot = {
+    id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
+    generation: 13,
+    appliedGeneration: 13,
+    aclPending: false,
+    processorPending: false,
+    transcoderPending: false,
+    requestedByActions: ['cameras.upsert'],
+    inProgress: false,
+  };
+
+  function owner(overrides: Partial<Record<string, jest.Mock>> = {}) {
     return {
-      findOneAndUpdate:
-        overrides.findOneAndUpdate ??
-        jest.fn().mockReturnValue({
-          lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue({
-            _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-            generation: 1,
-            appliedGeneration: 0,
-            aclPending: true,
-            processorPending: false,
-            transcoderPending: false,
-            requestedByActions: [],
-            inProgress: false,
-          }),
-        }),
-      findById:
-        overrides.findById ??
-        jest.fn().mockReturnValue({
-          lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue({
-            _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-            generation: 1,
-            appliedGeneration: 1,
-            aclPending: false,
-            processorPending: false,
-            transcoderPending: false,
-            requestedByActions: [],
-            inProgress: false,
-          }),
-        }),
+      requestRefresh: overrides.requestRefresh ?? jest.fn().mockResolvedValue(snapshot),
+      getState: overrides.getState ?? jest.fn().mockResolvedValue(snapshot),
+      waitForAppliedGeneration:
+        overrides.waitForAppliedGeneration ?? jest.fn().mockResolvedValue(snapshot),
+      publishTopologySnapshot:
+        overrides.publishTopologySnapshot ?? jest.fn().mockResolvedValue({ version: 1 }),
     };
   }
 
-  it('queues acl refresh requests with generation bump', async () => {
-    const findOneAndUpdate = jest.fn().mockReturnValue({
-      lean: jest.fn().mockReturnThis(),
-      exec: jest.fn().mockResolvedValue({
-        _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-        generation: 7,
-        appliedGeneration: 0,
-        aclPending: true,
-        processorPending: false,
-        transcoderPending: false,
-        requestedByActions: ['device.mappings.replace'],
-        inProgress: false,
+  function cameras(rows: Array<Record<string, unknown>> = []) {
+    return {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        sort: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(rows),
       }),
-    });
-    const service = new RuntimeConfigRefreshService(createModel({ findOneAndUpdate }) as never);
+    };
+  }
 
-    await service.requestAclRefresh('device.mappings.replace');
-
-    expect(findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID },
-      expect.objectContaining({
-        $set: expect.objectContaining({ aclPending: true }),
-        $inc: { generation: 1 },
-        $addToSet: { requestedByActions: 'device.mappings.replace' },
+  function deviceIdentity() {
+    return {
+      loadTenantSnapshot: jest.fn().mockResolvedValue({
+        devices: [{ tenantId: 'tenant-a', deviceId: 'device-1', mqttIdentityEnabled: true }],
+        agentBindings: [{ tenantId: 'tenant-a', deviceId: 'device-1', agentId: 'agent-1' }],
+        cameraBindings: [
+          {
+            tenantId: 'tenant-a',
+            deviceId: 'device-1',
+            cameraId: 'cam-01',
+            agentId: 'agent-1',
+          },
+        ],
       }),
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+    };
+  }
+
+  it('delegates every refresh command to the runtime-config owner', async () => {
+    const ownerBackend = owner();
+    const service = new RuntimeConfigRefreshService(
+      cameras() as never,
+      deviceIdentity() as never,
+      { ownerBackend } as never,
     );
-  });
 
-  it('queues both targets without duplication', async () => {
-    const findOneAndUpdate = jest.fn().mockReturnValue({
-      lean: jest.fn().mockReturnThis(),
-      exec: jest.fn().mockResolvedValue({
-        _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-        generation: 8,
-        appliedGeneration: 0,
-        aclPending: true,
-        processorPending: true,
-        transcoderPending: true,
-        requestedByActions: ['combined'],
-        inProgress: false,
-      }),
-    });
-    const service = new RuntimeConfigRefreshService(createModel({ findOneAndUpdate }) as never);
-
-    await service.requestRefresh(['acl', 'processor', 'transcoder', 'acl'], 'combined');
-
-    expect(findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID },
-      expect.objectContaining({
-        $set: expect.objectContaining({
-          aclPending: true,
-          processorPending: true,
-          transcoderPending: true,
-        }),
-      }),
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
-  });
-
-  it('does not duplicate pending paths across $set and $setOnInsert', async () => {
-    const findOneAndUpdate = jest.fn().mockReturnValue({
-      lean: jest.fn().mockReturnThis(),
-      exec: jest.fn().mockResolvedValue({
-        _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-        generation: 9,
-        appliedGeneration: 0,
-        aclPending: true,
-        processorPending: false,
-        transcoderPending: false,
-        requestedByActions: ['device.mappings.add-cameras'],
-        inProgress: false,
-      }),
-    });
-    const service = new RuntimeConfigRefreshService(createModel({ findOneAndUpdate }) as never);
-
-    await service.requestAclRefresh('device.mappings.add-cameras');
-
-    const [, update] = findOneAndUpdate.mock.calls[0];
-    expect(update.$set).toEqual(
-      expect.objectContaining({
-        aclPending: true,
-      }),
-    );
-    expect(update.$setOnInsert).toEqual(
-      expect.objectContaining({
-        processorPending: false,
-        transcoderPending: false,
-      }),
-    );
-    expect(update.$setOnInsert).not.toHaveProperty('aclPending');
-  });
-
-  it('queues transcoder refresh requests with generation bump', async () => {
-    const findOneAndUpdate = jest.fn().mockReturnValue({
-      lean: jest.fn().mockReturnThis(),
-      exec: jest.fn().mockResolvedValue({
-        _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-        generation: 10,
-        appliedGeneration: 0,
-        aclPending: false,
-        processorPending: false,
-        transcoderPending: true,
-        requestedByActions: ['cameras.upsert'],
-        inProgress: false,
-      }),
-    });
-    const service = new RuntimeConfigRefreshService(createModel({ findOneAndUpdate }) as never);
-
+    await service.requestAclRefresh('device.enroll');
+    await service.requestProcessorRefresh('cameras.upsert');
     await service.requestTranscoderRefresh('cameras.upsert');
 
-    expect(findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID },
-      expect.objectContaining({
-        $set: expect.objectContaining({ transcoderPending: true }),
-        $inc: { generation: 1 },
-        $addToSet: { requestedByActions: 'cameras.upsert' },
-      }),
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+    expect(ownerBackend.requestRefresh).toHaveBeenNthCalledWith(1, ['acl'], 'device.enroll');
+    expect(ownerBackend.requestRefresh).toHaveBeenNthCalledWith(2, ['processor'], 'cameras.upsert');
+    expect(ownerBackend.requestRefresh).toHaveBeenNthCalledWith(
+      3,
+      ['transcoder'],
+      'cameras.upsert',
     );
   });
 
-  it('waits for ACL application before returning from requestAclRefreshAndWait', async () => {
-    const findOneAndUpdate = jest.fn().mockReturnValue({
-      lean: jest.fn().mockReturnThis(),
-      exec: jest.fn().mockResolvedValue({
-        _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-        generation: 11,
-        appliedGeneration: 0,
-        aclPending: true,
-        processorPending: false,
-        transcoderPending: false,
-        requestedByActions: ['device.enroll'],
-        inProgress: false,
-      }),
+  it('waits through the owner and never falls back to topology persistence', async () => {
+    const ownerBackend = owner();
+    const service = new RuntimeConfigRefreshService(
+      cameras() as never,
+      deviceIdentity() as never,
+      { ownerBackend } as never,
+    );
+
+    await expect(service.requestAclRefreshAndWait('device.bootstrap-token.issue')).resolves.toEqual(
+      snapshot,
+    );
+    expect(ownerBackend.waitForAppliedGeneration).toHaveBeenCalledWith(['acl'], 13, undefined);
+  });
+
+  it('fails closed when the owner is unavailable', async () => {
+    const ownerBackend = owner({
+      requestRefresh: jest.fn().mockRejectedValue(new Error('runtime-config owner unavailable')),
     });
-    const findById = jest
-      .fn()
-      .mockReturnValueOnce({
-        lean: jest.fn().mockReturnThis(),
-        exec: jest.fn().mockResolvedValue({
-          _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-          generation: 11,
-          appliedGeneration: 10,
-          aclPending: true,
-          processorPending: false,
-          transcoderPending: false,
-          requestedByActions: ['device.enroll'],
-          inProgress: false,
-        }),
-      })
-      .mockReturnValueOnce({
-        lean: jest.fn().mockReturnThis(),
-        exec: jest.fn().mockResolvedValue({
-          _id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-          generation: 11,
-          appliedGeneration: 11,
-          aclPending: false,
-          processorPending: false,
-          transcoderPending: false,
-          requestedByActions: [],
-          inProgress: false,
-        }),
-      });
     const service = new RuntimeConfigRefreshService(
-      createModel({ findOneAndUpdate, findById }) as never,
+      cameras() as never,
+      deviceIdentity() as never,
+      { ownerBackend } as never,
     );
 
-    await expect(service.requestAclRefreshAndWait('device.enroll')).resolves.toEqual(
-      expect.objectContaining({
-        generation: 11,
-        appliedGeneration: 11,
-        aclPending: false,
-      }),
+    await expect(service.requestAclRefresh('device.enroll')).rejects.toThrow(
+      'runtime-config owner unavailable',
     );
-    expect(findById).toHaveBeenCalled();
   });
 
-  it('delegates public refresh methods to the configured k8s backend', async () => {
-    const k8sBackend = {
-      requestRefresh: jest.fn().mockResolvedValue({
-        id: RuntimeConfigRefreshService.GLOBAL_STATE_ID,
-        generation: 12,
-        appliedGeneration: 0,
-        aclPending: false,
-        processorPending: true,
-        transcoderPending: false,
-        requestedByActions: ['cameras.upsert'],
-        inProgress: true,
-      }),
-      getState: jest.fn(),
-      waitForAppliedGeneration: jest.fn(),
-    };
-    const mongoBackend = {
-      requestRefresh: jest.fn(),
-      getState: jest.fn(),
-      waitForAppliedGeneration: jest.fn(),
-    };
+  it('publishes a non-empty tenant camera snapshot before runtime reconciliation', async () => {
+    const ownerBackend = owner();
+    const cameraModel = cameras([
+      {
+        tenantId: 'tenant-a',
+        id: 'camera-registry-1',
+        cameraId: 'cam-01',
+        agentId: 'agent-1',
+        permitted: true,
+        streamPolicy: { sdEnabled: true },
+      },
+    ]);
     const service = new RuntimeConfigRefreshService(
-      createModel({}) as never,
-      { backendName: 'k8s', mongoBackend, k8sBackend } as never,
+      cameraModel as never,
+      deviceIdentity() as never,
+      { ownerBackend } as never,
     );
 
-    await service.requestProcessorRefresh('cameras.upsert');
+    await service.requestRefresh(['processor', 'transcoder'], 'cameras.upsert', 'tenant-a');
 
-    expect(k8sBackend.requestRefresh).toHaveBeenCalledWith(['processor'], 'cameras.upsert');
-    expect(mongoBackend.requestRefresh).not.toHaveBeenCalled();
+    expect(ownerBackend.publishTopologySnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        version: expect.any(Number),
+        sourceEventId: expect.any(String),
+        snapshot: {
+          devices: [{ tenantId: 'tenant-a', deviceId: 'device-1', mqttIdentityEnabled: true }],
+          agentBindings: [{ tenantId: 'tenant-a', deviceId: 'device-1', agentId: 'agent-1' }],
+          cameraBindings: [
+            expect.objectContaining({
+              tenantId: 'tenant-a',
+              deviceId: 'device-1',
+              cameraId: 'cam-01',
+            }),
+          ],
+          cameras: [
+            expect.objectContaining({
+              tenantId: 'tenant-a',
+              id: 'camera-registry-1',
+              cameraId: 'cam-01',
+            }),
+          ],
+        },
+      }),
+    );
+    expect(ownerBackend.requestRefresh).toHaveBeenCalledWith(
+      ['processor', 'transcoder'],
+      'cameras.upsert',
+    );
+  });
+
+  it('uses one event id for the tenant snapshot and idempotent owner refresh', async () => {
+    const ownerBackend = owner();
+    const service = new RuntimeConfigRefreshService(
+      cameras([
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-registry-1',
+          cameraId: 'cam-01',
+          agentId: 'agent-1',
+        },
+      ]) as never,
+      deviceIdentity() as never,
+      { ownerBackend } as never,
+    );
+
+    await service.requestAclRefresh(
+      'device_identity.runtime_projection_requested.v1',
+      'tenant-a',
+      'event-a',
+    );
+
+    expect(ownerBackend.publishTopologySnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a', sourceEventId: 'event-a' }),
+    );
+    expect(ownerBackend.requestRefresh).toHaveBeenCalledWith(
+      ['acl'],
+      'device_identity.runtime_projection_requested.v1',
+      'event-a',
+    );
+  });
+
+  it('fails closed without a complete Device Identity snapshot', async () => {
+    const ownerBackend = owner();
+    const unavailableDeviceIdentity = {
+      loadTenantSnapshot: jest.fn().mockRejectedValue(new Error('device-identity unavailable')),
+    };
+    const service = new RuntimeConfigRefreshService(
+      cameras([
+        { tenantId: 'tenant-a', id: 'camera-1', cameraId: 'cam-1', agentId: 'agent-1' },
+      ]) as never,
+      unavailableDeviceIdentity as never,
+      { ownerBackend } as never,
+    );
+
+    await expect(service.requestRefresh(['acl'], 'device.bootstrap', 'tenant-a')).rejects.toThrow(
+      'device-identity unavailable',
+    );
+    expect(ownerBackend.publishTopologySnapshot).not.toHaveBeenCalled();
+    expect(ownerBackend.requestRefresh).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,12 @@ import { test } from 'node:test';
 
 const biblePath = 'docs/vendor/veyviz-service-client-vendor-integration-bible-v1.md';
 const bible = readFileSync(biblePath, 'utf8');
+const ingestSpec = readFileSync('docs/external-service-ingest-spec.md', 'utf8');
+const recoveryHandoff = readFileSync('docs/vendor/veyviz-ai-service-recovery-handoff.md', 'utf8');
+const returnChecklist = readFileSync(
+  'docs/vendor/veyviz-vendor-service-client-return-checklist-v1.md',
+  'utf8',
+);
 
 test('vendor bible names the Settings UI and Helm allowlist contract', () => {
   assert.match(bible, /Settings > Service-clients/);
@@ -204,4 +210,58 @@ test('vendor bible separates instruction artifacts from accepted vendor returns'
   assert.match(bible, /Do not return both topology choices/);
   assert.match(bible, /VERDICT: ACCEPTED/);
   assert.match(bible, /Live canary evidence is still required before production activation/);
+});
+
+test('vendor docs pin Watchlist match identity and private media rules', () => {
+  for (const doc of [bible, ingestSpec, recoveryHandoff]) {
+    assert.match(doc, /watchlist_match/);
+    assert.match(doc, /watchlistPersonId/);
+    assert.match(doc, /matchedPersonId/);
+    assert.match(doc, /same tenant/i);
+    assert.match(doc, /authenticated .*media proxy/i);
+  }
+
+  assert.match(
+    bible,
+    /Clicking a Watchlist person opens the person evidence view with all match entries/,
+  );
+  assert.match(ingestSpec, /Do not rely on this fallback as the production contract/);
+  assert.match(recoveryHandoff, /Plain English: Watchlist sync gives AI the person id/);
+  assert.match(returnChecklist, /Watchlist match proof, if applicable/);
+  assert.match(returnChecklist, /explicit Watchlist person id field/);
+
+  for (const doc of [bible, ingestSpec, recoveryHandoff]) {
+    assert.doesNotMatch(doc, /Veyviz creates fresh signed read URL/);
+    assert.doesNotMatch(doc, /signed read URLs for authorized dashboard/i);
+    assert.doesNotMatch(doc, /signed-or-approved-snapshot-url/);
+  }
+});
+
+test('vendor docs make camera identity and stream payload contract authoritative', () => {
+  for (const doc of [bible, ingestSpec]) {
+    assert.match(doc, /preferred `camera\.id` is `topology\.cameras\[\]\.id`/i);
+    assert.match(
+      doc,
+      /short `camera\.id`\/`cameraId` fallback is accepted only when `floor\.id` equals `agentId`/i,
+    );
+    assert.match(doc, /wrong-tenant camera ids are denied/i);
+    assert.match(
+      doc,
+      /Stream and analytics payloads must include `tenant_id`, `agent_id`, and `camera_id`/i,
+    );
+    assert.match(
+      doc,
+      /Calibration readiness and AI-rule measurement events must include `tenantId`, `siteId`, `agentId`, `registryId`, `cameraId`, `calibrationVersion`, and the relevant `geometryId`\/`ruleId` identifiers/i,
+    );
+    assert.match(
+      doc,
+      /`agentId` must equal (?:the selected topology camera's|that camera's topology) agent\/floor id/i,
+    );
+    assert.match(
+      doc,
+      /If a `watchlist_match` omits a stable Watchlist person id, Veyviz treats the alert only as unlinked evidence and does not create or count a Watchlist person match/i,
+    );
+    assert.match(doc, /full-screen-cinemas-ground-cam-03/);
+    assert.match(doc, /pukalakkatt-builders-edappally-cam-01/);
+  }
 });

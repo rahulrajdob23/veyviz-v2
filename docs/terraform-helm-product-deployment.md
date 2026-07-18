@@ -1,14 +1,28 @@
 # Terraform And Helm Product Deployment
 
+This is the sole production deployment path for Veyviz Hub. Production runs in
+the `veyviz-product` GKE cluster and is changed only through Cloud Build,
+Terraform, and Helm. Docker Compose and the historical GCP VM deployment are
+local or legacy validation surfaces; do not use them to deploy or mutate
+production.
+
+Production coordinates:
+
+- Google Cloud project: `veyviz-product`
+- GKE cluster: `veyviz-product-gke-asia-south1`
+- Region: `asia-south1`
+- Kubernetes namespace and Helm release: `veyviz-product`
+- Application: `https://app.veyviz.com`
+- Ingest: `https://ingest.veyviz.com`
+
 ## Human Model
 
-One file decides the tenant shape:
+The approved production Terraform variables and Helm values decide the tenant
+shape:
 
-```yaml
-spec:
-  tenant:
-    id: veyviz-prod
-    isolationTier: premium-cell
+```text
+deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json
+deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml
 ```
 
 `shared` means the tenant uses shared runtime services. `premium-cell` means the
@@ -17,22 +31,16 @@ tenant gets an independent cell inside the same production foundation.
 
 ## Config Files
 
-Active independent production config:
+Active production config:
 
 ```text
-deploy/config/tenants/veyviz-prod.yaml
+deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json
 ```
 
-Shared production example:
+Active production Helm values:
 
 ```text
-deploy/config/tenants/veyviz-prod.shared.yaml
-```
-
-Validate both:
-
-```powershell
-pnpm run deploy:config:validate
+deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml
 ```
 
 Validate deploy tooling:
@@ -52,17 +60,17 @@ Terraform entry point:
 deploy/terraform/envs/prod
 ```
 
-Premium-cell plan:
+Initialize the approved remote backend, then plan with the approved production
+variables:
 
 ```powershell
-terraform -chdir=deploy/terraform/envs/prod plan -var-file=../../../config/tenants/veyviz-prod.premium-cell.tfvars.json
+terraform -chdir=deploy/terraform/envs/prod init "-backend-config=backend-veyviz-product.hcl" -input=false
+terraform -chdir=deploy/terraform/envs/prod plan -var-file=../../../config/tenants/veyviz-product.premium-shared-cost.tfvars.json -out=tfplan
 ```
 
-Shared plan:
-
-```powershell
-terraform -chdir=deploy/terraform/envs/prod plan -var-file=../../../config/tenants/veyviz-prod.shared.tfvars.json
-```
+Review the complete plan before apply. Terraform is the only production cloud
+infrastructure mutation path; do not substitute `gcloud` resource creation or
+VM provisioning scripts.
 
 Terraform owns resources whose shape changes by tenant isolation:
 
@@ -79,27 +87,29 @@ Terraform owns resources whose shape changes by tenant isolation:
   `postgresMode: tenant-dedicated`
 - generated Keycloak/Forensics database passwords written into the scoped
   Secret Manager names consumed by Helm
-- a regional Premium static TURN address named
-  `veyviz-veyviz-prod-turn-ip` for the GKE L4 TURN edge
+- a regional Premium static TURN address for the GKE L4 TURN edge
 
 Secret Manager shell names are scoped by the Helm `cell-or-tier` value. The
 premium-cell path uses names like:
 
 ```text
-veyviz-prod-premium-cell-web-nextauth-secret
-veyviz-prod-premium-cell-api-metrics-internal-token
-veyviz-prod-premium-cell-forensics-service-jwt-secret
+veyviz-product-premium-cell-web-nextauth-secret
+veyviz-product-premium-cell-api-metrics-internal-token
+veyviz-product-premium-cell-forensics-service-jwt-secret
 ```
 
-The shared path uses the same suffixes with `veyviz-prod-shared-*`. Do not mix
-the older unscoped `veyviz-prod-*` names into these Terraform var files.
+Do not mix the older `veyviz-prod-*` names into the `veyviz-product` Terraform
+variables or Helm values.
 
 ## Cloud Build Owns Images
 
-Production images are not built through Docker Desktop. The checked-in build
-config is:
+Production images are built only through checked-in Cloud Build configs. Use
+the narrow affected-service config where available; `cloudbuild.tpc-final.yaml`
+is the integration build for the TPC owner set and `cloudbuild.images.yaml` is
+the full product image build.
 
 ```text
+cloudbuild.tpc-final.yaml
 cloudbuild.images.yaml
 ```
 
@@ -112,7 +122,7 @@ pnpm run deploy:cloudbuild:validate
 Run it only after the Terraform Artifact Registry repository exists:
 
 ```powershell
-gcloud builds submit --config cloudbuild.images.yaml --substitutions _REGISTRY=asia-south1-docker.pkg.dev/surveillance-demo-490508/veyviz-images,_TAG=<git-sha>
+gcloud builds submit --project=veyviz-product --region=asia-south1 --config=cloudbuild.images.yaml --substitutions="_REGISTRY=asia-south1-docker.pkg.dev/veyviz-product/veyviz,_TAG=<git-sha>"
 ```
 
 The build config uses top-level `images` and `requestedVerifyOption: VERIFIED`
@@ -122,7 +132,7 @@ After Cloud Build and external image mirroring produce digest evidence, generate
 the production Helm image values:
 
 ```powershell
-pnpm run deploy:images:values -- --build artifacts/image-release/<build-id>/cloudbuild-build.json --external artifacts/image-release/<build-id>/external-images.yaml --registry asia-south1-docker.pkg.dev/surveillance-demo-490508/veyviz-images --out artifacts/image-release/<build-id>/helm-images.values.yaml
+pnpm run deploy:images:values -- --build artifacts/image-release/<build-id>/cloudbuild-build.json --external artifacts/image-release/<build-id>/external-images.yaml --registry asia-south1-docker.pkg.dev/veyviz-product/veyviz --out artifacts/image-release/<build-id>/helm-images.values.yaml
 ```
 
 The generated file must contain only Artifact Registry repositories and
@@ -137,16 +147,11 @@ Helm chart:
 deploy/helm/veyviz-hub
 ```
 
-Premium-cell render:
+Production lint and render:
 
 ```powershell
-helm template veyviz-prod deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/values-premium-cell.yaml
-```
-
-Shared render:
-
-```powershell
-helm template veyviz-prod-shared deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/values-shared.yaml
+helm lint deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml -f <digest-values-file>
+helm template veyviz-product deploy/helm/veyviz-hub --namespace veyviz-product -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml -f <digest-values-file>
 ```
 
 Helm owns Kubernetes runtime rendering:
@@ -228,6 +233,17 @@ Kustomize schemas are coherent. `deploy:readiness:static` is the no-excuses
 preinstall gate and must fail until all runtime placeholders are replaced and
 Cloud Build publishes signed, scanned, immutable Artifact Registry image
 digests that are provided in Helm values.
+
+After Terraform is converged and the digest-pinned render passes review, Helm
+is the only production Kubernetes mutation path:
+
+```powershell
+helm upgrade --install veyviz-product deploy/helm/veyviz-hub --namespace veyviz-product --create-namespace -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml -f <digest-values-file> --wait --timeout 30m --atomic
+```
+
+Do not use VM file transfer, Compose restarts, local Docker pushes, `kubectl
+apply`, or ad hoc `kubectl edit` for production rollout. Use Helm rollback with
+an identified good revision when rollback is required.
 
 ## Switch Example
 

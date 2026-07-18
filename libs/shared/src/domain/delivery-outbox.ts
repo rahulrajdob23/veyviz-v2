@@ -3,6 +3,11 @@ declare function require(moduleName: string): {
     update: (data: string) => { digest: (encoding: 'hex') => string };
   };
 };
+declare const process:
+  | {
+      env?: Record<string, string | undefined>;
+    }
+  | undefined;
 
 const { createHash } = require('crypto');
 
@@ -34,11 +39,11 @@ export const DELIVERY_RESEND_STATUSES = [
   'queued',
 ] as const;
 
-export const DELIVERY_CHANNELS = ['email', 'whatsapp'] as const;
+export const DELIVERY_CHANNELS = ['email', 'whatsapp', 'push'] as const;
 
 export type DeliveryChannel = (typeof DELIVERY_CHANNELS)[number];
 
-export const DELIVERY_PROVIDERS = ['smtp', 'twilio'] as const;
+export const DELIVERY_PROVIDERS = ['smtp', 'twilio', 'aisensy', 'expo'] as const;
 
 export type DeliveryProvider = (typeof DELIVERY_PROVIDERS)[number];
 
@@ -66,6 +71,14 @@ export type DeliveryMessagePayload = {
 export type DeliveryProviderSendResult = {
   providerMessageId?: string;
 };
+
+export type DeliveryProviderStatus =
+  | 'accepted'
+  | 'timeout'
+  | 'auth_failed'
+  | 'rate_limited'
+  | 'provider_error'
+  | 'failed';
 
 export interface DeliveryProviderAdapter<
   TPayload extends Record<string, unknown> = DeliveryMessagePayload,
@@ -98,6 +111,9 @@ export function hashDeliveryRecipient(recipient: string) {
 export function maskDeliveryRecipient(recipient: string) {
   const normalized = normalizeDeliveryRecipient(recipient);
   if (!normalized) return '';
+  if (/^(?:expo|exponent)pushtoken\[[a-z0-9_-]+\]$/i.test(normalized)) {
+    return `${normalized.slice(0, normalized.indexOf('[') + 1)}***${normalized.slice(-5)}`;
+  }
   const whatsappPrefix = 'whatsapp:';
   const withoutWhatsapp = normalized.startsWith(whatsappPrefix)
     ? normalized.slice(whatsappPrefix.length)
@@ -148,6 +164,8 @@ export function buildDeliveryAttemptRecord(input: {
   providerMessageId?: string;
   retryAfter?: Date;
   failureReason?: string;
+  lastProviderStatus?: DeliveryProviderStatus;
+  expiresAt?: Date;
 }) {
   return {
     tenantId: input.job.tenantId,
@@ -163,12 +181,24 @@ export function buildDeliveryAttemptRecord(input: {
     providerMessageId: input.providerMessageId,
     retryAfter: input.retryAfter,
     failureReason: input.failureReason,
+    lastProviderStatus: input.lastProviderStatus,
     attemptCount: input.attemptNumber,
     idempotencyKey: input.job.idempotencyKey,
     attemptedAt: input.now,
+    expiresAt: input.expiresAt,
     createdAt: input.now,
     updatedAt: input.now,
   };
+}
+
+export function deliveryRetentionDays() {
+  const parsed = Number(process?.env?.NOTIFICATION_DELIVERY_RETENTION_DAYS ?? '180');
+  if (!Number.isFinite(parsed) || parsed <= 0) return 180;
+  return Math.floor(parsed);
+}
+
+export function deliveryExpiresAt(now = new Date(), retentionDays = deliveryRetentionDays()) {
+  return new Date(now.getTime() + retentionDays * 24 * 60 * 60 * 1000);
 }
 
 export function deliveryRetryAfter(attemptCount: number, now = new Date()) {
@@ -180,7 +210,7 @@ export function deliveryRetryAfter(attemptCount: number, now = new Date()) {
 export function deliveryFailureReason(error: unknown) {
   const message = error instanceof Error ? error.message : String(error ?? 'delivery failed');
   const normalized = message.replace(/\s+/g, ' ').trim() || 'delivery failed';
-  return normalized.slice(0, 500);
+  return sanitizeDeliveryProofText(normalized).slice(0, 500);
 }
 
 export function isRetryableDeliveryError(error: unknown) {
@@ -188,4 +218,95 @@ export function isRetryableDeliveryError(error: unknown) {
     return error.retryable;
   }
   return true;
+}
+
+export function classifyDeliveryProviderStatus(error: unknown): DeliveryProviderStatus {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  const normalized = message.toLowerCase();
+  if (
+    normalized.includes('timeout') ||
+    normalized.includes('timed out') ||
+    normalized.includes('temporary outage')
+  ) {
+    return 'timeout';
+  }
+  if (
+    normalized.includes('401') ||
+    normalized.includes('403') ||
+    normalized.includes('auth') ||
+    normalized.includes('unauthorized') ||
+    normalized.includes('forbidden')
+  ) {
+    return 'auth_failed';
+  }
+  if (normalized.includes('429') || normalized.includes('rate')) return 'rate_limited';
+  if (
+    normalized.includes('provider') ||
+    normalized.includes('twilio') ||
+    normalized.includes('aisensy')
+  ) {
+    return 'provider_error';
+  }
+  return 'failed';
+}
+
+export function sanitizeDeliveryProofText(value: unknown) {
+  return String(value ?? '')
+    .replace(/xsmtpsib-[A-Za-z0-9_-]+/g, '[redacted-secret]')
+    .replace(/apiKey["'=:\s]+[A-Za-z0-9._-]+/gi, 'apiKey=[redacted-secret]')
+    .replace(/X-Goog-[A-Za-z-]+=[^&\s]+/gi, '[redacted-signed-url]')
+    .replace(/([?&](?:Signature|GoogleAccessId|Expires)=)([^&\s]+)/gi, '$1[redacted-signed-url]')
+    .replace(/\+?\d[\d\s().-]{6,}\d/g, '[redacted-phone]')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function summarizeDeliveryPayload(payload: unknown) {
+  const record =
+    payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? (payload as Record<string, unknown>)
+      : {};
+  const attachments = Array.isArray(record.attachments) ? record.attachments : [];
+  const mediaUrl = Array.isArray(record.mediaUrl) ? record.mediaUrl : [];
+  const media =
+    record.media && typeof record.media === 'object'
+      ? (record.media as Record<string, unknown>)
+      : undefined;
+  const values = JSON.stringify(record);
+  const hasSignedUrl = /X-Goog-Signature|X-Goog-Credential|GoogleAccessId|Signature=/i.test(values);
+  const summary: Record<string, unknown> = {
+    hasSubject: typeof record.subject === 'string' && record.subject.trim().length > 0,
+    hasText: typeof record.text === 'string' && record.text.trim().length > 0,
+    hasHtml: typeof record.html === 'string' && record.html.trim().length > 0,
+    hasBody: typeof record.body === 'string' && record.body.trim().length > 0,
+    attachmentCount: attachments.length,
+    mediaUrlCount: mediaUrl.length,
+    hasMedia: Boolean(media),
+    hasSignedUrl,
+    hasNotificationId:
+      record.data !== null &&
+      typeof record.data === 'object' &&
+      typeof (record.data as Record<string, unknown>).notificationId === 'string',
+  };
+  if (typeof record.campaignName === 'string') {
+    summary.campaignName = sanitizeDeliveryProofText(record.campaignName).slice(0, 120);
+  }
+  const reportArtifact =
+    record.reportArtifact && typeof record.reportArtifact === 'object'
+      ? (record.reportArtifact as Record<string, unknown>)
+      : undefined;
+  if (reportArtifact) {
+    summary.reportArtifact = {
+      filename:
+        typeof reportArtifact.filename === 'string'
+          ? sanitizeDeliveryProofText(reportArtifact.filename).slice(0, 160)
+          : undefined,
+      contentType:
+        typeof reportArtifact.contentType === 'string'
+          ? sanitizeDeliveryProofText(reportArtifact.contentType).slice(0, 80)
+          : undefined,
+      hasUrl: typeof reportArtifact.url === 'string',
+    };
+  }
+  return summary;
 }

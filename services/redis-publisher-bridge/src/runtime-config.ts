@@ -15,8 +15,8 @@ export type RedisPublisherBridgeRuntimeConfig = {
   runtimeRegistry: {
     enabled: boolean;
     refreshMs: number;
-    topologyHost: string;
-    topologyPort: number;
+    lifecycleHost: string;
+    lifecyclePort: number;
     internalToken: string;
   };
 };
@@ -171,8 +171,8 @@ export function parseBridgeConfig(
   const aclFragment = resolveEnvValue(env, 'REDIS_PUBLISHER_ACL_FRAGMENT', readFile);
   const runtimeRegistryEnabled = parseBoolean(env.REDIS_PUBLISHER_RUNTIME_REGISTRY_ENABLED);
   const internalToken = runtimeRegistryEnabled
-    ? requireEnv(env, 'INTERNAL_SERVICE_TOKEN', readFile)
-    : resolveEnvValue(env, 'INTERNAL_SERVICE_TOKEN', readFile);
+    ? requireEnv(env, 'REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN', readFile)
+    : resolveEnvValue(env, 'REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN', readFile);
 
   return {
     gatewayUrl,
@@ -199,8 +199,13 @@ export function parseBridgeConfig(
         DEFAULT_REGISTRY_REFRESH_MS,
         'REDIS_PUBLISHER_REGISTRY_REFRESH_MS',
       ),
-      topologyHost: env.TOPOLOGY_SERVICE_HOST?.trim() || 'topology-service',
-      topologyPort: parsePositiveInteger(env.TOPOLOGY_SERVICE_PORT, 7001, 'TOPOLOGY_SERVICE_PORT'),
+      lifecycleHost:
+        env.REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST?.trim() || 'redis-publisher-lifecycle-service',
+      lifecyclePort: parsePositiveInteger(
+        env.REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT,
+        7013,
+        'REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT',
+      ),
       internalToken,
     },
   };

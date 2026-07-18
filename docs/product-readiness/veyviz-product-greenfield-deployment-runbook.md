@@ -1,0 +1,433 @@
+# Veyviz Product Greenfield Deployment Runbook
+
+Status: operator-controlled staged deployment for the dedicated `veyviz-product`
+project. This runbook does not itself authorize a rollout. Obtain the release
+approval and operator-owned credentials before using `-Execute`.
+
+## Fixed target
+
+- Project: `veyviz-product`
+- Region: `asia-south1`
+- Cluster: `veyviz-product-gke-asia-south1`
+- Namespace and Helm release: `veyviz-product`
+- Terraform backend: `deploy/terraform/envs/prod/backend-veyviz-product.hcl`
+- Terraform inputs: `deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json`
+- Product values: `deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`
+- Artifact Registry: `asia-south1-docker.pkg.dev/veyviz-product/veyviz`
+
+The orchestrator refuses target overrides. It uses Terraform for cloud state and
+resources, Cloud Build for first-party and approved external images, and Helm
+for cluster runtime mutation. No `kubectl` mutation, local image push, or local
+Docker build is part of this lane. No local Docker command is run.
+
+## Prerequisites
+
+1. Confirm the branch/commit and rollout approval.
+2. Authenticate `gcloud` and Terraform as the approved operator for
+   `veyviz-product`. Billing, Service Usage, Cloud Resource Manager, IAM, and
+   Cloud Storage must be usable before state bootstrap; the orchestrator does
+   not bypass project bootstrap policy with direct service mutation.
+3. Install `terraform`, `gcloud`, `node`, and `helm` locally. A local Docker
+   daemon is neither required nor permitted for this production workflow.
+4. Confirm the vendored Tailscale dependency exists under
+   `deploy/helm/tailscale-operator/charts/` and matches `Chart.lock`.
+5. Prepare the private JSON below outside the repository. Restrict its local
+   filesystem permissions to the operator account. Do not commit it, attach it
+   to tickets, or place it in the run artifact directory.
+
+The Terraform state bootstrap uses the local state in
+`deploy/terraform/bootstrap-state` only to create the versioned, private
+`veyviz-tfstate-veyviz-product` bucket. Do not delete that local state after a
+successful bootstrap, and never delete the remote state bucket as rollback.
+
+## Private input
+
+Use this shape with real values only in the private file. The shown values are
+rejected placeholders, not credentials:
+
+```json
+{
+  "tailscale": {
+    "clientId": "<required>",
+    "clientSecret": "<required>"
+  },
+  "runtimeSecretValueOverrides": {
+    "veyviz-product-premium-cell-alerts-aisensy-api-campaign-key": "<required>",
+    "veyviz-product-premium-cell-alerts-smtp-password": "<required>",
+    "veyviz-product-premium-cell-keycloak-smtp-password": "<required>",
+    "veyviz-product-premium-cell-reports-smtp-pass": "<required>",
+    "veyviz-product-premium-cell-reports-smtp-user": "<required>"
+  },
+  "runtimeSecretValueOverrideVersions": {
+    "veyviz-product-premium-cell-alerts-aisensy-api-campaign-key": 1,
+    "veyviz-product-premium-cell-alerts-smtp-password": 1,
+    "veyviz-product-premium-cell-keycloak-smtp-password": 1,
+    "veyviz-product-premium-cell-reports-smtp-pass": 1,
+    "veyviz-product-premium-cell-reports-smtp-user": 1,
+    "veyviz-product-premium-cell-tailscale-oauth-client-id": 1,
+    "veyviz-product-premium-cell-tailscale-oauth-client-secret": 1
+  }
+}
+```
+
+The deployment runner also accepts the existing flat private file at
+`C:\Users\rahul\.codex\secrets\veyviz-product-runtime-secret-overrides.json`.
+Its provider keys use the exact Secret Manager names above, and its Tailscale
+keys are `_tailscaleOAuthClientId` and `_tailscaleOAuthClientSecret`. Keep the
+file outside Git in either format; do not duplicate real values into the
+runbook or shell history.
+
+The seven active values above must be non-empty strings. The script validates
+names and presence without printing values. It maps the two private Tailscale
+fields to their dedicated Secret Manager names and passes all operator values
+only through process-scoped sensitive Terraform variables, which are removed
+in a `finally` block. Helm receives only Secret Manager references, a Workload
+Identity service-account annotation, and a CSI volume definition. No OAuth
+payload enters Helm values or Helm release metadata. Do not print the file,
+enable PowerShell command tracing, or capture the process environment.
+
+These keys are optional and must be supplied only when their feature/provider
+is explicitly enabled:
+
+- `veyviz-product-premium-cell-alerts-twilio-auth-token`: only when Twilio is
+  selected instead of AiSensy.
+- `veyviz-product-premium-cell-forensics-processor-bearer-token`: a shared
+  bearer credential created with the external Forensics processor operator and
+  configured on both systems. It is not a GCP-generated or subscription key.
+- `veyviz-product-premium-cell-reports-summary-llm-api-key`: only when the
+  report-summary LLM feature is enabled.
+
+The current greenfield profile uses AiSensy and leaves Twilio, the live
+Forensics processor, and report-summary LLM disabled. Their Secret Manager
+versions are therefore not required or rendered, and no fake sentinel is used.
+
+Terraform publishes supplied operator-owned provider and Tailscale values with
+the Google provider's write-only `secret_data_wo` field. Provider payloads
+therefore do not enter the Terraform plan or state.
+`runtimeSecretValueOverrideVersions` is optional on the first deployment and
+defaults each supplied secret to version counter `1`. To rotate one
+operator-owned value later, replace only that value in the private file and
+increment only its matching counter. Reusing the same counter is intentionally
+a no-op; decrementing a counter is rejected.
+
+The Tailscale OAuth client must be authorized in tailnet
+`tail4507f4.ts.net` for these tags:
+
+- `tag:veyviz-k8s-operator`
+- `tag:veyviz-k8s-prod-proxy`
+- `tag:veyviz-redis-publisher-prod`
+- `tag:veyviz-machine-ingress-prod`
+
+The Helm chart requests only those declared tags. If the tailnet policy does
+not allow the OAuth client to create them, the runtime phase must fail instead
+of weakening the tags or publishing machine ingress to the public Internet.
+
+## Right-sized starting capacity
+
+The greenfield production profile starts with two deliberately different
+nodes:
+
+- one `e2-standard-4` application node in the regional `app-e2` pool, with
+  total autoscaling from one to six application nodes;
+- one fixed `e2-standard-2` node in the single-zone `rollout-e2` pool for Helm
+  rollout headroom and temporary HPA replicas.
+
+The application pool uses total autoscaling. This is deliberately different
+from per-zone `min_node_count = 1`, which would hold two `e2-standard-4` nodes
+because the pool spans two zones. The smaller rollout node was added after the
+one-node deployment proof showed that the steady-state workload fitted but an
+atomic rollout could not reliably schedule replacement pods.
+
+The Helm release uses the maintained `cost-cell` resource profile and one idle
+replica per horizontally scalable workload. The rendered minimum requests are
+2030 millicores and 7488 MiB. The measured `e2-standard-4` scheduling gate
+reserves 1390 millicores and 1880 MiB for GKE/system demand plus 400 millicores
+and 768 MiB for rollout headroom, leaving product budgets of 2130 millicores
+and 10625 MiB. The gate therefore passes without reducing Keycloak, MongoDB,
+or ClamAV memory below observed safe floors.
+
+HPA retains each workload's configured maximum. A critical workload scaling
+from one to two replicas uses strict two-zone spreading; if the second replica
+cannot schedule, GKE cluster autoscaler adds another `e2-standard-4`. HPA scale
+up is bounded and progressive rather than an immediate jump from one to six,
+and scale-down waits ten minutes to avoid capacity churn.
+
+The cost tradeoff is explicit: the rollout node provides deployment headroom,
+not full application redundancy. The `app-e2` pool still has a minimum of one,
+so failure of that application node can interrupt stateful or single-replica
+workloads while GKE recreates capacity. Increase the application-pool total
+minimum to two only when the business requires immediate application-node
+failure continuity.
+
+`reports-service` remains one replica because its scheduled-report coordinator
+does not yet use a distributed lock. Its delivery outbox remains durable, but
+allowing HPA to create multiple schedulers could duplicate report generation.
+
+Each node uses a 100 GB balanced persistent boot disk. Workload HPA targets are
+65 percent CPU and 70 percent memory with a ten-minute scale-down stabilization
+window. VPA is recommendation-only for most workloads so the initial release
+collects real demand before changing requests. Review seven-day and thirty-day
+utilization before purchasing commitments or increasing the baseline.
+
+Re-run the scheduling gate after every resource or replica change:
+
+```powershell
+node tools/deploy/check-greenfield-node-capacity.mjs --summary
+```
+
+## Preview
+
+The script defaults to dry run. `-DryRun` makes that intent explicit:
+
+```powershell
+$privateConfig = 'C:\secure\veyviz-product-greenfield.private.json'
+$runId = '20260714T120000Z'
+
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase All `
+  -RunId $runId `
+  -PrivateConfigPath $privateConfig `
+  -DryRun
+```
+
+Review the fixed target, stage order, plan paths, Cloud Build substitutions,
+and Helm value order. A preview never calls the cloud or cluster tools.
+
+## Execute
+
+`-Phase All` is preview-only. Execute exactly one phase per invocation so each
+Terraform plan can be reviewed and approved before its matching apply, and so
+DNS remains an explicit operator handoff. Reuse the previewed `RunId` throughout.
+
+```powershell
+# 1. Plan, review, and apply state bootstrap.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase BootstrapState -TerraformAction Plan -RunId $runId -Execute
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase BootstrapState -TerraformAction ApplyApprovedPlan `
+  -ApprovedPlanDigest 'sha256:<reviewed-bootstrap-plan-digest>' `
+  -RunId $runId -Execute
+
+# 2. Plan, review, and apply the no-edge foundation.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Foundation -TerraformAction Plan -RunId $runId `
+  -PrivateConfigPath $privateConfig -Execute
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Foundation -TerraformAction ApplyApprovedPlan `
+  -ApprovedPlanDigest 'sha256:<reviewed-foundation-plan-digest>' `
+  -RunId $runId -PrivateConfigPath $privateConfig -Execute
+
+# 3. Build, mirror, sign, and attest release images.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Builds -RunId $runId -Execute
+
+# 4. Deploy the digest-pinned runtime and retain redacted Helm status.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Runtime -RunId $runId `
+  -PrivateConfigPath $privateConfig -Execute
+
+# 5. Plan, review, and apply public edge creation.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Edge -TerraformAction Plan -RunId $runId `
+  -PrivateConfigPath $privateConfig -Execute
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Edge -TerraformAction ApplyApprovedPlan `
+  -ApprovedPlanDigest 'sha256:<reviewed-edge-plan-digest>' `
+  -RunId $runId -PrivateConfigPath $privateConfig -Execute
+
+# 6. Generate the read-only DNS handoff artifact.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Dns -RunId $runId -Execute
+
+# 7. Only after the DNS owner applies and verifies the handoff records, poll TLS.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Certificates -RunId $runId -Execute
+```
+
+The plan command prints the exact SHA-256 digest that must replace the matching
+placeholder above after review. Never use the digest of a different phase or
+`RunId`.
+
+The runner rejects `-Execute -Phase All` and every combined execute selection,
+including `-Phase Runtime,Edge,Dns`. That sequence is invalid because `Edge`
+must cross its own plan/apply approval gate before `Dns` reads edge outputs.
+`Certificates` must wait until the external DNS owner has applied the handoff
+and the records resolve to the Terraform addresses.
+
+For an existing load-balancer-authorized certificate that recorded
+`RESOLVED_TO_NOT_SERVING` before external DNS converged, do not replace it in
+place and do not create a certificate with `gcloud`. Add a new value such as
+`g2` to `edge_browser_admin_certificate_generations`, keep
+`edge_retain_legacy_browser_admin_certificate=true`, and repeat the reviewed
+`Edge` plan/apply sequence. Terraform attaches both generations, which forces a
+fresh multi-perspective validation without removing a certificate that might
+still be serving. Certificate retirement is always two separate reviewed
+applies after the replacement is `ACTIVE`:
+
+1. Detach the superseded certificate while keeping its resource managed. For a
+   generated certificate, remove it only from
+   `edge_browser_admin_attached_certificate_generations`. For the unsuffixed
+   certificate, set `edge_attach_legacy_browser_admin_certificate=false` while
+   retaining `edge_retain_legacy_browser_admin_certificate=true`.
+2. After the detach apply succeeds, remove the generated certificate from
+   `edge_browser_admin_certificate_generations`, or set
+   `edge_retain_legacy_browser_admin_certificate=false` for the unsuffixed
+   certificate, and apply the deletion plan.
+
+This detach-before-delete sequence is required because Certificate Manager
+rejects deletion while a certificate map entry still references the resource.
+Terraform preconditions reject attaching a generation that is no longer
+managed and reject leaving the map without a serving certificate.
+
+The phases are intentionally ordered:
+
+1. `BootstrapState`: plan and apply the versioned GCS Terraform state bucket.
+2. `Foundation`: initialize the dedicated backend, validate, plan, and apply
+   all non-edge infrastructure with `create_global_edge=false`.
+3. `Builds`: submit `cloudbuild.images.yaml` and
+   `cloudbuild.external-images.yaml` to regional Cloud Build. The external
+   build mirrors only the approved digest sources. Every first-party and
+   mirrored support image is then signed with the Terraform-owned KMS key and
+   receives verified CycloneDX SBOM and provenance attestations before Runtime
+   may consume its digest.
+4. `Runtime`: request only Terraform's non-sensitive `helm_runtime_values`
+   output; generate runtime and digest-pinned image overlays; obtain GKE
+   credentials; install the vendored Tailscale operator chart from the private
+   local JSON; lint/template the product chart; and install it with atomic,
+   waited Helm upgrades. Terraform publishes authenticated service URIs from
+   the outset. A clean install first uses `mongodb.auth.phase=bootstrap` with
+   `mongodb.networkPolicy.mode=closed`, allowing only the Helm-owned Mongo
+   initialization and user-reconciliation jobs to reach the unauthenticated
+   database. It then applies `mongodb.auth.phase=enforced` with client ingress
+   and the authority proof job. Existing enforced releases never return to
+   bootstrap mode.
+5. `Edge`: plan and apply Terraform again with `create_global_edge=true`, only
+   after the Helm-owned standalone NEGs exist.
+6. `Dns`: read Terraform outputs and retain the required `A` record handoff for
+   `app.veyviz.com` and `ingest.veyviz.com`. It does not mutate DNS.
+7. `Certificates`: after the DNS handoff is applied, poll both Terraform-owned
+   managed certificates until they are `ACTIVE` and retain every completed
+   polling observation.
+
+Both Terraform applies receive the same private runtime override map. Omitting
+it from the edge apply could otherwise plan removal of operator-owned secret
+versions, so the script fails closed instead.
+
+## Resume
+
+Each phase can be selected independently. Always reuse the same `RunId` so
+later phases consume the reviewed artifacts from the same execution:
+
+```powershell
+# Resume image builds after an approved foundation apply.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Builds `
+  -RunId $runId `
+  -Execute
+
+# Resume Helm with the same RunId and private input. Run Edge, Dns, and
+# Certificates separately using the sequence above.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Runtime `
+  -RunId $runId `
+  -PrivateConfigPath $privateConfig `
+  -Execute
+```
+
+`Runtime` refuses to proceed when either Cloud Build evidence file is missing.
+`Foundation`, `Runtime`, and `Edge` refuse missing, empty, placeholder, unknown,
+or in-repository private inputs.
+
+## Evidence review
+
+Review `artifacts/deploy/veyviz-product-greenfield/<RunId>/`:
+
+- `release-run.json`
+- `bootstrap-state.plan.txt`
+- `bootstrap-state.plan.json`
+- `foundation-no-edge.plan.txt`
+- `foundation-no-edge.plan.json`
+- `cloudbuild-first-party.json`
+- `cloudbuild-external.json`
+- `external-image-evidence.json`
+- `image-signing-manifest.json`
+- `image-signing-builds/*.json`
+- `image-signing-summary.json`
+- `terraform-helm-runtime-values.json`
+- `terraform-tailscale-runtime-values.json`
+- `terraform-runtime.values.yaml`
+- `image-digests.values.yaml`
+- `tailscale-image-digests.values.yaml`
+- `tailscale-runtime.values.yaml`
+- `helm-release-status.json`
+- `edge.plan.txt`
+- `edge.plan.json`
+- `dns-handoff.json`
+- `certificate-status-proof.json`
+
+The Terraform runtime artifact is intentionally scoped to
+`helm_runtime_values`; do not replace it with unrestricted
+`terraform output -json`, which can serialize sensitive outputs. Confirm every
+product and support image is an Artifact Registry repository plus immutable
+`sha256` digest, both Terraform plans match their named edge mode, both Cloud
+Builds succeeded, and `helm-release-status.json` reports `status=deployed` and
+`complete=true`.
+
+The Helm status artifact is a whitelist-only projection of release, namespace,
+revision, convergence status, command, and run provenance. Raw Helm status is
+never retained because it can include notes, manifests, hooks, and values. The
+release manifest hashes this redacted artifact. Certificate proof is rewritten
+after every completed poll, and the release manifest is refreshed even when a
+phase fails, preserving the last safe observation reproducibly.
+
+Terraform binary plans can contain sensitive values, and the Helm render can
+contain generated PKI private keys. The orchestrator keeps those files in the
+OS temporary directory only and removes them in `finally` blocks. The retained
+`*.plan.txt` files come from Terraform's redacted human-readable `show` output;
+do not replace them with copied binary plans or a retained rendered manifest.
+
+Record the two addresses from `dns-handoff.json` in the change ticket. DNS
+ownership is an explicit operator handoff; this script never runs `gcloud dns`.
+
+## Failure and rollback
+
+- State bootstrap failure: correct project/API/permission prerequisites and
+  rerun `BootstrapState`. Never delete the bucket or local bootstrap state.
+- Foundation failure: use the failed Terraform plan/error as evidence. Do not
+  continue to builds or runtime.
+- Build failure: fix source/configuration and rerun `Builds` with a new
+  `RunId`; do not deploy partial digest evidence.
+- Runtime failure: Helm uses `--atomic`. If an earlier revision must be restored,
+  review it and run `helm rollback veyviz-product <revision> --namespace
+veyviz-product --wait --timeout 30m`. Re-run business/runtime proof after
+  rollback.
+- Edge failure: leave DNS unchanged. After review, rerun `Edge`; to remove a
+  newly created edge while retaining foundation resources, run the reviewed
+  `Foundation` phase with the same private config so Terraform plans
+  `create_global_edge=false` before apply.
+- DNS mismatch: do not change DNS. Reconcile Terraform outputs and edge state,
+  then repeat the read-only `Dns` phase.
+- Certificate timeout: keep DNS unchanged, review the retained polling attempts,
+  correct only the external DNS handoff if it is wrong, and rerun
+  `Certificates` with the same `RunId`. If DNS is globally correct but the
+  certificate still reports an earlier `RESOLVED_TO_NOT_SERVING` attempt, use
+  the Terraform-managed certificate-generation rotation described above; never
+  delete, recreate, or attach certificates manually.
+
+No successful Terraform or Helm command alone is product acceptance. After DNS
+and certificate convergence, run the approved runtime, authenticated API/UI,
+tenant-negative, provider, backup/restore, and rollback proof gates before a
+GO decision.

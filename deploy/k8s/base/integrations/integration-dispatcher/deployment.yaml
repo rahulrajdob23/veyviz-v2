@@ -50,7 +50,7 @@ spec:
             - configMapRef:
                 name: integration-dispatcher-config
           env:
-            - name: MONGO_URI
+            - name: INTEGRATIONS_MONGO_URI
               valueFrom:
                 secretKeyRef:
                   name: integration-dispatcher-runtime-secrets

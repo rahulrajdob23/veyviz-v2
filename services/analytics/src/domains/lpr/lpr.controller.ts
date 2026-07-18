@@ -2,16 +2,39 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AnalyticsDomainService } from '../analytics/analytics.service';
 import { LPR_COMMANDS, LPR_COMPATIBILITY_COMMANDS } from './lpr.commands';
+import { requireInternalServiceToken } from '../internal-auth';
+import { LprSummaryFactService } from './lpr-summary-fact.service';
 
 type AnalyticsControllerPayload<TMethod extends keyof AnalyticsDomainService> =
   AnalyticsDomainService[TMethod] extends (payload: infer TPayload) => unknown ? TPayload : never;
 
 @Controller()
 export class LprController {
-  constructor(private readonly analyticsService: AnalyticsDomainService) {}
+  constructor(
+    private readonly analyticsService: AnalyticsDomainService,
+    private readonly summaryFacts: LprSummaryFactService,
+  ) {}
 
   static readonly commandContract = LPR_COMMANDS;
   static readonly compatibilityCommands = LPR_COMPATIBILITY_COMMANDS;
+
+  @MessagePattern({ cmd: 'analytics.lpr_summary_facts.ingest' })
+  ingestSummaryFact(
+    @Payload() payload: { tenantId?: string; internalToken?: string; fact?: unknown },
+  ) {
+    requireInternalServiceToken(payload, 'analytics service');
+    const tenantId = String(payload.tenantId ?? '').trim();
+    if (!tenantId) throw new Error('tenantId is required');
+    return this.summaryFacts.ingest(tenantId, payload.fact);
+  }
+
+  @MessagePattern({ cmd: 'analytics.lpr_summary_facts.status' })
+  summaryFactStatus(@Payload() payload: { tenantId?: string; internalToken?: string }) {
+    requireInternalServiceToken(payload, 'analytics service');
+    const tenantId = String(payload.tenantId ?? '').trim();
+    if (!tenantId) throw new Error('tenantId is required');
+    return this.summaryFacts.readStatus(tenantId);
+  }
 
   @MessagePattern({ cmd: 'analytics.lnpr_events' })
   analyticsLnprEvents(@Payload() payload: AnalyticsControllerPayload<'analyticsLnprEvents'>) {

@@ -43,6 +43,7 @@ export function validateSupplyChainSigningConfig({
   }
   for (const id of [
     'validate-digest-ref',
+    'generate-image-sbom',
     'generate-provenance-predicate',
     'cosign-sign',
     'cosign-attest-sbom',
@@ -88,10 +89,20 @@ export function validateSupplyChainSigningConfig({
   ) {
     issues.push('signing Cloud Build config must attest both SBOM and provenance predicates');
   }
-  if (!cloudBuildText.includes('tools/deploy/generate-release-provenance-predicate.mjs')) {
-    issues.push(
-      'signing Cloud Build config must generate the provenance predicate during the signing job',
-    );
+  for (const required of [
+    '_SOURCE_REVISION',
+    '_ORIGIN_BUILD_ID',
+    '_IMAGE_CLASSIFICATION',
+    '_MIRRORED_SOURCE',
+  ]) {
+    if (!cloudBuildText.includes(required)) {
+      issues.push(`signing Cloud Build config must bind ${required}`);
+    }
+  }
+  for (const imageKey of ['_COSIGN_IMAGE', '_NODE_IMAGE', '_SYFT_IMAGE']) {
+    if (!/@sha256:[a-f0-9]{64}$/u.test(cloudBuildConfig?.substitutions?.[imageKey] ?? '')) {
+      issues.push(`signing Cloud Build config must pin ${imageKey} by digest`);
+    }
   }
   if (!/buildReleaseProvenancePredicate/u.test(provenanceGenerator ?? '')) {
     issues.push(
@@ -128,7 +139,14 @@ export function validateSupplyChainSigningConfig({
     ['release_signing_kms_key_ref', /release_signing_kms_key_ref/u],
     ['release_signing_enabled', /release_signing_enabled/u],
     ['release_signing_key_algorithm', /release_signing_key_algorithm/u],
-    ['cloud_build_signing_service_account_email', /cloud_build_signing_service_account_email/u],
+    [
+      'google_service_account.release_build',
+      /resource\s+"google_service_account"\s+"release_build"/u,
+    ],
+    ['cloud_build_release_service_account_id', /cloud_build_release_service_account_id/u],
+    ['roles/artifactregistry.writer', /roles\/artifactregistry\.writer/u],
+    ['roles/logging.logWriter', /roles\/logging\.logWriter/u],
+    ['roles/storage.objectViewer', /roles\/storage\.objectViewer/u],
   ];
   for (const [required, pattern] of terraformPatterns) {
     if (!pattern.test(terraformText)) {
@@ -141,9 +159,15 @@ export function validateSupplyChainSigningConfig({
   if (!prodTfvars.includes('"release_signing_location": "asia-south1"')) {
     issues.push('approved production tfvars must place the release signing key in asia-south1');
   }
-  if (!prodTfvars.includes('"cloud_build_signing_service_account_email"')) {
+  let releaseServiceAccountId = null;
+  try {
+    releaseServiceAccountId = JSON.parse(prodTfvars).cloud_build_release_service_account_id;
+  } catch {
+    issues.push('approved production tfvars must be valid JSON');
+  }
+  if (releaseServiceAccountId !== 'veyviz-product-release-build') {
     issues.push(
-      'approved production tfvars must pin the Cloud Build signing service account email',
+      'approved production tfvars must pin the Terraform-owned Cloud Build release service account ID',
     );
   }
 
@@ -187,7 +211,7 @@ async function main() {
     prodMain: await readText('deploy/terraform/envs/prod/main.tf'),
     prodVariables: await readText('deploy/terraform/envs/prod/variables.tf'),
     prodTfvars: await readText(
-      'deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json',
+      'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
     ),
     provenanceGenerator: await readText('tools/deploy/generate-release-provenance-predicate.mjs'),
     packageJson,

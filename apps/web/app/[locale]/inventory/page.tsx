@@ -514,7 +514,6 @@ function AuthorizedInventoryPage({
       if (!response.ok) {
         throw new Error(`Failed to update stream policy (${response.status})`);
       }
-      await refetchCameras();
     } catch (error) {
       // Rollback on failure
       setCameras((prev) =>
@@ -2148,7 +2147,9 @@ function CameraRow({
   const [aiHdError, setAiHdError] = useState(false);
 
   const aiHdEnabled = camera.streamPolicy?.aiHdEnabled === true;
-  const canToggleAiHd = isLive && onToggleAiHd;
+  // This is desired configuration, not a live transport action. Persist it
+  // while a connector is offline so the runtime can apply it on reconnect.
+  const canToggleAiHd = Boolean(onToggleAiHd);
   const lnprEnabled = camera.lnprEnabled === true;
   const gateControlEnabled = camera.gateControlEnabled === true;
   const aiRuleIntentCount = normalizeAiRuleIntents(camera.enabledAiRuleIntents).length;
@@ -2267,13 +2268,7 @@ function CameraRow({
             {/* AI HD Toggle */}
             <div
               className="flex items-center gap-2"
-              title={
-                canToggleAiHd
-                  ? copy.cameras.aiHdInfo
-                  : isLive
-                    ? copy.cameras.aiHdToggleHint
-                    : copy.cameras.aiHdOfflineHint
-              }
+              title={canToggleAiHd ? copy.cameras.aiHdInfo : copy.cameras.aiHdToggleHint}
             >
               <Zap
                 className={cn(

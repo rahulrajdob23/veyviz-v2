@@ -11,6 +11,7 @@ describe('policy audit extraction contract', () => {
       'policy-audit.list',
       'policy-audit.list-by-action',
       'policy-audit.list-by-actions',
+      'policy-audit.verify-chain',
     ]);
   });
 

@@ -1,187 +1,47 @@
 {
-  "schemaVersion": "veyviz.providerCanary.liveProof.v1",
-  "generatedAtUtc": "2026-07-04T04:45:39Z",
-  "branch": "codex/fpc-provider-canaries",
-  "status": "blocked",
-  "noDeployment": true,
-  "noLiveProviderCallsRun": true,
-  "noSecretValuesPrinted": true,
-  "guardrails": {
-    "noSecretPrint": true,
-    "noSecretManagerMutation": true,
-    "noTerraformHelmCloudBuildMutation": true,
-    "noLiveDatabaseMutation": true,
-    "noDirectGcsMutation": true,
-    "noUnapprovedProviderSend": true
-  },
-  "inputPresenceSummary": {
-    "providerLive": {
-      "presentInputs": 0,
-      "requiredOrRelevantInputs": 10
-    },
-    "smtpPreflight": {
-      "presentInputs": 0,
-      "requiredOrRelevantInputs": 7
-    },
-    "webhookLive": {
-      "presentInputs": 0,
-      "requiredOrRelevantInputs": 3
-    },
-    "redisPublisher": {
-      "presentInputs": 0,
-      "requiredOrRelevantInputs": 7
-    },
-    "gcsSignedUploadRead": {
-      "presentInputs": 0,
-      "requiredOrRelevantInputs": 6
-    },
-    "forensicsProcessor": {
-      "presentInputs": 0,
-      "requiredOrRelevantInputs": 8
-    }
-  },
-  "dryRunValidation": [
+  "branch": "codex/tpc-provider-canaries-closeout",
+  "sourceRecoveredFrom": [
     {
-      "command": "node tools\\quality\\vendor-provider-mock-canary.mjs --json",
-      "exitCode": 0,
-      "result": "passed",
-      "summary": "Provider envelope dry-run passed for alert email, alert WhatsApp, report email, explicit recipients, file-backed secret support, invalid-recipient skipping, PDF attachment shape, and secret non-leakage."
-    },
-    {
-      "command": "node tools\\quality\\vendor-webhook-delivery-mock-canary.mjs --json",
-      "exitCode": 0,
-      "result": "passed",
-      "summary": "Webhook receiver contract dry-run passed for watchlist and topology tenant match, signature verification, replay-window metadata, and secret non-leakage."
-    },
-    {
-      "command": "node tools\\quality\\forensics-processor-mock-canary.mjs --json",
-      "exitCode": 0,
-      "result": "passed",
-      "summary": "Forensics processor mock canary passed for processor URL safety, allowlist, tenant header/body agreement, trusted callback URL, bearer redaction, callback guards, and Helm wiring."
-    },
-    {
-      "command": "node tools\\quality\\vendor-webhook-live-canary.mjs --json",
-      "exitCode": 1,
-      "result": "blocked_before_external_call",
-      "summary": "Failed closed because VEYVIZ_VENDOR_WEBHOOK_SIGNING_SECRET is missing."
-    },
-    {
-      "command": "node tools\\quality\\vendor-provider-smtp-auth-check.mjs --json",
-      "exitCode": 1,
-      "result": "blocked_before_smtp_verify",
-      "summary": "Failed closed because SMTP host, username source, and password source are missing."
-    },
-    {
-      "command": "node tools\\quality\\redis-publisher-external-connectivity-proof.mjs --json",
-      "exitCode": 1,
-      "result": "blocked_before_redis_connect",
-      "summary": "Failed closed because Redis handoff URL, CA file, expected host, expected port, and expected username are missing."
-    },
-    {
-      "command": "node tools\\quality\\redis-publisher-live-canary.mjs --json",
-      "exitCode": 1,
-      "result": "blocked_before_mutation",
-      "summary": "Failed closed because --run-live and Redis matrix URLs were not supplied."
+      "branch": "codex/fpc-provider-canaries",
+      "commit": "89c5d1eb"
     }
   ],
-  "tests": [
+  "approvedEnvironmentReferencesPresent": true,
+  "secretPayloadsPrinted": false,
+  "providerCanariesPassed": false,
+  "smtpCanaryPassed": false,
+  "whatsAppCanaryPassed": false,
+  "reportDeliveryCanaryPassed": false,
+  "watchlistWebhookCanaryPassed": false,
+  "topologyWebhookCanaryPassed": false,
+  "forensicsCallbackCanaryPassed": false,
+  "deployedFromTpcFinalIntegration": false,
+  "testsRun": [
     {
-      "command": "node --test tools\\quality\\vendor-provider-mock-canary.test.mjs tools\\quality\\vendor-provider-live-canary.test.mjs tools\\quality\\vendor-provider-smtp-auth-check.test.mjs tools\\quality\\vendor-webhook-delivery-mock-canary.test.mjs tools\\quality\\vendor-webhook-live-canary.test.mjs tools\\quality\\forensics-processor-mock-canary.test.mjs tools\\quality\\redis-publisher-external-connectivity-proof.test.mjs tools\\quality\\redis-publisher-live-canary.test.mjs",
-      "exitCode": 0,
-      "result": "passed",
-      "summary": "38/38 focused provider, webhook, Redis, and forensics tests passed."
+      "command": "JSON parse provider-canaries-proof.json",
+      "result": "PASS"
     },
     {
-      "command": "node --test tools\\quality\\vendor-integration-live-safe-check.test.mjs tools\\quality\\production-vendor-readiness-plan.test.mjs tools\\quality\\vendor-bible-contract.test.mjs",
-      "exitCode": 0,
-      "result": "passed",
-      "summary": "43/43 live-safe and documentation contract tests passed."
+      "command": "JSON parse provider-canaries.BLOCKED.json",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
     }
   ],
-  "canaries": [
+  "blockers": [
     {
-      "id": "alertEmail",
-      "owner": "Veyviz Ops plus SMTP/Brevo provider owner",
-      "status": "dry_run_passed_live_blocked",
-      "providerIdsOrStatus": [],
-      "dryRunCommand": "node tools\\quality\\vendor-provider-mock-canary.mjs --json",
-      "resumeCommand": "pnpm run check:vendor-integration:provider-live-canary -- --run-id provider-live-YYYYMMDD-HHMM --output-dir artifacts/provider-canaries/provider-live-YYYYMMDD-HHMM",
-      "evidenceRequired": "artifacts/provider-canaries/provider-live-YYYYMMDD-HHMM/vendor-provider-live-canary.json plus VEYVIZ_ALERT_EMAIL_CANARY_EVIDENCE provider log reference for the same runId"
+      "id": "TPC_PROVIDER_CANARIES_BLOCKED",
+      "owner": "TPC provider canary lane",
+      "evidence": "Recovered provider proof result is BLOCKED and providerCanariesPassed=false.",
+      "nextAction": "Run live provider canaries after deployment and capture provider/request IDs without printing secrets."
     },
     {
-      "id": "alertWhatsAppTwilio",
-      "owner": "Veyviz Ops plus Twilio/WhatsApp provider owner",
-      "status": "dry_run_passed_live_blocked",
-      "providerIdsOrStatus": [],
-      "dryRunCommand": "node tools\\quality\\vendor-provider-mock-canary.mjs --json",
-      "resumeCommand": "pnpm run check:vendor-integration:provider-live-canary -- --run-id provider-live-YYYYMMDD-HHMM --output-dir artifacts/provider-canaries/provider-live-YYYYMMDD-HHMM",
-      "evidenceRequired": "artifacts/provider-canaries/provider-live-YYYYMMDD-HHMM/vendor-provider-live-canary.json plus VEYVIZ_ALERT_WHATSAPP_CANARY_EVIDENCE Twilio SID/log reference for the same runId"
-    },
-    {
-      "id": "reportSmtpAuthPreflight",
-      "owner": "Veyviz Ops plus SMTP/Brevo provider owner",
-      "status": "blocked_before_smtp_verify",
-      "providerIdsOrStatus": [],
-      "dryRunCommand": "node tools\\quality\\vendor-provider-smtp-auth-check.mjs --json",
-      "resumeCommand": "pnpm run check:vendor-integration:provider-smtp-auth -- --summary-out artifacts/provider-canaries/reports-smtp-auth-preflight.json",
-      "evidenceRequired": "artifacts/provider-canaries/reports-smtp-auth-preflight.json referenced by VEYVIZ_REPORTS_SMTP_AUTH_PREFLIGHT_EVIDENCE"
-    },
-    {
-      "id": "reportEmailDelivery",
-      "owner": "Veyviz Ops plus SMTP/Brevo provider owner",
-      "status": "dry_run_passed_live_blocked",
-      "providerIdsOrStatus": [],
-      "dryRunCommand": "node tools\\quality\\vendor-provider-mock-canary.mjs --json",
-      "resumeCommand": "pnpm run check:vendor-integration:provider-live-canary -- --run-id provider-live-YYYYMMDD-HHMM --output-dir artifacts/provider-canaries/provider-live-YYYYMMDD-HHMM",
-      "evidenceRequired": "Passing SMTP auth preflight plus provider live artifact and VEYVIZ_REPORT_EMAIL_CANARY_EVIDENCE provider log reference for the same runId"
-    },
-    {
-      "id": "watchlistWebhookReceiver",
-      "owner": "Veyviz Ops plus KGF/vendor webhook receiver owner",
-      "status": "dry_run_passed_live_blocked_before_external_call",
-      "providerIdsOrStatus": [],
-      "dryRunCommand": "node tools\\quality\\vendor-webhook-delivery-mock-canary.mjs --json",
-      "resumeCommand": "pnpm run check:vendor-integration:webhook-live-canary -- --tenant-id kgf-studio --watchlist-webhook-url https://kgfaiservices.veyviz.com/api/watchlist/webhook --topology-mode push --json",
-      "evidenceRequired": "Webhook live JSON plus VEYVIZ_WATCHLIST_WEBHOOK_CANARY_EVIDENCE vendor receiver log reference"
-    },
-    {
-      "id": "topologyWebhookReceiverOrNoPush",
-      "owner": "Veyviz Ops plus KGF/vendor topology receiver owner",
-      "status": "dry_run_passed_live_blocked_missing_decision_or_push_evidence",
-      "providerIdsOrStatus": [],
-      "dryRunCommand": "node tools\\quality\\vendor-webhook-delivery-mock-canary.mjs --json",
-      "resumeCommand": "pnpm run check:vendor-integration:webhook-live-canary -- --tenant-id kgf-studio --watchlist-webhook-url https://kgfaiservices.veyviz.com/api/watchlist/webhook --topology-webhook-url https://kgfaiservices.veyviz.com/api/topology/webhook --topology-mode push --json",
-      "evidenceRequired": "VEYVIZ_TOPOLOGY_WEBHOOK_ENDPOINT_DECISION_EVIDENCE and, for push mode, VEYVIZ_TOPOLOGY_WEBHOOK_CANARY_EVIDENCE. For no-push, an accepted snapshot/delta pull decision replaces topology webhook delivery proof."
-    },
-    {
-      "id": "redisPublisherExternalConnectivity",
-      "owner": "Veyviz Ops/SRE plus approved Redis publisher operator",
-      "status": "blocked_before_connect_or_mutation",
-      "providerIdsOrStatus": [],
-      "dryRunCommand": "node tools\\quality\\redis-publisher-external-connectivity-proof.mjs --json; node tools\\quality\\redis-publisher-live-canary.mjs --json",
-      "resumeCommand": "pnpm run check:redis-publisher-external-connectivity-proof -- --expected-host <handoff-host> --expected-port <handoff-port> --expected-username <handoff-username> --out artifacts/provider-canaries/redis-publisher-external-connectivity-proof.json --json",
-      "evidenceRequired": "Redacted connectivity proof plus Redis publisher live matrix/dashboard/load evidence after explicit --run-live approval"
-    },
-    {
-      "id": "gcsSignedUploadReadPreview",
-      "owner": "Veyviz Ops plus AI/service-client owner",
-      "status": "test_passed_live_blocked",
-      "providerIdsOrStatus": [],
-      "dryRunCommand": "node --test tools\\quality\\vendor-provider-live-canary.test.mjs",
-      "resumeCommand": "node tools\\external-service\\alert_media_upload_live_proof.mjs; node tools\\external-service\\alert_media_visibility_live_proof.mjs",
-      "evidenceRequired": "artifacts/provider-canaries/gcs-alert-media-upload-url-proof.json and artifacts/provider-canaries/gcs-alert-media-visibility-proof.json"
-    },
-    {
-      "id": "forensicsProcessorCallback",
-      "owner": "Veyviz Ops plus approved forensics processor owner",
-      "status": "dry_run_passed_live_excluded_until_real_processor_configured",
-      "providerIdsOrStatus": [],
-      "dryRunCommand": "node tools\\quality\\forensics-processor-mock-canary.mjs --json",
-      "resumeCommand": "pnpm run check:vendor-integration:live-canary -- --evidence-file artifacts/provider-canaries/live-provider-proof.json",
-      "evidenceRequired": "Real processor task/request id, callback request id, callback service-client id, callback status, and tenant result visibility reference in VEYVIZ_FORENSICS_PROCESSOR_CANARY_EVIDENCE"
+      "id": "TPC_PROVIDER_NOT_DEPLOYED",
+      "owner": "TPC deployment lane",
+      "evidence": "Canaries were not run from a deployed codex/tpc-final-integration release.",
+      "nextAction": "Deploy final integration through Cloud Build/Terraform/Helm before final provider proof."
     }
-  ],
-  "providerMessageIdsOrRequestIdsCaptured": [],
-  "blockersArtifact": "artifacts/provider-canaries/live-provider-proof.BLOCKED.json",
-  "proofDoc": "docs/product-readiness/live-provider-canary-proof.md"
+  ]
 }

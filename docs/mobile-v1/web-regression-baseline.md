@@ -1,5 +1,7 @@
 # Veyviz Mobile v1 Web Regression Baseline
 
+Historical inventory only. It is not same-window web regression evidence and does not establish mobile backend support.
+
 ## Frozen Web Behavior
 
 Mobile work must not change these web-visible behaviors:

@@ -1,0 +1,68 @@
+{
+  "branch": "codex/tpc-observability-db-closeout",
+  "sourceRecoveredFrom": [
+    {
+      "branch": "codex/fpc-observability",
+      "commit": "7eaad670"
+    },
+    {
+      "branch": "codex/fpc-db-ownership",
+      "commit": "c3564dee"
+    },
+    {
+      "branch": "codex/fpc-ops-proof",
+      "commit": "f9904a97"
+    }
+  ],
+  "observabilitySourceProven": true,
+  "protectedMetricsEndpointProven": true,
+  "tenantSafeMetricsRedactionProven": true,
+  "dbOwnershipProofPresent": true,
+  "opsProofPacketPresent": true,
+  "runtimeCollectorExporterProven": false,
+  "dbRestoreReadbackProven": false,
+  "rollbackExecutionProven": false,
+  "deployedFromTpcFinalIntegration": false,
+  "testsRun": [
+    {
+      "command": "node node_modules/typescript/bin/tsc -p libs/contracts/tsconfig.build.json",
+      "result": "PASS"
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -p libs/shared/tsconfig.build.json",
+      "result": "PASS"
+    },
+    {
+      "command": "pnpm --filter @veyviz/api-gateway test -- production-observability metrics-endpoint --runInBand",
+      "result": "PASS"
+    },
+    {
+      "command": "JSON parse observability-proof/db-ownership-proof/ops-proof-final",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "TPC_OBSERVABILITY_NOT_DEPLOYED",
+      "owner": "TPC deployment lane",
+      "evidence": "Metrics source and protected endpoint tests passed, but no deployed TPC runtime metrics endpoint was checked.",
+      "nextAction": "Deploy final integration through Cloud Build/Terraform/Helm and run runtime metrics/readiness proof."
+    },
+    {
+      "id": "TPC_DB_RESTORE_NOT_PROVEN",
+      "owner": "TPC ops proof lane",
+      "evidence": "DB ownership proof exists, but no live/disposable restore readback proof was captured here.",
+      "nextAction": "Run approved no-production-data/disposable restore proof or record exact owner deferral blocker."
+    },
+    {
+      "id": "TPC_ROLLBACK_NOT_EXECUTED",
+      "owner": "TPC deployment lane",
+      "evidence": "Rollback documentation exists, but rollback execution is not claimed.",
+      "nextAction": "Capture Helm history and rollback command proof after TPC deployment."
+    }
+  ]
+}

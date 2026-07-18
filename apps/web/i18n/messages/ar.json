@@ -478,6 +478,11 @@
       "backToReports": "العودة إلى التقارير",
       "lastRefreshedAt": "آخر تحديث",
       "lastResponse": "آخر استجابة",
+      "deliveryTitle": "التسليم",
+      "noDeliveryConfigured": "لا يوجد تسليم مكوّن.",
+      "deliveryProviderId": "معرف {id}",
+      "deliveryAcceptedAt": "تم القبول {value}",
+      "deliveryFailedAt": "فشل {value}",
       "emptyResponse": "لم يتم إرسال أي طلب بعد.",
       "requestFailed": "فشل الطلب",
       "qaWorkspace": "????? ??? ???????",
@@ -839,6 +844,15 @@
         "deleteFailed": "Unable to delete Redis publisher",
         "handoffMetadataUnavailable": "Runtime handoff metadata is not ready",
         "requestFailed": "Request failed"
+      }
+    },
+    "devices": {
+      "actions": {
+        "generateEnrollmentPackage": "إنشاء حزمة التسجيل",
+        "prepareEnrollment": "إعداد التسجيل"
+      },
+      "enrollment": {
+        "recoveryDescription": "يُرجع هذا الإجراء رمز تمهيد لمرة واحدة. ثبّت ملف JSON الذي تم تنزيله على الموصل المحدد. استخدم هذا الاسترداد عندما يفيد Hub بأن الشهادة المثبتة غير نشطة؛ لن يؤدي تغيير عنوان الكاميرا أو إعادة تشغيل الناشر إلى تنشيط شهادة غير مسجلة."
       }
     },
     "serviceClients": {

@@ -3,6 +3,20 @@ import { HydratedDocument } from 'mongoose';
 
 import { AlertCategory } from '@veyviz/shared';
 
+export type AlertAcknowledgementAudit = {
+  idempotencyKey: string;
+  acknowledgedAt: Date;
+  actorId: string;
+  actorType?: 'user' | 'client' | 'device';
+  actorRole?: string;
+  permissionId: string;
+  cameraId: string;
+  requestId?: string;
+  sourceIp?: string;
+  userAgent?: string;
+  note?: string;
+};
+
 @Schema({ collection: 'alerts', versionKey: false })
 export class AlertEntity {
   @Prop({ index: true })
@@ -86,20 +100,8 @@ export class AlertEntity {
   @Prop({ required: true, default: 'new' })
   status!: string;
 
-  @Prop()
-  acknowledgedAt?: number;
-
-  @Prop()
-  acknowledgedBy?: string;
-
-  @Prop()
-  acknowledgedByDisplayName?: string;
-
-  @Prop()
-  acknowledgeNote?: string;
-
-  @Prop()
-  acknowledgeIdempotencyKey?: string;
+  @Prop({ type: Object })
+  acknowledgement?: AlertAcknowledgementAudit;
 }
 
 export type AlertDocument = HydratedDocument<AlertEntity>;

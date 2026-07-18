@@ -151,10 +151,7 @@ test('loads site selection with persisted mobile preferences', async () => {
 
   assert.equal(result.status, 'ready');
   assert.equal(result.resource, 'sites');
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
-    ['sites', { limit: 50 }],
-    ['preferences'],
-  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['sites', { limit: 50 }], ['preferences']]);
   assert.deepEqual(JSON.parse(JSON.stringify(result.data)), {
     sites: [{ id: 'site-1', name: 'HQ' }],
     preferences: { selectedSiteId: 'site-1' },
@@ -180,6 +177,93 @@ test('loads site selection when optional preferences are unavailable', async () 
     preferences: null,
   });
   assert.equal(result.error, undefined);
+});
+
+test('requires native site selection success before dashboard entry', async () => {
+  const calls = [];
+  let cacheClears = 0;
+  const runtime = new stateModule.MobileScreenStateRuntime({
+    api: {
+      selectSite: async (activeSession, siteId) => {
+        calls.push([activeSession, siteId]);
+        return ok({ selected: true });
+      },
+    },
+    sessionRuntime: {
+      loadSession: async () => session,
+      clearCachedMetadata: async () => {
+        cacheClears += 1;
+      },
+    },
+  });
+  const state = {
+    screenId: 'a07-site-selection',
+    status: 'ready',
+    resource: 'sites',
+    data: {
+      sites: [{ id: 'site-1' }, { id: 'site-2' }],
+      preferences: { selectedSiteId: 'site-2' },
+    },
+    meta: { generatedAt: '2026-07-08T00:00:00.000Z' },
+  };
+
+  const result = await runtime.selectSiteForDashboard(state, 1);
+  assert.equal(result.ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [[session, 'site-2']]);
+  assert.equal(cacheClears, 1);
+});
+
+test('fails closed when A07 has no valid site or selectSite fails', async () => {
+  let calls = 0;
+  const runtime = new stateModule.MobileScreenStateRuntime({
+    api: {
+      selectSite: async () => {
+        calls += 1;
+        throw new Error('offline');
+      },
+    },
+    sessionRuntime: { loadSession: async () => session },
+  });
+  const invalid = await runtime.selectSiteForDashboard({
+    screenId: 'a07-site-selection',
+    status: 'ready',
+    resource: 'sites',
+    data: { sites: [{ id: '../unsafe' }] },
+    meta: {},
+  });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.error.code, 'MOBILE_VALIDATION_FAILED');
+  assert.equal(calls, 0);
+
+  const unavailable = await runtime.selectSiteForDashboard({
+    screenId: 'a07-site-selection',
+    status: 'ready',
+    resource: 'sites',
+    data: { sites: [{ id: 'site-1' }] },
+    meta: {},
+  });
+  assert.equal(unavailable.ok, false);
+  assert.equal(unavailable.error.code, 'MOBILE_UPSTREAM_UNAVAILABLE');
+  assert.equal(calls, 1);
+});
+
+test('routes mobile failures deterministically to the required I screens', () => {
+  const route = (code) => stateModule.mobileErrorScreen({ code, retryable: false });
+  assert.equal(route('NETWORK_UNAVAILABLE'), 'i01-offline-global-state');
+  assert.equal(route('MOBILE_VALIDATION_FAILED'), 'i04-api-error-retry');
+  assert.equal(route('MOBILE_PERMISSION_DENIED'), 'i05-permission-denied');
+  assert.equal(route('MOBILE_SESSION_EXPIRED'), 'i06-session-expired');
+  assert.equal(route('HTTP_503'), 'i10-maintenance-mode');
+  assert.equal(route('ENOSPC'), 'i14-device-storage-full');
+});
+
+test('native App uses the React Native coordinator instead of the Stitch WebView host', () => {
+  const source = fs.readFileSync(path.resolve(currentDir, '../../App.tsx'), 'utf8');
+  assert.match(source, /import \{ NativeApp \} from '\.\/src\/native\/NativeApp'/);
+  assert.match(source, /<SafeAreaProvider>/);
+  assert.match(source, /<SafeAreaView edges=\{\['top', 'right', 'bottom', 'left'\]\}/);
+  assert.match(source, /<NativeApp \/>/);
+  assert.doesNotMatch(source, /WebView|iframe|buildExactScreenSource|runtimeScreenAssets/);
 });
 
 test('selects the right BFF port for live, alerts, LNPR, recordings, notifications, and profile screens', async () => {
@@ -285,7 +369,6 @@ test('loads live groups when optional pins throw', async () => {
   assert.equal(result.error, undefined);
 });
 
-
 test('caches allowed metadata screen state after successful loads', async () => {
   const cached = [];
   const runtime = new stateModule.MobileScreenStateRuntime({
@@ -307,10 +390,13 @@ test('caches allowed metadata screen state after successful loads', async () => 
   await runtime.load('h02-profile-detail-redesigned');
 
   assert.deepEqual(JSON.parse(JSON.stringify(cached)), [
-    ['/sites', {
-      sites: [{ id: 'site-1', name: 'HQ' }],
-      preferences: { selectedSiteId: 'site-1' },
-    }],
+    [
+      '/sites',
+      {
+        sites: [{ id: 'site-1', name: 'HQ' }],
+        preferences: { selectedSiteId: 'site-1' },
+      },
+    ],
     ['/me', { name: 'Operator' }],
   ]);
 });
@@ -414,19 +500,11 @@ test('injects only state for the current screen', () => {
   };
 
   assert.equal(
-    stateModule.screenStateForInjection(
-      'a02-sign-in-redesigned',
-      staleState,
-      initialSignIn,
-    ),
+    stateModule.screenStateForInjection('a02-sign-in-redesigned', staleState, initialSignIn),
     initialSignIn,
   );
   assert.equal(
-    stateModule.screenStateForInjection(
-      'c01-dashboard-operator-center',
-      staleState,
-      initialSignIn,
-    ),
+    stateModule.screenStateForInjection('c01-dashboard-operator-center', staleState, initialSignIn),
     staleState,
   );
 });

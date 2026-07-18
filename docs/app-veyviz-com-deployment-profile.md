@@ -1,5 +1,10 @@
 # app.veyviz.com Deployment Profile
 
+> **Legacy/local validation only (not production).** This document preserves a
+> former VM host profile. Current `app.veyviz.com` production is the
+> `vevyiz-tenants` GKE release managed through Cloud Build, Terraform, and Helm;
+> use `docs/terraform-helm-product-deployment.md`.
+
 This repo's committed VM profile currently targets `hub.veyviz.com`. If you need a separate deployment for `app.veyviz.com`, use `.env.vm.example` as the base for a new env file such as `.env.app.vm` and replace the host-bound values below.
 
 Do not start from the current `.env.vm` blindly. It contains duplicate keys such as `KEYCLOAK_BASE_URL`, and `vm-setup/render-runtime-env.sh` keeps the first occurrence it sees. Starting from `.env.vm.example` is safer for a clean `app.veyviz.com` deployment.

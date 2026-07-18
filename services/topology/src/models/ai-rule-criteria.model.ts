@@ -35,7 +35,7 @@ export class AiRuleCriteriaEntity {
     required: true,
     index: true,
     type: String,
-    enum: ['queue_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'],
+    enum: ['queue_zone', 'count_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'],
   })
   intent!: AiRuleCriteria['intent'];
 

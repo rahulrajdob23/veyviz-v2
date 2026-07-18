@@ -47,7 +47,9 @@ module.exports = {
           'services/operations-ledger/tsconfig.json',
           'services/device-identity/tsconfig.json',
           'services/forensics/tsconfig.json',
+          'services/iam/tsconfig.json',
           'services/redis-publisher-bridge/tsconfig.json',
+          'services/redis-publisher-lifecycle/tsconfig.json',
           'services/watchlist/tsconfig.json',
           'services/mqtt-bridge/tsconfig.json',
           'services/signaling/tsconfig.json',
@@ -68,6 +70,12 @@ module.exports = {
         ],
         '@typescript-eslint/no-explicit-any': 'warn',
         '@typescript-eslint/no-unsafe-function-type': 'warn',
+      },
+    },
+    {
+      files: ['services/iam/src/**/*.spec.ts'],
+      rules: {
+        '@typescript-eslint/no-explicit-any': 'off',
       },
     },
   ],

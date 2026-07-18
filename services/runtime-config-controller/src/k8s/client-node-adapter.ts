@@ -1,4 +1,3 @@
-import type { RuntimeConfigTarget } from '@veyviz/runtime-config';
 import { KubernetesApiRuntimeConfigClient, type KubernetesApplyPort } from './client';
 import { normalizeKubernetesConfigMap } from './configmaps';
 import { buildKubernetesWorkloadAnnotationPatchBody } from './workloads';
@@ -323,14 +322,24 @@ export class KubernetesClientNodeAdapter implements KubernetesApplyPort {
       ...patch,
       namespace: targetNamespace(patch.namespace, this.input.defaultNamespace),
     };
-    await this.input.objectApi.patch(
-      workloadPatchSpec(scopedPatch),
-      undefined,
-      undefined,
-      this.fieldManager,
-      undefined,
-      STRATEGIC_MERGE_PATCH,
-    );
+    try {
+      await this.input.objectApi.patch(
+        workloadPatchSpec(scopedPatch),
+        undefined,
+        undefined,
+        this.fieldManager,
+        undefined,
+        STRATEGIC_MERGE_PATCH,
+      );
+    } catch (error) {
+      if (scopedPatch.optional && isNotFound(error)) {
+        return {
+          ...scopedPatch,
+          patched: false,
+        };
+      }
+      throw error;
+    }
     return {
       ...scopedPatch,
       patched: true,

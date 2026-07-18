@@ -1,111 +1,42 @@
 # Mobile Release Readiness
 
-## Current Scope
-- Stitch preview is imported and served by the web app.
-- `/api/mobile/v1` now has native-facing auth/session, profile/site/dashboard, alerts, cameras, recordings, LNPR, devices, and pending-safe notification/export/action facades.
-- `/api/mobile/v1/dashboard` now returns situation-first mobile sections instead of a desktop-style dashboard clone.
-- `/api/mobile/v1/live/groups` now returns stable site/floor/zone/camera groups with a dynamic Needs Attention rail for offline/degraded/high-priority cameras.
-- `/api/mobile/v1/alerts/:id/acknowledge` now records idempotent alert acknowledgements through the scoped alerts-service backend path.
-- `/api/mobile/v1/cameras/:id/stream-token` now issues short-lived signed mobile stream handoffs after live-service authorization when `MOBILE_STREAM_TOKEN_ENABLED` is on.
-- `/api/mobile/v1/cameras/:id/whep` plus `/whep/sessions/:sessionId` now proxy live WHEP offer, patch, and cleanup traffic through the API Gateway after bearer auth and mobile stream-token verification. Upstream MediaMTX read tickets are minted server-side and never returned to the native client.
-- `/api/mobile/v1/recordings/:id/export` now creates an idempotent topology-backed queued export job when `MOBILE_RECORDING_EXPORT_ENABLED` is on.
-- Topology now owns internal recording export lifecycle RPCs for worker claim, complete, and fail. Recordings-service now has a disabled-by-default worker that can claim queued/stale mobile export jobs, complete copy-only MP4 exports into private tenant-scoped storage, and keep watermark jobs fail-closed with `watermark_backend_pending` unless the guarded ffmpeg watermark/transcode path is explicitly enabled with `MOBILE_RECORDING_EXPORT_WATERMARK_ENABLED=true` and `FFMPEG_PATH`.
-- `/api/mobile/v1/recordings/:id/exports/:jobId` now returns owner-scoped, re-authorized, scrubbed export status with coarse progress and no media/storage refs.
-- `/api/mobile/v1/recordings/:id/exports/:jobId/download-token` now issues a short-lived native-held export download token only for owner-scoped, re-authorized, completed, unexpired jobs with private storage output.
-- `/api/mobile/v1/recordings/:id/exports/:jobId/download` now streams completed export bytes through the API Gateway after bearer auth plus `x-veyviz-mobile-export-download-token`, configured bucket allowlist validation, and tenant-scoped object-key validation. It does not return signed URLs, bucket/object refs, `/api/media`, or `/web-api` paths.
-- `/api/mobile/v1/recordings/:id/playback-token` now issues a short-lived, tenant/principal/recording-bound mobile playback token with no storage, bucket, signed URL, `/api/media`, or `/web-api` reference in the JSON response.
-- `/api/mobile/v1/recordings/:id/playback/clip` now streams recording media through the API Gateway media proxy after bearer auth plus playback-token verification, preserving private `no-store` media headers and avoiding redirects to raw media routes.
-- Mobile recording export metadata lookup now uses `recording.signed_urls.export` camera-scope authorization and fails closed if returned metadata carries a different tenant id.
-- `/api/mobile/v1/lnpr` read and triage routes are gated by `MOBILE_LNPR_ENABLED`; `/api/mobile/v1/lnpr/hits/:id/triage` records validated visit decisions through the existing scoped LPR backend path when enabled.
-- `/api/mobile/v1/occupancy/summary` now returns compact floor-traffic data when `MOBILE_OCCUPANCY_ANALYTICS_ENABLED` is on, and includes hot/cold-zone cards only for callers with `analytics.hot_cold_zones.read`.
-- `/api/mobile/v1/analytics/overview` now returns compact infrastructure and queue-breach data when `MOBILE_OPERATIONS_ANALYTICS_ENABLED` is on, and includes trends only for callers with `analytics.trends.read`.
-- `/api/mobile/v1/notifications`, `/notifications/read`, and `/notifications/resolve` now use topology-backed tenant/principal notification rows and re-check referenced resources before list or resolve.
-- Device and notification routes now declare explicit Mobile BFF permission metadata: device self-management routes require `topology.sites.read`, while notification inbox/read/resolve routes require `alerts.alerts.read` plus principal/resource scoping in the service.
-- `/api/mobile/v1` sensitive routes now default to `Cache-Control: no-store` for dashboard, live/camera reads, site selection, preferences, pins, devices, alerts, recordings, LNPR, notifications, occupancy summary, and operations analytics while release verification remains incomplete.
-- Mobile analytics summary DTOs are allowlisted and scrub storage/media/stream URLs, raw/debug/internal fields, tenant internals, and plate text.
-- Native LNPR plate history must use `POST /api/mobile/v1/lnpr/plates/history`; the unsafe path-param plate-history route has been removed from the mobile controller.
-- Audit redaction now redacts mobile LNPR plate aliases, private stream transport strings, storage refs, bucket/object keys, `gs://`/S3/GCS refs, and media/playback/stream URL aliases before audit context persistence.
-- Native `MobileApiClient` now forces requests under `/api/mobile/v1`, rejects direct or encoded `/api/*` and `/web-api/*` web/platform paths plus raw, encoded, or over-encoded traversal attempts before fetch, and only permits offline persistence for explicitly allowlisted metadata reads (`/app/config`, `/me`, `/sites`).
-- Native `MobileApiClient` also normalizes accidental `EXPO_PUBLIC_API_BASE_URL` values ending in `/api`, `/web-api`, or `/api/mobile/v1` back to the origin before appending the Mobile BFF prefix.
-- Native `veyvizPorts` now maps approved app use cases to `/api/mobile/v1` only: PKCE auth exchange, refresh/logout, profile/sites/dashboard, alerts, live groups/cameras/stream-token, recordings/export, LNPR body-based plate history/triage, notifications, and devices. The old preview password/MFA auth surfaces fail closed locally and do not call the backend.
-- Native `veyvizPorts` also exposes preference and pin ports for selected site/floor, notification preferences, and pinned camera/site/floor/zone state. These ports call only `/api/mobile/v1/preferences`, `/api/mobile/v1/pins`, and `/api/mobile/v1/pins/delete`.
-- Native `mobileSessionRuntime` now stores session material through SecureStore-compatible storage, rotates saved session state after refresh, clears auth/cache/in-memory media handoffs after refresh failure or logout, keeps media handoffs out of persistent metadata cache, and only persists offline metadata for `/app/config`, `/me`, and `/sites`.
-- Native WebView bridge messages now require a current-screen id, registered action key, and injected nonce before navigation. Forged targets, wrong-screen messages, unknown action keys, missing nonce, and malformed JSON are ignored.
-- Native `mobilePkceAuthRuntime` now starts browser-based PKCE through Expo AuthSession, exchanges only authorization code/verifier/redirect/device context through `/api/mobile/v1/auth/login`, stores successful sessions through the native secure session runtime, and clears local state on validation, browser, or BFF exchange failure.
-- Native `mobileDeviceIdentity` now creates and reuses a SecureStore-backed per-install `mob_...` device id for auth/session binding. Public env can no longer provide the device id or platform.
-- Native PKCE redirect URI now defaults to `veyviz://auth/callback`, matching the configured Expo app scheme.
-- The exact Stitch sign-in button now dispatches a native `auth.startPkceLogin` action instead of navigating directly to the preview MFA screen. Auth codes, verifiers, access tokens, and refresh tokens are not sent into WebView props, injected JavaScript, DOM storage, or postMessage payloads.
-- Native `mobileScreenState` now maps exact Stitch screens to Mobile BFF resources and injects sanitized read-model state into WebView as `window.__VEYVIZ_MOBILE_SCREEN_STATE__` plus a `veyviz:mobile-screen-state` event. It strips auth/refresh/push/stream tokens, stream/media/playback/signed URLs, bucket/object refs, transport strings, and plate-like fields before WebView exposure.
-- Native media/export actions now route exact Stitch live, recording playback, and export taps through native runtime handlers. The native runtime requests stream tokens and export jobs only from `/api/mobile/v1`, stores media handoffs only in memory, returns only scrubbed UI state, rejects forbidden stream/storage/media refs, and refuses ambiguous camera/recording id resolution from generic site/floor/zone/alert ids.
-- Native live WHEP session runtime now uses the Mobile BFF WHEP routes for offer, session patch, and cleanup when a native WebRTC peer adapter is configured. It keeps stream tokens native-owned, accepts only Mobile BFF session locations, and fails closed instead of faking playback when no peer adapter exists.
-- Native recording export status now polls `/api/mobile/v1/recordings/:id/exports/:jobId`, keeps the active job id in native memory, injects only scrubbed `recording-export` state into G08, and guards the G08 complete action until backend status is `completed`.
-- Native completed export download now requests only `/api/mobile/v1/recordings/:id/exports/:jobId/download-token`, keeps the token method-local, requires an injectable native downloader for the binary stream, and exposes only scrubbed download metadata. The exact `g09` download and share actions now dispatch native `recording.downloadExport` and `recording.shareExport` instead of normal navigation.
-- Feature-disabled or unavailable backend actions return `MOBILE_ACTION_BACKEND_PENDING`; they do not fake success.
+Status: `NO_GO`.
 
-## Release Gates
-1. `pnpm --filter @veyviz/mobile typecheck`
-2. `pnpm --filter @veyviz/mobile test`
-3. `pnpm --filter @veyviz/api-gateway build`
-4. `pnpm --filter @veyviz/topology build`
-5. `pnpm --filter @veyviz/shared build`
-6. `pnpm --filter @veyviz/web build`
-7. Web preview opens at `/mobile-preview/stitch/a02_sign_in_redesigned/code.html`
-8. Expo starts with `EXPO_PUBLIC_STITCH_ASSET_BASE_URL=http://localhost:3000/mobile-preview/stitch`
-9. Focused API Gateway mobile grouping/composer Jest passes.
-10. `pnpm run check:mobile-v1:local-performance-safety`
-11. `pnpm run check:mobile-v1:load-evidence-plan`
-12. `pnpm run check:mobile-v1:canary-evidence-plan`
-13. `pnpm run check:mobile-v1:uat-evidence-plan`
-14. `pnpm run check:mobile-v1:observability-evidence-plan`
-15. `pnpm run check:mobile-v1:release-evidence-index`
-16. `pnpm run check:mobile-v1:release-evidence-finalizer`
-17. `pnpm run check:mobile-v1:release-evidence-bundle-index`
-18. `pnpm run check:mobile-v1:release-manifest-template`
-19. `pnpm run check:mobile-v1:release-evidence-manifest-contract`
-20. `pnpm run check:mobile-v1:operator-inputs-template`
-21. `pnpm run check:mobile-v1:operator-proof-request`
-22. `pnpm run check:mobile-v1:live-proof-preflight`
-23. `pnpm run check:mobile-v1:release-readiness-local`
-24. `pnpm run check:mobile-v1:security-audit-matrix`
-25. `pnpm run check:mobile-v1:final-integration-audit`
-26. `pnpm run check:mobile-v1:native-media-boundary`
-27. `pnpm run check:mobile-v1:endpoint-audit-coverage`
-28. `pnpm run check:mobile-v1:endpoint-live-evidence-plan`
-29. `pnpm run check:mobile-v1:push-provider-readiness`
-30. `pnpm run check:mobile-v1:web-nonregression`
-31. `pnpm run check:mobile-v1:schema-foundation`
-32. `pnpm run check:mobile-v1:native-screen-bridge`
-33. `pnpm run check:mobile-v1:native-device-proof-tool`
-34. Mobile dashboard/live grouping performance and tenant-scope checks pass with real tenant-sized data.
-35. Mobile occupancy/operations summary denied-path, audit, and load checks pass with real tenant-sized data.
+Canonical authority: `docs/mobile-v1/immutable-backend-reconciliation.md` and `docs/mobile-v1/capability-matrix.md`.
 
-## Security Notes
-- The mobile app must never access DB, storage, camera streams, or internal services directly.
-- Topology now has additive mobile schema foundations for sessions, devices, notifications, recording exports, `mobile_user_preferences`, `mobile_user_pins`, and `mobile_idempotency_keys`; `check:mobile-v1:schema-foundation` pins their local registration, indexes, and Mobile BFF preference/pin runtime wiring.
-- Refresh tokens and push tokens are hashed before topology persistence.
-- Device registration forwards push tokens only when `MOBILE_PUSH_ENABLED` is on; push-disabled registration keeps device metadata but drops the push token.
-- Stream token, media, auth, recording export, and mutation paths are `no-store`.
-- Sensitive mobile read paths are also `no-store` in the current implementation: dashboard, live/cameras, devices, alerts, recordings, LNPR, notifications, occupancy summary, and operations analytics. Site selection is also `no-store`.
-- Representative runtime guard coverage now exercises the real mobile `OidcGuard`, `RolesGuard`, and `PermissionsGuard` chain for public auth exceptions, logout protection, missing-bearer denial, wrong-role denial, missing-permission denial, and allowed viewer-with-permission access across dashboard, site selection, devices, notifications, cameras, stream-token, recording export, LNPR, occupancy, and operations analytics routes.
-- HTTP guard coverage now proves missing-auth mobile failures return the mobile error envelope and mobile tenant-allowlist denial happens before backend service calls across the current protected `/api/mobile/v1` route surface; allowed dashboard access still preserves `Cache-Control: no-store`.
-- Mobile BFF resource-mismatch checks now fail closed when stream-token authorization, camera detail, recording detail, LNPR detail, alert acknowledge, LNPR triage, or recording export metadata returns a different tenant/resource identity than the requested target.
-- Full LNPR plate visibility requires explicit full-plate permission; the admin role name alone does not unmask plates.
-- Device unregister responses scrub topology internals before returning to mobile clients.
-- Notification read responses are allowlisted to read status/count fields and do not return topology internals.
-- Mobile device list and notification inbox/read/resolve are implemented, and device list/notification list/notification resolve now propagate request id, source IP, and user-agent through topology read-side audit records. Push registration stores HMAC token hashes plus encrypted push tokens, `expo-notifications` is installed, and native cold/warm taps are deferred while signed out then resolved through the permission-aware Mobile BFF before navigation. The Mobile BFF has a notification-scoped dry-run fanout planner that decrypts only inside the sender boundary. Topology has a notification-scoped push delivery job lifecycle that re-resolves active device/session eligibility at claim time without storing token snapshots. API Gateway has a disabled-by-default mobile push delivery worker loop plus a disabled-by-default FCM/APNs provider sender boundary, and delivery processing fails closed when no sender/provider configuration is enabled. `check:mobile-v1:push-provider-readiness` guards this as local readiness only and does not prove live FCM/APNs delivery. Remaining push blocker: live provider configuration, real device token/delivery/tap, revoked-device, and canary proof. Parked user-owned inputs: FCM/APNs/provider config and test device/token access; ask for these later for live proof.
-- Recording export queue, scrubbed status polling, worker execution, server-streamed completed-media handoff, exact export job/recording binding checks, private-storage failure scrubbing, and a guarded ffmpeg watermark/transcode path are implemented. Real watermark/transcode canary proof, native filesystem/share proof, live data-backed audit readback, storage canary proof, and canary proof remain release blockers.
-- Mobile stream-token issuance and API Gateway WHEP proxying are implemented, with local coverage for upstream header stripping and tenant/camera-bound WHEP session location rewriting; real iOS/Android playback proof, live data-backed audit readback, and canary verification remain release blockers.
-- Alert acknowledge is implemented through alerts-service and is covered by local idempotency, permission, route-complete mutation-audit, redaction, and resource-mismatch tests; live data-backed alert-scope audit readback remains required before release readiness.
-- LNPR triage is implemented through the existing visit-decision backend path and guarded by the LNPR feature flag, with local permission, feature-flag, masking, and mutation-audit coverage; live data-backed LNPR resource-scope and audit readback remain required before release readiness.
-- Occupancy and operations summaries are implemented through existing analytics service paths with optional-section permission gates, including explicit permission checks for admin-role callers, and have local denied-path/serializer coverage; live data-backed audit readback and pilot-volume load verification remain required before release readiness.
-- Native offline persistence is deny-by-default for sensitive reads including alerts, dashboard, live/cameras, LNPR, recordings, notifications, occupancy, and operations analytics. The native client also fails closed before network access if a caller tries to use direct/encoded web or platform API paths, Windows separators, or raw/encoded/over-encoded path traversal instead of mobile resource paths.
-- Native service ports require idempotency keys for alert acknowledge and recording export, keep LNPR plate history and filters in a POST body, encode path ids, use `sd`/`hd` stream quality values that the BFF understands, and never route through `/web-api`.
-- Native session cleanup now clears secure auth, allowlisted metadata cache, and in-memory temporary media handoffs on refresh failure, logout, logout-all, and explicit local clear. Tokens and media handoffs must remain native-owned and must not be injected into Stitch HTML, WebView DOM storage, or persistent metadata cache.
-- Native screen state injection is token-free and sanitized. Site selection now merges persisted mobile preferences, and live grouping now merges pinned camera state without making the WebView responsible for backend priority or storage access. `check:mobile-v1:native-screen-bridge` now guards A02 entry, five-tab phase-1 roots, phase-2 admin/reference blocks, nonce-bound action bridge injection, sanitized screen-state injection, and key screen-to-Mobile-BFF resource mapping as local source proof. Release still needs visual/device proof that exact screens consume the injected state correctly.
-- Native media/export action wiring is now token-free and BFF-scoped, live stream tokens can be used against the Mobile BFF WHEP proxy through the native WHEP session runtime, recording playback requests the Mobile BFF playback-token endpoint directly, export status polling is wired, completed export download uses a native-only token handoff, and G09 export share uses `recording.shareExport` through an injectable Expo Sharing boundary without exposing file URIs to WebView state. `check:mobile-v1:native-media-boundary` now guards these local source/doc contracts. Release still needs a concrete native WebRTC peer adapter/library, real device playback proof, real watermark/export canary proof, real device share-sheet proof, and canary evidence.
-- Active release blockers now require external/live proof rather than listed in-tree implementation gaps: live data-backed endpoint-by-endpoint HTTP/e2e matrix proof for resource scope, tenant mismatch, HTTP mutation audit readback, sensitive-data redaction, live push provider/canary proof, native media/export device proof, live UAT execution, and live load checks. `check:mobile-v1:load-evidence-plan` now makes the live load evidence shape executable while keeping pilot-volume execution blocked on external inputs. `check:mobile-v1:uat-evidence-plan` now makes the real-device UAT evidence shape executable while keeping UAT execution blocked on external inputs. `check:mobile-v1:observability-evidence-plan` now makes rollout monitor/log-query evidence executable while keeping live monitoring proof blocked on external inputs. `check:mobile-v1:release-evidence-index` now maps every release Definition of Done item to current proof, missing live proof, safe artifact paths, and an explicit not-ready status. `check:mobile-v1:release-evidence-finalizer` now self-tests the final manifest validator that must pass against real live evidence before any release status change. `check:mobile-v1:release-evidence-bundle-index` maps the redacted artifact bundle needed before manifest assembly. `check:mobile-v1:release-manifest-template` keeps the generated scaffold held and structurally compatible with the finalizer. `check:mobile-v1:release-evidence-manifest-contract` makes the final manifest shape readable and machine-checked against the finalizer. `check:mobile-v1:operator-inputs-template`, `check:mobile-v1:operator-proof-request` keeps the user/operator-owned inputs as exact action items with safe evidence refs before live proof resumes. `check:mobile-v1:live-proof-preflight` blocks live proof start until all operator-owned refs, owners, and rollback/audit/device/media/push/storage prerequisites are available. The local HTTP guard matrix now includes preference/pin routes for mobile envelope, tenant allowlist denial, missing-permission denial, and mutation audit redaction. `check:mobile-v1:endpoint-audit-coverage` inventories broader local coverage, `check:mobile-v1:endpoint-live-evidence-plan` pins the live evidence intake checklist, `check:mobile-v1:push-provider-readiness` inventories local push readiness, and `check:mobile-v1:web-nonregression` guards mobile/web isolation; the 2026-07-09 local web build, middleware spec, API Gateway build, topology build, and API domain bundle spec passed, while the final canary-time web build/regression rerun remains required.
-- Parked user-owned proof inputs: real OIDC user/scope, iOS/Android device access, WHEP test stream, storage/export canary config, pilot data-volume profile, and UAT/canary window.
+## Current Release Fact
 
-Parked user-owned inputs: real OIDC user/scope, iOS/Android device access, WHEP test stream, FCM/APNs config, storage/export canary config, pilot data-volume profile, and UAT/canary window.
+This branch recovers an Expo/React Native client, exact Stitch assets, and local client contract tests onto canonical backend base `1ddd79aa4d2a7edcf0238b20004f2c5253bd95d1`. The immutable backend has no tracked `services/api-gateway/src/api/mobile/**` implementation and the root package has none of the legacy `check:mobile-v1:*` gates.
 
-- Android Phase 1 screen proof now includes a hash-backed crosswalk from phase-1 screen, registry source path, asset manifest SHA-256, loaded URL, native screenshot, and UI hierarchy.
+Absence of `/api/mobile/v1` does not make every data feature unsupported. Existing canonical APIs for IAM sessions, sites, zones, cameras, bounded dashboard snapshots, alert reads/media, recordings/authenticated media, LPR visits/detail/decision, and administrator audit are `CLIENT_ADAPTABLE`. The recovered app is still not releasable because those adapters and their device/live proof are incomplete. Native OIDC client registration, WHEP, alert acknowledge, export jobs, notification inbox, and push remain externally blocked.
+
+## What Can Be Verified Locally
+
+- TypeScript compilation.
+- Mobile client contract tests.
+- Mobile-only evidence-tool tests.
+- Request path restrictions and local state redaction represented by those tests.
+- Exact Stitch asset/source presence.
+- Documentation consistency and Git ownership boundaries.
+
+Use `docs/mobile-v1/verification-lanes.md` for exact commands. The final wide local gate is:
+
+```powershell
+pnpm --filter @veyviz/mobile test
+node --test tools/mobile/mobile-native-device-proof.test.mjs tools/mobile/verify-release-evidence.test.mjs
+node tools/mobile/verify-release-evidence.mjs
+git diff --check
+```
+
+Passing is only `LOCAL_CONTRACT_PASS`; release remains `NO_GO`.
+
+## Hard Blockers
+
+- Approved adapters for client-adaptable canonical APIs, plus separately authorized product implementation for external capabilities.
+- Real OIDC/session, authorization, tenant/resource denial, and audit readback.
+- Galaxy F22 physical-device acceptance and accessibility proof.
+- macOS/Xcode, iOS device matrix, signing, TestFlight, VoiceOver, and App Store proof.
+- Live camera/media, private recording/export, provider push, and revoked-device proof.
+- Security assessment, UAT signoff, pilot-volume performance, monitored canary, rollback rehearsal, privacy/legal, and store approvals.
+
+No production rollout is part of this documentation reconciliation.

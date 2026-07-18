@@ -1,10 +1,8 @@
-import { Injectable, Optional } from '@nestjs/common';
-import { ClientProxy, ClientProxyFactory, RpcException, Transport } from '@nestjs/microservices';
-import { createHash } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import { RpcException } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
-import { firstValueFrom } from 'rxjs';
 import type { OperationsLedgerCommand } from './contracts/operations-ledger-command-contracts';
-import { OperationsLedgerOutboxStore } from './outbox/operations-ledger-outbox.store';
+import { OperationsLedgerDomainService } from './domain/operations-ledger-domain.service';
 
 type AuthorizedOperationsLedgerPayload = Record<string, unknown> & {
   tenantId: string;
@@ -12,83 +10,211 @@ type AuthorizedOperationsLedgerPayload = Record<string, unknown> & {
 
 @Injectable()
 export class OperationsLedgerService {
-  private readonly analyticsCompatibilityClient: ClientProxy;
-
-  constructor(
-    @Optional()
-    analyticsCompatibilityClient?: ClientProxy,
-    @Optional()
-    private readonly outbox?: OperationsLedgerOutboxStore,
-  ) {
-    this.analyticsCompatibilityClient = ClientProxyFactory.create({
-      transport: Transport.TCP,
-      options: {
-        host:
-          this.readFirstEnv(['ANALYTICS_SERVICE_HOST', 'ANALYTICS_HOST']) ?? 'analytics-service',
-        port: this.readFirstNumberEnv(['ANALYTICS_SERVICE_PORT', 'ANALYTICS_PORT']) ?? 7001,
-      },
-    });
-    if (analyticsCompatibilityClient) {
-      this.analyticsCompatibilityClient = analyticsCompatibilityClient;
-    }
-  }
+  constructor(private readonly domain: OperationsLedgerDomainService) {}
 
   handleCommand(command: OperationsLedgerCommand, payload: unknown) {
-    const authorizedPayload = this.requireAuthorizedPayload(payload);
-    if (command === 'operations.ledger.lpr_visit_decision.record') {
-      return this.recordNativeLprVisitDecision(command, authorizedPayload);
-    }
-    return firstValueFrom(
-      this.analyticsCompatibilityClient.send({ cmd: command }, authorizedPayload),
-    );
-  }
+    const input = this.requireAuthorizedPayload(payload);
+    const allowedCameraIds = Array.isArray(input.allowedCameraIds)
+      ? input.allowedCameraIds.map(String)
+      : undefined;
 
-  rejectWriteUntilTrafficSwitch(command: OperationsLedgerCommand): never {
-    throw new RpcException({
-      statusCode: 501,
-      error: 'OPERATIONS_LEDGER_TRAFFIC_NOT_SWITCHED',
-      command,
-    });
-  }
-
-  private readFirstEnv(keys: string[]) {
-    for (const key of keys) {
-      const value = process.env[key]?.trim();
-      if (value) return value;
+    switch (command) {
+      case 'operations.ledger.events':
+        return this.domain.listEvents({ ...input, allowedCameraIds } as never);
+      case 'operations.ledger.events.review': {
+        const body = this.requireBody(input, ['status', 'actorId', 'actorRole']);
+        return this.domain.reviewEvent({
+          tenantId: input.tenantId,
+          eventId: this.requireString(input, 'eventId'),
+          status: body.status,
+          actorId: body.actorId,
+          actorRole: body.actorRole,
+          note: body.note,
+          requestId: body.requestId,
+          allowedCameraIds,
+        } as never);
+      }
+      case 'operations.ledger.exceptions.get':
+        return this.domain.getException({
+          tenantId: input.tenantId,
+          exceptionId: this.requireString(input, 'exceptionId'),
+          allowedCameraIds,
+        });
+      case 'operations.ledger.exceptions.decision': {
+        const body = this.requireBody(input, ['decision', 'actorId', 'actorRole']);
+        return this.domain.decideException({
+          tenantId: input.tenantId,
+          exceptionId: this.requireString(input, 'exceptionId'),
+          decision: body.decision,
+          actorId: body.actorId,
+          actorRole: body.actorRole,
+          note: body.note,
+          assignToUserId: body.assignToUserId,
+          requestId: body.requestId,
+          allowedCameraIds,
+        } as never);
+      }
+      case 'operations.ledger.areas':
+        return this.domain.listAreas({ ...input, allowedCameraIds } as never);
+      case 'operations.ledger.areas.upsert': {
+        const body = this.requireBody(input, ['actorId', 'actorRole']);
+        return this.domain.upsertArea({
+          tenantId: input.tenantId,
+          body,
+          actorId: body.actorId,
+          actorRole: body.actorRole,
+          requestId: body.requestId,
+          allowedCameraIds,
+        } as never);
+      }
+      case 'operations.ledger.rules':
+        return this.domain.listRules({ ...input, allowedCameraIds } as never);
+      case 'operations.ledger.rule_templates':
+        return this.domain.listRuleTemplates(input as never);
+      case 'operations.ledger.rule_instances.create': {
+        const body = this.requireBody(input, ['actorId', 'actorRole']);
+        return this.domain.createRuleInstance({
+          tenantId: input.tenantId,
+          body,
+          actorId: body.actorId,
+          actorRole: body.actorRole,
+          requestId: body.requestId,
+          allowedCameraIds,
+        } as never);
+      }
+      case 'operations.ledger.rule_instances.update': {
+        const body = this.requireBody(input, ['actorId', 'actorRole']);
+        return this.domain.updateRuleInstance({
+          tenantId: input.tenantId,
+          ruleId: this.requireString(input, 'ruleId'),
+          body,
+          actorId: body.actorId,
+          actorRole: body.actorRole,
+          requestId: body.requestId,
+          allowedCameraIds,
+        } as never);
+      }
+      case 'operations.ledger.contexts':
+        return this.domain.listContexts({ ...input, allowedCameraIds } as never);
+      case 'operations.ledger.contexts.create': {
+        const body = this.requireBody(input, ['actorId', 'actorRole']);
+        return this.domain.createContext({
+          tenantId: input.tenantId,
+          body,
+          actorId: body.actorId,
+          actorRole: body.actorRole,
+          requestId: body.requestId,
+          allowedCameraIds,
+        } as never);
+      }
+      case 'operations.ledger.contexts.update': {
+        const body = this.requireBody(input, ['actorId', 'actorRole']);
+        return this.domain.updateContext({
+          tenantId: input.tenantId,
+          contextId: this.requireString(input, 'contextId'),
+          body,
+          actorId: body.actorId,
+          actorRole: body.actorRole,
+          requestId: body.requestId,
+          allowedCameraIds,
+        } as never);
+      }
+      case 'operations.ledger.camera_capabilities':
+        return this.domain.listCameraCapabilities({ ...input, allowedCameraIds } as never);
+      case 'operations.ledger.evidence_health':
+        return this.domain.listEvidenceHealth({ ...input, allowedCameraIds } as never);
+      case 'operations.ledger.camera_capabilities.update': {
+        const body = this.requireBody(input, ['actorId', 'actorRole']);
+        return this.domain.updateCameraCapability({
+          tenantId: input.tenantId,
+          cameraId: this.requireString(input, 'cameraId'),
+          body,
+          actorId: body.actorId,
+          actorRole: body.actorRole,
+          requestId: body.requestId,
+          allowedCameraIds,
+        } as never);
+      }
+      case 'operations.ledger.area_camera_mappings':
+        return this.domain.listAreaCameraMappings({ ...input, allowedCameraIds } as never);
+      case 'operations.ledger.report_data':
+        return this.domain.getReportData({ ...input, allowedCameraIds } as never);
+      case 'operations.ledger.reports.create': {
+        const body = this.requireBody(input, ['actorId', 'actorRole']);
+        return this.domain.createReport({
+          tenantId: input.tenantId,
+          body,
+          actorId: body.actorId,
+          actorRole: body.actorRole,
+          requestId: body.requestId,
+          allowedCameraIds,
+        } as never);
+      }
+      case 'operations.ledger.reports.get':
+        return this.domain.getReport({
+          tenantId: input.tenantId,
+          reportId: this.requireString(input, 'reportId'),
+          allowedCameraIds,
+        });
+      case 'operations.ledger.lpr_visit_decision.record':
+        return this.domain.publishLprVisitDecision(this.omitInternalToken(input) as never);
+      case 'operations.ledger.calibration_published':
+        return this.domain.publishDrawingCalibrationEvent(this.omitInternalToken(input) as never);
+      case 'operations.ledger.outbox.replay':
+        return this.domain.replayOperationsLedgerOutbox({
+          tenantId: input.tenantId,
+          limit: this.optionalNumber(input.limit),
+          eventIds: Array.isArray(input.eventIds) ? input.eventIds.map(String) : undefined,
+          includeDeadLettered: input.includeDeadLettered === true,
+        });
+      case 'operations.ledger.analytics_events.publish':
+        if (Array.isArray(input.auditEvents)) {
+          return this.domain.publishAuditEvents(
+            input.tenantId,
+            input.auditEvents as Array<Record<string, unknown>>,
+          );
+        }
+        if (!Array.isArray(input.events)) {
+          throw new RpcException({ statusCode: 400, error: 'EVENTS_REQUIRED' });
+        }
+        return this.domain.publishAnalyticsEvents(
+          input.tenantId,
+          input.events as Array<Record<string, unknown>>,
+        );
     }
-    return undefined;
-  }
-
-  private readFirstNumberEnv(keys: string[]) {
-    for (const key of keys) {
-      const raw = process.env[key]?.trim();
-      if (!raw) continue;
-      const parsed = Number(raw);
-      if (Number.isFinite(parsed) && parsed > 0) return parsed;
-    }
-    return undefined;
   }
 
   private requireAuthorizedPayload(payload: unknown): AuthorizedOperationsLedgerPayload {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       throw new RpcException({ statusCode: 400, error: 'INVALID_OPERATIONS_LEDGER_PAYLOAD' });
     }
-
-    const candidate = payload as Record<string, unknown>;
-    const tenantId = this.readString(candidate.tenantId).trim();
+    const input = payload as Record<string, unknown>;
+    const tenantId = this.readString(input.tenantId).trim();
     if (!tenantId) {
       throw new RpcException({ statusCode: 400, error: 'TENANT_REQUIRED' });
     }
-
-    const suppliedToken = this.readString(candidate.internalToken).trim();
+    const suppliedToken = this.readString(input.internalToken).trim();
     if (!suppliedToken || suppliedToken !== this.readInternalServiceToken()) {
       throw new RpcException({ statusCode: 403, error: 'INVALID_INTERNAL_TOKEN' });
     }
+    return { ...input, tenantId };
+  }
 
-    return {
-      ...candidate,
-      tenantId,
-    };
+  private requireBody(input: AuthorizedOperationsLedgerPayload, fields: string[]) {
+    if (!input.body || typeof input.body !== 'object' || Array.isArray(input.body)) {
+      throw new RpcException({ statusCode: 400, error: 'BODY_REQUIRED' });
+    }
+    const body = input.body as Record<string, unknown>;
+    for (const field of fields) this.requireString(body, field);
+    return body as Record<string, unknown> & Record<(typeof fields)[number], string>;
+  }
+
+  private requireString(input: Record<string, unknown>, field: string) {
+    const value = this.readString(input[field]).trim();
+    if (!value) {
+      throw new RpcException({ statusCode: 400, error: 'FIELD_REQUIRED', field });
+    }
+    return value;
   }
 
   private readInternalServiceToken(): string {
@@ -100,7 +226,6 @@ export class OperationsLedgerService {
       }
       return token;
     }
-
     const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
     if (!token) {
       throw new RpcException({ statusCode: 500, error: 'INTERNAL_SERVICE_TOKEN_REQUIRED' });
@@ -108,63 +233,17 @@ export class OperationsLedgerService {
     return token;
   }
 
-  private readString(value: unknown): string {
-    return typeof value === 'string' ? value : '';
-  }
-
-  private async recordNativeLprVisitDecision(
-    command: OperationsLedgerCommand,
-    payload: AuthorizedOperationsLedgerPayload,
-  ) {
-    if (!this.outbox) {
-      throw new RpcException({ statusCode: 500, error: 'OPERATIONS_LEDGER_OUTBOX_REQUIRED' });
-    }
-    for (const field of ['visitId', 'actionId', 'decision', 'plateText', 'cameraId']) {
-      if (!this.readString(payload[field]).trim()) {
-        throw new RpcException({
-          statusCode: 400,
-          error: 'INVALID_LPR_VISIT_DECISION_PAYLOAD',
-          field,
-        });
-      }
-    }
-
-    const record = await this.outbox.enqueue({
-      tenantId: payload.tenantId,
-      command,
-      eventType: 'lpr.visit_decision_recorded.v1',
-      payloadDigest: this.stablePayloadDigest(this.omitInternalToken(payload)),
-    });
-
-    return {
-      accepted: true,
-      eventId: record._id,
-      status: record.status,
-      tenantId: record.tenantId,
-      command,
-    };
-  }
-
   private omitInternalToken(payload: AuthorizedOperationsLedgerPayload) {
     const { internalToken: _internalToken, ...safePayload } = payload;
     return safePayload;
   }
 
-  private stablePayloadDigest(payload: Record<string, unknown>) {
-    return createHash('sha256').update(this.stableStringify(payload)).digest('hex');
+  private optionalNumber(value: unknown) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
   }
 
-  private stableStringify(value: unknown): string {
-    if (Array.isArray(value)) {
-      return `[${value.map((item) => this.stableStringify(item)).join(',')}]`;
-    }
-    if (value && typeof value === 'object') {
-      const record = value as Record<string, unknown>;
-      return `{${Object.keys(record)
-        .sort()
-        .map((key) => `${JSON.stringify(key)}:${this.stableStringify(record[key])}`)
-        .join(',')}}`;
-    }
-    return JSON.stringify(value);
+  private readString(value: unknown) {
+    return typeof value === 'string' ? value : '';
   }
 }

@@ -1,9 +1,6 @@
 {{- if .Values.runtimeBundle.enabled }}
 {{- $existing := lookup "v1" "ConfigMap" .Release.Namespace "runtime-config-request" }}
-{{- $existingRequestJson := "" }}
-{{- if and $existing $existing.data }}
-{{- $existingRequestJson = index $existing.data "request.json" | default "" }}
-{{- end }}
+{{- if or .Release.IsUpgrade (and .Release.IsInstall (not $existing)) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -19,9 +16,15 @@ metadata:
     veyviz.io/tenant: {{ .Values.tenant.id | quote }}
     veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
   annotations:
+    helm.sh/resource-policy: keep
+{{- if .Release.IsInstall }}
+    helm.sh/hook: pre-install
+    helm.sh/hook-weight: "-20"
+{{- end }}
     runtime.veyviz.com/controller-owned-data: "true"
     runtime.veyviz.com/helm-skeleton: "true"
-{{- if not $existingRequestJson }}
+    runtime.veyviz.com/helm-writes-data-only-when-absent: "true"
+{{- if .Release.IsInstall }}
 data:
   request.json: |-
     {
@@ -31,5 +34,6 @@ data:
       "requestedByActions": ["initial-gke-runtime-config"],
       "mode": "enforce"
     }
+{{- end }}
 {{- end }}
 {{- end }}

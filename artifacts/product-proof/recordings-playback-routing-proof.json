@@ -1,34 +1,56 @@
 {
-  "timestamp": "2026-07-07T10:05:22.8955943Z",
-  "branch": "codex/product-readiness-integration",
-  "result": "PASS_SOURCE_AND_TEST",
-  "productionLiveClaim": "NOT_CLAIMED_UNTIL_DEPLOYED_AND_BROWSER_TESTED",
-  "fixes": [
-    "web BFF routes /web-api/media/recordings/* to core upstream",
-    "web BFF keeps /web-api/media/alerts/* on alerts upstream",
-    "web live client RTSP access allows sd_h264 variant"
-  ],
+  "generatedAt": "2026-07-09T00:00:00+05:30",
+  "branch": "codex/tpc-recordings-routing-fix",
+  "head": "a4e254de",
+  "sourceProofPassed": true,
+  "browserMockProofPassed": true,
+  "liveDeploymentProofPassed": false,
+  "recordingsPlaybackRoutingFixed": true,
+  "recordingsPlaybackRoutesToCore": true,
+  "alertsMediaStillRoutesToAlerts": true,
+  "recordingsNetworkPolicyWeakened": false,
+  "alertSnapshotOpensInAppDialog": true,
+  "alertRecordingOpensInAppVideoDialog": true,
+  "recordingThumbnailsProductOwned": true,
+  "directGcsSignedReadUrlExposedToHumanUi": false,
+  "digestOnlyCommitsSkippedForDeploymentLane": true,
   "testsRun": [
     {
-      "command": "pnpm --filter @veyviz/web test -- live/client/rtsp-access/route.spec.ts --runInBand",
+      "command": "node node_modules/jest/bin/jest.js components/dashboard/hub-dashboard.spec.ts --runInBand",
+      "cwd": "apps/web",
       "result": "PASS",
-      "suites": 1,
-      "tests": 3
+      "summary": "1 test passed"
     },
     {
-      "command": "pnpm --filter @veyviz/web test -- route.spec.ts --runInBand",
+      "command": "node node_modules/jest/bin/jest.js media.service --runInBand",
+      "cwd": "services/api-gateway",
       "result": "PASS",
-      "suites": 20,
-      "tests": 57
+      "summary": "26 tests passed"
+    },
+    {
+      "command": "node node_modules/jest/bin/jest.js recordings.service --runInBand",
+      "cwd": "services/recordings",
+      "result": "PASS",
+      "summary": "16 tests passed"
+    },
+    {
+      "command": "node node_modules/@playwright/test/cli.js test tests/e2e/alerts-media-dialog.spec.ts --project=chromium",
+      "cwd": "apps/web",
+      "result": "PASS",
+      "summary": "1 browser test passed"
+    },
+    {
+      "command": "git diff --check",
+      "cwd": ".",
+      "result": "PASS"
     }
   ],
-  "changedFiles": [
-    "apps/web/app/web-api/[...path]/route.ts",
-    "apps/web/app/web-api/[...path]/route.spec.ts",
-    "apps/web/app/web-api/live/client/rtsp-access/route.ts",
-    "apps/web/app/web-api/live/client/rtsp-access/route.spec.ts"
-  ],
   "blockers": [
-    "LIVE_BROWSER_MEDIA_PLAYBACK_REQUIRES_DEPLOYED_WEB_IMAGE_AND_AUTHENTICATED_TENANT_SESSION_RETEST"
+    {
+      "id": "TPC_RECORDINGS_NOT_DEPLOYED",
+      "owner": "codex/tpc-deployment-closeout",
+      "evidence": "Source and browser mock proof passed in codex/tpc-recordings-routing-fix, but this TPC lane has not been deployed through Cloud Build/Helm.",
+      "nextAction": "Merge verified lane into tpc-final-integration, build images, pin digests, deploy via Helm, and run live UI/API proof."
+    }
   ]
 }

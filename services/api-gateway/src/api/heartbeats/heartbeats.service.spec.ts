@@ -7,10 +7,10 @@ describe('HeartbeatsService ingest contract', () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
   });
 
-  it('forwards heartbeat to topology command when request and machine tenant match', async () => {
+  it('forwards heartbeat to the analytics-owned command when request and machine tenant match', async () => {
     const service = new HeartbeatsService();
     const send = jest.fn().mockReturnValue(of({ ok: true }));
-    (service as any).topologyClient = { send };
+    (service as any).analyticsClient = { send };
 
     const result = await service.ingest('tenant-a', {
       tenantId: 'tenant-a',
@@ -53,7 +53,7 @@ describe('HeartbeatsService ingest contract', () => {
   it('rejects machine heartbeat when request tenant and source tenant differ', async () => {
     const service = new HeartbeatsService();
     const send = jest.fn().mockReturnValue(of({ ok: true }));
-    (service as any).topologyClient = { send };
+    (service as any).analyticsClient = { send };
 
     await expect(
       service.ingest('kgf-studio', {

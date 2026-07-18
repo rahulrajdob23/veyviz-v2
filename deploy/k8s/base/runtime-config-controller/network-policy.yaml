@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: runtime-config-controller-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: runtime-config-controller
+      app.kubernetes.io/component: runtime-config
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+      ports:
+        - protocol: TCP
+          port: 4012

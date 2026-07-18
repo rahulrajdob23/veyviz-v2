@@ -1,10 +1,16 @@
 jest.mock('../domains/internal-service-jwt', () => ({
   requireInternalServiceJwt: jest.fn(async () => ({
     sub: 'internal-subject',
+    tenantId: 'tenant-a',
+    requestedBy: {
+      sub: 'forensics-callback',
+      principalType: 'client',
+    },
   })),
 }));
 
 import { buildForensicsCallbackHistoryItem } from '../callbacks/forensics-callback-event';
+import { requireInternalServiceJwt } from '../domains/internal-service-jwt';
 import { ForensicsDomainService } from '../domains/forensics/forensics.service';
 import {
   buildForensicsCallbackHistorySummary,
@@ -86,6 +92,7 @@ describe('ForensicsDomainService', () => {
       () => 'https://hub.example.com/ingest-api/api/forensics/callbacks/search-results',
     ),
     isEnabled: jest.fn(() => true),
+    assertSourceAllowed: jest.fn(),
   };
 
   const dispatchOutbox = {
@@ -102,6 +109,9 @@ describe('ForensicsDomainService', () => {
       FORENSICS_INTERNAL_JWT_AUDIENCE: 'hub-api',
       FORENSICS_INTERNAL_JWKS_URL:
         'https://issuer.example/realms/demo/protocol/openid-connect/certs',
+      FORENSICS_ALLOW_LEGACY_PREHYDRATED_START: 'true',
+      FORENSICS_CALLBACK_CLIENT_ID: 'forensics-callback',
+      NODE_ENV: 'test',
     };
     currentSearch = undefined;
     recordedEvents.length = 0;
@@ -145,6 +155,114 @@ describe('ForensicsDomainService', () => {
     expect(processor.buildCallbackUrl).toHaveBeenCalledTimes(1);
     expect(result.data?.tasks[0]?.internalStatus).toBe('dispatch_pending');
     expect(result.data?.tasks[0]?.acceptedAt).toBeDefined();
+  });
+
+  it('rejects legacy pre-hydrated start envelopes unless the non-production flag is explicit', async () => {
+    delete process.env.FORENSICS_ALLOW_LEGACY_PREHYDRATED_START;
+    const service = new ForensicsDomainService(
+      store as never,
+      processor as never,
+      dispatchOutbox as never,
+    );
+
+    await expect(
+      service.startSearch({
+        tenantId: 'tenant-a',
+        internalToken: 'jwt-token',
+        body: {
+          source: { type: 'approvedUrl', url: 'https://allowed.example.com/video.mp4' },
+          people: [
+            {
+              personId: 'person-1',
+              personName: 'Person 1',
+              faceUrl: 'https://allowed.example.com/face.jpg',
+            },
+          ],
+        },
+      }),
+    ).rejects.toThrow('legacy pre-hydrated forensics start envelope is disabled');
+    expect(dispatchOutbox.persistSearchAndDispatches).not.toHaveBeenCalled();
+  });
+
+  it('rejects mutable principal context that differs from verified JWT claims', async () => {
+    currentSearch = buildSearchRecord({
+      searchId: 'search-1',
+      taskId: 'task-1',
+      personId: 'person-1',
+      personName: 'Person 1',
+      status: 'queued',
+    });
+    const service = new ForensicsDomainService(
+      store as never,
+      processor as never,
+      dispatchOutbox as never,
+    );
+
+    await expect(
+      service.getSearch({
+        tenantId: 'tenant-a',
+        internalToken: 'jwt-token',
+        id: 'search-1',
+        authContext: { sub: 'attacker', principalType: 'user' },
+      }),
+    ).rejects.toThrow('principal context does not match verified internal JWT');
+  });
+
+  it('rejects a mismatched start-envelope principal before owner hydration', async () => {
+    const service = new ForensicsDomainService(
+      store as never,
+      processor as never,
+      dispatchOutbox as never,
+    );
+    await expect(
+      service.startSearch({
+        tenantId: 'tenant-a',
+        internalToken: 'jwt-token',
+        body: {
+          request: {
+            personIds: ['person-1'],
+            source: { type: 'approvedUrl', url: 'https://allowed.example.com/video.mp4' },
+          },
+          requestedBy: { sub: 'attacker', principalType: 'user' },
+        },
+      }),
+    ).rejects.toThrow('principal context does not match verified internal JWT');
+  });
+
+  it('rejects a mismatched callback-envelope principal', async () => {
+    const service = new ForensicsDomainService(
+      store as never,
+      processor as never,
+      dispatchOutbox as never,
+    );
+    await expect(
+      service.ingestCallback({
+        tenantId: 'tenant-a',
+        internalToken: 'jwt-token',
+        authContext: { sub: 'attacker', principalType: 'client' },
+        body: { searchId: 'search-1', taskId: 'task-1', status: 'done' },
+      }),
+    ).rejects.toThrow('principal context does not match verified internal JWT');
+  });
+
+  it('rejects a tenant envelope that differs from verified JWT claims', async () => {
+    (requireInternalServiceJwt as any).mockResolvedValueOnce({
+      tenantId: 'tenant-b',
+      requestedBy: { sub: 'forensics-callback', principalType: 'client' },
+    });
+    const service = new ForensicsDomainService(
+      store as never,
+      processor as never,
+      dispatchOutbox as never,
+    );
+
+    await expect(
+      service.getSearch({
+        tenantId: 'tenant-a',
+        internalToken: 'jwt-token',
+        id: 'search-1',
+      }),
+    ).rejects.toThrow('verified tenant context is invalid');
   });
 
   it('keeps forensics available but rejects new searches when processor is not configured', async () => {

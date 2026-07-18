@@ -1,29 +1,34 @@
 # Mobile v1 Endpoint Live Evidence Plan
 
-Status: blocked pending external inputs. This plan defines the required evidence shape for the live data-backed endpoint e2e and audit readback gate. It does not contain secrets, tokens, private media, raw plate text, or production data.
+Status: `NO_GO`; live proof pending. A default-off Mobile BFF exists in local source, but this document contains no deployment or live endpoint evidence.
 
-## Rule
+This plan applies only to the implemented routes listed in `docs/mobile-v1/endpoint-e2e-audit-matrix.md`. Unsupported/future routes cannot be converted into proof work by supplying credentials, provider configuration, or screenshots.
 
-Do not mark endpoint e2e/audit complete until every endpoint family below has safe evidence references for:
+## Acceptance Rule
 
-- authenticated success with request id;
-- unauthenticated denial;
+For each applicable implemented route, retain safe references for:
+
+- authenticated success with a request ID;
+- unauthenticated denial where applicable;
 - missing-permission or wrong-role denial;
-- tenant or resource mismatch denial;
-- `Cache-Control: no-store` where the route is sensitive;
-- audit write/readback request id;
-- redaction proof for tokens, stream/media/storage refs, bucket/object keys, and plate text.
+- tenant, principal, camera, or resource mismatch denial;
+- cache behavior, including `Cache-Control: no-store` where required;
+- audit write/readback correlation for audited behavior; and
+- redaction of auth, stream, media, storage, and plate-sensitive values.
+
+No route is live-proved until the exact environment, deployed revision, feature flags, tenant allowlist, role, device, timestamp, request IDs, and audit-query reference are recorded.
 
 ## Evidence Storage
 
-Store long logs, screenshots, and redacted audit query exports outside source code under approved evidence storage. In this repo, reference only safe metadata under `artifacts/mobile-v1/endpoint-evidence/`:
+Store long logs, screenshots, and redacted query exports in approved evidence storage. Repo references under `artifacts/mobile-v1/endpoint-evidence/` must contain safe metadata only:
 
 ```text
 area:
 environment:
-tenant:
+revision:
+tenantAlias:
 role:
-device:
+deviceAlias:
 timestamp:
 requestIds:
 auditQueryRef:
@@ -32,35 +37,36 @@ result:
 redactions:
 ```
 
-## Endpoint Families
+## Implemented Route Evidence, All Pending Live Proof
 
-| Family | Success proof | Denial proof | Audit/redaction proof |
-| --- | --- | --- | --- |
-| Auth and sessions | PKCE login, refresh, logout, logout-all with mobile request ids | disabled user, expired session, tenant mismatch | auth/session audit rows redact tokens and code/verifier material |
-| Profile, sites, preferences, pins, and dashboard | `me`, sites, selected site, preferences, pins, dashboard summary | wrong tenant, missing site/pin permission | preference/pin mutation audit redaction plus no-store headers and audit rows contain request id only, not backend internals |
-| Devices and notifications | register/list/unregister device, notifications list/read/resolve | revoked device, cross-principal notification | push token redacted; notification resource recheck recorded |
-| Alerts and acknowledge | alert list/detail and idempotent acknowledge | camera-scope denial, wrong tenant alert | acknowledge mutation audit redacts bearer-like strings and notes |
-| Cameras, live groups, stream token, and WHEP | cameras, live groups, stream token, WHEP offer/patch/delete | camera denial, expired/mismatched stream token | stream token, RTSP, MediaMTX, and session refs redacted |
-| Recordings, playback, export, and download | recordings, playback token, export start/status/download token/download | recording denial, export token mismatch, object outside tenant scope | playback/export token, bucket, object key, signed URL, and local URI redacted |
-| LNPR, occupancy, and operations analytics | LNPR visits/detail/history/triage, occupancy summary, analytics overview | missing LNPR/analytics permissions, tenant mismatch | raw/full plate text and analytics backend internals redacted |
+| Family | Success proof | Denial and audit proof |
+| --- | --- | --- |
+| Auth and sessions | Auth config, PKCE login, refresh, and logout modes through the implemented auth routes | Disabled/revoked/expired and tenant mismatch behavior; token/code/verifier redaction; request and audit correlation |
+| Identity and bounded reads | `me`, sites, dashboard, and cameras with real tenant data | Tenant allowlist, role/permission, site/camera scope, bounded response, cache, and audit behavior |
+| Alerts and alert media | List, detail, preview/clip/download streaming, one acknowledge, and idempotent acknowledge retry | Missing permission, wrong tenant/camera/alert, media/range denial, no fake success, and mutation audit readback |
+| Live WHEP | Session creation and native `POST`/`PATCH`/`DELETE` WHEP lifecycle | Expired or mismatched stream session, wrong camera/tenant/principal, cleanup, and redaction of stream and internal media values |
+| Recordings, playback media, and export | Recordings list, authenticated clip/thumbnail stream, native playback, export start/status, authenticated `HEAD` metadata, authenticated `GET` byte stream, valid range response, native download/share, and cleanup | Wrong tenant/principal/camera/recording/job, malformed or multiple range, incomplete/failed job, `416` behavior, storage redaction, and audit readback |
+| LPR reads | Visits list and detail with bounded, masked data | Missing permission, tenant/camera/resource mismatch, full-plate denial/masking, and audit readback |
 
-## Required Command Evidence
+Recording export evidence must not request a download token. The content contract is authenticated `GET`/`HEAD /api/mobile/v1/recording-exports/:id/content`, including byte/range streaming through Gateway after authorization and owner-scope checks.
 
-Record safe command output references for:
+## Unsupported/Future Work, Not Evidence Pending
 
-```powershell
-pnpm run check:mobile-v1:security-audit-matrix
-pnpm run check:mobile-v1:endpoint-audit-coverage
-pnpm run check:mobile-v1:endpoint-live-evidence-plan
-```
+- Notification list/read/resolve routes are unimplemented.
+- Device list/register/unregister routes are unimplemented.
+- Push fanout, FCM/APNs provider delivery, and delivery/revoke proof are unimplemented.
+- Server preferences/pins/selected-site routes and dedicated occupancy/operations routes are absent.
+- A mobile export/download-token route is absent.
 
-Live endpoint proof must additionally include the exact environment, feature flags, tenant allowlist, role matrix, device ids, request ids, audit query refs, and redaction notes used for the run.
+Do not run, record, or accept endpoint proof for these items until implementation and local contract review are complete. Native UI candidates, local state, mocks, or provider configuration are not substitutes.
 
 ## No-Go Conditions
 
-- Missing request id for any success or denial.
-- Audit row cannot be found for a mutation or sensitive read that must be audited.
-- Any evidence contains bearer, refresh, stream, playback, export, push, or provider token material.
-- Any evidence contains RTSP, MediaMTX internal location, signed URL, bucket name, object key, local `file://` URI, or raw plate text.
-- Any endpoint succeeds across tenant, resource, user, device, or role boundaries.
-- Any route uses a web `/web-api` contract as the native mobile proof.
+- Missing request ID or required audit-readback reference.
+- Evidence contains bearer, refresh, stream, push/provider credential material, RTSP, MediaMTX internals, signed URLs, bucket/object identifiers, local file paths, private media, or raw plate text.
+- Export evidence claims a download/export token instead of authenticated byte streaming.
+- Any route succeeds across tenant, principal, role, camera, or resource boundaries.
+- A web-only, legacy, or non-mobile route is presented as `/api/mobile/v1` proof.
+- An unsupported/future route is reported as evidence-pending or passed.
+
+The release decision remains `NO_GO` until accepted live artifacts exist; this plan is not proof.

@@ -10,13 +10,19 @@ import {
 test('declares current device identity command surface without changing mTLS behavior', () => {
   assert.equal(DEVICE_IDENTITY_RUNTIME_COMMANDS.includes('device.enroll'), true);
   assert.equal(DEVICE_IDENTITY_RUNTIME_COMMANDS.includes('device.rtsp.publish-authorize'), true);
-  assert.equal(SERVICE_CLIENT_RUNTIME_COMMANDS.includes('service-client.bootstrap.issue'), true);
+  assert.equal(
+    SERVICE_CLIENT_RUNTIME_COMMANDS.includes('service-client.bootstrap-token.issue'),
+    true,
+  );
+  assert.equal(SERVICE_CLIENT_RUNTIME_COMMANDS.includes('service-client.registry.create'), true);
   assert.deepEqual(DEVICE_IDENTITY_COMMAND_CONTRACT_DECISIONS, {
     deviceIdentityServicePackageExists: true,
     deviceIdentityWorkspaceIntegrated: true,
     topologyCompatibilityPreserved: true,
     deviceMtlsBehaviorChanged: false,
     serviceClientContractChanged: false,
+    commandAuthorityImplemented: true,
+    dbMigrationDefined: true,
     dbExecutionReady: false,
     deploymentReady: false,
     productionReady: false,

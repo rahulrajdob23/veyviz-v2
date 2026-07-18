@@ -9,6 +9,8 @@ import { ForensicsProcessorConfigService } from '../services/processor-config.se
 import { ForensicsProcessorAdapterService } from '../services/processor-adapter.service';
 import { ForensicsDispatchWorker } from '../workers/forensics-dispatch.worker';
 import { ForensicsHealthController } from '../health/forensics-health.controller';
+import { ForensicsOwnerFacade } from '../domains/forensics/forensics-owner.facade';
+import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.client';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -20,6 +22,8 @@ import { ForensicsHealthController } from '../health/forensics-health.controller
     ForensicsProcessorAdapterService,
     ForensicsDispatchOutboxStore,
     ForensicsDispatchWorker,
+    ForensicsOwnerFacade,
+    ForensicsDependencyClient,
     ForensicsDomainService,
   ],
 })

@@ -1,0 +1,574 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { ClientProxy } from '@nestjs/microservices';
+import type { MallOccupancySnapshot } from '@veyviz/shared';
+import { resolveTenantWorkspaceName, timelineConfig } from '@veyviz/shared';
+import type { Model } from 'mongoose';
+import { firstValueFrom, interval, startWith, switchMap } from 'rxjs';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
+import type {
+  DashboardAuthContext,
+  DashboardReadModelMessage,
+} from './dashboard-read-model.service';
+import { AgentEntity } from '../models/agent.model';
+import { CameraEntity } from '../models/camera.model';
+import { HeartbeatEntity } from '../models/heartbeat.model';
+import { LiveStateEntity } from '../models/live-state.model';
+import { PerimeterEntity } from '../models/perimeter.model';
+import { PerimeterEventEntity } from '../models/perimeter-event.model';
+import { buildDashboardHistory } from './dashboard-history.util';
+
+type CameraReference = {
+  tenantId: string;
+  id: string;
+  name: string;
+  agentId: string;
+  cameraId: string;
+  zoneId?: string;
+  site?: string;
+  siteId?: string;
+  floorLabel?: string;
+  zoneLabel?: string;
+  rtspUrl?: string;
+  lnprEnabled?: boolean;
+  gateControlEnabled?: boolean;
+  lprFlowRole?: 'entry' | 'exit' | 'bidirectional';
+  enabledAiRuleIntents?: string[];
+};
+
+type AgentReference = {
+  id: string;
+  tenantId: string;
+  name?: string;
+  siteId?: string;
+  version?: string;
+  capacity?: number;
+  lastSeen?: number;
+};
+
+type OperationalMessage = {
+  internalToken?: string;
+  tenantId: string;
+  body?: Record<string, unknown>;
+  thresholdMs?: number | string;
+  siteId?: string;
+  authContext?: DashboardAuthContext;
+};
+
+@Injectable()
+export class OperationalTelemetryService {
+  private readonly topologyClient: ClientProxy;
+  private readonly onlineThresholdMs = Number(
+    process.env.CAMERA_ONLINE_THRESHOLD_MS ??
+      process.env.CAMERA_STALE_MS ??
+      process.env.CAMERA_STALE_TIMEOUT_MS ??
+      15000,
+  );
+
+  constructor(
+    @InjectModel(CameraEntity.name)
+    private readonly cameraModel: Model<CameraEntity>,
+    @InjectModel(AgentEntity.name)
+    private readonly agentModel: Model<AgentEntity>,
+    @InjectModel(HeartbeatEntity.name)
+    private readonly heartbeatModel: Model<HeartbeatEntity>,
+    @InjectModel(LiveStateEntity.name)
+    private readonly liveStateModel: Model<LiveStateEntity>,
+    @InjectModel(PerimeterEntity.name)
+    private readonly perimeterModel: Model<PerimeterEntity>,
+    @InjectModel(PerimeterEventEntity.name)
+    private readonly perimeterEventModel: Model<PerimeterEventEntity>,
+  ) {
+    this.topologyClient = createInternalTcpClient({
+      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
+      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
+    });
+  }
+
+  async ingestHeartbeat(payload: OperationalMessage) {
+    const tenantId = this.requireTenant(payload.tenantId);
+    const body = this.requireBody(payload.body);
+    this.requireMatchingBodyTenant(tenantId, body);
+    const agentId = this.requiredString(body.agentId, 'agentId');
+    const tsValue = Number(body.ts);
+    const ts = Number.isFinite(tsValue) && tsValue > 0 ? Math.trunc(tsValue) : Date.now();
+    const reference = (await firstValueFrom(
+      this.topologyClient.send(
+        { cmd: 'agents.reference.touch' },
+        this.withInternalToken({ tenantId, body: { ...body, agentId, ts } }),
+      ),
+    )) as { deviceId?: string; agent?: AgentReference };
+    const live =
+      body.live && typeof body.live === 'object' ? (body.live as Record<string, unknown>) : {};
+    const status = this.normalizeStatus(live.status);
+    const camerasOnline = this.nonNegativeInteger(live.camerasOnline);
+
+    await this.heartbeatModel.create({
+      tenantId,
+      agentId,
+      ts,
+      tsDate: new Date(ts),
+      deviceId: reference.deviceId,
+      originProducerPrincipal: this.optionalString(body.originProducerPrincipal),
+      live: { camerasOnline, status },
+    });
+    if (reference.agent) await this.backfillAgents([reference.agent]);
+    return { ok: true, agentId, ts };
+  }
+
+  async upsertLiveState(payload: OperationalMessage) {
+    const body = this.requireBody(payload.body);
+    const tenantId = this.requireTenant(this.optionalString(body.tenantId) ?? payload.tenantId);
+    this.requireMatchingBodyTenant(this.requireTenant(payload.tenantId), body);
+    const cameraId = this.requiredString(body.cameraId, 'cameraId');
+    const agentId = this.requiredString(body.agentId, 'agentId');
+    const reference = (await firstValueFrom(
+      this.topologyClient.send(
+        { cmd: 'cameras.live-reference.resolve' },
+        this.withInternalToken({ tenantId, body: { ...body, tenantId, cameraId, agentId } }),
+      ),
+    )) as { camera: CameraReference; deviceId?: string };
+    const updatedAt = Date.now();
+    const status = this.normalizeStatus(body.status);
+    const fps = this.nonNegativeNumber(body.fps);
+    const alertsInLastMin = this.nonNegativeInteger(body.alertsInLastMin);
+    const streamRuntime = this.normalizeStreamRuntime(body.streamRuntime);
+
+    await this.liveStateModel
+      .findOneAndUpdate(
+        { tenantId, cameraId: reference.camera.id },
+        {
+          $set: {
+            tenantId,
+            cameraId: reference.camera.id,
+            agentId: reference.camera.agentId,
+            status,
+            fps,
+            alertsInLastMin,
+            deviceId: reference.deviceId,
+            streamRuntime,
+            updatedAt,
+          },
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      )
+      .exec();
+    await this.backfillCameras([reference.camera]);
+
+    return {
+      ok: true,
+      data: {
+        cameraId: reference.camera.id,
+        status,
+        fps,
+        alertsInLastMin,
+        updatedAt,
+        deviceMapping: { decision: 'allow', deviceId: reference.deviceId },
+      },
+    };
+  }
+
+  async listLiveCameras(payload: OperationalMessage) {
+    const tenantId = this.requireTenant(payload.tenantId);
+    const cameras = await this.loadCameraReferences(tenantId, payload.authContext);
+    const states = await this.liveStateModel.find({ tenantId }).lean<LiveStateEntity[]>().exec();
+    const stateByCamera = new Map(states.map((state) => [state.cameraId, state]));
+    const now = Date.now();
+
+    return cameras
+      .filter((camera) => !payload.siteId || (camera.site ?? camera.siteId) === payload.siteId)
+      .map((camera) => {
+        const state = stateByCamera.get(camera.id);
+        const fresh = Boolean(state && now - Number(state.updatedAt) <= this.onlineThresholdMs);
+        const status =
+          !fresh || state?.status === 'offline'
+            ? 'offline'
+            : state?.status === 'degraded'
+              ? 'error'
+              : 'online';
+        const runtime = state?.streamRuntime;
+        return {
+          id: camera.id,
+          name: camera.name,
+          agentId: camera.agentId,
+          cameraId: camera.cameraId,
+          zoneId: camera.zoneId,
+          site: camera.site ?? camera.siteId ?? '',
+          status,
+          fps: this.nonNegativeNumber(state?.fps),
+          alertCount: this.nonNegativeInteger(state?.alertsInLastMin),
+          streams: {
+            sd:
+              runtime?.sdRunning === true
+                ? `tenants/${tenantId}/agents/${camera.agentId}/${camera.cameraId}/sd`
+                : '',
+            hd:
+              runtime?.viewerHdRunning === true
+                ? `tenants/${tenantId}/agents/${camera.agentId}/${camera.cameraId}/hd_hevc`
+                : '',
+          },
+          rtspUrl: camera.rtspUrl ?? '',
+          lnprEnabled: camera.lnprEnabled === true,
+          gateControlEnabled: camera.gateControlEnabled === true,
+          lprFlowRole: camera.lprFlowRole ?? 'bidirectional',
+          enabledAiRuleIntents: camera.enabledAiRuleIntents ?? [],
+          floorLabel: camera.floorLabel,
+          zoneLabel: camera.zoneLabel,
+        };
+      });
+  }
+
+  async agentsHealth(payload: OperationalMessage) {
+    const tenantId = this.requireTenant(payload.tenantId);
+    const threshold = Number(payload.thresholdMs);
+    const thresholdMs = Number.isFinite(threshold) ? Math.max(0, threshold) : 15000;
+    const [agents, cameras, liveStates, latestHeartbeats] = await Promise.all([
+      this.loadAgentReferences(tenantId),
+      this.loadCameraReferences(tenantId),
+      this.liveStateModel.find({ tenantId }).lean<LiveStateEntity[]>().exec(),
+      this.heartbeatModel
+        .aggregate([
+          { $match: { tenantId } },
+          { $sort: { agentId: 1, ts: -1 } },
+          { $group: { _id: '$agentId', ts: { $first: '$ts' }, live: { $first: '$live' } } },
+        ])
+        .exec(),
+    ]);
+    const now = Date.now();
+    const heartbeatByAgent = new Map(
+      (latestHeartbeats as Array<{ _id: string; ts?: number; live?: Record<string, unknown> }>).map(
+        (heartbeat) => [String(heartbeat._id), heartbeat],
+      ),
+    );
+    const cameraAgent = new Map<string, string>();
+    cameras.forEach((camera) => cameraAgent.set(camera.id, camera.agentId));
+    const liveCounts = new Map<string, number>();
+    const latestLive = new Map<string, number>();
+    liveStates.forEach((state) => {
+      const agentId = state.agentId || cameraAgent.get(state.cameraId);
+      if (!agentId || now - Number(state.updatedAt) > thresholdMs || state.status === 'offline')
+        return;
+      liveCounts.set(agentId, (liveCounts.get(agentId) ?? 0) + 1);
+      latestLive.set(agentId, Math.max(latestLive.get(agentId) ?? 0, state.updatedAt));
+    });
+
+    const data = agents.map((agent) => {
+      const heartbeat = heartbeatByAgent.get(agent.id);
+      const lastSeen = Math.max(
+        agent.lastSeen ?? 0,
+        heartbeat?.ts ?? 0,
+        latestLive.get(agent.id) ?? 0,
+      );
+      const online = now - lastSeen <= thresholdMs;
+      const heartbeatCount = Number(heartbeat?.live?.camerasOnline ?? 0);
+      const camerasOnline = Math.max(heartbeatCount, liveCounts.get(agent.id) ?? 0);
+      return {
+        id: agent.id,
+        name: agent.name,
+        siteId: agent.siteId,
+        version: agent.version,
+        lastSeen,
+        online,
+        camerasOnline,
+        status: online ? (heartbeat?.live?.status ?? 'online') : 'offline',
+      };
+    });
+    return { data, meta: { count: data.length, thresholdMs } };
+  }
+
+  async getDashboardSnapshot(payload: DashboardReadModelMessage): Promise<MallOccupancySnapshot> {
+    const tenantId = this.requireTenant(payload.tenantId);
+    const [cameras, agents, perimeters, liveStates] = await Promise.all([
+      this.loadCameraReferences(tenantId, payload.authContext),
+      this.loadAgentReferences(tenantId),
+      this.perimeterModel.find({ tenantId, type: 'perimeter' }).lean<PerimeterEntity[]>().exec(),
+      this.liveStateModel.find({ tenantId }).lean<LiveStateEntity[]>().exec(),
+    ]);
+    const cameraIds = new Set(cameras.flatMap((camera) => [camera.id, camera.cameraId]));
+    const counts = new Map<string, number>();
+    perimeters.forEach((perimeter) => {
+      if (!cameraIds.has(perimeter.cameraId)) return;
+      counts.set(
+        perimeter.cameraId,
+        (counts.get(perimeter.cameraId) ?? 0) + Math.max(0, perimeter.latestCount ?? 0),
+      );
+    });
+    const now = Date.now();
+    const onlineIds = new Set(
+      liveStates
+        .filter(
+          (state) => now - state.updatedAt <= this.onlineThresholdMs && state.status !== 'offline',
+        )
+        .map((state) => state.cameraId),
+    );
+    const capacityByAgent = new Map(
+      agents.map((agent) => [agent.id, Math.max(0, agent.capacity ?? 0)]),
+    );
+    const floorIds = Array.from(new Set(cameras.map((camera) => camera.agentId)));
+    const floors = floorIds.map((floorId) => {
+      const floorCameras = cameras.filter((camera) => camera.agentId === floorId);
+      const zoneIds = Array.from(
+        new Set(floorCameras.map((camera) => camera.zoneId || 'unassigned')),
+      );
+      const zones = zoneIds.map((zoneId) => {
+        const zoneCameras = floorCameras.filter(
+          (camera) => (camera.zoneId || 'unassigned') === zoneId,
+        );
+        const cameraRows = zoneCameras.map((camera) => ({
+          cameraId: camera.id,
+          agentId: camera.agentId,
+          floorId,
+          ...(camera.zoneId ? { zoneId: camera.zoneId } : {}),
+          name: camera.name,
+          peopleCount: counts.get(camera.id) ?? counts.get(camera.cameraId) ?? 0,
+        }));
+        return {
+          zoneId,
+          floorId,
+          name: zoneCameras[0]?.zoneLabel ?? zoneId,
+          peopleCount: cameraRows.reduce((sum, camera) => sum + camera.peopleCount, 0),
+          cameras: cameraRows,
+        };
+      });
+      return {
+        floorId,
+        name: floorCameras[0]?.floorLabel ?? floorId,
+        capacity: capacityByAgent.get(floorId) ?? 0,
+        peopleCount: zones.reduce((sum, zone) => sum + zone.peopleCount, 0),
+        camerasLive: floorCameras.filter((camera) => onlineIds.has(camera.id)).length,
+        camerasTotal: floorCameras.length,
+        zones,
+      };
+    });
+    const workspaceName = resolveTenantWorkspaceName(
+      tenantId,
+      process.env.TENANT_WORKSPACE_CATALOG_JSON,
+      process.env.DASHBOARD_MALL_NAME ?? 'Veyviz',
+    );
+    return {
+      ts: now,
+      workspaceName,
+      mallName: workspaceName,
+      mallCapacity: floors.reduce((sum, floor) => sum + floor.capacity, 0),
+      peopleCount: floors.reduce((sum, floor) => sum + floor.peopleCount, 0),
+      camerasOnline: cameras.filter((camera) => onlineIds.has(camera.id)).length,
+      camerasTotal: cameras.length,
+      floors,
+    };
+  }
+
+  async getDashboardHistory(payload: DashboardReadModelMessage) {
+    const tenantId = this.requireTenant(payload.tenantId);
+    const cameras = await this.loadCameraReferences(tenantId, payload.authContext);
+    if (!cameras.length) return { mall: [], floors: {}, zones: {}, cameras: {} };
+    const cameraMap = new Map(
+      cameras.flatMap((camera) => [
+        [camera.id, camera],
+        [camera.cameraId, camera],
+      ]),
+    );
+    const cutoff =
+      Date.now() -
+      Math.max(
+        timelineConfig.mallWindowMs,
+        timelineConfig.floorWindowMs,
+        timelineConfig.zoneWindowMs,
+        timelineConfig.cameraWindowMs,
+      );
+    const events = await this.perimeterEventModel
+      .find({
+        tenantId,
+        type: 'perimeter',
+        cameraId: { $in: [...cameraMap.keys()] },
+        ts: { $gte: cutoff },
+      })
+      .sort({ ts: 1 })
+      .lean<PerimeterEventEntity[]>()
+      .exec();
+    return buildDashboardHistory(
+      events.map((event) => {
+        const camera = cameraMap.get(event.cameraId);
+        return {
+          cameraId: camera?.id ?? event.cameraId,
+          floorId: camera?.agentId ?? event.agentId,
+          zoneId: camera?.zoneId,
+          peopleCount: event.count,
+          ts: event.ts,
+        };
+      }),
+    );
+  }
+
+  dashboardEvents(payload: DashboardReadModelMessage) {
+    return interval(Number(process.env.DASHBOARD_SSE_INTERVAL_MS ?? 2000)).pipe(
+      startWith(0),
+      switchMap(() => this.getDashboardSnapshot(payload)),
+    );
+  }
+
+  private async loadCameraReferences(tenantId: string, authContext?: DashboardAuthContext) {
+    try {
+      const response = (await firstValueFrom(
+        this.topologyClient.send(
+          { cmd: 'cameras.registry' },
+          this.withInternalToken({ tenantId, authContext }),
+        ),
+      )) as { items?: CameraReference[] };
+      const items = Array.isArray(response?.items) ? response.items : [];
+      await this.backfillCameras(items);
+      return items;
+    } catch {
+      if (authContext) return [];
+      const cached = await this.cameraModel.find({ tenantId }).lean<CameraEntity[]>().exec();
+      return cached.map((camera) => ({ ...camera, site: camera.siteId })) as CameraReference[];
+    }
+  }
+
+  private async loadAgentReferences(tenantId: string) {
+    try {
+      const response = (await firstValueFrom(
+        this.topologyClient.send(
+          { cmd: 'agents.list' },
+          this.withInternalToken({ tenantId, query: { page: 1, limit: 200 } }),
+        ),
+      )) as { data?: AgentReference[] };
+      const data = Array.isArray(response?.data) ? response.data : [];
+      await this.backfillAgents(data);
+      return data;
+    } catch {
+      return this.agentModel.find({ tenantId }).lean<AgentEntity[]>().exec();
+    }
+  }
+
+  private async backfillCameras(cameras: CameraReference[]) {
+    if (!cameras.length) return;
+    try {
+      await this.cameraModel.bulkWrite(
+        cameras.map((camera) => ({
+          updateOne: {
+            filter: { tenantId: camera.tenantId, id: camera.id },
+            update: {
+              $set: {
+                tenantId: camera.tenantId,
+                id: camera.id,
+                name: camera.name,
+                agentId: camera.agentId,
+                cameraId: camera.cameraId,
+                zoneId: camera.zoneId,
+                siteId: camera.site ?? camera.siteId ?? '',
+                floorLabel: camera.floorLabel,
+                zoneLabel: camera.zoneLabel,
+                rtspUrl: camera.rtspUrl ?? 'reference://topology',
+                lnprEnabled: camera.lnprEnabled === true,
+                gateControlEnabled: camera.gateControlEnabled === true,
+                lprFlowRole: camera.lprFlowRole ?? 'bidirectional',
+                enabledAiRuleIntents: camera.enabledAiRuleIntents ?? [],
+              },
+            },
+            upsert: true,
+          },
+        })),
+        { ordered: false },
+      );
+    } catch {
+      // Inventory backfill is compatibility-only; the authoritative response remains usable.
+    }
+  }
+
+  private async backfillAgents(agents: AgentReference[]) {
+    if (!agents.length) return;
+    try {
+      await this.agentModel.bulkWrite(
+        agents.map((agent) => ({
+          updateOne: {
+            filter: { tenantId: agent.tenantId, id: agent.id },
+            update: {
+              $set: {
+                tenantId: agent.tenantId,
+                id: agent.id,
+                name: agent.name ?? agent.id,
+                siteId: agent.siteId ?? '',
+                version: agent.version,
+                capacity: agent.capacity,
+                lastSeen: agent.lastSeen ?? 0,
+              },
+            },
+            upsert: true,
+          },
+        })),
+        { ordered: false },
+      );
+    } catch {
+      // Inventory backfill is compatibility-only; the authoritative response remains usable.
+    }
+  }
+
+  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
+    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!internalToken)
+      throw new Error('INTERNAL_SERVICE_TOKEN is required for internal service calls.');
+    return { ...payload, internalToken };
+  }
+
+  private requireTenant(value?: string) {
+    const tenantId = value?.trim();
+    if (!tenantId) throw new BadRequestException('tenantId is required');
+    return tenantId;
+  }
+
+  private requireBody(value?: Record<string, unknown>) {
+    if (!value || typeof value !== 'object') throw new BadRequestException('body is required');
+    return value;
+  }
+
+  private requireMatchingBodyTenant(tenantId: string, body: Record<string, unknown>) {
+    const bodyTenantId = this.optionalString(body.tenantId);
+    if (bodyTenantId && bodyTenantId !== tenantId) {
+      throw new BadRequestException('tenantId mismatch');
+    }
+  }
+
+  private requiredString(value: unknown, field: string) {
+    const normalized = this.optionalString(value);
+    if (!normalized) throw new BadRequestException(`${field} is required`);
+    return normalized;
+  }
+
+  private optionalString(value: unknown) {
+    return typeof value === 'string' ? value.trim() || undefined : undefined;
+  }
+
+  private normalizeStatus(value: unknown): 'online' | 'degraded' | 'offline' {
+    return value === 'offline' || value === 'degraded' ? value : 'online';
+  }
+
+  private nonNegativeNumber(value: unknown) {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(0, number) : 0;
+  }
+
+  private nonNegativeInteger(value: unknown) {
+    return Math.trunc(this.nonNegativeNumber(value));
+  }
+
+  private normalizeStreamRuntime(value: unknown) {
+    if (!value || typeof value !== 'object') return undefined;
+    const source = value as Record<string, unknown>;
+    return {
+      ...(typeof source.sdRunning === 'boolean' ? { sdRunning: source.sdRunning } : {}),
+      ...(typeof source.aiHdRunning === 'boolean' ? { aiHdRunning: source.aiHdRunning } : {}),
+      ...(typeof source.viewerHdRunning === 'boolean'
+        ? { viewerHdRunning: source.viewerHdRunning }
+        : {}),
+      ...(Number.isFinite(Number(source.lastAppliedVersion))
+        ? { lastAppliedVersion: this.nonNegativeInteger(source.lastAppliedVersion) }
+        : {}),
+      ...(Number.isFinite(Number(source.lastPolicyAckAt))
+        ? { lastPolicyAckAt: this.nonNegativeInteger(source.lastPolicyAckAt) }
+        : {}),
+      ...(this.optionalString(source.lastError)
+        ? { lastError: this.optionalString(source.lastError) }
+        : {}),
+    };
+  }
+}

@@ -34,13 +34,16 @@ data:
   REDIS_PUBLISHER_BRIDGE_COUNT: {{ .Values.redisPublisherBridge.count | default 50 | quote }}
   REDIS_PUBLISHER_RUNTIME_REGISTRY_ENABLED: {{ $runtimeRegistryEnabled | quote }}
   REDIS_PUBLISHER_REGISTRY_REFRESH_MS: {{ ($runtimeRegistry.refreshMs | default 60000) | quote }}
+  REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST: redis-publisher-lifecycle-service
+  REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT: "7013"
+  REDIS_PUBLISHER_LIFECYCLE_SERVICE_TLS_ENABLED: "true"
   TOPOLOGY_SERVICE_HOST: topology-service
   TOPOLOGY_SERVICE_PORT: "7001"
 ---
 apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass
 metadata:
-  name: redis-publisher-bridge-secret-manager-placeholder
+  name: redis-publisher-bridge-secret-manager-owner-v2
   labels:
 {{ include "veyviz-hub.commonLabels" . | nindent 4 }}
     app.kubernetes.io/component: integration
@@ -65,6 +68,8 @@ spec:
       {{- end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-redis-publisher-lifecycle-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -89,7 +94,7 @@ spec:
         config.veyviz.com/configmap-ref: redis-publisher-bridge-config
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mount-path: /run/secrets/veyviz
-        secrets.veyviz.com/placeholder-ref: redis-publisher-bridge-secret-manager-placeholder
+        secrets.veyviz.com/placeholder-ref: redis-publisher-bridge-secret-manager-owner-v2
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/redis-publisher-bridge-config: '{{ toJson .Values.redisPublisherBridge | sha256sum }}'
         checksum.veyviz.com/spc-redis-publisher-bridge: '{{ toJson (dict "project" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id")) "secretPrefix" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix")) "version" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "version")) "runtimeRegistryEnabled" $runtimeRegistryEnabled "analyticsRedis" "analytics-redis-url") | sha256sum }}'
@@ -127,6 +132,8 @@ spec:
             {{- end }}
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN
             - name: NODE_EXTRA_CA_CERTS
               value: /run/internal-http-pki/node-extra-ca-bundle.crt
           envFrom:
@@ -165,7 +172,7 @@ spec:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: redis-publisher-bridge-secret-manager-placeholder
+              secretProviderClass: redis-publisher-bridge-secret-manager-owner-v2
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -210,6 +217,15 @@ spec:
       ports:
         - protocol: TCP
           port: 7001
+    {{- if .Values.redisPublisherLifecycleService.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-publisher-lifecycle-service
+      ports:
+        - protocol: TCP
+          port: 7013
+    {{- end }}
     - to:
         - podSelector:
             matchLabels:

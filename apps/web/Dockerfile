@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM node:20-alpine AS base
+FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
@@ -134,7 +134,7 @@ COPY apps/web ./apps/web
 COPY libs/shared ./libs/shared
 RUN pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/web build
 
-FROM node:20-alpine AS runtime-prep
+FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runtime-prep
 WORKDIR /out
 COPY docker/prune-node-runtime.sh /usr/local/bin/prune-node-runtime
 RUN chmod +x /usr/local/bin/prune-node-runtime
@@ -144,7 +144,7 @@ COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder /app/apps/web/public ./apps/web/public
 RUN sh /usr/local/bin/prune-node-runtime /out
 
-FROM node:20-alpine AS runner
+FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

@@ -1,0 +1,50 @@
+{
+  "status": "PARTIAL_READ_ONLY_PROOF",
+  "timestampIst": "2026-07-09",
+  "rpi": {
+    "host": "pi-client",
+    "kernel": "Linux 6.12.62+rpt-rpi-v8",
+    "uptime": "3 days, 11:04",
+    "loadAverage": [1.32, 1.41, 1.46],
+    "memoryMiB": {
+      "total": 905,
+      "available": 387,
+      "swapUsed": 175
+    },
+    "diskRootUsedPercent": 54,
+    "temperatureC": 73.6,
+    "throttledFlags": "0xf0008",
+    "topProcesses": [
+      "mediamtx",
+      "tailscaled",
+      "veyviz-media-publisher",
+      "veyviz connector python runtime"
+    ],
+    "risk": "thermal_or_power_throttle_history_present"
+  },
+  "gke": {
+    "namespace": "vevyiz-tenants",
+    "helmRelease": "vevyiz-tenants",
+    "helmRevision": 212,
+    "helmStatus": "deployed",
+    "deployments": {
+      "mediamtx": "1/1",
+      "live-transcoder": "1/1",
+      "mqtt-bridge": "1/1",
+      "signaling": "1/1",
+      "turn": "1/1",
+      "runtime-config-controller": "1/1",
+      "topology-service": "3/3",
+      "cloud-processor": "0/0"
+    },
+    "cloudProcessorLiveClaimAllowed": false
+  },
+  "mutationsPerformed": false,
+  "remaining": [
+    "five-camera sd plus hd_ai load proof",
+    "service-client hd_ai read proof",
+    "browser live tab sd read proof",
+    "post-deploy proof after TPC rollout",
+    "clean RPI service inventory artifact"
+  ]
+}

@@ -118,18 +118,21 @@ export function loadControllerStartupConfig(
         name: 'vernemq',
         podTemplate: true,
         annotationKey: 'runtime.veyviz.com/expected-acl-hash',
+        optional: false,
       }),
       processor: optionalWorkload(env.RUNTIME_CONFIG_PROCESSOR_WORKLOAD, {
         kind: 'Deployment',
         name: 'cloud-processor',
         podTemplate: true,
         annotationKey: 'runtime.veyviz.com/processor-manifest-hash',
+        optional: parseOptionalBoolean(env.RUNTIME_CONFIG_PROCESSOR_WORKLOAD_OPTIONAL) ?? false,
       }),
       transcoder: optionalWorkload(env.RUNTIME_CONFIG_TRANSCODER_WORKLOAD, {
         kind: 'Deployment',
         name: 'live-transcoder',
         podTemplate: false,
         annotationKey: 'runtime.veyviz.com/expected-transcoder-manifest-hash',
+        optional: false,
       }),
     },
   };

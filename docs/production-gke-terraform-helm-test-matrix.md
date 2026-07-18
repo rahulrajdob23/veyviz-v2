@@ -1,5 +1,10 @@
 # Production GKE Terraform Helm Test Matrix
 
+This matrix applies only to the `veyviz-product` production path: Cloud Build
+images, Terraform-managed cloud infrastructure, and a digest-pinned Helm
+release in the `veyviz-product` GKE cluster and namespace. Compose/VM results
+are local or legacy validation evidence and cannot satisfy a production gate.
+
 ## Scope
 
 This is the day-one proof matrix for deploying Veyviz Hub with Terraform and
@@ -10,10 +15,9 @@ Helm. It covers two tenant simulations:
 - `shared`: shared namespace/runtime services with tenant-scoped data and
   negative cross-tenant checks.
 
-Both modes must use the same public product hostnames:
+Production uses these public product hostnames:
 
-- `hub.veyviz.com`
-- `idp-admin.veyviz.com`
+- `app.veyviz.com`
 - `ingest.veyviz.com`
 
 ## Static Gates
@@ -49,7 +53,7 @@ readiness, use the reusable runner instead of launching ad hoc commands:
 
 ```powershell
 $env:E2E_WEB_NO_SERVER = "1"
-$env:E2E_WEB_BASE_URL = "https://hub.veyviz.com"
+$env:E2E_WEB_BASE_URL = "https://app.veyviz.com"
 $env:E2E_DEFAULT_TENANT = "<premium-cell-tenant-a>"
 $env:E2E_IGNORE_HTTPS_ERRORS = "1"
 $env:E2E_PROD_ADMIN_USERNAME = "<tenant-a-admin-user>"

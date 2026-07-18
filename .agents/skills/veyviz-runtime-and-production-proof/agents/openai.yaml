@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Runtime Proof'
+  short_description: 'Deploy and prove Veyviz changes safely'
+  default_prompt: 'Deploy and validate a Veyviz production change'

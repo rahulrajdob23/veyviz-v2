@@ -21,6 +21,7 @@ const workspaceByImage = new Map([
   ['integration-dispatcher', 'services/integration-dispatcher'],
   ['live-transcoder', 'services/live-transcoder'],
   ['mqtt-bridge', 'services/mqtt-bridge'],
+  ['mobile-experience-service', 'services/mobile-experience'],
   ['operations-ledger-service', 'services/operations-ledger'],
   ['recordings-service', 'services/recordings'],
   ['reports-service', 'services/reports'],

@@ -3,6 +3,7 @@ export const POLICY_AUDIT_NATIVE_COMMANDS = [
   'policy-audit.list',
   'policy-audit.list-by-action',
   'policy-audit.list-by-actions',
+  'policy-audit.verify-chain',
 ] as const;
 
 export const POLICY_AUDIT_TOPOLOGY_COMPATIBILITY_COMMANDS = [

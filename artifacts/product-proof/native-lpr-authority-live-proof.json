@@ -1,0 +1,92 @@
+{
+  "branch": "codex/tpc-final-integration",
+  "sourceCommit": "60295648",
+  "deploymentConfigCommit": "a4a18071",
+  "cloudBuild": {
+    "analyticsServiceBuildId": "8358cea5-0c13-41b1-9f40-3e00b2d29d7c",
+    "analyticsServiceDigest": "sha256:e562d49518a808e3362e5d1e135e6112635f9d37efe57cde528a005feb260299",
+    "status": "SUCCESS"
+  },
+  "helm": {
+    "release": "vevyiz-tenants",
+    "namespace": "vevyiz-tenants",
+    "revision": 236,
+    "status": "deployed",
+    "nativeAuthorityEnabled": true,
+    "fallbackToAnalytics": false,
+    "analyticsTopologyTlsEnabled": true
+  },
+  "nativeAuthoritySourcePresent": true,
+  "apiGatewayNativeRoutingProvenByTests": true,
+  "publicCompatibilityRoutesReadNativeAuthority": true,
+  "aiRuleLprWritesRequireNativeMaterialization": true,
+  "analyticsVisitSessionWriteSuppressedInNativeAuthorityMode": true,
+  "aiRuleAgentContextRequired": true,
+  "visitDecisionDoesNotMutatePolicyProvenByTests": true,
+  "lprDecisionToLedgerProvenByTests": true,
+  "deployedFromTpcFinalIntegration": true,
+  "liveNativeAuthorityProofCaptured": true,
+  "liveRollbackProofCaptured": true,
+  "tenants": [
+    {
+      "tenantId": "kgf-studio",
+      "result": "PASS",
+      "checks": {
+        "apiQueueMetrics": true,
+        "apiDwellMetrics": true,
+        "apiRestrictedMetrics": true,
+        "apiLprContext": true,
+        "apiQueueBreaches": true,
+        "apiOperationsLedgerEvent": true,
+        "alertsUiQueueSummary": true,
+        "lnprUiAiRuleContext": true
+      }
+    },
+    {
+      "tenantId": "pukalakkatt-builders",
+      "result": "PASS",
+      "checks": {
+        "apiQueueMetrics": true,
+        "apiDwellMetrics": true,
+        "apiRestrictedMetrics": true,
+        "apiLprContext": true,
+        "apiQueueBreaches": true,
+        "apiOperationsLedgerEvent": true,
+        "alertsUiQueueSummary": true,
+        "lnprUiAiRuleContext": true
+      }
+    }
+  ],
+  "testsRun": [
+    {
+      "command": "pnpm --filter @veyviz/analytics exec jest src/services/analytics.service.spec.ts --runInBand --silent",
+      "result": "PASS (56/56)"
+    },
+    {
+      "command": "pnpm --filter @veyviz/analytics build",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test tools/deploy/helm-runtime-chart.test.mjs",
+      "result": "PASS (87/87)"
+    },
+    {
+      "command": "node --test tools/quality/vendor-bible-contract.test.mjs",
+      "result": "PASS (15/15)"
+    },
+    {
+      "command": "node tools/deploy/validate-helm-runtime-chart.mjs --release vevyiz-tenants -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml --require-digests --reject-placeholders",
+      "result": "PASS"
+    },
+    {
+      "command": "Playwright prod-ai-rule-measurements-ingest.spec.ts for kgf-studio",
+      "result": "PASS"
+    },
+    {
+      "command": "Playwright prod-ai-rule-measurements-ingest.spec.ts for pukalakkatt-builders",
+      "result": "PASS"
+    }
+  ],
+  "rollbackEvidence": "artifacts/product-readiness/tpc-native-lpr-rollback-rehearsal-20260711.json",
+  "blockers": []
+}

@@ -7,12 +7,12 @@ import { cn } from '@/lib/utils';
 
 type AlertSnapshotImageProps = {
   src?: string;
-  alt: string;
   fallbackVideoSrc?: string;
+  alt: string;
   className?: string;
+  videoClassName?: string;
   fallbackClassName?: string;
   fallbackLabel?: string;
-  videoClassName?: string;
   videoControls?: boolean;
   width?: number;
   height?: number;
@@ -21,41 +21,34 @@ type AlertSnapshotImageProps = {
 
 export function AlertSnapshotImage({
   src,
-  alt,
   fallbackVideoSrc,
+  alt,
   className,
+  videoClassName,
   fallbackClassName,
   fallbackLabel = 'No image',
-  videoClassName,
-  videoControls = false,
+  videoControls = true,
   width,
   height,
   loading = 'lazy',
 }: AlertSnapshotImageProps) {
   const [failed, setFailed] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
 
   useEffect(() => {
     setFailed(false);
-    setVideoFailed(false);
   }, [src, fallbackVideoSrc]);
 
-  if ((!src || failed) && fallbackVideoSrc && !videoFailed) {
-    return (
-      <video
-        src={fallbackVideoSrc}
-        aria-label={alt}
-        className={videoClassName ?? className}
-        controls={videoControls}
-        muted={!videoControls}
-        playsInline
-        preload="metadata"
-        onError={() => setVideoFailed(true)}
-      />
-    );
-  }
-
   if (!src || failed) {
+    if (fallbackVideoSrc) {
+      return (
+        <video
+          src={fallbackVideoSrc}
+          className={videoClassName ?? className}
+          controls={videoControls}
+          playsInline
+        />
+      );
+    }
     return (
       <span
         className={cn(

@@ -8,6 +8,7 @@ resources:
   - network-policy.yaml
   - web
   - api-gateway-core
+  - mobile-experience
   - topology-service
   - device-identity
   - operations-ledger

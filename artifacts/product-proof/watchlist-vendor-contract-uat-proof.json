@@ -1,0 +1,55 @@
+{
+  "branch": "codex/tpc-live-uat-closeout",
+  "scope": "watchlist-vendor-contract-uat-slice",
+  "sourcePorted": true,
+  "vendorGuideUpdated": true,
+  "stableWatchlistPersonIdRequired": true,
+  "watchlistMatchAlertForwarding": true,
+  "sameTenantUuidFallback": true,
+  "matchRowsCarryAlertId": true,
+  "personContextListsAllMatchEvidence": true,
+  "linkedAlertMediaDetailsAvailable": true,
+  "multiImageWatchlistGuidanceDocumented": true,
+  "liveKgFPukalakkattUatPassed": false,
+  "deploymentProofPassed": false,
+  "testsRun": [
+    {
+      "command": "node --test tools/quality/vendor-bible-contract.test.mjs",
+      "result": "PASS"
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -p libs/shared/tsconfig.build.json",
+      "result": "PASS"
+    },
+    {
+      "command": "node node_modules/jest/bin/jest.js watchlist.store --runInBand",
+      "result": "PASS"
+    },
+    {
+      "command": "node node_modules/jest/bin/jest.js alert-idempotency --runInBand",
+      "result": "PASS"
+    },
+    {
+      "command": "node node_modules/@playwright/test/cli.js test tests/e2e/watchlist.spec.ts --project=chromium -g \"person context lists all match evidence\"",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "TPC_LIVE_UAT_NOT_DEPLOYED",
+      "owner": "TPC deployment and live UAT lanes",
+      "evidence": "This lane was validated with source/unit/mocked browser proof only.",
+      "nextAction": "Merge into codex/tpc-final-integration, deploy through Cloud Build/Terraform/Helm, then run KGF and Pukalakkatt live UAT."
+    },
+    {
+      "id": "TPC_PROVIDER_WEBHOOKS_PAUSED",
+      "owner": "Receiver service owner",
+      "evidence": "Webhook receiver proof remains outside this lane and is not claimed as passed.",
+      "nextAction": "Resume provider canary lane after receiver accepts Veyviz-signed webhook auth."
+    }
+  ]
+}

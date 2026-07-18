@@ -43,4 +43,30 @@ describe('protected metrics endpoint', () => {
     expect(res.setHeader).toHaveBeenCalledWith('content-type', 'text/plain');
     expect(res.end).toHaveBeenCalledWith('metric 1\n');
   });
+
+  it('rejects empty configured tokens and same-prefix tokens', async () => {
+    const renderMetrics = jest.fn().mockResolvedValue('metric 1\n');
+    const emptyTokenHandler = createProtectedMetricsHandler({
+      token: '',
+      contentType: 'text/plain',
+      renderMetrics,
+    });
+    const prefixTokenHandler = createProtectedMetricsHandler({
+      token: 'strong-metrics-token',
+      contentType: 'text/plain',
+      renderMetrics,
+    });
+    const emptyRes = createResponse();
+    const prefixRes = createResponse();
+
+    await emptyTokenHandler({ headers: { 'x-internal-token': '' } }, emptyRes);
+    await prefixTokenHandler(
+      { headers: { 'x-internal-token': 'strong-metrics-toke' } },
+      prefixRes,
+    );
+
+    expect(emptyRes.status).toHaveBeenCalledWith(401);
+    expect(prefixRes.status).toHaveBeenCalledWith(401);
+    expect(renderMetrics).not.toHaveBeenCalled();
+  });
 });

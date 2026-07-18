@@ -1,5 +1,11 @@
 # Veyviz Hub Ops And User Handover
 
+> **Historical VM-era handover.** Preserve this document for product behavior
+> and legacy/local validation context. Its VM operator commands are not a
+> production runbook; production uses `vevyiz-tenants` GKE through Cloud Build,
+> Terraform, and Helm as documented in
+> `docs/terraform-helm-product-deployment.md`.
+
 Last updated: April 11, 2026
 
 ## 1) What changed across this implementation

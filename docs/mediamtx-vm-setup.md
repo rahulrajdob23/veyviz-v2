@@ -1,5 +1,10 @@
 ﻿# MediaMTX VM Setup (GCP)
 
+> **Legacy/local validation only (not production).** This VM-specific setup is
+> retained for historical reference. Production media runtime is deployed to
+> `vevyiz-tenants` GKE through Cloud Build, Terraform, and Helm; use
+> `docs/terraform-helm-product-deployment.md`.
+
 This document describes how to run MediaMTX on a VM with a single public IP that
 serves both TCP and UDP (required for WebRTC media), and how to expose WHEP over
 HTTPS via a VM-level reverse proxy.

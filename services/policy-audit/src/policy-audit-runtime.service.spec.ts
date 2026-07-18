@@ -10,6 +10,7 @@ function makeClient() {
 function attachPool(service: PolicyAuditRuntimeService, client: ReturnType<typeof makeClient>) {
   Reflect.set(service, 'pool', {
     connect: jest.fn().mockResolvedValue(client),
+    query: client.query,
   });
 }
 
@@ -83,5 +84,26 @@ describe('PolicyAuditRuntimeService', () => {
       'rollback',
     ]);
     expect(client.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('queries one tenant in chain order and returns only aggregate integrity status', async () => {
+    const service = new PolicyAuditRuntimeService();
+    const client = makeClient();
+    attachPool(service, client);
+    client.query.mockResolvedValueOnce({ rows: [] });
+
+    await expect(service.verifyChain({ tenantId: ' tenant-a ' })).resolves.toEqual({
+      status: 'valid',
+      entriesChecked: 0,
+      invalidEntries: 0,
+    });
+
+    expect(client.query).toHaveBeenCalledWith(expect.stringContaining('where tenant_id = $1'), [
+      'tenant-a',
+      null,
+      '0',
+      500,
+    ]);
+    expect(client.query.mock.calls[0][0]).toContain('order by created_at asc, id asc');
   });
 });

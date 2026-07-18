@@ -1,7 +1,17 @@
+gcpProjectId: ''
+
+oauthSecretManager:
+  enabled: false
+  secretProviderClassName: tailscale-oauth
+  clientIdSecretName: ''
+  clientSecretSecretName: ''
+
 tailscale-operator:
+  oauthSecretVolume: {}
   operatorConfig:
     hostname: veyviz-tailscale-operator
     defaultTags:
       - tag:veyviz-k8s-operator
+    serviceAccountAnnotations: {}
   proxyConfig:
     defaultTags: tag:veyviz-k8s-prod-proxy

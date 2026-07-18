@@ -56,10 +56,12 @@ spec:
               value: veyviz-processor
             - name: RUNTIME_CONFIG_ACL_RELOAD_GRACE_MS
               value: '15000'
-            - name: MONGO_URI
-              value: mongodb://<topology-mongodb-host>:<topology-mongodb-port>/<topology-mongodb-database>?directConnection=true
-            - name: MONGO_DB
-              value: <topology-mongodb-database>
+            - name: RUNTIME_CONFIG_MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: RUNTIME_CONFIG_MONGO_DB
+              value: veyviz_runtime_config
+            - name: RUNTIME_CONFIG_INTERNAL_TOKEN_FILE
+              value: /run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN
             - name: LIVE_TRANSCODER_SOURCE_PATH_TEMPLATE
               value: tenants/{tenantId}/agents/{agentId}/{cameraId}/hd_source
             - name: LIVE_TRANSCODER_TARGET_PATH_TEMPLATE
@@ -96,3 +98,14 @@ spec:
             capabilities:
               drop:
                 - ALL
+          volumeMounts:
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: runtime-config-controller-secret-manager

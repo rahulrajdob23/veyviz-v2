@@ -1,0 +1,51 @@
+{
+  "branch": "codex/tpc-delivery-closeout",
+  "sourceRecoveredFrom": [
+    {
+      "branch": "codex/fpc-delivery-runtime",
+      "commit": "35d8bdb9"
+    }
+  ],
+  "durableAlertDeliveryProvenBySource": true,
+  "durableReportDeliveryProvenBySource": true,
+  "deliveryAttemptsPersisted": true,
+  "providerMessageIdStorageSupported": true,
+  "tenantScopedDeliveryListingSupported": true,
+  "retryResendPathSupported": true,
+  "deployedFromTpcFinalIntegration": false,
+  "liveAlertEmailProviderIdCaptured": false,
+  "liveWhatsAppProviderIdCaptured": false,
+  "liveReportEmailProviderIdCaptured": false,
+  "testsRun": [
+    {
+      "command": "node node_modules/typescript/bin/tsc -p libs/shared/tsconfig.build.json",
+      "result": "PASS"
+    },
+    {
+      "command": "pnpm --filter @veyviz/alerts test -- delivery-outbox.service notification.service --runInBand",
+      "result": "PASS"
+    },
+    {
+      "command": "pnpm --filter @veyviz/reports test -- reports.service --runInBand -t delivery",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check HEAD~1..HEAD",
+      "result": "PASS"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "TPC_DELIVERY_NOT_DEPLOYED",
+      "owner": "TPC deployment lane",
+      "evidence": "This lane recovered and tested source changes only.",
+      "nextAction": "Merge into codex/tpc-final-integration and deploy through Cloud Build/Terraform/Helm."
+    },
+    {
+      "id": "TPC_DELIVERY_LIVE_PROVIDER_IDS_MISSING",
+      "owner": "TPC provider canary lane",
+      "evidence": "No live provider message ids were captured by this lane.",
+      "nextAction": "Run alert email, AiSensy/WhatsApp, report SMTP preflight, and report email canaries after deployment."
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Veyviz Mobile v1 Canary And Rollback Plan
 
+Template only. No canary or rollback has run, and the immutable backend has no Mobile BFF; see `immutable-backend-reconciliation.md`.
+
 Status: plan only; no mobile v1 canary or rollback proof has been run.
 
 ## Preconditions

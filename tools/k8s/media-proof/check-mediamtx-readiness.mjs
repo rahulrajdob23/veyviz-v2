@@ -209,8 +209,10 @@ function checkExpectedPathNaming(context) {
       failures.push(`allowed variants omit ${variant}`);
     }
   }
-  if (!/paths:\s*\n\s+all:\s*\n\s+source:\s*publisher\b/m.test(mediaMtxConfig)) {
-    failures.push('mediamtx.yml must keep paths.all.source: publisher for generated path names');
+  if (!/paths:\s*\n\s+all_others:\s*\n\s+source:\s*publisher\b/m.test(mediaMtxConfig)) {
+    failures.push(
+      'mediamtx.yml must keep paths.all_others.source: publisher for generated path names',
+    );
   }
 
   return failures.length === 0

@@ -306,6 +306,191 @@ describe('WatchlistStore sync views', () => {
     expect(xaddArgs).toContainEqual(expect.stringContaining('"storage"'));
   });
 
+  it('publishes every registered face attachment in the AI sync snapshot', async () => {
+    const redis = {
+      zrevrange: jest.fn().mockResolvedValue(['person-1']),
+      mget: jest.fn().mockResolvedValue([
+        JSON.stringify({
+          id: 'person-1',
+          name: 'Mammootty Watch',
+          riskLevel: 'high',
+          enabled: true,
+          createdAt: '2026-07-09T00:00:00.000Z',
+          updatedAt: '2026-07-09T00:00:00.000Z',
+          similarityThreshold: 0.45,
+          photoCount: 2,
+          attachments: [
+            {
+              id: 'face-front',
+              label: 'Front',
+              url: '/web-api/watchlist/person-1/faces/face-front',
+              uploadedAt: '2026-07-09T00:00:00.000Z',
+              storage: {
+                provider: 'gcs',
+                bucket: 'watchlist-bucket',
+                objectKey: 'tenant/tenant-a/watchlist/person-1/front.png',
+                uri: 'gs://watchlist-bucket/tenant/tenant-a/watchlist/person-1/front.png',
+              },
+            },
+            {
+              id: 'face-side',
+              label: 'Side',
+              url: '/web-api/watchlist/person-1/faces/face-side',
+              uploadedAt: '2026-07-09T00:00:01.000Z',
+              storage: {
+                provider: 'gcs',
+                bucket: 'watchlist-bucket',
+                objectKey: 'tenant/tenant-a/watchlist/person-1/side.png',
+                uri: 'gs://watchlist-bucket/tenant/tenant-a/watchlist/person-1/side.png',
+              },
+            },
+          ],
+        }),
+      ]),
+      get: jest.fn().mockResolvedValue(null),
+      xrevrange: jest.fn().mockResolvedValue([['1713000000000-0', []]]),
+    };
+    const store = new WatchlistStore();
+    (store as any).redis = redis;
+    (store as any).ready = true;
+
+    const snapshot = await store.getSnapshot('tenant-a');
+
+    expect(snapshot.people[0].photoCount).toBe(2);
+    expect(snapshot.people[0].attachments).toHaveLength(2);
+    expect(snapshot.people[0].attachments?.map((face) => face.id)).toEqual([
+      'face-front',
+      'face-side',
+    ]);
+  });
+
+  it('binds AI watchlist alerts using a tenant-validated UUID tag when explicit person id is missing', async () => {
+    const personId = 'c8c9edf2-b73f-4cf1-8884-9c1acaa8c307';
+    const lpush = jest.fn();
+    const ltrim = jest.fn();
+    const pipeline = {
+      lpush: (...args: unknown[]) => {
+        lpush(...args);
+        return pipeline;
+      },
+      ltrim: (...args: unknown[]) => {
+        ltrim(...args);
+        return pipeline;
+      },
+      exec: jest.fn().mockResolvedValue([]),
+    };
+    const personModel = {
+      updateOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
+      findOne: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue({
+            tenantId: 'tenant-a',
+            personId,
+            person: {
+              id: personId,
+              name: 'Mammootty2',
+              riskLevel: 'high',
+              enabled: true,
+              createdAt: '2026-07-09T00:00:00.000Z',
+              similarityThreshold: 0.45,
+              photoCount: 1,
+              attachments: [],
+            },
+          }),
+        }),
+      }),
+    };
+    const redis = {
+      get: jest.fn().mockResolvedValue(
+        JSON.stringify({
+          id: personId,
+          name: 'Mammootty2',
+          riskLevel: 'high',
+          enabled: true,
+          createdAt: '2026-07-09T00:00:00.000Z',
+          similarityThreshold: 0.45,
+          photoCount: 1,
+          attachments: [],
+        }),
+      ),
+      set: jest.fn().mockResolvedValue('OK'),
+      multi: jest.fn().mockReturnValue(pipeline),
+    };
+    const store = new WatchlistStore(personModel as any);
+    (store as any).redis = redis;
+    (store as any).ready = true;
+
+    await store.ingestAlertMatch('tenant-a', {
+      alertId: 'alert-ai-watchlist-1',
+      cameraId: 'pukalakkatt-builders-edappally-cam-01',
+      ts: Date.parse('2026-07-09T06:18:31.518Z'),
+      payload: {
+        score: 0.6,
+        tags: ['biometric', 'watchlist', personId, 'cam-01'],
+      },
+    });
+
+    expect(personModel.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', personId });
+    expect(lpush).toHaveBeenCalledWith(
+      'tenant:tenant-a:watchlist:matches',
+      expect.stringContaining(`"personId":"${personId}"`),
+    );
+  });
+
+  it('does not bind a UUID tag that is not a person in the same tenant', async () => {
+    const unknownId = '7ee3f1a0-c7c7-42ed-97af-128d066f4f07';
+    const personModel = {
+      findOne: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(null),
+        }),
+      }),
+    };
+    const redis = {
+      multi: jest.fn(),
+    };
+    const store = new WatchlistStore(personModel as any);
+    (store as any).redis = redis;
+    (store as any).ready = true;
+
+    await store.ingestAlertMatch('tenant-a', {
+      alertId: 'alert-ai-watchlist-2',
+      cameraId: 'cam-01',
+      ts: Date.parse('2026-07-09T06:18:31.518Z'),
+      payload: {
+        score: 0.6,
+        tags: ['watchlist', unknownId],
+      },
+    });
+
+    expect(personModel.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', personId: unknownId });
+    expect(redis.multi).not.toHaveBeenCalled();
+  });
+
+  it('does not count a watchlist alert as a person match when the person id is omitted', async () => {
+    const personModel = {
+      findOne: jest.fn(),
+    };
+    const redis = {
+      multi: jest.fn(),
+    };
+    const store = new WatchlistStore(personModel as any);
+    (store as any).redis = redis;
+    (store as any).ready = true;
+
+    await store.ingestAlertMatch('tenant-a', {
+      alertId: 'alert-ai-watchlist-unlinked-1',
+      cameraId: 'pukalakkatt-builders-edappally-cam-01',
+      ts: Date.parse('2026-07-09T06:18:31.518Z'),
+      payload: {
+        score: 0.6,
+        tags: ['biometric', 'watchlist', 'Mammootty2', 'cam-01'],
+      },
+    });
+
+    expect(personModel.findOne).not.toHaveBeenCalled();
+    expect(redis.multi).not.toHaveBeenCalled();
+  });
   it('persists person alert policy but redacts notification recipients from AI sync snapshot', async () => {
     const redis = {
       zrevrange: jest.fn().mockResolvedValue(['person-1']),
@@ -760,9 +945,12 @@ describe('WatchlistStore sync views', () => {
   it('persists watchlist policy to Mongo authority before publishing Redis change stream', async () => {
     process.env.WATCHLIST_DURABLE_AUTHORITY = 'mongodb';
     process.env.REDIS_DURABLE_AUTHORITY = 'false';
-    const updateOne = jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) });
+    const exec = jest.fn().mockResolvedValue({ revision: 1 });
+    const findOneAndUpdate = jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnValue({ exec }),
+    });
     const policyModel = {
-      updateOne,
+      findOneAndUpdate,
     };
     const pipeline = {
       set: jest.fn().mockReturnThis(),
@@ -794,7 +982,7 @@ describe('WatchlistStore sync views', () => {
       alertTypeKey: 'watchlist_face',
     } as any);
 
-    expect(updateOne).toHaveBeenCalledWith(
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
       { tenantId: 'tenant-a', policyKey: 'watchlist_match' },
       expect.objectContaining({
         $set: expect.objectContaining({
@@ -806,7 +994,7 @@ describe('WatchlistStore sync views', () => {
           }),
         }),
       }),
-      { upsert: true },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
     expect(pipeline.set).toHaveBeenCalledWith(
       'tenant:tenant-a:watchlist:policy',

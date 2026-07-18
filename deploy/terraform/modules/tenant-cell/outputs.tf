@@ -116,3 +116,21 @@ output "ingest_edge_proof" {
   value       = local.manage_secret_material ? random_password.runtime_secret[local.ingest_edge_proof_secret].result : try(random_password.ingest_edge_proof[0].result, null)
   sensitive   = true
 }
+
+output "mongodb_authority_secret_names" {
+  description = "Secret Manager references used by Helm for Mongo auth. Names only; no secret payloads."
+  value = var.mongodb_authority_enabled ? {
+    admin_uri                       = local.mongo_admin_uri_secret
+    keyfile                         = local.mongo_keyfile_secret
+    backup_uri                      = local.mongo_backup_uri_secret
+    operations_ledger_migration_uri = local.mongo_ledger_migrate_secret
+    service_uris = {
+      for name in keys(local.mongo_service_authorities) :
+      name => "${local.secret_prefix}-${name}-mongo-uri"
+    }
+    bootstrap_service_uris = {
+      for name in keys(local.mongo_service_authorities) :
+      name => "${local.secret_prefix}-mongodb-bootstrap-${name}-uri"
+    }
+  } : null
+}

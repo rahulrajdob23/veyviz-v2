@@ -118,6 +118,28 @@ test.describe('enterprise report preview and output flows', () => {
         }),
       });
     });
+    await page.route(
+      `**/web-api/reports/${enterpriseReportFixture.meta.reportId}/deliveries`,
+      async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: [
+              {
+                id: 'report-delivery-1',
+                channel: 'email',
+                provider: 'smtp',
+                status: 'sent',
+                recipientMasked: 'o***z@gmail.com',
+                providerMessageId: 'smtp-report-1',
+                acceptedAt: enterpriseReportFixture.meta.generatedAt,
+              },
+            ],
+          }),
+        });
+      },
+    );
 
     await page.route('**/web-api/reports/summary', async (route) => {
       const body = JSON.parse(route.request().postData() ?? '{}') as Record<string, unknown>;
@@ -143,6 +165,9 @@ test.describe('enterprise report preview and output flows', () => {
     await page.getByRole('button', { name: /run/i }).click();
     await expect(page.locator('pre')).toContainText(enterpriseReportFixture.meta.reportId);
     await expect(page.locator('pre')).toContainText('"email": true');
+    await expect(page.getByText(/email \/ smtp/i)).toBeVisible();
+    await expect(page.getByText(/smtp-report-1/)).toBeVisible();
+    await expect(page.getByText('oarlanzeraz@gmail.com')).toHaveCount(0);
 
     await page.getByRole('button', { name: /load summary/i }).click();
     await expect(page.locator('pre')).toContainText(enterpriseReportFixture.summary.text ?? '');

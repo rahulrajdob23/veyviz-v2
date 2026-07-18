@@ -1,0 +1,151 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: mongodb-authority
+
+options:
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: alerts-service
+    waitFor: ['-']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/alerts/Dockerfile',
+        '-t',
+        '${_REGISTRY}/alerts-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: analytics-service
+    waitFor: ['-']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/analytics/Dockerfile',
+        '-t',
+        '${_REGISTRY}/analytics-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: integration-dispatcher
+    waitFor: ['-']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/integration-dispatcher/Dockerfile',
+        '-t',
+        '${_REGISTRY}/integration-dispatcher:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: legal-service
+    waitFor: ['-']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      ['build', '-f', 'services/legal/Dockerfile', '-t', '${_REGISTRY}/legal-service:${_TAG}', '.']
+
+  - name: gcr.io/cloud-builders/docker
+    id: recordings-service
+    waitFor: ['alerts-service']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/recordings/Dockerfile',
+        '-t',
+        '${_REGISTRY}/recordings-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: reports-service
+    waitFor: ['analytics-service']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/reports/Dockerfile',
+        '-t',
+        '${_REGISTRY}/reports-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: lpr-service
+    waitFor: ['integration-dispatcher']
+    env: ['DOCKER_BUILDKIT=1']
+    args: ['build', '-f', 'services/lpr/Dockerfile', '-t', '${_REGISTRY}/lpr-service:${_TAG}', '.']
+  - name: gcr.io/cloud-builders/docker
+    id: operations-ledger-service
+    waitFor: ['legal-service']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/operations-ledger/Dockerfile',
+        '-t',
+        '${_REGISTRY}/operations-ledger-service:${_TAG}',
+        '.',
+      ]
+
+  - name: gcr.io/cloud-builders/docker
+    id: runtime-config-controller
+    waitFor: ['recordings-service']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/runtime-config-controller/Dockerfile',
+        '-t',
+        '${_REGISTRY}/runtime-config-controller:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: topology-service
+    waitFor: ['reports-service']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/topology/Dockerfile',
+        '-t',
+        '${_REGISTRY}/topology-service:${_TAG}',
+        '.',
+      ]
+  - name: gcr.io/cloud-builders/docker
+    id: watchlist-service
+    waitFor: ['lpr-service']
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/watchlist/Dockerfile',
+        '-t',
+        '${_REGISTRY}/watchlist-service:${_TAG}',
+        '.',
+      ]
+
+images:
+  - ${_REGISTRY}/alerts-service:${_TAG}
+  - ${_REGISTRY}/analytics-service:${_TAG}
+  - ${_REGISTRY}/integration-dispatcher:${_TAG}
+  - ${_REGISTRY}/legal-service:${_TAG}
+  - ${_REGISTRY}/lpr-service:${_TAG}
+  - ${_REGISTRY}/operations-ledger-service:${_TAG}
+  - ${_REGISTRY}/recordings-service:${_TAG}
+  - ${_REGISTRY}/reports-service:${_TAG}
+  - ${_REGISTRY}/runtime-config-controller:${_TAG}
+  - ${_REGISTRY}/topology-service:${_TAG}
+  - ${_REGISTRY}/watchlist-service:${_TAG}

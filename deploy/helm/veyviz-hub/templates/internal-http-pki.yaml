@@ -12,11 +12,34 @@
 {{- $rotation := .Values.internalHttpPki.rotation | default dict -}}
 {{- $rotationEnabled := $rotation.enabled | default false -}}
 {{- $rotationNonce := $rotation.nonce | default "" | toString | trim -}}
+{{- $expectedCaSha256 := .Values.internalHttpPki.expectedCaSha256 | default "" | toString | trim | lower -}}
+{{- if and $expectedCaSha256 (not (regexMatch "^[a-f0-9]{64}$" $expectedCaSha256)) -}}
+{{- fail "internalHttpPki.expectedCaSha256 must be a lowercase 64-character SHA-256 fingerprint" -}}
+{{- end -}}
 {{- if and $rotationEnabled (not $rotationNonce) -}}
 {{- fail "internalHttpPki.rotation.nonce is required when internalHttpPki.rotation.enabled=true" -}}
 {{- end -}}
 {{- $existing := lookup "v1" "Secret" .Release.Namespace $secretName -}}
 {{- if and $existing (not $rotationEnabled) }}
+{{- if $expectedCaSha256 }}
+{{- if not (hasKey $existing.data "internal-http-ca.crt") }}
+{{- fail (printf "existing internalHttpPki secret %s is missing internal-http-ca.crt" $secretName) }}
+{{- end }}
+{{- $actualCaSha256 := index $existing.data "internal-http-ca.crt" | b64dec | sha256sum -}}
+{{- if ne $actualCaSha256 $expectedCaSha256 }}
+{{- fail (printf "existing internalHttpPki secret %s CA fingerprint does not match internalHttpPki.expectedCaSha256; stop reconciliation and restore approved PKI material through the controlled rotation path" $secretName) }}
+{{- end }}
+{{- end }}
+{{- range $owner := list (dict "enabled" ($.Values.iamService.enabled | default false) "name" "iam-service") (dict "enabled" ($.Values.redisPublisherLifecycleService.enabled | default false) "name" "redis-publisher-lifecycle-service") }}
+{{- if $owner.enabled }}
+{{- range $extension := list "crt" "key" }}
+{{- $key := printf "%s.%s" $owner.name $extension }}
+{{- if not (hasKey $existing.data $key) }}
+{{- fail (printf "existing internalHttpPki secret %s is missing %s; run an approved Helm internalHttpPki rotation before enabling %s" $secretName $key $owner.name) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
 {{- if .Values.redisPublisherGateway.enabled }}
 {{- if not (hasKey $existing.data "internal-http-ca.crt") }}
 {{- fail (printf "existing internalHttpPki secret %s is missing %s; rotate or recreate the approved internal HTTP PKI material before enabling redisPublisherGateway" $secretName "internal-http-ca.crt") }}
@@ -45,8 +68,14 @@ metadata:
   name: {{ $secretName }}
   labels:
     {{- include "veyviz-hub.labels" . | nindent 4 }}
-{{- if $rotationEnabled }}
+{{- if $expectedCaSha256 }}
   annotations:
+    veyviz.io/internal-http-ca-sha256: {{ $expectedCaSha256 | quote }}
+{{- end }}
+{{- if $rotationEnabled }}
+  {{- if not $expectedCaSha256 }}
+  annotations:
+  {{- end }}
     veyviz.io/internal-http-pki-rotation-mode: "helm"
     veyviz.io/internal-http-pki-rotation-nonce: {{ $rotationNonce | quote }}
 {{- end }}

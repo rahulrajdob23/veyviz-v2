@@ -12,18 +12,26 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 
 export const EXTERNAL_IMAGES = [
   'clamav',
+  'cloud-sdk',
   'cloud-sql-proxy',
   'coturn',
   'haproxy',
   'kubectl',
   'mediamtx',
   'mongodb',
+  'redis-publisher-gateway',
+  'tailscale-operator',
+  'tailscale-proxy',
   'vernemq',
 ];
 export const EXPECTED_EXTERNAL_SOURCES = new Map([
   [
     'clamav',
     'docker.io/clamav/clamav@sha256:e2a4608d88aa6b9fc13700316a34570e16dee6e400824f0409e279673d0d0a65',
+  ],
+  [
+    'cloud-sdk',
+    'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:5690e4ba4f96c2709edaaa2bc96ead50615fc1b55774e86dda78e50d801f7521',
   ],
   [
     'cloud-sql-proxy',
@@ -48,6 +56,18 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   [
     'mongodb',
     'docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243',
+  ],
+  [
+    'redis-publisher-gateway',
+    'docker.io/library/redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99',
+  ],
+  [
+    'tailscale-operator',
+    'docker.io/tailscale/k8s-operator@sha256:8f32c872f3bf2e072e4e96ecf0aeae2c9993d1850f11c29616fe98828bca1a0a',
+  ],
+  [
+    'tailscale-proxy',
+    'docker.io/tailscale/tailscale@sha256:b5b24d7e6a1e99bf5b418f2f7cb890e4afa6ec12848f9c26a29730bb6c7acc8a',
   ],
   [
     'vernemq',

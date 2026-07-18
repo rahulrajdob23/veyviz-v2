@@ -1,5 +1,7 @@
 # Veyviz Native Mobile Information Architecture And API Report
 
+Design record only. Proposed API and workflow descriptions are not implemented capabilities on the immutable canonical backend. See `docs/mobile-v1/immutable-backend-reconciliation.md`.
+
 ## A. Executive Summary
 
 The mobile architecture should follow this boundary:

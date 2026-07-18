@@ -27,4 +27,13 @@ spec:
               app.kubernetes.io/name: api-gateway-core
       ports:
         - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
+      ports:
+        - protocol: TCP
           port: 7001

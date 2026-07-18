@@ -24,6 +24,11 @@ import {
   type RuntimeConfigTopologySourceHandle,
 } from './topology-source';
 import type { KubernetesConfigMapModel, RuntimeConfigWorkloadPatch } from './types';
+import { readFileSync } from 'node:fs';
+import {
+  RuntimeConfigStreamPolicyPublisher,
+  type CameraStreamPolicyPublisher,
+} from './stream-policy-owner';
 
 export interface RuntimeConfigControllerLogger {
   log(message: string): void;
@@ -72,6 +77,8 @@ export interface StartRuntimeConfigControllerInput {
     statusConfigMapName?: string;
   }) => RuntimeConfigKubernetesClient;
   createHealthServer?: (state: HealthServerState) => HealthServerLike;
+  streamPolicyPublisher?: CameraStreamPolicyPublisher;
+  createStreamPolicyPublisher?: (env: NodeJS.ProcessEnv) => Promise<CameraStreamPolicyPublisher>;
   logger?: RuntimeConfigControllerLogger;
   setInterval?: (callback: () => void, ms: number) => RuntimeConfigControllerTimer;
   clearInterval?: (timer: RuntimeConfigControllerTimer) => void;
@@ -152,7 +159,12 @@ function closeServer(server: HealthServerLike): Promise<void> {
 export async function startRuntimeConfigController(
   input: StartRuntimeConfigControllerInput = {},
 ): Promise<RuntimeConfigControllerHandle> {
-  const config = input.config ?? loadControllerStartupConfig(input.env);
+  const runtimeEnv = input.env ?? process.env;
+  const config = input.config ?? loadControllerStartupConfig(runtimeEnv);
+  const internalToken = resolveInternalToken(runtimeEnv);
+  if (!internalToken && runtimeEnv.NODE_ENV === 'production') {
+    throw new Error('runtime_config_internal_token_required');
+  }
   const logger = input.logger ?? console;
   const setIntervalFn = input.setInterval ?? ((callback, ms) => setInterval(callback, ms));
   const clearIntervalFn =
@@ -163,9 +175,7 @@ export async function startRuntimeConfigController(
   const createTopologySource =
     input.createTopologySource ??
     ((env: NodeJS.ProcessEnv) => createMongoRuntimeConfigTopologySource({ env }));
-  const topologyHandle = input.topologySource
-    ? null
-    : await createTopologySource(input.env ?? process.env);
+  const topologyHandle = input.topologySource ? null : await createTopologySource(runtimeEnv);
   const topologySource = input.topologySource ?? topologyHandle!.source;
   const createAdapter = input.createKubernetesAdapter ?? defaultCreateKubernetesAdapter;
   const createClient = input.createKubernetesClient ?? defaultCreateKubernetesClient;
@@ -193,12 +203,27 @@ export async function startRuntimeConfigController(
     rolloutWaiter,
     waitOptions: config.waitOptions,
   });
-  const controller = new RuntimeConfigController(kubernetes, topologySource, config, applyObserver);
+  const createStreamPolicyPublisher =
+    input.createStreamPolicyPublisher ??
+    ((env: NodeJS.ProcessEnv) => RuntimeConfigStreamPolicyPublisher.createFromEnv(env));
+  const streamPolicyPublisher =
+    input.streamPolicyPublisher ??
+    (topologyHandle ? await createStreamPolicyPublisher(runtimeEnv) : undefined);
+  const controller = new RuntimeConfigController(
+    kubernetes,
+    topologySource,
+    config,
+    applyObserver,
+    topologyHandle?.authority,
+    streamPolicyPublisher,
+  );
   const state: HealthServerState = {
     startedAt: new Date().toISOString(),
     lastStatus: null,
     lastFailureAt: null,
     lastFailureReason: null,
+    controller,
+    internalToken,
   };
   const serverFactory = input.createHealthServer ?? createHealthServer;
   const server = serverFactory(state);
@@ -208,6 +233,7 @@ export async function startRuntimeConfigController(
 
   async function runReconcile(): Promise<void> {
     try {
+      await controller.retryPendingCameraStreamPolicies();
       const plan = await controller.reconcileOnce();
       state.lastStatus = controller.getLastStatus();
       state.lastFailureAt = null;
@@ -241,6 +267,8 @@ export async function startRuntimeConfigController(
     await inFlight;
   }
 
+  state.reconcileNow = reconcileNow;
+
   server.listen(config.httpPort, config.httpHost, () => {
     logJson(logger, 'runtime_config_controller_started', {
       namespace: config.namespace,
@@ -265,7 +293,17 @@ export async function startRuntimeConfigController(
         interval = null;
       }
       await closeServer(server);
+      await streamPolicyPublisher?.close?.();
       await topologyHandle?.close();
     },
   };
+}
+
+function resolveInternalToken(env: NodeJS.ProcessEnv) {
+  const direct = env.RUNTIME_CONFIG_INTERNAL_TOKEN?.trim();
+  if (direct) return direct;
+  const path = env.RUNTIME_CONFIG_INTERNAL_TOKEN_FILE?.trim();
+  if (!path) return undefined;
+  const value = readFileSync(path, 'utf8').trim();
+  return value || undefined;
 }

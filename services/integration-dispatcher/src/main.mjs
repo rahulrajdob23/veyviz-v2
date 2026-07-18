@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import mongoose from 'mongoose';
 import Redis from 'ioredis';
 import { parseNumber, processSubscription } from './lib.mjs';
@@ -8,8 +9,27 @@ const httpPort = parseNumber(process.env.INTEGRATION_DISPATCHER_HTTP_PORT, 4012)
 const maxRetryWindowMs = parseNumber(process.env.INTEGRATION_DISPATCHER_MAX_RETRY_AGE_MS, 86400000);
 const maxAttempts = parseNumber(process.env.INTEGRATION_DISPATCHER_MAX_ATTEMPTS, 20);
 const retryScheduleMs = [0, 1000, 5000, 30000, 300000, 1800000, 21600000];
-const mongoUri = process.env.MONGO_URI || 'mongodb://mongo:27017/veyviz?tls=true&replicaSet=rs0';
-const mongoDb = process.env.MONGO_DB || 'veyviz';
+const clean = (value) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+const integrationMongoFile = clean(process.env.INTEGRATIONS_MONGO_URI_FILE);
+const mongoUri = integrationMongoFile
+  ? clean(readFileSync(integrationMongoFile, 'utf8'))
+  : clean(process.env.INTEGRATIONS_MONGO_URI);
+if (!mongoUri && clean(process.env.NODE_ENV)?.toLowerCase() === 'production') {
+  throw new Error(
+    'Integration Dispatcher Mongo authority is missing. Set INTEGRATIONS_MONGO_URI_FILE or INTEGRATIONS_MONGO_URI.',
+  );
+}
+const resolvedMongoUri = mongoUri || 'mongodb://mongo:27017/veyviz_prod_integrations';
+const mongoDb =
+  clean(process.env.INTEGRATIONS_MONGO_DB) ||
+  (() => {
+    try {
+      return clean(new URL(resolvedMongoUri).pathname.replace(/^\/+/, '').split('/')[0]);
+    } catch {
+      return undefined;
+    }
+  })() ||
+  'veyviz_prod_integrations';
 const watchlistRedisUrl =
   process.env.WATCHLIST_REDIS_URL || process.env.REDIS_URL || 'redis://localhost:6379/1';
 const watchlistChangeStream =
@@ -30,7 +50,7 @@ const status = {
 };
 
 async function connectMongo() {
-  await mongoose.connect(mongoUri, {
+  await mongoose.connect(resolvedMongoUri, {
     dbName: mongoDb,
   });
   return mongoose.connection.db;

@@ -1,17 +1,29 @@
 substitutions:
-  _COSIGN_IMAGE: gcr.io/projectsigstore/cosign:v2.4.1
+  _COSIGN_IMAGE: gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31
+  _NODE_IMAGE: docker.io/library/node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+  _SYFT_IMAGE: docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23
   _IMAGE_REF: REQUIRED_IMAGE_DIGEST_REF
-  _KMS_KEY_REF: gcpkms://projects/vevyiz-tenants/locations/asia-south1/keyRings/vevyiz-tenants-release-signing/cryptoKeys/cosign-release-signing
-  _SBOM_PREDICATE: docs/security/sbom.cdx.json
-  _PROVENANCE_PREDICATE: artifacts/release/provenance.json
+  _KMS_KEY_REF: gcpkms://projects/veyviz-product/locations/asia-south1/keyRings/veyviz-product-release-signing/cryptoKeys/cosign-release-signing
+  _SOURCE_URI: https://github.com/accumenbridge/veyviz_Phase2_k8s_tenant_provision_flow.git
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _ORIGIN_BUILD_ID: REQUIRED_ORIGIN_BUILD_ID
+  _IMAGE_CLASSIFICATION: REQUIRED_IMAGE_CLASSIFICATION
+  _MIRRORED_SOURCE: NONE
+  _SBOM_PREDICATE: /workspace/image-sbom.cdx.json
+  _PROVENANCE_PREDICATE: /workspace/image-provenance.json
+  _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+
+serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
 
 options:
+  logging: CLOUD_LOGGING_ONLY
   requestedVerifyOption: VERIFIED
 
 steps:
   - id: validate-digest-ref
-    name: gcr.io/cloud-builders/gcloud
-    entrypoint: bash
+    name: ${_NODE_IMAGE}
+    entrypoint: sh
     args:
       - -ceu
       - |
@@ -29,22 +41,70 @@ steps:
             exit 2
             ;;
         esac
-        test -s "${_SBOM_PREDICATE}"
+        test "${_SOURCE_REVISION}" != "REQUIRED_SOURCE_REVISION"
+        test "${_ORIGIN_BUILD_ID}" != "REQUIRED_ORIGIN_BUILD_ID"
+        test "${_RELEASE_CONFIG_DIGEST}" != "REQUIRED_RELEASE_CONFIG_DIGEST"
+        test "${_RELEASE_SERVICE_ACCOUNT}" = "projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com"
+        case "${_IMAGE_CLASSIFICATION}" in
+          first-party|mirrored-support) ;;
+          *) echo "invalid _IMAGE_CLASSIFICATION" >&2; exit 2 ;;
+        esac
+
+  - id: generate-image-sbom
+    name: ${_SYFT_IMAGE}
+    waitFor: ['validate-digest-ref']
+    env: ['HOME=/tmp', 'DOCKER_CONFIG=/builder/home/.docker']
+    args:
+      - ${_IMAGE_REF}
+      - -o
+      - cyclonedx-json=${_SBOM_PREDICATE}
 
   - id: generate-provenance-predicate
-    name: node:20
-    waitFor: ['validate-digest-ref']
+    name: ${_NODE_IMAGE}
+    waitFor: ['generate-image-sbom']
     entrypoint: node
     args:
-      - tools/deploy/generate-release-provenance-predicate.mjs
-      - --image-ref
+      - -e
+      - |
+        const fs = require('node:fs');
+        const [imageRef, out, project, region, sourceUri, sourceRevision, originBuildId,
+          classification, mirroredSource] = process.argv.slice(1);
+        const match = /^(.+)@sha256:([a-f0-9]{64})$/.exec(imageRef);
+        if (!match) throw new Error('image ref must be immutable');
+        const materials = [{ uri: sourceUri, digest: { gitCommit: sourceRevision } },
+          { uri: match[1], digest: { sha256: match[2] } }];
+        if (classification === 'mirrored-support' && mirroredSource !== 'NONE') {
+          const source = /^(.+)@sha256:([a-f0-9]{64})$/.exec(mirroredSource);
+          if (!source) throw new Error('mirrored source must be immutable');
+          materials.push({ uri: source[1], digest: { sha256: source[2] } });
+        }
+        const predicate = {
+          builder: { id: `https://cloudbuild.googleapis.com/projects/${project}/locations/${region}` },
+          buildType: 'https://cloudbuild.googleapis.com/CloudBuild/v1',
+          invocation: {
+            configSource: { uri: sourceUri, digest: { gitCommit: sourceRevision },
+              entryPoint: 'cloudbuild.sign-image.yaml' },
+            parameters: { imageRef, classification, originBuildId, mirroredSource },
+            environment: { project, region, sourceRevision },
+          },
+          metadata: {
+            buildInvocationId: process.env.BUILD_ID,
+            buildStartedOn: new Date().toISOString(),
+            completeness: { parameters: true, environment: true, materials: true },
+            reproducible: true,
+          },
+          materials,
+        };
+        fs.writeFileSync(out, `${JSON.stringify(predicate, null, 2)}\n`, 'utf8');
       - ${_IMAGE_REF}
-      - --out
       - ${_PROVENANCE_PREDICATE}
-      - --project
       - ${PROJECT_ID}
-      - --region
       - ${LOCATION}
+      - ${_SOURCE_URI}
+      - ${_SOURCE_REVISION}
+      - ${_ORIGIN_BUILD_ID}
+      - ${_IMAGE_CLASSIFICATION}
+      - ${_MIRRORED_SOURCE}
 
   - id: cosign-sign
     name: ${_COSIGN_IMAGE}

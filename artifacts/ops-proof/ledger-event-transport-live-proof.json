@@ -1,0 +1,46 @@
+{
+  "branch": "codex/tpc-ledger-closeout",
+  "sourceRecoveredFrom": [
+    {
+      "branch": "codex/fpc-ledger-runtime",
+      "commit": "b80fdd1d"
+    }
+  ],
+  "durableOutboxSourcePresent": true,
+  "dedupeProvenByTests": true,
+  "checkpointReplayProvenByTests": true,
+  "malformedDeadLetterProvenByTests": true,
+  "staleCalibrationDeadLetterProvenByTests": true,
+  "tenantScopedReplayProvenByTests": true,
+  "lprDecisionReplayProvenByTests": true,
+  "deployedFromTpcFinalIntegration": false,
+  "liveReplayProofCaptured": false,
+  "testsRun": [
+    {
+      "command": "node node_modules/typescript/bin/tsc -p libs/shared/tsconfig.build.json",
+      "result": "PASS"
+    },
+    {
+      "command": "pnpm --filter @veyviz/analytics test -- operations-ledger.service --runInBand",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "TPC_LEDGER_NOT_DEPLOYED",
+      "owner": "TPC deployment lane",
+      "evidence": "This lane recovered and tested source changes only.",
+      "nextAction": "Merge into codex/tpc-final-integration and deploy through Cloud Build/Terraform/Helm."
+    },
+    {
+      "id": "TPC_LEDGER_LIVE_REPLAY_NOT_PROVEN",
+      "owner": "TPC live UAT/ops proof lanes",
+      "evidence": "No live queue breach or LPR decision replay evidence was captured by this lane.",
+      "nextAction": "Run live current-path queue breach and LPR decision replay proof after deployment."
+    }
+  ]
+}

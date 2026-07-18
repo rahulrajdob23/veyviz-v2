@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "veyviz.product-readiness.tpc-topology-split-final.v2",
+  "branch": "codex/tpc-final-integration",
+  "inventoryAndCalibrationOwner": "topology-service",
+  "deviceAndServiceClientIdentityOwner": "device-identity-service",
+  "runtimeConfigOwner": "runtime-config-controller",
+  "legalOwner": "legal-service",
+  "policyAuditOwner": "policy-audit-service",
+  "compatibilityIdentityRoutesRemoved": true,
+  "ownerDeploymentsReady": true,
+  "ownerImagesDigestPinned": true,
+  "serviceOwnedDatabaseAuthorityPassed": true,
+  "certificateBootstrapAndRevocationAuthorityPassed": true,
+  "backupRestoreReadbackPassed": true,
+  "finalStatus": "PASS",
+  "evidence": [
+    "artifacts/ops-proof/tpc-topology-db-authority-live-proof-20260711.json",
+    "docs/architecture/topology-overload-closure-rca.md"
+  ],
+  "blockers": []
+}

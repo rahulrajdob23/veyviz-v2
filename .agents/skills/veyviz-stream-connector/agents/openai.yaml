@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Stream Connector'
+  short_description: 'Integrate Veyviz connectors and live stream behavior'
+  default_prompt: 'Validate a Veyviz connector or SD HD_AI stream change'

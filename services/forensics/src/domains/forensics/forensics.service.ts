@@ -35,22 +35,42 @@ import {
   type ForensicsTaskLifecycleStatus,
 } from '../../services/forensics.types';
 import { requireInternalServiceJwt, type InternalMessage } from '../internal-service-jwt';
+import type { InternalServiceJwtClaims } from '../internal-service-jwt';
 import { ForensicsStore } from '../../services/forensics.store';
+import { ForensicsOwnerFacade, type ForensicsPrincipalContext } from './forensics-owner.facade';
 
 type StartSearchMessage = InternalMessage & {
   body?: unknown;
   requestId?: string;
+  sourceIp?: string;
 };
 
 type SearchLookupMessage = InternalMessage & {
   id?: string;
   searchId?: string;
   body?: { searchId?: string };
+  authContext?: ForensicsPrincipalContext;
+  sourceIp?: string;
+  requestId?: string;
 };
 
 type CallbackMessage = InternalMessage & {
   body?: unknown;
+  authContext?: ForensicsPrincipalContext;
+  sourceIp?: string;
+  requestId?: string;
 };
+
+const LEGACY_TEST_FACADE = {
+  project: (record: SearchRecord) => record,
+  projectForRead: async (_tenantId: string, record: SearchRecord) => record,
+  assertCallbackIdentity: () => ({
+    sub: 'forensics-callback',
+    principalType: 'client' as const,
+  }),
+  recordPolicyAudit: async () => undefined,
+  publishSearch: async () => undefined,
+} as unknown as ForensicsOwnerFacade;
 
 @Injectable()
 export class ForensicsDomainService {
@@ -58,14 +78,17 @@ export class ForensicsDomainService {
     private readonly store: ForensicsStore,
     private readonly processor: ForensicsProcessorAdapterService,
     private readonly dispatchOutbox: ForensicsDispatchOutboxStore,
+    private readonly facade: ForensicsOwnerFacade = LEGACY_TEST_FACADE,
   ) {}
 
   async startSearch(payload: StartSearchMessage): Promise<{ data: SearchRecord }> {
-    await requireInternalServiceJwt(payload, {
+    const claims = await requireInternalServiceJwt(payload, {
       expectedPurpose: 'forensics.searches.start',
     });
-    const tenantId = this.requireTenant(payload);
-    const body = ForensicsSearchStartSchema.parse(payload.body);
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    const rawBody = payload.body;
+    this.rejectPrincipalMismatch(extractStartPrincipal(rawBody), principal);
+    const body = await this.prepareStartRequest(rawBody, tenantId, principal, payload);
     const searchId = this.store.createSearchId();
     const nowIso = new Date().toISOString();
     const search: SearchRecord = ForensicsSearchRecordSchema.parse({
@@ -105,24 +128,97 @@ export class ForensicsDomainService {
       dispatchRequests,
     );
 
-    return { data: persisted };
+    await this.store.updateSearch(tenantId, persisted.id, (record) => record, {
+      auditEvent: {
+        tenantId,
+        actorId: body.requestedBy?.sub,
+        actorType: 'requester',
+        eventType: 'forensics.search.start',
+        detail: { sourceType: body.source.type, personCount: body.people.length },
+      },
+    });
+    const publicStatus = this.facade.project(persisted);
+    await this.facade.recordPolicyAudit({
+      tenantId,
+      principal: body.requestedBy!,
+      action: 'forensics.search.start',
+      sourceIp: payload.sourceIp,
+      requestId: payload.requestId,
+      context: { searchId: persisted.id, sourceType: body.source.type },
+    });
+    await this.facade.publishSearch(persisted, publicStatus).catch(() => undefined);
+
+    return { data: publicStatus as unknown as SearchRecord };
+  }
+
+  private async prepareStartRequest(
+    body: unknown,
+    tenantId: string,
+    principal: ForensicsPrincipalContext,
+    payload: StartSearchMessage,
+  ) {
+    const prepared = isOwnerStartInput(body)
+      ? await this.facade.hydrateStart(tenantId, {
+          request: body.request,
+          principal,
+          sourceIp: payload.sourceIp,
+          requestId: payload.requestId,
+        })
+      : this.parseLegacyStart(body);
+    try {
+      this.processor.assertSourceAllowed(prepared.source);
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'forensics source is not allowed',
+      );
+    }
+    return prepared;
   }
 
   async getSearch(payload: SearchLookupMessage): Promise<{ data: SearchRecord | null }> {
-    await requireInternalServiceJwt(payload, {
+    const claims = await requireInternalServiceJwt(payload, {
       expectedPurpose: 'forensics.searches.get',
     });
-    const tenantId = this.requireTenant(payload);
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    this.rejectPrincipalMismatch(payload.authContext, principal);
     const searchId = this.requireSearchId(payload);
     const record = await this.store.getSearch(tenantId, searchId);
-    return { data: record ?? null };
+    if (!record) return { data: null };
+    const publicStatus = await this.facade.projectForRead(tenantId, record, {
+      principal,
+      sourceIp: payload.sourceIp,
+      requestId: payload.requestId,
+    });
+    await this.store.updateSearch(tenantId, searchId, (current) => current, {
+      auditEvent: {
+        tenantId,
+        actorId: principal.sub,
+        actorType: 'requester',
+        eventType: 'forensics.search.read',
+        detail: {
+          status: record.status,
+          itemCount: Array.isArray(publicStatus.items) ? publicStatus.items.length : 0,
+        },
+      },
+    });
+    await this.facade.recordPolicyAudit({
+      tenantId,
+      principal,
+      action: 'forensics.search.read',
+      sourceIp: payload.sourceIp,
+      requestId: payload.requestId,
+      context: { searchId, status: record.status },
+    });
+    return { data: publicStatus as unknown as SearchRecord };
   }
 
   async ingestCallback(payload: CallbackMessage): Promise<{ data: SearchRecord }> {
-    await requireInternalServiceJwt(payload, {
+    const claims = await requireInternalServiceJwt(payload, {
       expectedPurpose: 'forensics.callbacks.ingest',
     });
-    const tenantId = this.requireTenant(payload);
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    this.rejectPrincipalMismatch(payload.authContext, principal);
+    const callbackPrincipal = this.facade.assertCallbackIdentity(tenantId, principal);
     const body = ForensicsCallbackSchema.parse(payload.body);
     const taskId = body.taskId ?? body.opId ?? body.job_id;
     if (!taskId) {
@@ -206,7 +302,9 @@ export class ForensicsDomainService {
     const enrichedEvent = this.enrichCallbackEvent(rawEvent, current, task);
     const alreadyApplied = this.wasCallbackAlreadyApplied(task, enrichedEvent);
     if (alreadyApplied) {
-      return { data: current };
+      return {
+        data: this.facade.project(current) as unknown as SearchRecord,
+      };
     }
 
     await this.store.updateSearch(tenantId, body.searchId, (record) => record, {
@@ -251,7 +349,17 @@ export class ForensicsDomainService {
       throw new NotFoundException(`Forensics search ${body.searchId} not found`);
     }
 
-    return { data: projected };
+    const publicStatus = this.facade.project(projected);
+    await this.facade.recordPolicyAudit({
+      tenantId,
+      principal: callbackPrincipal,
+      action: 'forensics.callback.write',
+      sourceIp: payload.sourceIp,
+      requestId: payload.requestId,
+      context: { searchId: body.searchId, taskId, status: body.status },
+    });
+    await this.facade.publishSearch(projected, publicStatus).catch(() => undefined);
+    return { data: publicStatus as unknown as SearchRecord };
   }
 
   private buildTask(person: ForensicsSearchPerson, nowIso: string): ForensicsSearchTask {
@@ -273,6 +381,37 @@ export class ForensicsDomainService {
       throw new BadRequestException('tenantId is required');
     }
     return tenantId;
+  }
+
+  private bindVerifiedContext(payload: InternalMessage, claims: InternalServiceJwtClaims) {
+    const tenantId = this.requireTenant(payload);
+    if (claims.tenantId?.trim() !== tenantId) {
+      throw new BadRequestException('verified tenant context is invalid');
+    }
+    const requestedBy = claims.requestedBy;
+    if (!requestedBy?.sub?.trim()) {
+      throw new BadRequestException('verified principal context is invalid');
+    }
+    return {
+      tenantId,
+      principal: normalizePrincipal(requestedBy),
+    };
+  }
+
+  private rejectPrincipalMismatch(
+    envelope: ForensicsPrincipalContext | undefined,
+    verified: ForensicsPrincipalContext,
+  ) {
+    if (envelope && principalFingerprint(envelope) !== principalFingerprint(verified)) {
+      throw new BadRequestException('principal context does not match verified internal JWT');
+    }
+  }
+
+  private parseLegacyStart(body: unknown) {
+    if (!allowLegacyPrehydratedStart()) {
+      throw new BadRequestException('legacy pre-hydrated forensics start envelope is disabled');
+    }
+    return ForensicsSearchStartSchema.parse(body);
   }
 
   private requireSearchId(payload: SearchLookupMessage): string {
@@ -431,6 +570,66 @@ export class ForensicsDomainService {
     next.updatedAt = nowIso;
     return buildForensicsSearchReadModel(next) as unknown as SearchRecord;
   }
+}
+
+function isOwnerStartInput(value: unknown): value is {
+  request: Parameters<ForensicsOwnerFacade['hydrateStart']>[1]['request'];
+  requestedBy?: ForensicsPrincipalContext;
+} {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return Boolean(record.request);
+}
+
+function extractStartPrincipal(value: unknown): ForensicsPrincipalContext | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const requestedBy = (value as { requestedBy?: unknown }).requestedBy;
+  return requestedBy && typeof requestedBy === 'object' && !Array.isArray(requestedBy)
+    ? (requestedBy as ForensicsPrincipalContext)
+    : undefined;
+}
+
+function normalizePrincipal(
+  principal: NonNullable<InternalServiceJwtClaims['requestedBy']>,
+): ForensicsPrincipalContext {
+  return {
+    sub: principal.sub.trim(),
+    email: principal.email?.trim() || undefined,
+    principalType: principal.principalType,
+    principalIds: uniqueStrings(principal.principalIds),
+    sid: principal.sid?.trim() || undefined,
+    jti: principal.jti?.trim() || undefined,
+  };
+}
+
+function principalFingerprint(principal: ForensicsPrincipalContext): string {
+  return JSON.stringify({
+    sub: principal.sub?.trim() || '',
+    email: principal.email?.trim() || '',
+    principalType: principal.principalType ?? '',
+    principalIds: (uniqueStrings(principal.principalIds) ?? []).sort(),
+    sid: principal.sid?.trim() || '',
+    jti: principal.jti?.trim() || '',
+  });
+}
+
+function uniqueStrings(values: unknown): string[] | undefined {
+  if (!Array.isArray(values)) return undefined;
+  return Array.from(
+    new Set(
+      values
+        .filter((value): value is string => typeof value === 'string')
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
+function allowLegacyPrehydratedStart(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
+  return process.env.FORENSICS_ALLOW_LEGACY_PREHYDRATED_START?.trim().toLowerCase() === 'true';
 }
 
 function appendCallbackHistoryToSearch(

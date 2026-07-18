@@ -1,5 +1,7 @@
 # Veyviz Web To Native Mobile Readiness Audit
 
+Historical web/design audit only. It is not mobile backend, device, security, UAT, canary, or store evidence. See `docs/mobile-v1/immutable-backend-reconciliation.md`.
+
 ## Executive Summary
 
 The Veyviz backend has the right domain foundations for a native mobile client, but it is not yet safe to wire the app directly to web or platform-shaped endpoints.

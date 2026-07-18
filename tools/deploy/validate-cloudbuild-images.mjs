@@ -16,6 +16,7 @@ export const EXPECTED_IMAGES = [
   'device-identity-service',
   'forensics-service',
   'integration-dispatcher',
+  'iam-service',
   'keycloak',
   'lpr-service',
   'legal-service',
@@ -23,8 +24,10 @@ export const EXPECTED_IMAGES = [
   'live-transcoder',
   'mqtt-bridge',
   'operations-ledger-service',
+  'mobile-experience-service',
   'recordings-service',
   'redis-publisher-bridge',
+  'redis-publisher-lifecycle-service',
   'reports-service',
   'runtime-config-controller',
   'signaling',
@@ -33,7 +36,9 @@ export const EXPECTED_IMAGES = [
   'web',
 ];
 
-export function validateCloudBuildImages(config) {
+const IMMUTABLE_IMAGE_REF = /@sha256:[a-f0-9]{64}$/u;
+
+export function validateCloudBuildImages(config, dockerfiles = {}) {
   const issues = [];
   const steps = Array.isArray(config.steps) ? config.steps : [];
   const images = Array.isArray(config.images) ? config.images : [];
@@ -57,6 +62,30 @@ export function validateCloudBuildImages(config) {
     );
   }
 
+  for (const step of steps) {
+    if (!IMMUTABLE_IMAGE_REF.test(String(step?.name ?? ''))) {
+      issues.push(
+        `Cloud Build step ${step?.id ?? '<unnamed>'} must pin its builder image by digest`,
+      );
+    }
+
+    const dockerfileIndex = Array.isArray(step?.args) ? step.args.indexOf('-f') : -1;
+    if (dockerfileIndex < 0) {
+      continue;
+    }
+    const dockerfilePath = step.args[dockerfileIndex + 1];
+    const dockerfile = dockerfiles[dockerfilePath];
+    if (typeof dockerfile !== 'string') {
+      issues.push(`missing Dockerfile source for Cloud Build step ${step.id}: ${dockerfilePath}`);
+      continue;
+    }
+    if (/^FROM\s+node:[^\s]+/imu.test(dockerfile)) {
+      issues.push(
+        `Cloud Build step ${step.id} uses a mutable Node base image in ${dockerfilePath}`,
+      );
+    }
+  }
+
   for (const image of EXPECTED_IMAGES) {
     if (!steps.some((step) => step.id === image)) {
       issues.push(`missing build step for ${image}`);
@@ -75,7 +104,16 @@ export function validateCloudBuildImages(config) {
 async function main() {
   const configPath = path.resolve(repoRoot, process.argv[2] ?? 'cloudbuild.images.yaml');
   const config = yaml.load(await fs.readFile(configPath, 'utf8'));
-  const result = validateCloudBuildImages(config);
+  const dockerfiles = {};
+  for (const step of config.steps ?? []) {
+    const dockerfileIndex = Array.isArray(step?.args) ? step.args.indexOf('-f') : -1;
+    if (dockerfileIndex < 0) {
+      continue;
+    }
+    const dockerfilePath = step.args[dockerfileIndex + 1];
+    dockerfiles[dockerfilePath] = await fs.readFile(path.join(repoRoot, dockerfilePath), 'utf8');
+  }
+  const result = validateCloudBuildImages(config, dockerfiles);
 
   if (!result.valid) {
     console.error('FAIL Cloud Build image config validation');

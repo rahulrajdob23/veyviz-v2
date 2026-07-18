@@ -1,0 +1,44 @@
+{
+  "lane": "api-gateway-thinning",
+  "branch": "codex/tpc-final-integration",
+  "status": "DEPLOYED_PASS",
+  "sourceHead": "c14105a6",
+  "directDbOwnershipPassed": true,
+  "rawCriticalCommandStringGuardPassed": true,
+  "semanticThinnessGuardPassed": true,
+  "knownBlockersResolved": 10,
+  "knownBlockersRemaining": 0,
+  "domainOwnership": {
+    "liveLeaseState": "signaling",
+    "liveReadiness": "signaling",
+    "deviceLifecycle": "device-identity",
+    "serviceClientLifecycle": "device-identity",
+    "integrationSubscriptionPolicy": "topology",
+    "redisPublisherLifecycle": "topology-and-redis-publisher-bridge",
+    "reportRecipientPolicy": "reports",
+    "forensicsOrchestration": "forensics"
+  },
+  "focusedTests": {
+    "apiGateway": 56,
+    "deviceIdentity": 37,
+    "signaling": 29,
+    "topology": 26,
+    "redisPublisherBridge": 23,
+    "forensics": 34,
+    "thinnessGuard": 6
+  },
+  "buildsPassed": [
+    "contracts",
+    "api-gateway",
+    "forensics",
+    "device-identity",
+    "signaling",
+    "topology",
+    "redis-publisher-bridge"
+  ],
+  "cloudBuildTerraformHelmDeployed": true,
+  "currentHelmRevision": 348,
+  "runtimeApiSmokePassed": true,
+  "runtimeUiSmokePassed": true,
+  "blockers": []
+}

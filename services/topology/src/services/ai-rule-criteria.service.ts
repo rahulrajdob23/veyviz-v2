@@ -418,6 +418,7 @@ export class AiRuleCriteriaService {
       ),
       ...(calibration.perimeterPolygons ?? []).flatMap((polygon) =>
         polygon.rule?.intent === 'queue_zone' ||
+        polygon.rule?.intent === 'count_zone' ||
         polygon.rule?.intent === 'dwell_zone' ||
         polygon.rule?.intent === 'restricted_zone'
           ? [{ ruleId: polygon.rule.ruleId, geometryId: polygon.id, intent: polygon.rule.intent }]

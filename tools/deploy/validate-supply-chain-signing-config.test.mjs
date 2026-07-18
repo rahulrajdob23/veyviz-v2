@@ -21,7 +21,7 @@ async function checkedInFixture() {
     prodMain: await fs.readFile('deploy/terraform/envs/prod/main.tf', 'utf8'),
     prodVariables: await fs.readFile('deploy/terraform/envs/prod/variables.tf', 'utf8'),
     prodTfvars: await fs.readFile(
-      'deploy/config/tenants/vevyiz-tenants.premium-shared-cost.tfvars.json',
+      'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
       'utf8',
     ),
     provenanceGenerator: await fs.readFile(
@@ -76,14 +76,14 @@ test('supply-chain signing validator rejects missing Cloud Build KMS viewer gran
 test('supply-chain signing validator rejects unpinned Cloud Build signing identity', async () => {
   const fixture = await checkedInFixture();
   fixture.prodTfvars = fixture.prodTfvars.replace(
-    /\n  "cloud_build_signing_service_account_email": "[^"]+",/u,
-    '',
+    /"cloud_build_release_service_account_id": "[^"]+"/u,
+    '"cloud_build_release_service_account_id": null',
   );
 
   const result = validateSupplyChainSigningConfig(fixture);
 
   assert.equal(result.valid, false);
-  assert.match(result.issues.join('\n'), /Cloud Build signing service account/);
+  assert.match(result.issues.join('\n'), /Cloud Build release service account/);
 });
 
 test('supply-chain signing validator rejects missing writable cosign home', async () => {
@@ -119,5 +119,5 @@ test('supply-chain signing validator rejects missing provenance generation', asy
   const result = validateSupplyChainSigningConfig(fixture);
 
   assert.equal(result.valid, false);
-  assert.match(result.issues.join('\n'), /provenance predicate/);
+  assert.match(result.issues.join('\n'), /generate-provenance-predicate/);
 });

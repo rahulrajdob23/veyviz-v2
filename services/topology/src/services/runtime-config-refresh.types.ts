@@ -6,8 +6,6 @@ export const RUNTIME_CONFIG_REFRESH_TARGETS = ['acl', 'processor', 'transcoder']
 
 export type RuntimeConfigRefreshTarget = (typeof RUNTIME_CONFIG_REFRESH_TARGETS)[number];
 
-export type RuntimeConfigRefreshBackendKind = 'mongo' | 'k8s';
-
 export type RuntimeConfigRefreshMode = 'shadow' | 'enforce' | 'suspend';
 
 export type RuntimeConfigTargetApplyState =
@@ -67,6 +65,19 @@ export type RuntimeConfigRefreshStatusConfigMap = {
   conditions?: RuntimeConfigStatusCondition[];
 };
 
+export type RuntimeConfigTopologySnapshotEnvelope = {
+  tenantId: string;
+  version: number;
+  sourceEventId: string;
+  observedAt: string;
+  snapshot: {
+    devices?: Array<Record<string, unknown> & { tenantId: string }>;
+    agentBindings?: Array<Record<string, unknown> & { tenantId: string }>;
+    cameraBindings?: Array<Record<string, unknown> & { tenantId: string }>;
+    cameras?: Array<Record<string, unknown> & { tenantId: string }>;
+  };
+};
+
 export type RuntimeConfigK8sConfigMap = {
   data?: Record<string, string>;
   metadata?: {
@@ -85,6 +96,7 @@ export interface RuntimeConfigRefreshBackend {
   requestRefresh(
     targets: RuntimeConfigRefreshTarget[],
     action: string,
+    requestId?: string,
   ): Promise<RuntimeConfigRefreshStateSnapshot>;
   getState(forceFresh?: boolean): Promise<RuntimeConfigRefreshStateSnapshot>;
   waitForAppliedGeneration(
@@ -92,12 +104,13 @@ export interface RuntimeConfigRefreshBackend {
     generation: number,
     timeoutMs?: number,
   ): Promise<RuntimeConfigRefreshStateSnapshot>;
+  publishTopologySnapshot?(
+    input: RuntimeConfigTopologySnapshotEnvelope,
+  ): Promise<{ idempotent?: boolean; version?: number }>;
 }
 
 export type RuntimeConfigRefreshServiceOptions = {
-  backendName?: RuntimeConfigRefreshBackendKind;
-  mongoBackend?: RuntimeConfigRefreshBackend;
-  k8sBackend?: RuntimeConfigRefreshBackend;
+  ownerBackend?: RuntimeConfigRefreshBackend;
 };
 
 export function normalizeRuntimeConfigRefreshTargets(targets: RuntimeConfigRefreshTarget[]) {

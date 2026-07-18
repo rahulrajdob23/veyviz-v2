@@ -4,16 +4,15 @@ locals {
     environment = var.environment
   }
 
-  network_self_link           = var.create_network ? google_compute_network.this[0].self_link : data.google_compute_network.existing[0].self_link
-  network_name                = var.create_network ? google_compute_network.this[0].name : data.google_compute_network.existing[0].name
-  node_service_account_id     = coalesce(var.node_service_account_id, substr("${var.cluster_name}-node", 0, 30))
-  private_service_access_name = coalesce(var.private_service_access_name, "${var.cluster_name}-private-services")
-  release_signing_location    = coalesce(var.release_signing_location, var.region)
-  cloud_build_signing_service_account_email = coalesce(
-    var.cloud_build_signing_service_account_email,
-    "${data.google_project.current.number}@cloudbuild.gserviceaccount.com",
-  )
-  cloud_build_signing_member = "serviceAccount:${local.cloud_build_signing_service_account_email}"
+  network_self_link                      = var.create_network ? google_compute_network.this[0].self_link : data.google_compute_network.existing[0].self_link
+  network_name                           = var.create_network ? google_compute_network.this[0].name : data.google_compute_network.existing[0].name
+  node_service_account_id                = coalesce(var.node_service_account_id, substr("${var.cluster_name}-node", 0, 30))
+  private_service_access_name            = coalesce(var.private_service_access_name, "${var.cluster_name}-private-services")
+  release_signing_location               = coalesce(var.release_signing_location, var.region)
+  cloud_build_release_service_account_id = coalesce(var.cloud_build_release_service_account_id, substr("${var.cluster_name}-release-build", 0, 30))
+  cloud_build_release_source_bucket_name = coalesce(var.cloud_build_release_source_bucket_name, "${var.gcp_project_id}-cloudbuild-release-source")
+  cloud_build_release_member             = "serviceAccount:${google_service_account.release_build.email}"
+  cloud_build_service_agent_member       = "serviceAccount:service-${data.google_project.current.number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 
   required_services = toset([
     "artifactregistry.googleapis.com",
@@ -23,12 +22,14 @@ locals {
     "containeranalysis.googleapis.com",
     "compute.googleapis.com",
     "container.googleapis.com",
+    "iam.googleapis.com",
     "logging.googleapis.com",
     "monitoring.googleapis.com",
     "redis.googleapis.com",
     "secretmanager.googleapis.com",
     "servicenetworking.googleapis.com",
     "sqladmin.googleapis.com",
+    "storage.googleapis.com",
   ])
 }
 
@@ -39,6 +40,12 @@ resource "google_project_service" "required" {
   service            = each.key
   disable_on_destroy = false
 }
+
+resource "time_sleep" "api_propagation" {
+  depends_on = [google_project_service.required]
+
+  create_duration = "60s"
+}
 data "google_project" "current" {
   project_id = var.gcp_project_id
 }
@@ -46,9 +53,62 @@ data "google_project" "current" {
 resource "google_project_iam_member" "cloudbuild_serviceusage_consumer" {
   project = var.gcp_project_id
   role    = "roles/serviceusage.serviceUsageConsumer"
-  member  = "serviceAccount:service-${data.google_project.current.number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+  member  = local.cloud_build_service_agent_member
 
-  depends_on = [google_project_service.required]
+  depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_service_account" "release_build" {
+  project      = var.gcp_project_id
+  account_id   = local.cloud_build_release_service_account_id
+  display_name = "Veyviz production release builder"
+  description  = "Terraform-owned identity for source-pinned image build, mirror, and signing jobs."
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_service_account_iam_member" "release_build_cloud_build_service_agent" {
+  service_account_id = google_service_account.release_build.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = local.cloud_build_service_agent_member
+}
+
+resource "google_project_iam_member" "release_build_project_roles" {
+  for_each = toset([
+    "roles/logging.logWriter",
+    "roles/serviceusage.serviceUsageConsumer",
+  ])
+
+  project = var.gcp_project_id
+  role    = each.key
+  member  = local.cloud_build_release_member
+}
+
+resource "google_storage_bucket" "release_build_source" {
+  project                     = var.gcp_project_id
+  name                        = local.cloud_build_release_source_bucket_name
+  location                    = var.region
+  force_destroy               = false
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  labels                      = local.common_labels
+
+  lifecycle_rule {
+    condition {
+      age = 7
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_storage_bucket_iam_member" "release_build_source_reader" {
+  bucket = google_storage_bucket.release_build_source.name
+  role   = "roles/storage.objectViewer"
+  member = local.cloud_build_release_member
 }
 
 resource "google_kms_key_ring" "release_signing" {
@@ -58,7 +118,7 @@ resource "google_kms_key_ring" "release_signing" {
   name     = var.release_signing_key_ring_name
   location = local.release_signing_location
 
-  depends_on = [google_project_service.required]
+  depends_on = [time_sleep.api_propagation]
 }
 
 resource "google_kms_crypto_key" "release_signing" {
@@ -84,7 +144,7 @@ resource "google_kms_crypto_key_iam_member" "release_signing_cloud_build" {
 
   crypto_key_id = google_kms_crypto_key.release_signing[0].id
   role          = "roles/cloudkms.signerVerifier"
-  member        = local.cloud_build_signing_member
+  member        = local.cloud_build_release_member
 }
 
 resource "google_kms_crypto_key_iam_member" "release_signing_cloud_build_viewer" {
@@ -92,7 +152,7 @@ resource "google_kms_crypto_key_iam_member" "release_signing_cloud_build_viewer"
 
   crypto_key_id = google_kms_crypto_key.release_signing[0].id
   role          = "roles/cloudkms.viewer"
-  member        = local.cloud_build_signing_member
+  member        = local.cloud_build_release_member
 }
 
 resource "google_compute_network" "this" {
@@ -103,7 +163,7 @@ resource "google_compute_network" "this" {
   auto_create_subnetworks = false
   routing_mode            = "REGIONAL"
 
-  depends_on = [google_project_service.required]
+  depends_on = [time_sleep.api_propagation]
 }
 
 data "google_compute_network" "existing" {
@@ -174,7 +234,7 @@ resource "google_compute_global_address" "private_service_access" {
   prefix_length = var.private_service_access_prefix_length
   network       = local.network_self_link
 
-  depends_on = [google_project_service.required]
+  depends_on = [time_sleep.api_propagation]
 }
 
 resource "google_service_networking_connection" "private_service_access" {
@@ -184,7 +244,7 @@ resource "google_service_networking_connection" "private_service_access" {
   service                 = "servicenetworking.googleapis.com"
   reserved_peering_ranges = [google_compute_global_address.private_service_access[0].name]
 
-  depends_on = [google_project_service.required]
+  depends_on = [time_sleep.api_propagation]
 }
 
 resource "google_artifact_registry_repository" "images" {
@@ -197,7 +257,17 @@ resource "google_artifact_registry_repository" "images" {
   format        = "DOCKER"
   labels        = local.common_labels
 
-  depends_on = [google_project_service.required]
+  depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_artifact_registry_repository_iam_member" "release_build_writer" {
+  count = var.create_artifact_registry ? 1 : 0
+
+  project    = var.gcp_project_id
+  location   = google_artifact_registry_repository.images[0].location
+  repository = google_artifact_registry_repository.images[0].repository_id
+  role       = "roles/artifactregistry.writer"
+  member     = local.cloud_build_release_member
 }
 
 resource "google_service_account" "node" {
@@ -323,7 +393,7 @@ resource "google_container_cluster" "this" {
 
   depends_on = [
     google_project_iam_member.node,
-    google_project_service.required,
+    time_sleep.api_propagation,
     google_service_networking_connection.private_service_access,
   ]
 }
@@ -340,8 +410,11 @@ resource "google_container_node_pool" "pool" {
   node_locations     = each.value.node_locations
 
   autoscaling {
-    min_node_count = each.value.min_node_count
-    max_node_count = each.value.max_node_count
+    location_policy      = each.value.location_policy
+    min_node_count       = each.value.total_min_node_count == null ? each.value.min_node_count : null
+    max_node_count       = each.value.total_max_node_count == null ? each.value.max_node_count : null
+    total_min_node_count = each.value.total_min_node_count
+    total_max_node_count = each.value.total_max_node_count
   }
 
   management {

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ComponentProps } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -8,7 +9,7 @@ type AccessDeniedStateProps = {
   title: string;
   message: string;
   actionLabel?: string;
-  actionHref?: string;
+  actionHref?: ComponentProps<typeof Link>['href'];
 };
 
 export function AccessDeniedState({

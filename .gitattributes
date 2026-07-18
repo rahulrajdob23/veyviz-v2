@@ -1,4 +1,2 @@
 *.sh text eol=lf
-
-# Exact Stitch assets are imported byte-for-byte from the approved archives.
-apps/web/public/mobile-preview/stitch/** -text
+apps/mobile/assets/stitch-source/** -text

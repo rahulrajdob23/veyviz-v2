@@ -48,7 +48,7 @@ export class AnalyticsHealthController {
       this.processCheck('deep', 'metadata-only'),
       this.privateDbCheck(),
       this.dashboardReadModelCheck(),
-      this.topologyCompatibilityCheck(),
+      this.operationalTelemetryCheck(),
     ]);
   }
 
@@ -138,7 +138,7 @@ export class AnalyticsHealthController {
   }
 
   private privateDbCheck(): HealthCheckResult {
-    const dbName = process.env.ANALYTICS_MONGO_DB?.trim() || process.env.MONGO_DB?.trim();
+    const dbName = process.env.ANALYTICS_MONGO_DB?.trim();
     const userName = process.env.ANALYTICS_MONGO_USER?.trim();
     return {
       name: 'analytics.private-db',
@@ -172,14 +172,14 @@ export class AnalyticsHealthController {
     };
   }
 
-  private topologyCompatibilityCheck(): HealthCheckResult {
+  private operationalTelemetryCheck(): HealthCheckResult {
     return {
-      name: 'analytics.topology-dashboard-compatibility',
+      name: 'analytics.operational-telemetry',
       status: 'pass',
       criticality: 'required',
-      reasonCode: 'topology-dashboard-command-names-preserved',
+      reasonCode: 'analytics-owns-dashboard-heartbeat-live-read-models',
       metadata: {
-        dependency: 'topology-dashboard-compatibility-handler',
+        dependency: 'analytics-heartbeats-live-states-dashboard-projections',
         mode: 'metadata-only',
       },
     };

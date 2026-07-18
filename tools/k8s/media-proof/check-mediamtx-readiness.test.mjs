@@ -109,7 +109,7 @@ metadata:
 data:
   mediamtx.yml: |-
     paths:
-      all:
+      all_others:
         source: publisher
 ---
 apiVersion: apps/v1

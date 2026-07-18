@@ -100,7 +100,7 @@ spec:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: topology-service-secret-manager-placeholder
+              secretProviderClass: topology-service-secret-manager-owner-v2
         - name: bootstrap-spec
           configMap:
             name: day-one-topology-bootstrap-spec

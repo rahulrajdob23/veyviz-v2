@@ -1,0 +1,24 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: device-identity-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      [
+        'build',
+        '-f',
+        'services/device-identity/Dockerfile',
+        '-t',
+        '${_REGISTRY}/device-identity-service:${_TAG}',
+        '.',
+      ]
+
+images:
+  - ${_REGISTRY}/device-identity-service:${_TAG}

@@ -1,7 +1,11 @@
 import { BadRequestException, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { createHash } from 'crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { Pool, type PoolClient, type PoolConfig } from 'pg';
+import {
+  computePolicyAuditEntryHash,
+  type PolicyAuditChainRow,
+  verifyPolicyAuditChainBatch,
+} from './policy-audit-chain-integrity';
 
 export type PolicyAuditRecordInput = {
   tenantId: string;
@@ -58,7 +62,7 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
       );
       const prevHash = previous.rows[0]?.entry_hash || '';
       const recordedAt = now.toISOString();
-      const canonicalPayload = JSON.stringify({
+      const entryHash = computePolicyAuditEntryHash({
         tenantId,
         actorId,
         action,
@@ -72,7 +76,6 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
         prevHash,
         recordedAt,
       });
-      const entryHash = createHash('sha256').update(canonicalPayload, 'utf8').digest('hex');
 
       await client.query(
         `insert into policy_audit_entries (
@@ -158,6 +161,48 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
       values,
     );
     return { data: result.rows.map(mapRow) };
+  }
+
+  async verifyChain(input: { tenantId: string }) {
+    const pool = this.requirePool();
+    const tenantId = requireTrimmed(input.tenantId, 'tenantId');
+    const batchSize = 500;
+    let cursorCreatedAt: Date | string | undefined;
+    let cursorId = '0';
+    let expectedPrevHash = '';
+    let entriesChecked = 0;
+    let invalidEntries = 0;
+
+    while (true) {
+      const result = await pool.query<PolicyAuditChainRow & { id: string }>(
+        `select id, tenant_id, actor_id, action, decision, reason, context_json, write_source,
+                request_id, source_ip, user_agent, prev_hash, entry_hash, created_at
+         from policy_audit_entries
+         where tenant_id = $1
+           and ($2::timestamptz is null or (created_at, id) > ($2::timestamptz, $3::bigint))
+         order by created_at asc, id asc
+         limit $4`,
+        [tenantId, cursorCreatedAt ?? null, cursorId, batchSize],
+      );
+      if (!result.rows.length) break;
+
+      const batch = verifyPolicyAuditChainBatch(result.rows, expectedPrevHash);
+      entriesChecked += batch.entriesChecked;
+      invalidEntries += batch.invalidEntries;
+      expectedPrevHash = batch.lastEntryHash;
+
+      const last = result.rows[result.rows.length - 1];
+      cursorCreatedAt = last.created_at;
+      cursorId = last.id;
+      if (result.rows.length < batchSize) break;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+
+    return {
+      status: invalidEntries === 0 ? ('valid' as const) : ('invalid' as const),
+      entriesChecked,
+      invalidEntries,
+    };
   }
 
   private async ensureSchema() {

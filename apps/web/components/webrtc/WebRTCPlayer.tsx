@@ -12,6 +12,14 @@ export type Stats = {
 };
 type VideoInboundStats = RTCInboundRtpStreamStats & { framesPerSecond?: number };
 type PlaybackStreamPathSuffix = 'sd' | 'sd_h264' | 'hd_source' | 'hd_hevc';
+export type StreamFailureClassification =
+  | 'auth_failed'
+  | 'ticket_failed'
+  | 'publisher_absent'
+  | 'publisher_disconnected'
+  | 'stream_source_offline'
+  | 'media_server_unavailable'
+  | 'timeout';
 export type WebRTCPlaybackState =
   | 'idle'
   | 'pending'
@@ -70,26 +78,10 @@ type StreamTokenPayload = {
 
 const WHEP_PROXY_BASE = process.env.NEXT_PUBLIC_WHEP_PROXY_BASE || '/web-api/live/whep';
 const STREAM_DEBUG_OVERLAYS = process.env.NEXT_PUBLIC_STREAM_DEBUG_OVERLAYS === 'true';
-const FALLBACK_S = Number(process.env.WEBRTC_FALLBACK_SECONDS || 8);
-const HD_TTL_SEC_ENV = process.env.NEXT_PUBLIC_HD_TTL_SEC;
-const HD_TTL_SEC = Number(HD_TTL_SEC_ENV || 120);
-const WHEP_RETRY_MS = Number(process.env.NEXT_PUBLIC_WHEP_RETRY_MS || 6000);
+export const STREAM_START_DEADLINE_MS = 15_000;
+export const STREAM_CONNECT_ATTEMPT_MS = 3_000;
 const WHEP_RETRY_INTERVAL_MS = Number(process.env.NEXT_PUBLIC_WHEP_RETRY_INTERVAL_MS || 800);
 const WHEP_START_DELAY_MS = Number(process.env.NEXT_PUBLIC_WHEP_START_DELAY_MS || 1200);
-const DEFAULT_SD_WHEP_MAX_WAIT_MS = Math.max(WHEP_RETRY_MS, Math.min(10_000, HD_TTL_SEC * 1000));
-const DEFAULT_HD_WHEP_MAX_WAIT_MS = Math.max(
-  WHEP_RETRY_MS,
-  Math.min(90_000, Math.max(30_000, Math.floor((HD_TTL_SEC * 1000) / 2))),
-);
-const SD_WHEP_MAX_WAIT_MS =
-  Number(process.env.NEXT_PUBLIC_SD_WHEP_MAX_WAIT_MS || 0) ||
-  Number(process.env.NEXT_PUBLIC_WHEP_MAX_WAIT_MS || 0) ||
-  DEFAULT_SD_WHEP_MAX_WAIT_MS;
-const SD_H264_WHEP_MAX_WAIT_MS =
-  Number(process.env.NEXT_PUBLIC_SD_H264_WHEP_MAX_WAIT_MS || 0) || 3000;
-const HD_WHEP_MAX_WAIT_MS =
-  Number(process.env.NEXT_PUBLIC_HD_WHEP_MAX_WAIT_MS || 0) || DEFAULT_HD_WHEP_MAX_WAIT_MS;
-const WHEP_CREDENTIALS_CACHE = new Map<string, Promise<MediaCredentials | null>>();
 const FALLBACK_ICE_SERVERS: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302'] }];
 const WHEP_LOOKUP_CACHE_TTL_MS = 2_000;
 const WHEP_LOOKUP_CACHE = new Map<string, { value: string; expiresAt: number }>();
@@ -101,6 +93,7 @@ const STALE_STREAM_SECONDS = Math.max(
   Math.floor(Number(process.env.NEXT_PUBLIC_WEBRTC_STALE_SECONDS || 10)),
 );
 const SD_AUTO_RETRY_LIMIT = 1;
+const STARTUP_RECONNECT_LIMIT = 3;
 const HD_AUTO_RETRY_LIMIT = Math.max(
   1,
   Math.floor(Number(process.env.NEXT_PUBLIC_HD_WHEP_AUTO_RETRY_LIMIT || 3)),
@@ -240,15 +233,12 @@ async function fetchCameraWhepUrl(
   }
 }
 
-async function fetchMediaCredentials(): Promise<MediaCredentials | null> {
-  const key = FALLBACK_KEY_SUFFIX;
-  const existing = WHEP_CREDENTIALS_CACHE.get(key);
-  if (existing) return existing;
-
+async function fetchMediaCredentials(signal?: AbortSignal): Promise<MediaCredentials | null> {
   const request = (async () => {
     const res = await fetch('/web-api/live/credentials', {
       headers: { accept: 'application/json' },
       cache: 'no-store',
+      signal,
     });
     if (!res.ok) return null;
     const payload = (await res.json()) as { iceServers?: unknown };
@@ -257,7 +247,6 @@ async function fetchMediaCredentials(): Promise<MediaCredentials | null> {
     };
   })().catch(() => null);
 
-  WHEP_CREDENTIALS_CACHE.set(key, request);
   return request;
 }
 
@@ -367,7 +356,46 @@ function defaultStreamLabel(streamPathSuffix: PlaybackStreamPathSuffix) {
   return 'HD';
 }
 
-function humanizePlaybackReason(
+function embeddedFailureClassification(reason: string): StreamFailureClassification | null {
+  const normalized = reason.trim().toLowerCase();
+  const classifications: StreamFailureClassification[] = [
+    'auth_failed',
+    'ticket_failed',
+    'publisher_absent',
+    'publisher_disconnected',
+    'stream_source_offline',
+    'media_server_unavailable',
+    'timeout',
+  ];
+  return classifications.find((classification) => normalized.includes(classification)) ?? null;
+}
+
+export function classifyWhepFailure(
+  status: number,
+  responseBody = '',
+): StreamFailureClassification {
+  const embedded = embeddedFailureClassification(responseBody);
+  if (embedded) return embedded;
+  const normalized = responseBody.trim().toLowerCase();
+  if (status === 401 || status === 403 || /unauthor|forbidden|authentication/u.test(normalized)) {
+    return 'auth_failed';
+  }
+  if (status === 404 || /no publisher|path not found|not found/u.test(normalized)) {
+    return 'publisher_absent';
+  }
+  if (status === 408 || status === 504 || /timed? ?out/u.test(normalized)) return 'timeout';
+  if (
+    status === 502 ||
+    status === 503 ||
+    status >= 500 ||
+    /connection refused|service unavailable|bad gateway/u.test(normalized)
+  ) {
+    return 'media_server_unavailable';
+  }
+  return 'ticket_failed';
+}
+
+export function humanizePlaybackReason(
   reason: string,
   streamLabel: string,
   status: 'idle' | 'connecting' | 'connected' | 'failed' | 'fallback',
@@ -375,19 +403,33 @@ function humanizePlaybackReason(
 ) {
   const normalized = reason.trim().toLowerCase();
   if (!normalized) return '';
+  const classified = embeddedFailureClassification(normalized);
+  if (classified === 'publisher_absent') return 'Waiting for publisher';
+  if (classified === 'publisher_disconnected') return 'Publisher disconnected';
+  if (classified === 'stream_source_offline' || classified === 'timeout') {
+    return 'Stream source offline';
+  }
+  if (classified === 'auth_failed' || classified === 'ticket_failed') {
+    return 'Stream authentication unavailable';
+  }
+  if (classified === 'media_server_unavailable') return 'Media server unavailable';
   if (normalized === 'waiting_for_hd_stream') return 'Preparing HD stream';
   if (normalized === 'waiting_for_sd_h264_stream') return 'Preparing compatible stream';
-  if (normalized === 'hd_path_unavailable') return 'HD stream is not ready yet';
-  if (normalized === 'missing_stream_token') return 'Secure playback is starting';
+  if (normalized === 'hd_path_unavailable' || normalized === 'missing_whep_base') {
+    return 'Waiting for publisher';
+  }
+  if (normalized === 'missing_stream_token') return 'Stream authentication unavailable';
   if (normalized === 'missing_agent_or_camera') return 'Camera details are still loading';
   if (normalized === 'hd_auto_retry') return 'Reconnecting HD stream';
   if (normalized === 'sd_auto_retry') return 'Reconnecting SD stream';
-  if (normalized === 'stale_stream') return `${streamLabel} stream stopped responding`;
+  if (normalized === 'stale_stream' || normalized.includes('ice disconnected')) {
+    return 'Publisher disconnected';
+  }
   if (normalized === 'timeout') {
-    return streamLabel === 'HD' ? 'HD stream took too long to start' : 'Playback timed out';
+    return 'Stream source offline';
   }
   if (normalized.startsWith('hd_control_403') || normalized.startsWith('hd_control_401')) {
-    return `${streamLabel} access is not available`;
+    return 'Stream authentication unavailable';
   }
   if (normalized.startsWith('hd_control_')) return `${streamLabel} request did not complete`;
   if (normalized.startsWith('ice ') || normalized === 'pc failed') {
@@ -402,9 +444,7 @@ function humanizePlaybackReason(
     normalized.includes('whep_fetch_error') ||
     normalized.includes('no stream is available')
   ) {
-    return status === 'connecting' || status === 'fallback'
-      ? `${streamLabel} stream is still starting`
-      : 'Playback is reconnecting';
+    return 'Publisher disconnected';
   }
   if (skipHdControl) return 'Retrying secure playback';
   if (status === 'fallback') return 'Switching back to SD';
@@ -458,14 +498,26 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function isRetryableWhepStatus(status: number) {
-  return ![400, 401, 403].includes(status);
+function attemptSignal(parent: AbortSignal, deadline: number) {
+  const controller = new AbortController();
+  const remaining = Math.max(0, deadline - Date.now());
+  const timer = window.setTimeout(
+    () => controller.abort(new DOMException('Connection attempt timed out', 'TimeoutError')),
+    Math.min(STREAM_CONNECT_ATTEMPT_MS, remaining),
+  );
+  const abort = () => controller.abort(parent.reason);
+  parent.addEventListener('abort', abort, { once: true });
+  return {
+    signal: controller.signal,
+    dispose: () => {
+      window.clearTimeout(timer);
+      parent.removeEventListener('abort', abort);
+    },
+  };
 }
 
-function whepMaxWaitMsFor(streamPathSuffix: PlaybackStreamPathSuffix) {
-  if (streamPathSuffix === 'sd_h264') return SD_H264_WHEP_MAX_WAIT_MS;
-  if (streamPathSuffix === 'sd') return SD_WHEP_MAX_WAIT_MS;
-  return HD_WHEP_MAX_WAIT_MS;
+function isRetryableWhepStatus(status: number) {
+  return ![400, 401, 403].includes(status);
 }
 
 async function waitForAdvertisedWhepUrl(
@@ -505,8 +557,6 @@ export default function WebRTCPlayer({
   labelOverride,
   onVideoMeta,
   onFrameCaptureReady,
-  maxWaitMs,
-  startupFailureGraceMs,
   onStats,
   onPlaybackStateChange,
   demandActive = true,
@@ -525,10 +575,12 @@ export default function WebRTCPlayer({
   const lastPosterCaptureAtRef = useRef(0);
   const sdAutoRetryCountRef = useRef(0);
   const hdAutoRetryCountRef = useRef(0);
+  const startupReconnectCountRef = useRef(0);
   const streamIdentityRef = useRef('');
   const [stats, setStats] = useState<Stats>(EMPTY_STATS);
   const [sdRetryNonce, setSdRetryNonce] = useState(0);
   const [hdRetryNonce, setHdRetryNonce] = useState(0);
+  const [startupRetryNonce, setStartupRetryNonce] = useState(0);
   const [status, setStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed' | 'fallback'>(
     'idle',
   );
@@ -632,13 +684,14 @@ export default function WebRTCPlayer({
     let prevTs = 0;
     let prevFrames = 0;
     let prevLost = 0;
-    const whepMaxWaitMs = Math.max(0, maxWaitMs ?? whepMaxWaitMsFor(effectiveStreamPathSuffix));
+    let startupReconnectTimer: NodeJS.Timeout | null = null;
+    const startupDeadline = Date.now() + STREAM_START_DEADLINE_MS;
     const whepStartupDelayMs = effectiveStreamPathSuffix === 'sd_h264' ? 0 : WHEP_START_DELAY_MS;
-    const startupGraceMs = Math.max(0, startupFailureGraceMs ?? 0);
     if (streamIdentityRef.current !== streamIdentity) {
       streamIdentityRef.current = streamIdentity;
       sdAutoRetryCountRef.current = 0;
       hdAutoRetryCountRef.current = 0;
+      startupReconnectCountRef.current = 0;
     }
     statsRef.current = EMPTY_STATS;
     setStats(EMPTY_STATS);
@@ -679,6 +732,16 @@ export default function WebRTCPlayer({
       setReason(message);
       onConnected?.(false, { reason: message });
       onFallback?.({ reason: message, stats: statsRef.current });
+      scheduleStartupReconnect();
+    }
+
+    function scheduleStartupReconnect() {
+      if (cancelled || startupReconnectCountRef.current >= STARTUP_RECONNECT_LIMIT) return;
+      const attempt = startupReconnectCountRef.current++;
+      const delayMs = Math.min(6_000, WHEP_RETRY_INTERVAL_MS * 2 ** attempt);
+      startupReconnectTimer = setTimeout(() => {
+        if (!cancelled && demandActive) setStartupRetryNonce((value) => value + 1);
+      }, delayMs);
     }
 
     if (!demandActive) {
@@ -693,18 +756,28 @@ export default function WebRTCPlayer({
 
     function startFallbackTimer() {
       stopFallbackTimer();
-      const baseTimeoutMs = FALLBACK_S * 1000;
-      const whepBudgetMs = whepStartupDelayMs + whepMaxWaitMs + 2000;
-      const timeoutMs = Math.max(baseTimeoutMs, whepBudgetMs + startupGraceMs);
+      const timeoutMs = Math.max(0, startupDeadline - Date.now());
       fallbackTimerRef.current = setTimeout(() => {
-        if (status !== 'connected') {
+        if (!connectedRef.current) {
           setStatus('fallback');
-          setReason(reason || 'timeout');
+          setReason('timeout');
           onConnected?.(false, { reason: 'timeout' });
           onFallback?.({ reason: 'timeout' });
           cleanupPeer();
+          startupAbortController.abort();
+          scheduleStartupReconnect();
         }
       }, timeoutMs);
+    }
+
+    function markFirstUsableFrame(state = 'frame') {
+      if (cancelled || connectedRef.current || Date.now() > startupDeadline) return;
+      connectedRef.current = true;
+      setStatus('connected');
+      setReason('');
+      stopFallbackTimer();
+      startStaleCheck();
+      onConnected?.(true, { state, firstUsableFrame: true });
     }
 
     const pollStats = async () => {
@@ -739,6 +812,9 @@ export default function WebRTCPlayer({
           framesDecoded: frames,
         };
         statsRef.current = nextStats;
+        if (hasDecodedFrameProof(nextStats)) {
+          markFirstUsableFrame('decoded_frame');
+        }
         onStats?.(nextStats);
         setStats((current) => {
           if (
@@ -812,9 +888,9 @@ export default function WebRTCPlayer({
               return;
             }
             setStatus('fallback');
-            setReason('stale_stream');
-            onConnected?.(false, { reason: 'stale_stream' });
-            onFallback?.({ reason: 'stale_stream', stats: currentStats });
+            setReason('publisher_disconnected');
+            onConnected?.(false, { reason: 'publisher_disconnected' });
+            onFallback?.({ reason: 'publisher_disconnected', stats: currentStats });
             cleanupPeer();
             stopStaleCheck();
           }
@@ -838,16 +914,19 @@ export default function WebRTCPlayer({
         setReason('missing_agent_or_camera');
         return;
       }
-      const credentials = await fetchMediaCredentials();
+      startFallbackTimer();
+      const credentialAttempt = attemptSignal(startupSignal, startupDeadline);
+      const credentials = await fetchMediaCredentials(credentialAttempt.signal).finally(
+        credentialAttempt.dispose,
+      );
       throwIfStopped();
       const iceServers = parseIceServers(credentials?.iceServers);
       setStatus('connecting');
       setReason('');
-      startFallbackTimer();
-      await sleep(whepStartupDelayMs);
+      await sleep(Math.min(whepStartupDelayMs, Math.max(0, startupDeadline - Date.now())));
       throwIfStopped();
 
-      const lookupDeadline = Date.now() + whepMaxWaitMs;
+      const lookupDeadline = startupDeadline;
       let whepUrls: string[] = [];
 
       if (!whepUrls.length && effectiveStreamPathSuffix === 'sd') {
@@ -909,31 +988,21 @@ export default function WebRTCPlayer({
 
       if (!whepUrls.length) {
         setStatus('failed');
-        setReason(
-          effectiveStreamPathSuffix === DEFAULT_STREAM_PATH_SUFFIX
-            ? 'hd_path_unavailable'
-            : 'missing_whep_base',
-        );
-        onConnected?.(false, {
-          reason:
-            effectiveStreamPathSuffix === DEFAULT_STREAM_PATH_SUFFIX
-              ? 'hd_path_unavailable'
-              : 'missing_whep_base',
-        });
-        onFallback?.({
-          reason:
-            effectiveStreamPathSuffix === DEFAULT_STREAM_PATH_SUFFIX
-              ? 'hd_path_unavailable'
-              : 'missing_whep_base',
-        });
+        setReason('publisher_absent');
+        onConnected?.(false, { reason: 'publisher_absent' });
+        onFallback?.({ reason: 'publisher_absent' });
         return;
       }
 
-      const streamToken = await fetchStreamToken(agentId, cameraId, startupSignal);
+      const tokenAttempt = attemptSignal(startupSignal, startupDeadline);
+      const streamToken = await fetchStreamToken(agentId, cameraId, tokenAttempt.signal).finally(
+        tokenAttempt.dispose,
+      );
       throwIfStopped();
       if (!streamToken) {
         setStatus('failed');
-        setReason('missing_stream_token');
+        setReason('auth_failed');
+        onConnected?.(false, { reason: 'auth_failed' });
         return;
       }
       streamTokenRef.current = streamToken;
@@ -956,63 +1025,62 @@ export default function WebRTCPlayer({
         pc.oniceconnectionstatechange = () => {
           const st = pc.iceConnectionState;
           if (st === 'connected' || st === 'completed') {
-            setStatus('connected');
-            connectedRef.current = true;
-            stopFallbackTimer();
-            startStaleCheck();
-            onConnected?.(true, { state: st });
+            setReason('waiting_for_first_frame');
           } else if (st === 'failed' || st === 'disconnected') {
-            setReason(`ice ${st}`);
+            setReason('publisher_disconnected');
           }
         };
 
         pc.onconnectionstatechange = () => {
           if (pc.connectionState === 'failed') {
-            setReason('pc failed');
+            setReason('publisher_disconnected');
           }
         };
 
         const offer = await pc.createOffer({ offerToReceiveVideo: true });
         await pc.setLocalDescription(offer);
-        await waitForIceGatheringComplete(pc, 5000);
+        await waitForIceGatheringComplete(
+          pc,
+          Math.min(STREAM_CONNECT_ATTEMPT_MS, Math.max(0, startupDeadline - Date.now())),
+        );
         throwIfStopped();
 
         const sdp = pc.localDescription?.sdp || offer.sdp || '';
         let answerSdp = '';
         let answerLocation = '';
         let urlIndex = 0;
-        const postDeadline =
-          effectiveStreamPathSuffix === 'sd_h264' ? lookupDeadline : Date.now() + whepMaxWaitMs;
+        const postDeadline = startupDeadline;
         while (true) {
           throwIfStopped();
           const whepUrl = whepUrls[urlIndex];
           let res: Response;
           try {
-            res = await fetch(whepUrl, {
-              method: 'POST',
-              headers: {
-                'content-type': 'application/sdp',
-                accept: 'application/sdp',
-                'x-veyviz-stream-token': streamToken,
-              },
-              body: sdp,
-              signal: startupSignal,
-            });
+            const postAttempt = attemptSignal(startupSignal, startupDeadline);
+            try {
+              res = await fetch(whepUrl, {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/sdp',
+                  accept: 'application/sdp',
+                  'x-veyviz-stream-token': streamToken,
+                },
+                body: sdp,
+                signal: postAttempt.signal,
+              });
+            } finally {
+              postAttempt.dispose();
+            }
           } catch (error) {
             if (isAbortError(error)) {
               throw error;
             }
-            const message =
-              error instanceof Error && error.message.trim()
-                ? error.message.trim()
-                : 'whep_fetch_error';
             if (Date.now() < postDeadline) {
-              setReason(message);
-              await sleep(WHEP_RETRY_INTERVAL_MS);
+              setReason('media_server_unavailable');
+              await sleep(Math.min(WHEP_RETRY_INTERVAL_MS, postDeadline - Date.now()));
               throwIfStopped();
               continue;
             }
-            throw error;
+            throw new Error('media_server_unavailable');
           }
           const responseText = await res.text().catch(() => '');
           throwIfStopped();
@@ -1027,16 +1095,17 @@ export default function WebRTCPlayer({
           const canRetry =
             status === 204 || (res.ok && !hasSdpAnswer) || isRetryableWhepStatus(status);
           const reasonText =
-            responseText ||
-            (res.ok && !hasSdpAnswer ? `whep_empty_answer_${status}` : `whep_wait_${status}`);
+            res.ok && !hasSdpAnswer
+              ? 'stream_source_offline'
+              : classifyWhepFailure(status, responseText);
           urlIndex = (urlIndex + 1) % whepUrls.length;
           if (canRetry && Date.now() < postDeadline) {
             setReason(reasonText);
-            await sleep(WHEP_RETRY_INTERVAL_MS);
+            await sleep(Math.min(WHEP_RETRY_INTERVAL_MS, postDeadline - Date.now()));
             throwIfStopped();
             continue;
           }
-          throw new Error(responseText || `whep_failed_${status}`);
+          throw new Error(reasonText);
         }
         throwIfStopped();
         await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
@@ -1047,7 +1116,7 @@ export default function WebRTCPlayer({
           sessionUrlRef.current = new URL(answerLocation, resolvedBase).toString();
         }
 
-        window.setTimeout(pollStats, 1000);
+        window.setTimeout(pollStats, 0);
       } catch (error) {
         handleStartupError(error);
       }
@@ -1060,6 +1129,7 @@ export default function WebRTCPlayer({
       startupAbortController.abort();
       stopFallbackTimer();
       stopStaleCheck();
+      if (startupReconnectTimer) clearTimeout(startupReconnectTimer);
       cleanupPeer();
       if (sessionUrlRef.current) {
         fetch(sessionUrlRef.current, {
@@ -1083,6 +1153,7 @@ export default function WebRTCPlayer({
     skipHdControl,
     sdRetryNonce,
     hdRetryNonce,
+    startupRetryNonce,
     demandActive,
   ]);
 
@@ -1176,10 +1247,10 @@ export default function WebRTCPlayer({
         >
           <div className="text-center text-white">
             <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            {STREAM_DEBUG_OVERLAYS && isBad ? (
+            {isBad ? (
               <p className="mt-2 text-xs opacity-70">
                 {displayReason ||
-                  (skipHdControl ? 'Retrying secure playback' : 'Attempting fallback to SD')}
+                  (skipHdControl ? 'Stream source offline' : 'Publisher disconnected')}
               </p>
             ) : null}
           </div>

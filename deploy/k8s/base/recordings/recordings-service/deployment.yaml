@@ -58,9 +58,11 @@ spec:
           env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
-            - name: MONGO_URI_FILE
+            - name: RECORDINGS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
           ports:
+            - name: internal-http
+              containerPort: 3000
             - name: tcp
               containerPort: 7001
           readinessProbe:

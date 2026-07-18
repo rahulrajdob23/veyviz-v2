@@ -1,5 +1,10 @@
 # VM Deployment (Docker Compose)
 
+> **Legacy/local validation only (not production).** This VM/Compose guide is
+> retained for historical reference and isolated validation. The sole
+> production path is `vevyiz-tenants` GKE through Cloud Build, Terraform, and
+> Helm; use `docs/terraform-helm-product-deployment.md`.
+
 This guide replaces the Kubernetes ingress with a single VM running all services
 in Docker. A Caddy reverse proxy routes traffic by path so the public experience
 matches the old ingress.

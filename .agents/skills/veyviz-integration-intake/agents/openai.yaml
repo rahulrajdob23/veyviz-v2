@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Integration Intake'
+  short_description: 'Scope a Veyviz integration before implementation'
+  default_prompt: 'Scope a new Veyviz feature or external integration'

@@ -1,0 +1,34 @@
+{
+  "status": "PASS_SOURCE_FOCUSED",
+  "topologyRuntimeConfigWritesMovedToOwner": true,
+  "runtimeConfigOwnerServiceExposed": true,
+  "topologyOwnerBackendImplemented": true,
+  "helmTrafficSwitchedToOwner": true,
+  "rollbackPathAvailable": true,
+  "fullTopologySplitComplete": false,
+  "testsRun": [
+    {
+      "command": "pnpm --filter @veyviz/runtime-config-controller test",
+      "status": "PASS"
+    },
+    {
+      "command": "pnpm --filter @veyviz/topology test -- runtime-config-refresh",
+      "status": "PASS"
+    },
+    {
+      "command": "helm lint deploy/helm/veyviz-hub -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml",
+      "status": "PASS"
+    },
+    {
+      "command": "node tools/deploy/validate-helm-runtime-chart.mjs -f deploy/helm/veyviz-hub/values.yaml -f deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml --require-digests",
+      "status": "PASS"
+    }
+  ],
+  "remaining": [
+    "device/service-client identity extraction proof",
+    "policy-audit fallback removal proof",
+    "legal fallback removal proof",
+    "topology inventory-only boundary proof",
+    "post-deploy UI/API proof"
+  ]
+}

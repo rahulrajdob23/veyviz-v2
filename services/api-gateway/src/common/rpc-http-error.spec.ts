@@ -52,6 +52,23 @@ describe('rpc http error translation', () => {
     ).toThrow(ConflictException);
   });
 
+  it('maps serialized nested bad request envelopes with the owner message', () => {
+    const message =
+      'floor.id is required when recording upload uses a short camera.id';
+
+    expect(() =>
+      throwRpcHttpException({
+        status: 'error',
+        message: JSON.stringify({ statusCode: 400, message }),
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        status: 400,
+        response: expect.objectContaining({ message }),
+      }),
+    );
+  });
+
   it('uses regex fallback for legacy validation errors without status codes', () => {
     expect(() =>
       throwRpcHttpException(new Error('Agent "floor-a" is not registered'), {

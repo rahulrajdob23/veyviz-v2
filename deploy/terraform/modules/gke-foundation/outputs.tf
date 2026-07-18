@@ -38,6 +38,21 @@ output "release_signing_kms_key_ref" {
 }
 
 output "release_signing_cloud_build_member" {
-  description = "Cloud Build identity granted Cloud KMS signer/verifier on the release signing key."
-  value       = var.release_signing_enabled ? local.cloud_build_signing_member : null
+  description = "Terraform-owned release build identity granted Cloud KMS signer/verifier on the release signing key."
+  value       = var.release_signing_enabled ? local.cloud_build_release_member : null
+}
+
+output "cloud_build_release_service_account_email" {
+  description = "Email of the Terraform-owned custom service account used for every release build and signing submission."
+  value       = google_service_account.release_build.email
+}
+
+output "cloud_build_release_service_account_resource" {
+  description = "Fully qualified custom service account resource used by Cloud Build submissions and build configs."
+  value       = google_service_account.release_build.name
+}
+
+output "cloud_build_release_source_staging_dir" {
+  description = "Terraform-owned GCS prefix used to stage source for release builds."
+  value       = "gs://${google_storage_bucket.release_build_source.name}/source"
 }

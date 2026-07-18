@@ -118,4 +118,18 @@ describe('RedisPublisherAclSync', () => {
       '+hello',
     ]);
   });
+
+  it('disables every managed user when the authoritative ACL fragment is empty', async () => {
+    const redis = new FakeAclRedis();
+    const sync = new RedisPublisherAclSync(redis);
+
+    const result = await sync.reconcileFragment('');
+
+    expect(result).toEqual({ appliedUsers: 0, disabledUsers: 2 });
+    expect(redis.calls).toEqual([
+      ['ACL', 'USERS'],
+      ['ACL', 'SETUSER', 'redis_old_writer', 'off', 'resetkeys', '-@all'],
+      ['ACL', 'SETUSER', 'redis_kgf_ai_writer', 'off', 'resetkeys', '-@all'],
+    ]);
+  });
 });

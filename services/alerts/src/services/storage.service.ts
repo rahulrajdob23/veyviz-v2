@@ -110,6 +110,24 @@ export class StorageService {
     return { url: signedUrl, exp: expires };
   }
 
+  async createSignedUploadUrl(
+    bucketName: string,
+    key: string,
+    options: { contentType: string; ttlSeconds: number },
+  ) {
+    if (!this.storage) {
+      throw new Error('Storage not configured');
+    }
+    const expires = Date.now() + options.ttlSeconds * 1000;
+    const [url] = await this.storage.bucket(bucketName).file(key).getSignedUrl({
+      action: 'write',
+      expires,
+      contentType: options.contentType,
+      version: 'v4',
+    });
+    return { url, exp: expires };
+  }
+
   private inferExt(contentType: string) {
     if (contentType.includes('pdf')) return 'pdf';
     if (contentType.includes('jpeg')) return 'jpg';

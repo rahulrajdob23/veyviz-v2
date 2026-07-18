@@ -116,4 +116,3 @@ Each agent must report:
 - blockers
 
 No agent may mark a source-only result as production-ready.
-

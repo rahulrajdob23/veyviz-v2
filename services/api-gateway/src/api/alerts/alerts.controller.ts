@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
@@ -30,6 +30,25 @@ const NotificationRoutingSchema = z.object({
 });
 
 type NotificationRoutingInput = z.infer<typeof NotificationRoutingSchema>;
+
+const DeliveryQuerySchema = z
+  .object({
+    channel: z.enum(['email', 'whatsapp']).optional(),
+    provider: z.enum(['smtp', 'twilio', 'aisensy']).optional(),
+    status: z
+      .enum([
+        'queued',
+        'sending',
+        'sent',
+        'failed',
+        'retry_scheduled',
+        'retry_dead',
+      ])
+      .optional(),
+  })
+  .strict();
+
+type DeliveryQueryInput = z.infer<typeof DeliveryQuerySchema>;
 
 @ApiTags('alerts')
 @Controller('api/alerts')
@@ -92,6 +111,23 @@ export class AlertsController {
       severity,
       user: req.user,
       sourceIp,
+    });
+  }
+
+  @Get(':alertId/deliveries')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.alerts.read')
+  deliveries(
+    @Param('alertId') alertId: string,
+    @Query(new ZodValidationPipe(DeliveryQuerySchema))
+    query: DeliveryQueryInput,
+    @Tenant() tenantId: string,
+  ) {
+    return this.alertsService.listDeliveries(tenantId, {
+      sourceId: alertId,
+      channel: query.channel,
+      provider: query.provider,
+      status: query.status,
     });
   }
 

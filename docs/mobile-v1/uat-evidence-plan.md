@@ -1,67 +1,62 @@
 # Veyviz Mobile v1 UAT Evidence Plan
 
-Status: blocked pending real device/operator UAT inputs.
+Status: `NO_GO`; operator/device UAT pending. Local contracts and the Galaxy F22 debug launch record are not authenticated workflow, iOS, live media, export, or release evidence.
 
-This plan defines the evidence shape for mobile v1 UAT. It does not claim UAT is complete. Real operator execution is still required before internal canary, pilot tenant release, or production release.
+UAT must distinguish implemented workflows awaiting live proof from unsupported/future workflows that cannot be executed.
 
-## Required Inputs
+## Required Inputs For Implemented Workflows
 
-- Android low device, Android mid device, and Android high device with model, OS version, app build, tenant, role, and timestamp captured.
-- Recent iPhone and older supported iPhone with model, OS version, app build, tenant, role, and timestamp captured.
-- Operator-provided OIDC users for allowed, disabled, revoked, missing-permission, and cross-tenant denial paths.
-- Tenant/site/floor/zone/camera/LNPR scope that includes multiple sites, multiple floors, multiple zones, online cameras, offline cameras, degraded cameras, active alerts, recent incidents, recordings, and LNPR visits.
-- Real WHEP camera stream, native WebRTC adapter proof, recording playback source, export canary object, native download/share target, FCM/APNs provider config, push token path, and canary evidence destination.
-- Safe artifact directory: `artifacts/mobile-v1/uat-evidence/`.
+- Required Android and iOS device matrix with model, OS, app build, tenant alias, role, and timestamp.
+- Operator-provided OIDC users for allowed, disabled, revoked, missing-permission, and cross-tenant cases.
+- Tenant/site/camera data with online/offline/degraded cameras, alerts, recordings, and LPR visits.
+- Real WHEP SD camera path and native adapter evidence.
+- Private recording/export canary, authenticated byte-stream target, native file/share target, and cleanup expectation.
+- Safe evidence destination under `artifacts/mobile-v1/uat-evidence/` plus audit/readback access.
+
+FCM/APNs configuration is not a UAT input for the current implementation. Push routes, fanout, and providers must be implemented first.
 
 ## Script Evidence Matrix
 
-| Script | Required evidence | Must prove |
+| Script | Implementation state | Required live evidence |
 | --- | --- | --- |
-| Script 1 - Auth And Site Entry | OIDC PKCE login/refresh/logout/logout-all screenshots or video, request IDs, audit IDs, disabled/revoked denial evidence | Secure native storage only, protected state clears on logout/refresh failure, no auth material in WebView state |
-| Script 2 - Situation Dashboard | Dashboard screenshots or video for active alerts, cameras online/offline, critical events, quick live view, recent incidents, notifications, and optional permission removal | Phone-sized situation summary, no desktop table clone, tenant/site/floor/zone prioritization is bounded and permissioned |
-| Script 3 - Alerts | Alert list/detail, idempotent acknowledge retry, missing-permission denial, cross-tenant denial, request IDs, audit IDs | One real action, idempotent retry, no fake mutation success, denial is audited |
-| Script 4 - Live Playback | Native WHEP offer/answer/patch/delete logs, expired token denial, wrong-camera token denial, screenshots or video | Playback works through `/api/mobile/v1`, cleanup succeeds, no RTSP/MediaMTX/private route leak |
-| Script 5 - Recordings And Export | Recording playback, queued export, status polling, completed download/share, failure path, request IDs, audit IDs | Permissioned async export, native-owned download/share, no media/storage refs in JSON or WebView state |
-| Script 6 - LNPR Review | LNPR list/detail/history POST, triage, full-plate denial/masking, request IDs, audit IDs | Plate values stay masked unless explicitly permitted, no plate in URL/log, no fake triage success |
-| Script 7 - Push And Deep Links | Device register, canary push, tap logged in/out, revoked/unregister denial, provider response reference | Fanout reaches only intended user/device, deep links re-authenticate and re-check permission, payload stays safe |
-| Script 8 - Offline And Poor Network | Stale read markers, retry screenshots/video, failed mutation evidence for acknowledge/export/triage/playback/push | Safe reads can be stale, mutations fail closed or explicitly queue, no fake success |
+| Script 1 - Auth And Site Entry | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` | PKCE login/refresh/logout modes, disabled/revoked/cross-tenant denial, request/audit IDs, secure-storage and state-clearing inspection |
+| Script 2 - Situation Dashboard | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` | Tenant-bounded dashboard/sites/cameras, optional-data warnings, response bounds, screenshots/video, and request/audit references |
+| Script 3 - Alerts | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` | List/detail, authenticated preview/clip/download media, one acknowledge, idempotent retry, permission/tenant/resource denial, and audit readback |
+| Script 4 - Live Playback | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` | Native SD WHEP create/offer/patch/delete, expiry/mismatch denial, cleanup, and no internal location leak |
+| Script 5 - Recordings And Export | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` for recording list, authenticated clip/thumbnail streaming, export lifecycle, and export content | Recording list, private playback, export start/status, authenticated `HEAD`/`GET` export byte stream including range, native file/share/cleanup, denial, failure, and audit references |
+| Script 6 - LPR Review | `IMPLEMENTED_LOCAL_CONTRACT / LIVE_PROOF_PENDING` for visit list/detail only | Masked list/detail, permission/tenant/camera/resource denial, request IDs, and audit references; do not claim a dedicated mobile history/triage route |
+| Script 7 - Push And Deep Links | `UNSUPPORTED_FUTURE / DO_NOT_RUN` | None accepted until device routes, fanout, provider integration, redaction, and local contracts are implemented |
+| Script 8 - Offline And Poor Network | `LOCAL_CLIENT_CONTRACT / DEVICE_PROOF_PENDING` | Stale read labels, bounded retries, failed acknowledge/export/WHEP behavior, recovery, and no fake success across implemented workflows |
 
 ## Required Artifact Shape
-
-Required per-run fields: Device model, OS version, app build, tenant, role, timestamp, request IDs, audit IDs, screenshots or video, and artifactRef/evidenceRefs.
-
-
-Each UAT run stores a redacted JSON manifest under `artifacts/mobile-v1/uat-evidence/` with this shape:
 
 ```json
 {
   "suite": "mobile-v1-uat-evidence",
   "runId": "uat-YYYYMMDD-HHMM",
-  "status": "blocked|passed|failed",
+  "status": "blocked-or-passed-or-failed",
   "deviceMatrix": [
     {
-      "platform": "android|ios",
-      "class": "low|mid|high|recent-iphone|older-supported-iphone",
-      "deviceModel": "redacted-safe-model",
-      "osVersion": "redacted-safe-version",
+      "platform": "android-or-ios",
+      "class": "required-device-class",
+      "deviceModel": "safe-model",
+      "osVersion": "safe-version",
       "appBuild": "version-or-build-id",
-      "tenant": "redacted-tenant-alias",
-      "role": "viewer|operator|admin|restricted",
+      "tenant": "safe-tenant-alias",
+      "role": "viewer-or-operator-or-admin-or-restricted",
       "timestamp": "ISO-8601"
     }
   ],
   "scriptResults": [
     {
       "script": "Script 1 - Auth And Site Entry",
-      "status": "passed|failed|blocked",
-      "requestIds": ["req_redacted"],
-      "auditIds": ["audit_redacted"],
-      "evidenceRefs": ["artifacts/mobile-v1/uat-evidence/redacted-file.ext"],
+      "implementationState": "implemented-live-proof-pending",
+      "status": "blocked-or-passed-or-failed",
+      "requestIds": ["safe-request-reference"],
+      "auditIds": ["safe-audit-reference"],
+      "evidenceRefs": ["artifact:artifacts/mobile-v1/uat-evidence/redacted-file.ext"],
       "notes": "redacted operator note"
     }
-  ],
-  "evidenceRefs": [
-    "artifacts/mobile-v1/uat-evidence/redacted-summary.md"
   ],
   "checks": {
     "secretsRedacted": true,
@@ -69,6 +64,7 @@ Each UAT run stores a redacted JSON manifest under `artifacts/mobile-v1/uat-evid
     "mediaRedacted": true,
     "requestIdsCaptured": true,
     "auditIdsCaptured": true,
+    "unsupportedRoutesNotClaimed": true,
     "noGoConditionsAbsent": true
   }
 }
@@ -76,10 +72,11 @@ Each UAT run stores a redacted JSON manifest under `artifacts/mobile-v1/uat-evid
 
 ## No-Go Conditions
 
-Do not accept UAT evidence if any artifact contains bearer token, refresh token, stream token, push token, RTSP, MediaMTX, signed URL, bucket name, object key, `file://`, raw plate text, private media, provider payload, `/web-api`, `/api/media`, fake mutation success, hidden permission error, desktop-only fallback, or web-only fallback.
+- Evidence exposes auth/stream/provider credential material, RTSP, MediaMTX internals, signed URLs, storage identifiers, local file paths, raw plates, private media, or raw payloads.
+- Export evidence requests or claims a download token rather than authenticated `GET`/`HEAD` byte streaming.
+- Any protected action lacks required request/audit references or any denial path succeeds.
+- Web-only, legacy, non-mobile, mocked, or local-only behavior is labeled as a live `/api/mobile/v1` pass.
+- Script 7 is executed or marked evidence-pending/passed before push backend implementation exists.
+- Required device classes, redaction, endpoint/load/observability/canary/rollback references, or same-window evidence are missing.
 
-Do not mark UAT passed if any required device class is missing, if screenshots/video are not redacted, if request IDs or audit IDs are missing for protected actions, if endpoint/load/canary/media/push evidence is not linked, or if a denial path succeeds.
-
-## Completion Rule
-
-UAT is complete only when all eight scripts pass on the required Android and iOS device matrix, all artifacts are safe, every protected action has request IDs and audit IDs, no no-go condition appears, and links exist to endpoint, load, canary, media, push, storage/export, and rollback evidence.
+UAT cannot be complete while Script 7 remains an unimplemented release requirement. It may proceed only as a clearly scoped partial run for implemented workflows, and the overall release remains `NO_GO` unless push is implemented and proved or formally removed from mobile v1 scope.

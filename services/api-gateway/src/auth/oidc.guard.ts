@@ -69,9 +69,10 @@ const PUBLIC_PATHS = new Set([
   '/api/healthz',
   '/api/device/bootstrap-cert',
   '/api/legal/public/current',
+  '/api/service-clients/bootstrap-cert',
+  '/api/mobile/v1/auth/config',
   '/api/mobile/v1/auth/login',
   '/api/mobile/v1/auth/refresh',
-  '/api/service-clients/bootstrap-cert',
 ]);
 const INTERNAL_BYPASS_PATHS = new Set([
   '/api/internal/audit',
@@ -243,18 +244,19 @@ export class OidcGuard implements CanActivate {
           path,
         }),
       );
-      await this.certificateStatus?.assertServiceClientCertificateActive(
-        tenantId,
-        clientId,
-        identity.fingerprint,
-      );
+      const permissions =
+        (await this.certificateStatus?.assertServiceClientCertificateActive(
+          tenantId,
+          clientId,
+          identity.fingerprint,
+        )) ?? [];
       req.user = {
         sub: clientId,
         principalType: 'client',
         authnMethod: 'service-client-mtls',
         tenantId,
         roles: ['client'],
-        permissions: [],
+        permissions,
         principalIds: [clientId],
         raw: {},
       };

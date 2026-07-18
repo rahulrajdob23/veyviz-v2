@@ -15,6 +15,7 @@
     "@nestjs/microservices": "^10.4.5",
     "@nestjs/mongoose": "^10.1.0",
     "@veyviz/contracts": "workspace:*",
+    "@veyviz/shared": "workspace:*",
     "mongoose": "^8.18.2",
     "pg": "^8.20.0",
     "reflect-metadata": "^0.2.2",

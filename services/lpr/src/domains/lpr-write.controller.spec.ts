@@ -94,6 +94,29 @@ describe('LprWriteController', () => {
         eventType: 'lpr.vehicle-policy.upsert.requested',
       }),
     );
+    expect(outbox.append).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        eventType: 'lpr.analytics-summary-fact.v1',
+        aggregateType: 'lpr.vehicle-policy',
+        payload: expect.objectContaining({
+          factType: 'lpr.analytics-summary-fact.v1',
+          schemaVersion: 1,
+          sourceService: 'lpr-service',
+          consumerService: 'analytics-service',
+          causationEventId: 'event-1',
+          summary: expect.objectContaining({
+            command: 'lpr.vehicle_policies.upsert',
+            mode: 'restrict',
+          }),
+        }),
+      }),
+    );
+    const summaryFact = (outbox.append.mock.calls[1][0] as { payload: Record<string, unknown> })
+      .payload;
+    expect(JSON.stringify(summaryFact)).not.toContain('MH12AB1234');
+    expect(JSON.stringify(summaryFact)).not.toContain('MH 12 AB 1234');
     expect(authority.upsertVehiclePolicy).toHaveBeenCalledWith({
       tenantId: 'tenant-a',
       plateText: 'MH 12 AB 1234',
@@ -263,6 +286,19 @@ describe('LprWriteController', () => {
         },
       ],
     });
+    expect(outbox.append).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        eventType: 'lpr.analytics-summary-fact.v1',
+        payload: expect.objectContaining({
+          summary: expect.objectContaining({
+            command: 'lpr.recognitions.ingest',
+            materialized: true,
+            visitSessionUpserted: 1,
+          }),
+        }),
+      }),
+    );
     expect(result).toMatchObject({
       accepted: true,
       status: 'pending',

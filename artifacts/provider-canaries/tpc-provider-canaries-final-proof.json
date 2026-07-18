@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "veyviz.provider-canaries.tpc-final.v2",
+  "branch": "codex/tpc-final-integration",
+  "helmRevisionDeployed": 346,
+  "helmRevisionAfterRollbackReforward": 348,
+  "cloudBuild": {
+    "id": "18cd1f11-8a69-4aae-af7b-eb637b6a0750",
+    "service": "alerts-service",
+    "digest": "sha256:0d39422db3f2253ec03b652dea47204443f9101645e81b03bb2bb4f46ca8432a",
+    "status": "SUCCESS"
+  },
+  "reportEmail": {
+    "reportId": "RPT-kgfstudio-20260711T233259-824",
+    "status": "sent",
+    "provider": "smtp",
+    "lastProviderStatus": "accepted",
+    "providerMessageIdPresent": true,
+    "attemptCount": 1,
+    "recipientMasked": true,
+    "passed": true
+  },
+  "alertCanary": {
+    "publicAlertId": "tpc-provider-final-1783815262048",
+    "legacyInternalCorrelationId": "6a52dc5e835f53b1e8b6176d",
+    "publicIdCorrelationDefectFixed": true,
+    "whatsapp": {
+      "provider": "aisensy",
+      "status": "sent",
+      "lastProviderStatus": "accepted",
+      "attemptCount": 1,
+      "recipientMasked": true,
+      "passed": true
+    },
+    "emailBeforeConfigRepair": {
+      "provider": "smtp",
+      "status": "retry_dead",
+      "lastProviderStatus": "auth_failed",
+      "attemptCount": 5,
+      "recipientMasked": true,
+      "passed": false
+    },
+    "smtpAfterConfigRepair": {
+      "nonSendingAuthenticationPreflightPassed": true,
+      "productAlertAcceptanceSendRun": false,
+      "reason": "approved provider-canary send budget exhausted"
+    }
+  },
+  "canaryBudget": {
+    "approvedMaximum": 5,
+    "noFurtherSendsAllowed": true,
+    "note": "durable SMTP retries count against the safety budget"
+  },
+  "webhooksPausedByOwner": true,
+  "forensicsCallbackProven": false,
+  "finalStatus": "PARTIAL",
+  "blockers": [
+    {
+      "id": "ALERT_EMAIL_POST_FIX_ACCEPTANCE_NOT_RUN",
+      "owner": "release-owner",
+      "evidence": "Alerts SMTP authentication now passes, but no post-fix send was allowed after the canary budget was exhausted.",
+      "nextAction": "Authorize a new bounded canary budget in a later run, then create one Product alert and read delivery proof by its public id."
+    },
+    {
+      "id": "WEBHOOK_RECEIVER_PROOF_PAUSED",
+      "owner": "receiver-owner",
+      "evidence": "Owner paused watchlist/topology receiver work.",
+      "nextAction": "Configure receiver verification/auth before resuming canaries."
+    }
+  ],
+  "secretValuesPrinted": false,
+  "rawRecipientsCommitted": false
+}

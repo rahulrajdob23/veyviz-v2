@@ -1,150 +1,38 @@
 import { ClientProxyFactory } from '@nestjs/microservices';
 import { Logger } from '@nestjs/common';
-import type { Model } from 'mongoose';
-import { of } from 'rxjs';
-import { PolicyAuditEntity } from '../models/policy-audit.model';
-import { PolicyAuditService } from './policy-audit.service';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { of, throwError } from 'rxjs';
+import { PolicyAuditService, resolvePolicyAuditTlsOptions } from './policy-audit.service';
 
 jest.mock('@nestjs/microservices', () => ({
-  ClientProxyFactory: {
-    create: jest.fn(),
-  },
-  Transport: {
-    TCP: 'tcp',
-  },
+  ClientProxyFactory: { create: jest.fn() },
+  Transport: { TCP: 'tcp' },
 }));
 
-function makePreviousHashQuery(entryHash?: string) {
-  return {
-    sort: jest.fn().mockReturnThis(),
-    select: jest.fn().mockReturnThis(),
-    lean: jest.fn().mockReturnThis(),
-    exec: jest.fn().mockResolvedValue(entryHash ? { entryHash } : null),
-  };
-}
+describe('PolicyAuditService topology compatibility client', () => {
+  const send = jest.fn();
+  const close = jest.fn();
 
-type AuditModelMock = Partial<Record<'create' | 'find' | 'findOne', jest.Mock>>;
-
-function createService(auditModel: AuditModelMock) {
-  return new PolicyAuditService(auditModel as unknown as Model<PolicyAuditEntity>);
-}
-
-describe('PolicyAuditService', () => {
   beforeEach(() => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-04-09T08:00:00.000Z'));
+    jest.clearAllMocks();
+    process.env.INTERNAL_SERVICE_TOKEN = 'unit-test-token';
+    process.env.INTERNAL_SERVICE_TLS_ENABLED = 'false';
+    (ClientProxyFactory.create as jest.Mock).mockReturnValue({ send, close });
+    send.mockReturnValue(of({ ok: true }));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
-    delete process.env.POLICY_AUDIT_RETENTION_DAYS;
-    delete process.env.POLICY_AUDIT_TRAFFIC_SWITCHED;
     delete process.env.INTERNAL_SERVICE_TOKEN;
     delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    delete process.env.INTERNAL_SERVICE_TLS_ENABLED;
+    delete process.env.INTERNAL_SERVICE_CA_CERT_FILE;
+    delete process.env.POLICY_AUDIT_RPC_ATTEMPTS;
   });
 
-  it('persists the audit record and emits a structured stdout event for Loki', async () => {
-    const create = jest.fn().mockResolvedValue(undefined);
-    const auditModel: AuditModelMock = {
-      findOne: jest.fn().mockReturnValue(makePreviousHashQuery('prev-hash')),
-      create,
-    };
-    const service = createService(auditModel);
-    const stdoutSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
-
-    await service.record({
-      tenantId: 'tenant-a',
-      actorId: 'user-1',
-      action: 'auth.bearer.reject',
-      decision: 'deny',
-      reason: 'invalid_token',
-      context: { path: '/api/cameras', method: 'GET' },
-      writeSource: 'api-gateway',
-      requestId: 'req-123',
-      sourceIp: '203.0.113.9',
-      userAgent: 'jest',
-    });
-
-    expect(auditModel.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        actorId: 'user-1',
-        action: 'auth.bearer.reject',
-        decision: 'deny',
-        reason: 'invalid_token',
-        context: { path: '/api/cameras', method: 'GET' },
-        writeSource: 'api-gateway',
-        requestId: 'req-123',
-        sourceIp: '203.0.113.9',
-        userAgent: 'jest',
-        prevHash: 'prev-hash',
-        expiresAt: new Date('2027-04-09T08:00:00.000Z'),
-      }),
-    );
-
-    const createPayload = create.mock.calls[0][0];
-    const stdoutLine = stdoutSpy.mock.calls[0]?.[0];
-    expect(typeof stdoutLine).toBe('string');
-    const parsed = JSON.parse((stdoutLine as string).trim());
-
-    expect(parsed).toMatchObject({
-      event: 'security.audit',
-      schemaVersion: 1,
-      recordedAt: '2026-04-09T08:00:00.000Z',
-      expiresAt: '2027-04-09T08:00:00.000Z',
-      tenantId: 'tenant-a',
-      actorId: 'user-1',
-      action: 'auth.bearer.reject',
-      decision: 'deny',
-      reason: 'invalid_token',
-      context: { path: '/api/cameras', method: 'GET' },
-      writeSource: 'api-gateway',
-      requestId: 'req-123',
-      sourceIp: '203.0.113.9',
-      userAgent: 'jest',
-      prevHash: 'prev-hash',
-      entryHash: createPayload.entryHash,
-    });
-  });
-
-  it('does not fail the audit write if stdout emission fails', async () => {
-    const auditModel: AuditModelMock = {
-      findOne: jest.fn().mockReturnValue(makePreviousHashQuery()),
-      create: jest.fn().mockResolvedValue(undefined),
-    };
-    const service = createService(auditModel);
-    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-
-    jest.spyOn(process.stdout, 'write').mockImplementation(() => {
-      throw new Error('stdout unavailable');
-    });
-
-    await expect(
-      service.record({
-        tenantId: 'tenant-a',
-        actorId: 'user-1',
-        action: 'iam.permission.enforce',
-        decision: 'allow',
-      }),
-    ).resolves.toBeUndefined();
-
-    expect(auditModel.create).toHaveBeenCalledTimes(1);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('policy audit stdout emit failed: stdout unavailable'),
-    );
-  });
-
-  it('forwards audit writes to policy-audit-service when traffic switch is enabled', async () => {
-    process.env.POLICY_AUDIT_TRAFFIC_SWITCHED = 'true';
-    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
-    const send = jest.fn().mockReturnValue(of({ ok: true }));
-    (ClientProxyFactory.create as jest.Mock).mockReturnValue({ send });
-    const auditModel: AuditModelMock = {
-      findOne: jest.fn(),
-      create: jest.fn(),
-    };
-
-    const service = createService(auditModel);
+  it('always records through policy-audit-service', async () => {
+    const service = new PolicyAuditService();
     await service.record({
       tenantId: 'tenant-a',
       actorId: 'user-1',
@@ -153,42 +41,107 @@ describe('PolicyAuditService', () => {
       requestId: 'req-1',
     });
 
-    expect(auditModel.create).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledWith(
       { cmd: 'policy-audit.record' },
       expect.objectContaining({
         tenantId: 'tenant-a',
-        internalToken: 'test-internal-token',
+        internalToken: 'unit-test-token',
         body: expect.objectContaining({
           actorId: 'user-1',
           action: 'iam.permission.enforce',
           decision: 'allow',
         }),
-        requestId: 'req-1',
       }),
     );
   });
 
-  it('forwards audit list reads to policy-audit-service when traffic switch is enabled', async () => {
-    process.env.POLICY_AUDIT_TRAFFIC_SWITCHED = 'true';
-    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
-    const send = jest.fn().mockReturnValue(of({ data: [] }));
-    (ClientProxyFactory.create as jest.Mock).mockReturnValue({ send });
-    const auditModel: AuditModelMock = {
-      find: jest.fn(),
-    };
+  it('preserves tenant and action filters for owner reads', async () => {
+    send.mockReturnValue(of({ data: [] }));
+    const service = new PolicyAuditService();
+    await service.listByActions('tenant-a', ['iam.', 'device.'], 25, 'user-1');
 
-    const service = createService(auditModel);
-    await expect(service.list('tenant-a', 25)).resolves.toEqual({ data: [] });
-
-    expect(auditModel.find).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledWith(
-      { cmd: 'policy-audit.list' },
+      { cmd: 'policy-audit.list-by-actions' },
       expect.objectContaining({
         tenantId: 'tenant-a',
-        internalToken: 'test-internal-token',
+        actionPrefixes: ['iam.', 'device.'],
+        actorId: 'user-1',
         query: { limit: 25 },
       }),
     );
+  });
+
+  it('reconnects and retries after a stale TCP connection closes', async () => {
+    process.env.POLICY_AUDIT_RPC_ATTEMPTS = '2';
+    const firstSend = jest.fn().mockReturnValue(throwError(() => new Error('Connection closed')));
+    const firstClose = jest.fn();
+    const secondSend = jest.fn().mockReturnValue(of({ ok: true }));
+    (ClientProxyFactory.create as jest.Mock)
+      .mockReturnValueOnce({ send: firstSend, close: firstClose })
+      .mockReturnValueOnce({ send: secondSend, close: jest.fn() });
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const service = new PolicyAuditService();
+
+    await expect(
+      service.record({
+        tenantId: 'tenant-a',
+        actorId: 'user-1',
+        action: 'camera.lnpr.update',
+        decision: 'allow',
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    expect(firstClose).toHaveBeenCalledTimes(1);
+    expect(ClientProxyFactory.create).toHaveBeenCalledTimes(2);
+    expect(secondSend).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith(
+      'policy-audit RPC policy-audit.record failed; reconnecting before retry 2/2',
+    );
+  });
+
+  it('uses the mounted internal CA for the policy-audit TLS transport', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'topology-policy-audit-tls-'));
+    const caPath = join(directory, 'internal-http-ca.crt');
+    writeFileSync(caPath, 'test-ca');
+
+    try {
+      expect(
+        resolvePolicyAuditTlsOptions(
+          {
+            INTERNAL_SERVICE_TLS_ENABLED: 'true',
+            INTERNAL_SERVICE_CA_CERT_FILE: caPath,
+          },
+          'policy-audit-service',
+        ),
+      ).toEqual({
+        ca: [Buffer.from('test-ca')],
+        minVersion: 'TLSv1.2',
+        rejectUnauthorized: true,
+        servername: 'policy-audit-service',
+      });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('fails closed when TLS is enabled without a readable CA', () => {
+    expect(() =>
+      resolvePolicyAuditTlsOptions({
+        INTERNAL_SERVICE_TLS_ENABLED: 'true',
+        INTERNAL_SERVICE_CA_CERT_FILE: 'missing-policy-audit-ca.crt',
+      }),
+    ).toThrow('policy-audit CA certificate is missing or unreadable');
+  });
+
+  it('has no traffic-switch fallback and fails closed without service credentials', async () => {
+    delete process.env.INTERNAL_SERVICE_TOKEN;
+    process.env.POLICY_AUDIT_TRAFFIC_SWITCHED = 'false';
+    const service = new PolicyAuditService();
+
+    await expect(service.list('tenant-a')).rejects.toThrow(
+      'INTERNAL_SERVICE_TOKEN is required for policy-audit service calls.',
+    );
+    expect(send).not.toHaveBeenCalled();
+    delete process.env.POLICY_AUDIT_TRAFFIC_SWITCHED;
   });
 });

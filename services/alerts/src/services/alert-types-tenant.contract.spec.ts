@@ -221,6 +221,11 @@ function buildMockModel({
 
   MockModel.findOneAndUpdate = findOneAndUpdate;
   MockModel.findOneAndDelete = findOneAndDelete;
+  MockModel.findOne = jest.fn().mockReturnValue({
+    lean: jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+  });
   MockModel.updateOne = jest.fn().mockResolvedValue({ upsertedCount: 1 });
   MockModel.find =
     find ??

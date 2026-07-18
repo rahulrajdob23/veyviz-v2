@@ -1,0 +1,1250 @@
+[CmdletBinding()]
+param(
+  [ValidateSet('All', 'BootstrapState', 'Foundation', 'Builds', 'Runtime', 'Edge', 'Dns', 'Certificates')]
+  [string[]]$Phase = @('All'),
+  [ValidateSet('Plan', 'ApplyApprovedPlan')]
+  [string]$TerraformAction = 'Plan',
+  [string]$ApprovedPlanDigest = '',
+  [string]$PlanStorePath = '',
+  [string]$PrivateConfigPath = '',
+  [string]$RunId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'),
+  [string]$BuildTag = '',
+  [string]$DeclaredSourceRemote = 'origin',
+  [string]$DeclaredSourceRepository = 'https://github.com/accumenbridge/veyviz_Phase2_k8s_tenant_provision_flow.git',
+  [ValidateRange(1, 240)]
+  [int]$CertificatePollAttempts = 40,
+  [ValidateRange(1, 300)]
+  [int]$CertificatePollIntervalSeconds = 30,
+  [switch]$Execute,
+  [switch]$DryRun,
+  [switch]$AllowOrchestratorOnlyResume,
+  [switch]$AllowInfrastructureOnlyResume
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2.0
+
+if ($Execute -and $DryRun) {
+  throw 'Choose either -Execute or -DryRun, not both.'
+}
+
+$preview = -not $Execute
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$project = 'veyviz-product'
+$region = 'asia-south1'
+$cluster = 'veyviz-product-gke-asia-south1'
+$namespace = 'veyviz-product'
+$release = 'veyviz-product'
+$registry = 'asia-south1-docker.pkg.dev/veyviz-product/veyviz'
+$stateBucket = 'veyviz-tfstate-veyviz-product'
+$bootstrapDir = Join-Path $repoRoot 'deploy\terraform\bootstrap-state'
+$terraformDir = Join-Path $repoRoot 'deploy\terraform\envs\prod'
+$backendPath = Join-Path $terraformDir 'backend-veyviz-product.hcl'
+$tfvarsPath = Join-Path $repoRoot 'deploy\config\tenants\veyviz-product.premium-shared-cost.tfvars.json'
+$chartPath = Join-Path $repoRoot 'deploy\helm\veyviz-hub'
+$baseValuesPath = Join-Path $chartPath 'values.yaml'
+$productValuesPath = Join-Path $chartPath 'veyviz-product-premium-shared-cost.yaml'
+$tailscaleChartPath = Join-Path $repoRoot 'deploy\helm\tailscale-operator'
+$tailscaleValuesPath = Join-Path $tailscaleChartPath 'values.yaml'
+$firstPartyCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.images.yaml'
+$externalCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.external-images.yaml'
+$signingCloudBuildConfigPath = Join-Path $repoRoot 'cloudbuild.sign-image.yaml'
+$gcloudCommand = if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) { 'gcloud.cmd' } else { 'gcloud' }
+
+$phaseOrder = @('BootstrapState', 'Foundation', 'Builds', 'Runtime', 'Edge', 'Dns', 'Certificates')
+$selectedPhases = if ($Phase -contains 'All') {
+  $phaseOrder
+} else {
+  @($phaseOrder | Where-Object { $Phase -contains $_ })
+}
+
+if ($RunId -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$' -or $RunId.Contains('..')) {
+  throw 'RunId must be 1-80 safe filename characters and cannot contain "..".'
+}
+if (-not $BuildTag) {
+  $BuildTag = "greenfield-$($RunId.ToLowerInvariant())"
+}
+if ($BuildTag.Length -gt 128 -or $BuildTag -notmatch '^[A-Za-z0-9_][A-Za-z0-9_.-]*$') {
+  throw 'BuildTag is not a valid container tag.'
+}
+
+$artifactDir = Join-Path $repoRoot "artifacts\deploy\veyviz-product-greenfield\$RunId"
+$planStoreRoot = if ($PlanStorePath) {
+  [System.IO.Path]::GetFullPath($PlanStorePath)
+} else {
+  Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "Veyviz\release-plans\$RunId"
+}
+$repoPrefix = $repoRoot.TrimEnd('\') + '\'
+if ($planStoreRoot.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+  throw 'PlanStorePath must be outside the Git repository because saved plans can contain sensitive values.'
+}
+$bootstrapPlanEvidencePath = Join-Path $artifactDir 'bootstrap-state.plan.txt'
+$foundationPlanEvidencePath = Join-Path $artifactDir 'foundation-no-edge.plan.txt'
+$edgePlanEvidencePath = Join-Path $artifactDir 'edge.plan.txt'
+$bootstrapPlanMetadataPath = Join-Path $artifactDir 'bootstrap-state.plan.json'
+$foundationPlanMetadataPath = Join-Path $artifactDir 'foundation-no-edge.plan.json'
+$edgePlanMetadataPath = Join-Path $artifactDir 'edge.plan.json'
+$runManifestPath = Join-Path $artifactDir 'release-run.json'
+$dnsHandoffPath = Join-Path $artifactDir 'dns-handoff.json'
+$certificateProofPath = Join-Path $artifactDir 'certificate-status-proof.json'
+$helmStatusPath = Join-Path $artifactDir 'helm-release-status.json'
+$firstPartyBuildPath = Join-Path $artifactDir 'cloudbuild-first-party.json'
+$externalBuildPath = Join-Path $artifactDir 'cloudbuild-external.json'
+$externalEvidencePath = Join-Path $artifactDir 'external-image-evidence.json'
+$signingManifestPath = Join-Path $artifactDir 'image-signing-manifest.json'
+$signingEvidenceDir = Join-Path $artifactDir 'image-signing-builds'
+$signingSummaryPath = Join-Path $artifactDir 'image-signing-summary.json'
+$tailscaleImageOverlayPath = Join-Path $artifactDir 'tailscale-image-digests.values.yaml'
+$tailscaleRuntimePath = Join-Path $artifactDir 'terraform-tailscale-runtime-values.json'
+$tailscaleRuntimeOverlayPath = Join-Path $artifactDir 'tailscale-runtime.values.yaml'
+$terraformRuntimePath = Join-Path $artifactDir 'terraform-helm-runtime-values.json'
+$runtimeOverlayPath = Join-Path $artifactDir 'terraform-runtime.values.yaml'
+$imageOverlayPath = Join-Path $artifactDir 'image-digests.values.yaml'
+
+if ($Execute -and $Phase -contains 'All') {
+  throw 'Execute requires exactly one explicit phase; -Phase All is preview-only.'
+}
+if ($Execute -and @($selectedPhases).Count -ne 1) {
+  throw 'Execute requires exactly one explicit phase per invocation so Terraform approval gates and operator handoffs cannot be bypassed.'
+}
+$selectedTerraformPhases = @($selectedPhases | Where-Object { $_ -in @('BootstrapState', 'Foundation', 'Edge') })
+if ($TerraformAction -eq 'ApplyApprovedPlan' -and $selectedTerraformPhases.Count -ne 1) {
+  throw 'ApplyApprovedPlan requires exactly one of BootstrapState, Foundation, or Edge.'
+}
+if ($TerraformAction -eq 'Plan' -and $ApprovedPlanDigest) {
+  throw 'ApprovedPlanDigest is valid only with -TerraformAction ApplyApprovedPlan.'
+}
+
+$allowedRuntimeSecretNames = @(
+  'veyviz-product-premium-cell-alerts-aisensy-api-campaign-key',
+  'veyviz-product-premium-cell-alerts-smtp-password',
+  'veyviz-product-premium-cell-alerts-twilio-auth-token',
+  'veyviz-product-premium-cell-forensics-processor-bearer-token',
+  'veyviz-product-premium-cell-keycloak-smtp-password',
+  'veyviz-product-premium-cell-reports-smtp-pass',
+  'veyviz-product-premium-cell-reports-smtp-user',
+  'veyviz-product-premium-cell-reports-summary-llm-api-key'
+)
+$requiredRuntimeSecretNames = @(
+  'veyviz-product-premium-cell-alerts-aisensy-api-campaign-key',
+  'veyviz-product-premium-cell-alerts-smtp-password',
+  'veyviz-product-premium-cell-keycloak-smtp-password',
+  'veyviz-product-premium-cell-reports-smtp-pass',
+  'veyviz-product-premium-cell-reports-smtp-user'
+)
+$tailscaleOAuthClientIdSecret = 'veyviz-product-premium-cell-tailscale-oauth-client-id'
+$tailscaleOAuthClientSecretSecret = 'veyviz-product-premium-cell-tailscale-oauth-client-secret'
+
+function Format-CommandArgument {
+  param([string]$Value)
+  if ($Value -match '[\s"]') {
+    return '"' + ($Value -replace '"', '\"') + '"'
+  }
+  return $Value
+}
+
+function Write-PlannedCommand {
+  param(
+    [string]$Stage,
+    [string]$FilePath,
+    [string[]]$Arguments
+  )
+  $rendered = @($Arguments | ForEach-Object { Format-CommandArgument $_ }) -join ' '
+  Write-Output "[DRY-RUN][$Stage] $FilePath $rendered"
+}
+
+function Invoke-NativeCommand {
+  param(
+    [string]$Stage,
+    [string]$FilePath,
+    [string[]]$Arguments,
+    [string[]]$DisplayArguments = $Arguments
+  )
+  if ($preview) {
+    Write-PlannedCommand -Stage $Stage -FilePath $FilePath -Arguments $DisplayArguments
+    return
+  }
+  & $FilePath @Arguments
+  if ($LASTEXITCODE -ne 0) {
+    throw "$Stage failed while running $FilePath (exit $LASTEXITCODE)."
+  }
+}
+
+function Invoke-NativeCapture {
+  param(
+    [string]$Stage,
+    [string]$FilePath,
+    [string[]]$Arguments,
+    [string]$OutputPath,
+    [string[]]$DisplayArguments = $Arguments
+  )
+  if ($preview) {
+    Write-PlannedCommand -Stage $Stage -FilePath $FilePath -Arguments $DisplayArguments
+    Write-Output "[DRY-RUN][$Stage] write safe output to $OutputPath"
+    return
+  }
+  $output = & $FilePath @Arguments
+  $exitCode = $LASTEXITCODE
+  if ($exitCode -ne 0) {
+    throw "$Stage failed while running $FilePath (exit $exitCode)."
+  }
+  $encoding = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText(
+    $OutputPath,
+    ($output -join [Environment]::NewLine),
+    $encoding
+  )
+}
+
+function Get-NativeValue {
+  param(
+    [string]$Stage,
+    [string]$FilePath,
+    [string[]]$Arguments
+  )
+  if ($preview) {
+    Write-PlannedCommand -Stage $Stage -FilePath $FilePath -Arguments $Arguments
+    return $null
+  }
+  $output = & $FilePath @Arguments
+  if ($LASTEXITCODE -ne 0) {
+    throw "$Stage failed while running $FilePath (exit $LASTEXITCODE)."
+  }
+  return ($output -join [Environment]::NewLine).Trim()
+}
+
+function Write-SafeJson {
+  param([string]$Path, [object]$Value)
+  $encoding = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText($Path, (($Value | ConvertTo-Json -Depth 12) + [Environment]::NewLine), $encoding)
+}
+
+function Get-Sha256Digest {
+  param([string]$Path)
+  return 'sha256:' + (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Get-TextSha256Digest {
+  param([string]$Value)
+  $algorithm = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($Value)
+    return 'sha256:' + ([System.BitConverter]::ToString($algorithm.ComputeHash($bytes))).Replace('-', '').ToLowerInvariant()
+  } finally {
+    $algorithm.Dispose()
+  }
+}
+
+function Get-ReleaseConfigSnapshot {
+  $paths = [System.Collections.Generic.List[string]]::new()
+  foreach ($path in @($PSCommandPath, $firstPartyCloudBuildConfigPath, $externalCloudBuildConfigPath,
+      $signingCloudBuildConfigPath, $tfvarsPath, $backendPath)) {
+    $paths.Add((Resolve-Path -LiteralPath $path).Path)
+  }
+  foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, $chartPath, $tailscaleChartPath)) {
+    foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
+        $_.Extension -in @('.tf', '.hcl', '.yaml', '.yml')
+      }) {
+      $paths.Add($file.FullName)
+    }
+  }
+  $entries = @($paths | Sort-Object -Unique | ForEach-Object {
+      [pscustomobject]@{
+        path = $_.Substring($repoRoot.Length + 1).Replace('\', '/')
+        sha256 = Get-Sha256Digest -Path $_
+      }
+    })
+  $canonical = @($entries | ForEach-Object { "$($_.path)=$($_.sha256)" }) -join "`n"
+  return [pscustomobject]@{ digest = Get-TextSha256Digest -Value $canonical; files = $entries }
+}
+
+function Get-SourceProvenance {
+  param([switch]$RequirePushed)
+  if ($preview) {
+    return [pscustomobject]@{
+      commit = '<HEAD>'; branch = '<current-branch>'; remote = $DeclaredSourceRemote
+      remoteUrl = $DeclaredSourceRepository; upstream = "${DeclaredSourceRemote}/<current-branch>"
+      upstreamCommit = '<remote-commit>'; clean = $true; pushedReachable = $RequirePushed.IsPresent
+    }
+  }
+
+  $dirty = Get-NativeValue -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
+    '-C', $repoRoot, 'status', '--porcelain=v1', '--untracked-files=all'
+  )
+  $commit = Get-NativeValue -Stage 'SourceProvenance' -FilePath 'git' -Arguments @('-C', $repoRoot, 'rev-parse', 'HEAD')
+  $branch = Get-NativeValue -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
+    '-C', $repoRoot, 'symbolic-ref', '--quiet', '--short', 'HEAD'
+  )
+  $remoteUrl = Get-NativeValue -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
+    '-C', $repoRoot, 'remote', 'get-url', $DeclaredSourceRemote
+  )
+  $upstreamLines = & git -C $repoRoot rev-parse '--abbrev-ref' '--symbolic-full-name' '@{upstream}' 2>$null
+  $upstream = if ($LASTEXITCODE -eq 0) { ($upstreamLines -join '').Trim() } else { '' }
+  $upstreamCommit = ''
+  $pushedReachable = $false
+
+  if ($RequirePushed) {
+    if ($dirty) { throw 'Builds requires a clean committed worktree so image provenance is reproducible.' }
+    if ($remoteUrl.TrimEnd('/') -ne $DeclaredSourceRepository.TrimEnd('/')) {
+      throw "Builds requires declared remote $DeclaredSourceRemote to resolve to $DeclaredSourceRepository; found $remoteUrl."
+    }
+    if (-not $upstream -or -not $upstream.StartsWith("$DeclaredSourceRemote/", [System.StringComparison]::Ordinal)) {
+      throw "Builds requires the current branch to track the declared remote $DeclaredSourceRemote."
+    }
+    Invoke-NativeCommand -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
+      '-C', $repoRoot, 'fetch', '--quiet', '--prune', $DeclaredSourceRemote
+    )
+    $upstreamCommit = Get-NativeValue -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
+      '-C', $repoRoot, 'rev-parse', $upstream
+    )
+    & git -C $repoRoot merge-base --is-ancestor $commit $upstreamCommit
+    if ($LASTEXITCODE -ne 0) {
+      throw "Builds refuses HEAD $commit because it is not pushed/reachable from $upstream at the declared origin."
+    }
+    $pushedReachable = $true
+  } elseif ($upstream) {
+    $upstreamCommitLines = & git -C $repoRoot rev-parse $upstream 2>$null
+    if ($LASTEXITCODE -eq 0) { $upstreamCommit = ($upstreamCommitLines -join '').Trim() }
+  }
+
+  return [pscustomobject]@{
+    commit = $commit; branch = $branch; remote = $DeclaredSourceRemote; remoteUrl = $remoteUrl
+    upstream = $upstream; upstreamCommit = $upstreamCommit; clean = -not [bool]$dirty
+    pushedReachable = $pushedReachable
+  }
+}
+
+function Update-ReleaseRunManifest {
+  if ($preview) { return }
+  $artifactRecords = @(
+    Get-ChildItem -LiteralPath $artifactDir -Recurse -File -ErrorAction SilentlyContinue |
+      Where-Object { $_.FullName -ne $runManifestPath } | Sort-Object FullName | ForEach-Object {
+        [pscustomobject]@{
+          path = $_.FullName.Substring($artifactDir.Length + 1).Replace('\', '/')
+          sha256 = Get-Sha256Digest -Path $_.FullName
+        }
+      }
+  )
+  Write-SafeJson -Path $runManifestPath -Value ([ordered]@{
+      schemaVersion = 1; runId = $RunId
+      target = [ordered]@{ project = $project; region = $region; cluster = $cluster; namespace = $namespace }
+      source = $script:sourceProvenance; executor = $script:executorProvenance
+      config = $script:releaseConfigSnapshot; artifacts = $artifactRecords
+      updatedAt = (Get-Date).ToUniversalTime().ToString('o')
+    })
+}
+
+function Assert-OrchestratorOnlyResume {
+  param($Existing, $CurrentSource, $CurrentConfig)
+
+  if ($AllowOrchestratorOnlyResume -and $AllowInfrastructureOnlyResume) {
+    throw 'Choose only one guarded Runtime resume mode.'
+  }
+  if (-not $AllowOrchestratorOnlyResume -and -not $AllowInfrastructureOnlyResume) {
+    throw 'RunId resume refused because source commit or release configuration hashes changed.'
+  }
+  if (@($selectedPhases).Count -ne 1 -or @($selectedPhases)[0] -ne 'Runtime') {
+    throw 'AllowOrchestratorOnlyResume is permitted only for the Runtime phase.'
+  }
+
+  $pushedSource = Get-SourceProvenance -RequirePushed
+  if ($pushedSource.commit -ne $CurrentSource.commit) {
+    throw 'Orchestrator-only resume could not verify the current pushed commit.'
+  }
+  & git -C $repoRoot merge-base --is-ancestor $Existing.source.commit $CurrentSource.commit
+  if ($LASTEXITCODE -ne 0) {
+    throw 'Orchestrator-only resume requires the image source commit to be an ancestor of the executor commit.'
+  }
+
+  $allowedChanges = @(
+    'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1',
+    'tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs'
+  )
+  if ($AllowInfrastructureOnlyResume) {
+    $allowedChanges += @(
+      'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
+      'deploy/terraform/envs/prod/main.tf',
+      'deploy/terraform/envs/prod/variables.tf',
+      'deploy/terraform/modules/tenant-cell/main.tf',
+      'deploy/terraform/modules/tenant-cell/variables.tf',
+      'tools/deploy/validate-veyviz-product-greenfield-config.mjs',
+      'tools/deploy/validate-veyviz-product-greenfield-config.test.mjs'
+    )
+  }
+  $changedPaths = @(
+    & git -C $repoRoot diff --name-only "$($Existing.source.commit)..$($CurrentSource.commit)" --
+  )
+  if ($LASTEXITCODE -ne 0) {
+    throw 'Orchestrator-only resume could not compare source commits.'
+  }
+  $unexpectedChanges = @($changedPaths | Where-Object { $_ -and $_ -notin $allowedChanges })
+  if ($unexpectedChanges.Count -gt 0) {
+    throw "Orchestrator-only resume found non-orchestrator source changes: $($unexpectedChanges -join ', ')."
+  }
+
+  $orchestratorPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
+  $excludedReleaseInputs = @($orchestratorPath)
+  if ($AllowInfrastructureOnlyResume) {
+    $excludedReleaseInputs += @(
+      'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json'
+    )
+  }
+  $existingFiles = @($Existing.config.files.GetEnumerator() | Where-Object {
+      $_.path -notin $excludedReleaseInputs -and
+      (-not $AllowInfrastructureOnlyResume -or -not $_.path.StartsWith('deploy/terraform/'))
+    })
+  $currentFiles = @($CurrentConfig.files.GetEnumerator() | Where-Object {
+      $_.path -notin $excludedReleaseInputs -and
+      (-not $AllowInfrastructureOnlyResume -or -not $_.path.StartsWith('deploy/terraform/'))
+    })
+  if ($existingFiles.Count -ne $currentFiles.Count) {
+    throw 'Orchestrator-only resume found a declarative release file set change.'
+  }
+  foreach ($existingFile in $existingFiles) {
+    $currentMatch = @($currentFiles | Where-Object { $_.path -eq $existingFile.path })
+    if ($currentMatch.Count -ne 1 -or $currentMatch[0].sha256 -ne $existingFile.sha256) {
+      throw "Orchestrator-only resume found changed release input $($existingFile.path)."
+    }
+  }
+}
+
+function Initialize-ReleaseRun {
+  $currentSource = Get-SourceProvenance
+  $currentConfig = Get-ReleaseConfigSnapshot
+  $script:sourceProvenance = $currentSource
+  $script:executorProvenance = $currentSource
+  $script:releaseConfigSnapshot = $currentConfig
+  if ($preview) { return }
+  if (Test-Path -LiteralPath $runManifestPath) {
+    $existing = Get-Content -LiteralPath $runManifestPath -Raw | ConvertFrom-Json
+    if ($existing.source.commit -ne $currentSource.commit -or
+        $existing.config.digest -ne $currentConfig.digest) {
+      Assert-OrchestratorOnlyResume -Existing $existing -CurrentSource $currentSource -CurrentConfig $currentConfig
+      $script:sourceProvenance = $existing.source
+      $script:releaseConfigSnapshot = $existing.config
+    }
+  }
+  Update-ReleaseRunManifest
+}
+function Get-HelmMongoState {
+  if ($preview) {
+    return [pscustomobject]@{ Exists = $false; Phase = ''; NetworkMode = '' }
+  }
+
+  # A missing release is the expected greenfield state. PowerShell 5.1 turns
+  # native stderr into a terminating error while the script preference is Stop,
+  # so relax it only for this existence probe and restore it immediately.
+  $previousErrorActionPreference = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = 'Continue'
+    $null = & helm status $release '--namespace' $namespace '--output' 'json' 2>$null
+    $statusExitCode = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+  }
+  if ($statusExitCode -ne 0) {
+    return [pscustomobject]@{ Exists = $false; Phase = ''; NetworkMode = '' }
+  }
+  $rawValues = & helm get values $release '--namespace' $namespace '--output' 'json'
+  if ($LASTEXITCODE -ne 0) {
+    throw 'Runtime could not inspect the existing Helm release values.'
+  }
+  $values = ($rawValues -join [Environment]::NewLine) | ConvertFrom-Json
+  $phase = [string]$values.mongodb.auth.phase
+  $networkMode = [string]$values.mongodb.networkPolicy.mode
+  return [pscustomobject]@{
+    Exists = $true
+    Phase = $phase
+    NetworkMode = $networkMode
+  }
+}
+
+function Write-HelmConvergenceEvidence {
+  if ($preview) {
+    Write-PlannedCommand -Stage 'Runtime' -FilePath 'helm' -Arguments @(
+      'status', $release, '--namespace', $namespace, '--output', 'json'
+    )
+    Write-Output "[DRY-RUN][Runtime] write redacted Helm convergence status to $helmStatusPath"
+    return
+  }
+
+  $rawStatus = Get-NativeValue -Stage 'Runtime' -FilePath 'helm' -Arguments @(
+    'status', $release, '--namespace', $namespace, '--output', 'json'
+  )
+  $statusDocument = $rawStatus | ConvertFrom-Json
+  $status = ([string]$statusDocument.info.status).ToLowerInvariant()
+  $statusRelease = [string]$statusDocument.name
+  $statusNamespace = [string]$statusDocument.namespace
+  if ($statusRelease -ne $release -or $statusNamespace -ne $namespace) {
+    throw 'Runtime Helm status returned an unexpected release or namespace.'
+  }
+
+  # Retain only convergence metadata. Raw Helm status can include notes,
+  # rendered manifests, hooks, and values that do not belong in evidence.
+  Write-SafeJson -Path $helmStatusPath -Value ([ordered]@{
+      schemaVersion = 1; runId = $RunId
+      sourceCommit = $script:sourceProvenance.commit
+      configDigest = $script:releaseConfigSnapshot.digest
+      command = @('helm', 'status', $release, '--namespace', $namespace, '--output', 'json')
+      release = $statusRelease; namespace = $statusNamespace
+      revision = [int]$statusDocument.version; status = $status
+      complete = $status -eq 'deployed'
+      observedAt = (Get-Date).ToUniversalTime().ToString('o')
+    })
+  if ($status -ne 'deployed') {
+    throw "Runtime Helm release did not converge to deployed; observed $status."
+  }
+}
+
+function Assert-Tool {
+  param([string]$Name)
+  if (-not $preview -and -not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+    throw "Required command is unavailable: $Name"
+  }
+}
+
+function Assert-Artifact {
+  param([string]$Path, [string]$Description)
+  if (-not $preview -and -not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    throw "Missing $Description at $Path. Re-run the prerequisite phase with the same RunId."
+  }
+}
+
+function Test-PlaceholderValue {
+  param([object]$Value)
+  if ($Value -isnot [string]) { return $true }
+  $trimmed = $Value.Trim()
+  if (-not $trimmed) { return $true }
+  return $trimmed -match '^(<[^>]+>|CHANGE[_-]?ME|CHANGEME|TODO)$'
+}
+
+function Read-PrivateConfig {
+  param([string]$Path)
+  if (-not $Path) {
+    throw 'PrivateConfigPath is required for Foundation, Runtime, and Edge phases.'
+  }
+  $resolvedPath = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
+  $repoPrefix = $repoRoot.TrimEnd('\') + '\'
+  if ($resolvedPath.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw 'PrivateConfigPath must be outside the Git repository.'
+  }
+
+  try {
+    $config = Get-Content -LiteralPath $resolvedPath -Raw | ConvertFrom-Json
+  } catch {
+    throw 'PrivateConfigPath must contain valid JSON.'
+  }
+
+  $tailscaleProperty = $config.PSObject.Properties['tailscale']
+  $tailscale = if ($null -eq $tailscaleProperty) { $null } else { $tailscaleProperty.Value }
+  if ($null -eq $tailscale) {
+    $tailscale = [pscustomobject]@{
+      clientId = $config.PSObject.Properties['_tailscaleOAuthClientId'].Value
+      clientSecret = $config.PSObject.Properties['_tailscaleOAuthClientSecret'].Value
+    }
+  }
+  foreach ($field in @('clientId', 'clientSecret')) {
+    $property = $tailscale.PSObject.Properties[$field]
+    if ($null -eq $property -or (Test-PlaceholderValue $property.Value)) {
+      throw "Private config tailscale.$field must be a non-empty, non-placeholder string."
+    }
+  }
+
+  $overridesProperty = $config.PSObject.Properties['runtimeSecretValueOverrides']
+  $overrides = if ($null -eq $overridesProperty) { $null } else { $overridesProperty.Value }
+  if ($null -eq $overrides) {
+    $flatOverrides = [ordered]@{}
+    foreach ($name in $allowedRuntimeSecretNames) {
+      $property = $config.PSObject.Properties[$name]
+      if ($null -ne $property -and -not (Test-PlaceholderValue $property.Value)) {
+        $flatOverrides[$name] = $property.Value
+      }
+    }
+    $overrides = [pscustomobject]$flatOverrides
+  }
+  $actualNames = @($overrides.PSObject.Properties.Name)
+  $unknownNames = @($actualNames | Where-Object { $allowedRuntimeSecretNames -notcontains $_ })
+  if ($unknownNames.Count -gt 0) {
+    throw "Private config contains unsupported runtime secret names: $($unknownNames -join ', ')"
+  }
+  foreach ($name in $requiredRuntimeSecretNames) {
+    $property = $overrides.PSObject.Properties[$name]
+    if ($null -eq $property -or (Test-PlaceholderValue $property.Value)) {
+      throw "Private config runtime secret $name must be a non-empty, non-placeholder string."
+    }
+  }
+
+  $versionsProperty = $config.PSObject.Properties['runtimeSecretValueOverrideVersions']
+  $versions = if ($null -eq $versionsProperty) {
+    [pscustomobject]([ordered]@{})
+  } else {
+    $versionsProperty.Value
+  }
+  $normalizedVersions = [ordered]@{}
+  foreach ($name in $actualNames) {
+    $property = $overrides.PSObject.Properties[$name]
+    if (Test-PlaceholderValue $property.Value) {
+      continue
+    }
+    $versionProperty = $versions.PSObject.Properties[$name]
+    $version = if ($null -eq $versionProperty) { 1 } else { [int]$versionProperty.Value }
+    if ($version -lt 1) {
+      throw "Private config runtime secret version for $name must be a positive integer."
+    }
+    $normalizedVersions[$name] = $version
+  }
+
+  $terraformOverrides = [ordered]@{}
+  foreach ($property in $overrides.PSObject.Properties) {
+    if (-not (Test-PlaceholderValue $property.Value)) {
+      $terraformOverrides[$property.Name] = $property.Value
+    }
+  }
+  $terraformOverrides[$tailscaleOAuthClientIdSecret] = $tailscale.clientId
+  $terraformOverrides[$tailscaleOAuthClientSecretSecret] = $tailscale.clientSecret
+  foreach ($name in @($tailscaleOAuthClientIdSecret, $tailscaleOAuthClientSecretSecret)) {
+    $versionProperty = $versions.PSObject.Properties[$name]
+    $version = if ($null -eq $versionProperty) { 1 } else { [int]$versionProperty.Value }
+    if ($version -lt 1) {
+      throw "Private config runtime secret version for $name must be a positive integer."
+    }
+    $normalizedVersions[$name] = $version
+  }
+
+  return [pscustomobject]@{
+    Path = $resolvedPath
+    RuntimeSecretValueOverrides = [pscustomobject]$terraformOverrides
+    RuntimeSecretValueOverrideVersions = [pscustomobject]$normalizedVersions
+  }
+}
+
+function Invoke-WithTerraformSecretOverrides {
+  param(
+    [object]$PrivateConfig,
+    [scriptblock]$Action
+  )
+  $hadPrevious = Test-Path Env:TF_VAR_runtime_secret_value_overrides
+  $previous = $env:TF_VAR_runtime_secret_value_overrides
+  $hadPreviousVersions = Test-Path Env:TF_VAR_runtime_secret_value_override_versions
+  $previousVersions = $env:TF_VAR_runtime_secret_value_override_versions
+  try {
+    $env:TF_VAR_runtime_secret_value_overrides =
+      $PrivateConfig.RuntimeSecretValueOverrides | ConvertTo-Json -Compress
+    $env:TF_VAR_runtime_secret_value_override_versions =
+      $PrivateConfig.RuntimeSecretValueOverrideVersions | ConvertTo-Json -Compress
+    & $Action
+  } finally {
+    if ($hadPrevious) {
+      $env:TF_VAR_runtime_secret_value_overrides = $previous
+    } else {
+      Remove-Item Env:TF_VAR_runtime_secret_value_overrides -ErrorAction SilentlyContinue
+    }
+    if ($hadPreviousVersions) {
+      $env:TF_VAR_runtime_secret_value_override_versions = $previousVersions
+    } else {
+      Remove-Item Env:TF_VAR_runtime_secret_value_override_versions -ErrorAction SilentlyContinue
+    }
+  }
+}
+
+function Invoke-TerraformPlanGate {
+  param(
+    [string]$Stage,
+    [bool]$CreateGlobalEdge,
+    [bool]$PublishMongoServiceUris,
+    [string]$PlanEvidencePath,
+    [string]$PlanMetadataPath,
+    [object]$PrivateConfig,
+    [switch]$BootstrapState
+  )
+  $planFileName = "$($Stage.ToLowerInvariant()).tfplan"
+  $savedPlanPath = Join-Path $planStoreRoot $planFileName
+  $edgeValue = $CreateGlobalEdge.ToString().ToLowerInvariant()
+  $mongoPublishValue = $PublishMongoServiceUris.ToString().ToLowerInvariant()
+
+  if ($preview) {
+    if ($TerraformAction -eq 'Plan') {
+      Write-Output "[DRY-RUN][$Stage] create saved plan outside Git at $savedPlanPath"
+      if ($BootstrapState) {
+        Write-PlannedCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$bootstrapDir", 'plan', '-input=false', '-no-color',
+          "-var=gcp_project_id=$project", "-var=region=$region", "-var=bucket_name=$stateBucket",
+          '-out=<private-saved-plan>'
+        )
+      } else {
+        Write-PlannedCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'plan', "-var-file=$tfvarsPath",
+          "-var=create_global_edge=$edgeValue", '-input=false', '-no-color',
+          "-var=mongodb_authority_publish_service_uris=$mongoPublishValue",
+          '-lock-timeout=5m', '-out=<private-saved-plan>'
+        )
+      }
+      Write-Output "[DRY-RUN][$Stage] emit exact-plan SHA-256 approval digest and safe metadata"
+    } else {
+      Write-PlannedCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+        "-chdir=$(if ($BootstrapState) { $bootstrapDir } else { $terraformDir })", 'apply',
+        '-input=false', '-no-color', '-lock-timeout=5m', '-parallelism=3', '<approved-private-saved-plan>'
+      )
+      Write-Output "[DRY-RUN][$Stage] require ApprovedPlanDigest=$ApprovedPlanDigest without re-planning"
+    }
+    return
+  }
+
+  if ($TerraformAction -eq 'Plan') {
+    if ((Test-Path -LiteralPath $savedPlanPath) -or (Test-Path -LiteralPath $PlanMetadataPath)) {
+      throw "$Stage plan already exists for RunId $RunId. Use a new RunId instead of replacing an approval candidate."
+    }
+    New-Item -ItemType Directory -Path $planStoreRoot -Force | Out-Null
+    $planAction = {
+      if ($BootstrapState) {
+        Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$bootstrapDir", 'init', '-input=false', '-no-color'
+        )
+        Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$bootstrapDir", 'validate', '-no-color'
+        )
+        Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$bootstrapDir", 'plan', '-input=false', '-no-color',
+          "-var=gcp_project_id=$project", "-var=region=$region", "-var=bucket_name=$stateBucket",
+          "-out=$savedPlanPath"
+        )
+        Invoke-NativeCapture -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$bootstrapDir", 'show', '-no-color', $savedPlanPath
+        ) -OutputPath $PlanEvidencePath
+      } else {
+        Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'init', "-backend-config=$backendPath", '-reconfigure',
+          '-input=false', '-no-color'
+        )
+        Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'validate', '-no-color'
+        )
+        Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'plan', "-var-file=$tfvarsPath",
+          "-var=create_global_edge=$edgeValue", '-input=false', '-no-color',
+          "-var=mongodb_authority_publish_service_uris=$mongoPublishValue",
+          '-lock-timeout=5m', "-out=$savedPlanPath"
+        )
+        Invoke-NativeCapture -Stage $Stage -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'show', '-no-color', $savedPlanPath
+        ) -OutputPath $PlanEvidencePath
+      }
+    }
+    if ($BootstrapState) {
+      & $planAction
+    } else {
+      Invoke-WithTerraformSecretOverrides -PrivateConfig $PrivateConfig -Action $planAction
+    }
+    $planDigest = Get-Sha256Digest -Path $savedPlanPath
+    Write-SafeJson -Path $PlanMetadataPath -Value ([ordered]@{
+        schemaVersion = 1; runId = $RunId; stage = $Stage; action = 'Plan'
+        planFile = $planFileName; planDigest = $planDigest
+        sourceCommit = $script:sourceProvenance.commit
+        configDigest = $script:releaseConfigSnapshot.digest
+        createGlobalEdge = $CreateGlobalEdge
+        publishMongoServiceUris = $PublishMongoServiceUris
+        createdAt = (Get-Date).ToUniversalTime().ToString('o')
+      })
+    Write-Output "Terraform $Stage approval digest: $planDigest"
+    return
+  }
+
+  if (-not $ApprovedPlanDigest) {
+    throw 'ApplyApprovedPlan requires -ApprovedPlanDigest sha256:<64 lowercase hex characters>.'
+  }
+  $normalizedApprovedDigest = if ($ApprovedPlanDigest.StartsWith('sha256:')) {
+    $ApprovedPlanDigest.ToLowerInvariant()
+  } else {
+    'sha256:' + $ApprovedPlanDigest.ToLowerInvariant()
+  }
+  if ($normalizedApprovedDigest -notmatch '^sha256:[a-f0-9]{64}$') {
+    throw 'ApprovedPlanDigest must be a SHA-256 digest.'
+  }
+  Assert-Artifact -Path $PlanMetadataPath -Description "$Stage plan metadata"
+  Assert-Artifact -Path $savedPlanPath -Description "$Stage private saved plan"
+  $metadata = Get-Content -LiteralPath $PlanMetadataPath -Raw | ConvertFrom-Json
+  $actualDigest = Get-Sha256Digest -Path $savedPlanPath
+  if ($metadata.stage -ne $Stage -or $metadata.runId -ne $RunId -or
+      $metadata.sourceCommit -ne $script:sourceProvenance.commit -or
+      $metadata.configDigest -ne $script:releaseConfigSnapshot.digest -or
+      $metadata.planDigest -ne $actualDigest -or $normalizedApprovedDigest -ne $actualDigest) {
+    throw "$Stage ApplyApprovedPlan refused because the exact plan, approval digest, source commit, or config digest does not match."
+  }
+  if ($BootstrapState) {
+    Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+      "-chdir=$bootstrapDir", 'init', '-input=false', '-no-color'
+    )
+    $applyDir = $bootstrapDir
+  } else {
+    Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+      "-chdir=$terraformDir", 'init', "-backend-config=$backendPath", '-reconfigure',
+      '-input=false', '-no-color'
+    )
+    $applyDir = $terraformDir
+  }
+  Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+    "-chdir=$applyDir", 'apply', '-input=false', '-no-color',
+    '-lock-timeout=5m', '-parallelism=3', $savedPlanPath
+  )
+}
+function Convert-ExternalBuildEvidence {
+  $normalizer = @'
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [inputPath, outputPath, registry, generatorPath] = process.argv.slice(1);
+const moduleUrl = pathToFileURL(path.resolve(generatorPath)).href;
+const { EXTERNAL_IMAGES, EXPECTED_EXTERNAL_SOURCES } = await import(moduleUrl);
+const build = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
+const results = Array.isArray(build?.results?.images) ? build.results.images : [];
+const images = {};
+for (const entry of results) {
+  const ref = entry.name ?? entry.tag ?? '';
+  const repository = ref.split('@')[0].split(':')[0];
+  const key = repository.split('/').at(-1) ?? '';
+  if (!EXTERNAL_IMAGES.includes(key) || !repository.startsWith(`${registry}/`)) continue;
+  if (!/^sha256:[a-f0-9]{64}$/.test(entry.digest ?? '')) {
+    throw new Error(`external image ${key} is missing an immutable digest`);
+  }
+  images[key] = { repository, digest: entry.digest, source: EXPECTED_EXTERNAL_SOURCES.get(key) };
+}
+
+const missing = EXTERNAL_IMAGES.filter((key) => !images[key]);
+if (missing.length) throw new Error(`external build evidence is missing: ${missing.join(', ')}`);
+fs.writeFileSync(outputPath, `${JSON.stringify({ images }, null, 2)}\n`, 'utf8');
+'@
+  Invoke-NativeCommand -Stage 'Builds' -FilePath 'node' -Arguments @(
+    '--input-type=module', '-e', $normalizer, $externalBuildPath, $externalEvidencePath, $registry,
+    (Join-Path $repoRoot 'tools\deploy\generate-helm-image-values.mjs')
+  ) -DisplayArguments @(
+    '<canonical-external-evidence-normalizer>', $externalBuildPath, $externalEvidencePath, $registry
+  )
+}
+
+function Invoke-ReleaseImageSigning {
+  param([string]$SourceRevision, [string]$ReleaseServiceAccount, [string]$ReleaseConfigDigest)
+
+  Invoke-NativeCommand -Stage 'Builds' -FilePath 'node' -Arguments @(
+    (Join-Path $repoRoot 'tools\deploy\generate-image-signing-manifest.mjs'),
+    '--build', $firstPartyBuildPath, '--external-build', $externalBuildPath,
+    '--external-evidence', $externalEvidencePath, '--out', $signingManifestPath
+  )
+  if ($preview) { return }
+
+  New-Item -ItemType Directory -Path $signingEvidenceDir -Force | Out-Null
+  $kmsKeyRef = Get-NativeValue -Stage 'Builds' -FilePath 'terraform' -Arguments @(
+    "-chdir=$terraformDir", 'output', '-raw', 'release_signing_kms_key_ref'
+  )
+  if ($kmsKeyRef -notmatch '^gcpkms://projects/veyviz-product/') {
+    throw 'Builds did not receive the veyviz-product release signing KMS key.'
+  }
+
+  $manifest = Get-Content -LiteralPath $signingManifestPath -Raw | ConvertFrom-Json
+  $summary = [System.Collections.Generic.List[object]]::new()
+  $records = @($manifest.records)
+  for ($offset = 0; $offset -lt $records.Count; $offset += 5) {
+    $batch = @($records | Select-Object -Skip $offset -First 5)
+    $submitted = [System.Collections.Generic.List[object]]::new()
+    foreach ($record in $batch) {
+      $submissionPath = Join-Path $signingEvidenceDir "$($record.key).submitted.json"
+      $substitutions = @(
+        "_IMAGE_REF=$($record.imageRef)",
+        "_KMS_KEY_REF=$kmsKeyRef",
+        "_SOURCE_REVISION=$SourceRevision",
+        "_ORIGIN_BUILD_ID=$($record.originBuildId)",
+        "_IMAGE_CLASSIFICATION=$($record.classification)",
+        "_MIRRORED_SOURCE=$($record.mirroredSource)",
+        "_RELEASE_SERVICE_ACCOUNT=$ReleaseServiceAccount",
+        "_RELEASE_CONFIG_DIGEST=$ReleaseConfigDigest"
+      ) -join ','
+      Invoke-NativeCapture -Stage 'Builds' -FilePath $gcloudCommand -Arguments @(
+        'builds', 'submit', '--no-source', "--project=$project", "--region=$region",
+        "--service-account=$ReleaseServiceAccount",
+        "--config=$(Join-Path $repoRoot 'cloudbuild.sign-image.yaml')",
+        "--substitutions=$substitutions", '--async', '--format=json', '--quiet'
+      ) -OutputPath $submissionPath -DisplayArguments @(
+        'builds', 'submit', '--no-source', "--project=$project", "--region=$region",
+        '--service-account=<terraform-owned-release-service-account>',
+        '--config=<cloudbuild.sign-image.yaml>', '--substitutions=<safe-image-metadata>',
+        '--async', '--format=json', '--quiet'
+      )
+      $submission = Get-Content -LiteralPath $submissionPath -Raw | ConvertFrom-Json
+      if (-not $submission.id) {
+        throw "Signing submission for $($record.key) did not return a Cloud Build id."
+      }
+      $submitted.Add([pscustomobject]@{ Record = $record; BuildId = [string]$submission.id })
+    }
+
+    foreach ($item in $submitted) {
+      do {
+        Start-Sleep -Seconds 15
+        $status = Get-NativeValue -Stage 'Builds' -FilePath $gcloudCommand -Arguments @(
+          'builds', 'describe', $item.BuildId, "--project=$project", "--region=$region",
+          '--format=value(status)'
+        )
+      } while ($status -in @('PENDING', 'QUEUED', 'WORKING'))
+      $finalPath = Join-Path $signingEvidenceDir "$($item.Record.key).json"
+      Invoke-NativeCapture -Stage 'Builds' -FilePath $gcloudCommand -Arguments @(
+        'builds', 'describe', $item.BuildId, "--project=$project", "--region=$region",
+        '--format=json'
+      ) -OutputPath $finalPath
+      if ($status -ne 'SUCCESS') {
+        throw "Signing build $($item.BuildId) for $($item.Record.key) ended with $status."
+      }
+      $summary.Add([pscustomobject]@{
+        key = [string]$item.Record.key
+        imageRef = [string]$item.Record.imageRef
+        buildId = $item.BuildId
+        status = $status
+        sourceRevision = $SourceRevision
+        releaseConfigDigest = $ReleaseConfigDigest
+      })
+    }
+  }
+
+  $encoding = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText(
+    $signingSummaryPath,
+    (($summary | ConvertTo-Json -Depth 5) + [Environment]::NewLine),
+    $encoding
+  )
+}
+
+function Assert-ReleaseImageSigningEvidence {
+  Assert-Artifact -Path $signingManifestPath -Description 'image signing manifest'
+  Assert-Artifact -Path $signingSummaryPath -Description 'image signing summary'
+  if ($preview) { return }
+  $manifest = Get-Content -LiteralPath $signingManifestPath -Raw | ConvertFrom-Json
+  $summaryDocument = Get-Content -LiteralPath $signingSummaryPath -Raw | ConvertFrom-Json
+  # Windows PowerShell 5.1 preserves a top-level JSON array as one pipeline object.
+  $summary = @($summaryDocument.GetEnumerator())
+  if ($summary.Count -ne @($manifest.records).Count) {
+    throw 'Runtime requires successful signing evidence for every release image.'
+  }
+  foreach ($record in @($manifest.records)) {
+    $proof = @($summary | Where-Object { $_.key -eq $record.key -and $_.imageRef -eq $record.imageRef })
+    if ($proof.Count -ne 1 -or $proof[0].status -ne 'SUCCESS') {
+      throw "Runtime signing evidence is missing or failed for $($record.key)."
+    }
+  }
+}
+
+$privateConfig = $null
+if (($selectedPhases -contains 'Foundation') -or
+    ($selectedPhases -contains 'Runtime') -or
+    ($selectedPhases -contains 'Edge')) {
+  $privateConfig = Read-PrivateConfig -Path $PrivateConfigPath
+}
+
+foreach ($requiredPath in @($backendPath, $tfvarsPath, $baseValuesPath, $productValuesPath,
+    $tailscaleValuesPath, $firstPartyCloudBuildConfigPath, $externalCloudBuildConfigPath,
+    $signingCloudBuildConfigPath)) {
+  if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+    throw "Required deployment input is missing: $requiredPath"
+  }
+}
+
+Assert-Tool 'terraform'
+Assert-Tool $gcloudCommand
+Assert-Tool 'node'
+Assert-Tool 'helm'
+
+Invoke-NativeCommand -Stage 'Preflight' -FilePath 'node' -Arguments @(
+  (Join-Path $repoRoot 'tools\deploy\validate-veyviz-product-greenfield-config.mjs')
+)
+if (-not $preview) {
+  $activeAccount = Get-NativeValue -Stage 'Preflight' -FilePath $gcloudCommand -Arguments @(
+    'config', 'get-value', 'account', '--quiet'
+  )
+  if ($activeAccount -ne 'cloud.admin@veyviz.com') {
+    throw "Preflight requires active gcloud account cloud.admin@veyviz.com; found $activeAccount."
+  }
+  $activeProject = Get-NativeValue -Stage 'Preflight' -FilePath $gcloudCommand -Arguments @(
+    'config', 'get-value', 'project', '--quiet'
+  )
+  if ($activeProject -ne $project) {
+    throw "Preflight requires active gcloud project $project; found $activeProject."
+  }
+}
+
+if (-not $preview) {
+  New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
+}
+Initialize-ReleaseRun
+
+Write-Output "Mode: $(if ($preview) { 'DRY-RUN' } else { 'EXECUTE' })"
+Write-Output "Target: project=$project region=$region cluster=$cluster namespace=$namespace release=$release"
+Write-Output "RunId: $RunId"
+
+foreach ($currentPhase in $selectedPhases) {
+  Write-Output "PHASE $currentPhase"
+  try {
+    switch ($currentPhase) {
+    'BootstrapState' {
+      Invoke-TerraformPlanGate -Stage $currentPhase -CreateGlobalEdge $false `
+        -PublishMongoServiceUris $false -PlanEvidencePath $bootstrapPlanEvidencePath `
+        -PlanMetadataPath $bootstrapPlanMetadataPath -BootstrapState
+    }
+    'Foundation' {
+      Invoke-TerraformPlanGate -Stage $currentPhase -CreateGlobalEdge $false `
+        -PublishMongoServiceUris $true -PlanEvidencePath $foundationPlanEvidencePath `
+        -PlanMetadataPath $foundationPlanMetadataPath -PrivateConfig $privateConfig
+    }
+    'Builds' {
+      $buildSource = Get-SourceProvenance -RequirePushed
+      if (-not $preview -and $buildSource.commit -ne $script:sourceProvenance.commit) {
+        throw 'Builds source commit does not match the RunId provenance manifest.'
+      }
+      $script:sourceProvenance = $buildSource
+      $sourceRevision = $buildSource.commit
+      if ($preview) {
+        $releaseServiceAccount = 'projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com'
+        $sourceStagingDir = 'gs://veyviz-product-cloudbuild-release-source/source'
+      } else {
+        $releaseServiceAccount = Get-NativeValue -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'output', '-raw', 'cloud_build_release_service_account_resource'
+        )
+        $sourceStagingDir = Get-NativeValue -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'output', '-raw', 'cloud_build_release_source_staging_dir'
+        )
+      }
+      if ($releaseServiceAccount -notmatch '^projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product\.iam\.gserviceaccount\.com$' -or
+          $sourceStagingDir -notmatch '^gs://veyviz-product-cloudbuild-release-source/source$') {
+        throw 'Builds requires Terraform outputs for the dedicated release service account and source staging bucket.'
+      }
+      $firstPartySubstitutions = @(
+        "_REGISTRY=$registry", "_TAG=$BuildTag", "_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount",
+        "_SOURCE_REVISION=$sourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)"
+      ) -join ','
+      $externalSubstitutions = @(
+        "_REGISTRY=$registry", "_MIRROR_TAG=$BuildTag", "_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount",
+        "_SOURCE_REVISION=$sourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)"
+      ) -join ','
+      Invoke-NativeCapture -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
+        'builds', 'submit', $repoRoot, "--project=$project", "--region=$region",
+        "--service-account=$releaseServiceAccount", "--gcs-source-staging-dir=$sourceStagingDir",
+        "--config=$firstPartyCloudBuildConfigPath", "--substitutions=$firstPartySubstitutions",
+        '--format=json', '--quiet'
+      ) -OutputPath $firstPartyBuildPath
+      Invoke-NativeCapture -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
+        'builds', 'submit', $repoRoot, "--project=$project", "--region=$region",
+        "--service-account=$releaseServiceAccount", "--gcs-source-staging-dir=$sourceStagingDir",
+        "--config=$externalCloudBuildConfigPath", "--substitutions=$externalSubstitutions",
+        '--format=json', '--quiet'
+      ) -OutputPath $externalBuildPath
+      Convert-ExternalBuildEvidence
+      Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+        (Join-Path $repoRoot 'tools\deploy\generate-helm-image-values.mjs'),
+        '--build', $firstPartyBuildPath, '--external', $externalEvidencePath,
+        '--registry', $registry, '--out', $imageOverlayPath
+      )
+      Invoke-ReleaseImageSigning -SourceRevision $sourceRevision `
+        -ReleaseServiceAccount $releaseServiceAccount `
+        -ReleaseConfigDigest $script:releaseConfigSnapshot.digest
+    }    'Runtime' {
+      Assert-Artifact -Path $firstPartyBuildPath -Description 'first-party Cloud Build evidence'
+      Assert-Artifact -Path $externalEvidencePath -Description 'external image mirror evidence'
+      Assert-ReleaseImageSigningEvidence
+
+      Invoke-NativeCapture -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+        "-chdir=$terraformDir", 'output', '-json', 'helm_runtime_values'
+      ) -OutputPath $terraformRuntimePath
+      Invoke-NativeCapture -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+        "-chdir=$terraformDir", 'output', '-json', 'tailscale_operator_runtime'
+      ) -OutputPath $tailscaleRuntimePath
+      Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+        (Join-Path $repoRoot 'tools\deploy\generate-terraform-helm-runtime-values.mjs'),
+        '--input', $terraformRuntimePath, '--out', $runtimeOverlayPath
+      )
+      Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+        (Join-Path $repoRoot 'tools\deploy\generate-helm-image-values.mjs'),
+        '--build', $firstPartyBuildPath, '--external', $externalEvidencePath,
+        '--registry', $registry, '--out', $imageOverlayPath
+      )
+      Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+        (Join-Path $repoRoot 'tools\deploy\generate-tailscale-image-values.mjs'),
+        '--input', $externalEvidencePath, '--registry', $registry,
+        '--out', $tailscaleImageOverlayPath
+      )
+      Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+        (Join-Path $repoRoot 'tools\deploy\generate-tailscale-runtime-values.mjs'),
+        '--input', $tailscaleRuntimePath, '--out', $tailscaleRuntimeOverlayPath
+      )
+
+      $temporaryRenderedManifestPath = Join-Path ([System.IO.Path]::GetTempPath()) `
+        "veyviz-product-render-$PID-$([guid]::NewGuid().ToString('N')).yaml"
+      try {
+        Invoke-NativeCommand -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
+          'container', 'clusters', 'get-credentials', $cluster,
+          "--region=$region", "--project=$project", '--quiet'
+        )
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments @(
+          'upgrade', '--install', 'tailscale-operator', $tailscaleChartPath,
+          '--namespace', 'tailscale', '--create-namespace', '--values', $tailscaleValuesPath,
+          '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath,
+          '--atomic', '--wait', '--wait-for-jobs',
+          '--timeout', '20m', '--history-max', '20'
+        )
+
+        $helmValueArguments = @(
+          '--values', $baseValuesPath,
+          '--values', $productValuesPath,
+          '--values', $runtimeOverlayPath,
+          '--values', $imageOverlayPath
+        )
+        $bootstrapHelmValueArguments = $helmValueArguments + @(
+          '--set-string', 'mongodb.auth.phase=bootstrap',
+          '--set-string', 'mongodb.networkPolicy.mode=closed'
+        )
+        $enforcedHelmValueArguments = $helmValueArguments + @(
+          '--set-string', 'mongodb.auth.phase=enforced',
+          '--set-string', 'mongodb.networkPolicy.mode=clients',
+          '--set-string', "mongodb.auth.rolloutNonce=$RunId-enforced"
+        )
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+            'lint', $chartPath
+          ) + $bootstrapHelmValueArguments)
+        Invoke-NativeCapture -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+            'template', $release, $chartPath, '--namespace', $namespace
+          ) + $bootstrapHelmValueArguments) -OutputPath $temporaryRenderedManifestPath
+
+        $mongoState = Get-HelmMongoState
+        if (-not $mongoState.Exists -or
+            ($mongoState.Phase -eq 'bootstrap' -and $mongoState.NetworkMode -eq 'closed')) {
+          # Do not use --wait or --atomic here: post-install user reconciliation
+          # must run before unrelated application readiness. The closed policy
+          # keeps unauthenticated Mongo reachable only by its Helm bootstrap jobs.
+          Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+              'upgrade', '--install', $release, $chartPath,
+              '--namespace', $namespace, '--create-namespace'
+            ) + $bootstrapHelmValueArguments + @(
+              '--timeout', '30m', '--history-max', '20'
+            ))
+        } elseif ($mongoState.Phase -ne 'enforced' -or
+                  $mongoState.NetworkMode -notin @('closed', 'clients')) {
+          throw "Runtime refuses unsupported Mongo release state phase=$($mongoState.Phase) networkMode=$($mongoState.NetworkMode)."
+        }
+
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+            'lint', $chartPath
+          ) + $enforcedHelmValueArguments)
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+            'upgrade', $release, $chartPath, '--namespace', $namespace
+          ) + $enforcedHelmValueArguments + @(
+            '--atomic', '--wait', '--wait-for-jobs', '--timeout', '30m', '--history-max', '20'
+          ))
+        Write-HelmConvergenceEvidence
+      } finally {
+        if (Test-Path -LiteralPath $temporaryRenderedManifestPath) {
+          Remove-Item -LiteralPath $temporaryRenderedManifestPath -Force
+        }
+      }
+    }
+    'Edge' {
+      Invoke-TerraformPlanGate -Stage $currentPhase -CreateGlobalEdge $true `
+        -PublishMongoServiceUris $true -PlanEvidencePath $edgePlanEvidencePath `
+        -PlanMetadataPath $edgePlanMetadataPath -PrivateConfig $privateConfig
+    }
+    'Dns' {
+      $appIp = Get-NativeValue -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+        "-chdir=$terraformDir", 'output', '-raw', 'browser_admin_global_ip'
+      )
+      $edgeJson = Get-NativeValue -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+        "-chdir=$terraformDir", 'output', '-json', 'global_edge'
+      )
+      if ($preview) {
+        Write-Output "[DRY-RUN][Dns] write safe JSON handoff to $dnsHandoffPath for app.veyviz.com and ingest.veyviz.com"
+      } else {
+        $edge = $edgeJson | ConvertFrom-Json
+        $records = @(
+          [ordered]@{ type = 'A'; hostname = 'app.veyviz.com'; value = [string]$appIp; ttlSeconds = 300 },
+          [ordered]@{ type = 'A'; hostname = 'ingest.veyviz.com'; value = [string]$edge.ingest_ip_address; ttlSeconds = 300 }
+        )
+        foreach ($record in $records) {
+          $parsedIp = $null
+          if (-not [System.Net.IPAddress]::TryParse($record.value, [ref]$parsedIp) -or
+              $parsedIp.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork) {
+            throw "Terraform did not return a valid IPv4 address for $($record.hostname)."
+          }
+        }
+        Write-SafeJson -Path $dnsHandoffPath -Value ([ordered]@{
+            schemaVersion = 1; runId = $RunId; sourceCommit = $script:sourceProvenance.commit
+            configDigest = $script:releaseConfigSnapshot.digest; provider = 'external-operator-handoff'
+            records = $records; generatedAt = (Get-Date).ToUniversalTime().ToString('o')
+          })
+        Write-Output "DNS handoff: $dnsHandoffPath"
+      }
+    }
+    'Certificates' {
+      if ($preview) {
+        Write-PlannedCommand -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
+          'certificate-manager', 'certificates', 'describe', '<terraform-output-certificate-name>',
+          '--location=global', "--project=$project", '--format=json'
+        )
+        Write-Output "[DRY-RUN][Certificates] poll managed.state and write proof to $certificateProofPath"
+      } else {
+        Assert-Artifact -Path $dnsHandoffPath -Description 'DNS handoff JSON'
+        $certificateNamesJson = Get-NativeValue -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'output', '-json', 'managed_certificate_names'
+        )
+        $certificateNames = $certificateNamesJson | ConvertFrom-Json
+        $certificateEntries = [System.Collections.Generic.List[object]]::new()
+        foreach ($group in @('browser_admin', 'ingest')) {
+          foreach ($certificateName in @($certificateNames.$group)) {
+            $certificateEntries.Add(@($group, [string]$certificateName))
+          }
+        }
+        if ($certificateEntries.Count -eq 0) {
+          throw 'Terraform returned no managed certificate names to poll.'
+        }
+        $attempts = [System.Collections.Generic.List[object]]::new()
+        $active = $false
+        for ($attempt = 1; $attempt -le $CertificatePollAttempts; $attempt++) {
+          $states = [ordered]@{}
+          foreach ($entry in $certificateEntries) {
+            $raw = Get-NativeValue -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
+              'certificate-manager', 'certificates', 'describe', $entry[1],
+              '--location=global', "--project=$project", '--format=json'
+            )
+            $description = $raw | ConvertFrom-Json
+            $states["$($entry[0])/$($entry[1])"] = [string]$description.managed.state
+          }
+          $groupReady = [ordered]@{}
+          foreach ($group in @($certificateEntries | ForEach-Object { [string]$_[0] } | Select-Object -Unique)) {
+            $groupCertificateNames = @(
+              $certificateEntries |
+                Where-Object { [string]$_[0] -eq $group } |
+                ForEach-Object { [string]$_[1] }
+            )
+            $groupReady[$group] = @(
+              $groupCertificateNames |
+                Where-Object { $states["$group/$_"] -eq 'ACTIVE' }
+            ).Count -gt 0
+          }
+          $attempts.Add([ordered]@{
+              attempt = $attempt; observedAt = (Get-Date).ToUniversalTime().ToString('o')
+              states = $states; groupReady = $groupReady
+            })
+          $active = @($groupReady.Values | Where-Object { -not $_ }).Count -eq 0
+          Write-SafeJson -Path $certificateProofPath -Value ([ordered]@{
+              schemaVersion = 1; runId = $RunId; sourceCommit = $script:sourceProvenance.commit
+              configDigest = $script:releaseConfigSnapshot.digest
+              commands = @($certificateEntries | ForEach-Object {
+                  @('gcloud', 'certificate-manager', 'certificates', 'describe', [string]$_[1], '--location=global', "--project=$project", '--format=json')
+                })
+              attempts = $attempts; complete = $active; generatedAt = (Get-Date).ToUniversalTime().ToString('o')
+            })
+          if ($active) { break }
+          if ($attempt -lt $CertificatePollAttempts) { Start-Sleep -Seconds $CertificatePollIntervalSeconds }
+        }
+        if (-not $active) { throw 'Managed certificates did not reach ACTIVE before the polling limit.' }
+      }
+    }
+    }
+  } finally {
+    Update-ReleaseRunManifest
+  }
+}
+
+Write-Output "Artifacts: $artifactDir"

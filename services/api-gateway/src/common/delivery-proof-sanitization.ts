@@ -1,0 +1,128 @@
+import {
+  maskDeliveryRecipient,
+  sanitizeDeliveryProofText,
+} from '@veyviz/shared';
+
+const DELIVERY_PROOF_TEXT_FIELDS = [
+  'id',
+  'tenantId',
+  'sourceDomain',
+  'sourceId',
+  'channel',
+  'provider',
+  'status',
+  'providerMessageId',
+  'lastProviderStatus',
+] as const;
+
+const DELIVERY_PROOF_NUMBER_FIELDS = [
+  'attemptCount',
+  'maxAttempts',
+  'attemptNumber',
+] as const;
+
+const DELIVERY_PROOF_TIMESTAMP_FIELDS = [
+  'retryAfter',
+  'lastAttemptAt',
+  'attemptedAt',
+  'acceptedAt',
+  'failedAt',
+  'createdAt',
+  'updatedAt',
+  'expiresAt',
+] as const;
+
+export function sanitizeDeliveryProofResponse(response: unknown) {
+  const data = Array.isArray(response)
+    ? response
+    : response && typeof response === 'object'
+      ? (response as { data?: unknown }).data
+      : undefined;
+
+  return {
+    data: Array.isArray(data)
+      ? data
+          .filter(
+            (item): item is Record<string, unknown> =>
+              Boolean(item) && typeof item === 'object' && !Array.isArray(item),
+          )
+          .map(sanitizeDeliveryProof)
+      : [],
+  };
+}
+
+function sanitizeDeliveryProof(record: Record<string, unknown>) {
+  const result: Record<string, unknown> = {};
+
+  for (const field of DELIVERY_PROOF_TEXT_FIELDS) {
+    const value = safeText(record[field]);
+    if (value) result[field] = value;
+  }
+
+  for (const field of DELIVERY_PROOF_NUMBER_FIELDS) {
+    const value = record[field];
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+      result[field] = value;
+    }
+  }
+
+  for (const field of DELIVERY_PROOF_TIMESTAMP_FIELDS) {
+    const value = safeTimestamp(record[field]);
+    if (value !== undefined) result[field] = value;
+  }
+
+  const recipientHash = safeRecipientHash(record.recipientHash);
+  if (recipientHash) result.recipientHash = recipientHash;
+
+  const recipientMasked = safeMaskedRecipient(record.recipientMasked);
+  if (recipientMasked) result.recipientMasked = recipientMasked;
+
+  const failureReason = safeText(record.failureReason);
+  if (failureReason) result.failureReason = failureReason.slice(0, 500);
+
+  return result;
+}
+
+function safeRecipientHash(value: unknown) {
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim().toLowerCase();
+  return /^sha256:[a-f0-9]{64}$/.test(normalized) ? normalized : undefined;
+}
+
+function safeMaskedRecipient(value: unknown) {
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  const masked = maskDeliveryRecipient(value.trim());
+  return sanitizeDeliveryProofText(masked).slice(0, 160) || undefined;
+}
+
+function safeTimestamp(value: unknown) {
+  if (value instanceof Date && Number.isFinite(value.getTime())) return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim();
+  if (!normalized || !Number.isFinite(Date.parse(normalized))) return undefined;
+  return normalized;
+}
+
+function safeText(value: unknown) {
+  if (typeof value !== 'string') return undefined;
+  const withoutSignedUrls = value.replace(
+    /https?:\/\/[^\s"'<>]*[?&](?:X-Goog-[^=&#\s]+|GoogleAccessId|Signature|Expires)=[^\s"'<>]*/gi,
+    '[redacted-signed-url]',
+  );
+  const sanitized = sanitizeDeliveryProofText(withoutSignedUrls)
+    .replace(
+      /\b(?:mongodb(?:\+srv)?|rediss?|postgres(?:ql)?):\/\/[^\s"'<>]+/gi,
+      '[redacted-connection-uri]',
+    )
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted-secret]')
+    .replace(
+      /\b(api[-_ ]?key|token|password|secret|authorization)\b\s*["'=:\s]+[^\s,"'}]+/gi,
+      '$1=[redacted-secret]',
+    )
+    .replace(/(\[redacted-secret\])["']/g, '$1')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[redacted-email]')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return sanitized || undefined;
+}

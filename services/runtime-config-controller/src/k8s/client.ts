@@ -14,6 +14,7 @@ import { normalizeKubernetesConfigMap } from './configmaps';
 
 export interface RuntimeConfigKubernetesClient {
   readRequestConfigMap(): Promise<KubernetesConfigMapModel | null>;
+  writeRequestConfigMap(configMap: KubernetesConfigMapModel): Promise<void>;
   writeStatusConfigMap(configMap: KubernetesConfigMapModel): Promise<void>;
   upsertGeneratedConfigMap(configMap: KubernetesConfigMapModel): Promise<void>;
   patchWorkloadAnnotations(
@@ -62,6 +63,28 @@ function isNotFound(error: unknown): boolean {
   );
 }
 
+export function isKubernetesConflict(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const record = error as Record<string, unknown>;
+  if (
+    record.statusCode === 409 ||
+    record.status === 409 ||
+    record.code === 409 ||
+    (typeof record.body === 'object' &&
+      record.body !== null &&
+      (record.body as Record<string, unknown>).code === 409)
+  ) {
+    return true;
+  }
+
+  const message = error instanceof Error ? error.message : String(record.message ?? '');
+  return (
+    /HTTP-Code:\s*409/i.test(message) ||
+    /["\\]code["\\]\s*:\s*409/.test(message) ||
+    /\b409\b[\s\S]*\bConflict\b/i.test(message)
+  );
+}
+
 export class KubernetesApiRuntimeConfigClient implements RuntimeConfigKubernetesClient {
   private readonly requestConfigMapName: string;
   private readonly statusConfigMapName: string;
@@ -78,6 +101,10 @@ export class KubernetesApiRuntimeConfigClient implements RuntimeConfigKubernetes
       if (isNotFound(error)) return null;
       throw error;
     }
+  }
+
+  async writeRequestConfigMap(configMap: KubernetesConfigMapModel): Promise<void> {
+    await this.upsertConfigMap(this.requestConfigMapName, configMap, false);
   }
 
   async writeStatusConfigMap(configMap: KubernetesConfigMapModel): Promise<void> {
@@ -101,32 +128,48 @@ export class KubernetesApiRuntimeConfigClient implements RuntimeConfigKubernetes
     });
   }
 
-  private async upsertConfigMap(name: string, configMap: KubernetesConfigMapModel): Promise<void> {
-    let existing: KubernetesConfigMapModel | null = null;
-    try {
-      existing = await this.input.port.readConfigMap(this.input.namespace, name);
-    } catch (error) {
-      if (!isNotFound(error)) throw error;
+  private async upsertConfigMap(
+    name: string,
+    configMap: KubernetesConfigMapModel,
+    retryConflicts = true,
+  ): Promise<void> {
+    const maxAttempts = 3;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      let existing: KubernetesConfigMapModel | null = null;
+      try {
+        existing = await this.input.port.readConfigMap(this.input.namespace, name);
+      } catch (error) {
+        if (!isNotFound(error)) throw error;
+      }
+
+      const normalized = normalizeKubernetesConfigMap(configMap, {
+        name,
+        namespace: this.input.namespace,
+        resourceVersion: existing?.metadata?.resourceVersion,
+      });
+
+      try {
+        if (existing) {
+          await this.input.port.replaceConfigMap(this.input.namespace, name, normalized);
+        } else {
+          await this.input.port.createConfigMap(this.input.namespace, normalized);
+        }
+        return;
+      } catch (error) {
+        if (!retryConflicts || !isKubernetesConflict(error) || attempt === maxAttempts) throw error;
+      }
     }
-
-    const normalized = normalizeKubernetesConfigMap(configMap, {
-      name,
-      namespace: this.input.namespace,
-      resourceVersion: existing?.metadata?.resourceVersion,
-    });
-
-    if (existing) {
-      await this.input.port.replaceConfigMap(this.input.namespace, name, normalized);
-      return;
-    }
-
-    await this.input.port.createConfigMap(this.input.namespace, normalized);
   }
 }
 
 export class NotImplementedKubernetesClient implements RuntimeConfigKubernetesClient {
   async readRequestConfigMap(): Promise<KubernetesConfigMapModel | null> {
     return null;
+  }
+
+  async writeRequestConfigMap(_configMap: KubernetesConfigMapModel): Promise<void> {
+    throw new Error('Kubernetes request writes are not implemented in this runtime');
   }
 
   async writeStatusConfigMap(_configMap: KubernetesConfigMapModel): Promise<void> {

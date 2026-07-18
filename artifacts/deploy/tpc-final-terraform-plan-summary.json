@@ -1,0 +1,17 @@
+{
+  "project": "vevyiz-tenants",
+  "planFile": "tpc-final-rollout.plan",
+  "resourceChangeCount": 0,
+  "resourceChanges": [],
+  "outputChanges": [
+    "browser_admin_global_ip",
+    "browser_admin_global_ip_name",
+    "foundation",
+    "global_edge",
+    "idp_admin_edge",
+    "release_signing_kms_key_ref",
+    "tenant_cell"
+  ],
+  "hasSensitiveOutputChanges": true,
+  "decision": "NO_INFRA_APPLY_REQUIRED"
+}

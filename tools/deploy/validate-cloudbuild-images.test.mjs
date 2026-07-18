@@ -7,7 +7,17 @@ import { validateCloudBuildImages } from './validate-cloudbuild-images.mjs';
 
 test('checked-in Cloud Build image config covers all internal images and provenance mode', async () => {
   const config = yaml.load(await fs.readFile('cloudbuild.images.yaml', 'utf8'));
-  const result = validateCloudBuildImages(config);
+  const dockerfiles = {};
+  for (const step of config.steps) {
+    const dockerfileIndex = step.args?.indexOf('-f') ?? -1;
+    if (dockerfileIndex === -1) continue;
+
+    dockerfiles[step.args[dockerfileIndex + 1]] = await fs.readFile(
+      step.args[dockerfileIndex + 1],
+      'utf8',
+    );
+  }
+  const result = validateCloudBuildImages(config, dockerfiles);
 
   assert.equal(result.valid, true, result.issues.join('\n'));
 });
@@ -21,6 +31,27 @@ test('Cloud Build validator rejects explicit docker push steps', () => {
 
   assert.equal(result.valid, false);
   assert.match(result.issues.join('\n'), /explicit docker push/);
+});
+
+test('Cloud Build validator rejects mutable builder and Node base images', () => {
+  const result = validateCloudBuildImages(
+    {
+      options: { requestedVerifyOption: 'VERIFIED' },
+      steps: [
+        {
+          id: 'alerts-service',
+          name: 'gcr.io/cloud-builders/docker:latest',
+          args: ['build', '-f', 'services/alerts/Dockerfile', '.'],
+        },
+      ],
+      images: [],
+    },
+    { 'services/alerts/Dockerfile': 'FROM node:20-alpine AS builder\n' },
+  );
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /pin its builder image by digest/);
+  assert.match(result.issues.join('\n'), /mutable Node base image/);
 });
 
 test('Cloud Build validator rejects quota-sensitive custom machine types', () => {

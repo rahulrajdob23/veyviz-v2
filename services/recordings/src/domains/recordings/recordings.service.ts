@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { RpcException } from '@nestjs/microservices';
 import { RecordingIngestInput } from '../../dto/media.dto';
 import { RecordingsService } from '../../services/recordings.service';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
@@ -101,6 +102,28 @@ export class RecordingsDomainService {
     );
   }
 
+  async thumbnailMetadata(payload: RecordingsMediaMetadataMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!payload?.id) {
+      throw new BadRequestException('id is required');
+    }
+    try {
+      return await this.recordings.getThumbnailMetadata(
+        payload.id,
+        tenantId,
+        Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
+      );
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw new RpcException({
+          statusCode: 404,
+          message: error.message || `Recording ${payload.id} thumbnail unavailable`,
+        });
+      }
+      throw error;
+    }
+  }
   async delete(payload: RecordingsDeleteMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);

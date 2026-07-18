@@ -1,0 +1,201 @@
+import { createHash } from 'node:crypto';
+import type Redis from 'ioredis';
+import type { LiveControlLease, LiveControlStore, LiveLeaseKind } from './live-control-types.js';
+
+const PREFIX: Record<LiveLeaseKind, string> = {
+  hd: 'live:viewer-hd',
+  sd_h264: 'live:sd-h264',
+};
+
+const CLAIM_IDEMPOTENT_LEASE_SCRIPT = `
+local current = redis.call('GET', KEYS[1])
+local legacy = redis.call('GET', KEYS[2])
+
+local function liveLease(mapping)
+  if not mapping then return nil end
+  local raw = redis.call('GET', ARGV[1] .. mapping)
+  if raw then
+    local ok, lease = pcall(cjson.decode, raw)
+    if ok and lease and lease.tenantId == ARGV[5] and
+       (not lease.kind or lease.kind == ARGV[6]) then
+      return mapping
+    end
+  end
+  if redis.call('GET', KEYS[3]) == mapping then return mapping end
+  return nil
+end
+
+local winner = liveLease(current) or liveLease(legacy)
+if winner then
+  if current ~= winner then redis.call('SET', KEYS[1], winner, 'PX', ARGV[3]) end
+  if legacy then redis.call('DEL', KEYS[2]) end
+  return winner
+end
+
+redis.call('SET', KEYS[1], ARGV[2], 'PX', ARGV[3])
+redis.call('SET', KEYS[3], ARGV[2], 'PX', ARGV[4])
+if legacy then redis.call('DEL', KEYS[2]) end
+return ARGV[2]
+`;
+
+export class RedisLiveControlStore implements LiveControlStore {
+  private readonly redisProvider: () => Redis;
+
+  constructor(redisProvider: () => Redis) {
+    this.redisProvider = redisProvider;
+  }
+
+  async getLease(kind: LiveLeaseKind, tenantId: string, leaseId: string) {
+    const raw = await this.redisProvider().get(this.leaseKey(kind, tenantId, leaseId));
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as LiveControlLease;
+      if (parsed.tenantId !== tenantId) return null;
+      if (parsed.kind && parsed.kind !== kind) return null;
+      return parsed.kind ? parsed : { ...parsed, kind };
+    } catch {
+      return null;
+    }
+  }
+
+  async setLease(lease: LiveControlLease) {
+    await this.redisProvider().set(
+      this.leaseKey(lease.kind, lease.tenantId, lease.leaseId),
+      JSON.stringify(lease),
+      'PX',
+      this.ttlMs(lease.expiresAt),
+    );
+  }
+
+  async deleteLease(kind: LiveLeaseKind, tenantId: string, leaseId: string) {
+    await this.redisProvider().del(this.leaseKey(kind, tenantId, leaseId));
+  }
+
+  async getIdempotentLeaseId(
+    kind: LiveLeaseKind,
+    tenantId: string,
+    ownerSubject: string,
+    key: string,
+  ) {
+    const redis = this.redisProvider();
+    return (
+      (await redis.get(this.idempotencyKey(kind, tenantId, ownerSubject, key))) ||
+      (await redis.get(this.legacyIdempotencyKey(kind, tenantId, ownerSubject, key)))
+    );
+  }
+
+  async claimIdempotentLeaseId(
+    kind: LiveLeaseKind,
+    tenantId: string,
+    ownerSubject: string,
+    key: string,
+    leaseId: string,
+    expiresAt: number,
+  ) {
+    const prefix = `${PREFIX[kind]}:lease:${tenantId}:`;
+    const result = await this.redisProvider().eval(
+      CLAIM_IDEMPOTENT_LEASE_SCRIPT,
+      3,
+      this.idempotencyKey(kind, tenantId, ownerSubject, key),
+      this.legacyIdempotencyKey(kind, tenantId, ownerSubject, key),
+      this.reservationKey(kind, tenantId, ownerSubject, key),
+      prefix,
+      leaseId,
+      String(this.ttlMs(expiresAt)),
+      '1000',
+      tenantId,
+      kind,
+    );
+    return String(result);
+  }
+
+  async setIdempotentLeaseId(
+    kind: LiveLeaseKind,
+    tenantId: string,
+    ownerSubject: string,
+    key: string,
+    leaseId: string,
+    expiresAt: number,
+  ) {
+    await this.redisProvider().set(
+      this.idempotencyKey(kind, tenantId, ownerSubject, key),
+      leaseId,
+      'PX',
+      this.ttlMs(expiresAt),
+    );
+  }
+
+  async addCameraLease(lease: LiveControlLease) {
+    await this.redisProvider().zadd(
+      this.cameraKey(lease.kind, lease.tenantId, lease.agentId, lease.cameraId),
+      lease.expiresAt,
+      lease.leaseId,
+    );
+  }
+
+  async removeCameraLease(lease: LiveControlLease) {
+    await this.redisProvider().zrem(
+      this.cameraKey(lease.kind, lease.tenantId, lease.agentId, lease.cameraId),
+      lease.leaseId,
+    );
+  }
+
+  async pruneCameraLeases(
+    kind: LiveLeaseKind,
+    tenantId: string,
+    agentId: string,
+    cameraId: string,
+    nowMs: number,
+  ) {
+    await this.redisProvider().zremrangebyscore(
+      this.cameraKey(kind, tenantId, agentId, cameraId),
+      0,
+      nowMs,
+    );
+  }
+
+  async listCameraLeaseIds(
+    kind: LiveLeaseKind,
+    tenantId: string,
+    agentId: string,
+    cameraId: string,
+    nowMs: number,
+  ) {
+    return await this.redisProvider().zrangebyscore(
+      this.cameraKey(kind, tenantId, agentId, cameraId),
+      nowMs + 1,
+      '+inf',
+    );
+  }
+
+  private leaseKey(kind: LiveLeaseKind, tenantId: string, leaseId: string) {
+    return `${PREFIX[kind]}:lease:${tenantId}:${leaseId}`;
+  }
+
+  private cameraKey(kind: LiveLeaseKind, tenantId: string, agentId: string, cameraId: string) {
+    return `${PREFIX[kind]}:camera:${tenantId}:${agentId}:${cameraId}`;
+  }
+
+  private idempotencyKey(kind: LiveLeaseKind, tenantId: string, ownerSubject: string, key: string) {
+    const digest = createHash('sha256').update(`${ownerSubject}\0${key}`).digest('hex');
+    return `${PREFIX[kind]}:idempotency:${tenantId}:${digest}`;
+  }
+
+  private legacyIdempotencyKey(
+    kind: LiveLeaseKind,
+    tenantId: string,
+    ownerSubject: string,
+    key: string,
+  ) {
+    return `${PREFIX[kind]}:idempotency:${tenantId}:${ownerSubject}:${key}`;
+  }
+
+  private reservationKey(kind: LiveLeaseKind, tenantId: string, ownerSubject: string, key: string) {
+    const digest = createHash('sha256').update(`${ownerSubject}\0${key}`).digest('hex');
+    return `${PREFIX[kind]}:idempotency-reservation:${tenantId}:${digest}`;
+  }
+
+  private ttlMs(expiresAt: number) {
+    return Math.max(1_000, expiresAt - Date.now() + 30_000);
+  }
+}

@@ -715,10 +715,7 @@ test('preflight classifies rejected Redis Tailnet proxy as an external Tailscale
     result.blockers[0].nextAction,
     /Permit the Kubernetes Tailscale operator OAuth client/u,
   );
-  assert.match(
-    result.blockers[0].nextAction,
-    /tag:veyviz-redis-publisher-prod/u,
-  );
+  assert.match(result.blockers[0].nextAction, /tag:veyviz-redis-publisher-prod/u);
   assert.match(
     formatHumanResult(result).join('\n'),
     /TAILNET_TAG required=true ready=false configured=tag:veyviz-redis-publisher-prod rejected=tag:veyviz-redis-publisher-prod permissionRejected=true/u,
@@ -938,10 +935,7 @@ test('preflight parses tenant canary and load proof evidence from a file', () =>
       'wrong-tenant-redis-acl-denial': 'OPS-1234',
     });
     assert.deepEqual(options.tenantIsolationCanaryEvidenceInputErrors, []);
-    assert.equal(
-      options.externalLoadProofEvidenceRef,
-      'gs://veyviz-ops/redis/load-proof-20260627',
-    );
+    assert.equal(options.externalLoadProofEvidenceRef, 'gs://veyviz-ops/redis/load-proof-20260627');
     assert.deepEqual(options.externalLoadProofInputErrors, []);
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
@@ -1112,15 +1106,24 @@ test('preflight includes an ordered Redis publisher activation command plan', ()
     /run-terraform-vevyiz-tenants-redis-publisher-repair\.ps1 plan/,
   );
   assert.match(result.activationPlan.steps[1].command, /Redis publisher targets only/u);
-  assert.doesNotMatch(result.activationPlan.steps[1].command, /terraform -chdir=deploy\/terraform\/envs\/prod plan/u);
+  assert.doesNotMatch(
+    result.activationPlan.steps[1].command,
+    /terraform -chdir=deploy\/terraform\/envs\/prod plan/u,
+  );
   assert.match(result.activationPlan.steps[2].command, /manage_secret_material=true/u);
   assert.match(
     result.activationPlan.steps[2].command,
     /run-terraform-vevyiz-tenants-redis-publisher-secrets\.ps1/u,
   );
   assert.match(result.activationPlan.steps[2].command, /runtime_secret_value_overrides/u);
-  assert.match(result.activationPlan.steps[2].command, /do not create password and URL separately/u);
-  assert.doesNotMatch(result.activationPlan.steps[2].command, /approved operator secret-material flow/u);
+  assert.match(
+    result.activationPlan.steps[2].command,
+    /do not create password and URL separately/u,
+  );
+  assert.doesNotMatch(
+    result.activationPlan.steps[2].command,
+    /approved operator secret-material flow/u,
+  );
   assert.match(
     result.activationPlan.steps[3].command,
     /plan-redis-publisher-gateway-pki-repair\.ps1/u,
@@ -2989,7 +2992,7 @@ test('rendered Helm manifest parser summarizes Redis publisher SecretProviderCla
 apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass
 metadata:
-  name: redis-publisher-bridge-secret-manager-placeholder
+  name: redis-publisher-bridge-secret-manager-owner-v2
 spec:
   provider: gke
   parameters:

@@ -28,7 +28,6 @@ data:
   LEGAL_SERVICE_PORT: "7007"
   LEGAL_PORT: "7007"
   LEGAL_MONGO_DB: {{ .Values.legalService.mongoDb | default "veyviz_legal" | quote }}
-  MONGO_DB: {{ .Values.legalService.mongoDb | default "veyviz_legal" | quote }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -40,7 +39,9 @@ metadata:
     app.kubernetes.io/name: legal-service
     veyviz.io/service-pack: platform-core
 spec:
+{{- if ne (include "veyviz-hub.hpaManagesReplicas" (dict "root" . "name" "legal-service")) "true" }}
   replicas: {{ .Values.legalService.replicas | default 1 }}
+{{- end }}
   revisionHistoryLimit: 2
   selector:
     matchLabels:
@@ -50,6 +51,7 @@ spec:
   template:
     metadata:
       annotations:
+        db.veyviz.com/authority-rollout: {{ (.Values.mongodb.auth.rolloutNonce | default "") | quote }}
         config.veyviz.com/configmap-ref: legal-service-config
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mount-path: /run/secrets/veyviz
@@ -77,8 +79,6 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - name: LEGAL_MONGO_URI_FILE
-              value: /run/secrets/veyviz/MONGO_URI
-            - name: MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN

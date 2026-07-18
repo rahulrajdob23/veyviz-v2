@@ -19,7 +19,6 @@ export class PolicyAuditController {
   constructor(private readonly policyAudit: PolicyAuditRuntimeService) {}
 
   @MessagePattern({ cmd: 'policy-audit.record' })
-  @MessagePattern({ cmd: 'iam.audit.record' })
   async record(@Payload() payload: PolicyAuditMessage) {
     requireInternalServiceToken(payload);
     const body = payload.body ?? {};
@@ -40,14 +39,23 @@ export class PolicyAuditController {
     });
   }
 
+  @MessagePattern({ cmd: 'iam.audit.record' })
+  recordLegacy(@Payload() payload: PolicyAuditMessage) {
+    return this.record(payload);
+  }
+
   @MessagePattern({ cmd: 'policy-audit.list' })
-  @MessagePattern({ cmd: 'iam.audit.list' })
   list(@Payload() payload: PolicyAuditMessage) {
     requireInternalServiceToken(payload);
     return this.policyAudit.list({
       tenantId: requireString(payload.tenantId, 'tenantId'),
       limit: readLimit(payload),
     });
+  }
+
+  @MessagePattern({ cmd: 'iam.audit.list' })
+  listLegacy(@Payload() payload: PolicyAuditMessage) {
+    return this.list(payload);
   }
 
   @MessagePattern({ cmd: 'policy-audit.list-by-action' })
@@ -68,6 +76,14 @@ export class PolicyAuditController {
       actionPrefixes: payload.actionPrefixes ?? [],
       limit: readLimit(payload),
       actorId: optionalString(payload.actorId),
+    });
+  }
+
+  @MessagePattern({ cmd: 'policy-audit.verify-chain' })
+  verifyChain(@Payload() payload: PolicyAuditMessage) {
+    requireInternalServiceToken(payload);
+    return this.policyAudit.verifyChain({
+      tenantId: requireString(payload.tenantId, 'tenantId'),
     });
   }
 }

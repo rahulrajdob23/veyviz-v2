@@ -398,6 +398,11 @@ class LiveTranscoderTests(unittest.TestCase):
         self.assertIn("-bufsize", command)
         self.assertIn("12000k", command)
         self.assertIn("-x264-params", command)
+        self.assertIn("-err_detect", command)
+        self.assertIn("ignore_err", command)
+        self.assertIn("-max_error_rate", command)
+        self.assertIn("1.0", command)
+        self.assertLess(command.index("-err_detect"), command.index("-i"))
         self.assertIn(
             "rc-lookahead=0:sync-lookahead=0:scenecut=0:repeat-headers=1",
             command,

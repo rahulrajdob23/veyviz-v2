@@ -1,5 +1,7 @@
 # Veyviz Mobile v1 Canary Evidence Plan
 
+Template only. Canary is blocked because the immutable backend has no Mobile BFF; see `immutable-backend-reconciliation.md`.
+
 Status: blocked pending operator canary window, pilot tenant, device matrix, provider config, and evidence destination. This plan defines the evidence required to move from local readiness to internal canary or pilot exposure. It does not contain secrets, tokens, private media, raw plate values, provider payloads, bucket/object keys, or production data dumps.
 
 ## Purpose

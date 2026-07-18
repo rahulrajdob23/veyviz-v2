@@ -1,17 +1,26 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
+  type OnModuleDestroy,
+  type OnModuleInit,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Model } from 'mongoose';
 import {
+  buildDeliveryAttemptRecord,
+  classifyDeliveryProviderStatus,
+  deliveryExpiresAt,
   deliveryFailureReason,
   deliveryRetryAfter,
-  buildDeliveryAttemptRecord,
   hashDeliveryRecipient,
   isRetryableDeliveryError,
   maskDeliveryRecipient,
+  sanitizeDeliveryProofText,
+  summarizeDeliveryPayload,
+  DELIVERY_JOB_STATUSES,
   DELIVERY_RESEND_STATUSES,
   DELIVERY_RETRY_MUTATION_STATUSES,
   type DeliveryChannel,
@@ -59,12 +68,45 @@ export type ResendDeliveryJobInput = {
   deliveryJobId: string;
 };
 
-type DeliveryJobRecord = DeliveryJobEntity & {
-  _id?: unknown;
+type DeliveryJobRecord = DeliveryJobEntity & { _id?: unknown };
+
+type DurableAdapter = DeliveryProviderAdapter<Record<string, unknown>> & {
+  supportsProviderIdempotency?: boolean;
+  sendWithIdempotencyKey?: (
+    payload: Record<string, unknown>,
+    providerRequestKey: string,
+  ) => Promise<{ providerMessageId?: string }>;
 };
 
+type RegisteredAdapter = {
+  adapter: DurableAdapter;
+  supportsProviderIdempotency: boolean;
+};
+
+const INDETERMINATE_FAILURE =
+  'Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery';
+
 @Injectable()
-export class DeliveryOutboxService {
+export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(DeliveryOutboxService.name);
+  private readonly adapters = new Map<string, RegisteredAdapter>();
+  private readonly workerId = randomUUID();
+  private readonly workerIntervalMs = this.positiveEnv(
+    'NOTIFICATION_DELIVERY_WORKER_INTERVAL_MS',
+    5_000,
+  );
+  private readonly workerLeaseMs = this.positiveEnv(
+    'NOTIFICATION_DELIVERY_WORKER_LEASE_MS',
+    30_000,
+  );
+  private readonly workerBatchSize = this.positiveEnv(
+    'NOTIFICATION_DELIVERY_WORKER_BATCH_SIZE',
+    10,
+  );
+  private timer?: ReturnType<typeof setInterval>;
+  private drainRequested = false;
+  private draining = false;
+
   constructor(
     @InjectModel(DeliveryJobEntity.name)
     private readonly jobModel: Model<DeliveryJobEntity>,
@@ -72,16 +114,43 @@ export class DeliveryOutboxService {
     private readonly attemptModel: Model<DeliveryAttemptEntity>,
   ) {}
 
+  onModuleInit() {
+    this.timer = setInterval(() => this.requestDrain(), this.workerIntervalMs);
+    this.timer.unref?.();
+    this.requestDrain();
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  registerAdapter<TPayload extends Record<string, unknown>>(
+    adapter: DeliveryProviderAdapter<TPayload>,
+    options: {
+      supportsProviderIdempotency?: boolean;
+    } = {},
+  ) {
+    const durable = adapter as DurableAdapter;
+    const supportsProviderIdempotency = Boolean(
+      options.supportsProviderIdempotency ??
+        (durable.supportsProviderIdempotency && durable.sendWithIdempotencyKey),
+    );
+    this.adapters.set(this.adapterKey(adapter.channel, adapter.provider), {
+      adapter: durable,
+      supportsProviderIdempotency,
+    });
+    this.requestDrain();
+  }
+
   async enqueueAndSend(
     input: EnqueueDeliveryJobInput,
     adapter: DeliveryProviderAdapter,
     now = new Date(),
   ): Promise<DeliveryJobRecord> {
-    const { inserted, record } = await this.enqueue(input, now);
-    if (!inserted) {
-      return record;
-    }
-    return this.sendJob(record, adapter, now);
+    this.registerAdapter(adapter);
+    const { record } = await this.enqueue(input, now);
+    this.requestDrain();
+    return record;
   }
 
   async retryForTenant(input: RetryDeliveryJobsInput) {
@@ -90,24 +159,33 @@ export class DeliveryOutboxService {
     const query: Record<string, unknown> = {
       tenantId,
       status: { $in: [...DELIVERY_RETRY_MUTATION_STATUSES] },
+      providerAcceptanceState: { $ne: 'indeterminate' },
+      payload: { $exists: true },
     };
     if (input.sourceDomain) query.sourceDomain = input.sourceDomain;
     if (input.sourceId?.trim()) query.sourceId = input.sourceId.trim();
     if (input.deliveryJobId?.trim()) query._id = input.deliveryJobId.trim();
 
-    return this.exec(
+    const result = await this.exec(
       this.jobModel.updateMany(query, {
         $set: {
           status: 'queued',
           retryAfter,
+          providerAcceptanceState: 'not_started',
           updatedAt: retryAfter,
         },
         $unset: {
           failureReason: '',
           providerMessageId: '',
+          failedAt: '',
+          claimToken: '',
+          claimedAt: '',
+          claimExpiresAt: '',
         },
       }),
     );
+    this.requestDrain();
+    return result;
   }
 
   async listForTenant(input: ListDeliveryJobsInput) {
@@ -119,7 +197,10 @@ export class DeliveryOutboxService {
     if (input.status) query.status = input.status;
     if (input.channel) query.channel = input.channel;
     if (input.provider) query.provider = input.provider;
-    return this.exec(this.jobModel.find(query));
+    const records = await this.exec(this.jobModel.find(query));
+    return Array.isArray(records)
+      ? records.map((record) => this.toDeliveryProof(this.toPlain(record)))
+      : [];
   }
 
   async resendForTenant(
@@ -132,17 +213,112 @@ export class DeliveryOutboxService {
       input.deliveryJobId,
       'deliveryJobId',
     );
+    this.registerAdapter(adapter);
     const record = await this.exec(
       this.jobModel.findOne({
         _id: deliveryJobId,
         tenantId,
         status: { $in: [...DELIVERY_RESEND_STATUSES] },
+        payload: { $exists: true },
       }),
     );
     if (!record) {
-      throw new NotFoundException('delivery job not found for tenant');
+      throw new NotFoundException(
+        'delivery job not found for tenant or retry payload expired',
+      );
     }
-    return this.sendJob(this.toPlain(record), adapter, now);
+    await this.exec(
+      this.jobModel.updateOne(
+        { _id: deliveryJobId, tenantId },
+        {
+          $set: {
+            status: 'queued',
+            retryAfter: now,
+            providerAcceptanceState: 'not_started',
+            updatedAt: now,
+          },
+          $unset: {
+            failureReason: '',
+            providerMessageId: '',
+            failedAt: '',
+            claimToken: '',
+            claimedAt: '',
+            claimExpiresAt: '',
+          },
+        },
+      ),
+    );
+    this.requestDrain();
+    return { ...this.toPlain(record), status: 'queued' as DeliveryJobStatus };
+  }
+
+  async processDueJobs(now = new Date()) {
+    if (this.draining) return { processed: 0 };
+    this.draining = true;
+    let processed = 0;
+    try {
+      for (const registration of this.adapters.values()) {
+        await this.recoverStaleClaims(registration, now);
+        while (processed < this.workerBatchSize) {
+          const job = await this.claimDueJob(registration, now);
+          if (!job) break;
+          await this.sendClaimedJob(job, registration, now);
+          processed += 1;
+        }
+        if (processed >= this.workerBatchSize) break;
+      }
+      return { processed };
+    } finally {
+      this.draining = false;
+      if (this.drainRequested) {
+        this.drainRequested = false;
+        this.requestDrain();
+      }
+    }
+  }
+
+  async readRuntimeMetrics(now = new Date()) {
+    const counts = await Promise.all(
+      DELIVERY_JOB_STATUSES.map(
+        async (status) =>
+          [
+            status,
+            await this.exec(this.jobModel.countDocuments({ status })),
+          ] as const,
+      ),
+    );
+    const due = await this.exec(
+      this.jobModel.countDocuments({
+        status: { $in: ['queued', 'retry_scheduled'] },
+        retryAfter: { $lte: now },
+      }),
+    );
+    const indeterminate = await this.exec(
+      this.jobModel.countDocuments({
+        providerAcceptanceState: 'indeterminate',
+      }),
+    );
+    return {
+      statusCounts: Object.fromEntries(counts) as Record<
+        DeliveryJobStatus,
+        number
+      >,
+      due,
+      indeterminate,
+    };
+  }
+
+  private requestDrain() {
+    if (this.drainRequested) return;
+    this.drainRequested = true;
+    setImmediate(() => {
+      this.drainRequested = false;
+      void this.processDueJobs().catch((error) => {
+        this.logger.error(
+          `Delivery worker drain failed: ${deliveryFailureReason(error)}`,
+        );
+      });
+    }).unref?.();
   }
 
   private async enqueue(
@@ -152,25 +328,46 @@ export class DeliveryOutboxService {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
     const sourceId = this.requireNonEmpty(input.sourceId, 'sourceId');
     const recipient = this.requireNonEmpty(input.recipient, 'recipient');
-    const idempotencyKey = this.requireNonEmpty(
-      input.idempotencyKey,
-      'idempotencyKey',
+    this.requireNonEmpty(input.idempotencyKey, 'idempotencyKey');
+    const recipientHash = hashDeliveryRecipient(recipient);
+    const idempotencyKey = this.storageIdempotencyKey({
+      tenantId,
+      sourceDomain: input.sourceDomain,
+      sourceId,
+      channel: input.channel,
+      recipientHash,
+    });
+    const existing = await this.exec(
+      this.jobModel.findOne({
+        tenantId,
+        sourceDomain: input.sourceDomain,
+        sourceId,
+        channel: input.channel,
+        recipientHash,
+      }),
     );
+    if (existing) {
+      return { inserted: false, record: this.toPlain(existing) };
+    }
     const row = {
       tenantId,
       sourceDomain: input.sourceDomain,
       sourceId,
-      recipientHash: hashDeliveryRecipient(recipient),
+      recipientHash,
       recipientMasked: maskDeliveryRecipient(recipient),
       channel: input.channel,
       provider: input.provider,
       idempotencyKey,
+      providerRequestKey: this.providerRequestKey(idempotencyKey),
+      providerAcceptanceState: 'not_started',
       payload:
         input.payload && typeof input.payload === 'object' ? input.payload : {},
+      payloadSummary: summarizeDeliveryPayload(input.payload),
       status: 'queued' as DeliveryJobStatus,
       attemptCount: 0,
       maxAttempts: Math.max(1, input.maxAttempts ?? 5),
       retryAfter: now,
+      expiresAt: deliveryExpiresAt(now),
       createdAt: now,
       updatedAt: now,
     };
@@ -179,138 +376,346 @@ export class DeliveryOutboxService {
       const created = await this.jobModel.create(row);
       return { inserted: true, record: this.toPlain(created) };
     } catch (error) {
-      if (!this.isDuplicateKeyError(error)) {
-        throw error;
-      }
-      const existing = await this.exec(
+      if (!this.isDuplicateKeyError(error)) throw error;
+      const duplicate = await this.exec(
         this.jobModel.findOne({ tenantId, idempotencyKey }),
       );
-      if (!existing) {
-        throw error;
-      }
-      return { inserted: false, record: this.toPlain(existing) };
+      if (!duplicate) throw error;
+      return { inserted: false, record: this.toPlain(duplicate) };
     }
   }
 
-  private async sendJob(
-    job: DeliveryJobRecord,
-    adapter: DeliveryProviderAdapter,
+  private async claimDueJob(
+    registration: RegisteredAdapter,
     now: Date,
-  ): Promise<DeliveryJobRecord> {
-    const tenantId = this.requireNonEmpty(job.tenantId, 'tenantId');
-    const jobId = String(job._id);
-    const attemptNumber = Number(job.attemptCount ?? 0) + 1;
-
-    await this.exec(
-      this.jobModel.updateOne(
+  ): Promise<DeliveryJobRecord | undefined> {
+    const claimToken = `${this.workerId}:${randomUUID()}`;
+    const claimed = await this.exec(
+      this.jobModel.findOneAndUpdate(
         {
-          _id: job._id,
-          tenantId,
-          status: { $in: ['queued', 'retry_scheduled', 'failed'] },
+          channel: registration.adapter.channel,
+          provider: registration.adapter.provider,
+          status: { $in: ['queued', 'retry_scheduled'] },
+          retryAfter: { $lte: now },
+          payload: { $exists: true },
         },
         {
-          $set: { status: 'sending', updatedAt: now },
+          $set: {
+            status: 'sending',
+            claimToken,
+            claimedAt: now,
+            claimExpiresAt: new Date(now.getTime() + this.workerLeaseMs),
+            providerAcceptanceState: 'pending',
+            updatedAt: now,
+          },
           $inc: { attemptCount: 1 },
         },
+        { sort: { retryAfter: 1, createdAt: 1 }, new: true },
       ),
     );
+    return claimed ? this.toPlain(claimed) : undefined;
+  }
+
+  private async sendClaimedJob(
+    job: DeliveryJobRecord,
+    registration: RegisteredAdapter,
+    now: Date,
+  ) {
+    const tenantId = this.requireNonEmpty(job.tenantId, 'tenantId');
+    const jobId = String(job._id);
+    const claimToken = this.requireNonEmpty(job.claimToken, 'claimToken');
+    const attemptNumber = Number(job.attemptCount ?? 1);
+    const providerRequestKey =
+      job.providerRequestKey ?? this.providerRequestKey(job.idempotencyKey);
+    const attempt = {
+      ...buildDeliveryAttemptRecord({
+        job,
+        attemptNumber,
+        status: 'sending',
+        expiresAt: deliveryExpiresAt(now),
+        now,
+      }),
+      deliveryJobId: jobId,
+      attemptNumber,
+      providerAcceptanceState: 'pending',
+      providerRequestKey,
+      claimToken,
+    };
 
     try {
-      const result = await adapter.send(job.payload ?? {});
-      const providerMessageId = result.providerMessageId;
-      await this.attemptModel.create({
-        ...buildDeliveryAttemptRecord({
-          job,
-          attemptNumber,
-          status: 'sent',
-          providerMessageId,
-          now,
-        }),
-        deliveryJobId: jobId,
+      await this.attemptModel.create(attempt);
+    } catch (error) {
+      await this.releaseClaimBeforeSend(job, now);
+      throw error;
+    }
+
+    let providerMessageId: string | undefined;
+    try {
+      const result =
+        registration.supportsProviderIdempotency &&
+        registration.adapter.sendWithIdempotencyKey
+          ? await registration.adapter.sendWithIdempotencyKey(
+              job.payload ?? {},
+              providerRequestKey,
+            )
+          : await registration.adapter.send(job.payload ?? {});
+      providerMessageId = result.providerMessageId;
+    } catch (error) {
+      await this.recordProviderFailure(
+        job,
         attemptNumber,
-        retryAfter: undefined,
-        failureReason: undefined,
-      });
+        claimToken,
+        error,
+        now,
+      );
+      return;
+    }
+
+    try {
+      await this.exec(
+        this.attemptModel.updateOne(
+          { deliveryJobId: jobId, attemptNumber, claimToken },
+          {
+            $set: {
+              status: 'sent',
+              providerMessageId,
+              lastProviderStatus: 'accepted',
+              providerAcceptanceState: 'accepted',
+              updatedAt: now,
+            },
+            $unset: { retryAfter: '', failureReason: '' },
+          },
+        ),
+      );
       await this.exec(
         this.jobModel.updateOne(
-          { _id: job._id, tenantId },
+          { _id: job._id, tenantId, claimToken, status: 'sending' },
           {
             $set: {
               providerMessageId,
               status: 'sent',
+              acceptedAt: now,
+              lastAttemptAt: now,
+              lastProviderStatus: 'accepted',
+              providerAcceptanceState: 'accepted',
+              payloadSummary: summarizeDeliveryPayload(job.payload),
               updatedAt: now,
             },
             $unset: {
               failureReason: '',
               retryAfter: '',
+              payload: '',
+              claimToken: '',
+              claimedAt: '',
+              claimExpiresAt: '',
             },
           },
         ),
       );
-      return {
-        ...job,
-        attemptCount: attemptNumber,
-        providerMessageId,
-        status: 'sent' as DeliveryJobStatus,
-      };
     } catch (error) {
-      const failureReason = deliveryFailureReason(error);
-      const retryable = isRetryableDeliveryError(error);
-      const maxAttempts = Number(job.maxAttempts ?? 5);
-      const status: DeliveryJobStatus = !retryable
-        ? 'failed'
-        : attemptNumber >= maxAttempts
-          ? 'retry_dead'
-          : 'retry_scheduled';
-      const retryAfter =
-        status === 'retry_scheduled'
-          ? deliveryRetryAfter(attemptNumber, now)
-          : undefined;
+      this.logger.error(
+        `Provider accepted delivery but acceptance persistence failed; job remains leased for indeterminate recovery: ${deliveryFailureReason(error)}`,
+      );
+    }
+  }
 
-      await this.attemptModel.create({
-        ...buildDeliveryAttemptRecord({
-          job,
-          attemptNumber,
-          status: 'failed',
-          retryAfter,
-          failureReason,
-          now,
-        }),
-        deliveryJobId: jobId,
-        attemptNumber,
-      });
+  private async recordProviderFailure(
+    job: DeliveryJobRecord,
+    attemptNumber: number,
+    claimToken: string,
+    error: unknown,
+    now: Date,
+  ) {
+    const failureReason = deliveryFailureReason(error);
+    const lastProviderStatus = classifyDeliveryProviderStatus(error);
+    const retryable = isRetryableDeliveryError(error);
+    const maxAttempts = Number(job.maxAttempts ?? 5);
+    const status: DeliveryJobStatus =
+      retryable && attemptNumber < maxAttempts
+        ? 'retry_scheduled'
+        : 'retry_dead';
+    const retryAfter =
+      status === 'retry_scheduled'
+        ? deliveryRetryAfter(attemptNumber, now)
+        : undefined;
+    const terminal = status === 'retry_dead';
+
+    await this.exec(
+      this.attemptModel.updateOne(
+        { deliveryJobId: String(job._id), attemptNumber, claimToken },
+        {
+          $set: {
+            status: 'failed',
+            retryAfter,
+            failureReason,
+            lastProviderStatus,
+            providerAcceptanceState: 'rejected',
+            updatedAt: now,
+          },
+        },
+      ),
+    );
+    await this.exec(
+      this.jobModel.updateOne(
+        {
+          _id: job._id,
+          tenantId: job.tenantId,
+          claimToken,
+          status: 'sending',
+        },
+        {
+          $set: {
+            status,
+            failureReason,
+            retryAfter,
+            lastAttemptAt: now,
+            lastProviderStatus,
+            providerAcceptanceState: 'rejected',
+            ...(terminal
+              ? {
+                  failedAt: now,
+                  payloadSummary: summarizeDeliveryPayload(job.payload),
+                }
+              : {}),
+            updatedAt: now,
+          },
+          $unset: {
+            providerMessageId: '',
+            claimToken: '',
+            claimedAt: '',
+            claimExpiresAt: '',
+            ...(terminal ? { payload: '' } : {}),
+          },
+        },
+      ),
+    );
+  }
+
+  private async releaseClaimBeforeSend(job: DeliveryJobRecord, now: Date) {
+    await this.exec(
+      this.jobModel.updateOne(
+        { _id: job._id, claimToken: job.claimToken, status: 'sending' },
+        {
+          $set: {
+            status: 'retry_scheduled',
+            retryAfter: deliveryRetryAfter(Number(job.attemptCount ?? 1), now),
+            providerAcceptanceState: 'not_started',
+            updatedAt: now,
+          },
+          $inc: { attemptCount: -1 },
+          $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },
+        },
+      ),
+    );
+  }
+
+  private async recoverStaleClaims(registration: RegisteredAdapter, now: Date) {
+    for (let recovered = 0; recovered < this.workerBatchSize; recovered += 1) {
+      const terminal = !registration.supportsProviderIdempotency;
+      const stale = await this.exec(
+        this.jobModel.findOneAndUpdate(
+          {
+            channel: registration.adapter.channel,
+            provider: registration.adapter.provider,
+            status: 'sending',
+            claimExpiresAt: { $lte: now },
+          },
+          {
+            $set: terminal
+              ? {
+                  status: 'retry_dead',
+                  failedAt: now,
+                  lastAttemptAt: now,
+                  lastProviderStatus: 'indeterminate',
+                  providerAcceptanceState: 'indeterminate',
+                  failureReason: INDETERMINATE_FAILURE,
+                  updatedAt: now,
+                }
+              : {
+                  status: 'retry_scheduled',
+                  retryAfter: now,
+                  providerAcceptanceState: 'not_started',
+                  failureReason:
+                    'Worker lease expired; retrying with provider idempotency key',
+                  updatedAt: now,
+                },
+            $unset: {
+              claimToken: '',
+              claimedAt: '',
+              claimExpiresAt: '',
+              ...(terminal ? { payload: '' } : {}),
+            },
+          },
+          { sort: { claimExpiresAt: 1 }, new: false },
+        ),
+      );
+      if (!stale) break;
+      const record = this.toPlain(stale);
       await this.exec(
-        this.jobModel.updateOne(
-          { _id: job._id, tenantId },
+        this.attemptModel.updateOne(
+          {
+            deliveryJobId: String(record._id),
+            attemptNumber: record.attemptCount,
+            claimToken: record.claimToken,
+            status: 'sending',
+          },
           {
             $set: {
-              status,
-              failureReason,
-              retryAfter,
+              status: 'failed',
+              failureReason: terminal
+                ? INDETERMINATE_FAILURE
+                : 'Worker lease expired; safe provider-idempotent retry queued',
+              lastProviderStatus: terminal ? 'indeterminate' : 'timeout',
+              providerAcceptanceState: terminal ? 'indeterminate' : 'rejected',
               updatedAt: now,
-            },
-            $unset: {
-              providerMessageId: '',
             },
           },
         ),
       );
-      return {
-        ...job,
-        attemptCount: attemptNumber,
-        failureReason,
-        retryAfter,
-        status,
-      };
     }
+  }
+
+  private adapterKey(channel: DeliveryChannel, provider: DeliveryProvider) {
+    return `${channel}:${provider}`;
+  }
+
+  private storageIdempotencyKey(input: {
+    tenantId: string;
+    sourceDomain: DeliverySourceDomain;
+    sourceId: string;
+    channel: DeliveryChannel;
+    recipientHash: string;
+  }) {
+    return `sha256:${createHash('sha256')
+      .update(
+        [
+          input.tenantId,
+          input.sourceDomain,
+          input.sourceId,
+          input.channel,
+          input.recipientHash,
+        ].join(':'),
+      )
+      .digest('hex')}`;
+  }
+
+  private providerRequestKey(idempotencyKey: string) {
+    return `veyviz-${createHash('sha256')
+      .update(idempotencyKey)
+      .digest('hex')}`;
   }
 
   private requireNonEmpty(value: string | undefined, field: string) {
     const normalized = value?.trim();
-    if (!normalized) {
-      throw new BadRequestException(`${field} is required`);
-    }
+    if (!normalized) throw new BadRequestException(`${field} is required`);
     return normalized;
+  }
+
+  private positiveEnv(name: string, fallback: number) {
+    const parsed = Number(process.env[name] ?? fallback);
+    return Number.isFinite(parsed) && parsed > 0
+      ? Math.floor(parsed)
+      : fallback;
   }
 
   private isDuplicateKeyError(error: unknown) {
@@ -330,6 +735,36 @@ export class DeliveryOutboxService {
       return (record as { toObject: () => DeliveryJobRecord }).toObject();
     }
     return record as DeliveryJobRecord;
+  }
+
+  private toDeliveryProof(record: DeliveryJobRecord) {
+    return {
+      id: String(record._id ?? ''),
+      tenantId: record.tenantId,
+      sourceDomain: record.sourceDomain,
+      sourceId: record.sourceId,
+      recipientHash: record.recipientHash,
+      recipientMasked: record.recipientMasked,
+      channel: record.channel,
+      provider: record.provider,
+      status: record.status,
+      providerMessageId: record.providerMessageId,
+      providerAcceptanceState: record.providerAcceptanceState,
+      attemptCount: record.attemptCount,
+      maxAttempts: record.maxAttempts,
+      retryAfter: record.retryAfter,
+      failureReason: record.failureReason
+        ? sanitizeDeliveryProofText(record.failureReason)
+        : undefined,
+      lastAttemptAt: record.lastAttemptAt,
+      acceptedAt: record.acceptedAt,
+      failedAt: record.failedAt,
+      lastProviderStatus: record.lastProviderStatus,
+      payloadSummary: record.payloadSummary,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+      expiresAt: record.expiresAt,
+    };
   }
 
   private async exec<T>(query: Promise<T> | { exec: () => Promise<T> }) {

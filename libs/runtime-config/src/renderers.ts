@@ -10,6 +10,13 @@ import type {
 
 const DEFAULT_INTERNAL_USERS = ['veyviz-bridge', 'veyviz-signaling', 'veyviz-processor'];
 
+export const MQTT_BRIDGE_BASELINE_READ_TOPICS = [
+  'tenants/+/agents/+/heartbeats',
+  'tenants/+/agents/+/cameras/+/state',
+  'tenants/+/agents/+/cameras/+/proc/state',
+  'tenants/+/agents/+/cameras/+/sd/frame',
+] as const;
+
 export function clean(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -25,6 +32,10 @@ function uniqueRules(rules: MqttAclRule[]): MqttAclRule[] {
     deduped.set(`${rule.access}:${rule.topic}`, rule);
   }
   return [...deduped.values()];
+}
+
+function bridgeBaselineReadRules(): MqttAclRule[] {
+  return MQTT_BRIDGE_BASELINE_READ_TOPICS.map((topic) => ({ access: 'read', topic }));
 }
 
 function cameraPathFromTemplate(
@@ -100,12 +111,7 @@ function policyRulesForInternalUser(
 
   if (internalAclMode === 'legacy-wildcard') {
     if (username === bridgeUser) {
-      return [
-        { access: 'read', topic: 'tenants/+/agents/+/heartbeats' },
-        { access: 'read', topic: 'tenants/+/agents/+/cameras/+/state' },
-        { access: 'read', topic: 'tenants/+/agents/+/cameras/+/proc/state' },
-        { access: 'read', topic: 'tenants/+/agents/+/cameras/+/sd/frame' },
-      ];
+      return bridgeBaselineReadRules();
     }
     if (username === signalingUser) {
       return [
@@ -118,16 +124,7 @@ function policyRulesForInternalUser(
   }
 
   if (username === bridgeUser) {
-    if (!scopedAgentTopics.length || !scopedCameraTopics.length) {
-      return [];
-    }
-
-    const rules: MqttAclRule[] = [
-      { access: 'read', topic: 'tenants/+/agents/+/heartbeats' },
-      { access: 'read', topic: 'tenants/+/agents/+/cameras/+/state' },
-      { access: 'read', topic: 'tenants/+/agents/+/cameras/+/proc/state' },
-      { access: 'read', topic: 'tenants/+/agents/+/cameras/+/sd/frame' },
-    ];
+    const rules = bridgeBaselineReadRules();
     for (const agentTopic of scopedAgentTopics) {
       rules.push({ access: 'read', topic: `${agentTopic}/heartbeats` });
     }
@@ -164,6 +161,11 @@ function policyRulesForInternalUser(
         topic: `${agentTopic}/webrtc/ice/from-hub`,
       });
     }
+    // Signaling owns the browser viewer-HD lease command. Devices subscribe to
+    // the concrete camera control topic, so do not widen this to a wildcard.
+    for (const topic of scopedCameraTopics) {
+      rules.push({ access: 'write', topic: `${topic}/control` });
+    }
     return rules;
   }
 
@@ -194,26 +196,16 @@ export function renderMqttAclDocument(
   const internalUsers = unique(
     (options.internalUsers ?? DEFAULT_INTERNAL_USERS).map((entry) => clean(entry)),
   );
-  const internalScopedAgentTopics = unique(
-    cameras.flatMap((camera) => {
-      const tenantId = clean(camera.tenantId);
-      const agentId = clean(camera.agentId);
-      if (!tenantId || !agentId) return [];
-      return [`tenants/${tenantId}/agents/${agentId}`];
-    }),
+  const activeDeviceOwners = new Set(
+    devices
+      .filter((device) => device.mqttIdentityEnabled !== false)
+      .map((device) => {
+        const tenantId = clean(device.tenantId);
+        const deviceId = clean(device.deviceId);
+        return tenantId && deviceId ? `${tenantId}:${deviceId}` : '';
+      })
+      .filter(Boolean),
   );
-  const internalScopedCameraTopics = unique(
-    cameras.flatMap((camera) => {
-      const tenantId = clean(camera.tenantId);
-      const agentId = clean(camera.agentId);
-      if (!tenantId || !agentId) return [];
-      const cameraTopicIds = unique([clean(camera.cameraId), clean(camera.id)]);
-      return cameraTopicIds
-        .filter(Boolean)
-        .map((cameraId) => `tenants/${tenantId}/agents/${agentId}/cameras/${cameraId}`);
-    }),
-  );
-
   const cameraAgentMap = new Map<string, string>();
   for (const camera of cameras) {
     const tenantId = clean(camera.tenantId);
@@ -224,6 +216,37 @@ export function renderMqttAclDocument(
     if (id) cameraAgentMap.set(`${tenantId}:${id}`, agentId);
     if (cameraId) cameraAgentMap.set(`${tenantId}:${cameraId}`, agentId);
   }
+  const activeBindingScopes = cameraBindings.flatMap((binding) => {
+    const tenantId = clean(binding.tenantId);
+    const deviceId = clean(binding.deviceId);
+    const cameraId = clean(binding.cameraId);
+    const agentId = clean(binding.agentId) || cameraAgentMap.get(`${tenantId}:${cameraId}`) || '';
+    if (!tenantId || !deviceId || !cameraId || !agentId) return [];
+    if (!activeDeviceOwners.has(`${tenantId}:${deviceId}`)) return [];
+    return [{ tenantId, agentId, cameraId }];
+  });
+  const internalScopedAgentTopics = unique(
+    [...cameras, ...activeBindingScopes].flatMap((camera) => {
+      const tenantId = clean(camera.tenantId);
+      const agentId = clean(camera.agentId);
+      if (!tenantId || !agentId) return [];
+      return [`tenants/${tenantId}/agents/${agentId}`];
+    }),
+  );
+  const internalScopedCameraTopics = unique(
+    [...cameras, ...activeBindingScopes].flatMap((camera) => {
+      const tenantId = clean(camera.tenantId);
+      const agentId = clean(camera.agentId);
+      if (!tenantId || !agentId) return [];
+      const cameraTopicIds = unique([
+        clean(camera.cameraId),
+        clean('id' in camera ? camera.id : undefined),
+      ]);
+      return cameraTopicIds
+        .filter(Boolean)
+        .map((cameraId) => `tenants/${tenantId}/agents/${agentId}/cameras/${cameraId}`);
+    }),
+  );
 
   const lines = [
     '# generated by @veyviz/runtime-config',

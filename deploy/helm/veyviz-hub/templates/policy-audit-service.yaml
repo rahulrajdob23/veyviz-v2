@@ -32,6 +32,8 @@ data:
   POLICY_AUDIT_DB_USER: {{ .Values.policyAuditService.databaseUser | default "veyviz_policy_audit_app" | quote }}
   POLICY_AUDIT_TRAFFIC_SWITCHED: {{ ternary "true" "false" (.Values.policyAuditService.trafficSwitched | default false) | quote }}
   POLICY_AUDIT_RETENTION_DAYS: {{ .Values.policyAuditService.retentionDays | default 365 | quote }}
+  INTERNAL_SERVICE_TLS_ENABLED: "true"
+  INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -43,7 +45,9 @@ metadata:
     app.kubernetes.io/name: policy-audit-service
     veyviz.io/service-pack: platform-core
 spec:
+{{- if ne (include "veyviz-hub.hpaManagesReplicas" (dict "root" . "name" "policy-audit-service")) "true" }}
   replicas: {{ .Values.policyAuditService.replicas | default 1 }}
+{{- end }}
   revisionHistoryLimit: 2
   selector:
     matchLabels:
@@ -53,6 +57,7 @@ spec:
   template:
     metadata:
       annotations:
+        rollout.veyviz.com/internal-http-pki: {{ .Values.internalHttpPki.rotation.nonce | default "" | quote }}
         config.veyviz.com/configmap-ref: policy-audit-service-config
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mount-path: /run/secrets/veyviz
@@ -121,12 +126,18 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
             - name: secret-manager-csi
               mountPath: /run/secrets/veyviz
               readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: {{ .Values.internalHttpPki.secretName | quote }}
         - name: secret-manager-csi
           csi:
             driver: secrets-store-gke.csi.k8s.io
@@ -200,6 +211,12 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: topology-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
       ports:
         - protocol: TCP
           port: 7001

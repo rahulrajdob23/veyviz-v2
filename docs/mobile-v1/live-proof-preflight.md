@@ -1,5 +1,7 @@
 # Veyviz Mobile v1 Live Proof Preflight
 
+Blocked preflight template. Do not begin live proof while `immutable-backend-reconciliation.md` reports the Mobile BFF as unsupported.
+
 Status: preflight-only; not release-ready.
 
 Run this before any live endpoint matrix, UAT, canary, or pilot proof. The purpose is to confirm that the operator-owned inputs are available as safe references before starting a proof window. This prevents half-runs where auth, devices, streams, push, storage, audit, or rollback authority are discovered missing after the window starts. The machine-readable intake scaffold is `artifacts/mobile-v1/operator-inputs/operator-inputs.template.json`; a filled manifest must validate with `node tools/quality/mobile-v1-operator-inputs-template.mjs --validate artifacts/mobile-v1/operator-inputs/operator-inputs.json` before live proof starts.

@@ -1,0 +1,161 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { HydratedDocument } from 'mongoose';
+
+export const RECORDING_EXPORT_STATUSES = [
+  'queued',
+  'running',
+  'completed',
+  'failed',
+  'expired',
+] as const;
+
+export type RecordingExportStatus = (typeof RECORDING_EXPORT_STATUSES)[number];
+
+export type RecordingExportAuditEvent = {
+  event:
+    | 'requested'
+    | 'claimed'
+    | 'lease_renewed'
+    | 'retry_queued'
+    | 'completed'
+    | 'failed'
+    | 'expired';
+  at: Date;
+  actorType: 'principal' | 'worker' | 'system';
+  actorHash?: string;
+  reasonCode?: string;
+};
+
+export type RecordingExportOutput = {
+  bucket: string;
+  objectKey: string;
+  contentType: 'video/mp4';
+  sizeBytes: number;
+  checksumSha256?: string;
+  createdAt: Date;
+};
+
+@Schema({
+  collection: 'recording_export_jobs',
+  versionKey: false,
+  timestamps: true,
+})
+export class RecordingExportJobEntity {
+  @Prop({ required: true })
+  id!: string;
+
+  @Prop({ required: true, index: true })
+  tenantId!: string;
+
+  @Prop({ required: true })
+  principalBindingHash!: string;
+
+  @Prop({ required: true, index: true })
+  recordingId!: string;
+
+  @Prop({ required: true, index: true })
+  cameraId!: string;
+
+  @Prop({ required: true })
+  idempotencyKeyHash!: string;
+
+  @Prop({ required: true })
+  requestFingerprint!: string;
+
+  @Prop({ required: true })
+  sourceBucket!: string;
+
+  @Prop({ required: true })
+  sourceObjectKey!: string;
+
+  @Prop({ required: true })
+  outputBucket!: string;
+
+  @Prop({ required: true })
+  outputObjectKey!: string;
+
+  @Prop({
+    required: true,
+    enum: RECORDING_EXPORT_STATUSES,
+    default: 'queued',
+    index: true,
+  })
+  status!: RecordingExportStatus;
+
+  @Prop({ required: true, default: 0 })
+  attemptCount!: number;
+
+  @Prop({ required: true, default: 5 })
+  maxAttempts!: number;
+
+  @Prop({ required: true, index: true })
+  availableAt!: Date;
+
+  @Prop()
+  leaseTokenHash?: string;
+
+  @Prop()
+  leaseOwnerHash?: string;
+
+  @Prop({ index: true })
+  leaseExpiresAt?: Date;
+
+  @Prop()
+  failureCode?: string;
+
+  @Prop()
+  failureMessage?: string;
+
+  @Prop({ type: Object })
+  output?: RecordingExportOutput;
+
+  @Prop({ type: [Object], default: [] })
+  auditTrail!: RecordingExportAuditEvent[];
+
+  @Prop()
+  completedAt?: Date;
+
+  @Prop()
+  failedAt?: Date;
+
+  @Prop()
+  expiredAt?: Date;
+
+  @Prop({ required: true, index: true })
+  expiresAt!: Date;
+
+  @Prop({ required: true })
+  purgeAt!: Date;
+
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export type RecordingExportJobDocument = HydratedDocument<RecordingExportJobEntity>;
+
+export const RecordingExportJobSchema = SchemaFactory.createForClass(RecordingExportJobEntity);
+
+RecordingExportJobSchema.index(
+  { tenantId: 1, id: 1 },
+  { name: 'recording_export_tenant_id_unique', unique: true },
+);
+RecordingExportJobSchema.index(
+  { tenantId: 1, principalBindingHash: 1, idempotencyKeyHash: 1 },
+  { name: 'recording_export_tenant_principal_idempotency_unique', unique: true },
+);
+RecordingExportJobSchema.index(
+  { tenantId: 1, recordingId: 1, principalBindingHash: 1, createdAt: -1 },
+  { name: 'recording_export_tenant_recording_principal' },
+);
+RecordingExportJobSchema.index(
+  { tenantId: 1, status: 1, availableAt: 1, leaseExpiresAt: 1, createdAt: 1 },
+  { name: 'recording_export_due_claim' },
+);
+RecordingExportJobSchema.index(
+  { tenantId: 1, status: 1, expiresAt: 1 },
+  { name: 'recording_export_due_expiry' },
+);
+RecordingExportJobSchema.index(
+  { purgeAt: 1 },
+  { name: 'recording_export_purge_ttl', expireAfterSeconds: 0 },
+);

@@ -1,30 +1,46 @@
-import { UnauthorizedException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { of, throwError } from 'rxjs';
 import { MtlsCertificateStatusService } from './mtls-certificate-status.service';
 
 describe('MtlsCertificateStatusService', () => {
-  const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const originalToken = process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;
 
   afterEach(() => {
-    process.env.INTERNAL_SERVICE_TOKEN = originalToken;
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = originalToken;
     jest.clearAllMocks();
   });
 
   function makeService(response: unknown) {
-    process.env.INTERNAL_SERVICE_TOKEN = 'internal-test-token';
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'internal-test-token';
     const service = new MtlsCertificateStatusService() as any;
-    const topologyClient = {
-      send: jest.fn().mockReturnValue(of(response)),
+    const identityClient = {
+      send: jest.fn().mockImplementation(({ cmd }) =>
+        of(
+          cmd === 'service-client.registry.get'
+            ? {
+                data: {
+                  effectiveRuntimePermissions: [
+                    'topology.calibration_readiness.write',
+                  ],
+                },
+              }
+            : response,
+        ),
+      ),
     };
-    service.topologyClient = topologyClient;
+    service.identityClient = identityClient;
     return {
       service: service as MtlsCertificateStatusService,
-      topologyClient,
+      identityClient,
     };
   }
 
   it('accepts active service-client certificate fingerprint matches', async () => {
-    const { service, topologyClient } = makeService({
+    const { service, identityClient } = makeService({
       data: [
         {
           fingerprint: 'AA:BB:CC',
@@ -39,9 +55,17 @@ describe('MtlsCertificateStatusService', () => {
         'client-a',
         'aabbcc',
       ),
-    ).resolves.toBeUndefined();
-    expect(topologyClient.send).toHaveBeenCalledWith(
+    ).resolves.toEqual(['topology.calibration_readiness.write']);
+    expect(identityClient.send).toHaveBeenCalledWith(
       { cmd: 'service-client.certificates.list' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        clientId: 'client-a',
+        internalToken: 'internal-test-token',
+      }),
+    );
+    expect(identityClient.send).toHaveBeenCalledWith(
+      { cmd: 'service-client.registry.get' },
       expect.objectContaining({
         tenantId: 'tenant-a',
         clientId: 'client-a',
@@ -67,7 +91,7 @@ describe('MtlsCertificateStatusService', () => {
         'client-a',
         Buffer.from(fingerprintHex, 'hex').toString('base64'),
       ),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual(['topology.calibration_readiness.write']);
   });
 
   it('rejects revoked service-client certificate fingerprint reuse', async () => {
@@ -110,7 +134,7 @@ describe('MtlsCertificateStatusService', () => {
   });
 
   it('tenant-binds device certificate lookups before accepting the fingerprint', async () => {
-    const { service, topologyClient } = makeService({
+    const { service, identityClient } = makeService({
       data: {
         fingerprint: 'AA:BB:CC',
         validTo: '2036-01-01T00:00:00.000Z',
@@ -120,7 +144,7 @@ describe('MtlsCertificateStatusService', () => {
     await expect(
       service.assertDeviceCertificateActive('tenant-a', 'device-a', 'aabbcc'),
     ).resolves.toBeUndefined();
-    expect(topologyClient.send).toHaveBeenCalledWith(
+    expect(identityClient.send).toHaveBeenCalledWith(
       { cmd: 'device.certificate.active' },
       expect.objectContaining({
         tenantId: 'tenant-a',
@@ -130,11 +154,17 @@ describe('MtlsCertificateStatusService', () => {
     );
   });
 
-  it('rejects device certificate status lookup failures', async () => {
-    process.env.INTERNAL_SERVICE_TOKEN = 'internal-test-token';
+  it('rejects a confirmed missing active device certificate', async () => {
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'internal-test-token';
     const service = new MtlsCertificateStatusService() as any;
-    service.topologyClient = {
-      send: jest.fn().mockReturnValue(throwError(() => new Error('not found'))),
+    service.identityClient = {
+      send: jest
+        .fn()
+        .mockReturnValue(
+          throwError(
+            () => new NotFoundException('active certificate not found'),
+          ),
+        ),
     };
 
     await expect(
@@ -144,5 +174,41 @@ describe('MtlsCertificateStatusService', () => {
         'aabbcc',
       ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('preserves missing-certificate semantics when Nest TCP serializes the error as text', async () => {
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'internal-test-token';
+    const service = new MtlsCertificateStatusService() as any;
+    service.identityClient = {
+      send: jest
+        .fn()
+        .mockReturnValue(throwError(() => 'active certificate not found')),
+    };
+
+    await expect(
+      (service as MtlsCertificateStatusService).assertDeviceCertificateActive(
+        'tenant-a',
+        'device-a',
+        'aabbcc',
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('reports authority outages as unavailable instead of falsely calling the certificate inactive', async () => {
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'internal-test-token';
+    const service = new MtlsCertificateStatusService() as any;
+    service.identityClient = {
+      send: jest
+        .fn()
+        .mockReturnValue(throwError(() => new Error('connection refused'))),
+    };
+
+    await expect(
+      (service as MtlsCertificateStatusService).assertDeviceCertificateActive(
+        'tenant-a',
+        'device-a',
+        'aabbcc',
+      ),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 });

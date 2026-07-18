@@ -65,7 +65,7 @@ export class TenantIndexMaintenanceService implements OnModuleInit {
     key: IndexKey,
     name: string,
   ): Promise<void> {
-    const indexes = await model.collection.indexes();
+    const indexes = await this.listIndexes(model);
     if (indexes.some((index) => index.unique === true && this.sameKey(index.key, key))) {
       return;
     }
@@ -77,7 +77,7 @@ export class TenantIndexMaintenanceService implements OnModuleInit {
     collectionName: string,
     fieldName: string,
   ): Promise<void> {
-    const indexes = await model.collection.indexes();
+    const indexes = await this.listIndexes(model);
     for (const index of indexes) {
       const indexName = index.name;
       if (!indexName || indexName === '_id_') {
@@ -89,6 +89,18 @@ export class TenantIndexMaintenanceService implements OnModuleInit {
         await model.collection.dropIndex(indexName);
         this.logger.warn(`Dropped legacy global ${collectionName}.${fieldName} index ${indexName}`);
       }
+    }
+  }
+
+  private async listIndexes(model: IndexedModel): Promise<CollectionIndex[]> {
+    try {
+      return await model.collection.indexes();
+    } catch (error) {
+      const mongoError = error as { code?: number; codeName?: string };
+      if (mongoError.code === 26 || mongoError.codeName === 'NamespaceNotFound') {
+        return [];
+      }
+      throw error;
     }
   }
 

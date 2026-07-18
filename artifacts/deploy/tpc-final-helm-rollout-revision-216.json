@@ -1,0 +1,68 @@
+{
+    "generatedAt":  "2026-07-09T22:49:55.3646367+05:30",
+    "branch":  "codex/tpc-final-integration",
+    "commit":  "320d4b96",
+    "environment":  "vevyiz-tenants",
+    "helm":  {
+                 "release":  "vevyiz-tenants",
+                 "namespace":  "vevyiz-tenants",
+                 "revision":  216,
+                 "status":  "deployed",
+                 "deployedAtLocal":  "2026-07-09 22:43:45 +0530",
+                 "previousFailedRevisions":  [
+                                                 213,
+                                                 214
+                                             ],
+                 "failedReason":  "Revision 213 rendered invalid placeholder CIDR into integrations-dispatcher-egress-boundary; revision 214 rollback failed on stale Helm history for mongodb-logical-backup.",
+                 "fix":  "Set integration-dispatcher-webhook-egress-cidrs empty, guard templates against placeholder CIDRs, set WhatsApp provider to AiSensy, clear raw Twilio SID from values/runtime."
+             },
+    "images":  {
+                   "alertsService":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/alerts-service@sha256:d6c76f1feac31fbad5ff92d38ea8d71746410dbd2bf9fe8e1e22db0730ba4db5",
+                   "apiGateway":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/api-gateway@sha256:b289cb0b5872da5064036955a15b455b07e399b56fa6fffb9b0a8deacd572182",
+                   "recordingsService":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/recordings-service@sha256:40727d62e81629d1701e083d207f7e6ab531857cba0a3d2529197cb5f424f887",
+                   "reportsService":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/reports-service@sha256:6e4233609ed795b6fda8c92198b3088448a7d480dd53057660598dafad9940ab",
+                   "runtimeConfigController":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/runtime-config-controller@sha256:dedce947e83b32406efff50e740d133db1b2217e8e9bccb6370663c8e79ffa72",
+                   "topologyService":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/topology-service@sha256:756a14bc03aa0b25c01085516c9f85aa3e9448a60b389a457521c3b1526391ea",
+                   "watchlistService":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/watchlist-service@sha256:4c8a5fda139f2f350c1f6721cbcd8d634180073596be954372df9e069c0dd4e7",
+                   "web":  "asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz/web@sha256:1e43e51efc207d1fb59d4d354289bea4e7fe93244edebc3eea3cba5a8e0979a2"
+               },
+    "rollout":  {
+                    "alertsService":  "PASS",
+                    "apiGatewayAlerts":  "PASS",
+                    "apiGatewayCore":  "PASS",
+                    "recordingsService":  "PASS",
+                    "reportsService":  "PASS",
+                    "runtimeConfigController":  "PASS",
+                    "topologyService":  "PASS",
+                    "watchlistService":  "PASS",
+                    "web":  "PASS"
+                },
+    "liveRuntimeConfig":  {
+                              "alertsWhatsappProvider":  "aisensy",
+                              "alertsTwilioEnabled":  "false",
+                              "twilioAccountSidRuntimeValue":  "EMPTY",
+                              "aisensyDryRun":  "false",
+                              "aisensyCriticalAlertCampaign":  "veyviz_critical_alert_v1"
+                          },
+    "health":  {
+                   "appHealth":  "PASS_HTTP_200",
+                   "appHealthUrl":  "https://app.veyviz.com/api/healthz",
+                   "ingestPublicHealth":  "NOT_A_PUBLIC_HEALTH_ENDPOINT",
+                   "ingestAttemptResult":  "Windows curl Schannel missing close_notify; Node/Python unauthenticated clients received connection close/reset on /ingest-api/healthz. Docs identify machine ingest as mTLS-protected routes, not public health."
+               },
+    "forbiddenMutation":  {
+                              "kubectlApplyEditPatchDelete":  false,
+                              "localDockerBuildPush":  false,
+                              "directDbMutation":  false,
+                              "secretPayloadPrinted":  false
+                          },
+    "blockersRemaining":  [
+                              "Native LPR live-authoritative proof incomplete",
+                              "Ledger durable replay/restart live proof incomplete",
+                              "Full topology split incomplete beyond runtime-config owner slice",
+                              "DB migration/restore/readback proof incomplete",
+                              "Provider canaries not yet proven from final deployed product path",
+                              "SD/HD_AI stream proof and RPI five-camera load proof incomplete",
+                              "Ops backup/restore/rollback/audit closure incomplete"
+                          ]
+}

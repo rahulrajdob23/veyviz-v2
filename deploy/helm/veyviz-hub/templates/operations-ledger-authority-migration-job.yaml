@@ -1,0 +1,270 @@
+{{- $mongoAuthPhase := (.Values.mongodb.auth | default dict).phase | default "disabled" -}}
+{{- $mongoAuthEnforced := eq $mongoAuthPhase "enforced" -}}
+{{- if .Values.operationsLedgerAuthorityMigration.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: operations-ledger-migration
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operations-ledger-authority-migration
+  annotations:
+    iam.gke.io/gcp-service-account: {{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "operations-ledger-migration") | quote }}
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "-19"
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: operations-ledger-migration-secret-manager
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operations-ledger-authority-migration
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "-17"
+    secrets.veyviz.com/no-live-secret-values: "true"
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mongodb-operations-ledger-migration-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MONGO_URI"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: operations-ledger-authority-migration-script
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operations-ledger-authority-migration
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "-16"
+data:
+  migrate.mjs: |
+    import { createHash } from 'node:crypto';
+    import { readFileSync } from 'node:fs';
+    import { createRequire } from 'node:module';
+
+    const require = createRequire('/app/package.json');
+    const { MongoClient } = require('mongodb');
+    const uri = process.env.MONGO_URI?.trim()
+      || readFileSync(required('MONGO_URI_FILE'), 'utf8').trim();
+    const sourceDatabase = required('SOURCE_DATABASE');
+    const targetDatabase = required('TARGET_DATABASE');
+    const batchSize = 200;
+
+    if (!uri) throw new Error('MONGO_URI_FILE is empty');
+    if (sourceDatabase === targetDatabase) throw new Error('source and target databases must differ');
+
+    function required(name) {
+      const value = process.env[name]?.trim();
+      if (!value) throw new Error(`${name} is required`);
+      return value;
+    }
+
+    function digestDocuments(documents) {
+      const hash = createHash('sha256');
+      for (const document of documents) hash.update(JSON.stringify(document));
+      return hash.digest('hex');
+    }
+
+    function safeIndexOptions(index) {
+      return Object.fromEntries(
+        Object.entries({
+          name: index.name,
+          unique: index.unique,
+          sparse: index.sparse,
+          expireAfterSeconds: index.expireAfterSeconds,
+          partialFilterExpression: index.partialFilterExpression,
+          collation: index.collation,
+        }).filter(([, value]) => value !== undefined),
+      );
+    }
+
+    async function copyCollection(source, target, name) {
+      const sourceCollection = source.collection(name);
+      const targetCollection = target.collection(name);
+      const cursor = sourceCollection
+        .find({ tenantId: { $type: 'string', $ne: '' } })
+        .sort({ _id: 1 });
+      let copied = 0;
+      let sourceHash = createHash('sha256');
+      let targetHash = createHash('sha256');
+      let batch = [];
+
+      async function flush() {
+        if (batch.length === 0) return;
+        await targetCollection.bulkWrite(
+          batch.map((document) => ({
+            replaceOne: { filter: { _id: document._id }, replacement: document, upsert: true },
+          })),
+          { ordered: true },
+        );
+        const copiedDocuments = await targetCollection
+          .find({ _id: { $in: batch.map((document) => document._id) } })
+          .sort({ _id: 1 })
+          .toArray();
+        if (copiedDocuments.length !== batch.length) {
+          throw new Error(`readback count mismatch for ${name}`);
+        }
+        for (const document of copiedDocuments) targetHash.update(JSON.stringify(document));
+        copied += batch.length;
+        batch = [];
+      }
+
+      for await (const document of cursor) {
+        sourceHash.update(JSON.stringify(document));
+        batch.push(document);
+        if (batch.length >= batchSize) await flush();
+      }
+      await flush();
+
+      const sourceDigest = sourceHash.digest('hex');
+      const targetDigest = targetHash.digest('hex');
+      if (sourceDigest !== targetDigest) throw new Error(`readback digest mismatch for ${name}`);
+
+      const indexes = await sourceCollection.indexes();
+      for (const index of indexes) {
+        if (index.name === '_id_') continue;
+        await targetCollection.createIndex(index.key, safeIndexOptions(index));
+      }
+
+      const excludedTenantless = await sourceCollection.countDocuments({
+        $or: [
+          { tenantId: { $exists: false } },
+          { tenantId: null },
+          { tenantId: '' },
+        ],
+      });
+      const targetTenantless = await targetCollection.countDocuments({
+        $or: [
+          { tenantId: { $exists: false } },
+          { tenantId: null },
+          { tenantId: '' },
+        ],
+      });
+      if (targetTenantless > 0) throw new Error(`tenantless rows found in target ${name}`);
+
+      return {
+        collection: name,
+        copied,
+        excludedTenantless,
+        sourceDigest,
+        targetDigest,
+        indexes: indexes.length,
+      };
+    }
+
+    const client = new MongoClient(uri, { ignoreUndefined: true });
+    await client.connect();
+    try {
+      const source = client.db(sourceDatabase);
+      const target = client.db(targetDatabase);
+      const names = (await source.listCollections({}, { nameOnly: true }).toArray())
+        .map((entry) => entry.name)
+        .filter((name) => name.startsWith('operations_'))
+        .sort();
+      if (names.length === 0) throw new Error('no Operations Ledger source collections found');
+
+      const summaries = [];
+      for (const name of names) summaries.push(await copyCollection(source, target, name));
+      const proof = {
+        migration: 'operations-ledger-authority-v1',
+        sourceDatabase,
+        targetDatabase,
+        collectionCount: summaries.length,
+        summaries,
+        completedAt: new Date().toISOString(),
+      };
+      await target.collection('_veyviz_migrations').updateOne(
+        { migration: proof.migration },
+        { $set: proof },
+        { upsert: true },
+      );
+      console.log(JSON.stringify({ ok: true, ...proof }));
+    } finally {
+      await client.close();
+    }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: operations-ledger-authority-migration
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operations-ledger-authority-migration
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "-15"
+spec:
+  backoffLimit: {{ .Values.operationsLedgerAuthorityMigration.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.operationsLedgerAuthorityMigration.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "veyviz-hub.labels" . | nindent 8 }}
+        app.kubernetes.io/component: operations-ledger-authority-migration
+    spec:
+      serviceAccountName: operations-ledger-migration
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "operations-ledger-service" "default" "operations-ledger-service:phase-1-scaffold") }}
+          imagePullPolicy: IfNotPresent
+          command: ["node", "/scripts/migrate.mjs"]
+          env:
+            {{- if $mongoAuthEnforced }}
+            - name: MONGO_URI_FILE
+              value: /run/migration-secrets/MONGO_URI
+            {{- else }}
+            - name: MONGO_URI
+              value: mongodb://{{ .Values.mongodb.name }}-0.{{ .Values.mongodb.name }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.mongodb.port }}/admin?directConnection=true
+            {{- end }}
+            - name: SOURCE_DATABASE
+              value: {{ .Values.operationsLedgerAuthorityMigration.sourceDatabase | quote }}
+            - name: TARGET_DATABASE
+              value: {{ .Values.operationsLedgerAuthorityMigration.targetDatabase | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: migration-script
+              mountPath: /scripts
+              readOnly: true
+            {{- if $mongoAuthEnforced }}
+            - name: secret-manager-csi
+              mountPath: /run/migration-secrets
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: migration-script
+          configMap:
+            name: operations-ledger-authority-migration-script
+            defaultMode: 0555
+        {{- if $mongoAuthEnforced }}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: operations-ledger-migration-secret-manager
+        {{- end }}
+{{- end }}

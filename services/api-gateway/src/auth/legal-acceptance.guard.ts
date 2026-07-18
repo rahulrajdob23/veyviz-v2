@@ -23,6 +23,10 @@ const ALLOWED_EXACT_PATHS = new Set([
   '/api/iam/me',
   '/api/iam/account/sessions',
   '/api/iam/account/sessions/logout',
+  '/api/mobile/v1/auth/config',
+  '/api/mobile/v1/auth/login',
+  '/api/mobile/v1/auth/refresh',
+  '/api/mobile/v1/auth/logout',
 ]);
 
 const ALLOWED_PREFIXES = ['/api/auth/', '/api/internal/'];

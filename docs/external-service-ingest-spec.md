@@ -145,7 +145,7 @@ This is the canonical rule:
 Current product capability:
 
 - the product accepts `bucket` and `objectKey`
-- the product optionally accepts `publicUrl`
+- `publicUrl` is legacy/compatibility metadata only and is not the production browser-read contract
 - alert media can use `POST <ingest_api_base>/api/media/alerts/upload-url` to request a short-lived signed upload URL before alert ingest
 - recording media can use `POST <ingest_api_base>/api/media/recordings/upload-url` to request a short-lived signed upload URL before recording ingest
 
@@ -209,6 +209,9 @@ POST <ingest_api_base>/api/media/recordings/upload-url
   "camera": {
     "id": "cam-01"
   },
+  "floor": {
+    "id": "pukalakkatt-builders-edappally"
+  },
   "contentType": "video/mp4",
   "fileName": "clip.mp4",
   "ttlSeconds": 300
@@ -220,7 +223,7 @@ Response:
 ```json
 {
   "bucket": "vevyiz-tenants-recordings",
-  "objectKey": "tenants/pukalakkatt-builders/recordings/cam-01/vendor-recording-0001/clip.mp4",
+  "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/vendor-recording-0001/clip.mp4",
   "uploadUrl": "<short-lived signed upload URL>",
   "method": "PUT",
   "expiresAt": 1780000900000,
@@ -230,7 +233,7 @@ Response:
   },
   "recordingMedia": {
     "bucket": "vevyiz-tenants-recordings",
-    "objectKey": "tenants/pukalakkatt-builders/recordings/cam-01/vendor-recording-0001/clip.mp4"
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/vendor-recording-0001/clip.mp4"
   }
 }
 ```
@@ -241,7 +244,7 @@ Upload rule:
 - send raw bytes, not multipart form data
 - include the exact `Content-Type` header returned by Veyviz
 - upload before expiry
-- post the returned `bucket` and `objectKey` in the alert payload
+- post the returned `bucket` and `objectKey` in the recording payload
 - the tenant prefix in `objectKey` comes from the authenticated service-client tenant, not from request body text
 - never reuse a KGF upload URL or object key for Pukalakkatt, or the reverse
 
@@ -292,7 +295,9 @@ These ids must be canonical Veyviz ids, not display labels:
 - `zone.id`
 - `siteId` where applicable
 
-For alert ingest, the preferred `camera.id` is `cameras[].id` from the topology snapshot. During migration, Veyviz also accepts `camera.id = cameras[].cameraId` when `floor.id = cameras[].agentId` is present in the same payload.
+For alert and recording ingest, the preferred `camera.id` is `topology.cameras[].id` from the topology snapshot. During migration, Veyviz also accepts `camera.id = topology.cameras[].cameraId` only when `floor.id = topology.cameras[].agentId` is present in the same payload.
+
+Authoritative rule: the preferred `camera.id` is `topology.cameras[].id`; short `camera.id`/`cameraId` fallback is accepted only when `floor.id` equals `agentId` in the same payload. Wrong-tenant camera ids are denied.
 
 Example:
 
@@ -311,15 +316,13 @@ If the external service sends non-canonical ids:
 
 ### 6.1 Stream identifier mapping
 
-The product has one real camera identity model:
+The product has one real stream identity model:
 
 - `tenant_id`
 - `agent_id`
-- `cameraId`
-
-For external stream payloads, the canonical camera field is now:
-
 - `camera_id`
+
+Stream and analytics payloads must include `tenant_id`, `agent_id`, and `camera_id`.
 
 Backward-compatible aliases are still accepted during migration:
 
@@ -330,10 +333,9 @@ Backward-compatible aliases are still accepted during migration:
 
 Rules:
 
-- `agent_id` remains required for occupancy and analytics
 - use the same actual camera value regardless of field name, for example `Gate-cam-01`
-- `tenant_id` is strongly recommended for all stream writes
-- `tenant_id` becomes effectively mandatory when the same `agent_id + camera_id` can exist in more than one tenant
+- the payload `tenant_id`, stream tenant, and registered publisher tenant must match
+- missing `tenant_id`, `agent_id`, or `camera_id` is a contract failure, even when a legacy alias can be temporarily parsed
 
 ## 7. Service-client bootstrap contract
 
@@ -826,6 +828,10 @@ Authorization:
 
 Advanced rules should be reported in `ruleReadiness[]` with `ruleId`, `geometryId`, `intent`, `status`, `criteriaRevisionId`, `criteriaHash`, and the supported metric kinds. Do not include raw frames, signed media URLs, callback URLs, or credentials.
 
+Calibration readiness and AI-rule measurement events must include `tenantId`, `siteId`, `agentId`, `registryId`, `cameraId`, `calibrationVersion`, and the relevant `geometryId`/`ruleId` identifiers. The `registryId` is the canonical topology camera id, for example `full-screen-cinemas-ground-cam-03`; `cameraId` remains the short camera id, for example `cam-03`; `agentId` must equal the selected topology camera's agent/floor id. Veyviz rejects missing or mismatched agent context instead of guessing a camera across tenants or floors.
+
+For `intent=lpr_gate`, an HTTP success means the recognition was accepted and materialized by the native LPR authority. Analytics may retain a summarized projection, but it is not the visit-session write authority. A native LPR rejection or `materialized=false` is returned as a failed ingest and must be retried with the same stable `eventId`.
+
 Ready and blocked examples:
 
 - `docs/examples/camera-calibration/readiness-ready.json`
@@ -1049,23 +1055,27 @@ Request:
   "snapshot": {
     "bucket": "<bucket>",
     "objectKey": "<object_key>",
-    "publicUrl": "https://optional-public-or-provider-url/object.jpg",
     "sizeBytes": 193212
   },
   "alertRecording": {
     "bucket": "<bucket>",
     "objectKey": "<object_key>",
-    "publicUrl": "https://optional-public-or-provider-url/clip.mp4",
     "sizeBytes": 2488123,
     "durationSeconds": 8
   },
+  "watchlistPersonId": "person-123",
   "watchlistPerson": {
+    "id": "person-123",
+    "name": "Optional display name"
+  },
+  "matchedPerson": {
     "id": "person-123",
     "name": "Optional display name"
   },
   "metadata": {
     "sourceSystem": "vendor-ai",
-    "score": 0.94
+    "score": 0.94,
+    "tags": ["watchlist", "person-123"]
   }
 }
 ```
@@ -1084,10 +1094,89 @@ Contract rules:
 - `camera.id` should be `cameras[].id` from topology when possible
 - if `camera.id` is only `cameras[].cameraId`, `floor.id` must be `cameras[].agentId`
 - Veyviz stores the alert under the resolved topology camera id when short camera id plus floor/agent resolves successfully
+- if the camera does not belong to the authenticated tenant, Veyviz rejects or marks the record as `Wrong tenant`
+- if a short `camera.id` is sent without `floor.id`, Veyviz rejects or marks the record as `Missing agent/floor context`
+- if the tenant and floor are valid but no topology camera matches, Veyviz rejects or marks the record as `Unknown camera`
 - `snapshot.bucket` and `snapshot.objectKey` are required
 - `alertRecording` is optional
-- `publicUrl` is optional
+- do not use `publicUrl` or signed read URLs for production browser playback; Veyviz browser reads use authenticated media proxy routes
 - the object must already exist before the ingest request is sent
+
+### 10.1 Watchlist match alert contract
+
+For live face/watchlist detections, use the same alert ingest route:
+
+```text
+POST <ingest_api_base>/api/media/alerts
+```
+
+Required watchlist-match fields:
+
+- `type = "watchlist_match"`
+- stable `alertId`
+- resolved camera/floor/zone identity
+- snapshot media `bucket` and `objectKey`
+- confidence/score in `metadata.score` or top-level score where supported
+- the matched Watchlist person id in one of these explicit fields:
+  - `watchlistPersonId`
+  - `personId`
+  - `matchedPersonId`
+  - `watchlist.personId`
+  - `watchlist.id`
+  - `watchlistPerson.id`
+  - `matchedPerson.id`
+
+Preferred payload:
+
+```json
+{
+  "alertId": "watchlist-cam01-20260709-001",
+  "type": "watchlist_match",
+  "severity": "high",
+  "category": "suspicious",
+  "timestamp": 1783577931833,
+  "camera": { "id": "pukalakkatt-builders-edappally-cam-01", "name": "cam-01" },
+  "floor": { "id": "pukalakkatt-builders-edappally", "name": "Edappally" },
+  "zone": { "id": "pukalakkatt-builders-edappally-entrance", "name": "Entrance" },
+  "snapshot": {
+    "bucket": "vevyiz-tenants-alerts",
+    "objectKey": "tenants/pukalakkatt-builders/alerts/watchlist-cam01-20260709-001/snapshot.jpg"
+  },
+  "alertRecording": {
+    "bucket": "vevyiz-tenants-recordings",
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/watchlist-cam01-20260709-001/clip.mp4"
+  },
+  "watchlistPersonId": "c8c9edf2-b73f-4cf1-8884-9c1acaa8c307",
+  "matchedPerson": {
+    "id": "c8c9edf2-b73f-4cf1-8884-9c1acaa8c307",
+    "name": "Optional display name"
+  },
+  "metadata": {
+    "sourceSystem": "vendor-ai",
+    "score": 0.6,
+    "matchType": "face"
+  }
+}
+```
+
+Temporary migration fallback:
+
+- During migration, Veyviz may bind a `watchlist_match` alert when the only person id appears as a UUID-shaped value in `metadata.tags` or `payload.tags`.
+- That fallback is accepted only after Veyviz validates the UUID against a Watchlist person in the same authenticated tenant.
+- Same tenant means the Watchlist person id must belong to the tenant authenticated by the service-client certificate; a UUID from another tenant must not bind.
+- Do not rely on this fallback as the production contract.
+- Do not put only a display name in `summary`; names are not stable identifiers.
+
+Product evidence behavior:
+
+- Alerts remain the source event and media holder.
+- Watchlist match rows link back to the originating alert id.
+- Human browsers must read snapshots and clips through authenticated Veyviz media proxy routes, not direct GCS signed read URLs.
+- If a `watchlist_match` omits a stable Watchlist person id, Veyviz treats the alert only as unlinked evidence and does not create or count a Watchlist person match.
+- If a watchlist alert has no uploaded snapshot/object key, Watchlist can still show the match but cannot show evidence media.
+- Existing historical alerts are not automatically re-bound unless Veyviz runs an approved replay/backfill.
+
+Plain English: the AI service must say exactly which Watchlist person matched. Veyviz can temporarily rescue a UUID hidden in tags, but the proper payload must carry an explicit person id and alert media pointers.
 
 ## 11. Recordings ingest contract
 
@@ -1121,7 +1210,6 @@ Request:
   "media": {
     "bucket": "<bucket>",
     "objectKey": "<object_key>",
-    "publicUrl": "https://optional-public-or-provider-url/clip.mp4",
     "sizeBytes": 2488123,
     "durationSeconds": 10
   },
@@ -1143,6 +1231,9 @@ Success response:
 Contract rules:
 
 - `recordingId` is required and should be stable across retries
+- `camera.id` should be `cameras[].id` from topology when possible
+- if `camera.id` is only `cameras[].cameraId`, `floor.id` must be `cameras[].agentId`
+- Veyviz stores the recording under the resolved topology camera id when short camera id plus floor/agent resolves successfully
 - `media.bucket` and `media.objectKey` are required
 - the object must already exist before the ingest request is sent
 

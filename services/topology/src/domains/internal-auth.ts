@@ -25,6 +25,19 @@ export function requireInternalServiceToken(
   }
 }
 
+export function requireDeviceIdentityServiceToken(payload: InternalMessage) {
+  const expectedToken = getScopedInternalServiceToken(
+    'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
+    'device identity service',
+  );
+  const providedToken = normalizeToken(
+    typeof payload?.internalToken === 'string' ? payload.internalToken : '',
+  );
+  if (!providedToken || !timingSafeEqual(hashToken(providedToken), hashToken(expectedToken))) {
+    throw new ForbiddenException('invalid internal token for device identity service');
+  }
+}
+
 function normalizeToken(value: string): string {
   return value.trim();
 }
@@ -38,9 +51,7 @@ function getInternalServiceToken(serviceLabel: string): string {
   if (filePath) {
     const fileToken = readFileSync(filePath, 'utf8').trim();
     if (!fileToken) {
-      throw new Error(
-        `INTERNAL_SERVICE_TOKEN_FILE is empty for ${serviceLabel}.`,
-      );
+      throw new Error(`INTERNAL_SERVICE_TOKEN_FILE is empty for ${serviceLabel}.`);
     }
     return fileToken;
   }
@@ -50,4 +61,16 @@ function getInternalServiceToken(serviceLabel: string): string {
     throw new Error(`INTERNAL_SERVICE_TOKEN is required for ${serviceLabel}.`);
   }
   return canonical;
+}
+
+function getScopedInternalServiceToken(envName: string, serviceLabel: string): string {
+  const filePath = process.env[`${envName}_FILE`]?.trim();
+  if (filePath) {
+    const fileToken = readFileSync(filePath, 'utf8').trim();
+    if (!fileToken) throw new Error(`${envName}_FILE is empty for ${serviceLabel}.`);
+    return fileToken;
+  }
+  const token = process.env[envName]?.trim();
+  if (!token) throw new Error(`${envName} is required for ${serviceLabel}.`);
+  return token;
 }

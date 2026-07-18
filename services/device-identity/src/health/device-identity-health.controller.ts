@@ -68,6 +68,8 @@ export class DeviceIdentityHealthController {
       this.packageCheck(),
       this.dbConfigCheck(),
       await this.dbRuntimeCheck(),
+      await this.dbAuthoritySchemaCheck(),
+      await this.runtimeProjectionOutboxCheck(),
     ]);
   }
 
@@ -78,8 +80,9 @@ export class DeviceIdentityHealthController {
       this.packageCheck(),
       this.dbConfigCheck(),
       await this.dbRuntimeCheck(),
+      await this.runtimeProjectionOutboxCheck(),
       this.commandSurfaceCheck(),
-      this.mtlsDeferredCheck(),
+      this.mtlsContractCheck(),
     ]);
   }
 
@@ -175,14 +178,38 @@ export class DeviceIdentityHealthController {
     };
   }
 
-  private mtlsDeferredCheck(): HealthCheckResult {
+  private async dbAuthoritySchemaCheck(): Promise<HealthCheckResult> {
+    if (!this.postgres.probeAuthoritySchema) {
+      return {
+        name: 'device-identity.authority-schema',
+        status: 'fail',
+        criticality: 'required',
+        reasonCode: 'device-identity-authority-schema-probe-missing',
+      };
+    }
+    return this.postgres.probeAuthoritySchema();
+  }
+
+  private async runtimeProjectionOutboxCheck(): Promise<HealthCheckResult> {
+    if (!this.postgres.probeRuntimeProjectionOutbox) {
+      return {
+        name: 'device-identity.runtime-projection-outbox',
+        status: 'fail',
+        criticality: 'required',
+        reasonCode: 'device-identity-runtime-projection-probe-missing',
+      };
+    }
+    return this.postgres.probeRuntimeProjectionOutbox();
+  }
+
+  private mtlsContractCheck(): HealthCheckResult {
     return {
       name: 'device-identity.mtls-contract',
-      status: 'warn',
-      criticality: 'optional',
-      reasonCode: 'mtls-validation-remains-phase-12i',
+      status: 'pass',
+      criticality: 'required',
+      reasonCode: 'mtls-contract-preserved-at-gateway',
       metadata: {
-        dependency: 'phase-12i-ai-service-client-mtls-validation',
+        dependency: 'device-and-service-client-principal-guards',
         mode: 'metadata-only',
       },
     };

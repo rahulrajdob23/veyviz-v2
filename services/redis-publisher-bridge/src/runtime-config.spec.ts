@@ -113,7 +113,7 @@ describe('redis publisher bridge runtime config', () => {
         REDIS_PUBLISHER_REGISTRATIONS_JSON: '[]',
         REDIS_PUBLISHER_RUNTIME_REGISTRY_ENABLED: 'true',
       }),
-    ).toThrow(/INTERNAL_SERVICE_TOKEN is required/);
+    ).toThrow(/REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN is required/);
 
     const config = parseBridgeConfig({
       REDIS_PUBLISHER_GATEWAY_URL: 'rediss://gateway:16379/0',
@@ -121,17 +121,17 @@ describe('redis publisher bridge runtime config', () => {
       REDIS_ANALYTICS_URL: 'redis://analytics:6379/2',
       REDIS_PUBLISHER_REGISTRATIONS_JSON: '[]',
       REDIS_PUBLISHER_RUNTIME_REGISTRY_ENABLED: 'true',
-      INTERNAL_SERVICE_TOKEN: 'internal-token',
-      TOPOLOGY_SERVICE_HOST: 'topology-service',
-      TOPOLOGY_SERVICE_PORT: '7001',
+      REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN: 'internal-token',
+      REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST: 'publisher-owner',
+      REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT: '7113',
       REDIS_PUBLISHER_REGISTRY_REFRESH_MS: '15000',
     });
 
     expect(config.runtimeRegistry).toEqual({
       enabled: true,
       refreshMs: 15000,
-      topologyHost: 'topology-service',
-      topologyPort: 7001,
+      lifecycleHost: 'publisher-owner',
+      lifecyclePort: 7113,
       internalToken: 'internal-token',
     });
   });

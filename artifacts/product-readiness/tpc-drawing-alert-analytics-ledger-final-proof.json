@@ -1,0 +1,102 @@
+{
+  "lane": "tpc-drawing-alert-analytics-ledger-final",
+  "branch": "codex/tpc-drawing-alert-analytics-ledger-final",
+  "sourceBase": "codex/tpc-final-integration",
+  "status": "SOURCE_VERIFIED_PENDING_DEPLOYMENT",
+  "summary": "Count-zone AI-rule criteria and measurement events are now supported as analytics measurements, restricted-zone dwell rules now fail explicitly when AI omits measurable dwell timing, and existing calibration publish to Operations Ledger drawing-ref sync was focused-test proven.",
+  "changes": {
+    "countZoneCriteriaContractAdded": true,
+    "countZoneMeasurementContractAdded": true,
+    "topologyCountZoneCriteriaValidationEnabled": true,
+    "analyticsCountZonePersistsHistory": true,
+    "analyticsCountZoneDoesNotCreateIncidentAlertByDefault": true,
+    "restrictedZoneDwellMissingTimingRejected": true,
+    "drawingPublishedStateRebuilt": false,
+    "drawingPublishedStateExistingSourceVerified": true,
+    "ledgerDrawingRefSyncRebuilt": false,
+    "ledgerDrawingRefSyncExistingSourceVerified": true
+  },
+  "productChainSourceProof": {
+    "publishCalibrationForwardsToLedger": true,
+    "ledgerSyncsDrawingRefs": true,
+    "ledgerUnblocksNeedsPublishedDrawingRules": true,
+    "staleCalibrationDeadLettered": true,
+    "queueEventToAlertAnalyticsLedger": true,
+    "dwellEventToAlertAnalytics": true,
+    "restrictedZoneDwellGuard": true,
+    "countZoneToAnalytics": true,
+    "lprGateToLnprVisitSession": true
+  },
+  "focusedTests": [
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/shared build",
+      "status": "PASS"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/contracts build",
+      "status": "PASS"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/internal-rpc build",
+      "status": "PASS"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/web exec jest lib/calibration/advanced-ai-rule-contract.spec.ts --runInBand",
+      "status": "PASS",
+      "tests": "8/8"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/topology test -- src/services/ai-rule-criteria.service.spec.ts --runInBand",
+      "status": "PASS",
+      "tests": "13/13"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/analytics test -- src/services/analytics.service.spec.ts --runInBand -t \"AI-rule|count-zone|dwell not measurable|restricted-zone dwell|LPR gate\"",
+      "status": "PASS",
+      "tests": "8 selected"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/analytics test -- src/services/analytics.service.spec.ts --runInBand -t \"ingests topology-validated queue measurements|turns dwell measurements\"",
+      "status": "PASS",
+      "tests": "2 selected"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/analytics test -- src/services/operations-ledger.service.spec.ts --runInBand -t \"syncs published calibration geometry|publishes drawing calibration event|dead-letters stale AI analytics events\"",
+      "status": "PASS",
+      "tests": "3 selected"
+    },
+    {
+      "command": "npx --yes pnpm@9.12.3 --filter @veyviz/api-gateway test -- src/api/topology/camera-calibrations.service.spec.ts --runInBand",
+      "status": "PASS",
+      "tests": "3/3",
+      "notes": "Initial run was blocked by unbuilt @veyviz/internal-rpc; passed after building workspace contracts."
+    },
+    {
+      "command": "git diff --check",
+      "status": "PASS"
+    },
+    {
+      "command": "node -e \"JSON.parse(require('fs').readFileSync('artifacts/product-readiness/tpc-drawing-alert-analytics-ledger-final-proof.json','utf8')); console.log('json ok')\"",
+      "status": "PASS"
+    },
+    {
+      "command": "rg scoped secret/signed-url scan over changed lane files",
+      "status": "PASS_WITH_REVIEWED_ENV_KEY",
+      "reviewedFindings": [
+        "services/analytics/src/services/analytics.service.ts contains the existing environment variable name INTERNAL_SERVICE_TOKEN; no secret value was present."
+      ]
+    }
+  ],
+  "deployment": {
+    "performedInThisLane": false,
+    "requiredPath": "Cloud Build/Terraform/Helm final deployment branch"
+  },
+  "blockers": [
+    {
+      "id": "DEPLOYED_MULTI_TENANT_PRODUCT_CHAIN_PROOF_PENDING",
+      "owner": "tpc-deployment-final",
+      "evidence": "This lane only ran focused source tests. KGF and Pukalakkatt deployed product-chain proof must run after merge and deployment.",
+      "nextAction": "Run wide deployed proof after Wave 1 merge and Cloud Build/Terraform/Helm rollout."
+    }
+  ]
+}

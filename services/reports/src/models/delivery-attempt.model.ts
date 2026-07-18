@@ -56,6 +56,22 @@ export class DeliveryAttemptEntity {
   @Prop()
   failureReason?: string;
 
+  @Prop({ index: true })
+  lastProviderStatus?: string;
+
+  @Prop({
+    enum: ['pending', 'accepted', 'rejected', 'indeterminate'],
+    default: 'pending',
+    index: true,
+  })
+  providerAcceptanceState?: string;
+
+  @Prop({ index: true })
+  providerRequestKey?: string;
+
+  @Prop({ index: true })
+  claimToken?: string;
+
   @Prop({ required: true, default: 0 })
   attemptCount!: number;
 
@@ -65,6 +81,9 @@ export class DeliveryAttemptEntity {
   @Prop({ required: true, index: true })
   attemptedAt!: Date;
 
+  @Prop({ required: true })
+  expiresAt!: Date;
+
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -73,6 +92,19 @@ export type DeliveryAttemptDocument = HydratedDocument<DeliveryAttemptEntity>;
 
 export const DeliveryAttemptSchema = SchemaFactory.createForClass(DeliveryAttemptEntity);
 
-DeliveryAttemptSchema.index({ tenantId: 1, deliveryJobId: 1, attemptNumber: 1 });
-DeliveryAttemptSchema.index({ tenantId: 1, status: 1, attemptedAt: -1 });
-DeliveryAttemptSchema.index({ tenantId: 1, sourceDomain: 1, sourceId: 1 });
+DeliveryAttemptSchema.index(
+  { tenantId: 1, deliveryJobId: 1, attemptNumber: 1 },
+  { name: 'delivery_attempt_job_number', unique: true },
+);
+DeliveryAttemptSchema.index(
+  { tenantId: 1, status: 1, attemptedAt: -1 },
+  { name: 'delivery_attempt_tenant_status_time' },
+);
+DeliveryAttemptSchema.index(
+  { tenantId: 1, sourceDomain: 1, sourceId: 1 },
+  { name: 'delivery_attempt_tenant_source' },
+);
+DeliveryAttemptSchema.index(
+  { expiresAt: 1 },
+  { name: 'delivery_attempt_expires_ttl', expireAfterSeconds: 0 },
+);

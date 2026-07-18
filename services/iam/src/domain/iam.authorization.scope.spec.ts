@@ -1,0 +1,240 @@
+import { IamService } from './iam.service';
+
+function createLeanQuery(result: unknown) {
+  const exec = jest.fn().mockResolvedValue(result);
+  const lean = jest.fn().mockReturnValue({ exec });
+  return { lean, exec };
+}
+
+function createFindModel(result: unknown) {
+  const query = createLeanQuery(result);
+  return {
+    model: {
+      find: jest.fn().mockReturnValue({ lean: query.lean }),
+    },
+    find: query,
+  };
+}
+
+function execResult(result: unknown) {
+  return {
+    exec: jest.fn().mockResolvedValue(result),
+  };
+}
+
+describe('IamService authorization scope', () => {
+  it('returns only camera IDs allowed by scoped bindings and network constraints', async () => {
+    const permissionModel = {
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    } as any;
+    const roleModel = {
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    } as any;
+    const rolePermissionRows = [{ roleId: 'role-camera', permissionId: 'camera.streams.read' }];
+    const bindingRows = [
+      {
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalId: 'viewer-1',
+        roleId: 'role-camera',
+        scope: 'site',
+        scopeId: 'site-1',
+        constraints: {
+          network: {
+            sourceCidrs: ['203.0.113.0/24'],
+          },
+        },
+      },
+    ];
+
+    const rolePermissionModel = {
+      ...createFindModel(rolePermissionRows).model,
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+      deleteMany: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    };
+    const bindingModel = createFindModel(bindingRows).model;
+    const audit = { record: jest.fn(), list: jest.fn() } as any;
+
+    const service = new IamService(
+      permissionModel,
+      roleModel,
+      rolePermissionModel as any,
+      bindingModel as any,
+      audit,
+    );
+
+    const allowed = await service.resolveAllowedCameraIdsForPermission({
+      tenantId: 'tenant-a',
+      principalType: 'user',
+      principalIds: ['viewer-1'],
+      permissionId: 'camera.streams.read',
+      sourceIp: '203.0.113.10',
+      cameras: [
+        { cameraId: 'cam-1', siteId: 'site-1' },
+        { cameraId: 'cam-2', siteId: 'site-2' },
+      ],
+    });
+
+    expect([...allowed]).toEqual(['cam-1']);
+    expect((bindingModel.find as jest.Mock).mock.calls[0][0]).toMatchObject({
+      tenantId: 'tenant-a',
+      principalType: 'user',
+      principalId: { $in: ['viewer-1'] },
+    });
+  });
+
+  it('rejects any-scope checks when the source IP fails binding constraints', async () => {
+    const permissionModel = {
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    } as any;
+    const roleModel = {
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    } as any;
+    const rolePermissionRows = [{ roleId: 'role-alerts', permissionId: 'alerts.alerts.read' }];
+    const bindingRows = [
+      {
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalId: 'viewer-1',
+        roleId: 'role-alerts',
+        scope: 'global',
+        constraints: {
+          network: {
+            sourceCidrs: ['10.0.0.0/8'],
+          },
+        },
+      },
+    ];
+
+    const rolePermissionModel = {
+      ...createFindModel(rolePermissionRows).model,
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+      deleteMany: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    };
+    const bindingModel = createFindModel(bindingRows).model;
+    const audit = { record: jest.fn(), list: jest.fn() } as any;
+
+    const service = new IamService(
+      permissionModel,
+      roleModel,
+      rolePermissionModel as any,
+      bindingModel as any,
+      audit,
+    );
+
+    await expect(
+      service.hasPrincipalPermissionInAnyScope({
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalId: 'viewer-1',
+        requiredPermissions: ['alerts.alerts.read'],
+        sourceIp: '203.0.113.10',
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it('returns the subset of required permissions allowed in any scope with a single scan', async () => {
+    const permissionModel = {
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    } as any;
+    const roleModel = {
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    } as any;
+    const rolePermissionRows = [
+      { roleId: 'role-alerts', permissionId: 'alerts.alerts.read' },
+      { roleId: 'role-streams', permissionId: 'camera.streams.read' },
+    ];
+    const bindingRows = [
+      {
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalId: 'viewer-1',
+        roleId: 'role-alerts',
+        scope: 'global',
+      },
+      {
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalId: 'viewer-1',
+        roleId: 'role-streams',
+        scope: 'site',
+        scopeId: 'site-1',
+      },
+    ];
+
+    const rolePermissionModel = {
+      ...createFindModel(rolePermissionRows).model,
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+      deleteMany: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    };
+    const bindingModel = createFindModel(bindingRows).model;
+    const audit = { record: jest.fn(), list: jest.fn() } as any;
+
+    const service = new IamService(
+      permissionModel,
+      roleModel,
+      rolePermissionModel as any,
+      bindingModel as any,
+      audit,
+    );
+
+    await expect(
+      service.resolvePrincipalPermissionsInAnyScope({
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalId: 'viewer-1',
+        requiredPermissions: ['alerts.alerts.read', 'camera.streams.read', 'recording.files.read'],
+      }),
+    ).resolves.toEqual({
+      data: ['alerts.alerts.read', 'camera.streams.read'],
+    });
+    expect((bindingModel.find as jest.Mock).mock.calls[0][0]).toMatchObject({
+      tenantId: 'tenant-a',
+      principalType: 'user',
+      principalId: 'viewer-1',
+    });
+  });
+
+  it('resolves built-in role permissions without request-time seeding', async () => {
+    const permissionModel = {
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    } as any;
+    const roleModel = {
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    } as any;
+    const rolePermissionModel = {
+      ...createFindModel([]).model,
+      updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+      deleteMany: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
+    };
+    const bindingModel = createFindModel([
+      {
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalId: 'viewer-1',
+        roleId: 'forensics.viewer',
+        scope: 'global',
+      },
+    ]).model;
+    const audit = { record: jest.fn(), list: jest.fn() } as any;
+
+    const service = new IamService(
+      permissionModel,
+      roleModel,
+      rolePermissionModel as any,
+      bindingModel as any,
+      audit,
+    );
+
+    await expect(
+      service.hasPrincipalPermissionInAnyScope({
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalId: 'viewer-1',
+        requiredPermissions: ['forensics.searches.read'],
+      }),
+    ).resolves.toBe(true);
+    expect(permissionModel.updateOne).not.toHaveBeenCalled();
+    expect(roleModel.updateOne).not.toHaveBeenCalled();
+  });
+});

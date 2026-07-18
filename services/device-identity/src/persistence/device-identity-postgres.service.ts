@@ -1,11 +1,13 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { existsSync, readFileSync } from 'node:fs';
-import { Pool, type PoolConfig } from 'pg';
+import { Pool, type PoolClient, type PoolConfig, type QueryResultRow } from 'pg';
 import type { HealthCheckResult } from '@veyviz/contracts';
 import { DEVICE_IDENTITY_DB_OWNERSHIP } from '../contracts/device-identity-command-contracts';
 
 export interface DeviceIdentityDbOwnershipProbe {
   probeOwnership(): Promise<HealthCheckResult>;
+  probeAuthoritySchema?(): Promise<HealthCheckResult>;
+  probeRuntimeProjectionOutbox?(): Promise<HealthCheckResult>;
 }
 
 @Injectable()
@@ -46,39 +48,130 @@ export class DeviceIdentityPostgresService
         });
       }
 
-      const probeId = `device-identity-${Date.now()}`;
-      await pool.query('begin');
-      try {
-        await pool.query(`
-          create table if not exists device_identity_runtime_ownership_probe (
-            probe_id text primary key,
-            checked_at timestamptz not null default now()
-          )
-        `);
-        await pool.query(
-          'insert into device_identity_runtime_ownership_probe (probe_id) values ($1)',
-          [probeId],
-        );
-        await pool.query(
-          'delete from device_identity_runtime_ownership_probe where probe_id = $1',
-          [probeId],
-        );
-        await pool.query('commit');
-      } catch (error) {
-        await pool.query('rollback');
-        throw error;
-      }
+      await pool.query('select 1 as ready');
 
-      return this.result('pass', 'private-db-runtime-read-write-owner-proof', {
-        mode: 'runtime-read-write-owner-proof',
+      return this.result('pass', 'private-db-runtime-identity-read-proof', {
+        mode: 'runtime-read-only-identity-proof',
         cluster: DEVICE_IDENTITY_DB_OWNERSHIP.dbName,
         version: 'app-user-verified',
       });
     } catch {
-      return this.result('fail', 'private-db-runtime-read-write-owner-proof-failed', {
-        mode: 'runtime-read-write-owner-proof',
+      return this.result('fail', 'private-db-runtime-identity-read-proof-failed', {
+        mode: 'runtime-read-only-identity-proof',
         cluster: DEVICE_IDENTITY_DB_OWNERSHIP.dbName,
       });
+    }
+  }
+
+  async probeAuthoritySchema(): Promise<HealthCheckResult> {
+    if (!this.hasDbConfig()) {
+      return this.result('fail', 'device-identity-authority-schema-config-missing', {
+        mode: 'runtime-read-only-schema-proof',
+      });
+    }
+    try {
+      const required = [
+        'device_identity_devices',
+        'device_identity_runtime_projection_outbox',
+        'device_identity_device_certificates',
+        'device_identity_service_clients',
+        'device_identity_service_client_certificates',
+        'device_identity_bootstrap_tokens',
+        'device_identity_certificate_authorities',
+        'device_identity_revocations',
+        'device_identity_integration_subscriptions',
+      ];
+      const result = await this.getPool().query<{ table_name: string }>(
+        `select table_name from information_schema.tables
+         where table_schema = current_schema() and table_name = any($1::text[])`,
+        [required],
+      );
+      const present = new Set(result.rows.map((row) => row.table_name));
+      const missing = required.filter((table) => !present.has(table));
+      return this.result(
+        missing.length ? 'fail' : 'pass',
+        missing.length
+          ? 'device-identity-authority-schema-incomplete'
+          : 'device-identity-authority-schema-ready',
+        {
+          mode: 'runtime-read-only-schema-proof',
+          cluster: DEVICE_IDENTITY_DB_OWNERSHIP.dbName,
+          version: missing.length ? `missing-count-${missing.length}` : 'migration-001',
+        },
+      );
+    } catch {
+      return this.result('fail', 'device-identity-authority-schema-proof-failed', {
+        mode: 'runtime-read-only-schema-proof',
+        cluster: DEVICE_IDENTITY_DB_OWNERSHIP.dbName,
+      });
+    }
+  }
+
+  async probeRuntimeProjectionOutbox(): Promise<HealthCheckResult> {
+    if (!this.hasDbConfig()) {
+      return this.outboxResult('fail', 'device-identity-runtime-projection-config-missing', {
+        mode: 'runtime-read-only-outbox-proof',
+      });
+    }
+    try {
+      const result = await this.getPool().query<{
+        pending_count: string;
+        max_attempts: string;
+        oldest_pending_seconds: string;
+      }>(
+        `select
+           count(*) filter (where status = 'pending')::text as pending_count,
+           coalesce(max(attempts) filter (where status = 'pending'), 0)::text as max_attempts,
+           coalesce(extract(epoch from (now() - min(created_at) filter (where status = 'pending'))), 0)::bigint::text
+             as oldest_pending_seconds
+         from device_identity_runtime_projection_outbox`,
+      );
+      const row = result.rows[0];
+      const pendingCount = Number(row?.pending_count ?? 0);
+      const oldestPendingSeconds = Number(row?.oldest_pending_seconds ?? 0);
+      const staleAfterSeconds = readPositiveInt(
+        process.env.DEVICE_IDENTITY_RUNTIME_PROJECTION_STALE_AFTER_SECONDS,
+        60,
+      );
+      const stale = pendingCount > 0 && oldestPendingSeconds > staleAfterSeconds;
+      return this.outboxResult(
+        stale ? 'fail' : pendingCount > 0 ? 'warn' : 'pass',
+        stale
+          ? 'device-identity-runtime-projection-stale'
+          : pendingCount > 0
+            ? 'device-identity-runtime-projection-pending'
+            : 'device-identity-runtime-projection-current',
+        {
+          mode: 'runtime-read-only-outbox-proof',
+          pendingCount: String(pendingCount),
+          maxAttempts: String(Number(row?.max_attempts ?? 0)),
+          oldestPendingSeconds: String(oldestPendingSeconds),
+          staleAfterSeconds: String(staleAfterSeconds),
+        },
+      );
+    } catch {
+      return this.outboxResult('fail', 'device-identity-runtime-projection-proof-failed', {
+        mode: 'runtime-read-only-outbox-proof',
+      });
+    }
+  }
+
+  query<TRow extends QueryResultRow = QueryResultRow>(text: string, values: unknown[] = []) {
+    return this.getPool().query<TRow>(text, values);
+  }
+
+  async transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+    const client = await this.getPool().connect();
+    try {
+      await client.query('begin');
+      const result = await work(client);
+      await client.query('commit');
+      return result;
+    } catch (error) {
+      await client.query('rollback');
+      throw error;
+    } finally {
+      client.release();
     }
   }
 
@@ -149,6 +242,17 @@ export class DeviceIdentityPostgresService
         provider: 'postgresql',
         ...metadata,
       },
+    };
+  }
+
+  private outboxResult(
+    status: HealthCheckResult['status'],
+    reasonCode: string,
+    metadata: Record<string, string>,
+  ): HealthCheckResult {
+    return {
+      ...this.result(status, reasonCode, metadata),
+      name: 'device-identity.runtime-projection-outbox',
     };
   }
 }

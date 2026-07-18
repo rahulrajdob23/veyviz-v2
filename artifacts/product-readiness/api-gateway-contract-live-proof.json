@@ -1,0 +1,56 @@
+{
+  "branch": "codex/tpc-gateway-contracts-closeout",
+  "sourceRecoveredFrom": [
+    {
+      "branch": "codex/fpc-api-contracts",
+      "commit": "7f051602"
+    }
+  ],
+  "criticalCommandsCoveredByConstants": true,
+  "generatedCatalogCoverageProven": true,
+  "highRiskPayloadValidationProven": true,
+  "publicRouteStabilityProven": true,
+  "nativeLprRoutingStillProven": true,
+  "deployedFromTpcFinalIntegration": false,
+  "gatewayThinningComplete": false,
+  "testsRun": [
+    {
+      "command": "node node_modules/typescript/bin/tsc -p libs/contracts/tsconfig.build.json",
+      "result": "PASS"
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -p libs/shared/tsconfig.build.json",
+      "result": "PASS"
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc -p libs/internal-rpc/tsconfig.build.json",
+      "result": "PASS"
+    },
+    {
+      "command": "pnpm --filter @veyviz/api-gateway test -- lpr-authority-routing.service --runInBand",
+      "result": "PASS"
+    },
+    {
+      "command": "pnpm --filter @veyviz/api-gateway test -- internal-command-contracts --runInBand",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "TPC_GATEWAY_NOT_DEPLOYED",
+      "owner": "TPC deployment lane",
+      "evidence": "This lane recovered and tested source changes only.",
+      "nextAction": "Merge into codex/tpc-final-integration and deploy through Cloud Build/Terraform/Helm."
+    },
+    {
+      "id": "TPC_GATEWAY_THINNING_NOT_COMPLETE",
+      "owner": "Architecture remediation lanes",
+      "evidence": "Contract hardening is proven, but full API Gateway thinning/facade migration is not completed in this lane.",
+      "nextAction": "Move high-risk orchestration behind service-owned facades with route and rollback proof."
+    }
+  ]
+}

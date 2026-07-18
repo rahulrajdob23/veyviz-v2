@@ -114,12 +114,12 @@ describe('LprHealthController', () => {
         expect.objectContaining({
           name: 'lpr.runtime-package-integration',
           status: 'pass',
-          reasonCode: 'lpr-analytics-compatibility-preserved',
+          reasonCode: 'lpr-native-authority-active',
           metadata: expect.objectContaining({
             dependency: 'product-readiness-no-architecture-drift',
-            mode: 'analytics-compatibility-rpc',
-            provider: 'analytics-service',
-            version: 'productionReady=false',
+            mode: 'native-owner-rpc',
+            provider: 'lpr-service',
+            version: 'productionReady=true',
           }),
         }),
       ]),
@@ -215,21 +215,37 @@ describe('LprHealthController', () => {
     );
   });
 
-  it('exposes Prometheus backlog metrics for KEDA without payloads or tenant data', async () => {
+  it('protects Prometheus backlog metrics and excludes payloads and tenant data', async () => {
+    const previous = process.env.INTERNAL_SERVICE_TOKEN;
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-metrics-token';
     runtimeHealth.readRuntimeHealth.mockClear();
 
-    const metrics = await controller().metrics();
+    try {
+      await expect(controller().metrics()).rejects.toThrow('metrics access denied');
+      await expect(controller().metricsRpc({ internalToken: 'wrong-token' })).rejects.toThrow(
+        'metrics access denied',
+      );
 
-    expect(runtimeHealth.readRuntimeHealth).toHaveBeenCalledTimes(1);
-    expect(metrics).toContain(
-      'lpr_workflow_outbox_events{service="lpr-service",status="pending"} 3',
-    );
-    expect(metrics).toContain(
-      'lpr_workflow_outbox_events{service="lpr-service",status="failed"} 1',
-    );
-    expect(metrics).toContain('lpr_workflow_outbox_due_pending_events{service="lpr-service"} 2');
-    expect(metrics).toContain('lpr_read_model_projection_rows{service="lpr-service"} 4');
-    expect(metrics).not.toMatch(/tenantId|payload|Bearer |mongodb:\/\/|redis:\/\//i);
+      const metrics = await controller().metrics('test-internal-metrics-token');
+      const rpcMetrics = await controller().metricsRpc({
+        internalToken: 'test-internal-metrics-token',
+      });
+
+      expect(runtimeHealth.readRuntimeHealth).toHaveBeenCalledTimes(2);
+      expect(metrics).toContain(
+        'lpr_workflow_outbox_events{service="lpr-service",status="pending"} 3',
+      );
+      expect(metrics).toContain(
+        'lpr_workflow_outbox_events{service="lpr-service",status="failed"} 1',
+      );
+      expect(metrics).toContain('lpr_workflow_outbox_due_pending_events{service="lpr-service"} 2');
+      expect(metrics).toContain('lpr_read_model_projection_rows{service="lpr-service"} 4');
+      expect(rpcMetrics).toBe(metrics);
+      expect(metrics).not.toMatch(/tenantId|payload|Bearer |mongodb:\/\/|redis:\/\//i);
+    } finally {
+      if (previous === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+      else process.env.INTERNAL_SERVICE_TOKEN = previous;
+    }
   });
   it('keeps synthetic dispatcher proof disabled unless explicitly enabled', async () => {
     const previous = process.env.LPR_SYNTHETIC_DISPATCHER_PROOF_ENABLED;

@@ -1,0 +1,72 @@
+{
+  "checkedAt": "2026-07-10T10:00:20Z",
+  "status": "SOURCE_READY_DEPLOYMENT_PENDING",
+  "project": "vevyiz-tenants",
+  "mongoAuthorityGeneratedByTerraform": true,
+  "serviceUriPromotionGated": true,
+  "helmAuthPhases": [
+    "bootstrap",
+    "enforced"
+  ],
+  "serviceAuthorities": {
+    "alerts": "veyviz_prod_alerts",
+    "analytics": "veyviz_prod_analytics",
+    "integrations": "veyviz_prod_integrations",
+    "legal": "veyviz_legal",
+    "lpr": "veyviz_lpr",
+    "operations-ledger": "veyviz_operations_ledger",
+    "recordings": "veyviz_prod_recordings",
+    "reports": "veyviz_prod_reports",
+    "runtime-config": "veyviz_runtime_config",
+    "topology": "veyviz_prod_topology",
+    "watchlist": "veyviz_prod_watchlist"
+  },
+  "serviceRole": "readWrite-own-database-only",
+  "cloudSqlAuthoritiesExcluded": [
+    "device-identity",
+    "policy-audit"
+  ],
+  "operationalAuthorities": {
+    "root": "user-reconcile-and-probes",
+    "backup": "backup-restore-clusterMonitor",
+    "operationsLedgerMigration": "read-analytics-readWrite-ledger"
+  },
+  "dedicatedBackupBucket": "vevyiz-tenants-mongodb-backups",
+  "operatorOwnedProviderSecretVersionsPreserved": true,
+  "operatorOwnedProviderSecretVersionStateResourcesFound": 0,
+  "terraformBootstrapPlan": {
+    "add": 76,
+    "change": 72,
+    "destroy": 0,
+    "operatorProviderVersionChanges": 0,
+    "liveServiceUriPayloadChanges": 0,
+    "generatedVersionLifecyclePolicyChanges": 72
+  },
+  "terraformPromotionPlan": {
+    "generatedMongoServiceUriReplacements": 11,
+    "operatorProviderVersionChanges": 0,
+    "replacedVersionDeletionPolicy": "DISABLE"
+  },
+  "authenticatedPaths": {
+    "probes": true,
+    "backups": true,
+    "restoreProof": true,
+    "operationsLedgerMigration": true,
+    "runtimeConfig": true
+  },
+  "crossDatabaseDenialProofJobRendered": true,
+  "focusedTestsPassed": 110,
+  "terraformValidatePassed": true,
+  "helmLintPassed": true,
+  "strictHelmValidationPassed": true,
+  "deployed": false,
+  "liveReadbackPassed": false,
+  "forbiddenMutationsPerformed": false,
+  "blockers": [
+    {
+      "id": "MONGODB-AUTH-LIVE-ROLLOUT-PENDING",
+      "owner": "main deployment lane",
+      "nextAction": "Run the documented bootstrap, URI promotion, authenticated service restart, and enforced Helm rollout through Terraform and Helm."
+    }
+  ]
+}

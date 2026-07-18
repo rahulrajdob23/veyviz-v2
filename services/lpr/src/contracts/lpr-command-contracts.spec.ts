@@ -25,7 +25,7 @@ describe('LPR command contracts', () => {
     ]);
   });
 
-  it('declares native LPR commands without switching runtime traffic', () => {
+  it('declares native LPR as production authority with deployment rollback only', () => {
     expect(LPR_SERVICE_NATIVE_COMMANDS.every((command) => command.startsWith('lpr.'))).toBe(true);
     expect(LPR_SERVICE_NATIVE_COMMANDS).toHaveLength(
       LPR_LEGACY_ANALYTICS_COMPATIBILITY_COMMANDS.length,
@@ -36,15 +36,16 @@ describe('LPR command contracts', () => {
       lprBuildPasses: true,
       lprTestsPass: true,
       legacyAnalyticsCompatibilityPreserved: true,
-      runtimeTrafficSwitched: false,
-      nativeAuthorityCutoverFlag: 'LPR_SERVICE_AUTHORITY_ENABLED',
-      fallbackToAnalyticsFlag: 'LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS',
-      backfillRequiredBeforeCutover: true,
-      rollbackToAnalyticsSupported: true,
-      dbMigrationPerformed: false,
+      runtimeTrafficSwitched: true,
+      nativeAuthority: 'lpr-service',
+      deploymentRollbackRoutingFlag: 'LPR_SERVICE_AUTHORITY_ENABLED',
+      requestTimeFallbackToAnalytics: false,
+      deploymentRollbackToAnalyticsSupported: true,
+      backfillRequiredBeforeCutover: false,
+      dbMigrationPerformed: true,
       jetstreamDecision: 'deferred',
       cqrsDecision: 'deferred',
-      productionReady: false,
+      productionReady: true,
     });
   });
 });

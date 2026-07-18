@@ -162,7 +162,7 @@ const INVENTORY_COPY = {
       aiHdInfo:
         'Keeps a continuous HD stream available for AI processing. Separate from viewer HD.',
       aiHdToggleHint: 'AI HD toggle',
-      aiHdOfflineHint: 'Camera offline - cannot toggle AI HD',
+      aiHdOfflineHint: 'AI HD policy will apply when the camera reconnects',
       applying: 'Applying...',
       updateFailed: 'Failed to update AI HD',
       lnprLabel: 'LNPR monitor',
@@ -372,7 +372,7 @@ const INVENTORY_COPY = {
       aiHdInfo:
         'يحافظ على بث HD مستمر للاستخدام في المعالجة بالذكاء الاصطناعي. منفصل عن HD الخاص بالمشاهد.',
       aiHdToggleHint: 'تبديل AI HD',
-      aiHdOfflineHint: 'الكاميرا غير متصلة ولا يمكن تبديل AI HD',
+      aiHdOfflineHint: 'سيتم تطبيق سياسة AI HD عند إعادة اتصال الكاميرا',
       applying: 'جارٍ التطبيق...',
       updateFailed: 'فشل تحديث AI HD',
       linkedRtsp: 'RTSP مرتبط',

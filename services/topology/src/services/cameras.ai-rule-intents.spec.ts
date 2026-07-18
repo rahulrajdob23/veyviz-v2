@@ -47,6 +47,7 @@ describe('CamerasService AI rule intent assignment', () => {
     const runtimeConfigRefresh = {
       requestProcessorRefresh: jest.fn().mockResolvedValue(undefined),
       requestTranscoderRefresh: jest.fn().mockResolvedValue(undefined),
+      requestRefresh: jest.fn().mockResolvedValue(undefined),
     };
     const policyAudit = {
       record: jest.fn().mockResolvedValue(undefined),
@@ -62,11 +63,10 @@ describe('CamerasService AI rule intent assignment', () => {
 
     const service = new CamerasService(
       cameraModel as unknown as ConstructorParameters<typeof CamerasService>[0],
-      {} as unknown as ConstructorParameters<typeof CamerasService>[1],
-      aiRegistry as unknown as ConstructorParameters<typeof CamerasService>[2],
-      runtimeConfigRefresh as unknown as ConstructorParameters<typeof CamerasService>[3],
-      policyAudit as unknown as ConstructorParameters<typeof CamerasService>[4],
-      topologySyncOutbox as unknown as ConstructorParameters<typeof CamerasService>[5],
+      aiRegistry as unknown as ConstructorParameters<typeof CamerasService>[1],
+      runtimeConfigRefresh as unknown as ConstructorParameters<typeof CamerasService>[2],
+      policyAudit as unknown as ConstructorParameters<typeof CamerasService>[3],
+      topologySyncOutbox as unknown as ConstructorParameters<typeof CamerasService>[4],
     );
 
     await service.upsert(

@@ -71,9 +71,9 @@ Repo-local Caveman auto-start:
 
 - When the user says `deploy`, `release`, `ship`, `roll out`, `smoke test`, or `deploy and test`, use the `deploy-test` skill at [`.agents/skills/deploy-test/SKILL.md`](./.agents/skills/deploy-test/SKILL.md).
 - Read this file first, then use the repo's real deployment docs and scripts instead of inventing commands.
-- Prefer the narrowest safe rollout.
-- Restart only the services affected by the change when `TARGET_SERVICES` can be scoped.
-- Prefer explicit project, zone, and VM flags in live deploy commands even when `gcloud` is already configured, so the target is unambiguous in logs and handoff notes.
+- Prefer the narrowest safe rollout and build only affected first-party images.
+- Production deployment and runtime mutation use Cloud Build, Terraform, and Helm only.
+- Prefer explicit project, cluster, namespace, backend, and values flags so the target is unambiguous in logs and handoff notes.
 
 ## Environments
 
@@ -86,17 +86,16 @@ Repo-local Caveman auto-start:
 - One-command verification path:
   - `pnpm run release:docker:verify`
 
-### 2. GCP VM production profile
+### 2. GKE production profile
 
-- Purpose: deploy to the shared GCP VM running the Compose stack.
-- Deployment guide: [`deploy-vm.md`](./deploy-vm.md)
-- Transfer script: [`vm-setup/deploy-code.ps1`](./vm-setup/deploy-code.ps1)
-- Remote startup script: [`vm-setup/start-stack.sh`](./vm-setup/start-stack.sh)
-- Default project: `veyviz-phase-3`
-- Default zone: `asia-south1-b`
-- Default VM: `veyviz-hub-vm-b`
-- Remote repo path on the VM: `~/veyviz-hub`
-- Do not push [`.env.vm`](./.env.vm) unless the user explicitly asks to change deployed runtime configuration.
+- Project: `veyviz-product`
+- Cluster: `veyviz-product-gke-asia-south1`
+- Namespace and Helm release: `veyviz-product`
+- Terraform backend: `deploy/terraform/envs/prod/backend-veyviz-product.hcl`
+- Terraform inputs: `deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json`
+- Helm values: `deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`
+- Docker Compose and the historical GCP VM are local/legacy mirrors, not production authority.
+- `vevyiz-tenants`, `surveillance-demo-490508`, and `veyviz-phase-3` are not approved production targets.
 
 ## Canonical Commands
 
@@ -106,13 +105,12 @@ Repo-local Caveman auto-start:
 2. Run the local release verification path:
    - `pnpm run release:docker:verify`
 
-### Production transfer
+### Production rollout
 
-1. Copy the repo payload to the VM:
-   - `powershell -File vm-setup/deploy-code.ps1 -PROJECT_ID veyviz-phase-3 -ZONE asia-south1-b -VM_NAME veyviz-hub-vm-b`
-2. Restart only the required services on the VM:
-   - `cmd /c tmp\\ssh-vm.cmd "cd ~/veyviz-hub && TARGET_SERVICES='web' ./vm-setup/start-stack.sh"`
-   - Replace `web` with the minimal service list for the change, for example `web analytics-service reports-service`.
+1. Build affected images with Cloud Build and capture Artifact Registry digests.
+2. Validate/plan Terraform against the approved `veyviz-product` backend and inputs.
+3. Deploy the digest-pinned chart with Helm to namespace `veyviz-product`.
+4. Do not use VM file transfer, Compose restart, local Docker push, or direct Kubernetes mutation for production.
 
 ### Production post-deploy verification
 
@@ -138,9 +136,9 @@ Required environment for live verification:
 
 - Default to local verification when the user says `test`, `validate`, or `smoke` without explicitly requesting a live deployment.
 - Treat production deployment as high impact.
-- Do not change DNS, traffic, Secret Manager contents, VM provisioning, or `.env.vm` unless the user explicitly asks.
+- Do not change DNS, traffic, Secret Manager payloads, or production provisioning unless the user explicitly asks.
 - Do not run destructive Docker cleanup, backup restore, or data backfill commands unless the user explicitly asks.
-- Wait for service convergence after VM restarts.
+- Wait for deployment convergence after Helm rollouts.
 - If auth checks fail immediately after restart, inspect for transient Keycloak/web startup races and rerun once the stack is healthy.
 - Report the exact services restarted, the URLs checked, the verification commands run, and any residual gaps.
 

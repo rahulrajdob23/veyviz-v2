@@ -38,6 +38,12 @@ spec:
         secretManager:
           scope: mongo-redis-device-ca-service-client-ca-connectivity-only
         objectStorage: none
+    - name: mobile-experience-service
+      kubernetesServiceAccount: mobile-experience-service
+      googleAccess:
+        secretManager:
+          scope: api-internal-service-token-only
+        objectStorage: none
     - name: alerts-service
       kubernetesServiceAccount: alerts-service
       googleAccess:

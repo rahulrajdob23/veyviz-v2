@@ -1,0 +1,832 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import { CertificateAuthorityService } from './certificate-authority.service';
+import {
+  DeviceIdentityStore,
+  type IdentitySubjectKind,
+  type JsonRecord,
+} from '../persistence/device-identity.store';
+import { TopologyIdentityDependenciesClient } from './topology-identity-dependencies.client';
+import { SignalingPublisherControlClient } from './signaling-publisher-control.client';
+import { IntegrationSubscriptionsService } from './integration-subscriptions.service';
+import { IamDeviceRuntimeClient } from './iam-device-runtime.client';
+
+type Mapping = { cameraId: string; agentId?: string; siteId?: string };
+type RtspVariant = 'sd' | 'hd_hevc' | 'hd_ai' | 'hd_source';
+
+const SERVICE_CLIENT_CAPABILITY_PERMISSIONS: Record<string, string> = {
+  alerts_ingest: 'alerts.ingest.write',
+  recordings_ingest: 'recordings.ingest.write',
+  lpr_recognitions_ingest: 'lpr.recognitions.ingest',
+  watchlist_sync: 'watchlist.sync.read',
+  topology_sync: 'topology.sync.read',
+  calibration_readiness: 'topology.calibration_readiness.write',
+  ai_rule_measurements_ingest: 'topology.ai_rule_measurements.ingest',
+  forensics_callbacks: 'forensics.callbacks.write',
+  self_cert_rotation: 'service_identity.cert_rotation.execute',
+};
+
+@Injectable()
+export class DeviceIdentityAuthorityService {
+  private readonly publisherControl = new SignalingPublisherControlClient();
+
+  constructor(
+    private readonly store: DeviceIdentityStore,
+    private readonly ca: CertificateAuthorityService,
+    private readonly topology: TopologyIdentityDependenciesClient,
+    private readonly integrations: IntegrationSubscriptionsService,
+    private readonly iam: IamDeviceRuntimeClient,
+  ) {}
+
+  async deviceEnroll(tenantId: string, body: JsonRecord, actorId: string) {
+    const deviceId = this.required(body.deviceId, 'deviceId');
+    const mqttIdentityEnabled =
+      typeof body.mqttIdentityEnabled === 'boolean' ? body.mqttIdentityEnabled : true;
+    const mqttUsername = this.optional(body.mqttUsername) || deviceId;
+    const status = this.optional(body.status) || 'active';
+    if (mqttIdentityEnabled && mqttUsername !== deviceId) {
+      throw new BadRequestException(
+        'mqttUsername must match deviceId when MQTT mTLS identity is enabled',
+      );
+    }
+    const current = await this.store.getDevice(tenantId, deviceId);
+    const document = await this.store.upsertDeviceAndScheduleRuntimeProjection(
+      tenantId,
+      deviceId,
+      {
+        ...this.copyAllowed(body, [
+          'status',
+          'siteId',
+          'cameraId',
+          'fingerprint',
+          'mqttCredentialVersion',
+        ]),
+        status,
+        mqttIdentityEnabled,
+        mqttUsername,
+        agents: Array.isArray(current?.agents) ? current.agents : [],
+        cameras: Array.isArray(current?.cameras) ? current.cameras : [],
+        updatedBy: actorId,
+      },
+      'device_identity.device_enrolled.v1',
+    );
+    await this.iam.reconcile(tenantId, deviceId, status.toLowerCase() === 'active');
+    return { data: document };
+  }
+
+  async deviceList(tenantId: string, limitRaw: unknown, offsetRaw?: unknown) {
+    const parsed = Number(limitRaw ?? 200);
+    const limit = Number.isFinite(parsed) ? Math.max(1, Math.min(500, Math.trunc(parsed))) : 200;
+    const parsedOffset = Number(offsetRaw ?? 0);
+    const offset = Number.isFinite(parsedOffset) ? Math.max(0, Math.trunc(parsedOffset)) : 0;
+    const data = await this.store.listDevices(tenantId, limit, offset);
+    return { data, page: { limit, offset, hasMore: data.length === limit } };
+  }
+
+  async deviceGet(tenantId: string, deviceId: string) {
+    return { data: await this.store.getDevice(tenantId, deviceId) };
+  }
+
+  async deviceDelete(tenantId: string, deviceId: string, _actorId: string) {
+    const device = await this.store.requireDevice(tenantId, deviceId);
+    const paths = (await this.listRtspPublishPaths(tenantId, deviceId)).data.paths;
+    const iamDeletion = await this.iam.delete(tenantId, deviceId);
+    let deleted;
+    try {
+      deleted = await this.store.deleteDevice(tenantId, deviceId);
+    } catch (error) {
+      await this.iam
+        .reconcile(tenantId, deviceId, String(device.status ?? 'active').toLowerCase() === 'active')
+        .catch(() => undefined);
+      throw error;
+    }
+    const teardown = await this.kickPublishersBestEffort(tenantId, deviceId, paths);
+    return {
+      data: {
+        deviceId,
+        ...deleted,
+        deletedAgentBindings: 0,
+        deletedCameraBindings: 0,
+        deletedIamBindings: this.deletedIamBindings(iamDeletion),
+        deletedIamRolePermissions: 0,
+        deletedIamRoles: 0,
+      },
+      teardown,
+    };
+  }
+
+  async mappingsGet(tenantId: string, deviceId: string) {
+    const device = await this.store.requireDevice(tenantId, deviceId);
+    return {
+      data: {
+        deviceId,
+        agents: this.strings(device.agents),
+        cameras: this.mappings(device.cameras),
+      },
+    };
+  }
+
+  async mappingsReplace(tenantId: string, deviceId: string, body: JsonRecord, actorId: string) {
+    await this.store.requireDevice(tenantId, deviceId);
+    const agents = this.strings(body.agents);
+    const cameras = this.mappings(body.cameras);
+    await this.topology.validateMappings(tenantId, agents, cameras);
+    await this.assertNoCameraConflicts(tenantId, deviceId, cameras);
+    await this.store.upsertDeviceAndScheduleRuntimeProjection(
+      tenantId,
+      deviceId,
+      { agents, cameras, updatedBy: actorId },
+      'device_identity.mappings_replaced.v1',
+    );
+    return this.mappingsGet(tenantId, deviceId);
+  }
+
+  async mappingsAddAgents(tenantId: string, deviceId: string, body: JsonRecord, actorId: string) {
+    const current = await this.mappingsGet(tenantId, deviceId);
+    return this.mappingsReplace(
+      tenantId,
+      deviceId,
+      {
+        agents: [...current.data.agents, ...this.strings(body.agentIds)],
+        cameras: current.data.cameras,
+      },
+      actorId,
+    );
+  }
+
+  async mappingsAddCameras(tenantId: string, deviceId: string, body: JsonRecord, actorId: string) {
+    const current = await this.mappingsGet(tenantId, deviceId);
+    return this.mappingsReplace(
+      tenantId,
+      deviceId,
+      {
+        agents: current.data.agents,
+        cameras: [...current.data.cameras, ...this.mappings(body.cameras)],
+      },
+      actorId,
+    );
+  }
+
+  async mappingsRemoveAgent(tenantId: string, deviceId: string, agentId: string, actorId: string) {
+    const current = await this.mappingsGet(tenantId, deviceId);
+    return this.mappingsReplace(
+      tenantId,
+      deviceId,
+      {
+        agents: current.data.agents.filter((value) => value !== agentId),
+        cameras: current.data.cameras.filter((value) => value.agentId !== agentId),
+      },
+      actorId,
+    );
+  }
+
+  async mappingsRemoveCamera(
+    tenantId: string,
+    deviceId: string,
+    cameraId: string,
+    actorId: string,
+  ) {
+    const current = await this.mappingsGet(tenantId, deviceId);
+    return this.mappingsReplace(
+      tenantId,
+      deviceId,
+      {
+        agents: current.data.agents,
+        cameras: current.data.cameras.filter((value) => value.cameraId !== cameraId),
+      },
+      actorId,
+    );
+  }
+
+  async mappingsResolve(tenantId: string, agentId?: string, cameraId?: string) {
+    const devices = await this.listAllDevices(tenantId);
+    const matches = devices.filter((device) => {
+      const agents = this.strings(device.agents);
+      const cameras = this.mappings(device.cameras);
+      return (
+        (!agentId || agents.includes(agentId) || cameras.some((row) => row.agentId === agentId)) &&
+        (!cameraId || cameras.some((row) => row.cameraId === cameraId))
+      );
+    });
+    return { data: matches.map((row) => ({ deviceId: row.deviceId, status: row.status })) };
+  }
+
+  async mappingConflicts(tenantId: string) {
+    const devices = await this.listAllDevices(tenantId);
+    const owners = new Map<string, string[]>();
+    for (const device of devices) {
+      for (const mapping of this.mappings(device.cameras)) {
+        const key = `${mapping.agentId ?? ''}::${mapping.cameraId}`;
+        owners.set(key, [...(owners.get(key) ?? []), String(device.deviceId)]);
+      }
+    }
+    const data = [...owners.entries()]
+      .filter(([, deviceIds]) => new Set(deviceIds).size > 1)
+      .map(([key, deviceIds]) => {
+        const [agentId, cameraId] = key.split('::');
+        return { agentId: agentId || undefined, cameraId, deviceIds: [...new Set(deviceIds)] };
+      });
+    return { data };
+  }
+
+  async mappingViolations(tenantId: string) {
+    const conflicts = await this.mappingConflicts(tenantId);
+    return {
+      data: conflicts.data.map((row) => ({
+        reason: 'ambiguous_device_id',
+        tenantId,
+        ...row,
+      })),
+    };
+  }
+
+  async authorizeRtspPublish(tenantId: string, deviceId: string, body: JsonRecord) {
+    this.assertDeviceSelfIdentity(
+      deviceId,
+      this.required(body.authenticatedDeviceId, 'authenticatedDeviceId'),
+    );
+    await this.requireActiveCertificate(tenantId, 'device', deviceId);
+    const mappings = (await this.mappingsGet(tenantId, deviceId)).data.cameras;
+    const requested = Array.isArray(body.streams) ? body.streams : [];
+    if (!requested.length) throw new BadRequestException('streams is required');
+    const streams = requested.map((value) => {
+      const row = this.record(value);
+      const agentId = this.required(row.agentId, 'agentId');
+      const cameraId = this.required(row.cameraId, 'cameraId');
+      const variant = this.variant(row.variant);
+      const allowed = mappings.some(
+        (mapping) => mapping.cameraId === cameraId && mapping.agentId === agentId,
+      );
+      if (!allowed) throw new ForbiddenException('device is not mapped to requested camera');
+      return {
+        tenantId,
+        deviceId,
+        siteId: mappings.find((mapping) => mapping.cameraId === cameraId)?.siteId,
+        agentId,
+        cameraId,
+        variant,
+        path: `tenants/${tenantId}/agents/${agentId}/${cameraId}/${variant}`,
+      };
+    });
+    for (const stream of streams) this.requirePublishGrantPath(tenantId, deviceId, stream);
+    return {
+      data: await this.publisherControl.issueTickets({ tenantId, deviceId, streams }),
+    };
+  }
+
+  async listRtspPublishPaths(tenantId: string, deviceId: string) {
+    const mappings = (await this.mappingsGet(tenantId, deviceId)).data.cameras;
+    const variants: RtspVariant[] = ['sd', 'hd_hevc', 'hd_ai', 'hd_source'];
+    return {
+      data: {
+        deviceId,
+        paths: mappings.flatMap((row) =>
+          row.agentId
+            ? variants.map(
+                (variant) => `tenants/${tenantId}/agents/${row.agentId}/${row.cameraId}/${variant}`,
+              )
+            : [],
+        ),
+      },
+    };
+  }
+
+  async issueDeviceBootstrapToken(tenantId: string, body: JsonRecord, actorId: string) {
+    const deviceId = this.required(body.deviceId, 'deviceId');
+    const device = await this.store.requireDevice(tenantId, deviceId);
+    if (String(device.status ?? 'active').toLowerCase() !== 'active') {
+      throw new BadRequestException('device is not active');
+    }
+    await this.assertNoActiveCertificate(tenantId, 'device', deviceId);
+    const mappings = await this.mappingsGet(tenantId, deviceId);
+    if (!mappings.data.agents.length && !mappings.data.cameras.length) {
+      throw new BadRequestException('device has no camera or agent mappings');
+    }
+    if (mappings.data.cameras.some((row) => !row.agentId)) {
+      throw new BadRequestException('camera mappings missing agentId');
+    }
+    await this.topology.validateMappings(tenantId, mappings.data.agents, mappings.data.cameras);
+    await this.iam.reconcile(tenantId, deviceId, true);
+    return this.issueBootstrapToken(tenantId, 'device', deviceId, body.ttlMinutes, actorId, {
+      mappedCameras: mappings.data.cameras,
+      mappedAgents: mappings.data.agents,
+    });
+  }
+
+  async deviceCsr(tenantId: string, body: JsonRecord, actorId: string) {
+    const deviceId = this.required(body.deviceId, 'deviceId');
+    this.assertDeviceSelfIdentity(deviceId, actorId);
+    await this.store.requireDevice(tenantId, deviceId);
+    await this.assertNoActiveCertificate(tenantId, 'device', deviceId);
+    return this.issueCertificate(tenantId, 'device', deviceId, body, actorId);
+  }
+
+  async bootstrapDeviceCertificate(body: JsonRecord, actorId: string) {
+    return this.bootstrapCertificate('device', body, actorId);
+  }
+
+  async rotateDeviceCertificate(tenantId: string, body: JsonRecord, actorId: string) {
+    const deviceId = this.required(body.deviceId, 'deviceId');
+    this.assertDeviceSelfIdentity(deviceId, actorId);
+    await this.store.requireDevice(tenantId, deviceId);
+    const paths = (await this.listRtspPublishPaths(tenantId, deviceId)).data.paths;
+    await this.revokeIfActive(tenantId, 'device', deviceId, actorId, 'rotated');
+    const result = await this.issueCertificate(tenantId, 'device', deviceId, body, actorId);
+    await this.kickPublishersBestEffort(tenantId, deviceId, paths);
+    return result;
+  }
+
+  deviceCertificates(tenantId: string, deviceId: string, includeRevoked: boolean) {
+    return this.listCertificates(tenantId, 'device', deviceId, includeRevoked);
+  }
+
+  deviceActiveCertificate(tenantId: string, deviceId: string) {
+    return this.activeCertificate(tenantId, 'device', deviceId);
+  }
+
+  async deviceRevokeActive(tenantId: string, deviceId: string, actorId: string) {
+    const paths = (await this.listRtspPublishPaths(tenantId, deviceId)).data.paths;
+    const result = await this.revokeActive(tenantId, 'device', deviceId, actorId);
+    return {
+      ...result,
+      teardown: await this.kickPublishersBestEffort(tenantId, deviceId, paths),
+    };
+  }
+
+  async deviceCa(tenantId: string) {
+    return { data: await this.ca.bundle(tenantId, 'device') };
+  }
+
+  async serviceClientList(tenantId: string) {
+    const rows = await this.store.listServiceClients(tenantId);
+    return {
+      data: await Promise.all(rows.map((row) => this.serviceClientResponse(tenantId, row))),
+    };
+  }
+
+  async serviceClientGet(tenantId: string, clientId: string) {
+    const row = await this.store.requireServiceClient(tenantId, clientId);
+    return { data: await this.serviceClientResponse(tenantId, row) };
+  }
+
+  async serviceClientCreate(tenantId: string, body: JsonRecord, actorId: string) {
+    const clientId = this.required(body.clientId, 'clientId');
+    const now = new Date().toISOString();
+    const document = {
+      tenantId,
+      clientId,
+      displayName: this.required(body.displayName, 'displayName'),
+      ...this.copyAllowed(body, ['description', 'vendor', 'owner', 'contactEmail', 'environment']),
+      requestedPurposes: this.strings(body.requestedPurposes),
+      permissionModel: 'scoped_runtime_bundle_v2',
+      adminStatus: this.optional(body.adminStatus) || 'active',
+      createdBy: actorId,
+      updatedBy: actorId,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.store.createServiceClient(tenantId, clientId, document);
+    return this.serviceClientGet(tenantId, clientId);
+  }
+
+  async serviceClientUpdate(tenantId: string, clientId: string, body: JsonRecord, actorId: string) {
+    const patch = {
+      ...this.copyAllowed(body, [
+        'displayName',
+        'description',
+        'vendor',
+        'owner',
+        'contactEmail',
+        'environment',
+        'adminStatus',
+      ]),
+      ...(Array.isArray(body.requestedPurposes)
+        ? { requestedPurposes: this.strings(body.requestedPurposes) }
+        : {}),
+      updatedBy: actorId,
+    };
+    await this.store.updateServiceClient(tenantId, clientId, patch);
+    return this.serviceClientGet(tenantId, clientId);
+  }
+
+  async issueServiceClientBootstrapToken(tenantId: string, body: JsonRecord, actorId: string) {
+    const clientId = this.required(body.clientId, 'clientId');
+    const client = await this.store.requireServiceClient(tenantId, clientId);
+    if (client.adminStatus === 'bootstrap_blocked') {
+      throw new BadRequestException('bootstrap issuance is blocked for this service client');
+    }
+    if (!this.strings(client.requestedPurposes).length) {
+      throw new BadRequestException('scoped service clients must select at least one capability');
+    }
+    await this.assertNoActiveCertificate(tenantId, 'service_client', clientId);
+    const result = await this.issueBootstrapToken(
+      tenantId,
+      'service_client',
+      clientId,
+      body.ttlMinutes,
+      actorId,
+    );
+    await this.store.updateServiceClient(tenantId, clientId, {
+      lastBootstrapIssuedAt: new Date().toISOString(),
+      updatedBy: actorId,
+    });
+    return result;
+  }
+
+  bootstrapServiceClientCertificate(body: JsonRecord, actorId: string) {
+    return this.bootstrapCertificate('service_client', body, actorId);
+  }
+
+  async rotateServiceClientCertificate(tenantId: string, body: JsonRecord, actorId: string) {
+    const clientId = this.required(body.clientId, 'clientId');
+    if (actorId.trim() !== clientId) {
+      throw new ForbiddenException(
+        'service client certificate identity does not match requested clientId',
+      );
+    }
+    await this.store.requireServiceClient(tenantId, clientId);
+    await this.revokeIfActive(tenantId, 'service_client', clientId, actorId, 'rotated');
+    return this.issueCertificate(tenantId, 'service_client', clientId, body, actorId);
+  }
+
+  serviceClientCertificates(tenantId: string, clientId: string, includeRevoked: boolean) {
+    return this.listCertificates(tenantId, 'service_client', clientId, includeRevoked);
+  }
+
+  serviceClientRevokeActive(tenantId: string, clientId: string, actorId: string) {
+    return this.revokeActive(tenantId, 'service_client', clientId, actorId);
+  }
+
+  private async issueBootstrapToken(
+    tenantId: string,
+    kind: IdentitySubjectKind,
+    subjectId: string,
+    ttlRaw: unknown,
+    actorId: string,
+    extra: JsonRecord = {},
+  ) {
+    const ttlMinutes = this.ttl(ttlRaw);
+    const bootstrapToken = randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + ttlMinutes * 60_000);
+    await this.store.putBootstrapToken({
+      tenantId,
+      kind,
+      subjectId,
+      tokenHash: this.hash(bootstrapToken),
+      expiresAt,
+    });
+    const authority = await this.ca.bundle(tenantId, kind);
+    return {
+      data: {
+        [kind === 'device' ? 'deviceId' : 'clientId']: subjectId,
+        tenantId,
+        bootstrapToken,
+        expiresAt: expiresAt.toISOString(),
+        ttlMinutes,
+        purpose: 'first-cert',
+        issuedBy: actorId,
+        caCertificatePem: authority.caCertificatePem,
+        caCertificateFingerprint: authority.caCertificateFingerprint,
+        caIssuer: authority.issuer,
+        ...extra,
+      },
+    };
+  }
+
+  private async bootstrapCertificate(kind: IdentitySubjectKind, body: JsonRecord, actorId: string) {
+    const subjectField = kind === 'device' ? 'deviceId' : 'clientId';
+    const subjectId = this.required(body[subjectField], subjectField);
+    const bootstrapToken = this.required(body.bootstrapToken, 'bootstrapToken');
+    const requestedTenantId = this.optional(body.tenantId);
+    const tenantId = await this.store.consumeBootstrapTokenBySubject({
+      kind,
+      subjectId,
+      tokenHash: this.hash(bootstrapToken),
+      tenantId: requestedTenantId,
+    });
+    if (!tenantId) throw new BadRequestException('bootstrap token is invalid or expired');
+    try {
+      if (kind === 'device') {
+        const device = await this.store.requireDevice(tenantId, subjectId);
+        await this.iam.reconcile(
+          tenantId,
+          subjectId,
+          String(device.status ?? 'active').toLowerCase() === 'active',
+        );
+      } else await this.store.requireServiceClient(tenantId, subjectId);
+      await this.assertNoActiveCertificate(tenantId, kind, subjectId);
+      const issued = await this.issueCertificate(tenantId, kind, subjectId, body, actorId);
+      return {
+        data: {
+          ...issued.data,
+          tenantId,
+        },
+      };
+    } catch (error) {
+      await this.store.restoreBootstrapToken({
+        tenantId,
+        kind,
+        subjectId,
+        tokenHash: this.hash(bootstrapToken),
+      });
+      throw error;
+    }
+  }
+
+  private deletedIamBindings(value: unknown) {
+    if (!value || typeof value !== 'object') return 0;
+    const data = (value as { data?: unknown }).data;
+    if (!data || typeof data !== 'object') return 0;
+    const count = Number((data as { deletedBindings?: unknown }).deletedBindings ?? 0);
+    return Number.isFinite(count) && count >= 0 ? Math.trunc(count) : 0;
+  }
+
+  private async issueCertificate(
+    tenantId: string,
+    kind: IdentitySubjectKind,
+    subjectId: string,
+    body: JsonRecord,
+    actorId: string,
+  ) {
+    const csr = this.required(body.csr, 'csr');
+    const issued = await this.ca.issue(tenantId, kind, subjectId, csr);
+    await this.store.insertCertificate({
+      tenantId,
+      kind,
+      subjectId,
+      serial: issued.serial,
+      document: { ...issued, tenantId, [kind === 'device' ? 'deviceId' : 'clientId']: subjectId },
+    });
+    if (kind === 'device') {
+      await this.store.upsertDevice(tenantId, subjectId, {
+        fingerprint: issued.publicKeyFingerprint,
+        lastSeen: new Date().toISOString(),
+        updatedBy: actorId,
+      });
+    }
+    return { data: { ...issued, [kind === 'device' ? 'deviceId' : 'clientId']: subjectId } };
+  }
+
+  private async listCertificates(
+    tenantId: string,
+    kind: IdentitySubjectKind,
+    subjectId: string,
+    includeRevoked: boolean,
+  ) {
+    if (kind === 'device') await this.store.requireDevice(tenantId, subjectId);
+    else await this.store.requireServiceClient(tenantId, subjectId);
+    const rows = await this.store.listCertificates(tenantId, kind, subjectId, includeRevoked);
+    return { data: rows.map((row) => this.safeCertificate(row, false)) };
+  }
+
+  private async activeCertificate(tenantId: string, kind: IdentitySubjectKind, subjectId: string) {
+    const active = await this.requireActiveCertificate(tenantId, kind, subjectId);
+    return { data: this.safeCertificate(active, true) };
+  }
+
+  private async revokeActive(
+    tenantId: string,
+    kind: IdentitySubjectKind,
+    subjectId: string,
+    actorId: string,
+  ) {
+    const revoked = await this.store.revokeActiveCertificate({
+      tenantId,
+      kind,
+      subjectId,
+      actorId,
+      reason: 'revoked',
+    });
+    return {
+      data: {
+        [kind === 'device' ? 'deviceId' : 'clientId']: subjectId,
+        serial: revoked['serial'],
+        revokedAt: revoked['revokedAt'],
+      },
+    };
+  }
+
+  private async revokeIfActive(
+    tenantId: string,
+    kind: IdentitySubjectKind,
+    subjectId: string,
+    actorId: string,
+    reason: string,
+  ) {
+    const active = await this.store.getActiveCertificate(tenantId, kind, subjectId);
+    if (!active) return;
+    await this.store.revokeActiveCertificate({ tenantId, kind, subjectId, actorId, reason });
+  }
+
+  private async requireActiveCertificate(
+    tenantId: string,
+    kind: IdentitySubjectKind,
+    subjectId: string,
+  ) {
+    const active = await this.store.getActiveCertificate(tenantId, kind, subjectId);
+    if (!active) throw new NotFoundException('active certificate not found');
+    return active;
+  }
+
+  private async assertNoActiveCertificate(
+    tenantId: string,
+    kind: IdentitySubjectKind,
+    subjectId: string,
+  ) {
+    if (await this.store.getActiveCertificate(tenantId, kind, subjectId)) {
+      throw new BadRequestException('active certificate already exists; use rotate-cert');
+    }
+  }
+
+  private assertDeviceSelfIdentity(deviceId: string, actorId: string) {
+    if (actorId.trim() !== deviceId) {
+      throw new ForbiddenException('device certificate identity does not match requested deviceId');
+    }
+  }
+
+  private async serviceClientResponse(tenantId: string, row: JsonRecord) {
+    const clientId = String(row.clientId);
+    const active = await this.store.getActiveCertificate(tenantId, 'service_client', clientId);
+    const certificates = await this.store.listCertificates(
+      tenantId,
+      'service_client',
+      clientId,
+      true,
+    );
+    const latest = certificates[0];
+    const requestedPurposes = this.strings(row.requestedPurposes);
+    const requestedCapabilities = requestedPurposes
+      .map((purpose) => SERVICE_CLIENT_CAPABILITY_PERMISSIONS[purpose])
+      .filter(Boolean);
+    const watchlistSyncEnabled = await this.integrations.isWatchlistSyncEnabled(tenantId, clientId);
+    const onboardingState = active
+      ? 'certificate_active'
+      : latest?.revokedAt
+        ? 'certificate_revoked'
+        : row.lastBootstrapIssuedAt
+          ? 'bootstrap_issued'
+          : 'not_onboarded';
+    return {
+      ...row,
+      requestedPurposes,
+      requestedCapabilities,
+      permissionModel: 'scoped_runtime_bundle_v2',
+      permissionModelLabel: 'Scoped runtime bundle (v2)',
+      permissionModelState: 'scoped',
+      capabilitiesEnforced: true,
+      watchlistSyncEnabled,
+      grantedRuntimePermissions: requestedCapabilities,
+      effectiveRuntimePermissions: requestedCapabilities,
+      onboardingState,
+      certificateSummary: active
+        ? { ...this.safeCertificate(active, false), status: 'active' }
+        : latest
+          ? {
+              ...this.safeCertificate(latest, false),
+              status: latest.revokedAt ? 'revoked' : 'expired',
+            }
+          : { status: 'none' },
+    };
+  }
+
+  private safeCertificate(row: JsonRecord, includePem: boolean) {
+    const safe = { ...row };
+    if (!includePem) {
+      delete safe.certificatePem;
+      delete safe.certificateChainPem;
+    }
+    return safe;
+  }
+
+  private async assertNoCameraConflicts(tenantId: string, deviceId: string, cameras: Mapping[]) {
+    const devices = await this.listAllDevices(tenantId);
+    for (const camera of cameras) {
+      const owner = devices.find(
+        (device) =>
+          device.deviceId !== deviceId &&
+          this.mappings(device.cameras).some(
+            (candidate) =>
+              candidate.cameraId === camera.cameraId &&
+              (candidate.agentId ?? '') === (camera.agentId ?? ''),
+          ),
+      );
+      if (owner) {
+        throw new BadRequestException(
+          `camera ${camera.cameraId} is already mapped to device ${String(owner.deviceId)}`,
+        );
+      }
+    }
+  }
+
+  private requirePublishGrantPath(
+    tenantId: string,
+    deviceId: string,
+    stream: {
+      tenantId: string;
+      deviceId: string;
+      agentId: string;
+      cameraId: string;
+      variant: RtspVariant;
+      path: string;
+    },
+  ) {
+    const expected = `tenants/${tenantId}/agents/${stream.agentId}/${stream.cameraId}/${stream.variant}`;
+    if (
+      stream.tenantId !== tenantId ||
+      stream.deviceId !== deviceId ||
+      stream.path.replace(/^\/+/, '').replace(/\/+$/, '') !== expected
+    ) {
+      throw new ForbiddenException('topology publish grant path tenant mismatch');
+    }
+  }
+
+  private async kickPublishersBestEffort(tenantId: string, deviceId: string, paths: string[]) {
+    try {
+      return await this.publisherControl.kickPublishers(tenantId, deviceId, paths);
+    } catch {
+      return {
+        ok: false,
+        kickedPublishers: 0,
+        paths,
+        reason: 'publisher_control_unavailable',
+      };
+    }
+  }
+
+  private async listAllDevices(tenantId: string) {
+    const pageSize = 500;
+    const maximumRows = 100_000;
+    const devices: JsonRecord[] = [];
+    for (let offset = 0; offset < maximumRows; offset += pageSize) {
+      const page = await this.store.listDevices(tenantId, pageSize, offset);
+      devices.push(...page);
+      if (page.length < pageSize) return devices;
+    }
+    throw new Error('device_identity_tenant_device_limit_exceeded');
+  }
+
+  private mappings(value: unknown): Mapping[] {
+    if (!Array.isArray(value)) return [];
+    const unique = new Map<string, Mapping>();
+    for (const item of value) {
+      const row = this.record(item);
+      const cameraId = this.optional(row.cameraId);
+      if (!cameraId) continue;
+      const mapping = {
+        cameraId,
+        agentId: this.optional(row.agentId),
+        siteId: this.optional(row.siteId),
+      };
+      unique.set(`${mapping.agentId ?? ''}::${cameraId}`, mapping);
+    }
+    return [...unique.values()];
+  }
+
+  private strings(value: unknown) {
+    return Array.isArray(value)
+      ? [...new Set(value.map((item) => this.optional(item)).filter(Boolean) as string[])]
+      : [];
+  }
+
+  private record(value: unknown): JsonRecord {
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as JsonRecord) : {};
+  }
+
+  private variant(value: unknown): RtspVariant {
+    const normalized = this.required(value, 'variant') as RtspVariant;
+    if (!['sd', 'hd_hevc', 'hd_ai', 'hd_source'].includes(normalized)) {
+      throw new BadRequestException('unsupported RTSP variant');
+    }
+    return normalized;
+  }
+
+  private required(value: unknown, field: string) {
+    const normalized = this.optional(value);
+    if (!normalized) throw new BadRequestException(`${field} is required`);
+    return normalized;
+  }
+
+  private optional(value: unknown) {
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
+  private copyAllowed(body: JsonRecord, keys: string[]) {
+    return Object.fromEntries(
+      keys.filter((key) => body[key] !== undefined).map((key) => [key, body[key]]),
+    );
+  }
+
+  private ttl(value: unknown) {
+    const parsed = Number(value ?? 15);
+    return Number.isFinite(parsed) ? Math.max(1, Math.min(60, Math.trunc(parsed))) : 15;
+  }
+
+  private hash(value: string) {
+    return createHash('sha256').update(value, 'utf8').digest('hex');
+  }
+}

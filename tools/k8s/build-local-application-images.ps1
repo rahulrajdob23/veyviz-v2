@@ -56,6 +56,12 @@ $Catalog = @(
     PackageBuild = @()
   },
   [pscustomobject]@{
+    Name = "mobile-experience-service"
+    Dockerfile = "services/mobile-experience/Dockerfile"
+    Tag = "veyviz-local/mobile-experience-service:phase3-local-build"
+    PackageBuild = @("pnpm", "--filter", "@veyviz/mobile-experience", "run", "build")
+  },
+  [pscustomobject]@{
     Name = "mqtt-bridge"
     Dockerfile = "services/mqtt-bridge/Dockerfile"
     Tag = "veyviz-local/mqtt-bridge:phase3-local-build"

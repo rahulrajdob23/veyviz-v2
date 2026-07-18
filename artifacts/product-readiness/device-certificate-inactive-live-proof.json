@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "veyviz.product-readiness.device-certificate-inactive-live-proof.v1",
+  "date": "2026-07-12",
+  "project": "vevyiz-tenants",
+  "namespace": "vevyiz-tenants",
+  "helmRevision": 358,
+  "reportedIdentity": {
+    "tenantId": "pukalakkatt-builders",
+    "deviceId": "test",
+    "serial": "4c81004f68641b695f446349054b7c9d"
+  },
+  "authorityReadback": {
+    "certificatePresent": true,
+    "certificateExpired": false,
+    "certificateRevoked": true,
+    "revocationReason": "manual_revocation",
+    "revokedAt": "2026-07-10T07:31:03.083Z",
+    "rejectionIsCorrect": true
+  },
+  "productRepair": {
+    "migratedExpiresAtFallbackImplemented": true,
+    "revokedCertificateReactivationAllowed": false,
+    "perDeviceEnrollmentPackageActionDeployed": true,
+    "cloudBuilds": [
+      "3f80be9d-d5eb-4e94-b402-0d25a515edcb",
+      "16e4bfe3-b8c5-4d25-ae50-296c3bc25188"
+    ],
+    "webDigest": "sha256:08f5192ce14df960b9ed9f55b505984e3e4aab9c36583af7c45b6993cee6af90",
+    "deviceIdentityDigest": "sha256:af0331c43310e5e2792c948e1ec3a00ea02d72881fa11c3067ee2e8c67143376"
+  },
+  "connectorRepair": {
+    "rootCause": "fresh_bootstrap_token_skipped_when_stale_certificate_files_existed",
+    "connectorCommit": "cec0e0aacf9205f8cf95767040ba4ff3712581b9",
+    "freshTokenForcesBootstrap": true,
+    "bootstrapTokenRemovedAfterSuccess": true,
+    "generatedPackages": [
+      "dist/windows-operator-0.1.0.zip",
+      "dist/linux-amd64-0.1.0.tar.gz",
+      "dist/linux-arm64-0.1.0.tar.gz"
+    ],
+    "focusedTests": "PASS_21_WITH_3_PLATFORM_SKIPS",
+    "fullTests": "PASS_210_WITH_3_PLATFORM_SKIPS",
+    "archiveInspection": "PASS_ALL_THREE"
+  },
+  "windowsConnectorRepair": {
+    "repository": "connector_windows_bundle",
+    "commit": "4e68df0",
+    "freshEmbeddedTokenForcesBootstrapOnce": true,
+    "consumedTokenStoredAsSha256Only": true,
+    "focusedEnrollmentTests": "PASS_2_OF_2",
+    "windowsExeBuild": "PASS",
+    "windowsInstallerBuild": "PASS",
+    "pukalakkattInstallerReady": false,
+    "reason": "current local builder input is not the Pukalakkatt test enrollment package"
+  },
+  "validation": {
+    "deviceIdentityFocusedTests": "PASS_61_OF_61",
+    "deviceIdentityBuild": "PASS",
+    "deviceEnrollmentUiContract": "PASS",
+    "liveDevicesUiAction": "PASS",
+    "applicationHealth": "PASS_HTTP_200"
+  },
+  "remainingExternalAction": "Generate a fresh Pukalakkatt test enrollment package, rebuild the Windows installer from commit 4e68df0 or newer using that exact package, install it, and verify bootstrap_success plus a new authority serial before testing publish-ticket.",
+  "secretValuesPrintedOrCommitted": false,
+  "directDatabaseMutationUsed": false,
+  "directKubernetesMutationUsed": false
+}

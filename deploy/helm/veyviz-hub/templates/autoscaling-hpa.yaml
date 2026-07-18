@@ -1,3 +1,30 @@
+{{- define "veyviz-hub.criticalScheduling" -}}
+{{- $root := .root -}}
+{{- $name := .name -}}
+{{- $critical := $root.Values.availability.criticalWorkloads | default dict -}}
+{{- $workloads := $critical.workloads | default dict -}}
+{{- $workload := index $workloads $name | default dict -}}
+{{- if and $critical.enabled (ne (toString $workload.enabled) "false") }}
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - podAffinityTerm:
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $name | quote }}
+          topologyKey: {{ $critical.topologyKey | default "topology.kubernetes.io/zone" | quote }}
+        weight: 100
+topologySpreadConstraints:
+  - labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: {{ $name | quote }}
+    maxSkew: 1
+    minDomains: {{ $critical.minDomains | default 2 }}
+    topologyKey: {{ $critical.topologyKey | default "topology.kubernetes.io/zone" | quote }}
+    whenUnsatisfiable: DoNotSchedule
+{{- end -}}
+{{- end -}}
+
 {{- $hpa := .Values.autoscaling.hpa | default dict -}}
 {{- if $hpa.enabled -}}
 {{- $defaults := $hpa.defaults | default dict -}}
@@ -59,4 +86,26 @@ spec:
           periodSeconds: {{ $workload.scaleDownPeriodSeconds | default ($defaults.scaleDownPeriodSeconds | default 60) }}
 {{ end }}
 {{ end }}
+{{- end }}
+
+{{- $critical := .Values.availability.criticalWorkloads | default dict -}}
+{{- if $critical.enabled -}}
+{{- range $name, $workload := ($critical.workloads | default dict) }}
+{{- if ne (toString $workload.enabled) "false" }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ printf "%s-pdb" $name | trunc 63 | trimSuffix "-" }}
+  labels:
+{{ include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name | quote }}
+    availability.veyviz.com/profile: {{ $.Values.runtimeBundle.profile | default "default" | quote }}
+spec:
+  minAvailable: {{ $workload.minAvailable | default ($critical.minAvailable | default 1) }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name | quote }}
+{{- end }}
+{{- end }}
 {{- end }}

@@ -12,6 +12,14 @@ export type InternalServiceJwtClaims = JWTPayload & {
   tokenUse?: 'internal_service';
   purpose?: string;
   tenantId?: string;
+  requestedBy?: {
+    sub: string;
+    email?: string;
+    principalType?: 'user' | 'client' | 'device';
+    principalIds?: string[];
+    sid?: string;
+    jti?: string;
+  };
 };
 
 type RequireInternalServiceTokenOptions = {
@@ -234,12 +242,10 @@ function resolveKeyRing(serviceLabel: string): InternalServiceJwtKey[] {
     'FORENSICS_SERVICE_JWT_SECRET_FILE',
     'FORENSICS_INTERNAL_JWT_SECRET',
     'FORENSICS_INTERNAL_JWT_SECRET_FILE',
-    'INTERNAL_SERVICE_JWT_SECRET',
-    'INTERNAL_SERVICE_JWT_SECRET_FILE',
   ]);
   if (!secret) {
     throw new Error(
-      `FORENSICS_SERVICE_JWT_SECRETS, FORENSICS_SERVICE_JWT_SECRET, or INTERNAL_SERVICE_JWT_SECRET is required for ${serviceLabel}.`,
+      `FORENSICS_SERVICE_JWT_SECRETS or FORENSICS_SERVICE_JWT_SECRET is required for ${serviceLabel}.`,
     );
   }
   return [
@@ -291,6 +297,22 @@ function validateInternalClaims(
   }
   if (messageTenant && tokenTenant && messageTenant !== tokenTenant) {
     return 'tenantId claim does not match the message payload';
+  }
+  if (!tokenTenant) return 'tenantId claim is required';
+
+  const principal = payload.requestedBy;
+  if (!principal || typeof principal !== 'object' || Array.isArray(principal)) {
+    return 'requestedBy claim is required';
+  }
+  if (typeof principal.sub !== 'string' || !principal.sub.trim()) {
+    return 'requestedBy.sub claim is required';
+  }
+  if (
+    principal.principalIds !== undefined &&
+    (!Array.isArray(principal.principalIds) ||
+      principal.principalIds.some((value) => typeof value !== 'string' || !value.trim()))
+  ) {
+    return 'requestedBy.principalIds claim is invalid';
   }
 
   return null;

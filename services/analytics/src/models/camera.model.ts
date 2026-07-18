@@ -6,6 +6,15 @@ type CameraHealth = {
   lastStreamUp?: number;
 };
 
+type CameraStreamRuntime = {
+  sdRunning?: boolean;
+  aiHdRunning?: boolean;
+  viewerHdRunning?: boolean;
+  lastAppliedVersion?: number;
+  lastPolicyAckAt?: number;
+  lastError?: string;
+};
+
 @Schema({ collection: 'cameras', versionKey: false })
 export class CameraEntity {
   @Prop({ required: true })
@@ -56,6 +65,12 @@ export class CameraEntity {
     default: 'bidirectional',
   })
   lprFlowRole!: 'entry' | 'exit' | 'bidirectional';
+
+  @Prop({ type: [String], default: [] })
+  enabledAiRuleIntents?: string[];
+
+  @Prop({ type: Object, default: undefined })
+  streamRuntime?: CameraStreamRuntime;
 
   @Prop({
     type: {

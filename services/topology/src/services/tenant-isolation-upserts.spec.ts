@@ -59,17 +59,7 @@ describe('Tenant-safe upsert filters', () => {
 
   it('agents create uses { tenantId, id } filter', async () => {
     const agentStore = createFindOneAndUpdateModel({ id: 'agent-1' });
-    const service = new AgentsService(
-      agentStore.model as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {
-        evaluateHeartbeatIngestMapping: jest.fn(),
-      } as any,
-    );
+    const service = new AgentsService(agentStore.model as any, {} as any, {} as any);
 
     await service.create({ id: 'agent-1', name: 'Floor 1', siteId: 'site-1' }, 'tenant-a');
 
@@ -86,17 +76,7 @@ describe('Tenant-safe upsert filters', () => {
       id: 'agent-1',
       tenantId: 'tenant-b',
     });
-    const service = new AgentsService(
-      agentStore.model as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {
-        evaluateHeartbeatIngestMapping: jest.fn(),
-      } as any,
-    );
+    const service = new AgentsService(agentStore.model as any, {} as any, {} as any);
 
     await expect(
       service.create({ id: 'agent-1', name: 'Floor 1', siteId: 'site-1' }, 'tenant-a'),
@@ -118,11 +98,8 @@ describe('Tenant-safe upsert filters', () => {
         remove: jest.fn().mockResolvedValue(undefined),
       } as any,
       {
-        upsert: jest.fn().mockResolvedValue(undefined),
-        remove: jest.fn().mockResolvedValue(undefined),
-      } as any,
-      {
         requestProcessorRefresh: jest.fn().mockResolvedValue(undefined),
+        requestRefresh: jest.fn().mockResolvedValue(undefined),
       } as any,
       {
         record: jest.fn().mockResolvedValue(undefined),

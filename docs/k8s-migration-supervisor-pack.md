@@ -1,5 +1,9 @@
 # Kubernetes Migration Supervisor Pack
 
+> **Historical migration plan.** This document is retained as architecture
+> history. Its descriptions of VM/Compose as the current production runtime are
+> superseded by `vevyiz-tenants` GKE via Cloud Build, Terraform, and Helm.
+
 ## Purpose
 
 This file is the master migration guide for moving this product from VM/Docker Compose to Kubernetes on GKE Standard.

@@ -8,6 +8,32 @@ test('tenant-cell uses non-sensitive runtime secret names for for_each keys', ()
   assert.match(source, /runtime_secret_version_names\s*=\s*toset\(\[/);
   assert.match(source, /keys\(nonsensitive\(local\.runtime_secret_values\)\)/);
   assert.match(source, /secret_data\s*=\s*local\.runtime_secret_values\[each\.key\]/);
+  assert.match(source, /operator_runtime_secret_version_names\s*=\s*toset\(\[/);
+  assert.match(source, /google_secret_manager_secret_version" "operator_runtime/);
+  assert.match(source, /secret_data_wo\s*=\s*var\.runtime_secret_value_overrides\[each\.key\]/);
+  assert.match(
+    source,
+    /secret_data_wo_version\s*=\s*lookup\(var\.runtime_secret_value_override_versions/,
+  );
+  assert.match(source, /deletion_policy\s*=\s*"ABANDON"/);
+  assert.doesNotMatch(
+    source,
+    /google_secret_manager_secret_version" "operator_runtime"[\s\S]*?secret_data\s*=/,
+  );
+  for (const suffix of [
+    'alerts-aisensy-api-campaign-key',
+    'alerts-smtp-password',
+    'alerts-twilio-auth-token',
+    'forensics-processor-bearer-token',
+    'keycloak-smtp-password',
+    'reports-smtp-pass',
+    'reports-smtp-user',
+    'reports-summary-llm-api-key',
+    'tailscale-oauth-client-id',
+    'tailscale-oauth-client-secret',
+  ]) {
+    assert.match(source, new RegExp(`operator_owned_runtime_secret_names[\\s\\S]*${suffix}`));
+  }
 });
 
 test('provider secret helper keeps operator values out of committed tfvars', () => {
@@ -16,13 +42,9 @@ test('provider secret helper keeps operator values out of committed tfvars', () 
     'utf8',
   );
 
-  assert.match(source, /TF_VAR_runtime_secret_value_overrides/);
-  assert.match(source, /VEYVIZ_ALERTS_SMTP_PASSWORD/);
-  assert.match(source, /VEYVIZ_ALERTS_TWILIO_AUTH_TOKEN/);
-  assert.match(source, /VEYVIZ_REPORTS_SMTP_USER/);
-  assert.match(source, /VEYVIZ_REPORTS_SMTP_PASS/);
-  assert.match(source, /VEYVIZ_REPORTS_SMTP_PASSWORD/);
-  assert.match(source, /Get-ProcessEnvValue/);
+  assert.match(source, /operator-owned in Secret Manager/);
+  assert.match(source, /must not create\s+or replace provider credential secret versions/);
+  assert.match(source, /Run normal Terraform without TF_VAR_runtime_secret_value_overrides/);
 });
 
 test('redis publisher secret helper creates matching gateway password and URL overrides', () => {

@@ -25,6 +25,24 @@ export class OperationsLedgerObjectAuth {
     if (tokenPermissions.has(input.permissionId)) {
       return undefined;
     }
+    const globallyBoundPermissions = await Promise.all(
+      principalIds.map((principalId) =>
+        this.permissionsResolver.resolvePermissions(
+          input.tenantId,
+          input.user?.principalType ?? 'user',
+          principalId,
+          undefined,
+          input.user?.jti,
+        ),
+      ),
+    );
+    if (
+      globallyBoundPermissions.some((permissions) =>
+        expandPermissionAliases(permissions).has(input.permissionId),
+      )
+    ) {
+      return undefined;
+    }
     return this.permissionsResolver.resolveAllowedCameraIds(
       input.tenantId,
       input.user.principalType ?? 'user',

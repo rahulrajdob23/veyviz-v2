@@ -19,6 +19,22 @@ function isRecord(value: unknown): value is RpcErrorRecord {
   return Boolean(value && typeof value === 'object');
 }
 
+function parseSerializedRecord(value: unknown): RpcErrorRecord | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) {
+    return undefined;
+  }
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return isRecord(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function walkRpcErrorRecords(error: unknown) {
   const records: RpcErrorRecord[] = [];
   const seen = new Set<unknown>();
@@ -36,6 +52,11 @@ function walkRpcErrorRecords(error: unknown) {
       const nested = current[key];
       if (isRecord(nested)) {
         queue.push(nested);
+      } else {
+        const serialized = parseSerializedRecord(nested);
+        if (serialized) {
+          queue.push(serialized);
+        }
       }
     }
   }
@@ -84,7 +105,11 @@ export function extractRpcStatusCode(error: unknown): number | undefined {
 export function extractRpcErrorMessage(error: unknown): string | undefined {
   for (const record of walkRpcErrorRecords(error)) {
     for (const key of ['message', 'detail', 'error_description']) {
-      const message = toMessage(record[key]);
+      const value = record[key];
+      if (parseSerializedRecord(value)) {
+        continue;
+      }
+      const message = toMessage(value);
       if (message) {
         return message;
       }

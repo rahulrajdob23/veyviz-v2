@@ -134,7 +134,9 @@ function assertInternalServiceClaims(
   expectedPurpose?: string,
 ) {
   if (payload.tokenUse !== 'internal_service') {
-    throw new Error('Internal service JWT must include tokenUse=internal_service.');
+    throw new Error(
+      'Internal service JWT must include tokenUse=internal_service.',
+    );
   }
   if (typeof payload.purpose !== 'string' || !payload.purpose.trim()) {
     throw new Error('Internal service JWT must include a purpose claim.');
@@ -208,13 +210,10 @@ function resolveKeyRing(input: {
     };
   }
 
-  const fallbackSecret =
-    process.env[secretEnvKey]?.trim() ||
-    process.env.INTERNAL_SERVICE_JWT_SECRET?.trim() ||
-    process.env.INTERNAL_SERVICE_TOKEN?.trim();
+  const fallbackSecret = process.env[secretEnvKey]?.trim();
   if (!fallbackSecret) {
     throw new Error(
-      `${secretsEnvKey}, ${secretEnvKey}, INTERNAL_SERVICE_JWT_SECRET, or INTERNAL_SERVICE_TOKEN is required for internal service JWTs.`,
+      `${secretsEnvKey} or ${secretEnvKey} is required for internal service JWTs.`,
     );
   }
   return {
@@ -228,10 +227,7 @@ function resolveKeyRing(input: {
   };
 }
 
-function parseKeyRing(
-  value: string,
-  envKey: string,
-): InternalServiceJwtKey[] {
+function parseKeyRing(value: string, envKey: string): InternalServiceJwtKey[] {
   return value
     .split(',')
     .map((entry) => entry.trim())

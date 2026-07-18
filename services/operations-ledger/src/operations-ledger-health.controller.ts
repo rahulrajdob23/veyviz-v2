@@ -48,8 +48,7 @@ export class OperationsLedgerHealthController {
       this.privateDbConfigCheck(),
       await this.privateDbRuntimeCheck(),
       this.commandSurfaceCheck(),
-      this.compatibilityCheck(),
-      this.deferredTrafficSwitchCheck(),
+      this.authorityCheck(),
     ]);
   }
 
@@ -198,27 +197,17 @@ export class OperationsLedgerHealthController {
     };
   }
 
-  private compatibilityCheck(): HealthCheckResult {
+  private authorityCheck(): HealthCheckResult {
+    const authorityEnabled = process.env.OPERATIONS_LEDGER_AUTHORITY_ENABLED === 'true';
     return {
-      name: 'operations-ledger.analytics-compatibility',
-      status: 'pass',
+      name: 'operations-ledger.owner-authority',
+      status: authorityEnabled ? 'pass' : 'fail',
       criticality: 'required',
-      reasonCode: 'analytics-compatibility-preserved',
+      reasonCode: authorityEnabled
+        ? 'owner-service-authority-enabled'
+        : 'owner-service-authority-disabled',
       metadata: {
-        dependency: 'analytics-operations-ledger-compatibility',
-        mode: 'metadata-only',
-      },
-    };
-  }
-
-  private deferredTrafficSwitchCheck(): HealthCheckResult {
-    return {
-      name: 'operations-ledger.traffic-switch',
-      status: 'warn',
-      criticality: 'optional',
-      reasonCode: 'traffic-switch-and-data-migration-not-proven',
-      metadata: {
-        dependency: 'phase-11h-operations-ledger-direct-extraction',
+        dependency: 'operations-ledger-owner-service',
         mode: 'metadata-only',
       },
     };

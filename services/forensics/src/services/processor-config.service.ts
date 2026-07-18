@@ -1,8 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
-import { existsSync, readFileSync } from 'node:fs';
-import { firstValueFrom } from 'rxjs';
-import { createInternalTcpClient } from '../common/internal-tcp-client';
+import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.client';
 
 type IntegrationSubscriptionResponse = {
   data?: {
@@ -15,15 +12,7 @@ type IntegrationSubscriptionResponse = {
 @Injectable()
 export class ForensicsProcessorConfigService {
   private readonly logger = new Logger(ForensicsProcessorConfigService.name);
-  private readonly topologyClient: ClientProxy;
-
-  constructor() {
-    this.topologyClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
-      defaultHost: 'topology-service',
-    });
-  }
+  constructor(private readonly dependencies: ForensicsDependencyClient) {}
 
   async resolveProcessorEndpointUrl(tenantId: string): Promise<string | undefined> {
     const normalizedTenantId = tenantId.trim();
@@ -31,25 +20,11 @@ export class ForensicsProcessorConfigService {
       return undefined;
     }
 
-    const internalToken = readInternalServiceToken();
-    if (!internalToken) {
-      this.logger.warn(
-        'INTERNAL_SERVICE_TOKEN is not configured; falling back to env forensics processor base URL.',
-      );
-      return undefined;
-    }
-
     try {
-      const response = (await firstValueFrom(
-        this.topologyClient.send(
-          { cmd: 'integration.subscription.active' },
-          {
-            tenantId: normalizedTenantId,
-            domain: 'forensics',
-            internalToken,
-          },
-        ),
-      )) as IntegrationSubscriptionResponse;
+      const response = await this.dependencies.send<IntegrationSubscriptionResponse>(
+        'integration.subscription.active',
+        { tenantId: normalizedTenantId, domain: 'forensics' },
+      );
 
       const data = response?.data;
       if (!data?.enabled) {
@@ -74,19 +49,4 @@ function normalizeOptionalUrl(value: unknown): string | undefined {
   }
   const trimmed = value.trim();
   return trimmed || undefined;
-}
-
-function readInternalServiceToken(): string | undefined {
-  return (
-    process.env.INTERNAL_SERVICE_TOKEN?.trim() ||
-    readSecretFile(process.env.INTERNAL_SERVICE_TOKEN_FILE)
-  );
-}
-
-function readSecretFile(path: string | undefined): string | undefined {
-  const trimmedPath = path?.trim();
-  if (!trimmedPath || !existsSync(trimmedPath)) {
-    return undefined;
-  }
-  return readFileSync(trimmedPath, 'utf8').trim();
 }

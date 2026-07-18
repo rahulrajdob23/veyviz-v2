@@ -19,6 +19,16 @@ spec:
     - Ingress
   ingress:
     - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gmp-system
+          podSelector:
+            matchLabels:
+              app: managed-prometheus-collector
+      ports:
+        - protocol: TCP
+          port: 3000
+    - from:
         - ipBlock:
             cidr: 35.191.0.0/16
         - ipBlock:
@@ -73,6 +83,13 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
+      ports:
+        - protocol: TCP
+          port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: api-gateway-alerts
       ports:
         - protocol: TCP
@@ -93,6 +110,31 @@ spec:
       ports:
         - protocol: TCP
           port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - protocol: TCP
+          port: 7001
+        - protocol: TCP
+          port: 7013
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: iam-service
+      ports:
+        - protocol: TCP
+          port: 7001
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+      ports:
+        - protocol: TCP
+          port: 7012
     - from:
         - podSelector:
             matchLabels:
@@ -134,6 +176,10 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mqtt-bridge
+              app.kubernetes.io/component: live-video
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: signaling
               app.kubernetes.io/component: live-video
       ports:
         - protocol: TCP

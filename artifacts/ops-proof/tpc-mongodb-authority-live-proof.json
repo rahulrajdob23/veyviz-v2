@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "veyviz.ops-proof.tpc-mongodb-authority-live.v1",
+  "capturedAtUtc": "2026-07-10T16:37:14.899Z",
+  "projectId": "vevyiz-tenants",
+  "namespace": "vevyiz-tenants",
+  "helmRelease": "vevyiz-tenants",
+  "helmRevision": 262,
+  "status": "PASS",
+  "mongodbAuthenticationEnforced": true,
+  "serviceAuthorityCount": 11,
+  "serviceOwnDatabaseReadWritePassed": true,
+  "crossDatabaseDenied": true,
+  "deviceIdentityMigration": {
+    "status": "applied_and_verified",
+    "tenantCount": 2,
+    "sourceCollectionCount": 10,
+    "recordCount": 118,
+    "rejectedTenantless": 0,
+    "rejectedMalformed": 0,
+    "digestsMatched": true
+  },
+  "operationsLedgerMigration": {
+    "status": "applied_and_verified",
+    "sourceDatabase": "veyviz_prod_analytics",
+    "targetDatabase": "veyviz_operations_ledger",
+    "collectionCount": 20,
+    "tenantlessRowsAccepted": 0,
+    "digestsMatched": true
+  },
+  "backupRestore": {
+    "runId": "tpc-enforced-20260710-2132",
+    "bucket": "vevyiz-tenants-mongodb-backups",
+    "archiveObject": "ops-backups/mongodb/tpc-enforced-20260710-2132/mongodb.archive.gz",
+    "archiveBytes": 9611826,
+    "databases": [
+      {
+        "sourceDatabase": "veyviz_prod_analytics",
+        "sourceCollections": 32,
+        "restoredCollections": 32,
+        "restoreSmokeDbDropped": true
+      },
+      {
+        "sourceDatabase": "veyviz_operations_ledger",
+        "sourceCollections": 22,
+        "restoredCollections": 22,
+        "restoreSmokeDbDropped": true
+      }
+    ],
+    "remainingRestoreSmokeDbs": []
+  },
+  "runtimeConfig": {
+    "cloudBuildId": "c289c761-82ba-40f0-8bfb-ab73f1ddbf44",
+    "imageDigest": "sha256:ff48e6769f048f3412fc31c79512ad7811a4e8edfd8f371607d37df5f22a36c0",
+    "readyReplicas": 1,
+    "focusedTestsPassed": 45,
+    "buildPassed": true
+  },
+  "operationsLedgerTwoTenantMutationProof": {
+    "artifact": "artifacts/live-war-room/operations-ledger-live-mutation-proof-20260710.json",
+    "tenantCount": 2,
+    "sameTenantCreateReadPassed": true,
+    "crossTenantAbsencePassed": true
+  },
+  "guardrails": {
+    "directDatabaseMutationUsed": false,
+    "kubectlMutationUsed": false,
+    "localDockerBuildOrPushUsed": false,
+    "secretMaterialPrinted": false,
+    "forbiddenProjectUsed": false
+  },
+  "remainingProofGaps": [
+    "operations-ledger business-event replay and dead-letter live proof",
+    "native LPR current-path UI/API parity proof",
+    "forensics processor request and callback proof",
+    "provider delivery proof from the final deployed product path",
+    "simultaneous SD and HD_AI stream and edge load proof"
+  ]
+}

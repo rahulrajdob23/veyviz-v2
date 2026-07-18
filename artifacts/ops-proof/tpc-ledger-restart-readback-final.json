@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "veyviz.ops-proof.tpc-ledger-restart-readback.v1",
+  "helmRevision": 218,
+  "publicApiMutationProofPassed": true,
+  "serviceRestartedThroughHelm": true,
+  "podUidChanged": true,
+  "postRestartReadbackPassed": true,
+  "tenantIsolationPassed": true,
+  "tenants": {
+    "kgf-studio": {
+      "contextPersisted": true,
+      "disabledRulePersisted": true,
+      "reportPreviewPersisted": true
+    },
+    "pukalakkatt-builders": {
+      "contextPersisted": true,
+      "disabledRulePersisted": true,
+      "reportPreviewPersisted": true
+    }
+  },
+  "directDatabaseMutationUsed": false,
+  "kubectlMutationUsed": false,
+  "secretMaterialPrinted": false,
+  "status": "PASS"
+}

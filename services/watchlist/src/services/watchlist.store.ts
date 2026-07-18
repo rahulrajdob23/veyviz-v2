@@ -46,6 +46,12 @@ type StoredSyncConfig = WatchlistSyncWebhookConfig & {
   signingSecret?: string;
 };
 
+export type WatchlistPolicyProjection = {
+  tenantId: string;
+  revision: number;
+  policy: WatchlistAlertPolicy;
+};
+
 const resolveWatchlistRedisUrl = () =>
   resolveSecretEnvValue({
     fileKeys: ['WATCHLIST_REDIS_URL_FILE', 'REDIS_URL_FILE'],
@@ -58,6 +64,7 @@ const MATCH_LIST_KEY = 'watchlist:matches';
 const POLICY_KEY = 'watchlist:policy';
 const SUBSCRIBER_KEY = 'watchlist:subscribers';
 const SYNC_CLIENT_INDEX_KEY = 'watchlist:sync:clients';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
@@ -549,14 +556,19 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     },
   ) {
     const payload = params.payload ?? {};
-    const personId =
-      (payload.watchlistPersonId as string | undefined) ?? (payload.personId as string | undefined);
+    const personId = await this.resolveAlertMatchPersonId(tenantId, payload);
     if (!personId) {
       return;
     }
     const similarity = Number(payload.similarity ?? payload.score ?? 0) || 0;
+    const alertId =
+      this.stringField(payload.alertId) ??
+      this.stringField(payload.sourceAlertId) ??
+      this.stringField(payload.alert_id) ??
+      params.alertId;
     const match: WatchlistMatch = {
       id: params.alertId,
+      alertId,
       personId,
       cameraId: params.cameraId,
       cameraName: (payload.cameraName as string | undefined) ?? params.cameraId,
@@ -568,10 +580,52 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     await this.recordMatch(tenantId, match);
   }
 
+  private async resolveAlertMatchPersonId(
+    tenantId: string,
+    payload: Record<string, unknown>,
+  ): Promise<string | undefined> {
+    const direct =
+      this.stringField(payload.watchlistPersonId) ??
+      this.stringField(payload.personId) ??
+      this.stringField(payload.matchedPersonId) ??
+      this.stringField(this.objectField(payload.watchlist)?.personId) ??
+      this.stringField(this.objectField(payload.watchlist)?.id) ??
+      this.stringField(this.objectField(payload.watchlistPerson)?.id) ??
+      this.stringField(this.objectField(payload.matchedPerson)?.id);
+    if (direct) {
+      return direct;
+    }
+
+    const tagCandidates = Array.isArray(payload.tags)
+      ? payload.tags
+          .filter((tag): tag is string => typeof tag === 'string')
+          .map((tag) => tag.trim())
+          .filter((tag) => UUID_PATTERN.test(tag))
+      : [];
+    for (const candidate of tagCandidates) {
+      const person = await this.getPerson(tenantId, candidate);
+      if (person?.id === candidate) {
+        return candidate;
+      }
+    }
+    return undefined;
+  }
+
+  private stringField(value: unknown) {
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
+  private objectField(value: unknown) {
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined;
+  }
+
   async getSnapshot(tenantId: string): Promise<WatchlistSyncSnapshot> {
+    const policy = await this.getPolicy(tenantId);
     return {
       people: (await this.listPeople(tenantId)).map((person) => this.redactPersonForSync(person)),
-      policy: await this.getPolicy(tenantId),
+      policy: policy ? this.redactPolicyForSync(policy) : undefined,
       nextCursor: await this.getLatestChangeCursor(tenantId),
     };
   }
@@ -588,22 +642,25 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         .lean()
         .exec();
       const policy = this.safeObject<WatchlistAlertPolicy>(row?.policy);
-      return policy ? this.redactPolicyForSync(policy) : undefined;
+      return policy ?? undefined;
     }
 
     const redis = this.requireRedis('getPolicy');
     const raw = await redis.get(this.policyKey(tenantId));
     const policy = this.safeParse<WatchlistAlertPolicy>(raw);
-    return policy ? this.redactPolicyForSync(policy) : undefined;
+    return policy ?? undefined;
   }
 
-  async upsertPolicy(tenantId: string, policy: WatchlistAlertPolicy): Promise<WatchlistSyncChange> {
+  async upsertPolicy(
+    tenantId: string,
+    policy: WatchlistAlertPolicy,
+  ): Promise<WatchlistSyncChange & { entityVersion?: number }> {
     const safePolicy = this.redactPolicyForSync(policy);
     const streamEntry = this.createChangeStreamFields({
       type: 'watchlist.policy.upsert',
       policy: safePolicy,
     });
-    await this.persistPolicyAuthority(tenantId, safePolicy);
+    const revision = await this.persistPolicyAuthority(tenantId, policy);
     const redis = this.requireRedis('upsertPolicy');
     const execResult = await redis
       .multi()
@@ -623,8 +680,92 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       eventId: streamEntry.eventId,
       type: 'watchlist.policy.upsert',
       occurredAt: streamEntry.occurredAt,
+      entityVersion: revision,
       policy: safePolicy,
     };
+  }
+
+  async claimPolicyProjection(tenantId?: string): Promise<WatchlistPolicyProjection | null> {
+    const policyModel = this.requireMongoModel(
+      this.policyModel,
+      'claimPolicyProjection',
+      WatchlistPolicyEntity.name,
+    );
+    const now = new Date();
+    const row = await policyModel
+      .findOneAndUpdate(
+        {
+          ...(tenantId ? { tenantId } : {}),
+          policyKey: 'watchlist_match',
+          projectionStatus: { $in: ['pending', 'projecting'] },
+          projectionNextAttemptAt: { $lte: now },
+          $or: [
+            { projectionLeaseUntil: { $exists: false } },
+            { projectionLeaseUntil: null },
+            { projectionLeaseUntil: { $lte: now } },
+          ],
+        },
+        {
+          $set: {
+            projectionStatus: 'projecting',
+            projectionLeaseUntil: new Date(now.getTime() + 30_000),
+          },
+          $inc: { projectionAttemptCount: 1 },
+        },
+        { new: true, sort: { projectionNextAttemptAt: 1 } },
+      )
+      .lean()
+      .exec();
+    const policy = this.safeObject<WatchlistAlertPolicy>(row?.policy);
+    if (!row || !policy) {
+      return null;
+    }
+    return { tenantId: row.tenantId, revision: row.revision, policy };
+  }
+
+  async markPolicyProjectionSucceeded(tenantId: string, revision: number) {
+    const policyModel = this.requireMongoModel(
+      this.policyModel,
+      'markPolicyProjectionSucceeded',
+      WatchlistPolicyEntity.name,
+    );
+    await policyModel
+      .updateOne(
+        { tenantId, policyKey: 'watchlist_match', revision },
+        {
+          $set: {
+            projectionStatus: 'projected',
+            projectedRevision: revision,
+          },
+          $unset: {
+            projectionLeaseUntil: '',
+            projectionLastError: '',
+          },
+        },
+      )
+      .exec();
+  }
+
+  async markPolicyProjectionRetry(tenantId: string, revision: number, error: unknown) {
+    const policyModel = this.requireMongoModel(
+      this.policyModel,
+      'markPolicyProjectionRetry',
+      WatchlistPolicyEntity.name,
+    );
+    const message = error instanceof Error ? error.message : String(error);
+    await policyModel
+      .updateOne(
+        { tenantId, policyKey: 'watchlist_match', revision },
+        {
+          $set: {
+            projectionStatus: 'pending',
+            projectionNextAttemptAt: new Date(Date.now() + 5_000),
+            projectionLastError: message.slice(0, 1_000),
+          },
+          $unset: { projectionLeaseUntil: '' },
+        },
+      )
+      .exec();
   }
 
   async listChanges(
@@ -1023,26 +1164,37 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
 
   private async persistPolicyAuthority(tenantId: string, policy: WatchlistAlertPolicy) {
     if (!this.policyModel && !this.requiresMongoAuthority()) {
-      return;
+      return undefined;
     }
     const policyModel = this.requireMongoModel(
       this.policyModel,
       'persistPolicyAuthority',
       WatchlistPolicyEntity.name,
     );
-    await policyModel
-      .updateOne(
+    const row = await policyModel
+      .findOneAndUpdate(
         { tenantId, policyKey: 'watchlist_match' },
         {
           $set: {
             tenantId,
             policyKey: 'watchlist_match',
             policy,
+            projectionStatus: 'pending',
+            projectionNextAttemptAt: new Date(),
+            projectionAttemptCount: 0,
+          },
+          $inc: { revision: 1 },
+          $setOnInsert: { projectedRevision: 0 },
+          $unset: {
+            projectionLeaseUntil: '',
+            projectionLastError: '',
           },
         },
-        { upsert: true },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
       )
+      .lean()
       .exec();
+    return row?.revision;
   }
 
   private storedFacesFromPerson(person: WatchlistPerson): StoredFace[] {

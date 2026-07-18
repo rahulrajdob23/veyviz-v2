@@ -317,6 +317,63 @@ test('applyRuntimeConfigPlan delegates target wait checks through the phase-1 ob
   assert.equal(status.targets.transcoder.message, 'transcoder apply check acknowledged');
 });
 
+test('applyRuntimeConfigPlan applies all ConfigMaps and continues after an absent optional processor workload', async () => {
+  const kubernetes = new RecordingControllerKubernetes(null);
+  kubernetes.patchWorkloadAnnotations = async function patchWorkloadAnnotations(patch) {
+    this.workloadPatches.push(patch);
+    return {
+      ...patch,
+      patched: patch.target !== 'processor',
+    };
+  };
+  const plan = planRuntimeConfigRender({
+    request: {
+      generation: 18,
+      targets: ['acl', 'processor', 'transcoder'],
+      requestedAt: '2026-07-14T00:00:00.000Z',
+      requestedByActions: ['clean-install-bootstrap'],
+      mode: 'enforce',
+    },
+    topology: { cameras: [] },
+    controllerVersion: 'test-controller',
+  });
+  const waited = [];
+
+  const status = await applyRuntimeConfigPlan({
+    plan,
+    kubernetes,
+    workloads: {
+      processor: {
+        kind: 'Deployment',
+        name: 'cloud-processor',
+        podTemplate: true,
+        annotationKey: 'runtime.veyviz.com/processor-manifest-hash',
+        optional: true,
+      },
+    },
+    now: '2026-07-14T00:00:05.000Z',
+    applyObserver: {
+      async waitForTargetApplied(input) {
+        waited.push(input.target);
+      },
+    },
+  });
+
+  assert.equal(kubernetes.generatedConfigMaps.length, 3);
+  assert.deepEqual(
+    kubernetes.workloadPatches.map((patch) => patch.target),
+    ['acl', 'processor', 'transcoder'],
+  );
+  assert.deepEqual(waited, ['acl', 'transcoder']);
+  assert.equal(status.appliedGeneration, 18);
+  assert.equal(status.targets.acl.state, 'Applied');
+  assert.equal(status.targets.processor.state, 'Applied');
+  assert.equal(status.targets.transcoder.state, 'Applied');
+  assert.match(status.targets.processor.message, /optional Deployment\/cloud-processor.*absent/i);
+  assert.equal(status.conditions[0].status, 'True');
+  assert.equal(status.conditions[0].reason, 'AllTargetsApplied');
+});
+
 test('applyRuntimeConfigPlan passes client-scoped namespace to observer checks', async () => {
   const port = {
     async readConfigMap() {
@@ -892,4 +949,117 @@ test('KubernetesApiRuntimeConfigClient reads and upserts ConfigMaps through the 
     ],
     'sha256:second',
   );
+});
+
+test('KubernetesApiRuntimeConfigClient retries a generated ConfigMap conflict reported by client-node', async () => {
+  let readCount = 0;
+  const replaceBodies = [];
+  const port = {
+    async readConfigMap() {
+      readCount += 1;
+      return {
+        metadata: {
+          name: REQUEST_CONFIG_MAP.name,
+          namespace: 'tenant-demo',
+          resourceVersion: readCount === 1 ? 'rv-stale' : 'rv-latest',
+        },
+        data: {
+          [REQUEST_CONFIG_MAP.key]: '{}',
+        },
+      };
+    },
+    async createConfigMap(_namespace, configMap) {
+      return configMap;
+    },
+    async replaceConfigMap(_namespace, _name, configMap) {
+      replaceBodies.push(configMap);
+      if (replaceBodies.length === 1) {
+        throw new Error(
+          'HTTP-Code: 409\nMessage: Unknown API Status Code!\nBody: "{\\"reason\\":\\"Conflict\\",\\"code\\":409}"',
+        );
+      }
+      return configMap;
+    },
+    async patchWorkloadAnnotations(patch) {
+      return { ...patch, patched: true };
+    },
+  };
+  const client = new KubernetesApiRuntimeConfigClient({
+    namespace: 'tenant-demo',
+    port,
+  });
+
+  await client.upsertGeneratedConfigMap({
+    metadata: {
+      name: GENERATED_RUNTIME_CONFIG_MAPS.acl.name,
+    },
+    data: {
+      [GENERATED_RUNTIME_CONFIG_MAPS.acl.key]: 'retry-proof',
+    },
+  });
+
+  assert.equal(readCount, 2);
+  assert.equal(replaceBodies.length, 2);
+  assert.equal(replaceBodies[0].metadata.resourceVersion, 'rv-stale');
+  assert.equal(replaceBodies[1].metadata.resourceVersion, 'rv-latest');
+});
+
+test('RuntimeConfigController rereads and merges a request after a Kubernetes conflict', async () => {
+  let reads = 0;
+  const writes = [];
+  const kubernetes = {
+    async readRequestConfigMap() {
+      reads += 1;
+      const request =
+        reads === 1
+          ? {
+              generation: 20,
+              targets: ['processor'],
+              requestedAt: '2026-07-10T00:00:00.000Z',
+              requestedByActions: ['cameras.upsert'],
+              mode: 'enforce',
+            }
+          : {
+              generation: 21,
+              targets: ['processor', 'transcoder'],
+              requestedAt: '2026-07-10T00:00:01.000Z',
+              requestedByActions: ['cameras.upsert', 'cameras.stream-policy.set'],
+              mode: 'enforce',
+            };
+      return {
+        metadata: { name: REQUEST_CONFIG_MAP.name },
+        data: { [REQUEST_CONFIG_MAP.key]: JSON.stringify(request) },
+      };
+    },
+    async writeRequestConfigMap(configMap) {
+      writes.push(JSON.parse(configMap.data[REQUEST_CONFIG_MAP.key]));
+      if (writes.length === 1) {
+        throw new Error('HTTP-Code: 409\nBody: "{\\"reason\\":\\"Conflict\\",\\"code\\":409}"');
+      }
+    },
+    async writeStatusConfigMap() {},
+    async upsertGeneratedConfigMap() {},
+    async patchWorkloadAnnotations(patch) {
+      return { ...patch, patched: true };
+    },
+  };
+  const controller = new RuntimeConfigController(kubernetes, new StaticTopologySource(), {
+    controllerVersion: 'conflict-retry-test',
+    reconcileIntervalMs: 30000,
+  });
+
+  const request = await controller.requestRefresh({
+    targets: ['acl'],
+    action: 'device.enroll',
+  });
+
+  assert.equal(reads, 2);
+  assert.equal(writes.length, 2);
+  assert.equal(request.generation, 22);
+  assert.deepEqual(request.targets, ['processor', 'transcoder', 'acl']);
+  assert.deepEqual(request.requestedByActions, [
+    'cameras.upsert',
+    'cameras.stream-policy.set',
+    'device.enroll',
+  ]);
 });

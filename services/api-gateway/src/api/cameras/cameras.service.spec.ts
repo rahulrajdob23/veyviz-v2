@@ -1,4 +1,4 @@
-import { of } from 'rxjs';
+import { NotFoundException } from '@nestjs/common';
 import { CamerasService } from './cameras.service';
 
 const mockSend = jest.fn();
@@ -9,23 +9,19 @@ jest.mock('../../common/internal-tcp-client', () => ({
   })),
 }));
 
-describe('CamerasService stream policy publishing', () => {
+describe('CamerasService stream policy owner command', () => {
   const originalEnv = { ...process.env };
   const originalFetch = global.fetch;
 
   beforeEach(() => {
-    jest.useFakeTimers();
     jest.clearAllMocks();
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
-    process.env.MQTT_BRIDGE_INTERNAL_BASE = 'http://mqtt-bridge:4000';
-    process.env.CAMERA_STREAM_POLICY_PUBLISH_TIMEOUT_MS = '100';
-    process.env.CAMERA_STREAM_POLICY_PUBLISH_RETRIES = '0';
-    process.env.CAMERA_STREAM_POLICY_BACKGROUND_RETRIES = '2';
-    process.env.CAMERA_STREAM_POLICY_BACKGROUND_RETRY_DELAY_MS = '10';
+    process.env.RUNTIME_CONFIG_INTERNAL_TOKEN = 'runtime-config-test-token';
+    process.env.RUNTIME_CONFIG_OWNER_BASE_URL =
+      'http://runtime-config-controller:4012';
   });
 
   afterEach(() => {
-    jest.useRealTimers();
     process.env = { ...originalEnv };
     global.fetch = originalFetch;
   });
@@ -44,26 +40,13 @@ describe('CamerasService stream policy publishing', () => {
     };
   }
 
-  it('returns the persisted policy and retries publishing when MQTT bridge is temporarily unavailable', async () => {
+  it('sends exactly one request to the runtime-config owner and returns its response', async () => {
     const camera = persistedCamera(1);
-    mockSend.mockImplementation((pattern: { cmd?: string }) => {
-      if (pattern.cmd === 'cameras.stream-policy.set') {
-        return of(camera);
-      }
-      if (pattern.cmd === 'cameras.list') {
-        return of({ data: [camera] });
-      }
-      return of({});
-    });
-    const fetchMock = jest
-      .fn()
-      .mockRejectedValueOnce(new Error('connect ECONNREFUSED'))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ ok: true, retained: true }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
-      );
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, result: camera }), {
+        status: 200,
+      }),
+    );
     global.fetch = fetchMock as never;
 
     await expect(
@@ -75,36 +58,29 @@ describe('CamerasService stream policy publishing', () => {
       ),
     ).resolves.toEqual(camera);
 
+    expect(mockSend).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    await jest.advanceTimersByTimeAsync(10);
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      'http://runtime-config-controller:4012/runtime-config/camera-stream-policies',
+    );
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
       tenantId: 'tenant-a',
-      agentId: 'agent-1',
-      cameraId: 'camera-1',
+      cameraId: 'camera-doc-1',
       aiHdEnabled: true,
-      version: 1,
+      actorId: 'admin-1',
     });
   });
 
-  it('does not let an older background retry overwrite a newer persisted policy', async () => {
-    const originalCamera = persistedCamera(1);
-    const newerCamera = persistedCamera(2);
-    mockSend.mockImplementation((pattern: { cmd?: string }) => {
-      if (pattern.cmd === 'cameras.stream-policy.set') {
-        return of(originalCamera);
-      }
-      if (pattern.cmd === 'cameras.list') {
-        return of({ data: [newerCamera] });
-      }
-      return of({});
-    });
-    const fetchMock = jest
-      .fn()
-      .mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
-    global.fetch = fetchMock as never;
+  it('translates the owner error into the public HTTP error shape', async () => {
+    const ownerError = {
+      statusCode: 404,
+      message: 'Camera not found: camera-doc-1',
+    };
+    global.fetch = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: false, error: ownerError.message }), {
+        status: 404,
+      }),
+    ) as never;
 
     await expect(
       new CamerasService().setStreamPolicy(
@@ -113,10 +89,11 @@ describe('CamerasService stream policy publishing', () => {
         'tenant-a',
         'admin-1',
       ),
-    ).resolves.toEqual(originalCamera);
-
-    await jest.advanceTimersByTimeAsync(10);
-
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    ).rejects.toEqual(
+      expect.objectContaining<Partial<NotFoundException>>({
+        message: 'Camera not found: camera-doc-1',
+      }),
+    );
+    expect(mockSend).not.toHaveBeenCalled();
   });
 });

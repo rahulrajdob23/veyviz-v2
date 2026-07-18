@@ -8,6 +8,10 @@ const globalEdgeMain = readFileSync(
   path.join(repoRoot, 'deploy/terraform/modules/global-edge/main.tf'),
   'utf8',
 );
+const globalEdgeVariables = readFileSync(
+  path.join(repoRoot, 'deploy/terraform/modules/global-edge/variables.tf'),
+  'utf8',
+);
 
 function extractResourceBlock(source, type, name) {
   const startPattern = new RegExp(`resource\\s+"${type}"\\s+"${name}"\\s+\\{`);
@@ -101,6 +105,40 @@ test('ingest edge routes recording metadata ingest to the core gateway', () => {
     ingestUrlMap,
     /priority\s*=\s*11[\s\S]*?service\s*=\s*google_compute_backend_service\.edge\["ingest-api-core"\]\.self_link[\s\S]*?prefix_match\s*=\s*"\/ingest-api\/api\/media\/recordings"[\s\S]*?path_prefix_rewrite\s*=\s*"\/api\/media\/recordings"/,
     'recording ingest must route to api-gateway-core because recordings-service only admits core through the recordings network boundary',
+  );
+});
+
+test('browser certificate rotation keeps the serving generation attached during DNS cutover', () => {
+  const browserMapEntry = extractResourceBlock(
+    globalEdgeMain,
+    'google_certificate_manager_certificate_map_entry',
+    'browser_admin',
+  );
+
+  assert.match(
+    globalEdgeMain,
+    /resource\s+"google_certificate_manager_certificate"\s+"browser_admin_rotation"[\s\S]*?for_each\s*=\s*var\.enable_browser_admin_edge\s*\?\s*var\.browser_admin_certificate_generations/,
+    'Terraform must create independently named replacement certificates without destroying the currently attached generation',
+  );
+  assert.match(
+    browserMapEntry,
+    /certificates\s*=\s*concat\([\s\S]*?attach_legacy_browser_admin_certificate[\s\S]*?browser_admin_attached_certificate_generations/,
+    'the certificate map must independently control managed and attached certificate generations',
+  );
+  assert.match(
+    browserMapEntry,
+    /setsubtract\(local\.requested_browser_admin_attached_certificate_generations,\s*var\.browser_admin_certificate_generations\)/,
+    'Terraform must reject deleting a certificate generation before it is detached',
+  );
+  assert.match(
+    browserMapEntry,
+    /retain_legacy_browser_admin_certificate\s*&&\s*local\.attach_legacy_browser_admin_certificate[\s\S]*?length\(local\.browser_admin_attached_certificate_generations\)\s*>\s*0/,
+    'Terraform must reject a certificate map with no attached generation',
+  );
+  assert.match(
+    globalEdgeVariables,
+    /browser_admin_certificate_generations[\s\S]*?\^\[a-z0-9\]\[a-z0-9-\]\{0,15\}\$/,
+    'certificate generation names must be bounded before becoming GCP resource names',
   );
 });
 

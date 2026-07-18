@@ -204,6 +204,20 @@ variable "runtime_secret_value_overrides" {
   sensitive   = true
 }
 
+variable "runtime_secret_value_override_versions" {
+  type        = map(number)
+  description = "Operator-controlled write-only version numbers for runtime secret overrides. Increment only the secret being rotated."
+  default     = {}
+
+  validation {
+    condition = alltrue([
+      for version in values(var.runtime_secret_value_override_versions) :
+      version >= 1 && floor(version) == version
+    ])
+    error_message = "Runtime secret override versions must be positive integers."
+  }
+}
+
 variable "redis_auth_memory_size_gb" {
   type    = number
   default = 1
@@ -266,6 +280,18 @@ variable "manage_secret_material" {
   default     = true
 }
 
+variable "mongodb_authority_enabled" {
+  type        = bool
+  description = "Generate Mongo root/keyfile, operational identities, and one readWrite URI per Mongo-owned service. Rollout enforcement is controlled separately by Helm."
+  default     = false
+}
+
+variable "mongodb_authority_publish_service_uris" {
+  type        = bool
+  description = "Promote generated authenticated Mongo URIs into the live per-service Secret Manager versions. Keep false during bootstrap user reconciliation, then set true before Helm auth enforcement."
+  default     = false
+}
+
 variable "create_sql_users_with_external_passwords" {
   type        = bool
   description = "When true, Terraform creates DB users from write-only externally supplied passwords instead of generated password resources."
@@ -323,6 +349,12 @@ variable "workload_service_accounts" {
 variable "workload_identity_namespaces" {
   type    = map(string)
   default = {}
+}
+
+variable "workload_identity_service_account_names" {
+  type        = map(string)
+  description = "Optional per-workload Kubernetes service account name overrides for Workload Identity members."
+  default     = {}
 }
 
 variable "workload_private_media_signing_service_accounts" {

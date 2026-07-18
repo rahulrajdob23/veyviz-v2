@@ -1,6 +1,3 @@
-export const LIVE_HD_LEASE_STORE = Symbol('LIVE_HD_LEASE_STORE');
-export const LIVE_HD_LEASE_NOW = Symbol('LIVE_HD_LEASE_NOW');
-
 export type LiveHdLeasePurpose =
   | 'active_playback'
   | 'warm_visible'
@@ -118,39 +115,3 @@ export type LiveHdStatusResponse = {
     failureReason: string;
   };
 };
-
-export interface LiveHdLeaseStore {
-  getLease(tenantId: string, leaseId: string): Promise<LiveHdLease | null>;
-  setLease(lease: LiveHdLease): Promise<void>;
-  deleteLease(tenantId: string, leaseId: string): Promise<void>;
-  getIdempotentLeaseId(
-    tenantId: string,
-    ownerSubject: string,
-    key: string,
-  ): Promise<string | null>;
-  setIdempotentLeaseId(
-    tenantId: string,
-    ownerSubject: string,
-    key: string,
-    leaseId: string,
-    expiresAt: number,
-  ): Promise<void>;
-  addCameraLease(lease: LiveHdLease): Promise<void>;
-  removeCameraLease(
-    tenantId: string,
-    agentId: string,
-    cameraId: string,
-    leaseId: string,
-  ): Promise<void>;
-  pruneCameraLeases(
-    tenantId: string,
-    agentId: string,
-    cameraId: string,
-    nowMs: number,
-  ): Promise<void>;
-  listCameraLeaseIds(
-    tenantId: string,
-    agentId: string,
-    cameraId: string,
-  ): Promise<string[]>;
-}

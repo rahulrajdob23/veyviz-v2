@@ -135,4 +135,77 @@ describe('LprOutboxService', () => {
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
+
+  it('claims only due summary facts and marks successful delivery published', async () => {
+    const event = {
+      eventId: 'fact-1',
+      tenantId: 'tenant-a',
+      eventType: 'lpr.analytics-summary-fact.v1',
+      status: 'processing',
+      attemptCount: 1,
+      maxAttempts: 5,
+    };
+    const exec = jest.fn().mockResolvedValue(event);
+    const model = {
+      findOneAndUpdate: jest.fn(() => ({ exec })),
+      updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
+    };
+    const service = new LprOutboxService(model as never);
+    const now = new Date('2026-07-11T00:00:00.000Z');
+
+    await expect(service.claimPendingAnalyticsSummaryFact(now)).resolves.toBe(event);
+    await service.markPublished(event as never, now);
+
+    expect(model.findOneAndUpdate).toHaveBeenCalledWith(
+      {
+        eventType: 'lpr.analytics-summary-fact.v1',
+        $or: [
+          { status: 'pending', nextAttemptAt: { $lte: now } },
+          { status: 'processing', nextAttemptAt: { $lte: now } },
+        ],
+      },
+      {
+        $set: {
+          status: 'processing',
+          nextAttemptAt: new Date('2026-07-11T00:00:30.000Z'),
+        },
+        $inc: { attemptCount: 1 },
+      },
+      { new: true, sort: { nextAttemptAt: 1, occurredAt: 1 }, lean: true },
+    );
+    expect(model.updateOne).toHaveBeenCalledWith(
+      { eventId: 'fact-1', tenantId: 'tenant-a', status: 'processing' },
+      {
+        $set: { status: 'published', publishedAt: now },
+        $unset: { lastError: '', nextAttemptAt: '' },
+      },
+    );
+  });
+
+  it('returns retryable summary delivery failures to pending and terminal failures to dead', async () => {
+    const model = { updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }) };
+    const service = new LprOutboxService(model as never);
+    const now = new Date('2026-07-11T00:00:00.000Z');
+    const base = { eventId: 'fact-1', tenantId: 'tenant-a', maxAttempts: 5 };
+
+    await service.markDeliveryFailed(
+      { ...base, attemptCount: 1 } as never,
+      new Error('analytics unavailable'),
+      now,
+    );
+    await service.markDeliveryFailed(
+      { ...base, attemptCount: 5 } as never,
+      new Error('analytics unavailable'),
+      now,
+    );
+
+    expect(model.updateOne.mock.calls[0][1].$set).toMatchObject({
+      status: 'pending',
+      lastError: 'analytics unavailable',
+    });
+    expect(model.updateOne.mock.calls[1][1].$set).toMatchObject({
+      status: 'dead',
+      lastError: 'analytics unavailable',
+    });
+  });
 });

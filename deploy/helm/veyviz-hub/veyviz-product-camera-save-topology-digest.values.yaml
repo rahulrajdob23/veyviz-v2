@@ -1,0 +1,6 @@
+imagePolicy:
+  requireDigestImages: true
+images:
+  topology-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-product/veyviz/topology-service
+    digest: sha256:93cfbdabea0cdaab281833ca70b8970cc8ed966e08c110559b53107532507417

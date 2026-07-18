@@ -21,11 +21,13 @@ data:
   MONGO_ENDPOINT_REF: alerts-mongodb
   MONGO_HOST: <alerts-mongodb-host>
   MONGO_PORT: <alerts-mongodb-port>
-  MONGO_DATABASE: <alerts-mongodb-database>
+  ALERTS_MONGO_DB: <alerts-mongodb-database>
   MONGO_TLS_MODE: <alerts-mongodb-tls-mode>
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
   ALERTS_METADATA_AUTHORITY: managed-mongodb
   ALERTS_OBJECT_PAYLOAD_AUTHORITY: gcs
+  NOTIFICATION_DELIVERY_RETENTION_DAYS: '180'
+  MOBILE_PUSH_ENABLED: <mobile-push-enabled>
   REDIS_DURABLE_AUTHORITY: 'false'
   REDIS_ENDPOINT_REF: alerts-redis
   REDIS_HOST: <alerts-redis-host>

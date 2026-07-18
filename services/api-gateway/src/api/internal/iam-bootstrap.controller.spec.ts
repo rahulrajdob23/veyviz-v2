@@ -32,12 +32,14 @@ function bootstrapBody(tenantId = 'veyviz-prod') {
 }
 
 describe('InternalIamBootstrapController', () => {
-  function createController(isGovernanceTenant: boolean) {
+  function createController() {
     const iamService = {
-      isCatalogGovernanceTenant: jest.fn(() => isGovernanceTenant),
-      upsertPermission: jest.fn(async () => ({ ok: true })),
-      upsertRole: jest.fn(async () => ({ ok: true })),
-      upsertBinding: jest.fn(async () => ({ ok: true })),
+      bootstrapDemoAccess: jest.fn(async (body) => ({
+        ok: true,
+        permissions: body.permissions.length,
+        roles: body.roles.length,
+        bindings: body.bindings.length,
+      })),
       discoverTenantsByUserEmail: jest.fn(async () => ({
         status: 'single',
         tenant: {
@@ -54,7 +56,7 @@ describe('InternalIamBootstrapController', () => {
   }
 
   it('seeds the permission catalog for the governance tenant', async () => {
-    const { controller, iamService } = createController(true);
+    const { controller, iamService } = createController();
     const body = bootstrapBody('veyviz-prod');
 
     await expect(controller.bootstrapDemoAccess(body)).resolves.toMatchObject({
@@ -64,31 +66,19 @@ describe('InternalIamBootstrapController', () => {
       bindings: 1,
     });
 
-    expect(iamService.isCatalogGovernanceTenant).toHaveBeenCalledWith(
-      'veyviz-prod',
-    );
-    expect(iamService.upsertPermission).toHaveBeenCalledWith(
-      'veyviz-prod',
-      'admin-sub',
-      body.permissions[0],
-    );
-    expect(iamService.upsertRole).toHaveBeenCalledWith(
-      'veyviz-prod',
-      body.roles[0],
-      'admin-sub',
-      'prod.viewer',
-    );
-    expect(iamService.upsertBinding).toHaveBeenCalledWith(
-      'veyviz-prod',
-      body.bindings[0],
-      'admin-sub',
-      'prod.viewer.binding',
-    );
+    expect(iamService.bootstrapDemoAccess).toHaveBeenCalledWith(body);
   });
 
-  it('skips permission catalog mutation for extra tenant realms', async () => {
-    const { controller, iamService } = createController(false);
+  it('delegates extra tenant bootstrap policy to the IAM owner', async () => {
+    const { controller, iamService } = createController();
     const body = bootstrapBody('veyviz-prod-b');
+
+    iamService.bootstrapDemoAccess.mockResolvedValueOnce({
+      ok: true,
+      permissions: 0,
+      roles: 1,
+      bindings: 1,
+    });
 
     await expect(controller.bootstrapDemoAccess(body)).resolves.toMatchObject({
       ok: true,
@@ -97,26 +87,11 @@ describe('InternalIamBootstrapController', () => {
       bindings: 1,
     });
 
-    expect(iamService.isCatalogGovernanceTenant).toHaveBeenCalledWith(
-      'veyviz-prod-b',
-    );
-    expect(iamService.upsertPermission).not.toHaveBeenCalled();
-    expect(iamService.upsertRole).toHaveBeenCalledWith(
-      'veyviz-prod-b',
-      body.roles[0],
-      'admin-sub',
-      'prod.viewer',
-    );
-    expect(iamService.upsertBinding).toHaveBeenCalledWith(
-      'veyviz-prod-b',
-      body.bindings[0],
-      'admin-sub',
-      'prod.viewer.binding',
-    );
+    expect(iamService.bootstrapDemoAccess).toHaveBeenCalledWith(body);
   });
 
   it('delegates tenant discovery to IAM service', async () => {
-    const { controller, iamService } = createController(false);
+    const { controller, iamService } = createController();
     const body = {
       email: 'karthikababu3050@gmail.com',
       tenants: [

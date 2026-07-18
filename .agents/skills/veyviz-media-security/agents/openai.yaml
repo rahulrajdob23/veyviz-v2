@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Media Security'
+  short_description: 'Implement secure Veyviz alert and recording media flows'
+  default_prompt: 'Review Veyviz media proxy and playback changes'

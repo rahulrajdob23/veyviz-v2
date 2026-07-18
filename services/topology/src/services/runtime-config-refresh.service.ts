@@ -1,21 +1,20 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { RuntimeConfigRefreshOwnerBackend } from './runtime-config-refresh.owner';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
-import { RuntimeConfigRefreshStateEntity } from '../models/runtime-config-refresh-state.model';
-import { RuntimeConfigRefreshK8sBackend } from './runtime-config-refresh.k8s';
-import { RuntimeConfigRefreshMongoBackend } from './runtime-config-refresh.mongo';
+import { randomUUID } from 'crypto';
+import { CameraEntity } from '../models/camera.model';
+import { RuntimeConfigDeviceIdentitySource } from './runtime-config-device-identity.source';
 import {
   RUNTIME_CONFIG_GLOBAL_STATE_ID,
   RUNTIME_CONFIG_REFRESH_SERVICE_OPTIONS,
   type RuntimeConfigRefreshBackend,
-  type RuntimeConfigRefreshBackendKind,
   type RuntimeConfigRefreshServiceOptions,
   type RuntimeConfigRefreshTarget,
 } from './runtime-config-refresh.types';
 
 export type {
   RuntimeConfigRefreshBackend,
-  RuntimeConfigRefreshBackendKind,
   RuntimeConfigRefreshMode,
   RuntimeConfigRefreshStateSnapshot,
   RuntimeConfigRefreshTarget,
@@ -25,46 +24,53 @@ export type {
 export class RuntimeConfigRefreshService {
   static readonly GLOBAL_STATE_ID = RUNTIME_CONFIG_GLOBAL_STATE_ID;
 
-  private readonly mongoBackend: RuntimeConfigRefreshBackend;
-  private readonly k8sBackend: RuntimeConfigRefreshBackend;
-  private readonly backendName: RuntimeConfigRefreshBackendKind;
+  private readonly ownerBackend: RuntimeConfigRefreshBackend;
+  private readonly snapshotVersions = new Map<string, number>();
 
   constructor(
-    @InjectModel(RuntimeConfigRefreshStateEntity.name)
-    refreshStateModel: Model<RuntimeConfigRefreshStateEntity>,
+    @InjectModel(CameraEntity.name)
+    private readonly cameraModel: Model<CameraEntity>,
+    private readonly deviceIdentity: RuntimeConfigDeviceIdentitySource,
     @Optional()
     @Inject(RUNTIME_CONFIG_REFRESH_SERVICE_OPTIONS)
     options?: RuntimeConfigRefreshServiceOptions,
   ) {
-    this.mongoBackend =
-      options?.mongoBackend ?? new RuntimeConfigRefreshMongoBackend(refreshStateModel);
-    this.k8sBackend = options?.k8sBackend ?? new RuntimeConfigRefreshK8sBackend();
-    this.backendName = options?.backendName ?? resolveBackendName();
+    this.ownerBackend = options?.ownerBackend ?? new RuntimeConfigRefreshOwnerBackend();
   }
 
-  async requestAclRefresh(action: string) {
-    return this.requestRefresh(['acl'], action);
+  async requestAclRefresh(action: string, tenantId?: string, sourceEventId?: string) {
+    return this.requestRefresh(['acl'], action, tenantId, sourceEventId);
   }
 
-  async requestProcessorRefresh(action: string) {
-    return this.requestRefresh(['processor'], action);
+  async requestProcessorRefresh(action: string, tenantId?: string) {
+    return this.requestRefresh(['processor'], action, tenantId);
   }
 
-  async requestTranscoderRefresh(action: string) {
-    return this.requestRefresh(['transcoder'], action);
+  async requestTranscoderRefresh(action: string, tenantId?: string) {
+    return this.requestRefresh(['transcoder'], action, tenantId);
   }
 
-  async requestAclRefreshAndWait(action: string) {
-    const state = await this.requestAclRefresh(action);
+  async requestAclRefreshAndWait(action: string, tenantId?: string) {
+    const state = await this.requestAclRefresh(action, tenantId);
     return this.waitForAppliedGeneration(['acl'], state.generation);
   }
 
-  async requestRefresh(targets: RuntimeConfigRefreshTarget[], action: string) {
-    return this.backend().requestRefresh(targets, action);
+  async requestRefresh(
+    targets: RuntimeConfigRefreshTarget[],
+    action: string,
+    tenantId?: string,
+    sourceEventId?: string,
+  ) {
+    if (tenantId) {
+      await this.publishTenantSnapshot(tenantId, sourceEventId);
+    }
+    return sourceEventId
+      ? this.ownerBackend.requestRefresh(targets, action, sourceEventId)
+      : this.ownerBackend.requestRefresh(targets, action);
   }
 
   async getState(forceFresh = false) {
-    return this.backend().getState(forceFresh);
+    return this.ownerBackend.getState(forceFresh);
   }
 
   async waitForAppliedGeneration(
@@ -72,16 +78,43 @@ export class RuntimeConfigRefreshService {
     generation: number,
     timeoutMs?: number,
   ) {
-    return this.backend().waitForAppliedGeneration(targets, generation, timeoutMs);
+    return this.ownerBackend.waitForAppliedGeneration(targets, generation, timeoutMs);
   }
 
-  private backend() {
-    return this.backendName === 'k8s' ? this.k8sBackend : this.mongoBackend;
+  private async publishTenantSnapshot(tenantIdRaw: string, sourceEventId?: string) {
+    const tenantId = tenantIdRaw.trim();
+    if (!tenantId) throw new Error('tenantId is required for runtime-config snapshot');
+    if (!this.ownerBackend.publishTopologySnapshot) {
+      throw new Error('runtime-config owner does not support topology snapshots');
+    }
+    const cameras = await this.cameraModel
+      .find({ tenantId })
+      .select({ tenantId: 1, id: 1, cameraId: 1, agentId: 1, permitted: 1, streamPolicy: 1 })
+      .sort({ id: 1 })
+      .lean<CameraEntity[]>()
+      .exec();
+    const deviceSnapshot = await this.deviceIdentity.loadTenantSnapshot(tenantId);
+    const previous = this.snapshotVersions.get(tenantId) ?? 0;
+    const version = Math.max(previous + 1, Date.now() * 1000);
+    this.snapshotVersions.set(tenantId, version);
+    await this.ownerBackend.publishTopologySnapshot({
+      tenantId,
+      version,
+      sourceEventId: sourceEventId?.trim() || randomUUID(),
+      observedAt: new Date().toISOString(),
+      snapshot: {
+        devices: deviceSnapshot.devices,
+        agentBindings: deviceSnapshot.agentBindings,
+        cameraBindings: deviceSnapshot.cameraBindings,
+        cameras: cameras.map((camera) => ({
+          tenantId,
+          id: camera.id,
+          cameraId: camera.cameraId,
+          agentId: camera.agentId,
+          permitted: camera.permitted,
+          streamPolicy: camera.streamPolicy,
+        })),
+      },
+    });
   }
-}
-
-function resolveBackendName(): RuntimeConfigRefreshBackendKind {
-  const configured =
-    process.env.RUNTIME_CONFIG_REFRESH_BACKEND ?? process.env.RUNTIME_CONFIG_BACKEND;
-  return configured?.trim().toLowerCase() === 'k8s' ? 'k8s' : 'mongo';
 }

@@ -61,6 +61,20 @@ spec:
               value: /run/secrets/veyviz/DEVICE_IDENTITY_DB_PASSWORD
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
+            - name: SERVICE_CLIENT_CA_CERT_PATH
+              value: /run/secrets/veyviz/SERVICE_CLIENT_CA_CERT
+            - name: SERVICE_CLIENT_CA_KEY_PATH
+              value: /run/secrets/veyviz/SERVICE_CLIENT_CA_PRIVATE_KEY
+            - name: DEVICE_CA_CERT_PATH
+              value: /run/secrets/veyviz/DEVICE_CA_CERT
+            - name: DEVICE_CA_KEY_PATH
+              value: /run/secrets/veyviz/DEVICE_CA_PRIVATE_KEY
             - name: NODE_EXTRA_CA_CERTS
               value: /run/internal-http-pki/node-extra-ca-bundle.crt
           ports:

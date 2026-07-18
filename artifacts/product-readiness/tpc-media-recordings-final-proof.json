@@ -1,0 +1,91 @@
+{
+  "lane": "tpc-media-recordings-final",
+  "branch": "codex/tpc-media-recordings-final",
+  "sourceBase": "codex/tpc-final-integration",
+  "status": "SOURCE_VERIFIED_WITH_LOCAL_E2E_BLOCKED",
+  "summary": "Alert and recording browser media now resolve through authenticated Veyviz proxy routes, including alerts that expose only bucket/object metadata. Recording clips route to the core gateway, alert media routes to the alerts gateway, legacy recording signed-read remains disabled, and recording thumbnails remain product-owned proxy reads.",
+  "changes": {
+    "alertSnapshotMetadataUsesPrivatePreviewRoute": true,
+    "alertRecordingMetadataUsesPrivateClipRoute": true,
+    "alertsPagePassesMediaObjectMetadata": true,
+    "dashboardPassesMediaObjectMetadata": true,
+    "liveAlertStreamCarriesMediaObjectMetadata": true,
+    "sharedAlertListTypeCarriesMediaObjectMetadata": true
+  },
+  "mediaSecurity": {
+    "alertsDirectGcsReadUrlRemovedFromHumanUiSelection": true,
+    "recordingsDirectGcsReadUrlRemovedFromHumanUiSelection": true,
+    "recordingsSignedUrlRouteGone": true,
+    "recordingsPlaybackRoutesToCore": true,
+    "alertsMediaRoutesToAlerts": true,
+    "recordingsNetworkPolicyWeakened": false,
+    "humanUiUsesPrivateProxyRoutesOnlyForChangedMediaSelection": true,
+    "recordingThumbnailsUseProductProxyRoute": true,
+    "wrongTenantMediaDeniedByFocusedApiGatewayTests": true,
+    "unregisteredOrUnreadableMediaReturnsNotFoundByFocusedApiGatewayTests": true
+  },
+  "focusedTests": [
+    {
+      "command": "pnpm --filter @veyviz/web exec jest lib/media-proxy-url.spec.ts components/dashboard/hub-dashboard.spec.ts --runInBand",
+      "status": "PASS",
+      "tests": "10/10"
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec jest --runTestsByPath \"app/web-api/[...path]/route.spec.ts\" --runInBand",
+      "status": "PASS",
+      "tests": "10/10"
+    },
+    {
+      "command": "pnpm --filter @veyviz/api-gateway exec jest src/api/media/media.service.spec.ts --runInBand",
+      "status": "PASS",
+      "tests": "29/29"
+    },
+    {
+      "command": "pnpm --filter @veyviz/recordings exec jest src/services/recordings.service.spec.ts src/domains/recordings/recordings.service.spec.ts --runInBand",
+      "status": "PASS",
+      "tests": "17/17"
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec eslint --max-warnings=0 \"app/[locale]/alerts/page.tsx\" \"components/dashboard/hub-dashboard.tsx\" \"store/alertsStream.ts\" \"lib/media-proxy-url.ts\" \"lib/media-proxy-url.spec.ts\" \"app/web-api/[...path]/route.ts\" \"app/web-api/[...path]/route.spec.ts\"",
+      "status": "PASS",
+      "notes": "Exited 0 with existing Next pages-directory warning."
+    },
+    {
+      "command": "pnpm --filter @veyviz/shared build",
+      "status": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "status": "PASS"
+    }
+  ],
+  "browserProof": [
+    {
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/alerts-media-dialog.spec.ts --project=chromium",
+      "status": "BLOCKED",
+      "blocker": "Local Playwright webServer timed out after 240000ms before assertions; repeated auth Redis connection unavailable warnings."
+    },
+    {
+      "command": "pnpm --filter @veyviz/web exec playwright test tests/e2e/recordings-delete-confirmation.spec.ts --project=chromium",
+      "status": "BLOCKED",
+      "blocker": "Concurrent local Playwright webServer build collided in .next and failed before assertions with ENOENT rename for 500.html."
+    }
+  ],
+  "scopedLeakScan": {
+    "status": "PASS_WITH_REVIEWED_TEST_FIXTURES",
+    "reviewedFindings": [
+      "apps/web/lib/media-proxy-url.spec.ts contains fake signed URL query strings used to prove redaction.",
+      "apps/web/lib/media-proxy-url.ts contains sanitizer regex tokens for Google signed URL query names.",
+      "apps/web/store/alertsStream.ts contains an existing comment saying bearer tokens are not sent in WebSocket handshakes."
+    ],
+    "secretValuesFound": false
+  },
+  "blockers": [
+    {
+      "id": "LOCAL_PLAYWRIGHT_WEBSERVER_NOT_READY",
+      "owner": "test-harness/local-env",
+      "evidence": "alerts-media-dialog.spec.ts did not reach browser assertions because the local Next webServer timed out after 240000ms with auth Redis unavailable warnings.",
+      "nextAction": "Rerun browser proof against a stable local web server or after Cloud Build/Helm deployment against the deployed app."
+    }
+  ]
+}

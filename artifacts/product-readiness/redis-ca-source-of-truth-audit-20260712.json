@@ -1,0 +1,16 @@
+{
+  "environment": "vevyiz-tenants",
+  "activeKubernetesSecret": "internal-http-pki",
+  "activeCaKey": "internal-http-ca.crt",
+  "externalDownloadFilename": "veyviz-redis-ca.crt",
+  "approvedCaSha256": "6afafe66ef025599023bf59e48532ec33abc34e3b307622bb86db1113fb4fed2",
+  "namedVeyvizRedisCaSecretExists": false,
+  "helmOwnsActiveMaterial": true,
+  "normalHelmUpgradePreservesExistingMaterial": true,
+  "secretManagerCertificateMatchesActiveRedisCa": false,
+  "failClosedFingerprintPinAdded": true,
+  "kubernetesMutated": false,
+  "secretManagerMutated": false,
+  "redisFunctionalityTested": false,
+  "deploymentRequired": true
+}

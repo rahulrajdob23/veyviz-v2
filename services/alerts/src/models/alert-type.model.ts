@@ -66,6 +66,15 @@ export class AlertTypeEntity {
 
   @Prop({ type: Object })
   notifications?: { whatsapp?: string[]; email?: string[] };
+
+  @Prop({ index: true })
+  policyOwner?: string;
+
+  @Prop()
+  policyRevision?: number;
+
+  @Prop()
+  policyIdempotencyKey?: string;
 }
 
 export type AlertTypeDocument = HydratedDocument<AlertTypeEntity>;

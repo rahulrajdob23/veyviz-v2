@@ -1,11 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import {
-  DEFAULT_ALERT_TYPES,
-  type AlertTypeDefinition,
-  type AppLocale,
-  type WatchlistAlertPolicy,
-} from '@veyviz/shared';
+import { type AppLocale, type WatchlistAlertPolicy } from '@veyviz/shared';
 import { firstValueFrom } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import type {
@@ -14,7 +9,6 @@ import type {
   WatchlistUpdateInput,
 } from '../../dto/watchlist.dto';
 import { AppI18nService } from '../../i18n/app-i18n.service';
-import { AlertTypesService } from '../../services/alert-types.service';
 
 type InternalPayload = {
   tenantId: string;
@@ -23,20 +17,9 @@ type InternalPayload = {
   [key: string]: unknown;
 };
 
-function extractAlertTypeRows(response: unknown): AlertTypeDefinition[] {
-  if (Array.isArray(response)) {
-    return response as AlertTypeDefinition[];
-  }
-  const data = (response as { data?: unknown } | null | undefined)?.data;
-  return Array.isArray(data) ? (data as AlertTypeDefinition[]) : [];
-}
-
 @Injectable()
 export class WatchlistService {
-  constructor(
-    private readonly appI18n: AppI18nService,
-    private readonly alertTypesService: AlertTypesService,
-  ) {}
+  constructor(private readonly appI18n: AppI18nService) {}
 
   private createWatchlistClient(): ClientProxy {
     return createInternalTcpClient({
@@ -56,7 +39,8 @@ export class WatchlistService {
       | 'watchlist.changes'
       | 'watchlist.sync-config.get'
       | 'watchlist.sync-config.upsert'
-      | 'watchlist.policy.upsert',
+      | 'watchlist.policy.get'
+      | 'watchlist.policy.update',
     payload: Record<string, unknown>,
   ): Promise<TResponse> {
     const client = this.createWatchlistClient();
@@ -184,114 +168,29 @@ export class WatchlistService {
     );
   }
 
-  recordPolicyChange(tenantId: string, policy: WatchlistAlertPolicy) {
-    return this.sendWatchlist(
-      'watchlist.policy.upsert',
-      this.withInternalToken({
-        tenantId,
-        body: policy,
-        locale: this.appI18n.currentLocale(),
-      }),
-    );
-  }
-
   async getAlertPolicy(
     tenantId: string,
   ): Promise<{ data: WatchlistAlertPolicy }> {
-    const [watchlistResult, alertTypesResponse] = await Promise.all([
-      Promise.resolve(
-        this.list(tenantId) as Promise<{
-          whatsapp?: WatchlistAlertPolicy['legacyWhatsappSubscribers'];
-        }>,
-      ).catch(() => ({ whatsapp: [] })),
-      Promise.resolve(this.alertTypesService.list(tenantId)).catch(() => []),
-    ]);
-    const watchlistResponse = watchlistResult as {
-      whatsapp?: WatchlistAlertPolicy['legacyWhatsappSubscribers'];
-    };
-    const alertTypeRows = extractAlertTypeRows(alertTypesResponse);
-
-    const current =
-      alertTypeRows.find((row) => row.key === 'watchlist_match') ??
-      DEFAULT_ALERT_TYPES.find((row) => row.key === 'watchlist_match');
-
-    if (!current) {
-      throw new Error('Default watchlist_match alert type is missing');
-    }
-
-    const legacyWhatsappRecipients = Array.from(
-      new Set(
-        (watchlistResponse?.whatsapp ?? [])
-          .filter((entry) => entry.active)
-          .map((entry) => entry.phoneNumber)
-          .filter((entry): entry is string => Boolean(entry?.trim())),
-      ),
+    return this.sendWatchlist(
+      'watchlist.policy.get',
+      this.withInternalToken({
+        tenantId,
+        locale: this.appI18n.currentLocale(),
+      }),
     );
-    const mergedWhatsappRecipients = Array.from(
-      new Set([
-        ...(current.notifications?.whatsapp ?? []),
-        ...legacyWhatsappRecipients,
-      ]),
-    );
-
-    return {
-      data: {
-        key: 'watchlist_match',
-        alertTypeKey: current.alertTypeKey ?? current.key,
-        label: current.label,
-        category: current.category ?? 'suspicious',
-        enabled: current.enabled ?? true,
-        defaultSeverity: current.defaultSeverity,
-        severity: current.defaultSeverity,
-        description: current.description,
-        thresholds: current.thresholds,
-        scope: current.scope,
-        schedule: current.schedule,
-        alertTags: current.alertTags,
-        notifications: {
-          whatsapp: mergedWhatsappRecipients,
-          email: current.notifications?.email ?? [],
-        },
-        legacyWhatsappSubscribers: watchlistResponse?.whatsapp ?? [],
-      },
-    };
   }
 
   async updateAlertPolicy(
     tenantId: string,
     input: WatchlistAlertPolicyUpdateInput,
   ): Promise<{ data: WatchlistAlertPolicy }> {
-    const existingList = extractAlertTypeRows(
-      await this.alertTypesService.list(tenantId),
+    return this.sendWatchlist(
+      'watchlist.policy.update',
+      this.withInternalToken({
+        tenantId,
+        body: input,
+        locale: this.appI18n.currentLocale(),
+      }),
     );
-    const existing = existingList.find((row) => row.key === 'watchlist_match');
-    const current = (await this.getAlertPolicy(tenantId)).data;
-
-    const payload = {
-      key: 'watchlist_match',
-      alertTypeKey:
-        input.alertTypeKey ?? current.alertTypeKey ?? 'watchlist_match',
-      label: input.label ?? current.label,
-      category: current.category ?? 'suspicious',
-      enabled: input.enabled ?? current.enabled,
-      defaultSeverity: input.defaultSeverity ?? current.defaultSeverity,
-      description: input.description ?? current.description,
-      thresholds: input.thresholds ?? current.thresholds,
-      notifications: input.notifications ?? current.notifications,
-      scope: input.scope ?? current.scope,
-      schedule: input.schedule ?? current.schedule,
-      alertTags: input.alertTags ?? current.alertTags,
-      isDefault: true,
-    };
-
-    if (existing?.id) {
-      await this.alertTypesService.update(existing.id, payload, tenantId);
-    } else {
-      await this.alertTypesService.create(payload, tenantId);
-    }
-
-    const updated = await this.getAlertPolicy(tenantId);
-    await this.recordPolicyChange(tenantId, updated.data);
-    return updated;
   }
 }

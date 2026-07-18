@@ -49,7 +49,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Radio,
-  type LucideIcon,
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -62,6 +61,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useMessages, useTranslations } from 'next-intl';
@@ -80,7 +86,7 @@ import {
   extractAiRuleAlertExportFields,
   formatAiRuleAlertSummary,
 } from '@/lib/ai-rule-alert-summary';
-import { alertMediaDownloadUrl, selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
+import { selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
 import { useRegisterContextPanel } from '@/components/layout/context-panel';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
@@ -99,6 +105,20 @@ type DisplayAlert = AlertListItem & {
   isZoneRegistered: boolean;
   isTypeInTaxonomy: boolean;
   typeLabel: string;
+};
+
+type DeliveryProof = {
+  id?: string;
+  channel?: string;
+  provider?: string;
+  status?: string;
+  recipientMasked?: string;
+  providerMessageId?: string;
+  acceptedAt?: string;
+  failedAt?: string;
+  lastAttemptAt?: string;
+  lastProviderStatus?: string;
+  failureReason?: string;
 };
 
 function sevBadge(severity: string) {
@@ -235,8 +255,16 @@ const buildAlertWarnings = (alert: DisplayAlert) => {
     missing.push('zone');
   }
   const warnings: string[] = [];
-  if (missing.length > 0) {
-    warnings.push(`Unregistered: ${missing.join(', ')}`);
+  if (missing.includes('camera')) {
+    warnings.push(
+      alert.floorId
+        ? 'Unknown camera: tenant/floor camera identity did not match registered topology.'
+        : 'Missing agent/floor context for camera identity.',
+    );
+  }
+  const otherMissing = missing.filter((item) => item !== 'camera');
+  if (otherMissing.length > 0) {
+    warnings.push(`Unknown topology reference: ${otherMissing.join(', ')}`);
   }
   if (alert.type && !alert.isTypeInTaxonomy) {
     warnings.push('Type not in taxonomy.');
@@ -358,7 +386,7 @@ function StatCard({
 }: {
   label: string;
   value: number | string;
-  icon: LucideIcon;
+  icon: React.ElementType;
   color: string;
   subtitle?: string;
 }) {
@@ -444,7 +472,11 @@ function MobileAlertCard({
   const evidenceMedia = selectAlertEvidenceMedia({
     alertId: alert.id,
     snapshotUrl: alert.snapshotUrl,
+    snapshotBucket: alert.snapshotBucket,
+    snapshotObjectKey: alert.snapshotObjectKey,
     alertRecordingUrl: alert.alertRecordingUrl,
+    alertRecordingBucket: alert.alertRecordingBucket,
+    alertRecordingObjectKey: alert.alertRecordingObjectKey,
   });
 
   return (
@@ -862,18 +894,27 @@ export default function AlertsPage() {
       const zoneName = camera.zoneId ? zoneMap.get(camera.zoneId) : undefined;
 
       // Note: camera.agentId is the Floor ID in the inventory system
-      const key = normalizeId(camera.cameraId) || camera.cameraId;
-      if (!key) return;
+      const shortKey = normalizeId(camera.cameraId) || camera.cameraId;
+      const canonicalKey = normalizeId(camera.id) || camera.id;
+      const primaryKey = canonicalKey ?? shortKey;
+      if (!primaryKey) return;
 
-      map.set(key, {
-        key,
+      const meta = {
+        key: primaryKey,
         cameraId: camera.cameraId,
         label: camera.name || 'Camera',
         floorId: camera.agentId,
         floorName: floorName ?? camera.agentId, // Fallback to ID if name not found
         zoneId: camera.zoneId,
         zoneName: zoneName ?? camera.zoneId, // Fallback to ID if name not found
-      });
+      };
+
+      if (shortKey) {
+        map.set(shortKey, meta);
+      }
+      if (canonicalKey) {
+        map.set(canonicalKey, meta);
+      }
     });
     return map;
   }, [registryCameras, agents, zones]);
@@ -932,8 +973,17 @@ export default function AlertsPage() {
       const tsValue = typeof row.ts === 'number' ? row.ts : Number(row.ts);
       const payload = row.payload ?? {};
       const snapshotUrl = row.snapshotUrl || (payload as Record<string, unknown>).snapshotUrl;
+      const snapshotBucket =
+        row.snapshotBucket || (payload as Record<string, unknown>).snapshotBucket;
+      const snapshotObjectKey =
+        row.snapshotObjectKey || (payload as Record<string, unknown>).snapshotObjectKey;
       const alertRecordingUrl =
         row.alertRecordingUrl || (payload as Record<string, unknown>).alertRecordingUrl;
+      const alertRecordingBucket =
+        row.alertRecordingBucket || (payload as Record<string, unknown>).alertRecordingBucket;
+      const alertRecordingObjectKey =
+        row.alertRecordingObjectKey ||
+        (payload as Record<string, unknown>).alertRecordingObjectKey;
       const watchlistPersonId =
         row.watchlistPersonId ?? (payload as Record<string, unknown>).watchlistPersonId;
       const severity = (row.severity?.toLowerCase?.() ?? row.severity) as DisplayAlert['severity'];
@@ -963,13 +1013,30 @@ export default function AlertsPage() {
         severity,
         category: resolveAlertCategory(row.type, taxonomyByKey, row.category),
         snapshotUrl:
-          typeof snapshotUrl === 'string'
-            ? selectAlertEvidenceMedia({ alertId, snapshotUrl }).imageUrl
-            : undefined,
+          selectAlertEvidenceMedia({
+            alertId,
+            snapshotUrl: typeof snapshotUrl === 'string' ? snapshotUrl : undefined,
+            snapshotBucket: typeof snapshotBucket === 'string' ? snapshotBucket : undefined,
+            snapshotObjectKey:
+              typeof snapshotObjectKey === 'string' ? snapshotObjectKey : undefined,
+          }).imageUrl,
+        snapshotBucket: typeof snapshotBucket === 'string' ? snapshotBucket : undefined,
+        snapshotObjectKey:
+          typeof snapshotObjectKey === 'string' ? snapshotObjectKey : undefined,
         alertRecordingUrl:
-          typeof alertRecordingUrl === 'string'
-            ? selectAlertEvidenceMedia({ alertId, alertRecordingUrl }).videoUrl
-            : undefined,
+          selectAlertEvidenceMedia({
+            alertId,
+            alertRecordingUrl:
+              typeof alertRecordingUrl === 'string' ? alertRecordingUrl : undefined,
+            alertRecordingBucket:
+              typeof alertRecordingBucket === 'string' ? alertRecordingBucket : undefined,
+            alertRecordingObjectKey:
+              typeof alertRecordingObjectKey === 'string' ? alertRecordingObjectKey : undefined,
+          }).videoUrl,
+        alertRecordingBucket:
+          typeof alertRecordingBucket === 'string' ? alertRecordingBucket : undefined,
+        alertRecordingObjectKey:
+          typeof alertRecordingObjectKey === 'string' ? alertRecordingObjectKey : undefined,
         watchlistPersonId: typeof watchlistPersonId === 'string' ? watchlistPersonId : undefined,
         alertTags: row.alertTags,
         payload,
@@ -1200,10 +1267,14 @@ export default function AlertsPage() {
         snapshotUrl: selectAlertEvidenceMedia({
           alertId: alert.id,
           snapshotUrl: alert.snapshotUrl,
+          snapshotBucket: alert.snapshotBucket,
+          snapshotObjectKey: alert.snapshotObjectKey,
         }).imageUrl,
         alertRecordingUrl: selectAlertEvidenceMedia({
           alertId: alert.id,
           alertRecordingUrl: alert.alertRecordingUrl,
+          alertRecordingBucket: alert.alertRecordingBucket,
+          alertRecordingObjectKey: alert.alertRecordingObjectKey,
         }).videoUrl,
         watchlistPersonId: alert.watchlistPersonId,
         ...extractAiRuleAlertExportFields(alert.payload),
@@ -1518,7 +1589,11 @@ export default function AlertsPage() {
                       const evidenceMedia = selectAlertEvidenceMedia({
                         alertId: alert.id,
                         snapshotUrl: alert.snapshotUrl,
+                        snapshotBucket: alert.snapshotBucket,
+                        snapshotObjectKey: alert.snapshotObjectKey,
                         alertRecordingUrl: alert.alertRecordingUrl,
+                        alertRecordingBucket: alert.alertRecordingBucket,
+                        alertRecordingObjectKey: alert.alertRecordingObjectKey,
                       });
                       return (
                         <button
@@ -1674,113 +1749,245 @@ export default function AlertsPage() {
 
 function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: () => void }) {
   const tDashboard = useTranslations('dashboard');
+  const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
+  const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
+  const [deliveriesLoading, setDeliveriesLoading] = useState(false);
   const warnings = alert ? buildAlertWarnings(alert) : [];
   const aiRuleProvenance = alert ? buildAiRuleAlertProvenance(alert.payload) : [];
   const evidenceMedia = alert
     ? selectAlertEvidenceMedia({
         alertId: alert.id,
         snapshotUrl: alert.snapshotUrl,
+        snapshotBucket: alert.snapshotBucket,
+        snapshotObjectKey: alert.snapshotObjectKey,
         alertRecordingUrl: alert.alertRecordingUrl,
+        alertRecordingBucket: alert.alertRecordingBucket,
+        alertRecordingObjectKey: alert.alertRecordingObjectKey,
       })
     : {};
-  const snapshotDownloadUrl =
-    alert?.snapshotUrl && alert?.id ? alertMediaDownloadUrl(alert.id) : undefined;
-  const alertRecordingUrl =
-    alert?.alertRecordingUrl && alert?.id ? alertMediaDownloadUrl(alert.id) : undefined;
-  const mediaOpenUrl = snapshotDownloadUrl ?? evidenceMedia.videoUrl;
+
+  useEffect(() => {
+    setMediaDialog(null);
+    setDeliveries(null);
+    if (!alert?.id) {
+      return;
+    }
+    let cancelled = false;
+    setDeliveriesLoading(true);
+    fetch(`/web-api/alerts/${encodeURIComponent(alert.id)}/deliveries`, {
+      headers: { Accept: 'application/json' },
+    })
+      .then(async (response) => {
+        if (!response.ok) return { data: [] };
+        return (await response.json()) as { data?: DeliveryProof[] };
+      })
+      .then((payload) => {
+        if (!cancelled) setDeliveries(Array.isArray(payload.data) ? payload.data : []);
+      })
+      .catch(() => {
+        if (!cancelled) setDeliveries([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDeliveriesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [alert?.id]);
+
   return (
-    <Sheet open={!!alert} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="w-full max-w-lg space-y-4">
-        {alert && (
-          <>
-            <SheetHeader>
-              <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
-                <Badge variant="outline" className="uppercase">
-                  {alert.severity}
-                </Badge>
-                <Badge variant="secondary" className="uppercase">
-                  {tDashboard(categoryLabelKey(alert.category as AlertFilterState['category']))}
-                </Badge>
-                {alert.typeLabel}
-              </SheetTitle>
-              <SheetDescription className="text-muted-foreground text-sm">
-                {new Date(alert.ts).toLocaleString()} - {alert.cameraName}
-              </SheetDescription>
-              {(alert.floorName || alert.zoneName) && (
-                <p className="text-muted-foreground text-xs">
-                  {[alert.floorName, alert.zoneName].filter(Boolean).join(' · ')}
-                </p>
+    <>
+      <Sheet open={!!alert} onOpenChange={(open) => !open && onClose()}>
+        <SheetContent side="right" className="w-full max-w-lg space-y-4">
+          {alert && (
+            <>
+              <SheetHeader>
+                <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
+                  <Badge variant="outline" className="uppercase">
+                    {alert.severity}
+                  </Badge>
+                  <Badge variant="secondary" className="uppercase">
+                    {tDashboard(categoryLabelKey(alert.category as AlertFilterState['category']))}
+                  </Badge>
+                  {alert.typeLabel}
+                </SheetTitle>
+                <SheetDescription className="text-muted-foreground text-sm">
+                  {new Date(alert.ts).toLocaleString()} - {alert.cameraName}
+                </SheetDescription>
+                {(alert.floorName || alert.zoneName) && (
+                  <p className="text-muted-foreground text-xs">
+                    {[alert.floorName, alert.zoneName].filter(Boolean).join(' · ')}
+                  </p>
+                )}
+                {alert.alertTags?.length ? (
+                  <div className="pt-1">
+                    <AlertTagChips tags={alert.alertTags} />
+                  </div>
+                ) : null}
+                {alert.payloadShort && (
+                  <p className="text-foreground border-primary/50 mt-2 border-l-2 pl-3 text-sm font-medium">
+                    {alert.payloadShort}
+                  </p>
+                )}
+                {aiRuleProvenance.length > 0 && (
+                  <dl className="border-border/60 mt-3 grid grid-cols-[minmax(96px,auto)_1fr] gap-x-3 gap-y-1 rounded-md border p-3 text-xs">
+                    {aiRuleProvenance.map((item) => (
+                      <div className="contents" key={item.label}>
+                        <dt className="text-muted-foreground">{item.label}</dt>
+                        <dd className="text-foreground min-w-0 break-words font-medium">
+                          {item.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {warnings.length > 0 && (
+                  <p className="text-xs text-amber-400">{warnings.join(' ')}</p>
+                )}
+                {alert.watchlistPersonId && (
+                  <p className="text-muted-foreground text-xs">
+                    Watchlist match:{' '}
+                    <Link
+                      href={`/watchlist?personId=${encodeURIComponent(alert.watchlistPersonId)}`}
+                      className="font-semibold underline"
+                    >
+                      {alert.watchlistPersonId}
+                    </Link>
+                  </p>
+                )}
+              </SheetHeader>
+              {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    evidenceMedia.imageUrl ? setMediaDialog('snapshot') : setMediaDialog('clip')
+                  }
+                  className="focus-visible:ring-ring block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2"
+                  aria-label={tDashboard('alertSheet.openSnapshotPreview')}
+                >
+                  <AlertSnapshotImage
+                    src={evidenceMedia.imageUrl}
+                    fallbackVideoSrc={evidenceMedia.videoUrl}
+                    alt={tDashboard('alertsPanel.alerts')}
+                    width={640}
+                    height={360}
+                    className="border-border/60 h-auto w-full rounded-lg border object-cover"
+                    videoClassName="border-border/60 aspect-video w-full rounded-lg border bg-black"
+                    fallbackClassName="border-border/60 h-40 w-full rounded-lg border"
+                    videoControls={false}
+                  />
+                </button>
               )}
-              {alert.alertTags?.length ? (
-                <div className="pt-1">
-                  <AlertTagChips tags={alert.alertTags} />
-                </div>
-              ) : null}
-              {alert.payloadShort && (
-                <p className="text-foreground border-primary/50 mt-2 border-l-2 pl-3 text-sm font-medium">
-                  {alert.payloadShort}
-                </p>
+              {evidenceMedia.videoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setMediaDialog('clip')}
+                  className="text-primary text-left text-sm underline"
+                >
+                  View alert recording clip
+                </button>
               )}
-              {aiRuleProvenance.length > 0 && (
-                <dl className="border-border/60 mt-3 grid grid-cols-[minmax(96px,auto)_1fr] gap-x-3 gap-y-1 rounded-md border p-3 text-xs">
-                  {aiRuleProvenance.map((item) => (
-                    <div className="contents" key={item.label}>
-                      <dt className="text-muted-foreground">{item.label}</dt>
-                      <dd className="text-foreground min-w-0 break-words font-medium">
-                        {item.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              {warnings.length > 0 && (
-                <p className="text-xs text-amber-400">{warnings.join(' ')}</p>
-              )}
-              {alert.watchlistPersonId && (
-                <p className="text-muted-foreground text-xs">
-                  Watchlist match:{' '}
-                  <Link
-                    href={`/watchlist?personId=${encodeURIComponent(alert.watchlistPersonId)}`}
-                    className="font-semibold underline"
-                  >
-                    {alert.watchlistPersonId}
-                  </Link>
-                </p>
-              )}
-            </SheetHeader>
-            {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && mediaOpenUrl && (
-              <a href={mediaOpenUrl} target="_blank" rel="noreferrer" className="block">
-                <AlertSnapshotImage
-                  src={evidenceMedia.imageUrl}
-                  fallbackVideoSrc={evidenceMedia.videoUrl}
-                  alt={tDashboard('alertsPanel.alerts')}
-                  width={640}
-                  height={360}
-                  className="border-border/60 h-auto w-full rounded-lg border object-cover"
-                  videoClassName="border-border/60 aspect-video w-full rounded-lg border bg-black"
-                  fallbackClassName="border-border/60 h-40 w-full rounded-lg border"
-                  videoControls
-                />
-              </a>
+              <section className="border-border/60 rounded-md border p-3 text-xs">
+                <h3 className="text-foreground mb-2 text-sm font-semibold">
+                  {tDashboard('alertSheet.deliveryTitle')}
+                </h3>
+                {deliveriesLoading ? (
+                  <p className="text-muted-foreground">
+                    {tDashboard('alertSheet.deliveryLoading')}
+                  </p>
+                ) : deliveries?.length ? (
+                  <dl className="grid grid-cols-[minmax(88px,auto)_1fr] gap-x-3 gap-y-1">
+                    {deliveries.map((delivery) => (
+                      <div
+                        className="contents"
+                        key={delivery.id ?? `${delivery.channel}-${delivery.recipientMasked}`}
+                      >
+                        <dt className="text-muted-foreground">
+                          {[delivery.channel, delivery.provider].filter(Boolean).join(' / ')}
+                        </dt>
+                        <dd className="text-foreground min-w-0 break-words">
+                          {[
+                            delivery.status,
+                            delivery.recipientMasked,
+                            delivery.providerMessageId
+                              ? tDashboard('alertSheet.deliveryProviderId', {
+                                  id: delivery.providerMessageId,
+                                })
+                              : undefined,
+                            delivery.acceptedAt
+                              ? tDashboard('alertSheet.deliveryAcceptedAt', {
+                                  value: new Date(delivery.acceptedAt).toLocaleString(),
+                                })
+                              : delivery.failedAt
+                                ? tDashboard('alertSheet.deliveryFailedAt', {
+                                    value: new Date(delivery.failedAt).toLocaleString(),
+                                  })
+                                : delivery.lastAttemptAt
+                                  ? tDashboard('alertSheet.deliveryLastAttemptAt', {
+                                      value: new Date(delivery.lastAttemptAt).toLocaleString(),
+                                    })
+                                  : undefined,
+                          ]
+                            .filter(Boolean)
+                            .join(' - ')}
+                          {delivery.failureReason ? ` - ${delivery.failureReason}` : ''}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="text-muted-foreground">
+                    {tDashboard('alertSheet.noDeliveryConfigured')}
+                  </p>
+                )}
+              </section>
+              <SheetFooter>
+                <Button variant="secondary" onClick={onClose} type="button">
+                  Close
+                </Button>
+              </SheetFooter>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+      <Dialog open={mediaDialog !== null} onOpenChange={(open) => !open && setMediaDialog(null)}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl p-4">
+          <DialogHeader>
+            <DialogTitle>
+              {mediaDialog === 'clip'
+                ? tDashboard('alertSheet.recordingClipTitle')
+                : tDashboard('alertSheet.snapshotTitle')}
+            </DialogTitle>
+            <DialogDescription>
+              {alert
+                ? `${new Date(alert.ts).toLocaleString()} - ${alert.cameraName}`
+                : 'Alert evidence media'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="bg-muted/30 overflow-hidden rounded-lg border">
+            {mediaDialog === 'clip' && evidenceMedia.videoUrl ? (
+              <video
+                key={evidenceMedia.videoUrl}
+                src={evidenceMedia.videoUrl}
+                className="max-h-[75vh] w-full bg-black"
+                controls
+                autoPlay
+                playsInline
+              />
+            ) : evidenceMedia.imageUrl ? (
+              <img
+                src={evidenceMedia.imageUrl}
+                alt={tDashboard('alertSheet.snapshotAlt')}
+                className="max-h-[75vh] w-full object-contain"
+              />
+            ) : (
+              <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
+                {tDashboard('alertSheet.mediaUnavailable')}
+              </div>
             )}
-            {alertRecordingUrl && (
-              <a
-                href={alertRecordingUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-primary text-sm underline"
-              >
-                View alert recording clip
-              </a>
-            )}
-            <SheetFooter>
-              <Button variant="secondary" onClick={onClose} type="button">
-                Close
-              </Button>
-            </SheetFooter>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

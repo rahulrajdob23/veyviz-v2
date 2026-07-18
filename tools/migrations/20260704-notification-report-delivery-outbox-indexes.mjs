@@ -1,11 +1,6 @@
 #!/usr/bin/env node
 import { createRequire } from 'node:module';
-
-const requireFromAlerts = createRequire(
-  new URL('../../services/alerts/package.json', import.meta.url),
-);
-const { mongo } = requireFromAlerts('mongoose');
-const { MongoClient } = mongo;
+import { pathToFileURL } from 'node:url';
 
 const args = new Set(process.argv.slice(2));
 const apply = args.has('--apply');
@@ -19,18 +14,25 @@ const uri =
   process.env.REPORTS_MONGO_URI;
 const dbName = process.env.NOTIFICATION_DELIVERY_MONGO_DB;
 
-const jobIndexes = [
+export const jobIndexes = [
   {
     key: { tenantId: 1, idempotencyKey: 1 },
-    options: { name: 'tenant_idempotency_unique', unique: true },
+    options: {
+      name: 'delivery_job_tenant_idempotency_unique',
+      unique: true,
+    },
   },
   {
     key: { tenantId: 1, status: 1, retryAfter: 1, updatedAt: 1 },
-    options: { name: 'tenant_status_retry_updated' },
+    options: { name: 'delivery_job_due_claim' },
+  },
+  {
+    key: { status: 1, claimExpiresAt: 1 },
+    options: { name: 'delivery_job_stale_claim' },
   },
   {
     key: { tenantId: 1, sourceDomain: 1, sourceId: 1 },
-    options: { name: 'tenant_source_lookup' },
+    options: { name: 'delivery_job_tenant_source' },
   },
   {
     key: {
@@ -40,22 +42,36 @@ const jobIndexes = [
       channel: 1,
       recipientHash: 1,
     },
-    options: { name: 'tenant_source_recipient_hash_lookup' },
+    options: { name: 'delivery_job_tenant_source_recipient' },
+  },
+  {
+    key: { expiresAt: 1 },
+    options: {
+      name: 'delivery_job_expires_ttl',
+      expireAfterSeconds: 0,
+    },
   },
 ];
 
-const attemptIndexes = [
+export const attemptIndexes = [
   {
     key: { tenantId: 1, deliveryJobId: 1, attemptNumber: 1 },
-    options: { name: 'tenant_job_attempt_lookup' },
+    options: { name: 'delivery_attempt_job_number', unique: true },
   },
   {
     key: { tenantId: 1, status: 1, attemptedAt: -1 },
-    options: { name: 'tenant_attempt_status_time' },
+    options: { name: 'delivery_attempt_tenant_status_time' },
   },
   {
     key: { tenantId: 1, sourceDomain: 1, sourceId: 1 },
-    options: { name: 'tenant_attempt_source_lookup' },
+    options: { name: 'delivery_attempt_tenant_source' },
+  },
+  {
+    key: { expiresAt: 1 },
+    options: {
+      name: 'delivery_attempt_expires_ttl',
+      expireAfterSeconds: 0,
+    },
   },
 ];
 
@@ -112,6 +128,10 @@ async function main() {
   if (!uri) {
     throw new Error('Set NOTIFICATION_DELIVERY_MONGO_URI or MONGO_URI before using --apply.');
   }
+  const requireFromAlerts = createRequire(
+    new URL('../../services/alerts/package.json', import.meta.url),
+  );
+  const { MongoClient } = requireFromAlerts('mongoose').mongo;
   const client = new MongoClient(uri);
   await client.connect();
   try {
@@ -126,7 +146,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}

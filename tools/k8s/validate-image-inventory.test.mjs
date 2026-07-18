@@ -50,8 +50,14 @@ test('collects Kubernetes workload image metadata from manifests and workspace p
     'operations-ledger-service',
     'deploy/k8s/base/platform-core/operations-ledger/deployment.yaml',
   );
+  const mobileExperience = findWorkload(
+    inventory,
+    'Deployment',
+    'mobile-experience-service',
+    'deploy/k8s/base/platform-core/mobile-experience/deployment.yaml',
+  );
 
-  assert.equal(inventory.length, 32);
+  assert.equal(inventory.length, 33);
   assert.equal(web.packageName, '@veyviz/web');
   assert.equal(web.dockerfilePath, 'apps/web/Dockerfile');
   assert.equal(web.buildCommand, 'pnpm --filter @veyviz/web run build');
@@ -88,6 +94,15 @@ test('collects Kubernetes workload image metadata from manifests and workspace p
   assert.equal(deviceIdentity.realImageMissing, true);
 
   assert.equal(operationsLedger.packageName, '@veyviz/operations-ledger');
+  assert.equal(mobileExperience.packageName, '@veyviz/mobile-experience');
+  assert.equal(
+    mobileExperience.dockerfilePath,
+    'services/mobile-experience/Dockerfile',
+  );
+  assert.equal(
+    mobileExperience.buildCommand,
+    'pnpm --filter @veyviz/mobile-experience run build',
+  );
   assert.equal(operationsLedger.dockerfilePath, 'services/operations-ledger/Dockerfile');
   assert.equal(operationsLedger.buildCommand, 'pnpm --filter @veyviz/operations-ledger run build');
   assert.equal(operationsLedger.localSmokeFakeImage, false);

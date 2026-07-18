@@ -13,6 +13,7 @@
   "dependencies": {
     "@kubernetes/client-node": "^1.4.0",
     "@veyviz/runtime-config": "workspace:*",
+    "ioredis": "^5.8.2",
     "mongodb": "^6.20.0"
   },
   "devDependencies": {

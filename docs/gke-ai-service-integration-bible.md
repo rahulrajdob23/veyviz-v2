@@ -124,6 +124,14 @@ tenantId + externalAlertId
 
 Do not store or process `cameraId` alone.
 
+For live `watchlist_match` alerts, `watchlistPersonId` means the stable
+Watchlist person id learned from Veyviz watchlist snapshot or delta sync. The
+preferred payload field is `watchlistPersonId`; Product also accepts
+`personId`, `matchedPersonId`, `watchlist.personId`, `watchlist.id`,
+`watchlistPerson.id`, or `matchedPerson.id`. A UUID hidden in generic tags is
+only migration fallback after same-tenant validation. Do not use a display name
+or alert summary as the person identity.
+
 ### 4.2 Cell
 
 A cell is the deployment and resource boundary.
@@ -1106,10 +1114,10 @@ Do not do these:
 | AI readiness not visible                       | wrong endpoint or missing permission                    | `calibration-readiness`, service-client permissions  |
 | AI measurements ignored                        | stale criteria hash/version                             | topology snapshot, criteria revision, `criteriaHash` |
 | alert rejected as camera not registered        | wrong camera id or tenant                               | topology camera ids, agentId, tenantId               |
-| alert created but not watchlist recent match   | missing `watchlistPerson.id` / `watchlistPersonId`      | alert payload                                        |
+| alert created but not watchlist recent match   | missing explicit stable Watchlist person id             | `watchlistPersonId`, accepted person-id aliases, tenant-scoped person exists |
 | alert category not what AI sent                | expected behavior                                       | tenant taxonomy                                      |
 | alert severity not what AI sent                | expected behavior                                       | policy/taxonomy/threshold                            |
-| recording visible but media fails              | object pointer invalid or no storage access             | bucket/objectKey/publicUrl                           |
+| recording visible but media fails              | object pointer invalid or no storage access             | Veyviz-issued bucket/objectKey and private playback proxy |
 | forensics search says processor not configured | current Helm processor disabled                         | `FORENSICS_PROCESSOR_ENABLED`, processor URL         |
 | RTSP read fails                                | wrong ticket/path/network                               | RTSP ticket path, Tailscale ACL, MediaMTX path       |
 | MQTT works on IPv4 but not IPv6                | tailnet/DNS/route issue                                 | Tailscale DNS, ACL, broker certificate               |

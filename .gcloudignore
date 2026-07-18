@@ -58,3 +58,6 @@ FINAL_UAT_REPORT.md
 UAT_REPORT_1000_USERS.md
 alert-e2e.md
 work spec.md
+
+.codex/
+.stitch/

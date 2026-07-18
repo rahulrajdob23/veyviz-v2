@@ -1,10 +1,3 @@
-export const LIVE_SD_TRANSCODE_LEASE_STORE = Symbol(
-  'LIVE_SD_TRANSCODE_LEASE_STORE',
-);
-export const LIVE_SD_TRANSCODE_LEASE_NOW = Symbol(
-  'LIVE_SD_TRANSCODE_LEASE_NOW',
-);
-
 export type LiveSdTranscodeReleaseReason =
   | 'camera_changed'
   | 'route_changed'
@@ -70,42 +63,3 @@ export type LiveSdTranscodeLeaseResponse = {
     targetPath: string;
   };
 };
-
-export interface LiveSdTranscodeLeaseStore {
-  getLease(
-    tenantId: string,
-    leaseId: string,
-  ): Promise<LiveSdTranscodeLease | null>;
-  setLease(lease: LiveSdTranscodeLease): Promise<void>;
-  deleteLease(tenantId: string, leaseId: string): Promise<void>;
-  getIdempotentLeaseId(
-    tenantId: string,
-    ownerSubject: string,
-    key: string,
-  ): Promise<string | null>;
-  setIdempotentLeaseId(
-    tenantId: string,
-    ownerSubject: string,
-    key: string,
-    leaseId: string,
-    expiresAt: number,
-  ): Promise<void>;
-  addCameraLease(lease: LiveSdTranscodeLease): Promise<void>;
-  removeCameraLease(
-    tenantId: string,
-    agentId: string,
-    cameraId: string,
-    leaseId: string,
-  ): Promise<void>;
-  pruneCameraLeases(
-    tenantId: string,
-    agentId: string,
-    cameraId: string,
-    nowMs: number,
-  ): Promise<void>;
-  listCameraLeaseIds(
-    tenantId: string,
-    agentId: string,
-    cameraId: string,
-  ): Promise<string[]>;
-}

@@ -235,7 +235,6 @@ export class IamController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const actorId = req.user?.sub ?? '';
-    this.iamService.assertCatalogMutationAllowed(tenantId, actorId);
     return this.iamService.upsertPermission(tenantId, actorId, body);
   }
 
@@ -248,7 +247,6 @@ export class IamController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const actorId = req.user?.sub ?? '';
-    this.iamService.assertCatalogMutationAllowed(tenantId, actorId);
     return this.iamService.deletePermission(tenantId, actorId, permissionId);
   }
 

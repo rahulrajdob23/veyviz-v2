@@ -9,11 +9,38 @@ describe('AlertsController taxonomy route', () => {
       Reflect.getMetadata(ROLES_KEY, AlertsController.prototype.taxonomy),
     ).toEqual(['admin', 'viewer']);
     expect(
+      Reflect.getMetadata(PERMISSIONS_KEY, AlertsController.prototype.taxonomy),
+    ).toEqual(['alerts.alerts.read']);
+  });
+
+  it('exposes tenant-scoped alert delivery proof behind alert read access', async () => {
+    const alertsService = {
+      listDeliveries: jest.fn(async () => ({ data: [] })),
+    };
+    const controller = new AlertsController(alertsService as any);
+
+    await expect(
+      controller.deliveries(
+        'alert-1',
+        { channel: 'whatsapp', provider: 'aisensy', status: 'sent' } as any,
+        'tenant-a',
+      ),
+    ).resolves.toEqual({ data: [] });
+
+    expect(alertsService.listDeliveries).toHaveBeenCalledWith('tenant-a', {
+      sourceId: 'alert-1',
+      channel: 'whatsapp',
+      provider: 'aisensy',
+      status: 'sent',
+    });
+    expect(
+      Reflect.getMetadata(ROLES_KEY, AlertsController.prototype.deliveries),
+    ).toEqual(['admin', 'viewer']);
+    expect(
       Reflect.getMetadata(
         PERMISSIONS_KEY,
-        AlertsController.prototype.taxonomy,
+        AlertsController.prototype.deliveries,
       ),
     ).toEqual(['alerts.alerts.read']);
   });
 });
-

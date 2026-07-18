@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Model } from 'mongoose';
 import { LPR_OUTBOX_EVENT_MODEL, type LprOutboxEventDocument } from './lpr-outbox.schemas';
 
@@ -14,6 +14,8 @@ export type AppendLprOutboxEventInput = {
   idempotencyKey?: string;
   occurredAt?: Date;
 };
+
+export type ClaimedLprOutboxEvent = LprOutboxEventDocument & { _id?: unknown };
 
 @Injectable()
 export class LprOutboxService {
@@ -67,6 +69,59 @@ export class LprOutboxService {
 
     const [record] = await this.outboxModel.create([row]);
     return record.toObject();
+  }
+
+  async claimPendingAnalyticsSummaryFact(now = new Date()) {
+    const claimLeaseUntil = new Date(now.getTime() + 30_000);
+    return this.outboxModel
+      .findOneAndUpdate(
+        {
+          eventType: 'lpr.analytics-summary-fact.v1',
+          $or: [
+            { status: 'pending', nextAttemptAt: { $lte: now } },
+            { status: 'processing', nextAttemptAt: { $lte: now } },
+          ],
+        },
+        {
+          $set: { status: 'processing', nextAttemptAt: claimLeaseUntil },
+          $inc: { attemptCount: 1 },
+        },
+        { new: true, sort: { nextAttemptAt: 1, occurredAt: 1 }, lean: true },
+      )
+      .exec() as Promise<ClaimedLprOutboxEvent | null>;
+  }
+
+  async markPublished(
+    event: Pick<ClaimedLprOutboxEvent, 'eventId' | 'tenantId'>,
+    now = new Date(),
+  ) {
+    return this.outboxModel.updateOne(
+      { eventId: event.eventId, tenantId: event.tenantId, status: 'processing' },
+      {
+        $set: { status: 'published', publishedAt: now },
+        $unset: { lastError: '', nextAttemptAt: '' },
+      },
+    );
+  }
+
+  async markDeliveryFailed(event: ClaimedLprOutboxEvent, error: unknown, now = new Date()) {
+    const terminal = event.attemptCount >= event.maxAttempts;
+    const delayMs = Math.min(Math.max(event.attemptCount, 1) * 15_000, 5 * 60_000);
+    const message = error instanceof Error ? error.message : String(error);
+    return this.outboxModel.updateOne(
+      { eventId: event.eventId, tenantId: event.tenantId, status: 'processing' },
+      {
+        $set: {
+          status: terminal ? 'dead' : 'pending',
+          lastError: message.slice(0, 500),
+          nextAttemptAt: new Date(now.getTime() + delayMs),
+        },
+      },
+    );
+  }
+
+  tenantHash(tenantId: string) {
+    return createHash('sha256').update(tenantId).digest('hex').slice(0, 16);
   }
 
   private requireNonEmpty(value: string | undefined, field: string) {

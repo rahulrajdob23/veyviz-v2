@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM node:20-alpine AS base
+FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
@@ -21,7 +21,7 @@ RUN pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/signaling build
 RUN pnpm --filter @veyviz/signaling deploy --prod /out \
   && /usr/local/bin/prune-node-runtime /out
 
-FROM node:20-alpine AS runner
+FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./

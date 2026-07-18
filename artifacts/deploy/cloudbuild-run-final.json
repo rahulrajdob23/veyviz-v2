@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "veyviz.deploy.cloudbuild-run.v1",
+  "generatedAt": "2026-07-10T20:12:56+05:30",
+  "project": "vevyiz-tenants",
+  "branch": "codex/tpc-final-integration",
+  "builds": [
+    {
+      "id": "4328d5f2-af27-44b0-9b5b-a6eff7b87d39",
+      "sourceCommit": "f7700950",
+      "status": "SUCCESS",
+      "imageCount": 12,
+      "tag": "tpc-final-f7700950"
+    },
+    {
+      "id": "d2ca90ef-a546-4966-8206-7bf3604b241b",
+      "sourceCommit": "afb708fe",
+      "status": "SUCCESS",
+      "imageCount": 1,
+      "tag": "tpc-final-afb708fe",
+      "reason": "Topology certificate-revocation rollback safety changed after the final image train"
+    }
+  ],
+  "images": {
+    "api-gateway": "sha256:0ff167c7e624fb441fa53dfdfc8b5db307861a6fd3c9ce66fc28e1391157635e",
+    "topology-service": "sha256:2f8f54140f04bd2518f14ccaa51d9e789be6720a48dba3e8728d4512f6bae0c4",
+    "runtime-config-controller": "sha256:3d69fd68da8864304559e2fd32c0e8f20afb3ec7da233f43410c1230b2ccfd1f",
+    "analytics-service": "sha256:64d3d31254a004b50efb5e015cd92c8aa5b6399abb7f68816de1fcce68b10967",
+    "lpr-service": "sha256:cac6be677a789677fc8b78132c6a65eda6368cf8a08dffb46334c25fc5a8a019",
+    "signaling": "sha256:13f14725464913c840c22a9b753a56afc93531d974ec064b263e4df9655ce57f",
+    "alerts-service": "sha256:3feaa731f50d19eab548c07c5fa35b8cae6102e63855213972c8b4d7c7ad7604",
+    "reports-service": "sha256:9678089031bf68ed8d405443ba56af3da54227d158525f909b3e55d5c313d999",
+    "device-identity-service": "sha256:5ddbb32d399408554c1eb11cc9fd78b433e8904b92a8bbd320b26ce1d47f307e",
+    "web": "sha256:b7c5dbafa7056496cf6cf4e8b8cc26c0daf9e8d286dbfd3b3507f0b384ea0d0c",
+    "forensics-service": "sha256:023e945a85842a1a84ce7af327686729d094e44d453281e14a169d86ceebe92c",
+    "operations-ledger-service": "sha256:46e4d851eb2b86814a075e56f5995bdb0b549e6da4f7a7c95e0c2e606ff8204a"
+  },
+  "helmDigestPinsUpdated": true,
+  "localDockerBuildOrPushUsed": false
+}

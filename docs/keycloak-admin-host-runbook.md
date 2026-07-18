@@ -1,11 +1,15 @@
 # Keycloak Admin Host Runbook
 
+Production in `vevyiz-tenants` uses the GKE private-admin path in this runbook.
+The VM/Caddy material is retained as legacy/local validation guidance and is
+not a production deployment path.
+
 This runbook implements the production split between:
 
 - `app.veyviz.com` for the public product and public OIDC paths
 - `idp-admin.veyviz.com` for the Keycloak admin console
 
-The legacy VM production model is:
+The historical VM model is:
 
 - public browser login stays on `https://app.veyviz.com/keycloak/...`
 - public `https://app.veyviz.com/keycloak/admin/...` is blocked
@@ -15,8 +19,8 @@ The legacy VM production model is:
 
 The GKE production model is stricter:
 
-- public browser login stays on `https://hub.veyviz.com/keycloak/...`
-- public `https://hub.veyviz.com/keycloak/admin/...` and `/keycloak/realms/master...` route to the deny/API backend
+- public browser login stays on `https://app.veyviz.com/keycloak/...`
+- public `https://app.veyviz.com/keycloak/admin/...` and `/keycloak/realms/master...` route to the deny/API backend
 - public `https://idp-admin.veyviz.com/...` routes to the deny/API backend while Cloud Armor is disabled
 - `edge_cloud_armor_enabled=true` is allowed only with a non-empty `edge_idp_admin_allowed_cidrs`
 - private admin access is Helm-owned:
@@ -205,12 +209,12 @@ Kubernetes credentials and opens a temporary tunnel from your workstation to the
 Keycloak Service.
 
 ```powershell
-gcloud config set project surveillance-demo-490508
-gcloud container clusters get-credentials veyviz-gke-prod-asia-south1 `
+gcloud config set project vevyiz-tenants
+gcloud container clusters get-credentials vevyiz-tenants-gke-asia-south1 `
   --region asia-south1 `
-  --project surveillance-demo-490508
+  --project vevyiz-tenants
 
-kubectl -n veyviz-prod port-forward svc/keycloak 18080:8080
+kubectl -n vevyiz-tenants port-forward svc/keycloak 18080:8080
 ```
 
 Then open:
@@ -222,7 +226,7 @@ http://127.0.0.1:18080/keycloak/admin/master/console/
 Fetch the admin username:
 
 ```powershell
-$u = kubectl -n veyviz-prod get secret keycloak-runtime-secrets `
+$u = kubectl -n vevyiz-tenants get secret keycloak-runtime-secrets `
   -o jsonpath="{.data.KEYCLOAK_ADMIN}"
 [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($u))
 ```
@@ -230,7 +234,7 @@ $u = kubectl -n veyviz-prod get secret keycloak-runtime-secrets `
 Copy the admin password to the clipboard without printing it:
 
 ```powershell
-$p = kubectl -n veyviz-prod get secret keycloak-runtime-secrets `
+$p = kubectl -n vevyiz-tenants get secret keycloak-runtime-secrets `
   -o jsonpath="{.data.KEYCLOAK_ADMIN_PASSWORD}"
 [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($p)) | Set-Clipboard
 ```
@@ -238,7 +242,7 @@ $p = kubectl -n veyviz-prod get secret keycloak-runtime-secrets `
 ### Minimum access needed for the operator workstation
 
 The workstation identity that runs Helm or port-forward must be allowed to read
-the GKE cluster and the `veyviz-prod` namespace. For the current project, these
+the GKE cluster and the `vevyiz-tenants` namespace. For the current project, these
 are the practical minimums:
 
 ```text
@@ -256,37 +260,38 @@ Helm deploy RBAC:
 - create/update/delete the chart-owned resources being deployed
 ```
 
-If an admin wants to grant only temporary port-forward access, they can apply a
-namespace-scoped Role/RoleBinding like this:
+The following Role/RoleBinding commands are a historical access-policy example,
+not a production mutation procedure. Production RBAC changes must be reviewed
+and delivered through the Terraform/Helm path:
 
 ```powershell
-kubectl -n veyviz-prod create role keycloak-port-forwarder `
+kubectl -n vevyiz-tenants create role keycloak-port-forwarder `
   --verb=get --resource=services,pods
-kubectl -n veyviz-prod create role keycloak-port-forward-secret-reader `
+kubectl -n vevyiz-tenants create role keycloak-port-forward-secret-reader `
   --verb=get --resource=secrets
-kubectl -n veyviz-prod create role keycloak-port-forward-session `
+kubectl -n vevyiz-tenants create role keycloak-port-forward-session `
   --verb=create --resource=pods/portforward
 
-kubectl -n veyviz-prod create rolebinding rahul-keycloak-port-forward `
+kubectl -n vevyiz-tenants create rolebinding rahul-keycloak-port-forward `
   --role=keycloak-port-forwarder `
   --user=<operator-google-email>
-kubectl -n veyviz-prod create rolebinding rahul-keycloak-port-forward-secret-reader `
+kubectl -n vevyiz-tenants create rolebinding rahul-keycloak-port-forward-secret-reader `
   --role=keycloak-port-forward-secret-reader `
   --user=<operator-google-email>
-kubectl -n veyviz-prod create rolebinding rahul-keycloak-port-forward-session `
+kubectl -n vevyiz-tenants create rolebinding rahul-keycloak-port-forward-session `
   --role=keycloak-port-forward-session `
   --user=<operator-google-email>
 ```
 
 For day-to-day operations, prefer a named Google Group such as
-`gke-veyviz-prod-operators@...` instead of binding one personal account.
+`gke-vevyiz-tenants-operators@...` instead of binding one personal account.
 
 Do not enable public `idp-admin` routing without an outer admin gate. The
 selected GKE path is Google IAP:
 
 ```text
 edge_idp_admin_access_mode = iap
-edge_idp_admin_iap_members = ["group:veyviz-prod-operators@example.com"]
+edge_idp_admin_iap_members = ["group:vevyiz-tenants-operators@example.com"]
 ```
 
 Cloud Armor can be added later as a WAF/rate-limit layer, but it is no longer
@@ -364,15 +369,15 @@ Expected:
 GKE no-quota public edge:
 
 ```bash
-curl -sSI "https://hub.veyviz.com/keycloak/admin/master/console/" | head -n 8
-curl -sSI "https://hub.veyviz.com/keycloak/realms/master/.well-known/openid-configuration" | head -n 8
+curl -sSI "https://app.veyviz.com/keycloak/admin/master/console/" | head -n 8
+curl -sSI "https://app.veyviz.com/keycloak/realms/master/.well-known/openid-configuration" | head -n 8
 curl -sSI "https://idp-admin.veyviz.com/keycloak/admin/master/console/" | head -n 8
 ```
 
 Expected:
 
-- hub admin paths return `403` or `404`
-- hub master-realm paths return `403` or `404`
+- app admin paths return `403` or `404`
+- app master-realm paths return `403` or `404`
 - `idp-admin` returns `403` or `404` while Cloud Armor is disabled
 
 ## Notes

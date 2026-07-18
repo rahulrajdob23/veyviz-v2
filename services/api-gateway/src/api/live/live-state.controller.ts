@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { LiveStateService } from './live-state.service';
 import { IdSchema, LiveStatusSchema, type LiveStatus } from '@veyviz/shared';
-import { InternalServiceGuard } from '../../auth/internal-service.guard';
+import { LiveTranscoderInternalGuard } from '../../auth/live-transcoder-internal.guard';
 import { Tenant } from '../../auth/tenant.decorator';
 
 const CONNECTOR_LIVE_STATUS_ALIASES: Record<string, LiveStatus> = {
@@ -73,7 +73,7 @@ export class LiveStateController {
   constructor(private readonly liveStateService: LiveStateService) {}
 
   @Post('/upsert')
-  @UseGuards(InternalServiceGuard)
+  @UseGuards(LiveTranscoderInternalGuard)
   async upsert(
     @Body(new ZodValidationPipe(UpsertLiveStateSchema))
     body: UpsertLiveStateInput,

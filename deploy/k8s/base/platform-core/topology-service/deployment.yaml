@@ -55,12 +55,18 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace
-            - name: MONGO_URI_FILE
+            - name: TOPOLOGY_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: REDIS_URL_FILE
               value: /run/secrets/veyviz/REDIS_URL
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: RUNTIME_CONFIG_INTERNAL_TOKEN_FILE
+              value: /run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN
             - name: SERVICE_CLIENT_CA_CERT_PATH
               value: /run/secrets/veyviz/SERVICE_CLIENT_CA_CERT
             - name: SERVICE_CLIENT_CA_KEY_PATH

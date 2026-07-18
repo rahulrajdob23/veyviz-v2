@@ -36,13 +36,14 @@ describe('AnalyticsHealthController', () => {
         'analytics-runtime-loaded',
         'analytics-private-db-config-present',
         'dashboard-read-model-owned-by-analytics-core',
-        'topology-dashboard-command-names-preserved',
+        'analytics-owns-dashboard-heartbeat-live-read-models',
       ]),
     );
   });
 
   it('warns when the private DB metadata is not yet configured', () => {
     delete process.env.ANALYTICS_MONGO_DB;
+    process.env.MONGO_DB = 'veyviz_analytics';
     delete process.env.ANALYTICS_MONGO_USER;
     delete process.env.DASHBOARD_READ_MODEL_TRAFFIC_SWITCHED;
 

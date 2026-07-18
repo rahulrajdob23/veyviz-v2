@@ -1540,20 +1540,29 @@ This section groups the current real permission keys used by the API gateway.
    - meaning: read leaderboard-style ranking panels
    - example: open top-performing area ranking
 10. `analytics.hot_cold_zones.read`
-   - meaning: read hot/cold zone analytics
-   - example: show the heat-style zone card section
+
+- meaning: read hot/cold zone analytics
+- example: show the heat-style zone card section
+
 11. `analytics.conversion.read`
-   - meaning: read conversion-style analytics
-   - example: show passage-to-entry conversion widgets
+
+- meaning: read conversion-style analytics
+- example: show passage-to-entry conversion widgets
+
 12. `analytics.directory.read`
-   - meaning: read analytics directory/listing views
-   - example: list analytic objects in directory section
+
+- meaning: read analytics directory/listing views
+- example: list analytic objects in directory section
+
 13. `analytics.perimeters.delete`
-   - meaning: delete perimeter analytics objects
-   - example: remove a saved perimeter definition
+
+- meaning: delete perimeter analytics objects
+- example: remove a saved perimeter definition
+
 14. `analytics.camera_resets.execute`
-   - meaning: perform analytics reset-style operation against a camera context
-   - example: reset camera-linked analytics state
+
+- meaning: perform analytics reset-style operation against a camera context
+- example: reset camera-linked analytics state
 
 ### 32.4 Camera and live permissions
 
@@ -2215,7 +2224,7 @@ ACL SETUSER analytics_svc on >replace-with-strong-secret ~analytics:* +get +set 
 Then give each service its own URL, for example:
 
 ```text
-redis://topology_svc:replace-with-strong-secret@redis:6379/0
+rediss://<redis-username>:<one-time-password>@redis:6379/0
 ```
 
 ### 38.5 How to move this repo toward that model

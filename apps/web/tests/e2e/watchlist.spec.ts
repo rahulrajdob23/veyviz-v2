@@ -40,6 +40,64 @@ test.describe('Watchlist responsive workspace', () => {
     await expect(page.getByTestId('forensics-selected-person-person-1')).toBeVisible();
   });
 
+  test('person context lists all match evidence and opens alert media details', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockForensicsApis(page, {
+      watchlistMatches: [
+        {
+          id: 'alert-watchlist-1',
+          personId: 'person-1',
+          cameraId: 'cam-entrance',
+          cameraName: 'Entrance Camera',
+          site: 'HQ Entrance',
+          ts: '2026-04-18T02:18:00.000Z',
+          similarity: 0.94,
+        },
+        {
+          id: 'alert-watchlist-2',
+          personId: 'person-1',
+          cameraId: 'cam-lobby',
+          cameraName: 'Lobby Camera',
+          site: 'HQ Lobby',
+          ts: '2026-04-18T02:12:00.000Z',
+          similarity: 0.91,
+        },
+      ],
+    });
+    await page.route('**/web-api/media/alerts/alert-watchlist-1/preview', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
+          'base64',
+        ),
+      });
+    });
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('watchlist-person-row-person-1').click();
+
+    await expect(page.getByTestId('watchlist-person-context')).toBeVisible();
+    await expect(page.getByTestId('watchlist-person-context')).toContainText('All match entries');
+    await expect(page.getByTestId('watchlist-person-match-alert-watchlist-1')).toContainText(
+      'Entrance Camera',
+    );
+    await page.getByTestId('watchlist-person-match-alert-watchlist-1').click();
+
+    await expect(page.getByTestId('watchlist-match-context')).toBeVisible();
+    await expect(page.getByTestId('watchlist-match-context')).toContainText('Entrance Camera');
+    await expect(page.getByTestId('watchlist-match-evidence-image')).toHaveAttribute(
+      'src',
+      '/web-api/media/alerts/alert-watchlist-1/preview',
+    );
+    await expect(page.getByRole('link', { name: 'Open linked alert' })).toHaveAttribute(
+      'href',
+      /\/alerts\?alertId=alert-watchlist-1$/,
+    );
+  });
+
   test('keeps alert policy reachable when no people are configured', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockForensicsApis(page, {

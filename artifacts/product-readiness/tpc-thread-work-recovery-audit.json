@@ -1,0 +1,214 @@
+{
+  "generatedAt": "2026-07-09T00:00:00+05:30",
+  "currentBranch": "codex/product-readiness-integration",
+  "currentHead": "bb7fd0336fb73c16228ff13ff17f78012c92c11e",
+  "tpcBaseBranch": "origin/codex/prd-final-production-closure",
+  "tpcBaseHead": "ef21fd4165b5d17539494721a92dc8ef3bfb92ff",
+  "approvedEnvironment": "vevyiz-tenants",
+  "forbiddenEnvironment": "surveillance-demo-490508",
+  "tpcScaffoldCreated": true,
+  "tpcBranches": [
+    "codex/tpc-delivery-closeout",
+    "codex/tpc-ledger-closeout",
+    "codex/tpc-native-lpr-closeout",
+    "codex/tpc-gateway-contracts-closeout",
+    "codex/tpc-observability-db-closeout",
+    "codex/tpc-live-uat-closeout",
+    "codex/tpc-provider-canaries-closeout",
+    "codex/tpc-deployment-closeout",
+    "codex/tpc-recordings-routing-fix",
+    "codex/tpc-product-stream-diagnostics",
+    "codex/tpc-service-client-hdai-proof",
+    "codex/tpc-live-tab-sd-proof",
+    "codex/tpc-simultaneous-sd-hdai-proof",
+    "codex/tpc-rpi-edge-plan",
+    "codex/tpc-rpi-publisher-inventory",
+    "codex/tpc-rpi-publisher-watchdog",
+    "codex/tpc-rpi-stream-diagnostics",
+    "codex/tpc-rpi-product-e2e-proof",
+    "codex/tpc-final-integration"
+  ],
+  "recoveryItems": [
+    {
+      "work": "Durable notification/report delivery source",
+      "sources": ["codex/fpc-delivery-outbox", "codex/fpc-delivery-runtime"],
+      "targetLane": "codex/tpc-delivery-closeout",
+      "classification": "CHERRY_PICK",
+      "requiredProof": ["provider ids", "retry/resend", "180-day TTL audit", "tenant isolation"]
+    },
+    {
+      "work": "Operations Ledger durable outbox/replay",
+      "sources": ["codex/fpc-ledger-transport", "codex/fpc-ledger-runtime"],
+      "targetLane": "codex/tpc-ledger-closeout",
+      "classification": "CHERRY_PICK",
+      "requiredProof": ["idempotency", "dead letter", "stale calibration", "queue breach", "LPR decision", "tenant isolation"]
+    },
+    {
+      "work": "Native LPR authority",
+      "sources": ["codex/fpc-native-lpr-authority", "codex/fpc-native-lpr-cutover"],
+      "targetLane": "codex/tpc-native-lpr-closeout",
+      "classification": "CHERRY_PICK",
+      "requiredProof": ["Helm flag", "parity", "rollback", "tenant isolation"]
+    },
+    {
+      "work": "API Gateway contracts and thinning risk",
+      "sources": ["codex/fpc-api-gateway-contracts", "codex/fpc-api-contracts"],
+      "targetLane": "codex/tpc-gateway-contracts-closeout",
+      "classification": "CHERRY_PICK",
+      "requiredProof": ["critical schemas", "timeouts", "route stability", "service-owned facades where required"]
+    },
+    {
+      "work": "Observability and DB ownership",
+      "sources": ["codex/fpc-observability", "codex/fpc-observability-db", "codex/fpc-db-ownership", "codex/fpc-ops-proof"],
+      "targetLane": "codex/tpc-observability-db-closeout",
+      "classification": "CHERRY_PICK",
+      "requiredProof": ["runtime metrics", "redaction", "least privilege", "backup restore"]
+    },
+    {
+      "work": "Full live UAT",
+      "sources": ["codex/fpc-live-uat", "codex/fpc-full-uat-proof"],
+      "targetLane": "codex/tpc-live-uat-closeout",
+      "classification": "CHERRY_PICK",
+      "requiredProof": ["KGF", "Pukalakkatt", "no cross-tenant leakage", "reports", "media"]
+    },
+    {
+      "work": "Provider canaries",
+      "sources": ["codex/fpc-provider-canaries", "artifacts/provider-canaries"],
+      "targetLane": "codex/tpc-provider-canaries-closeout",
+      "classification": "CHERRY_PICK",
+      "requiredProof": ["email", "AiSensy WhatsApp", "report SMTP", "Redis", "GCS", "webhook where configured"]
+    },
+    {
+      "work": "Cloud Build/Terraform/Helm evidence",
+      "sources": ["codex/fpc-cloudbuild-digests", "codex/fpc-terraform-helm-deploy", "codex/fpc-deploy"],
+      "targetLane": "codex/tpc-deployment-closeout",
+      "classification": "CHERRY_PICK",
+      "requiredProof": ["Cloud Build digests", "Terraform plan/apply if approved", "Helm digest pins", "rollback command"]
+    },
+    {
+      "work": "Alert and recording media UX/routing",
+      "sources": ["current dirty worktree", "deploy-web-alert-media-*", "deploy-web-recordings-*", "deploy-recordings-rpc404-*", "deploy-recording-thumbnails-*", "deploy-media-pins-*"],
+      "targetLane": "codex/tpc-recordings-routing-fix",
+      "classification": "PORT_MANUALLY",
+      "requiredProof": ["alert image modal", "alert video modal", "recording proxy", "thumbnail", "no signed-read exposure"]
+    },
+    {
+      "work": "Product stream diagnostics",
+      "sources": ["current dirty worktree", "existing media/stream artifacts"],
+      "targetLane": "codex/tpc-product-stream-diagnostics",
+      "classification": "PORT_MANUALLY",
+      "requiredProof": ["auth_failed", "ticket_failed", "publisher_absent", "stream_source_offline", "media_server_unavailable"]
+    },
+    {
+      "work": "Service-client hd_ai stream proof",
+      "sources": ["existing service-client proof artifacts"],
+      "targetLane": "codex/tpc-service-client-hdai-proof",
+      "classification": "PORT_MANUALLY",
+      "requiredProof": ["hd_ai read", "wrong tenant denied", "publisher state"]
+    },
+    {
+      "work": "Browser Live tab sd proof",
+      "sources": ["existing live proof artifacts"],
+      "targetLane": "codex/tpc-live-tab-sd-proof",
+      "classification": "PORT_MANUALLY",
+      "requiredProof": ["sd read", "scoped user allowed", "unscoped denied"]
+    },
+    {
+      "work": "Simultaneous sd and hd_ai proof",
+      "sources": [],
+      "targetLane": "codex/tpc-simultaneous-sd-hdai-proof",
+      "classification": "PORT_MANUALLY",
+      "requiredProof": ["five cameras", "both variants", "disconnect classification"]
+    },
+    {
+      "work": "RPI edge connector RCA",
+      "sources": [],
+      "targetLane": "codex/tpc-rpi-*",
+      "classification": "PORT_MANUALLY",
+      "requiredProof": ["inventory", "watchdog", "resource load", "temperature", "product e2e"]
+    },
+    {
+      "work": "Vendor guide, watchlist evidence, RCA updates",
+      "sources": ["current dirty worktree"],
+      "targetLane": "multiple",
+      "classification": "PORT_MANUALLY",
+      "requiredProof": ["vendor contract tests", "watchlist match evidence", "RCA updated"]
+    },
+    {
+      "work": "Architecture risk inventories",
+      "sources": ["docs/architecture"],
+      "targetLane": "multiple",
+      "classification": "MERGE_AS_IS",
+      "requiredProof": ["implementation or exact blocker per production gate"]
+    }
+  ],
+  "dirtyFilesToPreserve": [
+    ".codex/config.toml",
+    "apps/web/app/[locale]/alerts/page.tsx",
+    "apps/web/components/watchlist/watchlist-workspace.tsx",
+    "apps/web/tests/e2e/alerts-media-dialog.spec.ts",
+    "apps/web/tests/e2e/watchlist.spec.ts",
+    "context/CURRENT_TASK.md",
+    "docs/architecture/product-readiness-rca-vendor-redis-tenant-proof.md",
+    "docs/external-service-ingest-guide.md",
+    "docs/external-service-ingest-spec.md",
+    "docs/gke-ai-service-integration-bible.md",
+    "docs/vendor/veyviz-ai-service-recovery-handoff.md",
+    "docs/vendor/veyviz-service-client-vendor-integration-bible-v1.md",
+    "docs/vendor/veyviz-vendor-service-client-return-checklist-v1.md",
+    "libs/shared/src/types.ts",
+    "services/alerts/src/alert-idempotency.spec.ts",
+    "services/alerts/src/app.service.ts",
+    "services/api-gateway/src/api/media/media.service.spec.ts",
+    "services/api-gateway/src/api/media/media.service.ts",
+    "services/api-gateway/src/dto/media.dto.ts",
+    "services/recordings/src/services/recordings.service.spec.ts",
+    "services/recordings/src/services/recordings.service.ts",
+    "services/topology/src/services/live-state.service.spec.ts",
+    "services/topology/src/services/live-state.service.ts",
+    "services/watchlist/src/dto/watchlist.dto.ts",
+    "services/watchlist/src/services/watchlist.store.spec.ts",
+    "services/watchlist/src/services/watchlist.store.ts",
+    "tools/quality/vendor-bible-contract.test.mjs",
+    "docs/product-readiness/product-contract-chain-repair-proof-20260709.md"
+  ],
+  "staleGuidance": [
+    {
+      "files": ["context/PROJECT.md", "context/RUNBOOK.md", "context/DECISIONS.md"],
+      "issue": "These files still describe VM/Compose production defaults. TPC production closure must use vevyiz-tenants GKE, Terraform, Helm, and Cloud Build."
+    }
+  ],
+  "knownBlockers": [
+    {
+      "id": "TPC_LANES_NOT_INTEGRATED",
+      "owner": "Product engineering",
+      "evidence": "All TPC branches currently start at ef21fd41 and have not been merged into codex/tpc-final-integration.",
+      "nextAction": "Cherry-pick or port recovered work into each lane, run tests, then merge verified lanes."
+    },
+    {
+      "id": "CURRENT_DIRTY_WORK_NOT_RECONCILED",
+      "owner": "Product engineering",
+      "evidence": "Current product-readiness-integration has dirty media/watchlist/vendor/contract changes.",
+      "nextAction": "Port these changes into TPC lanes before final integration."
+    },
+    {
+      "id": "FINAL_PROOF_STILL_NO_GO",
+      "owner": "Product engineering and operators",
+      "evidence": "Existing final proof artifacts preserve NO_GO state.",
+      "nextAction": "Close or block each TPC gate with evidence."
+    },
+    {
+      "id": "WEBHOOK_RECEIVER_NOT_ACCEPTING",
+      "owner": "Receiver service owner",
+      "evidence": "Watchlist signature and topology auth were not accepted in previous live proof.",
+      "nextAction": "Keep paused unless receiver is configured; record blocker if still rejected."
+    },
+    {
+      "id": "RPI_SD_HDAI_PROOF_PENDING",
+      "owner": "Edge/product engineering",
+      "evidence": "No complete five-camera simultaneous sd and hd_ai proof exists in TPC lanes.",
+      "nextAction": "Run edge inventory/load proof and product stream proof."
+    }
+  ],
+  "finalDecisionAtRecoveryStart": "NO_GO"
+}

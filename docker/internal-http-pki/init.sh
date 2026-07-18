@@ -71,6 +71,7 @@ issue_server_cert "api-gateway-alerts" "api-gateway-alerts" "DNS:api-gateway-ale
 issue_server_cert "alerts-service" "alerts-service" "DNS:alerts-service,DNS:localhost,IP:127.0.0.1"
 issue_server_cert "topology-service" "topology-service" "DNS:topology-service,DNS:localhost,IP:127.0.0.1"
 issue_server_cert "recordings-service" "recordings-service" "DNS:recordings-service,DNS:localhost,IP:127.0.0.1"
+issue_server_cert "mobile-experience-service" "mobile-experience-service" "DNS:mobile-experience-service,DNS:localhost,IP:127.0.0.1"
 issue_server_cert "watchlist-service" "watchlist-service" "DNS:watchlist-service,DNS:localhost,IP:127.0.0.1"
 issue_server_cert "reports-service" "reports-service" "DNS:reports-service,DNS:localhost,IP:127.0.0.1"
 issue_server_cert "analytics-service" "analytics-service" "DNS:analytics-service,DNS:localhost,IP:127.0.0.1"
@@ -114,6 +115,7 @@ chmod 640 \
   "$PKI_DIR/alerts-service.key" \
   "$PKI_DIR/topology-service.key" \
   "$PKI_DIR/recordings-service.key" \
+  "$PKI_DIR/mobile-experience-service.key" \
   "$PKI_DIR/watchlist-service.key" \
   "$PKI_DIR/reports-service.key" \
   "$PKI_DIR/analytics-service.key" \
@@ -136,6 +138,7 @@ chmod 644 \
   "$PKI_DIR/alerts-service.crt" \
   "$PKI_DIR/topology-service.crt" \
   "$PKI_DIR/recordings-service.crt" \
+  "$PKI_DIR/mobile-experience-service.crt" \
   "$PKI_DIR/watchlist-service.crt" \
   "$PKI_DIR/reports-service.crt" \
   "$PKI_DIR/analytics-service.crt" \

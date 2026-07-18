@@ -1,0 +1,17 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _TAG: manual
+
+options:
+  requestedVerifyOption: VERIFIED
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: iam-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      ['build', '-f', 'services/iam/Dockerfile', '-t', '${_REGISTRY}/iam-service:${_TAG}', '.']
+
+images:
+  - ${_REGISTRY}/iam-service:${_TAG}

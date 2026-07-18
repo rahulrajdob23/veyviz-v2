@@ -1,27 +1,14 @@
 import { readFileSync } from 'node:fs';
+import type { Db } from 'mongodb';
 import type { RuntimeConfigTopologySnapshot } from '@veyviz/runtime-config';
+import { MongoRuntimeConfigAuthorityStore } from './authority-store';
 
 export interface RuntimeConfigTopologySource {
   loadSnapshot(): Promise<RuntimeConfigTopologySnapshot>;
 }
 
-export interface RuntimeConfigMongoCursor<T> {
-  toArray(): Promise<T[]>;
-}
-
-export interface RuntimeConfigMongoCollection<T = Record<string, unknown>> {
-  find(
-    filter?: Record<string, unknown>,
-    options?: { projection?: Record<string, number> },
-  ): RuntimeConfigMongoCursor<T>;
-}
-
-export interface RuntimeConfigMongoDatabase {
-  collection<T = Record<string, unknown>>(name: string): RuntimeConfigMongoCollection<T>;
-}
-
 export interface RuntimeConfigMongoClient {
-  db(name?: string): RuntimeConfigMongoDatabase;
+  db(name?: string): Db;
   connect(): Promise<RuntimeConfigMongoClient>;
   close(): Promise<void>;
 }
@@ -34,6 +21,7 @@ export interface CreateMongoRuntimeConfigTopologySourceInput {
 
 export interface RuntimeConfigTopologySourceHandle {
   source: RuntimeConfigTopologySource;
+  authority: MongoRuntimeConfigAuthorityStore;
   close(): Promise<void>;
 }
 
@@ -52,8 +40,7 @@ function cleanSecretValue(value: string | undefined | null) {
 }
 
 export function resolveMongoUriFromEnv(env: NodeJS.ProcessEnv = process.env) {
-  const filePath =
-    cleanSecretValue(env.RUNTIME_CONFIG_MONGO_URI_FILE) ?? cleanSecretValue(env.MONGO_URI_FILE);
+  const filePath = cleanSecretValue(env.RUNTIME_CONFIG_MONGO_URI_FILE);
   if (filePath) {
     const fileValue = cleanSecretValue(readFileSync(filePath, 'utf8'));
     if (fileValue) {
@@ -61,16 +48,20 @@ export function resolveMongoUriFromEnv(env: NodeJS.ProcessEnv = process.env) {
     }
   }
 
-  return (
-    cleanSecretValue(env.RUNTIME_CONFIG_MONGO_URI) ??
-    cleanSecretValue(env.MONGO_URI) ??
-    DEFAULT_RUNTIME_CONFIG_MONGO_URI
-  );
+  const inlineUri = cleanSecretValue(env.RUNTIME_CONFIG_MONGO_URI);
+  if (inlineUri) {
+    return inlineUri;
+  }
+  if (cleanSecretValue(env.NODE_ENV)?.toLowerCase() === 'production') {
+    throw new Error(
+      'Runtime Config Mongo authority is missing. Set RUNTIME_CONFIG_MONGO_URI_FILE or RUNTIME_CONFIG_MONGO_URI. Generic Mongo fallback is forbidden in production.',
+    );
+  }
+  return DEFAULT_RUNTIME_CONFIG_MONGO_URI;
 }
 
 export function resolveMongoDbNameFromEnv(mongoUri: string, env: NodeJS.ProcessEnv = process.env) {
-  const explicitDbName =
-    cleanSecretValue(env.RUNTIME_CONFIG_MONGO_DB) ?? cleanSecretValue(env.MONGO_DB);
+  const explicitDbName = cleanSecretValue(env.RUNTIME_CONFIG_MONGO_DB);
   if (explicitDbName) {
     return explicitDbName;
   }
@@ -100,49 +91,14 @@ export class EmptyRuntimeConfigTopologySource implements RuntimeConfigTopologySo
 }
 
 export class MongoRuntimeConfigTopologySource implements RuntimeConfigTopologySource {
-  constructor(private readonly db: RuntimeConfigMongoDatabase) {}
+  private readonly authority: MongoRuntimeConfigAuthorityStore;
+
+  constructor(db: Db) {
+    this.authority = new MongoRuntimeConfigAuthorityStore(db);
+  }
 
   async loadSnapshot(): Promise<RuntimeConfigTopologySnapshot> {
-    const [devices, agentBindings, cameraBindings, cameras] = await Promise.all([
-      this.db
-        .collection('devices')
-        .find(
-          { status: { $ne: 'revoked' } },
-          { projection: { tenantId: 1, deviceId: 1, mqttIdentityEnabled: 1 } },
-        )
-        .toArray(),
-      this.db
-        .collection('device_agent_bindings')
-        .find({}, { projection: { tenantId: 1, deviceId: 1, agentId: 1 } })
-        .toArray(),
-      this.db
-        .collection('device_camera_bindings')
-        .find({}, { projection: { tenantId: 1, deviceId: 1, cameraId: 1, agentId: 1, siteId: 1 } })
-        .toArray(),
-      this.db
-        .collection('cameras')
-        .find(
-          {},
-          {
-            projection: {
-              tenantId: 1,
-              id: 1,
-              cameraId: 1,
-              agentId: 1,
-              permitted: 1,
-              streamPolicy: 1,
-            },
-          },
-        )
-        .toArray(),
-    ]);
-
-    return {
-      devices,
-      agentBindings,
-      cameraBindings,
-      cameras,
-    };
+    return this.authority.loadSnapshot();
   }
 }
 
@@ -159,9 +115,13 @@ export async function createMongoRuntimeConfigTopologySource({
   const { MongoClient } = await importMongoClient();
   const client = new MongoClient(mongoUri);
   await client.connect();
+  const db = client.db(mongoDbName);
+  const authority = new MongoRuntimeConfigAuthorityStore(db);
+  await authority.initialize();
 
   return {
-    source: new MongoRuntimeConfigTopologySource(client.db(mongoDbName)),
+    source: authority,
+    authority,
     close: () => client.close(),
   };
 }

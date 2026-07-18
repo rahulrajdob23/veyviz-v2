@@ -9,6 +9,18 @@ import {
   runtimeConfigHash,
 } from '../dist/index.js';
 
+const BRIDGE_BASELINE_RULES = [
+  'topic read tenants/+/agents/+/heartbeats',
+  'topic read tenants/+/agents/+/cameras/+/state',
+  'topic read tenants/+/agents/+/cameras/+/proc/state',
+  'topic read tenants/+/agents/+/cameras/+/sd/frame',
+];
+
+function rulesForUser(text, username) {
+  const section = text.split(`user ${username}\n`)[1]?.split('\nuser ')[0] ?? '';
+  return section.split('\n').filter((line) => line.startsWith('topic '));
+}
+
 test('renderMqttAclDocument emits deterministic device and internal ACL rules', () => {
   const topology = {
     devices: [{ tenantId: ' demo ', deviceId: 'device-a', mqttIdentityEnabled: true }],
@@ -33,6 +45,11 @@ test('renderMqttAclDocument emits deterministic device and internal ACL rules', 
   assert.match(first.text, /user veyviz-processor/);
   assert.match(
     first.text,
+    /user veyviz-signaling[\s\S]*topic write tenants\/demo\/agents\/agent-1\/cameras\/cam-1\/control/,
+    'signaling can send a viewer-HD control command only to a concrete mapped camera',
+  );
+  assert.match(
+    first.text,
     /topic read tenants\/demo\/agents\/agent-1\/cameras\/cam-1\/proc\/state/,
     'bridge can subscribe to scoped processor state telemetry after topology loads',
   );
@@ -40,6 +57,22 @@ test('renderMqttAclDocument emits deterministic device and internal ACL rules', 
     first.text,
     /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/proc\/state/,
     'bridge keeps a tenant-prefixed wildcard read subscription because the MQTT client subscribes centrally',
+  );
+  assert.deepEqual(
+    rulesForUser(first.text, 'veyviz-bridge').filter((rule) => rule.includes(' tenants/+')),
+    BRIDGE_BASELINE_RULES,
+  );
+  const topologyScopedWrites = rulesForUser(first.text, 'veyviz-bridge').filter((rule) =>
+    rule.startsWith('topic write '),
+  );
+  assert.ok(topologyScopedWrites.length > 0);
+  assert.equal(
+    topologyScopedWrites.every(
+      (rule) =>
+        !rule.includes('+') && rule.startsWith('topic write tenants/demo/agents/agent-1/cameras/'),
+    ),
+    true,
+    'bridge writes remain topology-scoped to concrete cameras',
   );
   assert.doesNotMatch(first.text, /topic write tenants\/\+/);
   assert.doesNotMatch(first.text, /topic (?:read|write) agents\//);
@@ -62,6 +95,27 @@ test('renderMqttAclDocument rejects duplicate device principals across tenants',
   );
 });
 
+test('renderMqttAclDocument grants Signaling from an active device camera binding without inventory projection', () => {
+  const result = renderMqttAclDocument({
+    devices: [{ tenantId: 'tenant-a', deviceId: 'device-a', mqttIdentityEnabled: true }],
+    cameraBindings: [
+      {
+        tenantId: 'tenant-a',
+        deviceId: 'device-a',
+        agentId: 'agent-a',
+        cameraId: 'cam-a',
+      },
+    ],
+    cameras: [],
+  });
+
+  assert.match(
+    result.text,
+    /user veyviz-signaling[\s\S]*topic write tenants\/tenant-a\/agents\/agent-a\/cameras\/cam-a\/control/,
+  );
+  assert.doesNotMatch(result.text, /topic write tenants\/\+/);
+});
+
 test('renderMqttAclDocument never emits tenantless or wildcard-write legacy topics', () => {
   const result = renderMqttAclDocument(
     { cameras: [{ tenantId: 'demo', id: 'camera-1', cameraId: 'cam-1', agentId: 'agent-1' }] },
@@ -75,12 +129,16 @@ test('renderMqttAclDocument never emits tenantless or wildcard-write legacy topi
   assert.doesNotMatch(result.text, /topic (?:read|write) ai\//);
 });
 
-test('renderMqttAclDocument fails closed for internal users without scoped topology', () => {
+test('renderMqttAclDocument emits only bridge baseline reads without scoped topology', () => {
   const result = renderMqttAclDocument({});
 
   assert.match(result.text, /user veyviz-bridge/);
-  assert.match(result.text, /# no internal service topics generated for this identity/);
-  assert.doesNotMatch(result.text, /tenants\/\+/);
+  assert.deepEqual(rulesForUser(result.text, 'veyviz-bridge'), BRIDGE_BASELINE_RULES);
+  assert.equal(
+    result.summary.find((entry) => entry.principal === 'veyviz-bridge')?.topics,
+    BRIDGE_BASELINE_RULES.length,
+  );
+  assert.doesNotMatch(result.text, /topic write tenants\/\+/);
   assert.doesNotMatch(result.text, /topic (?:read|write) agents\//);
 });
 

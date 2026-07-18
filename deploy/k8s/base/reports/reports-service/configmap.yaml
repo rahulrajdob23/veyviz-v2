@@ -21,10 +21,10 @@ data:
   MONGO_ENDPOINT_REF: reports-mongodb
   MONGO_HOST: <reports-mongodb-host>
   MONGO_PORT: <reports-mongodb-port>
-  MONGO_DB: <reports-mongodb-database>
-  MONGO_DATABASE: <reports-mongodb-database>
+  REPORTS_MONGO_DB: <reports-mongodb-database>
   MONGO_TLS_MODE: <reports-mongodb-tls-mode>
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
+  NOTIFICATION_DELIVERY_RETENTION_DAYS: '180'
   REPORT_SETTINGS_AUTHORITY: managed-mongodb
   REPORT_SOURCE_READ_AUTHORITY: managed-mongodb
   REPORT_OBJECT_POINTER_AUTHORITY: managed-mongodb

@@ -36,14 +36,19 @@ export class ForensicsController {
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Start a tenant-scoped forensics search' })
   @ApiOkResponse({ type: ForensicsSearchStatusDto })
-  startSearch(
+  async startSearch(
     @Body(new ZodValidationPipe(ForensicsSearchRequestSchema))
     body: ForensicsSearchRequestInput,
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
-    return this.forensicsService.startSearch(body, tenantId, req.user, sourceIp);
+    return this.forensicsService.startSearch(
+      body,
+      tenantId,
+      req.user,
+      sourceIp,
+    );
   }
 
   @Get('searches/:id')
@@ -70,7 +75,7 @@ export class ForensicsController {
   @UseGuards(ForensicsClientPrincipalGuard)
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @ApiOperation({ summary: 'Accept processor callbacks forensics search jobs' })
-  handleWebhook(
+  async handleWebhook(
     @Body(new ZodValidationPipe(ForensicsCallbackSchema))
     body: ForensicsCallbackInput,
     @Tenant() tenantId: string,
@@ -89,8 +94,10 @@ export class ForensicsController {
   @RequirePermission('forensics.callbacks.write')
   @UseGuards(ForensicsClientPrincipalGuard)
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Accept processor callbacks for forensics search jobs' })
-  handleCallback(
+  @ApiOperation({
+    summary: 'Accept processor callbacks for forensics search jobs',
+  })
+  async handleCallback(
     @Body(new ZodValidationPipe(ForensicsCallbackSchema))
     body: ForensicsCallbackInput,
     @Tenant() tenantId: string,

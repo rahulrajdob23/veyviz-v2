@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { DEVICES_NAV_ACCESS, hasAccess } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useTranslations } from 'next-intl';
 
 type DeviceRow = {
   deviceId: string;
@@ -177,6 +178,7 @@ export default function DevicesPage() {
 }
 
 function AuthorizedDevicesPage() {
+  const t = useTranslations('settings.devices');
   const [rows, setRows] = useState<DeviceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -186,13 +188,16 @@ function AuthorizedDevicesPage() {
   const [csrDraft, setCsrDraft] = useState<CertificateDraft>(EMPTY_CERT);
   const [rotateDraft, setRotateDraft] = useState<CertificateDraft>(EMPTY_CERT);
   const [bootstrapDraft, setBootstrapDraft] = useState<BootstrapDraft>(EMPTY_BOOTSTRAP);
-  const [bootstrapPackage, setBootstrapPackage] =
-    useState<BootstrapPackageResponse['data'] | null>(null);
-  const [submitting, setSubmitting] =
-    useState<'enroll' | 'csr' | 'rotate' | 'bootstrap' | null>(null);
+  const [bootstrapPackage, setBootstrapPackage] = useState<BootstrapPackageResponse['data'] | null>(
+    null,
+  );
+  const [submitting, setSubmitting] = useState<'enroll' | 'csr' | 'rotate' | 'bootstrap' | null>(
+    null,
+  );
   const [downloadingDeviceId, setDownloadingDeviceId] = useState<string | null>(null);
-  const [deviceActionBusy, setDeviceActionBusy] =
-    useState<'revoke-cert' | 'delete-device' | null>(null);
+  const [deviceActionBusy, setDeviceActionBusy] = useState<'revoke-cert' | 'delete-device' | null>(
+    null,
+  );
 
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
   const [mappingsLoading, setMappingsLoading] = useState(false);
@@ -210,8 +215,7 @@ function AuthorizedDevicesPage() {
 
   const [resolveAgentId, setResolveAgentId] = useState('');
   const [resolveCameraId, setResolveCameraId] = useState('');
-  const [resolveResult, setResolveResult] =
-    useState<MappingResolveResponse['data'] | null>(null);
+  const [resolveResult, setResolveResult] = useState<MappingResolveResponse['data'] | null>(null);
   const [resolveLoading, setResolveLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -333,10 +337,7 @@ function AuthorizedDevicesPage() {
     }
   };
 
-  const submitMapping = async (
-    mode: string,
-    request: () => Promise<void>,
-  ) => {
+  const submitMapping = async (mode: string, request: () => Promise<void>) => {
     if (!selectedDeviceId) {
       setError('Select a device first');
       return;
@@ -442,6 +443,18 @@ function AuthorizedDevicesPage() {
     }
   };
 
+  const prepareEnrollmentPackage = (deviceId: string) => {
+    setSelectedDeviceId(deviceId);
+    setBootstrapDraft((prev) => ({ ...prev, deviceId }));
+    setBootstrapPackage(null);
+    setError(null);
+    requestAnimationFrame(() => {
+      document
+        .getElementById('device-enrollment-package')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
   const downloadTextFile = (
     filename: string,
     content: string,
@@ -462,12 +475,9 @@ function AuthorizedDevicesPage() {
     setDownloadingDeviceId(deviceId);
     setError(null);
     try {
-      const res = await fetch(
-        `${DEVICE_API_BASE}/${encodeURIComponent(deviceId)}/certificate`,
-        {
-          cache: 'no-store',
-        },
-      );
+      const res = await fetch(`${DEVICE_API_BASE}/${encodeURIComponent(deviceId)}/certificate`, {
+        cache: 'no-store',
+      });
       const parsed = (await parseResponseJson(res)) as ActiveCertificateResponse;
       if (!res.ok) {
         throw new Error(pretty(parsed));
@@ -534,10 +544,9 @@ function AuthorizedDevicesPage() {
     setDeviceActionBusy('delete-device');
     setError(null);
     try {
-      const res = await fetch(
-        `${DEVICE_API_BASE}/${encodeURIComponent(selectedDeviceId)}`,
-        { method: 'DELETE' },
-      );
+      const res = await fetch(`${DEVICE_API_BASE}/${encodeURIComponent(selectedDeviceId)}`, {
+        method: 'DELETE',
+      });
       const parsed = await parseResponseJson(res);
       if (!res.ok) {
         throw new Error(pretty(parsed));
@@ -652,12 +661,9 @@ function AuthorizedDevicesPage() {
       const params = new URLSearchParams();
       if (resolveAgentId.trim()) params.set('agentId', resolveAgentId.trim());
       if (resolveCameraId.trim()) params.set('cameraId', resolveCameraId.trim());
-      const res = await fetch(
-        `${DEVICE_API_BASE}/mappings/resolve?${params.toString()}`,
-        {
-          cache: 'no-store',
-        },
-      );
+      const res = await fetch(`${DEVICE_API_BASE}/mappings/resolve?${params.toString()}`, {
+        cache: 'no-store',
+      });
       const parsed = (await parseResponseJson(res)) as MappingResolveResponse;
       if (!res.ok) throw new Error(pretty(parsed));
       setResolveResult(parsed.data ?? null);
@@ -681,12 +687,13 @@ function AuthorizedDevicesPage() {
       <div className="bg-card rounded-xl border p-4">
         <h2 className="font-semibold">First-run bootstrap and manual fallback</h2>
         <p className="text-muted-foreground mt-1 text-sm">
-          Preferred path: enroll the device, generate one enrollment package below, embed that package into a locked
-          connector build, and let the connector create its own key, CSR, and first certificate on startup. Manual CSR
-          submission remains available only as an advanced recovery path.
+          Preferred path: enroll the device, generate one enrollment package below, embed that
+          package into a locked connector build, and let the connector create its own key, CSR, and
+          first certificate on startup. Manual CSR submission remains available only as an advanced
+          recovery path.
         </p>
         <pre className="bg-muted/30 mt-3 overflow-auto rounded-md p-3 text-xs">
-{`# Manual fallback only: generate a CSR on the device machine
+          {`# Manual fallback only: generate a CSR on the device machine
 openssl genrsa -out cam-gw-01.key 2048
 openssl req -new -key cam-gw-01.key -out cam-gw-01.csr \\
   -subj "/CN=cam-gw-01/O=Veyviz"
@@ -700,8 +707,8 @@ cat cam-gw-01.csr`}
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-4 lg:grid-cols-2">
-        <form onSubmit={onEnroll} className="bg-card rounded-xl border p-4 space-y-3">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
+        <form onSubmit={onEnroll} className="bg-card space-y-3 rounded-xl border p-4">
           <h2 className="font-semibold">Enroll Device</h2>
           <Input
             placeholder="deviceId (required)"
@@ -726,16 +733,12 @@ cat cam-gw-01.csr`}
           <Input
             placeholder="fingerprint (optional)"
             value={enrollDraft.fingerprint}
-            onChange={(e) =>
-              setEnrollDraft((prev) => ({ ...prev, fingerprint: e.target.value }))
-            }
+            onChange={(e) => setEnrollDraft((prev) => ({ ...prev, fingerprint: e.target.value }))}
           />
           <Input
             placeholder="mqtt username (optional; must match deviceId for mTLS)"
             value={enrollDraft.mqttUsername}
-            onChange={(e) =>
-              setEnrollDraft((prev) => ({ ...prev, mqttUsername: e.target.value }))
-            }
+            onChange={(e) => setEnrollDraft((prev) => ({ ...prev, mqttUsername: e.target.value }))}
           />
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -751,14 +754,15 @@ cat cam-gw-01.csr`}
             Enable MQTT identity controls for this device
           </label>
           <p className="text-muted-foreground text-xs">
-            MQTT broker identity is derived from the device certificate and must match <code>deviceId</code>.
+            MQTT broker identity is derived from the device certificate and must match{' '}
+            <code>deviceId</code>.
           </p>
           <Button type="submit" disabled={submitting === 'enroll'}>
             {submitting === 'enroll' ? 'Saving...' : 'Enroll'}
           </Button>
         </form>
 
-        <form onSubmit={onCsr} className="bg-card rounded-xl border p-4 space-y-3">
+        <form onSubmit={onCsr} className="bg-card space-y-3 rounded-xl border p-4">
           <h2 className="font-semibold">Submit CSR</h2>
           <Input
             placeholder="deviceId (required)"
@@ -776,7 +780,7 @@ cat cam-gw-01.csr`}
           </Button>
         </form>
 
-        <form onSubmit={onRotate} className="bg-card rounded-xl border p-4 space-y-3">
+        <form onSubmit={onRotate} className="bg-card space-y-3 rounded-xl border p-4">
           <h2 className="font-semibold">Rotate Certificate</h2>
           <Input
             placeholder="deviceId (required)"
@@ -794,26 +798,23 @@ cat cam-gw-01.csr`}
           </Button>
         </form>
 
-        <form onSubmit={onBootstrapToken} className="bg-card rounded-xl border p-4 space-y-3">
+        <form
+          id="device-enrollment-package"
+          onSubmit={onBootstrapToken}
+          className="bg-card space-y-3 rounded-xl border p-4"
+        >
           <h2 className="font-semibold">Generate Enrollment Package</h2>
           <Input
             placeholder="deviceId (defaults to selected device)"
             value={bootstrapDraft.deviceId}
-            onChange={(e) =>
-              setBootstrapDraft((prev) => ({ ...prev, deviceId: e.target.value }))
-            }
+            onChange={(e) => setBootstrapDraft((prev) => ({ ...prev, deviceId: e.target.value }))}
           />
           <Input
             placeholder="ttlMinutes (default 10)"
             value={bootstrapDraft.ttlMinutes}
-            onChange={(e) =>
-              setBootstrapDraft((prev) => ({ ...prev, ttlMinutes: e.target.value }))
-            }
+            onChange={(e) => setBootstrapDraft((prev) => ({ ...prev, ttlMinutes: e.target.value }))}
           />
-          <p className="text-muted-foreground text-xs">
-            This returns the one-time bootstrap token once. Use this JSON in the admin build pipeline for locked
-            connector packaging.
-          </p>
+          <p className="text-muted-foreground text-xs">{t('enrollment.recoveryDescription')}</p>
           <Button type="submit" disabled={submitting === 'bootstrap'}>
             {submitting === 'bootstrap' ? 'Generating...' : 'Generate Package'}
           </Button>
@@ -821,7 +822,7 @@ cat cam-gw-01.csr`}
       </div>
 
       {bootstrapPackage && (
-        <div className="bg-card rounded-xl border p-4 space-y-3">
+        <div className="bg-card space-y-3 rounded-xl border p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2 className="font-semibold">Latest Enrollment Package</h2>
@@ -843,9 +844,14 @@ cat cam-gw-01.csr`}
               Download JSON
             </Button>
           </div>
-          <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+          <div className="text-muted-foreground grid gap-2 text-sm sm:grid-cols-2">
             <div>Device: {bootstrapPackage.deviceId ?? '-'}</div>
-            <div>Expires: {bootstrapPackage.expiresAt ? new Date(bootstrapPackage.expiresAt).toLocaleString() : '-'}</div>
+            <div>
+              Expires:{' '}
+              {bootstrapPackage.expiresAt
+                ? new Date(bootstrapPackage.expiresAt).toLocaleString()
+                : '-'}
+            </div>
             <div>Bootstrap endpoint: {bootstrapPackage.bootstrapEndpoint ?? '-'}</div>
             <div>Publish-ticket endpoint: {bootstrapPackage.publishTicketEndpoint ?? '-'}</div>
             <div>
@@ -892,22 +898,30 @@ cat cam-gw-01.csr`}
                       Status: <span className="capitalize">{row.status ?? '-'}</span>
                     </div>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void onDownloadActiveCert(row.deviceId)}
-                    disabled={downloadingDeviceId === row.deviceId}
-                  >
-                    {downloadingDeviceId === row.deviceId ? 'Downloading...' : 'Cert'}
-                  </Button>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => prepareEnrollmentPackage(row.deviceId)}
+                    >
+                      {t('actions.prepareEnrollment')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void onDownloadActiveCert(row.deviceId)}
+                      disabled={downloadingDeviceId === row.deviceId}
+                    >
+                      {downloadingDeviceId === row.deviceId ? 'Downloading...' : 'Cert'}
+                    </Button>
+                  </div>
                 </div>
-                <div className="mt-3 grid grid-cols-1 gap-2 text-sm text-muted-foreground">
+                <div className="text-muted-foreground mt-3 grid grid-cols-1 gap-2 text-sm">
                   <div>Site: {row.siteId ?? '-'}</div>
                   <div>Camera: {row.cameraId ?? '-'}</div>
                   <div>Last seen: {row.lastSeenLabel}</div>
                   <div>
-                    MQTT identity:{' '}
-                    {row.mqttIdentityEnabled === false ? 'disabled' : row.deviceId}
+                    MQTT identity: {row.mqttIdentityEnabled === false ? 'disabled' : row.deviceId}
                   </div>
                 </div>
               </div>
@@ -916,71 +930,100 @@ cat cam-gw-01.csr`}
         </div>
         <div className="hidden overflow-x-auto sm:block">
           <table className="divide-border min-w-full divide-y">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">Device</th>
-              <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">Status</th>
-              <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">Site</th>
-              <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">Camera</th>
-              <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">Last Seen</th>
-              <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">MQTT Identity</th>
-              <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">Certificate</th>
-            </tr>
-          </thead>
-          <tbody className="divide-border divide-y">
-            {tableRows.length === 0 ? (
+            <thead className="bg-muted/50">
               <tr>
-                <td className="text-muted-foreground px-4 py-4 text-sm" colSpan={7}>
-                  {loading ? 'Loading devices...' : 'No devices enrolled yet.'}
-                </td>
+                <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
+                  Device
+                </th>
+                <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
+                  Status
+                </th>
+                <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
+                  Site
+                </th>
+                <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
+                  Camera
+                </th>
+                <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
+                  Last Seen
+                </th>
+                <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
+                  MQTT Identity
+                </th>
+                <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
+                  Certificate
+                </th>
               </tr>
-            ) : (
-              tableRows.map((row) => (
-                <tr
-                  key={row.deviceId}
-                  className={`${selectedDeviceId === row.deviceId ? 'bg-muted/20' : ''} cursor-pointer`}
-                  onClick={() => setSelectedDeviceId(row.deviceId)}
-                >
-                  <td className="px-4 py-3 text-sm font-medium">
-                    <button
-                      className="hover:underline"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setSelectedDeviceId(row.deviceId);
-                      }}
-                      type="button"
-                    >
-                      {row.deviceId}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 text-sm capitalize">{row.status ?? '-'}</td>
-                  <td className="px-4 py-3 text-sm">{row.siteId ?? '-'}</td>
-                  <td className="px-4 py-3 text-sm">{row.cameraId ?? '-'}</td>
-                  <td className="text-muted-foreground px-4 py-3 text-sm">{row.lastSeenLabel}</td>
-                  <td className="px-4 py-3 text-xs">
-                    {row.mqttIdentityEnabled === false ? 'disabled' : row.deviceId}
-                  </td>
-                  <td className="px-4 py-3 text-sm">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void onDownloadActiveCert(row.deviceId)}
-                      disabled={downloadingDeviceId === row.deviceId}
-                    >
-                      {downloadingDeviceId === row.deviceId
-                        ? 'Downloading...'
-                        : 'Download active cert'}
-                    </Button>
+            </thead>
+            <tbody className="divide-border divide-y">
+              {tableRows.length === 0 ? (
+                <tr>
+                  <td className="text-muted-foreground px-4 py-4 text-sm" colSpan={7}>
+                    {loading ? 'Loading devices...' : 'No devices enrolled yet.'}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
+              ) : (
+                tableRows.map((row) => (
+                  <tr
+                    key={row.deviceId}
+                    className={`${selectedDeviceId === row.deviceId ? 'bg-muted/20' : ''} cursor-pointer`}
+                    onClick={() => setSelectedDeviceId(row.deviceId)}
+                  >
+                    <td className="px-4 py-3 text-sm font-medium">
+                      <button
+                        className="hover:underline"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedDeviceId(row.deviceId);
+                        }}
+                        type="button"
+                      >
+                        {row.deviceId}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-sm capitalize">{row.status ?? '-'}</td>
+                    <td className="px-4 py-3 text-sm">{row.siteId ?? '-'}</td>
+                    <td className="px-4 py-3 text-sm">{row.cameraId ?? '-'}</td>
+                    <td className="text-muted-foreground px-4 py-3 text-sm">{row.lastSeenLabel}</td>
+                    <td className="px-4 py-3 text-xs">
+                      {row.mqttIdentityEnabled === false ? 'disabled' : row.deviceId}
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            prepareEnrollmentPackage(row.deviceId);
+                          }}
+                        >
+                          {t('actions.generateEnrollmentPackage')}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            void onDownloadActiveCert(row.deviceId);
+                          }}
+                          disabled={downloadingDeviceId === row.deviceId}
+                        >
+                          {downloadingDeviceId === row.deviceId
+                            ? 'Downloading...'
+                            : 'Download active cert'}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
           </table>
         </div>
       </div>
 
-      <div className="bg-card rounded-xl border p-4 space-y-4">
+      <div className="bg-card space-y-4 rounded-xl border p-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-semibold">Ownership Mapping</h2>
           <div className="flex flex-col gap-2 sm:items-end">
@@ -1054,7 +1097,10 @@ cat cam-gw-01.csr`}
                   <p className="text-muted-foreground text-xs">No agent mappings</p>
                 ) : (
                   mappingAgents.map((agentId) => (
-                    <div key={agentId} className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+                    <div
+                      key={agentId}
+                      className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between"
+                    >
                       <span>{agentId}</span>
                       <Button
                         variant="outline"
@@ -1125,7 +1171,7 @@ cat cam-gw-01.csr`}
         )}
       </div>
 
-      <div className="bg-card rounded-xl border p-4 space-y-3">
+      <div className="bg-card space-y-3 rounded-xl border p-4">
         <h2 className="font-semibold">Mapping Resolve (Debug)</h2>
         <p className="text-muted-foreground text-sm">
           Test if a given agentId/cameraId pair has mapped devices.
@@ -1141,7 +1187,11 @@ cat cam-gw-01.csr`}
             value={resolveCameraId}
             onChange={(e) => setResolveCameraId(e.target.value)}
           />
-          <Button onClick={() => void onResolve()} disabled={resolveLoading} className="w-full md:w-auto">
+          <Button
+            onClick={() => void onResolve()}
+            disabled={resolveLoading}
+            className="w-full md:w-auto"
+          >
             {resolveLoading ? 'Resolving...' : 'Resolve'}
           </Button>
         </div>
@@ -1152,7 +1202,7 @@ cat cam-gw-01.csr`}
         )}
       </div>
 
-      <div className="bg-card rounded-xl border p-4 space-y-3">
+      <div className="bg-card space-y-3 rounded-xl border p-4">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Violation Audit</h2>
           <Button
@@ -1169,7 +1219,10 @@ cat cam-gw-01.csr`}
             <p className="text-muted-foreground text-sm">No device mapping violations logged.</p>
           ) : (
             violationRows.map((row, index) => (
-              <div key={`${row.createdAt || 'na'}-${index}`} className="rounded-md border p-3 text-sm">
+              <div
+                key={`${row.createdAt || 'na'}-${index}`}
+                className="rounded-md border p-3 text-sm"
+              >
                 <div className="font-medium">
                   {row.reason || 'unknown_reason'} ({row.decision || 'allow'})
                 </div>

@@ -1,7 +1,12 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-import type { AppLocale } from '@veyviz/shared';
+import type {
+  AppLocale,
+  DeliveryChannel,
+  DeliveryJobStatus,
+  DeliveryProvider,
+} from '@veyviz/shared';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { AppI18nService } from '../i18n/app-i18n.service';
 import {
@@ -9,6 +14,7 @@ import {
   type InternalCommandName,
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
+import { sanitizeDeliveryProofResponse } from '../common/delivery-proof-sanitization';
 
 type InternalMessage = {
   internalToken?: string;
@@ -171,7 +177,13 @@ export class ReportsService {
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'reports.summary' }, payload),
+      this.alertsClient.send(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.summary },
+        this.withContractPayload(
+          API_GATEWAY_INTERNAL_COMMANDS.reports.summary,
+          payload,
+        ),
+      ),
     );
   }
 
@@ -191,7 +203,13 @@ export class ReportsService {
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'reports.template_data' }, payload),
+      this.alertsClient.send(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.templateData },
+        this.withContractPayload(
+          API_GATEWAY_INTERNAL_COMMANDS.reports.templateData,
+          payload,
+        ),
+      ),
     );
   }
 
@@ -211,7 +229,13 @@ export class ReportsService {
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'reports.template_html' }, payload),
+      this.alertsClient.send(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml },
+        this.withContractPayload(
+          API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml,
+          payload,
+        ),
+      ),
     );
   }
 
@@ -236,8 +260,43 @@ export class ReportsService {
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'reports.upload' }, payload),
+      this.alertsClient.send(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.upload },
+        this.withContractPayload(
+          API_GATEWAY_INTERNAL_COMMANDS.reports.upload,
+          payload,
+        ),
+      ),
     );
+  }
+
+  async listDeliveries(
+    tenantId: string,
+    input: {
+      sourceId: string;
+      channel?: DeliveryChannel;
+      provider?: DeliveryProvider;
+      status?: DeliveryJobStatus;
+    },
+  ) {
+    const response = await firstValueFrom(
+      this.alertsClient.send(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list },
+        this.withContractPayload(
+          API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list,
+          {
+            tenantId: this.requireTenant(tenantId),
+            sourceDomain: 'reports',
+            sourceId: input.sourceId,
+            channel: input.channel,
+            provider: input.provider,
+            status: input.status,
+            locale: this.appI18n.currentLocale(),
+          },
+        ),
+      ),
+    );
+    return sanitizeDeliveryProofResponse(response);
   }
 
   private requireTenant(tenantId: string) {

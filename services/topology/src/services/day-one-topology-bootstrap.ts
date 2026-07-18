@@ -2,8 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { AgentsService } from './agents.service';
 import { CamerasService } from './cameras.service';
-import { DevicesService } from './devices.service';
-import { LiveStateService } from './live-state.service';
 import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
 import { SitesService } from './sites.service';
 import { ZonesService } from './zones.service';
@@ -53,10 +51,6 @@ export type DayOneTopologyCameraSeed = {
   permitted: boolean;
   floorLabel?: string;
   zoneLabel?: string;
-  health: {
-    status: 'healthy' | 'warning' | 'critical';
-    lastStreamUp?: number;
-  };
   rtspUrl: string;
   lnprEnabled: boolean;
   gateControlEnabled: boolean;
@@ -70,49 +64,18 @@ export type DayOneTopologyCameraSeed = {
   };
 };
 
-export type DayOneTopologyDeviceSeed = {
-  deviceId: string;
-  status: string;
-  siteId: string;
-};
-
-export type DayOneTopologyLiveStateSeed = {
-  agentId: string;
-  cameraId: string;
-  status: 'online' | 'degraded' | 'offline';
-  fps: number;
-  alertsInLastMin: number;
-  deviceId: string;
-  streamRuntime: {
-    sdRunning: boolean;
-    aiHdRunning: boolean;
-    viewerHdRunning: boolean;
-    lastAppliedVersion: number;
-    lastPolicyAckAt: number;
-  };
-};
-
 export type DayOneTopologySeed = {
   tenantId: string;
   site: DayOneTopologySiteSeed;
   agent: DayOneTopologyAgentSeed;
   zones: DayOneTopologyZoneSeed[];
   cameras: DayOneTopologyCameraSeed[];
-  device: DayOneTopologyDeviceSeed;
-  deviceAgentMappings: string[];
-  deviceCameraMappings: Array<{
-    agentId: string;
-    cameraId: string;
-    siteId: string;
-  }>;
-  liveStates: DayOneTopologyLiveStateSeed[];
 };
 
 type RawSeed = Record<string, unknown>;
 
 const DEFAULT_SITE_ID = 'full_screen_cinemas';
 const DEFAULT_AGENT_ID = 'full_screen_cinemas_ground';
-const DEFAULT_DEVICE_ID = 'rpi-studio';
 const DEFAULT_TENANT_ID = 'veyviz-prod';
 const BOOTSTRAP_ACTOR = 'helm-day-one-topology-bootstrap';
 
@@ -163,8 +126,6 @@ export class DayOneTopologyBootstrapService {
     private readonly agents: AgentsService,
     private readonly zones: ZonesService,
     private readonly cameras: CamerasService,
-    private readonly devices: DevicesService,
-    private readonly liveState: LiveStateService,
     private readonly runtimeConfigRefresh: RuntimeConfigRefreshService,
   ) {}
 
@@ -182,48 +143,15 @@ export class DayOneTopologyBootstrapService {
       await this.cameras.upsert(camera, tenantId, BOOTSTRAP_ACTOR, {
         writeSource: 'helm-day-one-topology-bootstrap',
       });
-      await this.cameras.setStreamPolicy(
-        tenantId,
-        camera.id,
-        { aiHdEnabled: camera.streamPolicy.aiHdEnabled },
-        BOOTSTRAP_ACTOR,
-      );
-    }
-
-    await this.devices.enroll(tenantId, seed.device, BOOTSTRAP_ACTOR);
-
-    if (seed.deviceAgentMappings.length) {
-      await this.devices.addAgentMappings(
-        tenantId,
-        seed.device.deviceId,
-        { agentIds: seed.deviceAgentMappings },
-        BOOTSTRAP_ACTOR,
-      );
-    }
-
-    if (seed.deviceCameraMappings.length) {
-      await this.devices.addCameraMappings(
-        tenantId,
-        seed.device.deviceId,
-        { cameras: seed.deviceCameraMappings },
-        BOOTSTRAP_ACTOR,
-      );
-    }
-
-    for (const state of seed.liveStates) {
-      await this.liveState.upsert({
-        ...state,
-        tenantId,
-        originProducerPrincipal: seed.device.deviceId,
-      });
     }
 
     const refresh = await this.runtimeConfigRefresh.requestRefresh(
-      ['acl', 'processor', 'transcoder'],
+      ['processor', 'transcoder'],
       'day-one.topology.bootstrap',
+      tenantId,
     );
     await this.runtimeConfigRefresh.waitForAppliedGeneration(
-      ['acl', 'processor', 'transcoder'],
+      ['processor', 'transcoder'],
       refresh.generation,
       120_000,
     );
@@ -232,7 +160,6 @@ export class DayOneTopologyBootstrapService {
       tenantId,
       siteId: seed.site.id,
       agentId: seed.agent.id,
-      deviceId: seed.device.deviceId,
       cameras: seed.cameras.map((camera) => camera.cameraId),
     };
   }
@@ -243,10 +170,8 @@ function normalizeDayOneTopologySeed(input: RawSeed): DayOneTopologySeed {
   const tenantId = readString(input.tenantId, DEFAULT_TENANT_ID);
   const siteInput = readRecord(input.site);
   const agentInput = readRecord(input.agent);
-  const deviceInput = readRecord(input.device);
   const siteId = readString(siteInput.id, DEFAULT_SITE_ID);
   const agentId = readString(agentInput.id, DEFAULT_AGENT_ID);
-  const deviceId = readString(deviceInput.deviceId, DEFAULT_DEVICE_ID);
   const site: DayOneTopologySiteSeed = {
     id: siteId,
     name: readString(siteInput.name, 'Veyviz Mall'),
@@ -273,43 +198,12 @@ function normalizeDayOneTopologySeed(input: RawSeed): DayOneTopologySeed {
       now,
     }),
   );
-  const device: DayOneTopologyDeviceSeed = {
-    deviceId,
-    status: readString(deviceInput.status, 'active'),
-    siteId,
-  };
-  const deviceAgentMappings = readStringArray(input.deviceAgentMappings, [agent.id]);
-  const deviceCameraMappings = cameras.map((camera) => ({
-    agentId: camera.agentId,
-    cameraId: camera.cameraId,
-    siteId: camera.siteId,
-  }));
-  const liveStates = cameras.map((camera) => ({
-    agentId: camera.agentId,
-    cameraId: camera.cameraId,
-    status: 'online' as const,
-    fps: 15,
-    alertsInLastMin: 0,
-    deviceId,
-    streamRuntime: {
-      sdRunning: true,
-      aiHdRunning: camera.streamPolicy.aiHdEnabled,
-      viewerHdRunning: false,
-      lastAppliedVersion: camera.streamPolicy.version,
-      lastPolicyAckAt: now,
-    },
-  }));
-
   return {
     tenantId,
     site,
     agent,
     zones,
     cameras,
-    device,
-    deviceAgentMappings,
-    deviceCameraMappings,
-    liveStates,
   };
 }
 
@@ -347,10 +241,6 @@ function normalizeCamera(
     permitted: readBoolean(input.permitted, true),
     floorLabel: readOptionalString(input.floorLabel) ?? 'Ground Floor',
     zoneLabel: readOptionalString(input.zoneLabel),
-    health: {
-      status: readHealthStatus(readRecord(input.health).status),
-      lastStreamUp: readOptionalNumber(readRecord(input.health).lastStreamUp) ?? context.now,
-    },
     rtspUrl: readString(
       input.rtspUrl,
       `rtsp://mediamtx:8554/tenants/${context.tenantId}/agents/${agentId}/${cameraId}/sd`,
@@ -472,10 +362,6 @@ function readCapabilities(value: unknown): DayOneTopologyAgentSeed['capabilities
       turn: readBoolean(webrtc.turn, true),
     },
   };
-}
-
-function readHealthStatus(value: unknown): 'healthy' | 'warning' | 'critical' {
-  return value === 'warning' || value === 'critical' ? value : 'healthy';
 }
 
 function readFlowRole(value: unknown): 'entry' | 'exit' | 'bidirectional' {

@@ -124,6 +124,27 @@ export class MediaController {
     this.pipeMediaResult(res, result);
   }
 
+  @Get('recordings/:recordingId/thumbnail')
+  @Roles('admin', 'viewer')
+  @RequirePermission('recording.files.read')
+  @ApiOperation({
+    summary:
+      'Stream a generated recording thumbnail through the app media proxy',
+  })
+  async streamRecordingThumbnail(
+    @Param('recordingId') recordingId: string,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Res() res: Response,
+  ) {
+    const result = await this.mediaService.streamRecordingThumbnail({
+      recordingId,
+      tenantId,
+      user: req.user,
+      sourceIp: req.ip ?? req.socket?.remoteAddress,
+    });
+    this.pipeMediaResult(res, result);
+  }
   @Post('recordings')
   @ApiOperation({ summary: 'Ingest recording metadata and storage pointers' })
   @UseGuards(InternalOrServiceClientMediaIngestGuard)

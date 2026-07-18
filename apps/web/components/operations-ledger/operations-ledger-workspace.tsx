@@ -21,7 +21,6 @@ import {
   Settings2,
   ShieldCheck,
   UserCheck,
-  type LucideIcon,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
@@ -234,7 +233,7 @@ function Metric({
 }: {
   label: string;
   value: React.ReactNode;
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
   tone: 'blue' | 'amber' | 'rose' | 'emerald';
   sub?: string;
 }) {
@@ -852,7 +851,7 @@ function RailCard({
   children,
 }: {
   title: string;
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
 }) {
   return (
@@ -1467,7 +1466,7 @@ function SetupList({
   children,
 }: {
   title: string;
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
 }) {
   return (
@@ -1489,7 +1488,7 @@ function AdminPanel({
   lockedText,
 }: {
   title: string;
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
   locked?: boolean;
   lockedText?: string;
@@ -1783,7 +1782,7 @@ function GovernanceStep({
   icon: Icon,
   title,
 }: {
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
   title: string;
 }) {
   return (
@@ -1913,7 +1912,7 @@ function DetailSection({
   children,
 }: {
   title: string;
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
 }) {
   return (

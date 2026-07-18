@@ -94,7 +94,11 @@ export type AlertListItem = {
   payloadShort: string;
   alertTags?: string[];
   snapshotUrl?: string;
+  snapshotBucket?: string;
+  snapshotObjectKey?: string;
   alertRecordingUrl?: string;
+  alertRecordingBucket?: string;
+  alertRecordingObjectKey?: string;
   watchlistPersonId?: string;
   payload: Record<string, unknown>;
 };
@@ -233,6 +237,7 @@ export type WatchlistPerson = {
 
 export type WatchlistMatch = {
   id: string;
+  alertId?: string;
   personId: string;
   cameraId: string;
   cameraName: string;

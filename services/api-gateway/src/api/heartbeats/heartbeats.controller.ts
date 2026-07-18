@@ -3,7 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { HeartbeatSchema } from '@veyviz/shared';
-import { InternalServiceGuard } from '../../auth/internal-service.guard';
+import { LiveTranscoderInternalGuard } from '../../auth/live-transcoder-internal.guard';
 import { Tenant } from '../../auth/tenant.decorator';
 import { HeartbeatsService } from './heartbeats.service';
 import { Throttle } from '@nestjs/throttler';
@@ -15,7 +15,7 @@ export class HeartbeatsController {
 
   @Post('/ingest')
   @Throttle({ default: { limit: 600, ttl: 60_000 } })
-  @UseGuards(InternalServiceGuard)
+  @UseGuards(LiveTranscoderInternalGuard)
   async ingest(
     @Body(new ZodValidationPipe(HeartbeatSchema))
     dto: z.infer<typeof HeartbeatSchema>,

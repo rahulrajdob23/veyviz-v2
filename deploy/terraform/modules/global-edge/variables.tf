@@ -50,6 +50,48 @@ variable "browser_admin_domains" {
   default     = ["hub.veyviz.com", "idp-admin.veyviz.com"]
 }
 
+variable "browser_admin_certificate_generations" {
+  type        = set(string)
+  description = "Additional managed certificate generations attached during DNS cutover or certificate rotation. Add a generation, wait for it to become ACTIVE, then remove the superseded generation in a later apply."
+  default     = []
+
+  validation {
+    condition = alltrue([
+      for generation in var.browser_admin_certificate_generations :
+      can(regex("^[a-z0-9][a-z0-9-]{0,15}$", generation))
+    ])
+    error_message = "Browser/admin certificate generations must be 1-16 lowercase alphanumeric or hyphen characters and start with an alphanumeric character."
+  }
+}
+
+variable "browser_admin_attached_certificate_generations" {
+  type        = set(string)
+  description = "Managed certificate generations currently attached to the browser/admin certificate map. Null attaches every managed generation; an explicit set supports detach-before-delete retirement."
+  default     = null
+  nullable    = true
+
+  validation {
+    condition = var.browser_admin_attached_certificate_generations == null || alltrue([
+      for generation in var.browser_admin_attached_certificate_generations :
+      can(regex("^[a-z0-9][a-z0-9-]{0,15}$", generation))
+    ])
+    error_message = "Attached browser/admin certificate generations must be 1-16 lowercase alphanumeric or hyphen characters and start with an alphanumeric character."
+  }
+}
+
+variable "retain_legacy_browser_admin_certificate" {
+  type        = bool
+  description = "Keep the original unsuffixed browser/admin certificate attached during a cutover. Disable only after a replacement generation is ACTIVE."
+  default     = true
+}
+
+variable "attach_legacy_browser_admin_certificate" {
+  type        = bool
+  description = "Attach the retained unsuffixed browser/admin certificate to the certificate map. Null follows retain_legacy_browser_admin_certificate; false supports detach-before-delete retirement."
+  default     = null
+  nullable    = true
+}
+
 variable "browser_admin_ip_name_or_address" {
   type        = string
   description = "Existing global static IP name or literal IPv4 address for hub.veyviz.com and idp-admin.veyviz.com."

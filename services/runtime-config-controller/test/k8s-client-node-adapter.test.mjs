@@ -84,6 +84,18 @@ class FakeObjectApi {
   }
 }
 
+class FailingObjectApi extends FakeObjectApi {
+  constructor(error) {
+    super();
+    this.error = error;
+  }
+
+  async patch(spec, pretty, dryRun, fieldManager, force, patchStrategy) {
+    this.patches.push({ spec, pretty, dryRun, fieldManager, force, patchStrategy });
+    throw this.error;
+  }
+}
+
 test('KubernetesClientNodeAdapter maps ConfigMap read/create/replace through client-node APIs', async () => {
   const coreV1Api = new FakeCoreV1Api();
   const adapter = new KubernetesClientNodeAdapter({
@@ -201,6 +213,89 @@ test('KubernetesClientNodeAdapter patches workload annotations through strategic
       },
     },
   });
+});
+
+test('KubernetesClientNodeAdapter skips only an explicitly optional workload on Kubernetes 404', async () => {
+  const notFound = new Error('Not Found');
+  notFound.statusCode = 404;
+  const objectApi = new FailingObjectApi(notFound);
+  const adapter = new KubernetesClientNodeAdapter({
+    coreV1Api: new FakeCoreV1Api(),
+    appsV1Api: new FakeAppsV1Api(),
+    objectApi,
+  });
+  const optionalProcessor = {
+    ...buildRuntimeConfigWorkloadPatch({
+      target: 'processor',
+      hash: 'sha256:processor',
+      workloads: {
+        processor: {
+          kind: 'Deployment',
+          name: 'cloud-processor',
+          podTemplate: true,
+          annotationKey: 'runtime.veyviz.com/processor-manifest-hash',
+          optional: true,
+        },
+      },
+    }),
+    namespace: 'tenant-demo',
+  };
+
+  const result = await adapter.patchWorkloadAnnotations(optionalProcessor);
+
+  assert.equal(result.target, 'processor');
+  assert.equal(result.name, 'cloud-processor');
+  assert.equal(result.namespace, 'tenant-demo');
+  assert.equal(result.optional, true);
+  assert.equal(result.patched, false);
+  assert.equal(objectApi.patches.length, 1);
+});
+
+test('KubernetesClientNodeAdapter fails closed for required-workload 404 and optional-workload non-404', async () => {
+  const notFound = new Error('Not Found');
+  notFound.statusCode = 404;
+  const forbidden = new Error('Forbidden');
+  forbidden.statusCode = 403;
+
+  for (const [patch, error] of [
+    [
+      {
+        ...buildRuntimeConfigWorkloadPatch({ target: 'acl', hash: 'sha256:acl' }),
+        namespace: 'tenant-demo',
+      },
+      notFound,
+    ],
+    [
+      {
+        ...buildRuntimeConfigWorkloadPatch({
+          target: 'processor',
+          hash: 'sha256:processor',
+          workloads: {
+            processor: {
+              kind: 'Deployment',
+              name: 'cloud-processor',
+              podTemplate: true,
+              annotationKey: 'runtime.veyviz.com/processor-manifest-hash',
+              optional: true,
+            },
+          },
+        }),
+        namespace: 'tenant-demo',
+      },
+      forbidden,
+    ],
+  ]) {
+    const adapter = new KubernetesClientNodeAdapter({
+      coreV1Api: new FakeCoreV1Api(),
+      appsV1Api: new FakeAppsV1Api(),
+      objectApi: new FailingObjectApi(error),
+    });
+
+    await assert.rejects(
+      () => adapter.patchWorkloadAnnotations(patch),
+      (caught) => caught === error,
+    );
+  }
 });
 
 test('KubernetesClientNodeAdapter exposes observer reads and Deployment rollout state', async () => {

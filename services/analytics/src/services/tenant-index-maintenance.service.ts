@@ -3,7 +3,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
 import { CameraEntity } from '../models/camera.model';
-import { OperationsIngestionCheckpointEntity } from '../models/operations-ingestion-checkpoint.model';
 import { ZoneEntity } from '../models/zone.model';
 
 type IndexKey = Record<string, 1>;
@@ -31,8 +30,6 @@ export class TenantIndexMaintenanceService implements OnModuleInit {
     private readonly cameraModel: Model<CameraEntity>,
     @InjectModel(ZoneEntity.name)
     private readonly zoneModel: Model<ZoneEntity>,
-    @InjectModel(OperationsIngestionCheckpointEntity.name)
-    private readonly checkpointModel: Model<OperationsIngestionCheckpointEntity>,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -40,7 +37,6 @@ export class TenantIndexMaintenanceService implements OnModuleInit {
       this.ensureTenantScopedIdIndex(this.agentModel, 'agents'),
       this.ensureTenantScopedIdIndex(this.cameraModel, 'cameras'),
       this.ensureTenantScopedIdIndex(this.zoneModel, 'zones'),
-      this.ensureTenantScopedIdempotencyIndex(),
     ]);
     this.logger.log('Analytics tenant-scoped projection indexes are ready');
   }
@@ -53,25 +49,12 @@ export class TenantIndexMaintenanceService implements OnModuleInit {
     await this.createUniqueIndexIfMissing(model, { tenantId: 1, id: 1 }, 'tenantId_1_id_1_unique');
   }
 
-  private async ensureTenantScopedIdempotencyIndex(): Promise<void> {
-    await this.dropLegacySingleFieldIndex(
-      this.checkpointModel,
-      'operations_ingestion_checkpoints',
-      'idempotencyKey',
-    );
-    await this.createUniqueIndexIfMissing(
-      this.checkpointModel,
-      { tenantId: 1, idempotencyKey: 1 },
-      'tenantId_1_idempotencyKey_1_unique',
-    );
-  }
-
   private async createUniqueIndexIfMissing(
     model: IndexedModel,
     key: IndexKey,
     name: string,
   ): Promise<void> {
-    const indexes = await model.collection.indexes();
+    const indexes = await this.listIndexes(model);
     if (indexes.some((index) => index.unique === true && this.sameKey(index.key, key))) {
       return;
     }
@@ -83,7 +66,7 @@ export class TenantIndexMaintenanceService implements OnModuleInit {
     collectionName: string,
     fieldName: string,
   ): Promise<void> {
-    const indexes = await model.collection.indexes();
+    const indexes = await this.listIndexes(model);
     for (const index of indexes) {
       const indexName = index.name;
       if (!indexName || indexName === '_id_') {
@@ -95,6 +78,18 @@ export class TenantIndexMaintenanceService implements OnModuleInit {
         await model.collection.dropIndex(indexName);
         this.logger.warn(`Dropped legacy global ${collectionName}.${fieldName} index ${indexName}`);
       }
+    }
+  }
+
+  private async listIndexes(model: IndexedModel): Promise<CollectionIndex[]> {
+    try {
+      return await model.collection.indexes();
+    } catch (error) {
+      const mongoError = error as { code?: number; codeName?: string };
+      if (mongoError.code === 26 || mongoError.codeName === 'NamespaceNotFound') {
+        return [];
+      }
+      throw error;
     }
   }
 

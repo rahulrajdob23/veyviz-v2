@@ -6,6 +6,10 @@ import {
   SINGLE_TRANSIENT_TCP_RETRY,
 } from '../../common/internal-rpc-client';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import {
+  API_GATEWAY_INTERNAL_COMMANDS,
+  parseApiGatewayCommandPayload,
+} from '@veyviz/contracts';
 
 type InternalPayload = {
   tenantId: string;
@@ -133,21 +137,26 @@ export class CameraCalibrationsService {
     const calibrationVersion = this.numberField(data, 'calibrationVersion');
     if (!registryId || !cameraId || !siteId || !calibrationVersion) return;
     try {
+      const command =
+        API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished;
       await firstValueFrom(
         this.operationsLedgerClient.send(
-          { cmd: 'operations.ledger.calibration_published' },
-          this.withInternalToken({
-            tenantId,
-            registryId,
-            cameraId,
-            siteId,
-            zoneId: this.stringField(data, 'zoneId'),
-            calibrationVersion,
-            lineIds: this.idsFromArrayField(data, 'entranceLines'),
-            polygonIds: this.idsFromArrayField(data, 'perimeterPolygons'),
-            ignoreRegionIds: this.idsFromArrayField(data, 'ignoreRegions'),
-            actorId,
-          }),
+          { cmd: command },
+          parseApiGatewayCommandPayload(
+            command,
+            this.withInternalToken({
+              tenantId,
+              registryId,
+              cameraId,
+              siteId,
+              zoneId: this.stringField(data, 'zoneId'),
+              calibrationVersion,
+              lineIds: this.idsFromArrayField(data, 'entranceLines'),
+              polygonIds: this.idsFromArrayField(data, 'perimeterPolygons'),
+              ignoreRegionIds: this.idsFromArrayField(data, 'ignoreRegions'),
+              actorId,
+            }),
+          ),
         ),
       );
     } catch (error) {

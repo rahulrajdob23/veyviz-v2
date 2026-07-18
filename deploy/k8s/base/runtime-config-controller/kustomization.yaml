@@ -4,8 +4,11 @@ resources:
   - rbac.yaml
   - configmaps.yaml
   - deployment.yaml
+  - service.yaml
+  - network-policy.yaml
+  - secret-provider-class.yaml
 labels:
-  - includeSelectors: true
+  - includeSelectors: false
     pairs:
       app.kubernetes.io/name: runtime-config-controller
       app.kubernetes.io/component: runtime-config

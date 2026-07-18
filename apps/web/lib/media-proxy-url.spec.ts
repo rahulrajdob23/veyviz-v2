@@ -65,6 +65,21 @@ describe('media proxy URL helpers', () => {
     expect(JSON.stringify(media)).not.toContain('X-Goog-Signature');
   });
 
+  it('uses app-owned alert evidence routes when only bucket/object metadata is present', () => {
+    expect(
+      selectAlertEvidenceMedia({
+        alertId: 'alert-1',
+        snapshotBucket: 'alerts-bucket',
+        snapshotObjectKey: 'tenants/tenant-a/alerts/alert-1/snapshot.jpg',
+        alertRecordingBucket: 'alerts-bucket',
+        alertRecordingObjectKey: 'tenants/tenant-a/alerts/alert-1/clip.mp4',
+      }),
+    ).toEqual({
+      imageUrl: '/web-api/media/alerts/alert-1/preview',
+      videoUrl: '/web-api/media/alerts/alert-1/clip',
+    });
+  });
+
   it('preserves existing app-owned alert media routes instead of rewriting them with a fallback row id', () => {
     expect(
       selectAlertEvidenceMedia({

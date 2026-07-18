@@ -143,7 +143,7 @@ services:
     env_file:
       - ${COMPOSE_ENV_FILE:-.env.local.vm}
     environment:
-      HOSTNAME: 0.0.0.0
+      HOSTNAME: 127.0.0.1
       PORT: 3000
       NODE_ENV: production
       NEXT_BUILD_STANDALONE: 'true'
@@ -217,12 +217,16 @@ services:
     environment:
       API_PORT: 3001
       API_HOST: 127.0.0.1
-      API_GATEWAY_ROUTE_GROUPS: core,mobile,topology,recordings,watchlist,reports,analytics,forensics
+      API_GATEWAY_ROUTE_GROUPS: core,topology,recordings,watchlist,reports,analytics,forensics
       GATEWAY_INSTANCE_ID: core
       ALERTS_SERVICE_HOST: alerts-service
       ALERTS_SERVICE_PORT: 7001
       RECORDINGS_SERVICE_HOST: recordings-service
       RECORDINGS_SERVICE_PORT: 7001
+      RECORDINGS_INTERNAL_HTTP_HOST: recordings-service
+      RECORDINGS_INTERNAL_HTTP_PORT: 3000
+      MOBILE_EXPERIENCE_SERVICE_HOST: mobile-experience-service
+      MOBILE_EXPERIENCE_SERVICE_PORT: 7001
       TOPOLOGY_SERVICE_HOST: topology-service
       TOPOLOGY_SERVICE_PORT: 7001
       KEYCLOAK_CLIENT_ID_API: ${KEYCLOAK_CLIENT_ID_API}
@@ -246,6 +250,8 @@ services:
       alerts-service:
         condition: service_started
       recordings-service:
+        condition: service_started
+      mobile-experience-service:
         condition: service_started
       watchlist-service:
         condition: service_started
@@ -531,14 +537,8 @@ services:
     environment:
       RECORDINGS_HOST: 0.0.0.0
       RECORDINGS_PORT: 7001
-      MOBILE_RECORDING_EXPORT_WORKER_ENABLED: ${MOBILE_RECORDING_EXPORT_WORKER_ENABLED:-false}
-      MOBILE_RECORDING_EXPORT_WORKER_POLL_MS: ${MOBILE_RECORDING_EXPORT_WORKER_POLL_MS:-5000}
-      MOBILE_RECORDING_EXPORT_WORKER_LEASE_SECONDS: ${MOBILE_RECORDING_EXPORT_WORKER_LEASE_SECONDS:-300}
-      MOBILE_RECORDING_EXPORT_BUCKET: ${MOBILE_RECORDING_EXPORT_BUCKET:-}
-      MOBILE_RECORDING_EXPORT_ALLOWED_BUCKETS: ${MOBILE_RECORDING_EXPORT_ALLOWED_BUCKETS:-}
-      MOBILE_RECORDING_EXPORT_WATERMARK_ENABLED: ${MOBILE_RECORDING_EXPORT_WATERMARK_ENABLED:-false}
-      MOBILE_RECORDING_EXPORT_WATERMARK_TEXT: ${MOBILE_RECORDING_EXPORT_WATERMARK_TEXT:-Veyviz Mobile Export}
-      FFMPEG_PATH: ${FFMPEG_PATH:-ffmpeg}
+      RECORDINGS_INTERNAL_HTTP_HOST: 0.0.0.0
+      RECORDINGS_INTERNAL_HTTP_PORT: 3000
       NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
     depends_on:
       mongo:
@@ -569,6 +569,69 @@ services:
       retries: 12
       start_period: 20s
     mem_limit: 192m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  mobile-experience-service:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: .
+      dockerfile: services/mobile-experience/Dockerfile
+      target: runner
+    env_file:
+      - ${COMPOSE_ENV_FILE:-.env.local.vm}
+    environment:
+      MOBILE_EXPERIENCE_HOST: 0.0.0.0
+      MOBILE_EXPERIENCE_PORT: 7001
+      MOBILE_API_V1_ENABLED: ${MOBILE_API_V1_ENABLED:-false}
+      MOBILE_API_V1_ALLOWED_TENANTS: ${MOBILE_API_V1_ALLOWED_TENANTS:-}
+      MOBILE_STREAM_TOKEN_ENABLED: ${MOBILE_STREAM_TOKEN_ENABLED:-false}
+      MOBILE_RECORDING_EXPORT_ENABLED: ${MOBILE_RECORDING_EXPORT_ENABLED:-false}
+      MOBILE_LNPR_ENABLED: ${MOBILE_LNPR_ENABLED:-false}
+      TOPOLOGY_SERVICE_HOST: topology-service
+      ANALYTICS_SERVICE_HOST: analytics-service
+      ALERTS_SERVICE_HOST: alerts-service
+      RECORDINGS_SERVICE_HOST: recordings-service
+      LPR_SERVICE_HOST: lpr-service
+      LPR_SERVICE_TLS_ENABLED: 'false'
+      NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
+    depends_on:
+      topology-service:
+        condition: service_started
+      analytics-service:
+        condition: service_started
+      alerts-service:
+        condition: service_started
+      recordings-service:
+        condition: service_started
+      internal-http-pki-init:
+        condition: service_completed_successfully
+    volumes:
+      - internal_http_pki:/run/internal-http-pki:ro
+    networks:
+      hub_net:
+        aliases:
+          - mobile-experience-service
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const n=require('net');const s=n.connect(7001,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),2000);",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 384m
     read_only: true
     tmpfs:
       - /tmp
@@ -2052,4 +2115,3 @@ networks:
   obs_net:
     driver: bridge
     internal: true
-

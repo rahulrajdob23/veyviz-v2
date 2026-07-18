@@ -15,11 +15,15 @@ import { AnalyticsService } from './analytics.service';
 import { Req } from '@nestjs/common';
 import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
+import { LprAuthorityRoutingService } from '../lpr/lpr-authority-routing.service';
 
 @ApiTags('analytics')
 @Controller('api/analytics')
 export class AnalyticsController {
-  constructor(private readonly analyticsService: AnalyticsService) {}
+  constructor(
+    private readonly analyticsService: AnalyticsService,
+    private readonly lprAuthorityRouting: LprAuthorityRoutingService,
+  ) {}
 
   @Get('perimeters')
   @Roles('admin', 'viewer')
@@ -323,16 +327,11 @@ export class AnalyticsController {
     @Query('limit') limit?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
-    return this.analyticsService.getLnprEvents(
+    return this.lprAuthorityRouting.getLnprEvents(
       tenantId,
-      cameraId,
-      from,
-      to,
-      page,
-      limit,
+      { cameraId, agentId, from, to, page, limit },
       req.user,
       sourceIp,
-      agentId,
     );
   }
 
@@ -348,14 +347,11 @@ export class AnalyticsController {
     @Query('to') to?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
-    return this.analyticsService.getLnprStats(
+    return this.lprAuthorityRouting.getLnprStats(
       tenantId,
-      cameraId,
-      from,
-      to,
+      { cameraId, agentId, from, to },
       req.user,
       sourceIp,
-      agentId,
     );
   }
 
@@ -374,17 +370,11 @@ export class AnalyticsController {
     @Query('limit') limit?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
-    return this.analyticsService.getLprVisitSessions(
+    return this.lprAuthorityRouting.getLprVisitSessions(
       tenantId,
-      cameraId,
-      plateText,
-      from,
-      to,
-      page,
-      limit,
+      { cameraId, agentId, plateText, from, to, page, limit },
       req.user,
       sourceIp,
-      agentId,
     );
   }
 
@@ -397,7 +387,7 @@ export class AnalyticsController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
-    return this.analyticsService.getLprVisitSession(
+    return this.lprAuthorityRouting.getLprVisitSession(
       tenantId,
       id,
       req.user,
@@ -417,14 +407,11 @@ export class AnalyticsController {
     @Query('to') to?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
-    return this.analyticsService.getLprVisitSummary(
+    return this.lprAuthorityRouting.getLprVisitSummary(
       tenantId,
-      cameraId,
-      from,
-      to,
+      { cameraId, agentId, from, to },
       req.user,
       sourceIp,
-      agentId,
     );
   }
 

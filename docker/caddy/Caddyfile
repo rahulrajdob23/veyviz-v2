@@ -176,18 +176,26 @@ http://{$KEYCLOAK_ADMIN_PUBLIC_HOST:idp-admin.localtest.me} {
 			}
 
 			handle /api/auth {
-				reverse_proxy http://web:3000 {
+				reverse_proxy https://web:3443 {
 					header_up Host {host}
 					header_up X-Forwarded-Host {host}
 					header_up X-Forwarded-Proto {scheme}
+					transport http {
+						tls_server_name web
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
 				}
 			}
 
 			handle /api/auth/* {
-				reverse_proxy http://web:3000 {
+				reverse_proxy https://web:3443 {
 					header_up Host {host}
 					header_up X-Forwarded-Host {host}
 					header_up X-Forwarded-Proto {scheme}
+					transport http {
+						tls_server_name web
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
 				}
 			}
 
@@ -349,10 +357,14 @@ http://{$KEYCLOAK_ADMIN_PUBLIC_HOST:idp-admin.localtest.me} {
 			}
 
 			handle {
-				reverse_proxy http://web:3000 {
+				reverse_proxy https://web:3443 {
 					header_up Host {host}
 					header_up X-Forwarded-Host {host}
 					header_up X-Forwarded-Proto {scheme}
+					transport http {
+						tls_server_name web
+						tls_trust_pool file /run/internal-http-pki/internal-http-ca.crt
+					}
 				}
 			}
 		}
@@ -438,4 +450,3 @@ http://{$KEYCLOAK_ADMIN_PUBLIC_HOST:idp-admin.localtest.me} {
 		respond "Forbidden" 403
 	}
 }
-

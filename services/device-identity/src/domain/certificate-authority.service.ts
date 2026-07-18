@@ -1,0 +1,230 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import * as forge from 'node-forge';
+import {
+  DeviceIdentityStore,
+  type IdentitySubjectKind,
+} from '../persistence/device-identity.store';
+
+type Authority = {
+  cert: forge.pki.Certificate;
+  privateKey: forge.pki.rsa.PrivateKey;
+  certPem: string;
+  keyPem: string;
+  issuerCommonName: string;
+};
+
+type VerifiedCsr = forge.pki.CertificateSigningRequest & {
+  publicKey: forge.pki.PublicKey;
+};
+
+@Injectable()
+export class CertificateAuthorityService {
+  constructor(private readonly store: DeviceIdentityStore) {}
+
+  async issue(tenantId: string, kind: IdentitySubjectKind, subjectId: string, csrPemRaw: string) {
+    const csrPem = this.normalizeCsr(csrPemRaw);
+    const csr = this.parseCsr(csrPem);
+    const commonName = this.commonName(csr.subject);
+    if (commonName && commonName !== subjectId) {
+      throw new BadRequestException(
+        `CSR commonName (${commonName}) must match ${kind === 'device' ? 'deviceId' : 'clientId'} (${subjectId})`,
+      );
+    }
+    this.assertStrongKey(csr.publicKey);
+    const authority = await this.authority(tenantId, kind);
+    const now = new Date();
+    const validTo = new Date(now.getTime() + this.validityDays(kind) * 86_400_000);
+    const serial = this.serial();
+    const cert = forge.pki.createCertificate();
+    cert.publicKey = csr.publicKey;
+    cert.serialNumber = serial;
+    cert.validity.notBefore = now;
+    cert.validity.notAfter = validTo;
+    cert.setSubject([{ name: 'commonName', value: subjectId }]);
+    cert.setIssuer(authority.cert.subject.attributes);
+    cert.setExtensions([
+      { name: 'basicConstraints', cA: false },
+      { name: 'keyUsage', digitalSignature: true, keyEncipherment: true },
+      { name: 'extKeyUsage', clientAuth: true },
+      {
+        name: 'subjectAltName',
+        altNames: [
+          {
+            type: 6,
+            value: `urn:veyviz:${kind === 'device' ? 'device' : 'service-client'}:${tenantId}:${subjectId}`,
+          },
+        ],
+      },
+      { name: 'subjectKeyIdentifier' },
+      { name: 'authorityKeyIdentifier', keyIdentifier: true },
+    ]);
+    cert.sign(authority.privateKey, forge.md.sha256.create());
+    const certificatePem = forge.pki.certificateToPem(cert);
+    return {
+      serial,
+      issuer: authority.issuerCommonName,
+      validFrom: now.toISOString(),
+      validTo: validTo.toISOString(),
+      fingerprint: this.certFingerprint(cert),
+      csrFingerprint: this.sha256(csrPem),
+      publicKeyFingerprint: this.publicKeyFingerprint(csr.publicKey),
+      certificatePem,
+      certificateChainPem: [authority.certPem],
+    };
+  }
+
+  async bundle(tenantId: string, kind: IdentitySubjectKind) {
+    const authority = await this.authority(tenantId, kind);
+    return {
+      issuer: authority.issuerCommonName,
+      caCertificatePem: authority.certPem,
+      caCertificateFingerprint: this.certFingerprint(authority.cert),
+    };
+  }
+
+  private async authority(tenantId: string, kind: IdentitySubjectKind): Promise<Authority> {
+    const configured = this.readConfiguredAuthority(kind);
+    if (configured) return configured;
+    const stored = await this.store.getAuthority(tenantId, kind);
+    if (stored) return this.parseAuthority(stored.cert_pem, stored.key_pem);
+    const generated = this.generateAuthority(tenantId, kind);
+    const persisted = await this.store.putAuthority({
+      tenantId,
+      kind,
+      certPem: generated.certPem,
+      keyPem: generated.keyPem,
+      issuerCommonName: generated.issuerCommonName,
+    });
+    if (!persisted) throw new Error('certificate authority persistence failed');
+    return this.parseAuthority(persisted.cert_pem, persisted.key_pem);
+  }
+
+  private readConfiguredAuthority(kind: IdentitySubjectKind): Authority | null {
+    const prefix = kind === 'device' ? 'DEVICE_CA' : 'SERVICE_CLIENT_CA';
+    const certPath = process.env[`${prefix}_CERT_PATH`]?.trim();
+    const keyPath = process.env[`${prefix}_KEY_PATH`]?.trim();
+    if (certPath || keyPath) {
+      if (!certPath || !keyPath || !existsSync(certPath) || !existsSync(keyPath)) {
+        throw new BadRequestException(`${prefix}_CERT_PATH and ${prefix}_KEY_PATH must exist`);
+      }
+      return this.parseAuthority(readFileSync(certPath, 'utf8'), readFileSync(keyPath, 'utf8'));
+    }
+    const certPem = process.env[`${prefix}_CERT_PEM`]?.trim();
+    const keyPem = process.env[`${prefix}_KEY_PEM`]?.trim();
+    if (!certPem && !keyPem) return null;
+    if (!certPem || !keyPem) {
+      throw new BadRequestException(`${prefix}_CERT_PEM and ${prefix}_KEY_PEM must both be set`);
+    }
+    return this.parseAuthority(certPem.replace(/\\n/g, '\n'), keyPem.replace(/\\n/g, '\n'));
+  }
+
+  private generateAuthority(tenantId: string, kind: IdentitySubjectKind): Authority {
+    const keyPair = forge.pki.rsa.generateKeyPair({ bits: 2048, e: 0x10001 });
+    const cert = forge.pki.createCertificate();
+    cert.publicKey = keyPair.publicKey;
+    cert.serialNumber = this.serial();
+    cert.validity.notBefore = new Date();
+    cert.validity.notAfter = new Date(Date.now() + 3650 * 86_400_000);
+    const label = kind === 'device' ? 'Veyviz Device CA' : 'Veyviz Service Client CA';
+    cert.setSubject([
+      { name: 'commonName', value: `${label} (${tenantId})` },
+      { name: 'organizationName', value: 'Veyviz' },
+    ]);
+    cert.setIssuer(cert.subject.attributes);
+    cert.setExtensions([
+      { name: 'basicConstraints', cA: true },
+      { name: 'keyUsage', keyCertSign: true, cRLSign: true, digitalSignature: true },
+      { name: 'subjectKeyIdentifier' },
+    ]);
+    cert.sign(keyPair.privateKey, forge.md.sha256.create());
+    return {
+      cert,
+      privateKey: keyPair.privateKey,
+      certPem: forge.pki.certificateToPem(cert),
+      keyPem: forge.pki.privateKeyToPem(keyPair.privateKey),
+      issuerCommonName: this.commonName(cert.subject) ?? label,
+    };
+  }
+
+  private parseAuthority(certPemRaw: string, keyPemRaw: string): Authority {
+    try {
+      const certPem = `${certPemRaw.replace(/\\n/g, '\n').trim()}\n`;
+      const keyPem = `${keyPemRaw.replace(/\\n/g, '\n').trim()}\n`;
+      const cert = forge.pki.certificateFromPem(certPem);
+      const privateKey = forge.pki.privateKeyFromPem(keyPem) as forge.pki.rsa.PrivateKey;
+      return {
+        cert,
+        privateKey,
+        certPem,
+        keyPem,
+        issuerCommonName: this.commonName(cert.subject) ?? 'Veyviz Identity CA',
+      };
+    } catch {
+      throw new BadRequestException('invalid certificate authority material');
+    }
+  }
+
+  private normalizeCsr(value: string) {
+    const normalized = value
+      .replace(/^\uFEFF/, '')
+      .replace(/\\r\\n|\\n|\\r/g, '\n')
+      .trim();
+    if (!normalized.includes('BEGIN CERTIFICATE REQUEST')) {
+      throw new BadRequestException('CSR must be PEM text starting with BEGIN CERTIFICATE REQUEST');
+    }
+    return `${normalized}\n`;
+  }
+
+  private parseCsr(value: string): VerifiedCsr {
+    try {
+      const csr = forge.pki.certificationRequestFromPem(value);
+      if (!csr.publicKey) throw new BadRequestException('CSR public key is missing');
+      if (!csr.verify()) throw new BadRequestException('CSR signature verification failed');
+      return csr as VerifiedCsr;
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      throw new BadRequestException('Invalid CSR format');
+    }
+  }
+
+  private assertStrongKey(publicKey: forge.pki.PublicKey) {
+    const modulus = (publicKey as forge.pki.rsa.PublicKey).n;
+    if (modulus && modulus.bitLength() < 2048) {
+      throw new BadRequestException('CSR public key must be at least RSA 2048');
+    }
+  }
+
+  private commonName(subject: { getField(name: string): { value?: unknown } | null }) {
+    const value = subject.getField('CN')?.value;
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
+  private validityDays(kind: IdentitySubjectKind) {
+    const key =
+      kind === 'device' ? 'DEVICE_CERT_VALIDITY_DAYS' : 'SERVICE_CLIENT_CERT_VALIDITY_DAYS';
+    const parsed = Number(process.env[key] ?? '365');
+    return Number.isFinite(parsed) ? Math.max(1, Math.min(3650, Math.trunc(parsed))) : 365;
+  }
+
+  private serial() {
+    const bytes = randomBytes(16);
+    bytes[0] = bytes[0] & 0x7f || 0x01;
+    return bytes.toString('hex').replace(/^0+/, '') || '1';
+  }
+
+  private sha256(value: string | Buffer) {
+    return createHash('sha256').update(value).digest('hex');
+  }
+
+  private certFingerprint(cert: forge.pki.Certificate) {
+    const der = forge.asn1.toDer(forge.pki.certificateToAsn1(cert)).getBytes();
+    return this.sha256(Buffer.from(der, 'binary'));
+  }
+
+  private publicKeyFingerprint(publicKey: forge.pki.PublicKey) {
+    const der = forge.asn1.toDer(forge.pki.publicKeyToAsn1(publicKey)).getBytes();
+    return this.sha256(Buffer.from(der, 'binary'));
+  }
+}

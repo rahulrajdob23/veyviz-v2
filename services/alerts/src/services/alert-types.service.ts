@@ -94,6 +94,9 @@ export class AlertTypesService {
   }
 
   async create(input: Partial<AlertTypeDefinition>, tenantId: string) {
+    if (input.key) {
+      await this.assertTaxonomyMutationAllowed({ tenantId, key: input.key });
+    }
     const doc = new this.model({
       ...input,
       tenantId,
@@ -108,6 +111,7 @@ export class AlertTypesService {
     tenantId: string,
   ) {
     const query = this.buildIdQuery(id, tenantId);
+    await this.assertTaxonomyMutationAllowed(query);
     const updated = await this.model
       .findOneAndUpdate(query, { $set: patch }, { new: true })
       .lean();
@@ -117,8 +121,81 @@ export class AlertTypesService {
     return this.serialize(updated);
   }
 
+  async upsertOwnedPolicy(input: {
+    tenantId: string;
+    owner: string;
+    revision: number;
+    idempotencyKey: string;
+    policy: Partial<AlertTypeDefinition> & { key: string };
+  }) {
+    const owner = input.owner.trim();
+    const idempotencyKey = input.idempotencyKey.trim();
+    if (
+      !owner ||
+      !idempotencyKey ||
+      !Number.isInteger(input.revision) ||
+      input.revision < 1
+    ) {
+      throw new BadRequestException(
+        'owner, positive revision, and idempotencyKey are required',
+      );
+    }
+
+    const existing = await this.model
+      .findOne({ tenantId: input.tenantId, key: input.policy.key })
+      .lean()
+      .exec();
+    if (existing?.policyOwner && existing.policyOwner !== owner) {
+      throw new BadRequestException(
+        `Alert type ${input.policy.key} is owned by ${existing.policyOwner}`,
+      );
+    }
+    if (existing && (existing.policyRevision ?? 0) >= input.revision) {
+      return this.serialize(existing);
+    }
+
+    const updated = await this.model
+      .findOneAndUpdate(
+        {
+          tenantId: input.tenantId,
+          key: input.policy.key,
+          $or: [
+            { policyRevision: { $exists: false } },
+            { policyRevision: { $lt: input.revision } },
+          ],
+        },
+        {
+          $set: {
+            ...input.policy,
+            tenantId: input.tenantId,
+            policyOwner: owner,
+            policyRevision: input.revision,
+            policyIdempotencyKey: idempotencyKey,
+          },
+        },
+        { new: true, upsert: !existing, setDefaultsOnInsert: true },
+      )
+      .lean()
+      .exec();
+
+    if (updated) {
+      return this.serialize(updated);
+    }
+    const current = await this.model
+      .findOne({ tenantId: input.tenantId, key: input.policy.key })
+      .lean()
+      .exec();
+    if (!current) {
+      throw new NotFoundException(
+        `Alert type ${input.policy.key} was not projected`,
+      );
+    }
+    return this.serialize(current);
+  }
+
   async delete(id: string, tenantId: string) {
     const query = this.buildIdQuery(id, tenantId);
+    await this.assertTaxonomyMutationAllowed(query);
     const res = await this.model.findOneAndDelete(query);
     if (!res) {
       throw new NotFoundException(`Alert type ${id} not found`);
@@ -216,6 +293,15 @@ export class AlertTypesService {
       return { _id: new Types.ObjectId(id), tenantId };
     }
     return { tenantId, $or: [{ id }, { key: id }] };
+  }
+
+  private async assertTaxonomyMutationAllowed(query: Record<string, unknown>) {
+    const existing = await this.model.findOne(query).lean().exec();
+    if (existing?.policyOwner) {
+      throw new BadRequestException(
+        `Alert type ${existing.key} is owned by ${existing.policyOwner}`,
+      );
+    }
   }
 
   private resolveCategory(

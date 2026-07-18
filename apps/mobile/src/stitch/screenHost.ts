@@ -1,18 +1,14 @@
 import type { ScreenAction, ScreenDefinition, ScreenStatePayload } from './types';
 import { buildScreenTextBindings } from './screenStateBindings';
-import { RUNTIME_SCREEN_HTML } from './runtimeScreenAssets.generated';
+import {
+  RUNTIME_SCREEN_ACTION_SLOTS,
+  RUNTIME_SCREEN_HTML,
+  RUNTIME_SCREEN_SOURCE_SHA256,
+} from './runtimeScreenAssets.generated';
 
-const defaultAssetBaseUrl = 'http://localhost:3000/mobile-preview/stitch';
-const assetBaseUrl =
-  process.env.EXPO_PUBLIC_STITCH_ASSET_BASE_URL ?? defaultAssetBaseUrl;
-
-function joinUrl(base: string, path: string) {
-  const normalizedBase = base.replace(/\/+$/, '');
-  const normalizedPath = path.replace(/^\/+/, '');
-  return `${normalizedBase}/${normalizedPath}`;
-}
-
-export function buildExactScreenSource(screen: ScreenDefinition) {
+export function buildExactScreenSource(screen: ScreenDefinition):
+  | { html: string; baseUrl: string }
+  | { uri: string } {
   if (screen.asset.kind === 'missing') {
     return {
       html: buildMissingAssetHost(screen),
@@ -20,38 +16,9 @@ export function buildExactScreenSource(screen: ScreenDefinition) {
     };
   }
 
-  const assetUrl = joinUrl(assetBaseUrl, screen.asset.sourceBundlePath);
-
-  if (screen.asset.kind === 'html') {
-    const runtimeHtml = RUNTIME_SCREEN_HTML[screen.asset.sourceBundlePath];
-    if (runtimeHtml) return { html: runtimeHtml, baseUrl: assetBaseUrl };
-    return { uri: assetUrl };
-  }
-
-  return {
-    html: buildImageScreenHost(assetUrl, screen.title),
-    baseUrl: assetBaseUrl,
-  };
-}
-
-function buildImageScreenHost(assetUrl: string, title: string) {
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<title>${escapeHtml(title)}</title>
-<style>
-  html, body { margin: 0; padding: 0; background: #000; }
-  body { min-height: 100vh; overflow-x: hidden; }
-  .screen { display: block; width: 100vw; height: auto; }
-  .veyviz-hotspot { position: absolute; background: transparent; border: 0; }
-</style>
-</head>
-<body>
-  <img class="screen" src="${assetUrl}" alt="${escapeHtml(title)}" />
-</body>
-</html>`;
+  const runtimeHtml = RUNTIME_SCREEN_HTML[screen.asset.sourceBundlePath];
+  if (!runtimeHtml) return { html: buildMissingAssetHost(screen), baseUrl: 'about:blank' };
+  return { html: runtimeHtml, baseUrl: 'about:blank' };
 }
 
 function buildMissingAssetHost(screen: ScreenDefinition) {
@@ -87,36 +54,24 @@ export function buildNavigationBridgeScript(
   nonce = 'missing-nonce',
 ) {
   const payload = JSON.stringify(actions);
+  const stableBindingsPayload = JSON.stringify(resolveStableActionBindings(actions, screenId));
   const screenIdPayload = JSON.stringify(screenId);
   const noncePayload = JSON.stringify(nonce);
 
   return `
 (function () {
   var actions = ${payload};
+  var stableBindings = ${stableBindingsPayload};
   var screenId = ${screenIdPayload};
   var nonce = ${noncePayload};
   var RN = window.ReactNativeWebView;
   if (window.__VEYVIZ_NATIVE_NAV_BRIDGE__ === nonce) return;
   window.__VEYVIZ_NATIVE_NAV_BRIDGE__ = nonce;
 
-  function normalize(value) {
-    return String(value || '').replace(/\\s+/g, ' ').trim().toLowerCase();
-  }
-
   function send(message) {
     if (RN && RN.postMessage) {
       RN.postMessage(JSON.stringify(message));
     }
-  }
-
-  function actionFromText(text) {
-    var normalizedText = normalize(text);
-    if (!normalizedText) return null;
-    return actions.find(function(action) {
-      return (action.textTriggers || []).some(function(trigger) {
-        return normalizedText.indexOf(normalize(trigger)) !== -1;
-      });
-    }) || null;
   }
 
   function runAction(action, selectionIndex) {
@@ -139,38 +94,14 @@ export function buildNavigationBridgeScript(
     send(Object.assign({ type: 'navigate', actionKey: action.key, screenId: screenId, nonce: nonce, target: action.target }, selection));
   }
 
-  function tagStaticActions() {
-    if (!document.body || !document.querySelectorAll) return;
-    var counts = {};
-    function tag(node, action) {
-      if (!node || !node.getAttribute || !node.setAttribute) return;
-      var existing = node.getAttribute('data-veyviz-action');
-      if (existing && existing !== action.key) return;
-      if (existing) return;
-      var index = counts[action.key] || 0;
-      counts[action.key] = index + 1;
-      node.setAttribute('data-veyviz-action', action.key);
-      node.setAttribute('data-veyviz-selection-index', String(index));
-    }
-    actions.forEach(function(action) {
-      (action.selectors || []).forEach(function(selector) {
-        if (typeof selector !== 'string' || selector.length > 200) return;
-        if (!/^[a-z0-9 .#>:+_(),-]+$/i.test(selector)) return;
-        Array.prototype.forEach.call(document.querySelectorAll(selector), function(node) {
-          tag(node, action);
-        });
-      });
+  function bindStableActions() {
+    if (!document.body || !document.querySelector) return;
+    stableBindings.forEach(function(binding) {
+      var node = document.querySelector('[data-veyviz-action-slot="' + binding.slot + '"]');
+      if (!node || !node.setAttribute) return;
+      node.setAttribute('data-veyviz-action', binding.actionKey);
+      node.setAttribute('data-veyviz-selection-index', String(binding.selectionIndex));
     });
-    Array.prototype.forEach.call(
-      document.querySelectorAll('button, a, [role="button"], [onclick], .cursor-pointer'),
-      function(node) {
-        if (!node.getAttribute || node.getAttribute('data-veyviz-action')) return;
-        var text = node.innerText || node.textContent || node.getAttribute('aria-label');
-        var action = actionFromText(text);
-        if (!action) return;
-        tag(node, action);
-      }
-    );
   }
 
   document.addEventListener('click', function(event) {
@@ -211,11 +142,11 @@ export function buildNavigationBridgeScript(
         node.style.border = '0';
         node.style.padding = '0';
         node.style.zIndex = '2147483647';
-        node.onclick = function(event) {
+        node.addEventListener('click', function(event) {
           event.preventDefault();
           event.stopPropagation();
           runAction(action, undefined);
-        };
+        });
         document.body.appendChild(node);
       });
     });
@@ -223,16 +154,37 @@ export function buildNavigationBridgeScript(
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function() {
-      tagStaticActions();
+      bindStableActions();
       addHotspots();
     }, { once: true });
   } else {
-    tagStaticActions();
+    bindStableActions();
     addHotspots();
   }
 })();
 true;
 `;
+}
+
+function resolveStableActionBindings(actions: ScreenAction[], screenId: string) {
+  const stableMap = RUNTIME_SCREEN_ACTION_SLOTS[screenId];
+  if (!stableMap) return [];
+  if (RUNTIME_SCREEN_SOURCE_SHA256[stableMap.sourceBundlePath] !== stableMap.sourceSha256) return [];
+
+  const counts = new Map<string, number>();
+  return stableMap.slots.flatMap(({ slot, text }) => {
+    const action = actions.find((candidate) =>
+      (candidate.textTriggers ?? []).some((trigger) => text.includes(normalize(trigger))),
+    );
+    if (!action) return [];
+    const selectionIndex = counts.get(action.key) ?? 0;
+    counts.set(action.key, selectionIndex + 1);
+    return [{ slot, actionKey: action.key, selectionIndex }];
+  });
+}
+
+function normalize(value: string) {
+  return value.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 export function buildScreenStateBridgeScript(state: ScreenStatePayload) {

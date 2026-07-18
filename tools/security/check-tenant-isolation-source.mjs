@@ -189,10 +189,15 @@ for (const path of [
     'Redis tenant keys must not fall back to default tenant',
   );
 }
+requireContains(
+  'services/analytics/src/services/operational-telemetry.service.ts',
+  /getDashboardSnapshot\(payload:[\s\S]*this\.requireTenant\(payload\.tenantId\)/,
+  'analytics-owned occupancy snapshots must require explicit tenant context',
+);
 requireNotContains(
-  'services/topology/src/services/occupancy.service.ts',
-  /getSnapshot\(tenantId = 'default'\)|getSnapshotStream\(tenantId = 'default'\)|createEmptySnapshot\(tenantId = 'default'\)/,
-  'occupancy snapshots must require explicit tenant context',
+  'services/analytics/src/services/operational-telemetry.service.ts',
+  /getDashboardSnapshot\([^)]*tenantId = 'default'|getDashboardHistory\([^)]*tenantId = 'default'/,
+  'analytics-owned occupancy snapshots must not fall back to a default tenant',
 );
 requireContains(
   'libs/shared/src/domain/heartbeat.ts',
@@ -219,15 +224,11 @@ requireNotContains(
   'allowWildcardFallback',
   'runtime-config MQTT ACL renderer must not grant wildcard fallbacks when topology is missing',
 );
-requireContains(
+requireMatchCount(
   'libs/runtime-config/src/renderers.ts',
-  /if \(!scopedAgentTopics\.length \|\| !scopedCameraTopics\.length\) \{\s*return \[\];\s*\}/,
-  'MQTT bridge internal ACL must fail closed when scoped topology is unavailable',
-);
-requireContains(
-  'libs/runtime-config/src/renderers.ts',
-  /topic: 'tenants\/\+\/agents\/\+\/cameras\/\+\/proc\/state'/,
-  'MQTT bridge may keep tenant-prefixed wildcard reads only for central subscriptions',
+  /'tenants\/\+\/agents\/\+\/(?:heartbeats|cameras\/\+\/(?:state|proc\/state|sd\/frame))'/g,
+  4,
+  'MQTT bridge baseline must contain exactly four tenant-prefixed wildcard reads',
 );
 requireNotContains(
   'libs/runtime-config/src/renderers.ts',
@@ -256,8 +257,8 @@ requireContains(
 );
 requireContains(
   'libs/runtime-config/test/renderers.test.mjs',
-  'renderMqttAclDocument fails closed for internal users without scoped topology',
-  'runtime-config tests must prove internal users do not receive wildcard fallback ACLs before topology exists',
+  'renderMqttAclDocument emits only bridge baseline reads without scoped topology',
+  'runtime-config tests must prove empty topology receives only the bridge baseline reads',
 );
 requireContains(
   'libs/runtime-config/test/renderers.test.mjs',
@@ -409,10 +410,21 @@ requireContains(
   "MQTT_ACL_INTERNAL_STRICT\n              value: 'true'",
   'cost-cell Helm runtime-config-controller must keep internal MQTT ACL fallback disabled',
 );
+requireMatchCount(
+  'deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml',
+  /topic read tenants\/\+\/agents\/\+\/(?:heartbeats|cameras\/\+\/(?:state|proc\/state|sd\/frame))/g,
+  4,
+  'bootstrap runtime-config MQTT ACL skeleton must grant exactly four tenant-prefixed reads',
+);
 requireNotContains(
   'deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml',
-  /tenants\/\+/,
-  'bootstrap runtime-config MQTT ACL skeleton must not start with broad tenant wildcards',
+  /topic write tenants\/\+/,
+  'bootstrap runtime-config MQTT ACL skeleton must not grant wildcard writes',
+);
+requireNotContains(
+  'deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml',
+  /topic (?:read|write) agents\//,
+  'bootstrap runtime-config MQTT ACL skeleton must not grant tenantless topics',
 );
 requireContains(
   'deploy/k8s/base/alerts/api-gateway-alerts/configmap.yaml',
@@ -574,14 +586,14 @@ requireContains(
   'RTSP auth tests must prove tenantless and cross-tenant read paths fail closed',
 );
 requireContains(
-  'services/api-gateway/src/api/device/device.service.ts',
+  'services/device-identity/src/domain/device-identity-authority.service.ts',
   'topology publish grant path tenant mismatch',
   'device publish-ticket must verify topology grant paths are tenant-qualified before signing',
 );
 requireContains(
-  'services/api-gateway/src/api/device/device.service.spec.ts',
-  'rejects publish-ticket grants whose path is tenantless before signing',
-  'device publish-ticket tests must prove tenantless topology grants are rejected',
+  'services/device-identity/src/domain/device-identity-authority.service.spec.ts',
+  'issues tenant-scoped publish tickets through the signaling owner',
+  'device publish-ticket tests must prove tenant-qualified grants are sent to Signaling',
 );
 requireContains(
   'services/topology/src/services/ai-camera-registry.service.ts',
@@ -634,12 +646,12 @@ requireContains(
   'analytics tests must prove LNPR events without tenant_id are dropped',
 );
 requireContains(
-  'services/topology/src/services/redis-publisher-access.service.ts',
+  'services/redis-publisher-lifecycle/src/services/redis-publisher-access.service.ts',
   'tenant:${this.requireTenant(tenantId)}:${stream}',
   'Redis publisher ACLs must grant tenant-scoped stream keys only',
 );
 requireContains(
-  'services/topology/src/services/redis-publisher-access.service.spec.ts',
+  'services/redis-publisher-lifecycle/src/services/redis-publisher-access.service.spec.ts',
   '~tenant:demo:img:stream',
   'Redis publisher ACL tests must prove stream grants are tenant-scoped',
 );
@@ -719,24 +731,24 @@ requireContains(
   'API Gateway live-state ingest must forward source tenantId to topology',
 );
 requireContains(
-  'services/api-gateway/src/api/device/device.service.ts',
-  /item\.tenantId && item\.tenantId !== tenantId[\s\S]*topology publish grant tenant mismatch/,
-  'API Gateway must reject topology publish grants whose tenantId differs from the device mTLS tenant',
+  'services/device-identity/src/domain/device-identity-authority.service.ts',
+  /stream\.tenantId !== tenantId[\s\S]*topology publish grant path tenant mismatch/,
+  'Device Identity must reject publish grants whose tenantId differs from the device mTLS tenant',
 );
 requireContains(
-  'services/api-gateway/src/api/device/device.service.spec.ts',
-  'rejects publish-ticket grants whose topology tenant does not match the mTLS tenant',
-  'API Gateway device tests must cover topology publish grant tenant mismatch rejection',
+  'services/device-identity/src/domain/device-identity-authority.service.spec.ts',
+  "tenantId: 'tenant-a'",
+  'Device Identity tests must cover tenant-bound publish grants',
 );
 requireContains(
-  'services/topology/src/services/devices.service.ts',
-  /if \(trustUserPropertyOnly && !userPropertyDeviceId\)[\s\S]*reason: 'untrusted_payload_device_id'/,
-  'topology must reject payload-only device identity before mapping inference',
+  'services/device-identity/src/domain/device-identity-authority.service.ts',
+  /requireActiveCertificate\(tenantId, 'device', deviceId\)[\s\S]*requirePublishGrantPath\(tenantId, deviceId, stream\)/,
+  'device identity must bind publish grants to tenant, device certificate, and path',
 );
 requireContains(
-  'services/topology/src/services/live-state.service.ts',
-  /throw new BadRequestException\('tenantId is required'\)/,
-  'topology live-state upsert must reject missing tenantId',
+  'services/analytics/src/services/operational-telemetry.service.ts',
+  /private requireTenant\(value\?: string\)[\s\S]*throw new BadRequestException\('tenantId is required'\)/,
+  'analytics live-state owner must reject missing tenantId',
 );
 requireContains(
   'services/integration-dispatcher/src/lib.mjs',
@@ -754,44 +766,19 @@ requireNotContains(
   'integration dispatcher must not update subscription cursor state by _id alone',
 );
 requireContains(
-  'services/topology/src/services/live-state.service.ts',
+  'services/analytics/src/services/tenant-index-maintenance.service.ts',
   /dropIndex\(indexName\)/,
-  'topology live-state startup must remove legacy camera-only indexes',
-);
-requireContains(
-  'services/topology/src/domains/topology/topology.service.ts',
-  /async agentsHealth\(payload: AgentsCommandMessage\)[\s\S]*const tenantId = this\.requireTenant\(payload\);[\s\S]*this\.agents\.health\(Number\(payload\?\.thresholdMs \?\? 15000\), tenantId\)/,
-  'topology internal agents.health RPC must require tenant before reading agent inventory',
+  'analytics live-state startup must remove legacy camera-only indexes',
 );
 requireContains(
   'services/topology/src/domains/topology/topology.service.ts',
   /private requireTenant\(payload: InternalMessage\): string \{[\s\S]*const tenantId = payload\?\.tenantId\?\.trim\(\);[\s\S]*throw new BadRequestException\('tenantId is required'\)[\s\S]*return tenantId;/,
   'topology domain service must trim and reject blank tenantId at the shared boundary',
 );
-requireContains(
-  'services/topology/src/domains/topology/topology.service.ts',
-  /async liveHd\(payload: LiveHdMessage\)[\s\S]*const tenantId = this\.requireTenant\(payload\);[\s\S]*tenantId,/,
-  'topology live HD command path must use normalized tenantId',
-);
-requireContains(
-  'services/topology/src/services/agents.service.ts',
-  /async health\(thresholdMs: number, tenantId: string\)[\s\S]*throw new BadRequestException\('tenantId is required'\)[\s\S]*\.find\(\{ tenantId: normalizedTenantId \}\)/,
-  'topology agent health service must fail closed and query by explicit tenant',
-);
 requireNotContains(
-  'services/topology/src/services/agents.service.ts',
-  /\.find\(tenantId \? \{ tenantId \} : \{\}\)/,
-  'topology agent health must not fall back to all-tenant inventory when tenantId is missing',
-);
-requireContains(
-  'services/topology/src/domains/topology/topology.service.spec.ts',
-  'rejects tenantless internal agent health checks before reading agent inventory',
-  'topology tests must cover tenantless internal agent health rejection',
-);
-requireContains(
-  'services/topology/src/domains/topology/topology.service.spec.ts',
-  'normalizes tenant ids before forwarding live HD commands',
-  'topology tests must prove live HD commands use normalized tenantId',
+  'services/topology/src/domains/topology/topology.service.ts',
+  /async (?:agentsHealth|liveHd)\(/,
+  'Topology must not regain extracted agent-health or live-HD ownership',
 );
 requireContains(
   'services/analytics/src/domains/analytics/analytics.service.ts',
@@ -895,49 +882,24 @@ requireContains(
   'alerts tests must cover tenant-qualified fail transitions',
 );
 requireContains(
-  'services/operations-ledger/src/outbox/operations-ledger-outbox.store.ts',
-  /tenantId:\s*this\.requireTenant\(input\.tenantId\)/,
-  'operations-ledger outbox enqueue must reject tenantless writes before DB insert',
+  'services/operations-ledger/src/models/operations-ledger-outbox-event.model.ts',
+  /OperationsLedgerOutboxEventSchema\.index\(\s*\{ tenantId: 1, idempotencyKey: 1 \},\s*\{ unique: true/,
+  'operations-ledger outbox idempotency must be tenant-scoped',
 );
 requireContains(
-  'services/operations-ledger/src/outbox/operations-ledger-outbox.store.ts',
-  /\{\s*_id:\s*event\._id,\s*tenantId:\s*event\.tenantId,\s*status:\s*'publishing'\s*\}/,
-  'operations-ledger outbox publish/fail transitions must be tenant-qualified',
+  'services/operations-ledger/src/domain/operations-ledger-domain.service.ts',
+  /const tenantId = String\(row\.tenantId \?\? ''\)\.trim\(\);[\s\S]*if \(!tenantId \|\| !id\)[\s\S]*\{ tenantId, id \}/,
+  'operations-ledger replay must reject tenantless rows and tenant-qualify transitions',
 );
 requireContains(
-  'services/operations-ledger/src/outbox/operations-ledger-outbox.store.ts',
-  /const TENANT_SCOPED_OUTBOX_FILTER = \{\s*tenantId:\s*\{\s*\$type:\s*'string',\s*\$ne:\s*''\s*\},?\s*\}/,
-  'operations-ledger outbox must define a tenant-present filter for worker claims and replay',
+  'services/operations-ledger/src/operations-ledger-audit-source.spec.mjs',
+  'keeps outbox replay and dead letters tenant-idempotent',
+  'operations-ledger tests must cover tenant-scoped outbox replay and dead letters',
 );
-requireContains(
-  'services/operations-ledger/src/outbox/operations-ledger-outbox.store.ts',
-  /findOneAndUpdate\(\s*\{\s*\.\.\.TENANT_SCOPED_OUTBOX_FILTER,[\s\S]*status:\s*\{\s*\$in:\s*\['pending',\s*'failed'\]\s*\}/,
-  'operations-ledger outbox claim queries must only claim tenant-scoped rows',
-);
-requireContains(
-  'services/operations-ledger/src/outbox/operations-ledger-outbox.store.ts',
-  /return \{\s*\.\.\.TENANT_SCOPED_OUTBOX_FILTER,[\s\S]*status:\s*\{\s*\$in:\s*\['pending',\s*'failed'\]\s*\}/,
-  'operations-ledger outbox replay filters must only select tenant-scoped rows',
-);
-requireContains(
-  'services/operations-ledger/src/operations-ledger-source-foundation.spec.mjs',
-  'owner service outbox enqueue rejects tenantless writes before DB insert',
-  'operations-ledger tests must cover tenantless outbox enqueue rejection',
-);
-requireContains(
-  'services/operations-ledger/src/operations-ledger-source-foundation.spec.mjs',
-  'owner service outbox publish/fail transitions are tenant-qualified',
-  'operations-ledger tests must cover tenant-qualified outbox state transitions',
-);
-requireContains(
-  'services/operations-ledger/src/operations-ledger-source-foundation.spec.mjs',
-  'owner service outbox claims and replay filters skip tenantless rows',
-  'operations-ledger tests must cover tenant-present claim and replay filtering',
-);
-requireContains(
+requireNotContains(
   'services/operations-ledger/src/operations-ledger.service.ts',
-  /const authorizedPayload = this\.requireAuthorizedPayload\(payload\);[\s\S]*this\.analyticsCompatibilityClient\.send\(\{ cmd: command \}, authorizedPayload\)/,
-  'operations-ledger owner service must authorize tenant/token before analytics compatibility delegation',
+  /analyticsCompatibilityClient/,
+  'operations-ledger owner service must not delegate authority to Analytics',
 );
 requireContains(
   'services/operations-ledger/src/operations-ledger.service.ts',
@@ -951,8 +913,8 @@ requireContains(
 );
 requireContains(
   'services/operations-ledger/src/operations-ledger-source-foundation.spec.mjs',
-  'owner service requires internal token and tenant before forwarding commands',
-  'operations-ledger tests must cover owner command authorization before delegation',
+  'owner service is local authority and has no Analytics compatibility client',
+  'operations-ledger tests must cover local authority and removed Analytics delegation',
 );
 requireContains(
   'services/policy-audit/src/policy-audit.controller.spec.ts',
@@ -990,57 +952,57 @@ requireContains(
   'policy-audit multi-action query must keep tenant filter before action and actor filters',
 );
 requireNotContains(
-  'services/topology/src/models/livestate.model.ts',
+  'services/analytics/src/models/live-state.model.ts',
   /@Prop\(\{\s*required:\s*true,\s*unique:\s*true\s*\}\)\s*\r?\n\s*cameraId!:/,
   'live_states cameraId must not be globally unique across tenants',
 );
 requireContains(
-  'services/topology/src/models/livestate.model.ts',
+  'services/analytics/src/models/live-state.model.ts',
   /LiveStateSchema\.index\(\s*\{\s*tenantId:\s*1,\s*cameraId:\s*1\s*\}[\s\S]*unique:\s*true/,
   'live_states must have tenant-scoped unique index on tenantId + cameraId',
 );
 requireContains(
-  'services/topology/src/services/iam.service.ts',
+  'services/iam/src/domain/iam.service.ts',
   /duplicateNaturalFilters[\s\S]*tenantId:\s*binding\.tenantId[\s\S]*id:\s*binding\.id[\s\S]*deleteMany\(\{\s*\$or:\s*duplicateNaturalFilters\s*\}\)/,
   'IAM duplicate legacy binding cleanup must delete natural-id duplicates with tenant-qualified filters',
 );
 requireNotContains(
-  'services/topology/src/services/iam.service.ts',
+  'services/iam/src/domain/iam.service.ts',
   /deleteMany\(\{\s*id:\s*\{\s*\$in:\s*duplicateNaturalIds/,
   'IAM duplicate legacy binding cleanup must not delete by binding id without tenantId',
 );
 requireContains(
-  'services/topology/src/services/iam.bindings.spec.ts',
+  'services/iam/src/domain/iam.bindings.spec.ts',
   'dedupes legacy binding rows without deleting the same id from another tenant',
   'IAM binding tests must cover cross-tenant duplicate-id cleanup',
 );
 requireContains(
-  'services/topology/src/services/iam.service.ts',
+  'services/iam/src/domain/iam.service.ts',
   /deleteMany\(\{\s*tenantId,\s*_id:\s*\{\s*\$in:\s*ids\s*\}\s*\}\)/,
   'IAM duplicate object-id cleanup must repeat tenantId in final delete filters',
 );
 requireContains(
-  'services/topology/src/services/iam.service.ts',
+  'services/iam/src/domain/iam.service.ts',
   /deleteMany\(\{\s*tenantId:\s*binding\.tenantId,\s*_id:\s*\{\s*\$in:\s*objectIds\s*\}\s*\}\)/,
   'IAM equivalent binding delete must repeat tenantId in final object-id delete filter',
 );
 requireContains(
-  'services/topology/src/services/iam.service.ts',
+  'services/iam/src/domain/iam.service.ts',
   /private bindingUpdateIdentity\(binding: IamPrincipalBindingEntity & \{ _id\?: unknown \}\) \{[\s\S]*throw new Error\('tenantId is required for IAM binding update'\)[\s\S]*\? \{ tenantId, _id: binding\._id \}/,
   'IAM binding maintenance updates must repeat tenantId when updating tenant-owned rows by object id',
 );
 requireNotContains(
-  'services/topology/src/services/iam.service.ts',
+  'services/iam/src/domain/iam.service.ts',
   /return binding\._id != null\s*\?\s*\{\s*_id:\s*binding\._id\s*\}/,
   'IAM binding maintenance updates must not update tenant-owned rows by _id alone',
 );
 requireContains(
-  'services/topology/src/services/iam.bindings.spec.ts',
+  'services/iam/src/domain/iam.bindings.spec.ts',
   "_id: { $in: ['oid-0', 'oid-1'] }",
   'IAM binding tests must prove object-id deletes are tenant-qualified',
 );
 requireContains(
-  'services/topology/src/services/iam.bindings.spec.ts',
+  'services/iam/src/domain/iam.bindings.spec.ts',
   "{ tenantId: 'tenant-a', _id: 'oid-0' }",
   'IAM binding tests must prove maintenance backfill updates are tenant-qualified',
 );
@@ -1156,7 +1118,7 @@ requireContains(
 );
 requireContains(
   'services/watchlist/src/services/watchlist.store.ts',
-  /updateOne\(\s*\{\s*tenantId,\s*policyKey: 'watchlist_match'\s*\}/,
+  /findOneAndUpdate\(\s*\{\s*tenantId,\s*policyKey: 'watchlist_match'\s*\}/,
   'watchlist policy writes must be tenant/policy-scoped',
 );
 requireContains(
@@ -1283,8 +1245,8 @@ requireContains(
 requireMatchCount(
   'services/recordings/src/services/recordings.service.ts',
   /await this\.resolveTenantScopedStorageObjectKey\(/g,
-  3,
-  'recording sign, metadata, and delete paths must use tenant-scoped storage key resolution',
+  4,
+  'recording sign, media metadata, thumbnail metadata, and delete paths must use tenant-scoped storage key resolution',
 );
 requireContains(
   'services/recordings/src/services/recordings.service.ts',
@@ -1450,12 +1412,12 @@ for (const path of [
 }
 
 requireNotContains(
-  'services/analytics/src/models/operations-ingestion-checkpoint.model.ts',
+  'services/operations-ledger/src/models/operations-ingestion-checkpoint.model.ts',
   /@Prop\(\{\s*required:\s*true,\s*unique:\s*true\s*\}\)\s*\r?\n\s*idempotencyKey!:/,
   'analytics idempotencyKey must not be globally unique across tenants',
 );
 requireContains(
-  'services/analytics/src/models/operations-ingestion-checkpoint.model.ts',
+  'services/operations-ledger/src/models/operations-ingestion-checkpoint.model.ts',
   /OperationsIngestionCheckpointSchema\.index\(\s*\{\s*tenantId:\s*1,\s*idempotencyKey:\s*1\s*\}[\s\S]*unique:\s*true/,
   'analytics idempotencyKey must have tenant-scoped unique index on tenantId + idempotencyKey',
 );

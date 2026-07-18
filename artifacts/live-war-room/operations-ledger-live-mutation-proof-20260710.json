@@ -1,0 +1,235 @@
+{
+  "suite": "operations-ledger-live-mutation-proof",
+  "ok": true,
+  "baseUrl": "https://app.veyviz.com",
+  "runId": "tpc-ledger-authority-20260710",
+  "generatedAt": "2026-07-10T16:37:14.899Z",
+  "tenantCount": 2,
+  "tenants": [
+    {
+      "tenantId": "kgf-studio",
+      "area": {
+        "id": "full-screen-cinemas-ground-operations",
+        "siteId": "full-screen-cinemas",
+        "name": "Full Screen Cinemas Ground Operations"
+      },
+      "created": {
+        "proofToken": "tpc-ledger-authority-20260710-kgf-studio",
+        "contextId": "ctx:kgf-studio:487135a3-26de-4076-a5e2-6b3020adec4f",
+        "ruleId": "rule:kgf-studio:c3e36f18-2296-4433-b515-f894027f6101",
+        "reportId": "ops-report:kgf-studio:8bcd4aeb-3818-4902-af26-5bdf1545ee81"
+      },
+      "checks": [
+        {
+          "name": "legal status readable",
+          "ok": true,
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "areas readable with at least one area",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "areaCount": 1
+          }
+        },
+        {
+          "name": "rule templates readable",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "templateCount": 8
+          }
+        },
+        {
+          "name": "context create accepted",
+          "ok": true,
+          "detail": {
+            "status": 201,
+            "id": "ctx:kgf-studio:487135a3-26de-4076-a5e2-6b3020adec4f"
+          }
+        },
+        {
+          "name": "created context visible in same tenant",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "id": "ctx:kgf-studio:487135a3-26de-4076-a5e2-6b3020adec4f"
+          }
+        },
+        {
+          "name": "disabled rule create accepted",
+          "ok": true,
+          "detail": {
+            "status": 201,
+            "id": "rule:kgf-studio:c3e36f18-2296-4433-b515-f894027f6101"
+          }
+        },
+        {
+          "name": "created disabled rule visible in same tenant",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "id": "rule:kgf-studio:c3e36f18-2296-4433-b515-f894027f6101"
+          }
+        },
+        {
+          "name": "report preview create accepted",
+          "ok": true,
+          "detail": {
+            "status": 201,
+            "id": "ops-report:kgf-studio:8bcd4aeb-3818-4902-af26-5bdf1545ee81"
+          }
+        },
+        {
+          "name": "created report fetches in same tenant",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "id": "ops-report:kgf-studio:8bcd4aeb-3818-4902-af26-5bdf1545ee81"
+          }
+        }
+      ]
+    },
+    {
+      "tenantId": "pukalakkatt-builders",
+      "area": {
+        "id": "pukalakkatt-builders-edappally-operations",
+        "siteId": "pukalakkatt-builders",
+        "name": "Pukalakkatt Builders Edappally Operations"
+      },
+      "created": {
+        "proofToken": "tpc-ledger-authority-20260710-pukalakkatt-builders",
+        "contextId": "ctx:pukalakkatt-builders:c46805ad-7002-4a2c-9c0a-20ab6a853ea4",
+        "ruleId": "rule:pukalakkatt-builders:75123eb8-a109-42c0-9ae4-05ceb300bbf0",
+        "reportId": "ops-report:pukalakkatt-builders:9944b6fe-f068-4100-a2e3-f5d52a1dd457"
+      },
+      "checks": [
+        {
+          "name": "legal status readable",
+          "ok": true,
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "areas readable with at least one area",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "areaCount": 1
+          }
+        },
+        {
+          "name": "rule templates readable",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "templateCount": 8
+          }
+        },
+        {
+          "name": "context create accepted",
+          "ok": true,
+          "detail": {
+            "status": 201,
+            "id": "ctx:pukalakkatt-builders:c46805ad-7002-4a2c-9c0a-20ab6a853ea4"
+          }
+        },
+        {
+          "name": "created context visible in same tenant",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "id": "ctx:pukalakkatt-builders:c46805ad-7002-4a2c-9c0a-20ab6a853ea4"
+          }
+        },
+        {
+          "name": "disabled rule create accepted",
+          "ok": true,
+          "detail": {
+            "status": 201,
+            "id": "rule:pukalakkatt-builders:75123eb8-a109-42c0-9ae4-05ceb300bbf0"
+          }
+        },
+        {
+          "name": "created disabled rule visible in same tenant",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "id": "rule:pukalakkatt-builders:75123eb8-a109-42c0-9ae4-05ceb300bbf0"
+          }
+        },
+        {
+          "name": "report preview create accepted",
+          "ok": true,
+          "detail": {
+            "status": 201,
+            "id": "ops-report:pukalakkatt-builders:9944b6fe-f068-4100-a2e3-f5d52a1dd457"
+          }
+        },
+        {
+          "name": "created report fetches in same tenant",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "id": "ops-report:pukalakkatt-builders:9944b6fe-f068-4100-a2e3-f5d52a1dd457"
+          }
+        }
+      ]
+    }
+  ],
+  "crossTenantChecks": [
+    {
+      "name": "kgf-studio context absent from pukalakkatt-builders",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "ownerTenantId": "kgf-studio"
+      }
+    },
+    {
+      "name": "kgf-studio rule absent from pukalakkatt-builders",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "ownerTenantId": "kgf-studio"
+      }
+    },
+    {
+      "name": "kgf-studio report absent from pukalakkatt-builders",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "ownerTenantId": "kgf-studio"
+      }
+    },
+    {
+      "name": "pukalakkatt-builders context absent from kgf-studio",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "ownerTenantId": "pukalakkatt-builders"
+      }
+    },
+    {
+      "name": "pukalakkatt-builders rule absent from kgf-studio",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "ownerTenantId": "pukalakkatt-builders"
+      }
+    },
+    {
+      "name": "pukalakkatt-builders report absent from kgf-studio",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "ownerTenantId": "pukalakkatt-builders"
+      }
+    }
+  ],
+  "secretMaterialPrinted": false
+}

@@ -25,6 +25,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
       ports:
         - protocol: TCP
           port: 7001
@@ -32,6 +35,13 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: alerts-service
+      ports:
+        - protocol: TCP
+          port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: lpr-service
       ports:
         - protocol: TCP
           port: 7001

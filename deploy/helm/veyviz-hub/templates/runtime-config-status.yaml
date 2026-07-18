@@ -1,6 +1,8 @@
 {{- $runtimeConfig := .Values.runtimeConfig | default dict -}}
 {{- $statusConfigMap := index $runtimeConfig "statusConfigMap" | default dict -}}
 {{- if and .Values.runtimeBundle.enabled (ne (toString (index $statusConfigMap "enabled")) "false") }}
+{{- $existing := lookup "v1" "ConfigMap" .Release.Namespace "runtime-config-status" -}}
+{{- if or .Release.IsUpgrade (and .Release.IsInstall (not $existing)) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -16,6 +18,13 @@ metadata:
     veyviz.io/tenant: {{ .Values.tenant.id | quote }}
     veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
   annotations:
+    helm.sh/resource-policy: keep
+{{- if .Release.IsInstall }}
+    helm.sh/hook: pre-install
+    helm.sh/hook-weight: "-20"
+{{- end }}
     runtime.veyviz.com/controller-owned-data: "true"
     runtime.veyviz.com/helm-skeleton: "true"
+    runtime.veyviz.com/helm-writes-data-only-when-absent: "true"
+{{- end }}
 {{- end }}

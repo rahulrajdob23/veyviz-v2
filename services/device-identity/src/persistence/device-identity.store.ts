@@ -1,0 +1,523 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { QueryResultRow } from 'pg';
+import { DeviceIdentityPostgresService } from './device-identity-postgres.service';
+
+export type IdentitySubjectKind = 'device' | 'service_client';
+export type JsonRecord = Record<string, unknown>;
+
+type DocumentRow = QueryResultRow & { document: JsonRecord };
+type CertificateRow = DocumentRow & { revoked_at?: Date | null };
+type AuthorityRow = QueryResultRow & {
+  cert_pem: string;
+  key_pem: string;
+  issuer_common_name: string;
+};
+
+export type RuntimeProjectionEvent = {
+  tenantId: string;
+  eventId: string;
+  action: string;
+  attempts: number;
+};
+
+@Injectable()
+export class DeviceIdentityStore {
+  constructor(private readonly db: DeviceIdentityPostgresService) {}
+
+  async listDevices(tenantId: string, limit: number, offset = 0) {
+    const rows = await this.db.query<DocumentRow>(
+      `select document from device_identity_devices
+       where tenant_id = $1 order by updated_at desc, device_id asc limit $2 offset $3`,
+      [tenantId, limit, offset],
+    );
+    return rows.rows.map((row) => row.document);
+  }
+
+  async getDevice(tenantId: string, deviceId: string) {
+    const row = await this.db.query<DocumentRow>(
+      `select document from device_identity_devices where tenant_id = $1 and device_id = $2`,
+      [tenantId, deviceId],
+    );
+    return row.rows[0]?.document ?? null;
+  }
+
+  async requireDevice(tenantId: string, deviceId: string) {
+    const row = await this.getDevice(tenantId, deviceId);
+    if (!row) throw new NotFoundException('device not found');
+    return row;
+  }
+
+  async upsertDevice(tenantId: string, deviceId: string, patch: JsonRecord) {
+    const now = new Date().toISOString();
+    const current = await this.getDevice(tenantId, deviceId);
+    const document = {
+      ...(current ?? {}),
+      ...patch,
+      tenantId,
+      deviceId,
+      createdAt: current?.createdAt ?? now,
+      updatedAt: now,
+    };
+    await this.db.query(
+      `insert into device_identity_devices (tenant_id, device_id, document)
+       values ($1, $2, $3::jsonb)
+       on conflict (tenant_id, device_id) do update
+       set document = excluded.document, updated_at = now()`,
+      [tenantId, deviceId, JSON.stringify(document)],
+    );
+    return document;
+  }
+
+  async upsertDeviceAndScheduleRuntimeProjection(
+    tenantId: string,
+    deviceId: string,
+    patch: JsonRecord,
+    action: string,
+  ) {
+    return this.db.transaction(async (client) => {
+      const currentResult = await client.query<DocumentRow>(
+        `select document from device_identity_devices where tenant_id = $1 and device_id = $2 for update`,
+        [tenantId, deviceId],
+      );
+      const current = currentResult.rows[0]?.document;
+      const now = new Date().toISOString();
+      const document = {
+        ...(current ?? {}),
+        ...patch,
+        tenantId,
+        deviceId,
+        createdAt: current?.createdAt ?? now,
+        updatedAt: now,
+      };
+      await client.query(
+        `insert into device_identity_devices (tenant_id, device_id, document)
+         values ($1, $2, $3::jsonb)
+         on conflict (tenant_id, device_id) do update
+         set document = excluded.document, updated_at = now()`,
+        [tenantId, deviceId, JSON.stringify(document)],
+      );
+      await this.scheduleRuntimeProjection(client, tenantId, action);
+      return document;
+    });
+  }
+
+  async deleteDevice(tenantId: string, deviceId: string) {
+    return this.db.transaction(async (client) => {
+      const deletedDevice = await client.query(
+        `delete from device_identity_devices where tenant_id = $1 and device_id = $2`,
+        [tenantId, deviceId],
+      );
+      const deletedCertificates = await client.query(
+        `delete from device_identity_device_certificates where tenant_id = $1 and device_id = $2`,
+        [tenantId, deviceId],
+      );
+      const deletedBootstrapTokens = await client.query(
+        `delete from device_identity_bootstrap_tokens
+         where tenant_id = $1 and subject_kind = 'device' and subject_id = $2`,
+        [tenantId, deviceId],
+      );
+      const deletedRevocations = await client.query(
+        `delete from device_identity_revocations
+         where tenant_id = $1 and subject_kind = 'device' and subject_id = $2`,
+        [tenantId, deviceId],
+      );
+      await this.scheduleRuntimeProjection(client, tenantId, 'device_identity.device_deleted.v1');
+      return {
+        deletedDevice: deletedDevice.rowCount === 1,
+        deletedCertificates: deletedCertificates.rowCount ?? 0,
+        deletedBootstrapTokens: deletedBootstrapTokens.rowCount ?? 0,
+        deletedCertificateRevocations: deletedRevocations.rowCount ?? 0,
+      };
+    });
+  }
+
+  async enqueueRuntimeProjectionForAllTenants(action = 'device_identity.startup_reconcile.v1') {
+    const tenants = await this.db.query<{ tenant_id: string }>(
+      `select tenant_id from device_identity_devices
+       union
+       select tenant_id from device_identity_runtime_projection_outbox
+       order by tenant_id asc`,
+    );
+    for (const row of tenants.rows) {
+      await this.scheduleRuntimeProjectionForTenant(row.tenant_id, action);
+    }
+  }
+
+  async claimRuntimeProjectionEvents(
+    limit: number,
+    leaseMs: number,
+  ): Promise<RuntimeProjectionEvent[]> {
+    const boundedLimit = Math.max(1, Math.min(100, Math.trunc(limit)));
+    const boundedLeaseMs = Math.max(1_000, Math.min(300_000, Math.trunc(leaseMs)));
+    const result = await this.db.query<{
+      tenant_id: string;
+      event_id: string;
+      action: string;
+      attempts: number;
+    }>(
+      `with ready as (
+         select tenant_id, event_id
+         from device_identity_runtime_projection_outbox
+         where status = 'pending'
+           and next_attempt_at <= now()
+           and (lease_until is null or lease_until < now())
+         order by updated_at asc
+         limit $1
+         for update skip locked
+       )
+       update device_identity_runtime_projection_outbox outbox
+       set lease_until = now() + ($2::bigint * interval '1 millisecond'),
+           attempts = outbox.attempts + 1,
+           last_attempt_at = now(),
+           updated_at = now()
+       from ready
+       where outbox.tenant_id = ready.tenant_id and outbox.event_id = ready.event_id
+       returning outbox.tenant_id, outbox.event_id, outbox.action, outbox.attempts`,
+      [boundedLimit, boundedLeaseMs],
+    );
+    return result.rows.map((row) => ({
+      tenantId: row.tenant_id,
+      eventId: row.event_id,
+      action: row.action,
+      attempts: row.attempts,
+    }));
+  }
+
+  async markRuntimeProjectionDelivered(event: RuntimeProjectionEvent) {
+    await this.db.query(
+      `update device_identity_runtime_projection_outbox
+       set status = 'delivered', lease_until = null, delivered_at = now(), updated_at = now()
+       where tenant_id = $1 and event_id = $2`,
+      [event.tenantId, event.eventId],
+    );
+  }
+
+  async markRuntimeProjectionFailed(
+    event: RuntimeProjectionEvent,
+    retryAfterMs: number,
+    reason: string,
+  ) {
+    const boundedRetryMs = Math.max(1_000, Math.min(300_000, Math.trunc(retryAfterMs)));
+    const safeReason = sanitizeRuntimeProjectionFailure(reason);
+    await this.db.query(
+      `update device_identity_runtime_projection_outbox
+       set lease_until = null,
+           next_attempt_at = now() + ($3::bigint * interval '1 millisecond'),
+           last_failure_at = now(),
+           last_failure_reason = $4,
+           updated_at = now()
+       where tenant_id = $1 and event_id = $2 and status = 'pending'`,
+      [event.tenantId, event.eventId, boundedRetryMs, safeReason || 'runtime_projection_failed'],
+    );
+  }
+
+  async listServiceClients(tenantId: string) {
+    const rows = await this.db.query<DocumentRow>(
+      `select document from device_identity_service_clients
+       where tenant_id = $1 order by document->>'displayName', client_id`,
+      [tenantId],
+    );
+    return rows.rows.map((row) => row.document);
+  }
+
+  async getServiceClient(tenantId: string, clientId: string) {
+    const row = await this.db.query<DocumentRow>(
+      `select document from device_identity_service_clients
+       where tenant_id = $1 and client_id = $2`,
+      [tenantId, clientId],
+    );
+    return row.rows[0]?.document ?? null;
+  }
+
+  async requireServiceClient(tenantId: string, clientId: string) {
+    const row = await this.getServiceClient(tenantId, clientId);
+    if (!row) throw new NotFoundException('register the client first in /setup/service-clients');
+    return row;
+  }
+
+  async createServiceClient(tenantId: string, clientId: string, document: JsonRecord) {
+    try {
+      await this.db.query(
+        `insert into device_identity_service_clients (tenant_id, client_id, document)
+         values ($1, $2, $3::jsonb)`,
+        [tenantId, clientId, JSON.stringify(document)],
+      );
+      return document;
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') {
+        throw new ConflictException('service client already exists');
+      }
+      throw error;
+    }
+  }
+
+  async updateServiceClient(tenantId: string, clientId: string, patch: JsonRecord) {
+    const current = await this.requireServiceClient(tenantId, clientId);
+    const document = {
+      ...current,
+      ...patch,
+      tenantId,
+      clientId,
+      updatedAt: new Date().toISOString(),
+    };
+    await this.db.query(
+      `update device_identity_service_clients set document = $3::jsonb, updated_at = now()
+       where tenant_id = $1 and client_id = $2`,
+      [tenantId, clientId, JSON.stringify(document)],
+    );
+    return document;
+  }
+
+  async putBootstrapToken(input: {
+    tenantId: string;
+    kind: IdentitySubjectKind;
+    subjectId: string;
+    tokenHash: string;
+    expiresAt: Date;
+  }) {
+    await this.db.transaction(async (client) => {
+      await client.query(
+        `delete from device_identity_bootstrap_tokens
+         where tenant_id = $1 and subject_kind = $2 and subject_id = $3 and used_at is null`,
+        [input.tenantId, input.kind, input.subjectId],
+      );
+      await client.query(
+        `insert into device_identity_bootstrap_tokens
+         (tenant_id, subject_kind, subject_id, token_hash, expires_at)
+         values ($1, $2, $3, $4, $5)`,
+        [input.tenantId, input.kind, input.subjectId, input.tokenHash, input.expiresAt],
+      );
+    });
+  }
+
+  async consumeBootstrapToken(input: {
+    tenantId: string;
+    kind: IdentitySubjectKind;
+    subjectId: string;
+    tokenHash: string;
+  }) {
+    const result = await this.db.query(
+      `update device_identity_bootstrap_tokens set used_at = now()
+       where tenant_id = $1 and subject_kind = $2 and subject_id = $3
+         and token_hash = $4 and used_at is null and expires_at > now()
+       returning token_hash`,
+      [input.tenantId, input.kind, input.subjectId, input.tokenHash],
+    );
+    return result.rowCount === 1;
+  }
+
+  async consumeBootstrapTokenBySubject(input: {
+    kind: IdentitySubjectKind;
+    subjectId: string;
+    tokenHash: string;
+    tenantId?: string;
+  }) {
+    const result = await this.db.query<{ tenant_id: string }>(
+      `update device_identity_bootstrap_tokens set used_at = now()
+       where subject_kind = $1 and subject_id = $2 and token_hash = $3
+         and used_at is null and expires_at > now()
+         and ($4::text is null or tenant_id = $4)
+       returning tenant_id`,
+      [input.kind, input.subjectId, input.tokenHash, input.tenantId ?? null],
+    );
+    return result.rows[0]?.tenant_id ?? null;
+  }
+
+  async restoreBootstrapToken(input: {
+    tenantId: string;
+    kind: IdentitySubjectKind;
+    subjectId: string;
+    tokenHash: string;
+  }) {
+    await this.db.query(
+      `update device_identity_bootstrap_tokens set used_at = null
+       where tenant_id = $1 and subject_kind = $2 and subject_id = $3
+         and token_hash = $4 and used_at is not null and expires_at > now()`,
+      [input.tenantId, input.kind, input.subjectId, input.tokenHash],
+    );
+  }
+
+  async insertCertificate(input: {
+    tenantId: string;
+    kind: IdentitySubjectKind;
+    subjectId: string;
+    serial: string;
+    document: JsonRecord;
+  }) {
+    const table = this.certificateTable(input.kind);
+    const subjectColumn = this.subjectColumn(input.kind);
+    await this.db.query(
+      `insert into ${table} (tenant_id, ${subjectColumn}, serial, document)
+       values ($1, $2, $3, $4::jsonb)`,
+      [input.tenantId, input.subjectId, input.serial, JSON.stringify(input.document)],
+    );
+  }
+
+  async listCertificates(
+    tenantId: string,
+    kind: IdentitySubjectKind,
+    subjectId: string,
+    includeRevoked: boolean,
+  ) {
+    const table = this.certificateTable(kind);
+    const subjectColumn = this.subjectColumn(kind);
+    const result = await this.db.query<CertificateRow>(
+      `select document, revoked_at from ${table}
+       where tenant_id = $1 and ${subjectColumn} = $2
+         and ($3::boolean or revoked_at is null)
+       order by created_at desc`,
+      [tenantId, subjectId, includeRevoked],
+    );
+    return result.rows.map((row) => ({
+      ...row.document,
+      ...(row.revoked_at ? { revokedAt: row.revoked_at.toISOString() } : {}),
+    }));
+  }
+
+  async getActiveCertificate(tenantId: string, kind: IdentitySubjectKind, subjectId: string) {
+    const rows = (await this.listCertificates(tenantId, kind, subjectId, false)) as JsonRecord[];
+    return rows.find((row) => certificateExpiryTime(row) > Date.now()) ?? null;
+  }
+
+  async revokeActiveCertificate(input: {
+    tenantId: string;
+    kind: IdentitySubjectKind;
+    subjectId: string;
+    actorId: string;
+    reason: string;
+  }): Promise<JsonRecord> {
+    const table = this.certificateTable(input.kind);
+    const subjectColumn = this.subjectColumn(input.kind);
+    return this.db.transaction(async (client) => {
+      const active = await client.query<CertificateRow & { serial: string }>(
+        `select serial, document, revoked_at from ${table}
+         where tenant_id = $1 and ${subjectColumn} = $2 and revoked_at is null
+           and coalesce(
+             nullif(document->>'validTo', ''),
+             nullif(document->>'expiresAt', '')
+           )::timestamptz > now()
+         order by created_at desc limit 1 for update`,
+        [input.tenantId, input.subjectId],
+      );
+      const row = active.rows[0];
+      if (!row) throw new NotFoundException('active certificate not found');
+      await client.query(
+        `update ${table} set revoked_at = now() where tenant_id = $1 and serial = $2`,
+        [input.tenantId, row.serial],
+      );
+      await client.query(
+        `insert into device_identity_revocations
+         (tenant_id, subject_kind, subject_id, serial, reason, actor_id)
+         values ($1, $2, $3, $4, $5, $6)
+         on conflict (tenant_id, subject_kind, serial) do nothing`,
+        [input.tenantId, input.kind, input.subjectId, row.serial, input.reason, input.actorId],
+      );
+      return { ...row.document, revokedAt: new Date().toISOString() } as JsonRecord;
+    });
+  }
+
+  async getAuthority(tenantId: string, kind: IdentitySubjectKind) {
+    const result = await this.db.query<AuthorityRow>(
+      `select cert_pem, key_pem, issuer_common_name
+       from device_identity_certificate_authorities
+       where tenant_id = $1 and subject_kind = $2`,
+      [tenantId, kind],
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async putAuthority(input: {
+    tenantId: string;
+    kind: IdentitySubjectKind;
+    certPem: string;
+    keyPem: string;
+    issuerCommonName: string;
+  }) {
+    await this.db.query(
+      `insert into device_identity_certificate_authorities
+       (tenant_id, subject_kind, cert_pem, key_pem, issuer_common_name)
+       values ($1, $2, $3, $4, $5)
+       on conflict (tenant_id, subject_kind) do nothing`,
+      [input.tenantId, input.kind, input.certPem, input.keyPem, input.issuerCommonName],
+    );
+    return this.getAuthority(input.tenantId, input.kind);
+  }
+
+  newId() {
+    return randomUUID();
+  }
+
+  private certificateTable(kind: IdentitySubjectKind) {
+    return kind === 'device'
+      ? 'device_identity_device_certificates'
+      : 'device_identity_service_client_certificates';
+  }
+
+  private subjectColumn(kind: IdentitySubjectKind) {
+    return kind === 'device' ? 'device_id' : 'client_id';
+  }
+
+  private async scheduleRuntimeProjection(
+    client: { query: (...args: unknown[]) => Promise<unknown> },
+    tenantId: string,
+    action: string,
+  ) {
+    await client.query(
+      `insert into device_identity_runtime_projection_outbox
+         (tenant_id, event_id, action, status, attempts, next_attempt_at, lease_until,
+          last_attempt_at, last_failure_at, last_failure_reason, delivered_at)
+       values ($1, $2, $3, 'pending', 0, now(), null, null, null, null, null)
+       on conflict (tenant_id) do update
+       set event_id = excluded.event_id,
+           action = excluded.action,
+           status = 'pending',
+           attempts = 0,
+           next_attempt_at = now(),
+           lease_until = null,
+           last_attempt_at = null,
+           last_failure_at = null,
+           last_failure_reason = null,
+           delivered_at = null,
+           updated_at = now()`,
+      [tenantId, this.newId(), action],
+    );
+  }
+
+  private async scheduleRuntimeProjectionForTenant(tenantId: string, action: string) {
+    await this.db.query(
+      `insert into device_identity_runtime_projection_outbox
+         (tenant_id, event_id, action, status, attempts, next_attempt_at, lease_until,
+          last_attempt_at, last_failure_at, last_failure_reason, delivered_at)
+       values ($1, $2, $3, 'pending', 0, now(), null, null, null, null, null)
+       on conflict (tenant_id) do update
+       set event_id = excluded.event_id,
+           action = excluded.action,
+           status = 'pending',
+           attempts = 0,
+           next_attempt_at = now(),
+           lease_until = null,
+           last_attempt_at = null,
+           last_failure_at = null,
+           last_failure_reason = null,
+           delivered_at = null,
+           updated_at = now()`,
+      [tenantId, this.newId(), action],
+    );
+  }
+}
+
+export function certificateExpiryTime(document: JsonRecord) {
+  const value = document['validTo'] ?? document['expiresAt'];
+  const parsed = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+}
+
+export function sanitizeRuntimeProjectionFailure(reason: string) {
+  return reason
+    .replace(/https?:\/\/[^\s?]+\?[^\s]+/gi, '[redacted-url-query]')
+    .replace(/\b(token|password|secret|authorization)\s*[=:]\s*[^\s,;]+/gi, '$1=[redacted]')
+    .replace(/[\r\n\t]+/g, ' ')
+    .trim()
+    .slice(0, 256);
+}

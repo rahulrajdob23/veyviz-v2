@@ -111,6 +111,24 @@ describe('AiRuleCriteriaService', () => {
     schedule: { mode: 'always_active', timezone: 'Asia/Kolkata' },
   };
 
+  const countCriteria = {
+    tenantId: 'tenant-a',
+    siteId: 'site-1',
+    registryId: 'agent-1-cam-01',
+    cameraId: 'cam-01',
+    calibrationVersion: 12,
+    geometryId: 'cal_poly_count_1',
+    ruleId: 'rule_count_1',
+    criteriaRevisionId: 'crit-count-1',
+    criteriaHash: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    active: true,
+    enabled: true,
+    intent: 'count_zone',
+    severity: 'low',
+    countBehavior: 'count_latest',
+    schedule: { mode: 'always_active', timezone: 'Asia/Kolkata' },
+  };
+
   function makeService(input?: {
     cameraRow?: unknown;
     publishedRow?: unknown;
@@ -327,6 +345,7 @@ describe('AiRuleCriteriaService', () => {
       siteId: 'site-1',
       registryId: 'agent-1-cam-01',
       cameraId: 'cam-01',
+      agentId: 'agent-1',
       calibrationVersion: 12,
       topologyCursor: 'TS-12',
       geometryId: 'cal_poly_queue_1',
@@ -368,6 +387,93 @@ describe('AiRuleCriteriaService', () => {
     });
   });
 
+  it('validates count-zone criteria and measurements against published count geometry', async () => {
+    const activeCriteriaRow = {
+      ...countCriteria,
+      criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+      criteria: {
+        ...countCriteria,
+        criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+      },
+    };
+    const { service, criteriaModel } = makeService({
+      cameraRow: {
+        ...camera,
+        enabledAiRuleIntents: ['count_zone'],
+      },
+      publishedRow: {
+        ...publishedCalibration,
+        perimeterPolygons: [
+          ...publishedCalibration.perimeterPolygons,
+          {
+            id: 'cal_poly_count_1',
+            areaType: 'count',
+            enabled: true,
+            points: [
+              { x: 0.2, y: 0.2 },
+              { x: 0.6, y: 0.2 },
+              { x: 0.6, y: 0.6 },
+            ],
+            rule: {
+              ruleId: 'rule_count_1',
+              intent: 'count_zone',
+              objectClass: 'person',
+              countBehavior: 'count_latest',
+            },
+          },
+        ],
+      },
+      activeCriteriaRow,
+    });
+
+    const result = await service.validateMeasurementIngest('tenant-a', {
+      tenantId: 'tenant-a',
+      siteId: 'site-1',
+      registryId: 'agent-1-cam-01',
+      cameraId: 'cam-01',
+      agentId: 'agent-1',
+      calibrationVersion: 12,
+      topologyCursor: 'TS-12',
+      geometryId: 'cal_poly_count_1',
+      ruleId: 'rule_count_1',
+      criteriaRevisionId: 'crit-count-1',
+      criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+      eventId: 'evt-count-1',
+      occurredAt: '2026-05-26T10:00:00.000+05:30',
+      sourceStreamName: 'ai:count',
+      sourceMessageId: 'msg-count-1',
+      kind: 'count_data',
+      intent: 'count_zone',
+      occupancy: 6,
+      subjectCount: 6,
+    });
+
+    expect(result.data.accepted).toBe(true);
+    if (!result.data.accepted) {
+      throw new Error('expected count-zone measurement to be accepted');
+    }
+    expect(result.data.event.intent).toBe('count_zone');
+    expect(result.data.criteria).toEqual(
+      expect.objectContaining({
+        intent: 'count_zone',
+        countBehavior: 'count_latest',
+      }),
+    );
+    expect(criteriaModel.findOne).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      registryId: 'agent-1-cam-01',
+      cameraId: 'cam-01',
+      calibrationVersion: 12,
+      geometryId: 'cal_poly_count_1',
+      ruleId: 'rule_count_1',
+      criteriaRevisionId: 'crit-count-1',
+      criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+      intent: 'count_zone',
+      active: true,
+      enabled: true,
+    });
+  });
+
   it('does not fan out AI measurements outside an active criteria schedule', async () => {
     const activeCriteriaRow = {
       ...queueCriteria,
@@ -389,6 +495,7 @@ describe('AiRuleCriteriaService', () => {
       siteId: 'site-1',
       registryId: 'agent-1-cam-01',
       cameraId: 'cam-01',
+      agentId: 'agent-1',
       calibrationVersion: 12,
       topologyCursor: 'TS-12',
       geometryId: 'cal_poly_queue_1',
@@ -469,6 +576,7 @@ describe('AiRuleCriteriaService', () => {
       siteId: 'site-1',
       registryId: 'agent-1-cam-01',
       cameraId: 'cam-01',
+      agentId: 'agent-1',
       calibrationVersion: 12,
       topologyCursor: 'TS-12',
       geometryId: 'cal_poly_restricted_1',
@@ -525,6 +633,7 @@ describe('AiRuleCriteriaService', () => {
         siteId: 'site-1',
         registryId: 'agent-1-cam-01',
         cameraId: 'cam-01',
+        agentId: 'agent-1',
         calibrationVersion: 12,
         topologyCursor: 'TS-12',
         geometryId: 'cal_poly_queue_1',

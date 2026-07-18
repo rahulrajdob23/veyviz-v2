@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,6 +12,9 @@ import {
   renderProcessorCameraManifest,
 } from './renderers.mjs';
 import { buildRefreshHealth } from './health.mjs';
+import { assertLegacyVmAdapterMode } from './runtime-mode.mjs';
+
+assertLegacyVmAdapterMode();
 
 const GLOBAL_STATE_ID = 'global';
 const pollMs = parseNumber(process.env.RUNTIME_CONFIG_REFRESH_POLL_MS, 2000);
@@ -43,9 +47,17 @@ const sdH264SourcePathTemplate =
 const sdH264TargetPathTemplate =
   process.env.SD_H264_TARGET_PATH_TEMPLATE ||
   'tenants/{tenantId}/agents/{agentId}/{cameraId}/sd_h264';
-const mongoUri =
-  process.env.MONGO_URI || 'mongodb://mongo:27017/veyviz?tls=true&directConnection=true';
-const mongoDb = process.env.MONGO_DB || 'veyviz';
+const runtimeMongoFile = clean(process.env.RUNTIME_CONFIG_MONGO_URI_FILE);
+const runtimeMongoUri = runtimeMongoFile
+  ? clean(readFileSync(runtimeMongoFile, 'utf8'))
+  : clean(process.env.RUNTIME_CONFIG_MONGO_URI);
+if (!runtimeMongoUri && clean(process.env.NODE_ENV)?.toLowerCase() === 'production') {
+  throw new Error(
+    'Runtime Config refresher Mongo authority is missing. Set RUNTIME_CONFIG_MONGO_URI_FILE or RUNTIME_CONFIG_MONGO_URI.',
+  );
+}
+const mongoUri = runtimeMongoUri || 'mongodb://mongo:27017/veyviz_runtime_config';
+const mongoDb = clean(process.env.RUNTIME_CONFIG_MONGO_DB) || 'veyviz_runtime_config';
 const dockerSocketPath = process.env.RUNTIME_CONFIG_DOCKER_SOCKET || '/var/run/docker.sock';
 const mqttServiceName = process.env.RUNTIME_CONFIG_MQTT_SERVICE || 'mqtt';
 const processorServiceName = process.env.RUNTIME_CONFIG_PROCESSOR_SERVICE || 'cloud-processor';

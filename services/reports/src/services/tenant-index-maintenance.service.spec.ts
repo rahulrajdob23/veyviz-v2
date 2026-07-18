@@ -10,6 +10,30 @@ function modelWithIndexes(indexes: Array<{ name: string; key: Record<string, unk
   };
 }
 
+function modelWithMissingCollection() {
+  const missingNamespace = Object.assign(new Error('ns does not exist'), {
+    code: 26,
+    codeName: 'NamespaceNotFound',
+  });
+  return {
+    collection: {
+      indexes: jest.fn().mockRejectedValue(missingNamespace),
+      dropIndex: jest.fn().mockResolvedValue(undefined),
+      createIndex: jest.fn().mockResolvedValue('created'),
+    },
+  };
+}
+
+function modelWithIndexError(error: Error) {
+  return {
+    collection: {
+      indexes: jest.fn().mockRejectedValue(error),
+      dropIndex: jest.fn().mockResolvedValue(undefined),
+      createIndex: jest.fn().mockResolvedValue('created'),
+    },
+  };
+}
+
 describe('TenantIndexMaintenanceService', () => {
   it('replaces legacy global report projection indexes with tenant-scoped unique indexes', async () => {
     const agentModel = modelWithIndexes([{ name: 'id_1', key: { id: 1 } }]);
@@ -29,5 +53,35 @@ describe('TenantIndexMaintenanceService', () => {
       { tenantId: 1, cameraId: 1 },
       { unique: true, name: 'tenantId_1_cameraId_1_unique' },
     );
+  });
+
+  it('creates tenant-scoped indexes when clean-install collections do not exist yet', async () => {
+    const agentModel = modelWithMissingCollection();
+    const liveStateModel = modelWithMissingCollection();
+
+    const service = new TenantIndexMaintenanceService(agentModel as never, liveStateModel as never);
+
+    await expect(service.onModuleInit()).resolves.toBeUndefined();
+
+    expect(agentModel.collection.createIndex).toHaveBeenCalledWith(
+      { tenantId: 1, id: 1 },
+      { unique: true, name: 'tenantId_1_id_1_unique' },
+    );
+    expect(liveStateModel.collection.createIndex).toHaveBeenCalledWith(
+      { tenantId: 1, cameraId: 1 },
+      { unique: true, name: 'tenantId_1_cameraId_1_unique' },
+    );
+  });
+
+  it('fails startup for index errors other than a missing clean-install namespace', async () => {
+    const databaseError = Object.assign(new Error('not authorized'), { code: 13 });
+    const agentModel = modelWithIndexError(databaseError);
+    const service = new TenantIndexMaintenanceService(
+      agentModel as never,
+      modelWithIndexes([]) as never,
+    );
+
+    await expect(service.onModuleInit()).rejects.toBe(databaseError);
+    expect(agentModel.collection.createIndex).not.toHaveBeenCalled();
   });
 });

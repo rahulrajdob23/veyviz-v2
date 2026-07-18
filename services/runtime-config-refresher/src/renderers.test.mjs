@@ -31,6 +31,11 @@ test('renderMqttAclDocument includes device and internal rules', () => {
   );
   assert.doesNotMatch(result.text, /topic (?:read|write) agents\//);
   assert.match(result.text, /user veyviz-processor/);
+  assert.match(
+    result.text,
+    /user veyviz-signaling[\s\S]*topic write tenants\/demo\/agents\/a1\/cameras\/cam-1\/control/,
+    'signaling can send the concrete viewer-HD control command that the connector subscribes to',
+  );
 });
 
 test('renderMqttAclDocument grants bridge platform reads before cameras exist', () => {
@@ -46,6 +51,27 @@ test('renderMqttAclDocument grants bridge platform reads before cameras exist', 
   assert.match(result.text, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/state/);
   assert.match(result.text, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/proc\/state/);
   assert.match(result.text, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/sd\/frame/);
+});
+
+test('renderMqttAclDocument grants Signaling from an active device camera binding without inventory projection', () => {
+  const result = renderMqttAclDocument({
+    devices: [{ tenantId: 'tenant-a', deviceId: 'device-a', mqttIdentityEnabled: true }],
+    cameraBindings: [
+      {
+        tenantId: 'tenant-a',
+        deviceId: 'device-a',
+        agentId: 'agent-a',
+        cameraId: 'cam-a',
+      },
+    ],
+    cameras: [],
+  });
+
+  assert.match(
+    result.text,
+    /user veyviz-signaling[\s\S]*topic write tenants\/tenant-a\/agents\/agent-a\/cameras\/cam-a\/control/,
+  );
+  assert.doesNotMatch(result.text, /topic write tenants\/\+/);
 });
 
 test('renderProcessorCameraManifest filters disabled and non-permitted cameras', () => {

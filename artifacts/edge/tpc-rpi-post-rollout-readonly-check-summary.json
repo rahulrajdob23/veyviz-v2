@@ -1,0 +1,41 @@
+{
+  "suite": "tpc-rpi-post-rollout-readonly-check",
+  "generatedAt": "2026-07-09T17:38:00Z",
+  "result": "BLOCKED_FOR_LOAD_PROOF",
+  "rpi": {
+    "serviceActive": true,
+    "temperatureCelsius": 74.7,
+    "throttled": "0xf0008",
+    "loadAverage": "1.20 1.25 1.32",
+    "memoryAvailableMiB": 390,
+    "swapUsedMiB": 172
+  },
+  "gkeStreamingPods": {
+    "apiGatewayCoreCpu": "47m",
+    "mediamtxCpu": "13m",
+    "liveTranscoderCpu": "3m",
+    "runtimeConfigControllerCpu": "4m",
+    "topologyServiceMaxCpu": "106m",
+    "sampleIndicatesGkeCpuPressure": false
+  },
+  "productPublishTicketEvidence": {
+    "apiGatewayCoreGrantedTickets": true,
+    "subject": "rpi-studio",
+    "kgfHdAiGrantsObserved": true,
+    "kgfSdGrantObserved": true
+  },
+  "mediamtxEvidence": {
+    "kgfHdAiPublishObserved": true,
+    "kgfSdPublishObserved": true,
+    "pukalakkattHdAiPublisherAbsent": true,
+    "publisherSessionChurnObserved": true,
+    "connectionResetOrEofObserved": true,
+    "kgfSdPublisherIntermittentlyAbsent": true
+  },
+  "loadProofDecision": {
+    "fiveCameraSdHdAiLoadRun": false,
+    "reason": "Baseline publisher stability and variant coverage are not clean enough for a meaningful load proof.",
+    "blocker": "RPI_PUBLISHER_STABILITY_AND_VARIANT_COVERAGE"
+  },
+  "secretsPrintedOrCommitted": false
+}

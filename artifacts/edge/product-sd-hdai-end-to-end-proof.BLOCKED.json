@@ -1,0 +1,60 @@
+{
+  "proof": "edge-product-sd-hd-ai-end-to-end",
+  "generatedAt": "2026-07-11T20:00:00+05:30",
+  "status": "BLOCKED",
+  "tenantId": "kgf-studio",
+  "agentId": "full-screen-cinemas-ground",
+  "cameraCount": 5,
+  "expectedVariantsPerCamera": [
+    "sd",
+    "hd_ai"
+  ],
+  "rpiLoadProofRun": true,
+  "rpiLoadProofPassed": false,
+  "observedSourceCount": 10,
+  "observedSinkCountRange": [10, 10],
+  "allSourcesUsedTcp": true,
+  "temperatureCelsiusRange": [70.0, 73.1],
+  "throttleStatusObserved": [
+    "0xf0000",
+    "0xf0008"
+  ],
+  "memoryAvailableKbRange": [348000, 360000],
+  "loadAverageOneMinuteRange": [1.1, 1.3],
+  "productPublishRoutingFixed": true,
+  "helmRevision": 341,
+  "mediaMtxReadyPathCount": 10,
+  "finalRunSeconds": 120,
+  "finalRunRetryDelta": 1,
+  "finalRunPacketDropDelta": 47015,
+  "failureClasses": [
+    "sink_queue_full",
+    "write_queue_full",
+    "sustained_packet_loss",
+    "thermal_throttling_history"
+  ],
+  "simultaneousSdHdAiProof": false,
+  "edgePublisherContinuityProven": false,
+  "streamingPodsLoadProofRun": true,
+  "streamingPodsChokePointObserved": false,
+  "blockers": [
+    {
+      "id": "RPI_TEN_PATH_CAPACITY",
+      "owner": "Edge operations and connector architecture",
+      "evidence": "The self-healing publisher was installed from the reproducible connector bundle. All ten publishers finished running, but the 120-second run dropped 47,015 packets. CPU and memory were not exhausted, which points to sustained sink/network/backpressure capacity rather than a GKE bottleneck.",
+      "nextAction": "Use wired Ethernet and active cooling for the Pi, then rerun. If loss remains, adopt one-ingest/multi-consumer fanout so sd and hd_ai do not require ten independent edge sinks."
+    },
+    {
+      "id": "RPI_THERMAL_HEADROOM",
+      "owner": "Edge operations",
+      "evidence": "The final run was about 73.1 C and the Pi reported 0xf0008 thermal-throttling history.",
+      "nextAction": "Improve cooling/power headroom or reduce edge workload, then prove no active thermal throttling during the rerun."
+    },
+    {
+      "id": "PRODUCT_READER_PROOF_AFTER_EDGE_CAPACITY",
+      "owner": "Veyviz product",
+      "evidence": "All ten Product paths became ready and GKE stream workloads remained lightly loaded, but stable simultaneous browser sd and scoped service-client hd_ai reads cannot be claimed while edge packet loss is high.",
+      "nextAction": "After edge loss is removed, run the authenticated reader matrix against the same five cameras."
+    }
+  ]
+}

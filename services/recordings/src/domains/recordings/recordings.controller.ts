@@ -29,6 +29,10 @@ export class RecordingsDomainController {
     return this.recordingsService.mediaMetadata(payload);
   }
 
+  @MessagePattern({ cmd: 'recordings.thumbnail_metadata' })
+  thumbnailMetadata(@Payload() payload: RecordingsControllerPayload<'thumbnailMetadata'>) {
+    return this.recordingsService.thumbnailMetadata(payload);
+  }
   @MessagePattern({ cmd: 'recordings.delete' })
   delete(@Payload() payload: RecordingsControllerPayload<'delete'>) {
     return this.recordingsService.delete(payload);

@@ -318,7 +318,7 @@ true
 {{- end -}}
 
 {{- define "veyviz-hub.apiGatewayCoreRouteGroups" -}}
-{{- $groups := list "core" "mobile" -}}
+{{- $groups := list "core" -}}
 {{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "recordings")) "true" -}}{{- $groups = append $groups "recordings" -}}{{- end -}}
 {{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "watchlist")) "true" -}}{{- $groups = append $groups "watchlist" -}}{{- end -}}
 {{- if eq (include "veyviz-hub.capabilityEnabled" (dict "root" . "capability" "forensics")) "true" -}}{{- $groups = append $groups "forensics" -}}{{- end -}}
@@ -364,3 +364,16 @@ true
 {{- end -}}
 {{- end -}}
 
+{{- define "veyviz-hub.hpaManagesReplicas" -}}
+{{- $root := .root -}}
+{{- $name := .name -}}
+{{- $autoscaling := index $root.Values "autoscaling" | default dict -}}
+{{- $hpa := index $autoscaling "hpa" | default dict -}}
+{{- $workloads := index $hpa "workloads" | default dict -}}
+{{- $workload := index $workloads $name | default dict -}}
+{{- if and (index $hpa "enabled") (hasKey $workloads $name) (ne (toString (index $workload "enabled")) "false") -}}
+true
+{{- else -}}
+false
+{{- end -}}
+{{- end -}}

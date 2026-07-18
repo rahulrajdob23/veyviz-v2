@@ -122,4 +122,24 @@ export class AnalyticsCoreController {
   dashboardEvents(@Payload() payload: AnalyticsControllerPayload<'dashboardEvents'>) {
     return this.analyticsService.dashboardEvents(payload);
   }
+
+  @MessagePattern({ cmd: 'agents.heartbeats.ingest' })
+  agentsHeartbeatIngest(@Payload() payload: AnalyticsControllerPayload<'agentsHeartbeatIngest'>) {
+    return this.analyticsService.agentsHeartbeatIngest(payload);
+  }
+
+  @MessagePattern({ cmd: 'agents.health' })
+  agentsHealth(@Payload() payload: AnalyticsControllerPayload<'agentsHealth'>) {
+    return this.analyticsService.agentsHealth(payload);
+  }
+
+  @MessagePattern({ cmd: 'live.cameras' })
+  liveCameras(@Payload() payload: AnalyticsControllerPayload<'liveCameras'>) {
+    return this.analyticsService.liveCameras(payload);
+  }
+
+  @MessagePattern({ cmd: 'live_state.upsert' })
+  liveStateUpsert(@Payload() payload: AnalyticsControllerPayload<'liveStateUpsert'>) {
+    return this.analyticsService.liveStateUpsert(payload);
+  }
 }

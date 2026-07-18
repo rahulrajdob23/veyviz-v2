@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Event Chain'
+  short_description: 'Prove the Veyviz business event chain end to end'
+  default_prompt: 'Validate a Veyviz alert analytics ledger report chain'

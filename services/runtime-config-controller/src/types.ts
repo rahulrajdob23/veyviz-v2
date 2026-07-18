@@ -27,6 +27,7 @@ export interface RuntimeConfigWorkloadPatch {
   name: string;
   annotations: Record<string, string>;
   podTemplate: boolean;
+  optional: boolean;
 }
 
 export interface RuntimeConfigWorkloadPatchResult extends RuntimeConfigWorkloadPatch {
@@ -45,6 +46,7 @@ export interface RuntimeConfigControllerConfig {
         name: string;
         podTemplate: boolean;
         annotationKey: string;
+        optional: boolean;
       }
     >
   >;

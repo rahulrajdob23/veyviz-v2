@@ -14,13 +14,41 @@ const postgres: DeviceIdentityDbOwnershipProbe = {
     name: 'device-identity.private-db-runtime',
     status: 'pass',
     criticality: 'required',
-    reasonCode: 'private-db-runtime-read-write-owner-proof',
+    reasonCode: 'private-db-runtime-identity-read-proof',
     metadata: {
       dependency: 'device-identity-private-db',
-      mode: 'runtime-read-write-owner-proof',
+      mode: 'runtime-read-only-identity-proof',
       provider: 'postgresql',
       cluster: 'veyviz_device_identity',
       version: 'app-user-verified',
+    },
+  }),
+  probeAuthoritySchema: async () => ({
+    name: 'device-identity.authority-schema',
+    status: 'pass',
+    criticality: 'required',
+    reasonCode: 'device-identity-authority-schema-ready',
+    metadata: {
+      dependency: 'device-identity-private-db',
+      mode: 'runtime-read-only-schema-proof',
+      provider: 'postgresql',
+      cluster: 'veyviz_device_identity',
+      version: 'migration-001',
+    },
+  }),
+  probeRuntimeProjectionOutbox: async () => ({
+    name: 'device-identity.runtime-projection-outbox',
+    status: 'pass',
+    criticality: 'required',
+    reasonCode: 'device-identity-runtime-projection-current',
+    metadata: {
+      dependency: 'device-identity-private-db',
+      provider: 'postgresql',
+      mode: 'runtime-read-only-outbox-proof',
+      pendingCount: '0',
+      maxAttempts: '0',
+      oldestPendingSeconds: '0',
+      staleAfterSeconds: '60',
     },
   }),
 };
@@ -59,13 +87,13 @@ test('returns tenant-safe liveness without tenant data or secret exposure', () =
   );
 });
 
-test('proves PostgreSQL private DB ownership while keeping mTLS deferred', async () => {
+test('proves PostgreSQL identity with a read-only health check', async () => {
   const controller = new DeviceIdentityHealthController(postgres);
   const ready = await controller.ready();
   const deep = await controller.deep();
 
   assert.equal(ready.status, 'pass');
-  assert.equal(deep.status, 'warn');
+  assert.equal(deep.status, 'pass');
   assert.equal(
     ready.checks.some(
       (check) =>
@@ -80,8 +108,33 @@ test('proves PostgreSQL private DB ownership while keeping mTLS deferred', async
       (check) =>
         check.name === 'device-identity.private-db-runtime' &&
         check.status === 'pass' &&
-        check.reasonCode === 'private-db-runtime-read-write-owner-proof' &&
+        check.reasonCode === 'private-db-runtime-identity-read-proof' &&
         check.metadata?.provider === 'postgresql',
+    ),
+    true,
+  );
+  assert.equal(
+    ready.checks.some(
+      (check) =>
+        check.reasonCode === 'device-identity-runtime-projection-current' &&
+        check.metadata?.pendingCount === '0',
+    ),
+    true,
+  );
+});
+
+test('fails readiness when durable runtime projection visibility is unavailable', async () => {
+  const controller = new DeviceIdentityHealthController({
+    probeOwnership: postgres.probeOwnership,
+    probeAuthoritySchema: postgres.probeAuthoritySchema,
+  });
+
+  const ready = await controller.ready();
+
+  assert.equal(ready.status, 'fail');
+  assert.equal(
+    ready.checks.some(
+      (check) => check.reasonCode === 'device-identity-runtime-projection-probe-missing',
     ),
     true,
   );

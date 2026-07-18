@@ -34,12 +34,17 @@ const EXTERNAL_CONTRACT_DOCS = [
 export async function buildArchitectureInventory(repoRoot = defaultRepoRoot, options = {}) {
   const files = await walk(repoRoot);
   const generatedAt = options.generatedAt ?? new Date().toISOString();
+  const sharedCommandConstants = await scanSharedInternalCommandConstants(repoRoot, files);
 
   return {
     generatedAt,
     services: await listWorkspaceServices(repoRoot),
-    messagePatterns: await scanMessagePatterns(repoRoot, files),
-    gatewayClientSends: await scanGatewayClientSends(repoRoot, files),
+    messagePatterns: await scanMessagePatterns(repoRoot, files, sharedCommandConstants),
+    gatewayClientSends: await scanGatewayClientSends(
+      repoRoot,
+      files,
+      sharedCommandConstants,
+    ),
     unsafeEnvFallbacks: await scanUnsafeEnvFallbacks(repoRoot, files),
     sharedMongoDefaults: await scanSharedMongoDefaults(repoRoot, files),
     loosePayloadTypes: await scanLoosePayloadTypes(repoRoot, files),
@@ -248,9 +253,37 @@ async function listWorkspaceServices(repoRoot) {
   return services.sort((left, right) => left.id.localeCompare(right.id));
 }
 
-async function scanMessagePatterns(repoRoot, files) {
+async function scanSharedInternalCommandConstants(repoRoot, files) {
+  const constants = new Map();
+  const groupPattern =
+    /export const ([A-Z][A-Z0-9_]*_INTERNAL_COMMANDS)\s*=\s*\{([\s\S]*?)\}\s*as const;/g;
+  const memberPattern = /^\s*([A-Za-z_$][\w$]*)\s*:\s*['"`]([^'"`]+)['"`]\s*,?\s*$/gm;
+
+  for (const file of files) {
+    const rel = toRepoPath(repoRoot, file);
+    if (!rel.startsWith('libs/contracts/src/') || !rel.endsWith('.ts')) {
+      continue;
+    }
+    const text = await safeRead(file);
+    for (const groupMatch of text.matchAll(groupPattern)) {
+      const groupName = groupMatch[1];
+      for (const memberMatch of groupMatch[2].matchAll(memberPattern)) {
+        constants.set(`${groupName}.${memberMatch[1]}`, memberMatch[2]);
+      }
+    }
+  }
+
+  return constants;
+}
+
+function commandFromMatch(match, sharedCommandConstants) {
+  return match[1] ?? sharedCommandConstants.get(match[2]);
+}
+
+async function scanMessagePatterns(repoRoot, files, sharedCommandConstants) {
   const findings = [];
-  const pattern = /@MessagePattern\(\s*\{\s*cmd:\s*['"`]([^'"`]+)['"`]\s*\}/g;
+  const pattern =
+    /@MessagePattern\(\s*\{\s*cmd:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+))\s*\}/g;
 
   for (const file of files) {
     const rel = toRepoPath(repoRoot, file);
@@ -260,9 +293,11 @@ async function scanMessagePatterns(repoRoot, files) {
 
     const text = await safeRead(file);
     for (const match of text.matchAll(pattern)) {
+      const command = commandFromMatch(match, sharedCommandConstants);
+      if (!command) continue;
       findings.push({
         file: rel,
-        command: match[1],
+        command,
       });
     }
   }
@@ -270,9 +305,10 @@ async function scanMessagePatterns(repoRoot, files) {
   return findings.sort(compareByCommandThenFile);
 }
 
-async function scanGatewayClientSends(repoRoot, files) {
+async function scanGatewayClientSends(repoRoot, files, sharedCommandConstants) {
   const findings = [];
-  const pattern = /\.send\(\s*\{\s*cmd:\s*['"`]([^'"`]+)['"`]\s*\}/g;
+  const pattern =
+    /\.send(?:<[^>]+>)?\(\s*\{\s*cmd:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+))\s*\}/g;
 
   for (const file of files) {
     const rel = toRepoPath(repoRoot, file);
@@ -282,9 +318,11 @@ async function scanGatewayClientSends(repoRoot, files) {
 
     const text = await safeRead(file);
     for (const match of text.matchAll(pattern)) {
+      const command = commandFromMatch(match, sharedCommandConstants);
+      if (!command) continue;
       findings.push({
         file: rel,
-        command: match[1],
+        command,
       });
     }
   }

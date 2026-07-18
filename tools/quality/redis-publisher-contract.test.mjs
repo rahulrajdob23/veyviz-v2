@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const vendorBiblePath = 'docs/vendor/veyviz-service-client-vendor-integration-bible-v1.md';
@@ -7,9 +7,10 @@ const redisAccessPath = 'docs/redis-external-publisher-access.md';
 const redisEvidenceTemplatePath =
   'docs/operations/vevyiz-tenants-redis-publisher-evidence.template.json';
 const webHandoffPath = 'apps/web/lib/redis-publishers.ts';
-const topologyPublisherPath = 'services/topology/src/services/redis-publisher-access.service.ts';
-const topologyControllerPath =
-  'services/topology/src/domains/topology/redis-publisher-access.controller.ts';
+const publisherOwnerPath =
+  'services/redis-publisher-lifecycle/src/services/redis-publisher-access.service.ts';
+const publisherControllerPath =
+  'services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts';
 const bridgeRuntimeRegistryClientPath =
   'services/redis-publisher-bridge/src/redis-publisher-runtime-registry-client.ts';
 const internalCommandCatalogPath = 'libs/contracts/src/generated/internal-command-catalog.ts';
@@ -18,15 +19,15 @@ const vendorBible = readFileSync(vendorBiblePath, 'utf8');
 const redisAccess = readFileSync(redisAccessPath, 'utf8');
 const redisEvidenceTemplate = readFileSync(redisEvidenceTemplatePath, 'utf8');
 const webHandoff = readFileSync(webHandoffPath, 'utf8');
-const topologyPublisher = readFileSync(topologyPublisherPath, 'utf8');
-const topologyController = readFileSync(topologyControllerPath, 'utf8');
+const publisherOwner = readFileSync(publisherOwnerPath, 'utf8');
+const publisherController = readFileSync(publisherControllerPath, 'utf8');
 const bridgeRuntimeRegistryClient = readFileSync(bridgeRuntimeRegistryClientPath, 'utf8');
 const internalCommandCatalog = readFileSync(internalCommandCatalogPath, 'utf8');
 
 test('Redis publisher ACL source grants tenant-prefixed keys only', () => {
-  assert.match(topologyPublisher, /tenant:\$\{this\.requireTenant\(tenantId\)\}:\$\{stream\}/);
-  assert.match(topologyPublisher, /~\$\{this\.toTenantScopedStream\(row\.tenantId, stream\)\}/);
-  assert.doesNotMatch(topologyPublisher, /`~\$\{stream\}`/);
+  assert.match(publisherOwner, /tenant:\$\{this\.requireTenant\(tenantId\)\}:\$\{stream\}/);
+  assert.match(publisherOwner, /~\$\{this\.toTenantScopedStream\(row\.tenantId, stream\)\}/);
+  assert.doesNotMatch(publisherOwner, /`~\$\{stream\}`/);
 });
 
 test('web handoff teaches tenant-scoped Redis publisher streams only', () => {
@@ -124,9 +125,18 @@ test('Redis external publisher runbook gates vendor release on external load pro
   assert.match(redisAccess, /redis-publisher-evidence-finalize\.mjs/);
   assert.match(redisAccess, /tenantIsolationCanaryRequirements/);
   assert.match(redisAccess, /preflight validates the matrix tenant ids/);
-  assert.match(redisAccess, /checked-in template shows the current\s+KGF\/Pukalakkatt release defaults/i);
-  assert.match(redisAccess, /tenant-matrix run should carry its own\s+`tenantIsolationCanaryRequirements`/i);
-  assert.match(redisAccess, /future tenant matrices use tenant-specific IDs generated from their matrix/i);
+  assert.match(
+    redisAccess,
+    /checked-in template shows the current\s+KGF\/Pukalakkatt release defaults/i,
+  );
+  assert.match(
+    redisAccess,
+    /tenant-matrix run should carry its own\s+`tenantIsolationCanaryRequirements`/i,
+  );
+  assert.match(
+    redisAccess,
+    /future tenant matrices use tenant-specific IDs generated from their matrix/i,
+  );
   assert.match(redisAccess, /configured accepted writes/i);
   assert.doesNotMatch(redisAccess, /must match one of the six stable IDs/u);
   assert.match(redisAccess, /--external-connectivity-proof-result/);
@@ -140,7 +150,10 @@ test('Redis external publisher runbook gates vendor release on external load pro
   assert.match(redisAccess, /--live-canary-result/);
   assert.match(redisAccess, /dashboardProofTokens/);
   assert.match(redisAccess, /dashboard response matrix/);
-  assert.match(redisAccess, /Manual\s+`--kgf-canary-token` and `--pukalakkatt-canary-token` values remain a fallback/);
+  assert.match(
+    redisAccess,
+    /Manual\s+`--kgf-canary-token` and `--pukalakkatt-canary-token` values remain a fallback/,
+  );
   assert.match(redisAccess, /VEYVIZ_REDIS_PUBLISHER_KGF_URL/);
   assert.match(redisAccess, /VEYVIZ_REDIS_PUBLISHER_LOAD_REDIS_URL/);
   assert.match(redisAccess, /VEYVIZ_REDIS_PUBLISHER_INTERNAL_REDIS_URL/);
@@ -244,16 +257,16 @@ test('Redis external publisher runbook pins Tailnet tag-permission recovery step
   assert.match(redisAccess, /"tagOwners"/);
   assert.match(redisAccess, /tag:veyviz-k8s-operator-prod/);
   assert.match(redisAccess, /real tag used by this cluster's/);
-  assert.match(redisAccess, /https:\/\/tailscale\.com\/docs\/kubernetes-operator\/install-operator/);
+  assert.match(
+    redisAccess,
+    /https:\/\/tailscale\.com\/docs\/kubernetes-operator\/install-operator/,
+  );
   assert.match(redisAccess, /https:\/\/tailscale\.com\/docs\/kubernetes-operator\/reference\/rbac/);
   assert.match(redisAccess, /https:\/\/tailscale\.com\/docs\/features\/tags/);
   assert.match(redisAccess, /https:\/\/tailscale\.com\/docs\/features\/oauth-clients/);
   assert.match(redisAccess, /tag:veyviz-machine-ingress-prod/);
   assert.match(redisAccess, /security-owner approval/);
-  assert.match(
-    redisAccess,
-    /kubectl -n vevyiz-tenants get svc redis-publisher-gateway-tailnet/,
-  );
+  assert.match(redisAccess, /kubectl -n vevyiz-tenants get svc redis-publisher-gateway-tailnet/);
   assert.match(redisAccess, /TailscaleProxyReady=True/);
   assert.match(redisAccess, /TailscaleProxyReady=False/);
   assert.match(redisAccess, /requested tags \[tag:veyviz-redis-publisher-prod\]/);
@@ -352,9 +365,34 @@ test('Redis publisher runtime RPC commands are cataloged for source-contract rev
   ];
 
   for (const command of runtimeCommands) {
-    assert.match(topologyController, new RegExp(`cmd: '${command}'`));
+    assert.match(publisherController, new RegExp(`cmd: '${command}'`));
     assert.match(internalCommandCatalog, new RegExp(`'${command}'`));
   }
 
   assert.match(bridgeRuntimeRegistryClient, /redis-publisher-access\.runtime-registry/);
+});
+
+test('Redis publisher lifecycle authority cannot recur in Topology', () => {
+  const forbiddenTopologyPaths = [
+    'services/topology/src/services/redis-publisher-access.service.ts',
+    'services/topology/src/domains/topology/redis-publisher-access.controller.ts',
+    'services/topology/src/models/redis-publisher-access.model.ts',
+  ];
+  for (const path of forbiddenTopologyPaths) assert.equal(existsSync(path), false, path);
+
+  const topologyModule = readFileSync('services/topology/src/modules/topology.module.ts', 'utf8');
+  const topologyModels = readFileSync(
+    'services/topology/src/modules/shared-domain-imports.ts',
+    'utf8',
+  );
+  assert.doesNotMatch(topologyModule, /RedisPublisherAccess|redis-publisher-access/);
+  assert.doesNotMatch(topologyModels, /RedisPublisherAccess|redis-publisher-access/);
+  assert.match(
+    internalCommandCatalog,
+    /services\/redis-publisher-lifecycle\/src\/domain\/redis-publisher-access\.controller\.ts/,
+  );
+  assert.doesNotMatch(
+    internalCommandCatalog,
+    /services\/topology\/src\/domains\/topology\/redis-publisher-access\.controller\.ts/,
+  );
 });

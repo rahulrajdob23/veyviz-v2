@@ -3,10 +3,11 @@ substitutions:
   _TAG: manual
 
 options:
+  logging: CLOUD_LOGGING_ONLY
   requestedVerifyOption: VERIFIED
 
 steps:
-  - name: gcr.io/cloud-builders/docker
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: policy-audit-service
     env: ['DOCKER_BUILDKIT=1']
     args:

@@ -131,11 +131,10 @@ export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-function buildInternalServiceTlsOptions(
+export function buildInternalServiceTlsOptions(
   servername: string,
 ): ConnectionOptions | undefined {
-  const raw = process.env.INTERNAL_SERVICE_TLS_ENABLED?.trim().toLowerCase();
-  if (raw === 'false' || raw === '0' || raw === 'off') {
+  if (!isWatchlistTlsEnabled()) {
     return undefined;
   }
 
@@ -157,4 +156,22 @@ function buildInternalServiceTlsOptions(
     rejectUnauthorized: true,
     servername,
   };
+}
+function isWatchlistTlsEnabled() {
+  const raw = readFirstTlsFlag([
+    'WATCHLIST_SERVICE_TLS_ENABLED',
+    'WATCHLIST_TLS_ENABLED',
+    'INTERNAL_SERVICE_TLS_ENABLED',
+  ]);
+  return raw !== 'false' && raw !== '0' && raw !== 'off';
+}
+
+function readFirstTlsFlag(keys: string[]) {
+  for (const key of keys) {
+    const value = process.env[key]?.trim().toLowerCase();
+    if (value) {
+      return value;
+    }
+  }
+  return 'true';
 }

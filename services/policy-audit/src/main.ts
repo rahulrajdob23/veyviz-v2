@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
+import { existsSync, readFileSync } from 'node:fs';
 import { PolicyAuditModule } from './policy-audit.module';
 
 const DEFAULT_HOST = '0.0.0.0';
@@ -40,12 +41,38 @@ export async function bootstrapPolicyAuditService(
     options: {
       host: tcp.host,
       port: tcp.port,
+      tlsOptions: loadPolicyAuditTlsOptions(env),
     },
   });
 
   await app.startAllMicroservices();
   await app.listen(http.port, http.host);
   return app;
+}
+
+export function loadPolicyAuditTlsOptions(env: NodeJS.ProcessEnv = process.env) {
+  const enabled = (
+    env.POLICY_AUDIT_SERVICE_TLS_ENABLED ??
+    env.INTERNAL_SERVICE_TLS_ENABLED ??
+    'true'
+  )
+    .trim()
+    .toLowerCase();
+  if (['false', '0', 'off'].includes(enabled)) return undefined;
+
+  const certDir = env.INTERNAL_SERVICE_CERT_DIR?.trim() || '/run/internal-http-pki';
+  const certPath = `${certDir}/policy-audit-service.crt`;
+  const keyPath = `${certDir}/policy-audit-service.key`;
+  if (!existsSync(certPath) || !existsSync(keyPath)) {
+    throw new Error(`policy-audit internal TLS assets are missing: ${certPath}, ${keyPath}`);
+  }
+  return {
+    cert: readFileSync(certPath),
+    key: readFileSync(keyPath),
+    minVersion: 'TLSv1.2' as const,
+    requestCert: false,
+    rejectUnauthorized: false,
+  };
 }
 
 if (require.main === module) {

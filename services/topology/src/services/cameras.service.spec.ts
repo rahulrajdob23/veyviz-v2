@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { CamerasService } from './cameras.service';
 
 function createLeanExec<T>(value: T) {
@@ -8,7 +9,9 @@ function createLeanExec<T>(value: T) {
 
 describe('CamerasService capability settings', () => {
   const createTopologySyncOutbox = () => ({
-    withTransaction: jest.fn().mockImplementation(async (_label, operation) => operation(undefined)),
+    withTransaction: jest
+      .fn()
+      .mockImplementation(async (_label, operation) => operation(undefined)),
     appendCameraUpsert: jest.fn().mockResolvedValue(undefined),
     appendCameraDelete: jest.fn().mockResolvedValue(undefined),
   });
@@ -54,6 +57,7 @@ describe('CamerasService capability settings', () => {
     const runtimeConfigRefresh = {
       requestProcessorRefresh: jest.fn().mockResolvedValue(undefined),
       requestTranscoderRefresh: jest.fn().mockResolvedValue(undefined),
+      requestRefresh: jest.fn().mockResolvedValue(undefined),
     };
     const policyAudit = {
       record: jest.fn().mockResolvedValue(undefined),
@@ -63,7 +67,6 @@ describe('CamerasService capability settings', () => {
 
     const service = new CamerasService(
       cameraModel,
-      {} as any,
       aiRegistry as any,
       runtimeConfigRefresh as any,
       policyAudit as any,
@@ -161,7 +164,6 @@ describe('CamerasService capability settings', () => {
 
     const service = new CamerasService(
       cameraModel,
-      {} as any,
       {
         upsert: jest.fn().mockResolvedValue(undefined),
         remove: jest.fn().mockResolvedValue(undefined),
@@ -169,6 +171,7 @@ describe('CamerasService capability settings', () => {
       {
         requestProcessorRefresh: jest.fn().mockResolvedValue(undefined),
         requestTranscoderRefresh: jest.fn().mockResolvedValue(undefined),
+        requestRefresh: jest.fn().mockResolvedValue(undefined),
       } as any,
       policyAudit as any,
       topologySyncOutbox as any,

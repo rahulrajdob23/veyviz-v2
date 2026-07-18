@@ -101,6 +101,7 @@ export class AlertMediaUploadUrlDto extends createZodDto(
 export const RecordingMediaUploadUrlSchema = z.object({
   recordingId: ExternalRecordingIdSchema,
   camera: RequiredReferenceSchema.optional(),
+  floor: RequiredReferenceSchema.optional(),
   contentType: z.literal('video/mp4').default('video/mp4'),
   fileName: z.string().trim().min(1).max(180).optional(),
   ttlSeconds: z.number().int().min(60).max(900).optional(),

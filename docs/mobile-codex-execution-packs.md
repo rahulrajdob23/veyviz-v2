@@ -1,5 +1,7 @@
 # Veyviz Native Mobile Codex Execution Packs
 
+Historical planning record only. It does not prove implementation on the immutable canonical backend. `docs/mobile-v1/immutable-backend-reconciliation.md` supersedes all completion and readiness claims.
+
 ## Ground rule
 
 A native mobile app is not a smaller web app.

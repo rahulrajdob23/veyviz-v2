@@ -1,0 +1,13 @@
+{
+  "proof": "simultaneous-sd-hd-ai-stream",
+  "status": "BLOCKED",
+  "simultaneousSdHdAiProof": false,
+  "blockers": [
+    {
+      "id": "TPC_SIMULTANEOUS_SD_HD_AI_NOT_RUN",
+      "owner": "TPC simultaneous stream proof lane",
+      "evidence": "No five-camera simultaneous SD + HD_AI proof was run.",
+      "nextAction": "Run simultaneous SD and HD_AI proof for the same camera matrix and capture disconnects/root-cause classifications."
+    }
+  ]
+}

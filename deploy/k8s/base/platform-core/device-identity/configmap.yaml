@@ -11,6 +11,9 @@ data:
   DEVICE_IDENTITY_HOST: '0.0.0.0'
   DEVICE_IDENTITY_PORT: '7012'
   DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  IAM_SERVICE_HOST: iam-service
+  IAM_SERVICE_PORT: '7013'
+  IAM_SERVICE_TLS_ENABLED: 'true'
   DEVICE_IDENTITY_DB_NAME: <device-identity-postgres-database>
   DEVICE_IDENTITY_DB_USER: <device-identity-postgres-user>
   DEVICE_IDENTITY_DB_SSLMODE: <device-identity-postgres-ssl-mode>

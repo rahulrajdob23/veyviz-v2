@@ -1,5 +1,7 @@
 # Veyviz Mobile API Contract V1
 
+Status: additive implementation contract in progress. Several endpoint families have source and focused local proof, but the complete owner integration is not deployed and the release decision is `NO_GO`. No endpoint in this document may be cited as live or release evidence without same-window deployed proof.
+
 ## Ground Rules
 
 Base path: `/api/mobile/v1`.
@@ -766,6 +768,10 @@ Audit event: `mobile.app_config.read`.
 
 ## Implementation Placement
 
-Future code should add the facade under `services/api-gateway/src/api/mobile`, not `apps/web/app/web-api`.
+Public HTTP adapters live under `services/api-gateway/src/api/mobile`. The Gateway must remain a thin authentication/translation/transport boundary.
 
-The facade should call existing gateway/domain service layers and preserve their tenant, role, permission, and camera/site scoping. It must not bypass those services with direct database or storage access.
+Mobile composition and projection belong in the disabled-by-default `services/mobile-experience` owner. Durable mutations and state remain with Product owners such as Alerts, Recordings, Signaling/live authority, Topology, IAM, and LPR. All cross-service calls use typed cataloged contracts and preserve tenant, role, permission, resource, audit, legal, and media controls.
+
+Neither the Gateway nor mobile-experience may bypass owners with direct database or storage access. The native app must never receive an internal route, MediaMTX/RTSP credential, signed URL, bucket, object key, or service token.
+
+Current blockers are tracked in `docs/mobile-v1/immutable-backend-reconciliation.md`: immutable production images, Terraform plan/apply and default-off rollout proof, two-tenant live evidence, credentialed UAT, physical-device media/export acceptance, iOS/store, and push remain pending.

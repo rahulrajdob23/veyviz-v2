@@ -15,7 +15,7 @@ data:
     const { MongoClient } = require('mongodb');
 
     const mongoUri = readSecretFile(requiredEnv('MONGO_URI_FILE'));
-    const analyticsDbName = requiredEnv('ANALYTICS_MONGO_DB');
+    const ledgerDbName = requiredEnv('OPERATIONS_LEDGER_MONGO_DB');
     const spec = JSON.parse(requiredEnv('OPERATIONS_LEDGER_SEED_SPEC_JSON'));
     const now = new Date();
 
@@ -199,7 +199,7 @@ data:
     const client = new MongoClient(mongoUri, { ignoreUndefined: true });
     await client.connect();
     try {
-      const db = client.db(analyticsDbName);
+      const db = client.db(ledgerDbName);
       const summaries = [];
       for (const tenant of asArray(spec.tenants)) {
         const rows = buildTenantRows(tenant);
@@ -234,7 +234,7 @@ spec:
         {{- include "veyviz-hub.labels" . | nindent 8 }}
         app.kubernetes.io/component: operations-ledger-seed
     spec:
-      serviceAccountName: topology-service
+      serviceAccountName: operations-ledger-service
       automountServiceAccountToken: false
       restartPolicy: Never
       securityContext:
@@ -244,7 +244,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: operations-ledger-seed
-          image: {{ include "veyviz-hub.image" (dict "root" . "name" "api-gateway" "default" "api-gateway:phase-1-scaffold") }}
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "operations-ledger-service" "default" "operations-ledger-service:phase-1-scaffold") }}
           imagePullPolicy: IfNotPresent
           command:
             - node
@@ -254,11 +254,11 @@ spec:
               value: {{ toJson .Values.operationsLedgerSeed | quote }}
             - name: MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
-            - name: ANALYTICS_MONGO_DB
+            - name: OPERATIONS_LEDGER_MONGO_DB
               valueFrom:
                 configMapKeyRef:
-                  name: analytics-service-config
-                  key: MONGO_DB
+                  name: operations-ledger-config
+                  key: OPERATIONS_LEDGER_MONGO_DB
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -286,5 +286,5 @@ spec:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: topology-service-secret-manager-placeholder
+              secretProviderClass: operations-ledger-service-secret-manager-placeholder
 {{- end }}

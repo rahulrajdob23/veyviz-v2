@@ -1,12 +1,19 @@
 import type { MobileApiResult } from './mobileApiClient';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import type { NativeMobileSessionRuntime, NativeSecureStorage } from './mobileSessionRuntime';
 import type { AuthSession, MobileDeviceInfo, VeyvizApiPorts } from './veyvizPorts';
 import { getOrCreateMobileDeviceInfo } from './mobileDeviceIdentity';
 
 export type NativePushTokenProvider = () => Promise<string | undefined>;
 
+export type ExpoPushTokenProviderOptions = {
+  enabled?: boolean;
+  projectId?: string;
+};
+
 export type NativeMobileDeviceRegistrationRuntimeOptions = {
-  api: Pick<VeyvizApiPorts, 'registerDevice'>;
+  api: Pick<VeyvizApiPorts, 'registerDevice' | 'unregisterDevice'>;
   secureStorage: NativeSecureStorage;
   platform: MobileDeviceInfo['platform'];
   appVersion: string;
@@ -17,7 +24,7 @@ export type NativeMobileDeviceRegistrationRuntimeOptions = {
 type RegisterDeviceResult = MobileApiResult<unknown>;
 
 export class NativeMobileDeviceRegistrationRuntime {
-  private readonly api: Pick<VeyvizApiPorts, 'registerDevice'>;
+  private readonly api: Pick<VeyvizApiPorts, 'registerDevice' | 'unregisterDevice'>;
   private readonly secureStorage: NativeSecureStorage;
   private readonly platform: MobileDeviceInfo['platform'];
   private readonly appVersion: string;
@@ -40,71 +47,82 @@ export class NativeMobileDeviceRegistrationRuntime {
       appVersion: this.appVersion,
       osVersion: this.osVersion,
     });
-    const pushToken = await this.safePushToken();
-    return pushToken ? { ...device, pushToken } : device;
+    return device;
   }
 
   async registerCurrentDevice(session: AuthSession): Promise<RegisterDeviceResult> {
+    const pushToken = await this.pushTokenProvider?.();
+    if (!pushToken) return unavailableRegistration();
     const device = await this.buildDeviceInfo();
-    return this.api.registerDevice(session, device);
+    return this.api.registerDevice(session, { ...device, pushToken });
+  }
+
+  async unregisterCurrentDevice(session: AuthSession): Promise<RegisterDeviceResult> {
+    const device = await this.buildDeviceInfo();
+    return this.api.unregisterDevice(session, device.deviceId);
   }
 
   async registerCurrentDeviceOrRevokeSession(
     session: AuthSession,
     sessionRuntime: Pick<NativeMobileSessionRuntime, 'revokeSessionAfterRegistrationFailure'>,
   ): Promise<RegisterDeviceResult> {
+    let result: RegisterDeviceResult;
     try {
-      const result = await this.registerCurrentDevice(session);
-      if (!result.ok) {
-        await sessionRuntime.revokeSessionAfterRegistrationFailure(session);
-      }
-      return result;
-    } catch (error) {
-      await sessionRuntime.revokeSessionAfterRegistrationFailure(session);
-      return {
+      result = await this.registerCurrentDevice(session);
+    } catch {
+      result = {
         ok: false,
         error: {
-          code: 'MOBILE_UPSTREAM_UNAVAILABLE',
-          message: error instanceof Error ? error.message : 'Device registration failed.',
+          code: 'NATIVE_PUSH_REGISTRATION_FAILED',
+          message: 'Native push device registration could not be completed.',
           retryable: true,
         },
         meta: {},
       };
     }
-  }
-
-  private async safePushToken() {
-    try {
-      const token = await this.pushTokenProvider?.();
-      return typeof token === 'string' && token.trim() ? token.trim() : undefined;
-    } catch {
-      return undefined;
-    }
+    if (!result.ok) await sessionRuntime.revokeSessionAfterRegistrationFailure(session);
+    return result;
   }
 }
 
-export function createOptionalExpoPushTokenProvider(): NativePushTokenProvider {
+export function createOptionalExpoPushTokenProvider(
+  options: ExpoPushTokenProviderOptions = {},
+): NativePushTokenProvider {
+  const enabled = options.enabled ?? process.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED === 'true';
+  const projectId = options.projectId ?? process.env.EXPO_PUBLIC_EAS_PROJECT_ID?.trim();
+
   return async () => {
+    if (!enabled || !projectId) return undefined;
 
     try {
-      const notifications = require('expo-notifications') as {
-        getPermissionsAsync?: () => Promise<{ status?: string }>;
-        requestPermissionsAsync?: () => Promise<{ status?: string }>;
-        getExpoPushTokenAsync?: () => Promise<{ data?: string }>;
-      };
-      const existing = await notifications.getPermissionsAsync?.();
-      const permission =
-        existing?.status === 'granted'
-          ? existing
-          : await notifications.requestPermissionsAsync?.();
-      if (permission?.status !== 'granted') {
-        return undefined;
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('veyviz-alerts', {
+          name: 'Veyviz alerts',
+          importance: Notifications.AndroidImportance.DEFAULT,
+        });
       }
-      return (await notifications.getExpoPushTokenAsync?.())?.data;
+      let permission = await Notifications.getPermissionsAsync();
+      if (permission.status !== 'granted') {
+        permission = await Notifications.requestPermissionsAsync();
+      }
+      if (permission.status !== 'granted') return undefined;
+
+      const token = await Notifications.getExpoPushTokenAsync({ projectId });
+      return typeof token.data === 'string' && token.data.length > 0 ? token.data : undefined;
     } catch {
       return undefined;
     }
   };
 }
 
-declare const require: (specifier: string) => unknown;
+function unavailableRegistration(): RegisterDeviceResult {
+  return {
+    ok: false,
+    error: {
+      code: 'NATIVE_PUSH_TOKEN_UNAVAILABLE',
+      message: 'Push permission or provider registration is unavailable on this device.',
+      retryable: false,
+    },
+    meta: {},
+  };
+}

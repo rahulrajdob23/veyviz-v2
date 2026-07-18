@@ -20,6 +20,7 @@ describe('RedisPublishersService', () => {
   const originalEnv = process.env;
   const topologyClient = {
     send: jest.fn(),
+    close: jest.fn(),
   };
 
   beforeEach(() => {
@@ -27,6 +28,7 @@ describe('RedisPublishersService', () => {
     process.env = {
       ...originalEnv,
       INTERNAL_SERVICE_TOKEN: 'test-internal-token',
+      REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN: 'test-internal-token',
     };
     mockedCreateInternalTcpClient.mockReturnValue(topologyClient as never);
     topologyClient.send.mockReturnValue(of({ data: { ok: true } }));
@@ -36,8 +38,21 @@ describe('RedisPublishersService', () => {
     process.env = originalEnv;
   });
 
-  it('bridges Redis publisher lifecycle commands through topology', async () => {
+  it('bridges Redis publisher lifecycle commands through the lifecycle owner', async () => {
     const service = new RedisPublishersService();
+
+    expect(mockedCreateInternalTcpClient).toHaveBeenCalledWith({
+      hostEnvKeys: [
+        'REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST',
+        'REDIS_PUBLISHER_LIFECYCLE_HOST',
+      ],
+      portEnvKeys: [
+        'REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT',
+        'REDIS_PUBLISHER_LIFECYCLE_PORT',
+      ],
+      defaultHost: 'redis-publisher-lifecycle-service',
+      defaultPort: 7013,
+    });
 
     await service.list('demo');
     await service.create(
@@ -138,5 +153,46 @@ describe('RedisPublishersService', () => {
         message: 'redis auth failed',
       }),
     });
+  });
+
+  it('returns a conflict when the lifecycle owner reports an existing publisher', async () => {
+    topologyClient.send.mockReturnValueOnce(
+      throwError(() => 'redis publisher already exists'),
+    );
+    const service = new RedisPublishersService();
+
+    await expect(
+      service.create(
+        'demo',
+        {
+          publisherId: 'vendor-ai',
+          displayName: 'Vendor AI',
+          allowedStreams: ['img:stream'],
+        },
+        'admin-user',
+      ),
+    ).rejects.toThrow('redis publisher already exists');
+  });
+
+  it('returns a service-unavailable response when the lifecycle transport closes', async () => {
+    topologyClient.send.mockReturnValueOnce(
+      throwError(() => new Error('Connection closed')),
+    );
+    const service = new RedisPublishersService();
+
+    await expect(
+      service.rotatePassword('demo', 'vendor-ai', 'admin-user'),
+    ).rejects.toThrow(
+      'Redis publisher lifecycle service is temporarily unavailable',
+    );
+  });
+
+  it('closes its lifecycle owner RPC client during module shutdown', async () => {
+    topologyClient.close.mockResolvedValueOnce(undefined);
+    const service = new RedisPublishersService();
+
+    await service.onModuleDestroy();
+
+    expect(topologyClient.close).toHaveBeenCalledTimes(1);
   });
 });

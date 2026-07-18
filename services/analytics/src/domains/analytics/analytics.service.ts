@@ -9,6 +9,7 @@ import {
   DashboardReadModelService,
   type DashboardAuthContext,
 } from '../../services/dashboard-read-model.service';
+import { OperationalTelemetryService } from '../../services/operational-telemetry.service';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
 
 type AnalyticsPerimetersMessage = InternalMessage & {
@@ -246,6 +247,14 @@ type DashboardReadModelMessage = InternalMessage & {
   authContext?: DashboardAuthContext;
 };
 
+type OperationalTelemetryMessage = InternalMessage & {
+  tenantId: string;
+  body?: Record<string, unknown>;
+  thresholdMs?: number | string;
+  siteId?: string;
+  authContext?: DashboardAuthContext;
+};
+
 @Injectable()
 export class AnalyticsDomainService {
   constructor(
@@ -253,7 +262,40 @@ export class AnalyticsDomainService {
     private readonly analyticsRuntime: AnalyticsService,
     private readonly operationsLedger: OperationsLedgerService,
     private readonly dashboardReadModel: DashboardReadModelService,
+    private readonly operationalTelemetry: OperationalTelemetryService,
   ) {}
+
+  async agentsHeartbeatIngest(payload: OperationalTelemetryMessage) {
+    requireInternalServiceToken(payload);
+    return this.operationalTelemetry.ingestHeartbeat({
+      ...payload,
+      tenantId: this.requireTenant(payload),
+    });
+  }
+
+  async agentsHealth(payload: OperationalTelemetryMessage) {
+    requireInternalServiceToken(payload);
+    return this.operationalTelemetry.agentsHealth({
+      ...payload,
+      tenantId: this.requireTenant(payload),
+    });
+  }
+
+  async liveCameras(payload: OperationalTelemetryMessage) {
+    requireInternalServiceToken(payload);
+    return this.operationalTelemetry.listLiveCameras({
+      ...payload,
+      tenantId: this.requireTenant(payload),
+    });
+  }
+
+  async liveStateUpsert(payload: OperationalTelemetryMessage) {
+    requireInternalServiceToken(payload);
+    return this.operationalTelemetry.upsertLiveState({
+      ...payload,
+      tenantId: this.requireTenant(payload),
+    });
+  }
 
   async analyticsPerimeters(payload: AnalyticsPerimetersMessage) {
     requireInternalServiceToken(payload);

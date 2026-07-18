@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Service Boundaries'
+  short_description: 'Keep Veyviz service ownership and contracts clean'
+  default_prompt: 'Review Veyviz service boundaries and internal contracts'

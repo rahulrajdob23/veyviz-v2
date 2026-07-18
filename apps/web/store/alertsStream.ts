@@ -16,7 +16,11 @@ export type AlertRow = {
   category?: AlertCategory | string;
   alertTags?: string[];
   snapshotUrl?: string;
+  snapshotBucket?: string;
+  snapshotObjectKey?: string;
   alertRecordingUrl?: string;
+  alertRecordingBucket?: string;
+  alertRecordingObjectKey?: string;
   watchlistPersonId?: string;
   payload?: Record<string, unknown>;
 };
@@ -87,53 +91,35 @@ export const useAlertsStream = create<State>((set) => {
           const msg = JSON.parse(ev.data);
           if (msg?.kind === 'alert' && typeof msg.cameraId === 'string') {
             const cameraKey = normalizeId(msg.cameraId) || msg.cameraId;
-            const alertId = typeof msg.id === 'string' ? msg.id : undefined;
-            const incomingSnapshotUrl =
-              typeof msg.snapshotUrl === 'string' ? msg.snapshotUrl : undefined;
-            const incomingAlertRecordingUrl =
-              typeof msg.alertRecordingUrl === 'string' ? msg.alertRecordingUrl : undefined;
-            const media = selectAlertEvidenceMedia({
-              alertId,
+            const incomingSnapshotUrl = msg.snapshotUrl;
+            const incomingRecordingUrl = msg.alertRecordingUrl;
+            const evidenceMedia = selectAlertEvidenceMedia({
+              alertId: msg.id,
               snapshotUrl: incomingSnapshotUrl,
-              alertRecordingUrl: incomingAlertRecordingUrl,
+              snapshotBucket: msg.snapshotBucket,
+              snapshotObjectKey: msg.snapshotObjectKey,
+              alertRecordingUrl: incomingRecordingUrl,
+              alertRecordingBucket: msg.alertRecordingBucket,
+              alertRecordingObjectKey: msg.alertRecordingObjectKey,
             });
-            const payload =
-              msg.payload && typeof msg.payload === 'object'
-                ? (() => {
-                    const payloadSnapshotUrl =
-                      typeof msg.payload.snapshotUrl === 'string'
-                        ? msg.payload.snapshotUrl
-                        : undefined;
-                    const payloadAlertRecordingUrl =
-                      typeof msg.payload.alertRecordingUrl === 'string'
-                        ? msg.payload.alertRecordingUrl
-                        : undefined;
-                    const payloadMedia = selectAlertEvidenceMedia({
-                      alertId,
-                      snapshotUrl: payloadSnapshotUrl,
-                      alertRecordingUrl: payloadAlertRecordingUrl,
-                    });
-                    return {
-                      ...msg.payload,
-                      snapshotUrl: payloadMedia.imageUrl,
-                      alertRecordingUrl: payloadMedia.videoUrl,
-                    };
-                  })()
-                : {};
             set((state) => {
               const nextRows = [
                 {
-                  id: alertId,
+                  id: msg.id,
                   cameraId: cameraKey,
                   ts: msg.ts,
                   type: msg.type,
                   severity: msg.severity,
                   category: msg.category,
                   alertTags: Array.isArray(msg.alertTags) ? msg.alertTags : undefined,
-                  snapshotUrl: media.imageUrl,
-                  alertRecordingUrl: media.videoUrl,
+                  snapshotUrl: evidenceMedia.imageUrl,
+                  snapshotBucket: msg.snapshotBucket,
+                  snapshotObjectKey: msg.snapshotObjectKey,
+                  alertRecordingUrl: evidenceMedia.videoUrl,
+                  alertRecordingBucket: msg.alertRecordingBucket,
+                  alertRecordingObjectKey: msg.alertRecordingObjectKey,
                   watchlistPersonId: msg.watchlistPersonId,
-                  payload,
+                  payload: msg.payload ?? {},
                 },
                 ...state.rows,
               ].slice(0, 1000);

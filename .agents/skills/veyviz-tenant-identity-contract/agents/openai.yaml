@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Veyviz Tenant Identity'
+  short_description: 'Protect tenant, camera, and service-client contracts'
+  default_prompt: 'Validate Veyviz tenant and camera identity contracts'

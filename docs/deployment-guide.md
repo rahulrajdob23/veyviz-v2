@@ -1,6 +1,13 @@
 # Veyviz Hub Dashboard - Google Cloud Deployment Guide
 
-This guide provides a complete, step-by-step process to deploy the Veyviz Hub Dashboard to a Google Cloud VM. It includes infrastructure provisioning, environment configuration, application deployment, and troubleshooting.
+> **Legacy/local validation only (not production).** This VM/Compose guide is
+> retained for historical reference and isolated validation. The sole
+> production path is `vevyiz-tenants` GKE through Cloud Build, Terraform, and
+> Helm; use `docs/terraform-helm-product-deployment.md`.
+
+This guide records the former process for deploying Veyviz Hub to a Google
+Cloud VM. It includes infrastructure provisioning, environment configuration,
+application deployment, and troubleshooting for that legacy profile.
 
 ## 1. Prerequisites (Local Machine)
 
@@ -100,6 +107,7 @@ We use a PowerShell script to automate the creation of the Static IP, Firewall R
 
     Each bucket is created with uniform bucket-level access and public access prevention enabled.
     The bucket script also enables `storage.googleapis.com` and `iamcredentials.googleapis.com`, which are required for uploads plus ADC-backed signed URL generation from the VM service account.
+
 4.  **Enable VM access to Secret Manager**:
 
     ```powershell

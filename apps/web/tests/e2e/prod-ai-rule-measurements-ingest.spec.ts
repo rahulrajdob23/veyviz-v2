@@ -126,7 +126,8 @@ async function signIn(page: Page, username: string, password: string) {
       { timeout: 30_000 },
     )
     .toBeTruthy();
-  await page.goto('/offline.html', { waitUntil: 'domcontentloaded' });
+  const health = await page.goto('/api/healthz', { waitUntil: 'load' });
+  expect(health?.status()).toBe(200);
   await ensureLegalAccepted(page);
 }
 
@@ -482,6 +483,7 @@ function buildMeasurementBase(input: {
   return {
     tenantId: DEFAULT_TENANT,
     siteId: input.siteId,
+    agentId: input.agentId,
     cameraId: input.cameraId,
     registryId: input.registryId,
     calibrationVersion: input.calibrationVersion,
@@ -617,6 +619,12 @@ test.describe('production AI-rule measurement callback canary', () => {
         enabledAiRuleIntents: ['queue_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'],
       }),
       'camera create',
+    );
+    await pollApiContains(
+      page,
+      '/web-api/cameras/registry',
+      registryId,
+      'registered camera should be readable before AI-rule ingest',
     );
 
     const calibrationPath = `/web-api/topology/cameras/${encodeURIComponent(registryId)}/calibration`;
@@ -908,6 +916,10 @@ test.describe('production AI-rule measurement callback canary', () => {
         expect(result.accepted, JSON.stringify(result)).toBe(true);
         expect(result.eventId).toBe(measurement.eventId);
       }
+
+      // Machine-client certificate setup is intentionally separate from the human
+      // browser session used to prove the resulting product state.
+      await signIn(page, ADMIN_USERNAME!, ADMIN_PASSWORD!);
 
       await pollApiContains(
         page,

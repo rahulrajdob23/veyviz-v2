@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
+
+import yaml from 'js-yaml';
 
 import {
   EXPECTED_EXTERNAL_SOURCES,
@@ -10,6 +13,12 @@ import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
 
 const REGISTRY = 'asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz';
 const DIGEST = `sha256:${'a'.repeat(64)}`;
+const externalBuild = yaml.load(
+  fs.readFileSync(new URL('../../cloudbuild.external-images.yaml', import.meta.url), 'utf8'),
+);
+const chartValues = yaml.load(
+  fs.readFileSync(new URL('../../deploy/helm/veyviz-hub/values.yaml', import.meta.url), 'utf8'),
+);
 
 test('generates Helm image values from Cloud Build and external mirror evidence', () => {
   const result = buildHelmImageValues({
@@ -41,6 +50,53 @@ test('generates Helm image values from Cloud Build and external mirror evidence'
   assert.equal(result.values.images.web.repository, `${REGISTRY}/web`);
   assert.equal(result.values.images.web.digest, DIGEST);
   assert.equal(result.values.images.mediamtx.repository, `${REGISTRY}/mediamtx`);
+  assert.equal(result.values.images['cloud-sdk'].repository, `${REGISTRY}/cloud-sdk`);
+  assert.equal(
+    result.values.images['redis-publisher-gateway'].repository,
+    `${REGISTRY}/redis-publisher-gateway`,
+  );
+  assert.equal(result.values.images.keycloak.repository, `${REGISTRY}/keycloak`);
+});
+
+test('covers every chart image with one first-party build or approved external mirror', () => {
+  const chartImages = Object.keys(chartValues.images).sort();
+  const generatedImages = new Set([...EXPECTED_IMAGES, ...EXTERNAL_IMAGES]);
+
+  assert.deepEqual(
+    chartImages.filter((image) => !generatedImages.has(image)),
+    [],
+  );
+  assert.deepEqual(
+    EXPECTED_IMAGES.filter((image) => EXTERNAL_IMAGES.includes(image)),
+    [],
+  );
+  assert.equal(EXPECTED_IMAGES.includes('keycloak'), true);
+  assert.equal(EXTERNAL_IMAGES.includes('keycloak'), false);
+});
+
+test('external mirror config matches the approved source map', () => {
+  const expectedOutputs = EXTERNAL_IMAGES.map((image) => `\${_REGISTRY}/${image}:\${_MIRROR_TAG}`);
+
+  assert.deepEqual(externalBuild.images.sort(), expectedOutputs.sort());
+  assert.deepEqual(
+    externalBuild.steps.map((step) => step.id).sort(),
+    EXTERNAL_IMAGES.flatMap((image) => [`pull-${image}`, `tag-${image}`]).sort(),
+  );
+
+  for (const image of EXTERNAL_IMAGES) {
+    const source = EXPECTED_EXTERNAL_SOURCES.get(image);
+    assert.match(source, /@sha256:[a-f0-9]{64}$/);
+    assert.deepEqual(externalBuild.steps.find((step) => step.id === `pull-${image}`).args, [
+      'pull',
+      '--platform=linux/amd64',
+      source,
+    ]);
+    assert.deepEqual(externalBuild.steps.find((step) => step.id === `tag-${image}`).args, [
+      'tag',
+      source,
+      `\${_REGISTRY}/${image}:\${_MIRROR_TAG}`,
+    ]);
+  }
 });
 
 test('rejects missing, non-digest, and upstream external image evidence', () => {

@@ -1,4 +1,5 @@
 export * from './config';
+export * from './authority-store';
 export * from './constants';
 export * from './controller';
 export * from './health';
@@ -14,5 +15,6 @@ export * from './models/generated-configmap';
 export * from './reconcile';
 export * from './startup';
 export * from './status';
+export * from './stream-policy-owner';
 export * from './topology-source';
 export * from './types';

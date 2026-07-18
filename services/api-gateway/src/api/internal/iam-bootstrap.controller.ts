@@ -53,39 +53,7 @@ export class InternalIamBootstrapController {
     @Body(new ZodValidationPipe(InternalIamDemoAccessBootstrapSchema))
     body: InternalIamDemoAccessBootstrapInput,
   ) {
-    let permissionUpsertCount = 0;
-    if (this.iamService.isCatalogGovernanceTenant(body.tenantId)) {
-      for (const permission of body.permissions) {
-        await this.iamService.upsertPermission(
-          body.tenantId,
-          body.actorId,
-          permission,
-        );
-        permissionUpsertCount += 1;
-      }
-    }
-    for (const role of body.roles) {
-      await this.iamService.upsertRole(
-        body.tenantId,
-        role,
-        body.actorId,
-        role.id,
-      );
-    }
-    for (const binding of body.bindings) {
-      await this.iamService.upsertBinding(
-        body.tenantId,
-        binding,
-        body.actorId,
-        binding.id,
-      );
-    }
-    return {
-      ok: true,
-      permissions: permissionUpsertCount,
-      roles: body.roles.length,
-      bindings: body.bindings.length,
-    };
+    return this.iamService.bootstrapDemoAccess(body);
   }
 
   @Post('tenant-discovery')

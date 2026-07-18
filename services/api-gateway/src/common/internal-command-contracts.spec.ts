@@ -2,9 +2,11 @@ import 'reflect-metadata';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import {
+  ALERTS_OBJECT_INTERNAL_COMMANDS,
   API_GATEWAY_INTERNAL_COMMANDS,
   CRITICAL_API_GATEWAY_COMMANDS,
   INTERNAL_COMMANDS,
+  RECORDING_EXPORT_INTERNAL_COMMANDS,
   parseApiGatewayCommandPayload,
 } from '../../../../libs/contracts/src';
 import { AlertsController } from '../api/alerts/alerts.controller';
@@ -49,13 +51,21 @@ describe('API Gateway internal command contracts', () => {
         API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision,
         API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.events,
         API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview,
+        API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished,
         API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart,
         API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet,
         API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest,
         API_GATEWAY_INTERNAL_COMMANDS.reports.run,
         API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment,
         API_GATEWAY_INTERNAL_COMMANDS.alerts.create,
+        API_GATEWAY_INTERNAL_COMMANDS.alerts.detail,
+        API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge,
         API_GATEWAY_INTERNAL_COMMANDS.alerts.notify,
+        API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list,
+        API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry,
+        API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.resend,
+        API_GATEWAY_INTERNAL_COMMANDS.recordings.exportRequest,
+        API_GATEWAY_INTERNAL_COMMANDS.recordings.exportRead,
       ]),
     );
 
@@ -132,6 +142,126 @@ describe('API Gateway internal command contracts', () => {
         },
       ),
     ).toThrow();
+    expect(() =>
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list,
+        {
+          tenantId: 'tenant-a',
+          sourceDomain: 'alerts',
+        },
+      ),
+    ).toThrow();
+    expect(() =>
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished,
+        {
+          tenantId: 'tenant-a',
+          registryId: 'registry-cam-1',
+          cameraId: 'cam-1',
+          siteId: 'site-a',
+          calibrationVersion: 0,
+        },
+      ),
+    ).toThrow();
+
+    expect(
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list,
+        {
+          tenantId: 'tenant-a',
+          sourceDomain: 'reports',
+          sourceId: 'report-1',
+          status: 'sent',
+        },
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        sourceDomain: 'reports',
+        sourceId: 'report-1',
+      }),
+    );
+  });
+
+  it('validates tenant-scoped alert object and recording export envelopes', () => {
+    expect(
+      parseApiGatewayCommandPayload(ALERTS_OBJECT_INTERNAL_COMMANDS.detail, {
+        tenantId: 'tenant-a',
+        internalToken: 'token',
+        id: 'alert-1',
+        permissionId: 'alerts.alerts.read',
+        allowedCameraIds: ['cam-1'],
+      }),
+    ).toMatchObject({ tenantId: 'tenant-a', id: 'alert-1' });
+
+    expect(() =>
+      parseApiGatewayCommandPayload(ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge, {
+        tenantId: 'tenant-a',
+        internalToken: 'token',
+        id: 'alert-1',
+        permissionId: 'alerts.alerts.read',
+        allowedCameraIds: ['cam-1'],
+        idempotencyKey: 'idem-1',
+        actorId: 'user-1',
+      }),
+    ).toThrow();
+
+    expect(
+      parseApiGatewayCommandPayload(RECORDING_EXPORT_INTERNAL_COMMANDS.request, {
+        tenantId: 'tenant-a',
+        internalToken: 'token',
+        principalId: 'user-1',
+        recordingId: 'recording-1',
+        idempotencyKey: 'idem-1',
+        allowedCameraIds: ['cam-1'],
+      }),
+    ).toMatchObject({ tenantId: 'tenant-a', recordingId: 'recording-1' });
+
+    expect(() =>
+      parseApiGatewayCommandPayload(RECORDING_EXPORT_INTERNAL_COMMANDS.complete, {
+        tenantId: 'tenant-a',
+        internalToken: 'token',
+        workerId: 'worker-1',
+        jobId: 'job-1',
+        claimToken: 'claim-1',
+        sizeBytes: 0,
+      }),
+    ).toThrow();
+  });
+});
+
+describe('private media owner command contracts', () => {
+  it('validates Alerts and Recordings upload request envelopes', () => {
+    expect(
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaUploadUrl,
+        {
+          tenantId: 'kgf-studio',
+          internalToken: 'internal-token',
+          body: {
+            alertId: 'alert-1',
+            kind: 'snapshot',
+            contentType: 'image/jpeg',
+            ttlSeconds: 120,
+          },
+        },
+      ),
+    ).toMatchObject({ tenantId: 'kgf-studio' });
+
+    expect(
+      parseApiGatewayCommandPayload(
+        API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaUploadUrl,
+        {
+          tenantId: 'kgf-studio',
+          internalToken: 'internal-token',
+          body: {
+            recordingId: 'recording-1',
+            contentType: 'video/mp4',
+            ttlSeconds: 180,
+          },
+        },
+      ),
+    ).toMatchObject({ tenantId: 'kgf-studio' });
   });
 });
 

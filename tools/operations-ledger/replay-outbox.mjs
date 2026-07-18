@@ -2,16 +2,21 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 
-const analyticsRequire = createRequire(
-  new URL('../../services/analytics/package.json', import.meta.url),
+const ledgerRequire = createRequire(
+  new URL('../../services/operations-ledger/package.json', import.meta.url),
 );
-const { ClientProxyFactory, Transport } = analyticsRequire('@nestjs/microservices');
-const { firstValueFrom } = analyticsRequire('rxjs');
+const { ClientProxyFactory, Transport } = ledgerRequire('@nestjs/microservices');
+const { firstValueFrom } = ledgerRequire('rxjs');
 
 function parseArgs(argv) {
   const options = {
-    host: process.env.ANALYTICS_SERVICE_HOST || process.env.ANALYTICS_HOST || '127.0.0.1',
-    port: Number(process.env.ANALYTICS_SERVICE_PORT || process.env.ANALYTICS_PORT || 7001),
+    host:
+      process.env.OPERATIONS_LEDGER_SERVICE_HOST ||
+      process.env.OPERATIONS_LEDGER_HOST ||
+      '127.0.0.1',
+    port: Number(
+      process.env.OPERATIONS_LEDGER_SERVICE_PORT || process.env.OPERATIONS_LEDGER_PORT || 7001,
+    ),
     tokenEnv: 'INTERNAL_SERVICE_TOKEN',
     tokenFileEnv: 'INTERNAL_SERVICE_TOKEN_FILE',
     eventIds: [],
@@ -43,8 +48,8 @@ function usage() {
     '  --limit <n>                  Replay up to n due outbox rows.',
     '  --event-id <id>              Replay a specific event id; repeatable.',
     '  --include-dead-lettered      Include dead-lettered rows for an approved retry.',
-    '  --host <host>                Analytics TCP host. Defaults to ANALYTICS_SERVICE_HOST or 127.0.0.1.',
-    '  --port <port>                Analytics TCP port. Defaults to ANALYTICS_SERVICE_PORT or 7001.',
+    '  --host <host>                Operations Ledger owner TCP host.',
+    '  --port <port>                Operations Ledger owner TCP port.',
     '  --token-env <name>           Env var containing the internal token.',
     '  --token-file-env <name>      Env var containing a file path with the internal token.',
   ].join('\n');
@@ -86,7 +91,7 @@ async function main() {
     await client.connect();
     const result = await firstValueFrom(
       client.send(
-        { cmd: 'analytics.operations_ledger_outbox.replay' },
+        { cmd: 'operations.ledger.outbox.replay' },
         {
           tenantId: options.tenantId.trim(),
           internalToken: readInternalToken(options),

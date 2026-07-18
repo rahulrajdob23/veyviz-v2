@@ -35,6 +35,9 @@ images:
   - name: operations-ledger-service
     image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/operations-ledger-service
     digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: mobile-experience-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/mobile-experience-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
   - name: recordings-service
     image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/recordings-service
     digest: <INVALID_SHA256_DIGEST_PENDING>

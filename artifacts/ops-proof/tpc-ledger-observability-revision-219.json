@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "veyviz.ops-proof.tpc-ledger-observability.v1",
+  "helmRevision": 219,
+  "podMonitoringInstalled": true,
+  "rulesInstalled": true,
+  "collectorTargetHealth": "up",
+  "collectorLastError": "",
+  "metricsEndpointStatus": 200,
+  "runtimeContractStatus": 200,
+  "backendMetrics": {
+    "operations_ledger_observability_contract_source_ready": "1",
+    "operations_ledger_observability_live_proof_passed": "0",
+    "operations_ledger_observability_tenant_safe_attributes_only": "1"
+  },
+  "firingAlertExpressionCount": 0,
+  "tenantPayloadLogged": false,
+  "secretMaterialPrinted": false,
+  "status": "PASS"
+}

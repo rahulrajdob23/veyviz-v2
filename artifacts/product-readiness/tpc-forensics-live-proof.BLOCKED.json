@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "veyviz.product-readiness.tpc-forensics-live.v1",
+  "branch": "codex/tpc-final-integration",
+  "processorEnabled": true,
+  "tenantScopedCallbackClientsConfigured": true,
+  "dependencyFacadeDnsPassed": true,
+  "dependencyOwnerTcpMatrixPassed": true,
+  "helmRevisionWithDnsFix": 344,
+  "helmRevisionWithOwnerIngressFix": 345,
+  "preRepairSearch": {
+    "httpStatus": 500,
+    "durationMs": 134228.365,
+    "rootCause": "owner ingress NetworkPolicies omitted the dependency facade"
+  },
+  "postRepairProcessorRequestAccepted": false,
+  "postRepairCallbackReceived": false,
+  "finalStatus": "BLOCKED",
+  "blockers": [
+    {
+      "id": "KGF_LEGAL_ACCEPTANCE_REQUIRED",
+      "owner": "kgf-studio-admin operator",
+      "evidence": "Fresh KGF admin sign-in redirects to Legal acceptance required.",
+      "nextAction": "Operator reviews and accepts the current legal documents, then one bounded Forensics search/callback canary can run."
+    }
+  ],
+  "legalAcceptancePerformedByCodex": false,
+  "secretValuesPrinted": false
+}

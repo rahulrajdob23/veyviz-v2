@@ -1,0 +1,18 @@
+{
+  "suite": "aisensy-alert-type-live-canary",
+  "generatedAt": "2026-07-08T15:04:24.489Z",
+  "tenantId": "kgf-studio",
+  "runId": "aisensy-canary-2026-07-08T15-04-13-701Z",
+  "alertId": "aisensy-canary-2026-07-08T15-04-13-701Z-kgf",
+  "alertTypeKey": "aisensy_canary_1783523053701",
+  "legalStatus": 200,
+  "alertTypeCreateStatus": 201,
+  "alertTypeResponseDigest": "98a97f1bf0fe222ccc4f8d302eba22b377060d58266f54ad87bc2941ef4c048f",
+  "createStatus": 201,
+  "createResponseDigest": "b5e2ba98249e14b6d03bf524a709fe49067a8ae919e2e6a8ae9376cf0082bb4b",
+  "readbackStatus": 200,
+  "readbackDigest": "76a7a617dc50d649d55ef3ffd2d825a05628f4bbb81c21693784d621d2d6528e",
+  "whatsappRecipientHash": "05e645bddd568a8a",
+  "provider": "aisensy",
+  "dryRunExpected": false
+}

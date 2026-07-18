@@ -1,11 +1,12 @@
 import type { AuthSession, VeyvizApiPorts } from './veyvizPorts';
 import type { NativeMobileSessionRuntime } from './mobileSessionRuntime';
 import type { MobileApiResult } from './mobileApiClient';
+import type { MobileApiError } from './mobileApiClient';
 import type { ScreenId, ScreenStatePayload } from '../stitch/types';
 
 type MobileScreenStateRuntimeOptions = {
   api: VeyvizApiPorts;
-  sessionRuntime: Pick<NativeMobileSessionRuntime, 'loadSession'> & Partial<Pick<NativeMobileSessionRuntime, 'cacheMetadata' | 'readCachedMetadata'>>;
+  sessionRuntime: Pick<NativeMobileSessionRuntime, 'loadSession'> & Partial<Pick<NativeMobileSessionRuntime, 'cacheMetadata' | 'readCachedMetadata' | 'clearCachedMetadata'>>;
   clock?: () => Date;
 };
 
@@ -94,7 +95,7 @@ const PLATE_KEY_PATTERNS = [
 
 export class MobileScreenStateRuntime {
   private readonly api: VeyvizApiPorts;
-  private readonly sessionRuntime: Pick<NativeMobileSessionRuntime, 'loadSession'> & Partial<Pick<NativeMobileSessionRuntime, 'cacheMetadata' | 'readCachedMetadata'>>;
+  private readonly sessionRuntime: Pick<NativeMobileSessionRuntime, 'loadSession'> & Partial<Pick<NativeMobileSessionRuntime, 'cacheMetadata' | 'readCachedMetadata' | 'clearCachedMetadata'>>;
   private readonly clock: () => Date;
 
   constructor(options: MobileScreenStateRuntimeOptions) {
@@ -203,6 +204,40 @@ export class MobileScreenStateRuntime {
           retryable: true,
         },
       };
+    }
+  }
+
+  async selectSiteForDashboard(
+    state: ScreenStatePayload | null | undefined,
+    selectionIndex?: number,
+  ): Promise<MobileApiResult<unknown>> {
+    const session = await this.sessionRuntime.loadSession();
+    if (!session) {
+      return localScreenError(
+        'MOBILE_SESSION_EXPIRED',
+        'The mobile session expired before site selection.',
+      );
+    }
+    const siteId = selectedSiteIdFromState(state, selectionIndex);
+    if (!siteId) {
+      return localScreenError(
+        'MOBILE_VALIDATION_FAILED',
+        'A valid site selection is required before entering the dashboard.',
+      );
+    }
+
+    try {
+      const result = await this.api.selectSite(session, siteId);
+      if (result.ok) {
+        await this.sessionRuntime.clearCachedMetadata?.();
+      }
+      return result;
+    } catch {
+      return localScreenError(
+        'MOBILE_UPSTREAM_UNAVAILABLE',
+        'Site selection is unavailable.',
+        true,
+      );
     }
   }
 
@@ -358,6 +393,52 @@ export function screenStateForInjection(
   return state?.screenId === screenId ? state : initialState;
 }
 
+export function selectedSiteIdFromState(
+  state: ScreenStatePayload | null | undefined,
+  selectionIndex?: number,
+) {
+  if (state?.screenId !== 'a07-site-selection' || state.status !== 'ready') return undefined;
+  const data = state.data;
+  if (!data || typeof data !== 'object') return undefined;
+  const sites = Array.isArray((data as { sites?: unknown }).sites)
+    ? (data as { sites: unknown[] }).sites
+    : [];
+  const siteIds = sites
+    .map((site) => identifierField(site, 'id'))
+    .filter((siteId): siteId is string => Boolean(siteId));
+  const preferences = (data as { preferences?: unknown }).preferences;
+  const preferredSiteId = identifierField(preferences, 'selectedSiteId');
+  if (
+    selectionIndex !== undefined &&
+    Number.isInteger(selectionIndex) &&
+    selectionIndex >= 0 &&
+    selectionIndex < siteIds.length
+  ) {
+    return siteIds[selectionIndex];
+  }
+  if (preferredSiteId && siteIds.includes(preferredSiteId)) return preferredSiteId;
+  return siteIds.length === 1 ? siteIds[0] : undefined;
+}
+
+export function mobileErrorScreen(
+  error: Pick<MobileApiError, 'code' | 'retryable'>,
+  _context?: 'live' | 'recording' | 'action',
+): ScreenId {
+  const code = error.code.trim().toUpperCase();
+  if (/STORAGE|QUOTA|ENOSPC|HTTP_507/.test(code)) return 'i14-device-storage-full';
+  if (/MAINTENANCE|SERVICE_UNAVAILABLE|HTTP_503/.test(code)) return 'i10-maintenance-mode';
+  if (/UNAUTHENTICATED|SESSION_EXPIRED|TOKEN_EXPIRED|HTTP_401/.test(code)) {
+    return 'i06-session-expired';
+  }
+  if (/PERMISSION_DENIED|TENANT_MISMATCH|FORBIDDEN|HTTP_403/.test(code)) {
+    return 'i05-permission-denied';
+  }
+  if (/NETWORK_UNAVAILABLE|REQUEST_TIMEOUT|UPSTREAM_UNAVAILABLE|OFFLINE/.test(code)) {
+    return 'i01-offline-global-state';
+  }
+  return 'i04-api-error-retry';
+}
+
 function sanitizeValue(value: unknown, depth: number): unknown {
   if (depth > 8) {
     return '[truncated]';
@@ -387,6 +468,24 @@ function sanitizeValue(value: unknown, depth: number): unknown {
   }
 
   return sanitized;
+}
+
+function identifierField(value: unknown, key: string) {
+  if (!value || typeof value !== 'object') return undefined;
+  const candidate = (value as Record<string, unknown>)[key];
+  if (typeof candidate !== 'string') return undefined;
+  const normalized = candidate.trim();
+  return normalized && normalized.length <= 256 && /^[a-z0-9._:-]+$/i.test(normalized)
+    ? normalized
+    : undefined;
+}
+
+function localScreenError(
+  code: string,
+  message: string,
+  retryable = false,
+): MobileApiResult<unknown> {
+  return { ok: false, error: { code, message, retryable }, meta: {} };
 }
 
 function sanitizePrimitive(value: unknown) {

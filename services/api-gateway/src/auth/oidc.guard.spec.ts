@@ -329,26 +329,6 @@ describe('OidcGuard', () => {
     await expect(
       guard.canActivate(
         createContext({
-          method: 'POST',
-          url: '/api/mobile/v1/auth/login',
-          headers: {},
-        }) as never,
-      ),
-    ).resolves.toBe(true);
-
-    await expect(
-      guard.canActivate(
-        createContext({
-          method: 'POST',
-          url: '/api/mobile/v1/auth/refresh',
-          headers: {},
-        }) as never,
-      ),
-    ).resolves.toBe(true);
-
-    await expect(
-      guard.canActivate(
-        createContext({
           method: 'GET',
           url: '/api/healthz/extra',
           headers: {},
@@ -361,16 +341,6 @@ describe('OidcGuard', () => {
         createContext({
           method: 'GET',
           url: '/api/legal/current',
-          headers: {},
-        }) as never,
-      ),
-    ).rejects.toMatchObject({ name: 'UnauthorizedException' });
-
-    await expect(
-      guard.canActivate(
-        createContext({
-          method: 'POST',
-          url: '/api/mobile/v1/auth/logout',
           headers: {},
         }) as never,
       ),
@@ -760,6 +730,42 @@ describe('OidcGuard', () => {
       tenantId: 'tenant-a',
       principalIds: ['ai-calibration-worker'],
     });
+  });
+
+  it('attaches Device Identity runtime capabilities to an authenticated service client', async () => {
+    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
+    const { OidcGuard } = await import('./oidc.guard');
+    const certificateStatus: any = {
+      assertServiceClientCertificateActive: jest
+        .fn()
+        .mockResolvedValue(['topology.calibration_readiness.write']),
+    };
+    const guard = new OidcGuard(
+      { isRevoked: jest.fn() } as any,
+      { recordAuditEvent: jest.fn() } as any,
+      { verifyAssertion: jest.fn() } as any,
+      certificateStatus,
+    );
+    const request: Record<string, any> = {
+      method: 'POST',
+      url: '/api/topology/calibration-readiness',
+      headers: {
+        host: 'ingest.veyviz.com',
+        'x-veyviz-ingest-edge-proof': 'edge-proof-test',
+        'x-client-cert-verified': 'SUCCESS',
+        'x-client-cert-fingerprint': 'AA:BB:CC',
+        'x-client-cert-tenant': 'tenant-a',
+        'x-client-cert-subject': 'CN=ai-calibration-worker,O=Veyviz',
+      },
+    };
+
+    await expect(
+      guard.canActivate(createContext(request) as never),
+    ).resolves.toBe(true);
+    expect(request.user.permissions).toEqual([
+      'topology.calibration_readiness.write',
+    ]);
   });
 
   it('rejects service-client ingest requests without verified mTLS headers', async () => {

@@ -1,17 +1,34 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { of, throwError } from 'rxjs';
-import { DeviceService } from './device.service';
+import {
+  DEVICE_IDENTITY_TCP_CLIENT_CONFIG,
+  DeviceService,
+} from './device.service';
 
 describe('DeviceService', () => {
+  beforeEach(() => {
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'test-token';
+  });
+
   afterEach(() => {
     jest.restoreAllMocks();
     delete process.env.INTERNAL_SERVICE_TOKEN;
+    delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;
     delete process.env.DEVICE_BOOTSTRAP_CERT_ENDPOINT;
     delete process.env.CONNECTOR_MQTT_PUBLIC_URL;
+  });
+
+  it('routes device commands to the device-identity owner', () => {
+    const service = new DeviceService({
+      kickPublishersForPaths: jest.fn(),
+    } as never);
+    expect((service as any).identityClient).toBeDefined();
+    expect(DEVICE_IDENTITY_TCP_CLIENT_CONFIG).toEqual(
+      expect.objectContaining({
+        defaultHost: 'device-identity-service',
+        defaultPort: 7012,
+      }),
+    );
   });
 
   it('uses an explicit control-plane bootstrap certificate endpoint when connector API is strict mTLS', async () => {
@@ -24,17 +41,15 @@ describe('DeviceService', () => {
     } as never);
 
     const send = jest.fn((pattern: { cmd: string }) => {
-      if (pattern.cmd === 'device.mappings.get') {
-        return of({
-          data: {
-            cameras: [{ cameraId: 'cam-01', agentId: 'agent-01' }],
-          },
-        });
-      }
       if (pattern.cmd === 'device.bootstrap-token.issue') {
         return of({
           data: {
             deviceId: 'pi-device',
+            tenantId: 'tenant-1',
+            bootstrapEndpoint:
+              'https://hub.veyviz.com/api/device/bootstrap-cert',
+            publishTicketEndpoint:
+              'https://app.veyviz.com/connector-api/api/device/publish-ticket',
             mqttServerCaCertificateFingerprint: 'mqtt-server-ca-fingerprint',
           },
         });
@@ -42,7 +57,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     const result = await service.issueBootstrapToken(
       'tenant-1',
@@ -69,17 +84,14 @@ describe('DeviceService', () => {
     } as never);
 
     const send = jest.fn((pattern: { cmd: string }) => {
-      if (pattern.cmd === 'device.mappings.get') {
-        return of({
-          data: {
-            cameras: [{ cameraId: 'cam-01', agentId: 'agent-01' }],
-          },
-        });
-      }
       if (pattern.cmd === 'device.bootstrap-token.issue') {
         return of({
           data: {
             deviceId: 'pi-device',
+            mqttEndpoint:
+              'mqtts://veyviz-machine-ingress-prod.tail4507f4.ts.net:8883',
+            mqttUri:
+              'mqtts://veyviz-machine-ingress-prod.tail4507f4.ts.net:8883',
             mqttServerCaCertificateFingerprint: 'mqtt-server-ca-fingerprint',
           },
         });
@@ -87,7 +99,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     const result = await service.issueBootstrapToken(
       'tenant-1',
@@ -114,18 +126,11 @@ describe('DeviceService', () => {
     } as never);
 
     const send = jest.fn((pattern: { cmd: string }) => {
-      if (pattern.cmd === 'device.mappings.get') {
-        return of({
-          data: {
-            agents: ['full-screen-cinemas-ground'],
-            cameras: [],
-          },
-        });
-      }
       if (pattern.cmd === 'device.bootstrap-token.issue') {
         return of({
           data: {
             deviceId: 'agent-scoped-device',
+            tenantId: 'tenant-1',
             mappedAgents: ['full-screen-cinemas-ground'],
           },
         });
@@ -133,7 +138,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     const result = await service.issueBootstrapToken(
       'tenant-1',
@@ -158,7 +163,7 @@ describe('DeviceService', () => {
     );
   });
 
-  it('maps bootstrap-token generation to 400 when an active cert already exists', async () => {
+  it('maps owner bootstrap-token policy failures to HTTP errors without rechecking the lifecycle', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
     const service = new DeviceService({
@@ -166,27 +171,16 @@ describe('DeviceService', () => {
     } as never);
 
     const send = jest.fn((pattern: { cmd: string }) => {
-      if (pattern.cmd === 'device.mappings.get') {
-        return of({
-          data: {
-            cameras: [{ cameraId: 'cam-01', agentId: 'agent-01' }],
-          },
-        });
-      }
       if (pattern.cmd === 'device.bootstrap-token.issue') {
-        return throwError(() => new Error('Internal server error'));
-      }
-      if (pattern.cmd === 'device.certificate.active') {
-        return of({
-          data: {
-            serial: 'serial-01',
-          },
-        });
+        return throwError(() => ({
+          statusCode: 400,
+          message: 'active certificate already exists; use rotate-cert',
+        }));
       }
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.issueBootstrapToken(
@@ -201,7 +195,7 @@ describe('DeviceService', () => {
     );
   });
 
-  it('does not mask unrelated bootstrap-token failures when no active cert exists', async () => {
+  it('does not issue gateway lifecycle follow-up RPCs after an owner bootstrap failure', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
     const service = new DeviceService({
@@ -209,25 +203,13 @@ describe('DeviceService', () => {
     } as never);
 
     const send = jest.fn((pattern: { cmd: string }) => {
-      if (pattern.cmd === 'device.mappings.get') {
-        return of({
-          data: {
-            cameras: [{ cameraId: 'cam-01', agentId: 'agent-01' }],
-          },
-        });
-      }
       if (pattern.cmd === 'device.bootstrap-token.issue') {
         return throwError(() => new Error('Internal server error'));
-      }
-      if (pattern.cmd === 'device.certificate.active') {
-        return throwError(
-          () => new NotFoundException('active certificate not found'),
-        );
       }
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.issueBootstrapToken(
@@ -236,9 +218,22 @@ describe('DeviceService', () => {
         'admin',
       ),
     ).rejects.toThrow('Internal server error');
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('does not fail revoke-active-certificate when publisher teardown fails', async () => {
+  it('closes the device identity RPC client during shutdown', async () => {
+    const service = new DeviceService({
+      kickPublishersForPaths: jest.fn(),
+    } as never);
+    const close = jest.fn().mockResolvedValue(undefined);
+    (service as any).identityClient = { close };
+
+    await service.onModuleDestroy();
+
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns the owner-reported revoke teardown status unchanged', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
     const service = new DeviceService({
@@ -264,19 +259,17 @@ describe('DeviceService', () => {
             serial: 'serial-01',
             revokedAt: '2026-03-29T10:00:00.000Z',
           },
-        });
-      }
-      if (pattern.cmd === 'device.rtsp.publish-paths') {
-        return of({
-          data: {
-            paths: ['agents/floor-1/cam-01/sd'],
+          teardown: {
+            kickedPublishers: 0,
+            requestedPaths: 1,
+            warning: 'MediaMTX control API rejected list request',
           },
         });
       }
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.revokeActiveCertificate('tenant-1', 'pi-device', 'admin'),
@@ -318,14 +311,14 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.revokeActiveCertificate('tenant-1', 'pi-device', 'admin'),
     ).rejects.toThrow(new NotFoundException('active certificate not found'));
   });
 
-  it('deletes a device and tolerates publisher teardown failures', async () => {
+  it('returns the owner-reported delete teardown status unchanged', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
     const service = new DeviceService({
@@ -337,20 +330,6 @@ describe('DeviceService', () => {
     } as never);
 
     const send = jest.fn((pattern: { cmd: string }) => {
-      if (pattern.cmd === 'device.get') {
-        return of({
-          data: {
-            deviceId: 'pi-device',
-          },
-        });
-      }
-      if (pattern.cmd === 'device.rtsp.publish-paths') {
-        return of({
-          data: {
-            paths: ['agents/floor-1/cam-01/sd'],
-          },
-        });
-      }
       if (pattern.cmd === 'device.delete') {
         return of({
           data: {
@@ -358,12 +337,17 @@ describe('DeviceService', () => {
             deletedDevice: true,
             deletedCertificates: 2,
           },
+          teardown: {
+            kickedPublishers: 0,
+            requestedPaths: 1,
+            warning: 'MediaMTX control API rejected list request',
+          },
         });
       }
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.deleteDevice('tenant-1', 'pi-device', 'admin'),
@@ -389,9 +373,6 @@ describe('DeviceService', () => {
     } as never);
 
     const send = jest.fn((pattern: { cmd: string }) => {
-      if (pattern.cmd === 'device.get') {
-        return of({ data: null });
-      }
       if (pattern.cmd === 'device.rtsp.publish-paths') {
         return throwError(() => new NotFoundException('device not enrolled'));
       }
@@ -401,7 +382,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.deleteDevice('tenant-1', 'missing-device', 'admin'),
@@ -425,7 +406,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.publishTicket(
@@ -447,17 +428,7 @@ describe('DeviceService', () => {
   it('includes RTSP-over-TCP transport hints in connector publish tickets', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      issuePublishTicket: jest.fn().mockResolvedValue({
-        publishUrl:
-          'rtsp://ingress.tailnet:8554/tenants/tenant-1/agents/agent-01/cam-01/sd',
-        token: 'signed-ticket',
-        rtspTransport: 'tcp',
-        expiresAt: '2026-06-01T12:00:00.000Z',
-        refreshAt: '2026-06-01T11:59:30.000Z',
-      }),
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.rtsp.publish-authorize') {
@@ -470,6 +441,12 @@ describe('DeviceService', () => {
                 cameraId: 'cam-01',
                 variant: 'sd',
                 path: 'tenants/tenant-1/agents/agent-01/cam-01/sd',
+                publishUrl:
+                  'rtsp://ingress.tailnet:8554/tenants/tenant-1/agents/agent-01/cam-01/sd',
+                token: 'signed-ticket',
+                rtspTransport: 'tcp',
+                expiresAt: '2026-06-01T12:00:00.000Z',
+                refreshAt: '2026-06-01T11:59:30.000Z',
               },
             ],
           },
@@ -478,7 +455,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.publishTicket(
@@ -529,7 +506,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.addCameraMappings(
@@ -572,7 +549,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.replaceMappings(
@@ -595,7 +572,7 @@ describe('DeviceService', () => {
     );
   });
 
-  it('redacts raw mapping violation context before returning it to tenant UI callers', async () => {
+  it('returns owner-redacted mapping violations without applying gateway policy', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
     const service = new DeviceService({
@@ -614,13 +591,9 @@ describe('DeviceService', () => {
               decision: 'allow',
               reason: 'unknown_device',
               context: {
-                mode: 'audit',
-                agentId: 'pukalakkatt-builders-edappally',
-                cameraId: 'cam-01',
-                payloadDeviceId: 'test-device',
-                resolvedAgentId: 'full-screen-cinemas-ground',
-                originProducerPrincipal:
-                  'urn:veyviz:device:pukalakkatt-builders:test-device',
+                redacted: true,
+                redactionReason: 'raw_device_mapping_context_hidden',
+                fieldCount: 6,
               },
               createdAt: '2026-06-28T12:00:00.000Z',
             },
@@ -630,7 +603,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     const result = await service.listMappingViolations('kgf-studio', 100);
 
@@ -675,7 +648,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.publishTicket(
@@ -698,14 +671,9 @@ describe('DeviceService', () => {
     );
   });
 
-  it('rejects publish-ticket grants whose topology tenant does not match the mTLS tenant', async () => {
+  it('delegates publish grant validation and signing to one owner command', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
-    const issuePublishTicket = jest.fn();
-
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-      issuePublishTicket,
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.rtsp.publish-authorize') {
@@ -727,7 +695,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.publishTicket(
@@ -743,20 +711,26 @@ describe('DeviceService', () => {
         },
         'pi-device',
       ),
-    ).rejects.toThrow(
-      new ForbiddenException('topology publish grant tenant mismatch'),
-    );
-    expect(issuePublishTicket).not.toHaveBeenCalled();
+    ).resolves.toEqual({
+      data: {
+        deviceId: 'pi-device',
+        streams: [
+          {
+            tenantId: 'tenant-b',
+            agentId: 'agent-01',
+            cameraId: 'cam-01',
+            variant: 'sd',
+            path: 'tenants/tenant-b/agents/agent-01/cam-01/sd',
+          },
+        ],
+      },
+    });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects publish-ticket grants whose path is tenantless before signing', async () => {
+  it('does not perform a second gateway-side publish path decision', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
-    const issuePublishTicket = jest.fn();
-
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-      issuePublishTicket,
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.rtsp.publish-authorize') {
@@ -777,7 +751,7 @@ describe('DeviceService', () => {
       throw new Error(`unexpected cmd ${pattern.cmd}`);
     });
 
-    (service as any).topologyClient = { send };
+    (service as any).identityClient = { send };
 
     await expect(
       service.publishTicket(
@@ -793,9 +767,19 @@ describe('DeviceService', () => {
         },
         'pi-device',
       ),
-    ).rejects.toThrow(
-      new ForbiddenException('topology publish grant path tenant mismatch'),
-    );
-    expect(issuePublishTicket).not.toHaveBeenCalled();
+    ).resolves.toEqual({
+      data: {
+        deviceId: 'pi-device',
+        streams: [
+          {
+            agentId: 'agent-01',
+            cameraId: 'cam-01',
+            variant: 'sd',
+            path: 'agents/agent-01/cam-01/sd',
+          },
+        ],
+      },
+    });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

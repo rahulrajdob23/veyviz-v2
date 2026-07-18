@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "veyviz.product-readiness.tpc-ledger-authority-final.v2",
+  "branch": "codex/tpc-final-integration",
+  "operationsLedgerOwnsWrites": true,
+  "analyticsCompatibilityIsAdapterOnly": true,
+  "durableOutboxDeployed": true,
+  "duplicateReplayIdempotencyPassed": true,
+  "malformedDeadLetterPassed": true,
+  "restartReadbackPassed": true,
+  "tenantReplayQueuesClean": true,
+  "deadLetterRedactionPassed": true,
+  "finalStatus": "PASS",
+  "evidence": [
+    "artifacts/ops-proof/tpc-ledger-durable-replay-live-proof-20260711.json",
+    "artifacts/ops-proof/tpc-ledger-restart-readback-final.json"
+  ],
+  "blockers": []
+}

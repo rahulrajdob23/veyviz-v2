@@ -9,19 +9,19 @@ jest.mock('../common/internal-tcp-client', () => ({
 }));
 
 describe('RevocationsResolverService', () => {
-  const originalInternalServiceToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const originalInternalServiceToken = process.env.IAM_INTERNAL_SERVICE_TOKEN;
 
   beforeEach(() => {
     jest.resetModules();
     mockSend.mockReset();
-    process.env.INTERNAL_SERVICE_TOKEN = 'internal-token';
+    process.env.IAM_INTERNAL_SERVICE_TOKEN = 'internal-token';
   });
 
   afterEach(() => {
-    process.env.INTERNAL_SERVICE_TOKEN = originalInternalServiceToken;
+    process.env.IAM_INTERNAL_SERVICE_TOKEN = originalInternalServiceToken;
   });
 
-  it('returns false without calling topology when sid and jti are absent', async () => {
+  it('returns false without calling IAM when sid and jti are absent', async () => {
     const { RevocationsResolverService } = await import(
       './revocations-resolver.service'
     );
@@ -32,7 +32,7 @@ describe('RevocationsResolverService', () => {
     expect(mockSend).not.toHaveBeenCalled();
   });
 
-  it('retries one transient topology TCP reset before failing the user request', async () => {
+  it('retries one transient IAM TCP reset before failing the user request', async () => {
     const { RevocationsResolverService } = await import(
       './revocations-resolver.service'
     );
@@ -53,7 +53,7 @@ describe('RevocationsResolverService', () => {
     expect(mockSend).toHaveBeenCalledTimes(2);
   });
 
-  it('does not retry non-transient topology errors', async () => {
+  it('does not retry non-transient IAM errors', async () => {
     const { RevocationsResolverService } = await import(
       './revocations-resolver.service'
     );

@@ -44,22 +44,27 @@ function loadTypeScriptModule(filePath, cache = new Map()) {
   return module.exports;
 }
 
-const { resolveProofStartScreen } = loadTypeScriptModule(path.join(currentDir, 'proofStartScreen.ts'));
+const { isProofStartScreenEnabled, resolveProofStartScreen } = loadTypeScriptModule(
+  path.join(currentDir, 'proofStartScreen.ts'),
+);
 
 test('uses A02 as the default native start screen', () => {
   assert.equal(resolveProofStartScreen(undefined, true), 'a02-sign-in-redesigned');
 });
 
 test('allows phase-1 screens only for development proof captures', () => {
+  assert.equal(isProofStartScreenEnabled('c01-dashboard-operator-center', true), true);
   assert.equal(resolveProofStartScreen('c01-dashboard-operator-center', true), 'c01-dashboard-operator-center');
   assert.equal(resolveProofStartScreen('d01-live-grid-high-visibility', true), 'd01-live-grid-high-visibility');
 });
 
 test('does not allow proof start screens outside development', () => {
+  assert.equal(isProofStartScreenEnabled('c01-dashboard-operator-center', false), false);
   assert.equal(resolveProofStartScreen('c01-dashboard-operator-center', false), 'a02-sign-in-redesigned');
 });
 
 test('does not allow phase-2 admin/reference screens as proof start screens', () => {
+  assert.equal(isProofStartScreenEnabled('h14-user-role-management', true), false);
   assert.equal(resolveProofStartScreen('h14-user-role-management', true), 'a02-sign-in-redesigned');
   assert.equal(resolveProofStartScreen('h16-watchlist-admin', true), 'a02-sign-in-redesigned');
   assert.equal(resolveProofStartScreen('h17-audit-log', true), 'a02-sign-in-redesigned');

@@ -3,7 +3,7 @@ import type { PolicyAuditRuntimeService } from './policy-audit-runtime.service';
 
 type PolicyAuditRuntimeMock = Pick<
   PolicyAuditRuntimeService,
-  'list' | 'listByAction' | 'listByActions' | 'record'
+  'list' | 'listByAction' | 'listByActions' | 'record' | 'verifyChain'
 >;
 
 describe('PolicyAuditController', () => {
@@ -25,7 +25,7 @@ describe('PolicyAuditController', () => {
     const controller = new PolicyAuditController(runtime as PolicyAuditRuntimeService);
 
     await expect(
-      controller.record({
+      controller.recordLegacy({
         internalToken: 'test-internal-token',
         tenantId: 'tenant-a',
         body: {
@@ -59,7 +59,7 @@ describe('PolicyAuditController', () => {
     const controller = new PolicyAuditController(runtime as PolicyAuditRuntimeService);
 
     await expect(
-      controller.list({
+      controller.listLegacy({
         internalToken: 'test-internal-token',
         tenantId: 'tenant-a',
         query: { limit: 25 },
@@ -144,5 +144,23 @@ describe('PolicyAuditController', () => {
       limit: undefined,
       actorId: 'user-1',
     });
+  });
+
+  it('authenticates and delegates tenant-scoped chain verification without exposing rows', async () => {
+    const aggregate = { status: 'valid' as const, entriesChecked: 4, invalidEntries: 0 };
+    const runtime: Pick<PolicyAuditRuntimeMock, 'verifyChain'> = {
+      verifyChain: jest.fn().mockResolvedValue(aggregate),
+    };
+    const controller = new PolicyAuditController(runtime as PolicyAuditRuntimeService);
+
+    await expect(
+      controller.verifyChain({
+        internalToken: 'test-internal-token',
+        tenantId: ' tenant-a ',
+      }),
+    ).resolves.toEqual(aggregate);
+
+    expect(runtime.verifyChain).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
+    expect(aggregate).not.toHaveProperty('rows');
   });
 });

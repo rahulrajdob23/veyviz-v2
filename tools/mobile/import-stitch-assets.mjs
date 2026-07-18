@@ -8,7 +8,7 @@ const repoRoot = process.cwd();
 const sourceZip = process.argv[2];
 const destination = path.resolve(
   repoRoot,
-  process.argv[3] ?? 'apps/web/public/mobile-preview/stitch',
+  process.argv[3] ?? 'apps/mobile/assets/stitch-source',
 );
 
 const bundlePrefix = 'stitch_screen_upload_manager/stitch_screen_upload_manager/';

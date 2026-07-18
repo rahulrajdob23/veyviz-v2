@@ -582,6 +582,11 @@
       "backToReports": "Back to reports",
       "lastRefreshedAt": "Last refreshed at",
       "lastResponse": "Last response",
+      "deliveryTitle": "Delivery",
+      "noDeliveryConfigured": "No delivery configured.",
+      "deliveryProviderId": "id {id}",
+      "deliveryAcceptedAt": "accepted {value}",
+      "deliveryFailedAt": "failed {value}",
       "emptyResponse": "No request sent yet.",
       "requestFailed": "Request failed"
     }
@@ -839,6 +844,15 @@
         "deleteFailed": "Unable to delete Redis publisher",
         "handoffMetadataUnavailable": "Runtime handoff metadata is not ready",
         "requestFailed": "Request failed"
+      }
+    },
+    "devices": {
+      "actions": {
+        "generateEnrollmentPackage": "Generate enrollment package",
+        "prepareEnrollment": "Enroll"
+      },
+      "enrollment": {
+        "recoveryDescription": "This returns the one-time bootstrap token once. Install the downloaded JSON on the selected connector. Use this recovery when Hub reports that the installed certificate is not active; changing the camera URL or restarting the publisher will not activate an unregistered certificate."
       }
     },
     "serviceClients": {

@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   REQUEST_CONFIG_MAP,
   STATUS_CONFIG_MAP,
+  loadControllerStartupConfig,
   startRuntimeConfigController,
 } from '../dist/index.js';
 
@@ -146,6 +147,20 @@ function fakeHealthServer(observed) {
   };
 }
 
+test('loadControllerStartupConfig makes processor absence optional only when explicitly configured', () => {
+  assert.equal(loadControllerStartupConfig({}).workloads.processor.optional, false);
+  assert.equal(
+    loadControllerStartupConfig({ RUNTIME_CONFIG_PROCESSOR_WORKLOAD_OPTIONAL: 'true' }).workloads
+      .processor.optional,
+    true,
+  );
+  assert.equal(
+    loadControllerStartupConfig({ RUNTIME_CONFIG_PROCESSOR_WORKLOAD_OPTIONAL: 'false' }).workloads
+      .processor.optional,
+    false,
+  );
+});
+
 test('startRuntimeConfigController wires adapters, runs bounded startup reconcile, and updates health', async () => {
   const adapter = new FakeKubernetesAdapter(requestConfigMap());
   const health = {};
@@ -213,4 +228,16 @@ test('startRuntimeConfigController wires adapters, runs bounded startup reconcil
 
   assert.equal(health.closed, true);
   assert.equal(clearedTimers.length, 1);
+});
+
+test('production startup rejects the generic internal service token', async () => {
+  await assert.rejects(
+    startRuntimeConfigController({
+      env: {
+        NODE_ENV: 'production',
+        INTERNAL_SERVICE_TOKEN: 'generic-token-must-not-authorize-runtime-config',
+      },
+    }),
+    /runtime_config_internal_token_required/,
+  );
 });

@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom, type Observable } from 'rxjs';
-import { createInternalTcpClient } from '../common/internal-tcp-client';
 import type { InternalMessage } from '../domains/internal-auth';
+import { OperationalTelemetryService } from './operational-telemetry.service';
 
 export type DashboardAuthContext = {
   principalType: 'user' | 'client' | 'device';
@@ -18,24 +16,17 @@ export type DashboardReadModelMessage = InternalMessage & {
 
 @Injectable()
 export class DashboardReadModelService {
-  private readonly topologyClient: ClientProxy;
-
-  constructor() {
-    this.topologyClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
-    });
-  }
+  constructor(private readonly telemetry: OperationalTelemetryService) {}
 
   getSnapshot(payload: DashboardReadModelMessage) {
-    return firstValueFrom(this.topologyClient.send({ cmd: 'dashboard.snapshot' }, payload));
+    return this.telemetry.getDashboardSnapshot(payload);
   }
 
   getHistory(payload: DashboardReadModelMessage) {
-    return firstValueFrom(this.topologyClient.send({ cmd: 'dashboard.history' }, payload));
+    return this.telemetry.getDashboardHistory(payload);
   }
 
-  events(payload: DashboardReadModelMessage): Observable<unknown> {
-    return this.topologyClient.send({ cmd: 'dashboard.events' }, payload);
+  events(payload: DashboardReadModelMessage) {
+    return this.telemetry.dashboardEvents(payload);
   }
 }

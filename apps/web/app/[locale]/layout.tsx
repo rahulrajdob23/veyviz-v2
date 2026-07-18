@@ -55,7 +55,10 @@ export function generateStaticParams() {
 export default async function LocaleLayout({
   children,
   params,
-}: LayoutProps<'/[locale]'>) {
+}: Readonly<{
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}>) {
   const { locale } = await params;
   if (!isLocale(locale)) {
     notFound();
@@ -71,14 +74,13 @@ export default async function LocaleLayout({
     tenant,
   );
   const messages = await getMessages();
-  const shellChildren = children as React.ComponentProps<typeof AppShell>['children'];
 
   return (
     <html lang={locale} dir={isRtlLocale(locale) ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <AppProviders menuConfig={menuConfig}>
-            <AppShell>{shellChildren}</AppShell>
+            <AppShell>{children}</AppShell>
           </AppProviders>
         </NextIntlClientProvider>
       </body>

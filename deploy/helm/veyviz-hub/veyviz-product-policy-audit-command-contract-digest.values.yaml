@@ -1,0 +1,9 @@
+imagePolicy:
+  requireDigestImages: true
+images:
+  api-gateway:
+    repository: asia-south1-docker.pkg.dev/veyviz-product/veyviz/api-gateway
+    digest: sha256:7713c4a2a235deec3a5ddad2b7162a14b0514b2c06f7de2c537440a3fc35546f
+  policy-audit-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-product/veyviz/policy-audit-service
+    digest: sha256:7b4bb49fd99228f42d5b3d6e90779c81a5b9cd6df7404c9534445dbf056c7286

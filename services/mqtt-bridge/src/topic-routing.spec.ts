@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { renderMqttAclDocument } from '../../../libs/runtime-config/src/renderers';
 import {
   FallbackDemandAggregator,
   RedisFallbackDemandStore,
@@ -9,6 +11,62 @@ import {
   BRIDGE_SUBSCRIPTIONS,
   parseCameraTopic,
 } from './topic-routing';
+
+const EXPECTED_BRIDGE_SUBSCRIPTIONS = [
+  'tenants/+/agents/+/heartbeats',
+  'tenants/+/agents/+/cameras/+/state',
+  'tenants/+/agents/+/cameras/+/proc/state',
+  'tenants/+/agents/+/cameras/+/sd/frame',
+];
+
+function sorted(values: string[]) {
+  return [...values].sort();
+}
+
+function rulesForUser(text: string, username: string) {
+  const section = text.split(`user ${username}\n`)[1]?.split('\nuser ')[0] ?? '';
+  return section.split('\n').filter((line) => line.startsWith('topic '));
+}
+
+assert.deepEqual(
+  sorted(BRIDGE_SUBSCRIPTIONS),
+  sorted(EXPECTED_BRIDGE_SUBSCRIPTIONS),
+  'bridge owns exactly four tenant-prefixed platform subscriptions',
+);
+
+{
+  const renderedRules = rulesForUser(renderMqttAclDocument({}).text, 'veyviz-bridge');
+  const helmSkeleton = readFileSync(
+    new URL(
+      '../../../deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  const helmTopics = Array.from(
+    helmSkeleton.matchAll(/topic read (tenants\/\+\/[^\\"]+)/g),
+    (match) => match[1],
+  );
+
+  assert.deepEqual(
+    sorted(renderedRules),
+    sorted(BRIDGE_SUBSCRIPTIONS.map((topic) => `topic read ${topic}`)),
+    'runtime ACL baseline matches bridge subscriptions before topology exists',
+  );
+  assert.deepEqual(
+    sorted(helmTopics),
+    sorted(BRIDGE_SUBSCRIPTIONS),
+    'Helm bootstrap ACL matches the runtime bridge subscription contract',
+  );
+  assert.equal(
+    renderedRules.some((rule) => rule.startsWith('topic write tenants/+')),
+    false,
+  );
+  assert.equal(
+    renderedRules.some((rule) => /topic (?:read|write) agents\//.test(rule)),
+    false,
+  );
+}
 
 assert.ok(
   BRIDGE_SUBSCRIPTIONS.includes('tenants/+/agents/+/cameras/+/proc/state'),

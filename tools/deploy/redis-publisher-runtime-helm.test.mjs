@@ -165,7 +165,7 @@ test('Redis publisher bridge renders dynamic registry wiring when enabled', () =
   const bridgeSecretProviderClass = renderedResource(
     rendered,
     'SecretProviderClass',
-    'redis-publisher-bridge-secret-manager-placeholder',
+    'redis-publisher-bridge-secret-manager-owner-v2',
   );
 
   assert.match(rendered, /kind: Deployment[\s\S]*name: redis-publisher-bridge/);
@@ -190,7 +190,9 @@ test('Redis publisher bridge renders dynamic registry wiring when enabled', () =
   assert.doesNotMatch(rendered, /redis-publisher-acl-fragment\/versions/);
   assert.doesNotMatch(rendered, /REDIS_PUBLISHER_ACL_FRAGMENT_FILE/);
   assert.match(
-    bridgeDeployment.spec.template.metadata.annotations['checksum.veyviz.com/spc-redis-publisher-bridge'],
+    bridgeDeployment.spec.template.metadata.annotations[
+      'checksum.veyviz.com/spc-redis-publisher-bridge'
+    ],
     /^[a-f0-9]{64}$/,
   );
   assert.equal(bridgeSecretProviderClass.metadata.annotations['helm.sh/hook'], undefined);
@@ -260,6 +262,23 @@ test('Redis publisher gateway certificate includes Tailnet external DNS name', (
   );
 });
 
+test('production pins the approved Redis publisher CA fingerprint and Helm fails closed on drift', () => {
+  const productionValues = readFileSync(
+    'deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml',
+    'utf8',
+  );
+  const template = readFileSync('deploy/helm/veyviz-hub/templates/internal-http-pki.yaml', 'utf8');
+
+  assert.match(
+    productionValues,
+    /expectedCaSha256:\s*6afafe66ef025599023bf59e48532ec33abc34e3b307622bb86db1113fb4fed2/u,
+  );
+  assert.match(template, /internalHttpPki\.expectedCaSha256/u);
+  assert.match(template, /b64dec \| sha256sum/u);
+  assert.match(template, /stop reconciliation and restore approved PKI material/u);
+  assert.match(template, /veyviz\.io\/internal-http-ca-sha256/u);
+});
+
 test('Redis publisher bridge mounts static ACL fragment only when runtime registry is disabled', () => {
   const rendered = render([
     '--set',
@@ -289,4 +308,15 @@ test('Redis publisher gateway activation fails fast if preserved PKI secret lack
   );
   assert.match(template, /redis-publisher-gateway\.crt includes the Tailnet DNS SAN/);
   assert.match(template, /fail\s+\(printf "existing internalHttpPki secret %s is missing %s/);
+});
+
+test('extracted owner activation fails fast if preserved PKI lacks owner certificates', () => {
+  const template = readFileSync('deploy/helm/veyviz-hub/templates/internal-http-pki.yaml', 'utf8');
+
+  assert.match(template, /\.Values\.iamService\.enabled/);
+  assert.match(template, /\.Values\.redisPublisherLifecycleService\.enabled/);
+  assert.match(template, /"name" "iam-service"/);
+  assert.match(template, /"name" "redis-publisher-lifecycle-service"/);
+  assert.match(template, /range \$extension := list "crt" "key"/);
+  assert.match(template, /run an approved Helm internalHttpPki rotation/);
 });

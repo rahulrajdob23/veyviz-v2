@@ -20,6 +20,7 @@ const expectedImages = [
   'signaling',
   'topology-service',
   'web',
+  'mobile-experience-service',
   'recordings-service',
   'reports-service',
   'runtime-config-controller',
@@ -33,7 +34,7 @@ test('list mode enumerates the approved local image catalog without push behavio
   for (const image of expectedImages) {
     assert.match(result.stdout, new RegExp(`^IMAGE ${image}\\b`, 'm'));
   }
-  assert.match(result.stdout, /^STATUS: LIST checked=15$/m);
+  assert.match(result.stdout, /^STATUS: LIST checked=16$/m);
   assert.doesNotMatch(result.stdout, /\bdocker\s+push\b|--push\b/i);
 });
 

@@ -1,6 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { WatchlistAlertPolicySchema, WatchlistChangesQuerySchema } from '../../dto/watchlist.dto';
+import {
+  WatchlistAlertPolicyUpdateSchema,
+  WatchlistChangesQuerySchema,
+} from '../../dto/watchlist.dto';
 import { WatchlistService } from '../../services/watchlist.service';
+import { WatchlistAlertPolicyService } from '../../services/watchlist-alert-policy.service';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
 
 type WatchlistMessage = InternalMessage & {
@@ -22,7 +26,10 @@ type IngestAlertMatchMessage = InternalMessage & {
 
 @Injectable()
 export class WatchlistDomainService {
-  constructor(private readonly watchlist: WatchlistService) {}
+  constructor(
+    private readonly watchlist: WatchlistService,
+    private readonly alertPolicy: WatchlistAlertPolicyService,
+  ) {}
 
   async list(payload: WatchlistMessage) {
     requireInternalServiceToken(payload);
@@ -126,14 +133,19 @@ export class WatchlistDomainService {
     });
   }
 
-  async recordPolicyChange(payload: WatchlistMessage) {
+  async getAlertPolicy(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    return this.alertPolicy.get(this.requireTenant(payload));
+  }
+
+  async updateAlertPolicy(payload: WatchlistMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    const policy = WatchlistAlertPolicySchema.parse(payload.body);
-    return this.watchlist.recordPolicyChange(tenantId, policy);
+    const policy = WatchlistAlertPolicyUpdateSchema.parse(payload.body);
+    return this.alertPolicy.update(tenantId, policy);
   }
 
   private requireTenant(payload: InternalMessage): string {

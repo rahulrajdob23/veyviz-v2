@@ -122,6 +122,16 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.calibration_published', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.outbox.replay' })
+  replayOutbox(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.outbox.replay', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.analytics_events.publish' })
+  publishAnalyticsEvents(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.analytics_events.publish', payload);
+  }
+
   private delegate(command: OperationsLedgerCommand, payload: unknown) {
     return this.operationsLedger.handleCommand(command, payload);
   }

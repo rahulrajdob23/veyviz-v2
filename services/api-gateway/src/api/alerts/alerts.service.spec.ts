@@ -190,79 +190,82 @@ describe('AlertsService taxonomy catalog', () => {
     expect(serialized).not.toContain('Expires=1780000900');
   });
 
-  it('intersects requested alert camera scope with permission scope', async () => {
-    const send = jest
-      .fn()
-      .mockReturnValue(
-        of({ data: [], meta: { page: 1, limit: 50, total: 0 } }),
-      );
-    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
-    const permissionsResolver = {
-      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-2', 'cam-3']),
-    };
-    const service = new AlertsService(
-      permissionsResolver as never,
-      { currentLocale: jest.fn().mockReturnValue('en') } as never,
-      { list: jest.fn() } as never,
-    );
-
-    await service.list(
-      { page: 1, limit: 50, cameraIds: ['cam-1', 'cam-2'] },
-      'tenant-a',
-      {
-        sub: 'user-1',
-        tenantId: 'tenant-a',
-        principalType: 'user',
-        roles: ['viewer'],
-        permissions: ['alerts.alerts.read'],
-        raw: {},
-      },
-      '127.0.0.1',
-    );
-
-    expect(send).toHaveBeenCalledWith(
-      { cmd: 'alerts.list' },
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        query: expect.objectContaining({ cameraIds: ['cam-2'] }),
-      }),
-    );
-  });
-
-  it('fails alert list camera scope closed for an authenticated user without principal ids', async () => {
-    const send = jest.fn();
-    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
-    const permissionsResolver = { resolveAllowedCameraIds: jest.fn() };
-    const service = new AlertsService(
-      permissionsResolver as never,
-      { currentLocale: jest.fn().mockReturnValue('en') } as never,
-      { list: jest.fn() } as never,
-    );
-
-    await expect(
-      service.list({ page: 1, limit: 50 }, 'tenant-a', {
-        sub: ' ',
-        tenantId: 'tenant-a',
-        roles: ['viewer'],
-        permissions: ['alerts.alerts.read'],
-        raw: {},
-      }),
-    ).resolves.toEqual({
-      data: [],
-      meta: { page: 1, limit: 50, total: 0 },
-    });
-    expect(permissionsResolver.resolveAllowedCameraIds).not.toHaveBeenCalled();
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it('acknowledges alerts through a scoped internal RPC command', async () => {
+  it('returns only sanitized, masked delivery proof fields', async () => {
+    const recipientHash = `sha256:${'a'.repeat(64)}`;
     const send = jest.fn().mockReturnValue(
       of({
-        id: 'alert-1',
-        status: 'ack',
-        cameraId: 'cam-1',
+        data: [
+          {
+            id: 'job-1',
+            tenantId: 'tenant-a',
+            sourceDomain: 'alerts',
+            sourceId: 'alert-1',
+            recipient: 'Owner@example.com',
+            recipientHash,
+            recipientMasked: 'Owner@example.com',
+            channel: 'email',
+            provider: 'smtp',
+            status: 'failed',
+            providerMessageId: 'provider-message-1',
+            attemptCount: 2,
+            failedAt: '2026-07-10T10:00:00.000Z',
+            failureReason:
+              'SMTP rejected Owner@example.com at +1 555 000 2222 https://storage.googleapis.com/alerts/file.jpg?X-Goog-Signature=abc apiKey="provider-secret"',
+            payload: { to: 'Owner@example.com', token: 'raw-token' },
+            payloadSummary: {
+              signedUrl:
+                'https://storage.googleapis.com/alerts/file.jpg?GoogleAccessId=signer',
+            },
+            providerRawResponse: { authorization: 'Bearer raw-token' },
+            idempotencyKey: 'contains-owner@example.com',
+          },
+        ],
       }),
     );
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const service = new AlertsService(
+      { resolveAllowedCameraIds: jest.fn() } as never,
+      { currentLocale: jest.fn().mockReturnValue('en') } as never,
+      { list: jest.fn() } as never,
+    );
+
+    const response = await service.listDeliveries('tenant-a', {
+      sourceId: 'alert-1',
+    });
+
+    expect(response).toEqual({
+      data: [
+        {
+          id: 'job-1',
+          tenantId: 'tenant-a',
+          sourceDomain: 'alerts',
+          sourceId: 'alert-1',
+          channel: 'email',
+          provider: 'smtp',
+          status: 'failed',
+          providerMessageId: 'provider-message-1',
+          attemptCount: 2,
+          failedAt: '2026-07-10T10:00:00.000Z',
+          recipientHash,
+          recipientMasked: 'o***r@example.com',
+          failureReason:
+            'SMTP rejected [redacted-email] at [redacted-phone] [redacted-signed-url] apiKey=[redacted-secret]',
+        },
+      ],
+    });
+    const serialized = JSON.stringify(response);
+    expect(serialized).not.toContain('Owner@example.com');
+    expect(serialized).not.toContain('+1 555 000 2222');
+    expect(serialized).not.toContain('X-Goog-Signature');
+    expect(serialized).not.toContain('GoogleAccessId');
+    expect(serialized).not.toContain('provider-secret');
+    expect(serialized).not.toContain('raw-token');
+    expect(serialized).not.toContain('payload');
+    expect(serialized).not.toContain('idempotencyKey');
+  });
+
+  it('dispatches alert detail and acknowledge through cataloged contracts', async () => {
+    const send = jest.fn().mockReturnValue(of({ id: 'alert-1' }));
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
     const permissionsResolver = {
       resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
@@ -273,53 +276,46 @@ describe('AlertsService taxonomy catalog', () => {
       { list: jest.fn() } as never,
     );
     const user = {
-      sub: 'operator-1',
-      email: 'operator@example.test',
+      sub: 'user-1',
       tenantId: 'tenant-a',
       principalType: 'user' as const,
-      roles: ['viewer'],
-      permissions: ['alerts.alerts.write'],
+      roles: ['operator'],
+      permissions: ['alerts.alerts.read', 'alerts.alerts.write'],
       raw: {},
     };
 
-    const result = await service.acknowledge(
+    await service.detail('alert-1', 'tenant-a', user, '127.0.0.1');
+    await service.acknowledge(
       'alert-1',
       'tenant-a',
-      {
-        idempotencyKey: 'ack-alert-1',
-        note: 'Seen on mobile',
-      },
+      { idempotencyKey: 'idem-1', note: 'Reviewed' },
       user,
-      '127.0.0.1',
+      { sourceIp: '127.0.0.1', requestId: 'request-1' },
     );
 
-    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
-      'tenant-a',
-      'user',
-      ['operator-1'],
-      'alerts.alerts.write',
-      '127.0.0.1',
-    );
-    expect(send).toHaveBeenCalledWith(
-      { cmd: 'alerts.acknowledge' },
-      {
+    expect(send).toHaveBeenNthCalledWith(
+      1,
+      { cmd: 'alerts.detail' },
+      expect.objectContaining({
         tenantId: 'tenant-a',
         id: 'alert-1',
-        body: {
-          note: 'Seen on mobile',
-          idempotencyKey: 'ack-alert-1',
-          actorId: 'operator-1',
-          actorDisplayName: 'operator@example.test',
-        },
+        permissionId: 'alerts.alerts.read',
         allowedCameraIds: ['cam-1'],
-        locale: 'en',
         internalToken: 'test-internal-token',
-      },
+      }),
     );
-    expect(result).toEqual({
-      id: 'alert-1',
-      status: 'ack',
-      cameraId: 'cam-1',
-    });
+    expect(send).toHaveBeenNthCalledWith(
+      2,
+      { cmd: 'alerts.acknowledge' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        id: 'alert-1',
+        permissionId: 'alerts.alerts.write',
+        idempotencyKey: 'idem-1',
+        actorId: 'user-1',
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
   });
 });

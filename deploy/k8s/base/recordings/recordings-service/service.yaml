@@ -11,6 +11,9 @@ spec:
     app.kubernetes.io/name: recordings-service
     app.kubernetes.io/component: recordings
   ports:
+    - name: internal-http
+      port: 3000
+      targetPort: internal-http
     - name: tcp
       port: 7001
       targetPort: tcp

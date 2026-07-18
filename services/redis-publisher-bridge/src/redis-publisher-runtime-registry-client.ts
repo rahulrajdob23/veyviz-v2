@@ -5,7 +5,8 @@ import { buildTenantStreamKeys, parsePublisherRegistry } from './runtime-config'
 export type RedisPublisherRuntimeRegistry = {
   publishers: RegisteredRedisPublisher[];
   streams: string[];
-  aclFragment?: string;
+  aclFragment: string;
+  revision?: string;
 };
 
 export type RedisPublisherRuntimeRegistryRpcClient = {
@@ -41,14 +42,18 @@ function normalizeRegistryResponse(response: unknown): RedisPublisherRuntimeRegi
   }
   const record = data as Record<string, unknown>;
   const publishers = parsePublisherRegistry(JSON.stringify(record.publishers ?? []));
-  const aclFragment =
-    typeof record.aclFragment === 'string' && record.aclFragment.trim()
-      ? record.aclFragment
+  if (typeof record.aclFragment !== 'string') {
+    throw new Error('runtime registry ACL fragment is required');
+  }
+  const revision =
+    typeof record.revision === 'string' && /^[a-f0-9]{64}$/.test(record.revision)
+      ? record.revision
       : undefined;
 
   return {
     publishers,
     streams: buildTenantStreamKeys(publishers),
-    aclFragment,
+    aclFragment: record.aclFragment,
+    revision,
   };
 }

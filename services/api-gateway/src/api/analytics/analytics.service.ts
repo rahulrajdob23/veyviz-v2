@@ -807,8 +807,11 @@ export class AnalyticsService {
     return firstValueFrom(
       this.alertsClient
         .send(
-          { cmd: 'analytics.lpr_purposes.list' },
-          this.withInternalToken({ tenantId }),
+          { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.list },
+          this.withContractPayload(
+            API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.list,
+            { tenantId },
+          ),
         )
         .pipe(defaultIfEmpty(undefined)),
     );
@@ -818,11 +821,14 @@ export class AnalyticsService {
     return firstValueFrom(
       this.alertsClient
         .send(
-          { cmd: 'analytics.lpr_purposes.replace' },
-          this.withInternalToken({
-            tenantId,
-            items,
-          }) as AnalyticsLprPurposesReplaceMessage,
+          { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.replace },
+          this.withContractPayload(
+            API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.replace,
+            {
+              tenantId,
+              items,
+            } as AnalyticsLprPurposesReplaceMessage,
+          ),
         )
         .pipe(defaultIfEmpty(undefined)),
     );

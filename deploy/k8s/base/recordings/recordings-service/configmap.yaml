@@ -12,6 +12,8 @@ data:
   CONFIG_PROFILE: recordings
   RECORDINGS_HOST: '0.0.0.0'
   RECORDINGS_PORT: '7001'
+  RECORDINGS_INTERNAL_HTTP_HOST: '0.0.0.0'
+  RECORDINGS_INTERNAL_HTTP_PORT: '3000'
   RECORDINGS_SERVICE_TLS_ENABLED: <recordings-service-tls-enabled>
   INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
@@ -19,22 +21,13 @@ data:
   MONGO_ENDPOINT_REF: recordings-mongodb
   MONGO_HOST: <recordings-mongodb-host>
   MONGO_PORT: <recordings-mongodb-port>
-  MONGO_DB: <recordings-mongodb-database>
-  MONGO_DATABASE: <recordings-mongodb-database>
+  RECORDINGS_MONGO_DB: <recordings-mongodb-database>
   MONGO_TLS_MODE: <recordings-mongodb-tls-mode>
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
   RECORDINGS_METADATA_AUTHORITY: managed-mongodb
   RECORDINGS_OBJECT_POINTER_AUTHORITY: managed-mongodb
   RECORDINGS_MEDIA_OBJECT_AUTHORITY: gcs
   RECORDINGS_SIGNED_URL_AUTHORITY: gcs-signed-url
-  MOBILE_RECORDING_EXPORT_WORKER_ENABLED: 'false'
-  MOBILE_RECORDING_EXPORT_WORKER_POLL_MS: '5000'
-  MOBILE_RECORDING_EXPORT_WORKER_LEASE_SECONDS: '300'
-  MOBILE_RECORDING_EXPORT_BUCKET: <recordings-export-gcs-bucket>
-  MOBILE_RECORDING_EXPORT_ALLOWED_BUCKETS: <recordings-export-allowed-gcs-buckets>
-  MOBILE_RECORDING_EXPORT_WATERMARK_ENABLED: 'false'
-  MOBILE_RECORDING_EXPORT_WATERMARK_TEXT: Veyviz Mobile Export
-  FFMPEG_PATH: ffmpeg
   GCS_PROJECT_ID: <gcs-project-id>
   GCS_RECORDINGS_BUCKET: <recordings-gcs-bucket>
   GCS_RECORDINGS_PREFIX: <tenant-or-cell-recordings-prefix>

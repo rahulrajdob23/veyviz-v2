@@ -141,6 +141,8 @@ tenants/kgf-studio/agents/full-screen-cinemas-ground/cam-01/hd_ai
 
 Plain English: the tenant appears inside the stream path so a stream from one tenant cannot be confused with another tenant's stream.
 
+Stream and analytics payloads must include `tenant_id`, `agent_id`, and `camera_id`. The stream tenant, payload `tenant_id`, registered publisher tenant, and authenticated service-client tenant must all agree.
+
 ## 6. What Veyviz Must Provision
 
 Before a vendor can integrate, the Veyviz operator must create or confirm:
@@ -649,6 +651,56 @@ forensics-processor-callback-base-url
 
 `FORENSICS_CALLBACK_CLIENT_ID` must match the exact service-client id provisioned for the forensics processor. It cannot be `pending-forensics-processor`, `placeholder`, `todo`, or any other temporary value when processor-backed forensics is enabled.
 
+Before Product enables processor-backed forensics for a tenant, the AI/processor team must provide the following contract evidence:
+
+- Confirm `https://kgfaiservices.veyviz.com` is the official production processor host for this product and tenant.
+- Confirm the exact processor submit URL Veyviz should call, for example `https://kgfaiservices.veyviz.com/api/forensics/searches`.
+- Confirm the expected HTTP method, headers, request body, and response body for a search submission.
+- Confirm whether the processor expects a bearer token, and the Product Secret Manager secret name/version that stores it. Do not paste the token in chat, tickets, docs, screenshots, or logs.
+- Confirm the Veyviz callback URL the processor will call, normally `https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`.
+- Confirm the service-client id and certificate identity the processor will use for callbacks.
+- Confirm the callback payload schema for accepted, running, completed, failed, and partial-result states.
+- Confirm the source hosts or callback hosts the processor allowlist expects from Veyviz.
+- Provide one successful redacted curl or HTTP transcript for processor submission and one for callback delivery.
+
+Copy/paste handoff for AI forensics processor readiness:
+
+```text
+Veyviz forensics processor contract request
+
+Product will not enable processor-backed forensics from a vague hostname alone.
+
+Please provide:
+
+1. Official production processor host:
+   - Is https://kgfaiservices.veyviz.com the correct production host for this Veyviz tenant?
+
+2. Exact submit endpoint:
+   - Example expected by Product: https://kgfaiservices.veyviz.com/api/forensics/searches
+   - Confirm method, path, headers, request body, and response body.
+
+3. Auth:
+   - Does AI expect a bearer token from Product?
+   - What Product Secret Manager secret name/version contains that token?
+   - Do not send the token value in chat or docs.
+
+4. Callback:
+   - Product callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+   - Confirm the service-client id and mTLS certificate identity AI will use for callbacks.
+   - Confirm callback payload examples for completed and failed jobs.
+
+5. Allowlist:
+   - Confirm which Veyviz source/callback hosts AI will allow.
+   - Confirm redirects are not required.
+
+6. Evidence:
+   - Send one redacted successful submit transcript.
+   - Send one redacted successful callback transcript.
+   - Include tenant, timestamp, request id/job id, and status codes.
+
+Until this is provided, Product should keep processor-backed forensics disabled or pending.
+```
+
 Processor endpoint and sync endpoint are different:
 
 | Term               | Meaning                                                       |
@@ -739,7 +791,7 @@ Example queue measurement:
   "tenantId": "kgf-studio",
   "siteId": "full-screen-cinemas",
   "cameraId": "cam-01",
-  "registryId": "cam-01",
+  "registryId": "full-screen-cinemas-ground-cam-01",
   "agentId": "full-screen-cinemas-ground",
   "calibrationVersion": 1,
   "topologyCursor": "cursor-123",
@@ -762,6 +814,10 @@ Example queue measurement:
 
 Plain English: this event says what was measured, where it was measured, which rule it belongs to, and which exact criteria version was used.
 
+Calibration readiness and AI-rule measurement events must include `tenantId`, `siteId`, `agentId`, `registryId`, `cameraId`, `calibrationVersion`, and the relevant `geometryId`/`ruleId` identifiers. The `registryId` is the canonical topology camera id, for example `full-screen-cinemas-ground-cam-01`; `cameraId` remains the short camera id, for example `cam-01`; `agentId` must equal that camera's topology agent/floor id. Missing or mismatched agent context is a contract failure, not a value Veyviz guesses.
+
+For `intent=lpr_gate`, treat success as durable native-LPR materialization. Keep the same stable `eventId` when retrying a failed request. Analytics is a projection consumer for this path and is not the authority that creates the visit session.
+
 ## 16. Example: Calibration Readiness
 
 Endpoint:
@@ -778,7 +834,7 @@ Example:
   "siteId": "full-screen-cinemas",
   "agentId": "full-screen-cinemas-ground",
   "cameraId": "cam-01",
-  "registryId": "cam-01",
+  "registryId": "full-screen-cinemas-ground-cam-01",
   "status": "ready",
   "calibrationVersion": 1,
   "topologyCursor": "cursor-123",
@@ -816,7 +872,8 @@ Example:
     "confidence": 0.94
   },
   "snapshot": {
-    "publicUrl": "https://example.invalid/signed-or-approved-snapshot-url"
+    "bucket": "vevyiz-tenants-alerts",
+    "objectKey": "tenants/kgf-studio/alerts/lpr-recognition-0001/snapshot.jpg"
   }
 }
 ```
@@ -913,6 +970,7 @@ Request:
 {
   "recordingId": "vendor-recording-0001",
   "camera": { "id": "cam-01" },
+  "floor": { "id": "pukalakkatt-builders-edappally" },
   "contentType": "video/mp4",
   "fileName": "clip.mp4",
   "ttlSeconds": 300
@@ -924,7 +982,7 @@ Response:
 ```json
 {
   "bucket": "vevyiz-tenants-recordings",
-  "objectKey": "tenants/pukalakkatt-builders/recordings/cam-01/vendor-recording-0001/clip.mp4",
+  "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/vendor-recording-0001/clip.mp4",
   "uploadUrl": "<short-lived signed upload URL>",
   "method": "PUT",
   "expiresAt": 1780000900000,
@@ -934,7 +992,7 @@ Response:
   },
   "recordingMedia": {
     "bucket": "vevyiz-tenants-recordings",
-    "objectKey": "tenants/pukalakkatt-builders/recordings/cam-01/vendor-recording-0001/clip.mp4"
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/vendor-recording-0001/clip.mp4"
   }
 }
 ```
@@ -944,9 +1002,141 @@ Rules:
 - Use the exact `Content-Type` Veyviz returned.
 - Upload before the URL expires.
 - Request one upload URL per recording object.
+- Prefer `camera.id = cameras[].id` from topology.
+- If `camera.id` is only the short `cameras[].cameraId`, include `floor.id = cameras[].agentId`; otherwise Veyviz rejects the upload URL request as missing agent/floor context.
 - Post the returned bucket/objectKey in the recording ingest payload.
 - Do not send public URLs or signed read URLs in the recording payload.
 - The object key tenant prefix is created from the authenticated service-client tenant.
+
+### 18.1.1 Recording Upload Failure Root Cause Handoff
+
+If a recording ingest request is rejected with:
+
+```text
+recording media bucket is not in the configured media bucket allowlist
+```
+
+the normal root cause is that the external service skipped the Veyviz upload-url flow and sent a bucket that Veyviz did not issue.
+
+Current production storage authority:
+
+```text
+recording media bucket: vevyiz-tenants-recordings
+tenant object prefix: tenants/<tenantId>/recordings/...
+```
+
+External AI services must not upload recordings to old, private, phase-specific, cross-project, or vendor-owned buckets and then ask Veyviz to trust those bucket names. For example, this is not an approved production recording media reference:
+
+```json
+{
+  "media": {
+    "bucket": "veyviz-hub-veyviz-phase2-ai-recordings",
+    "objectKey": "some/vendor/or/legacy/path/clip.mp4"
+  }
+}
+```
+
+Plain English: Veyviz is not a video player for arbitrary external GCS buckets. Veyviz owns the upload decision, returns the bucket/objectKey, and later plays only tenant-scoped media that came through the approved path.
+
+Correct recording flow:
+
+1. Call Veyviz for a signed upload URL:
+
+   ```http
+   POST https://ingest.veyviz.com/ingest-api/api/media/recordings/upload-url
+   ```
+
+   The request must use service-client mTLS and a service-client with `recordings.ingest.write`.
+
+2. Upload the raw MP4 bytes to the returned `uploadUrl` using `PUT` and the exact returned `Content-Type`.
+
+3. Call recording ingest:
+
+   ```http
+   POST https://ingest.veyviz.com/ingest-api/api/media/recordings
+   ```
+
+4. In the ingest payload, send the exact `bucket` and `objectKey` from step 1.
+
+Correct example:
+
+```json
+{
+  "recordingId": "vendor-recording-0001",
+  "camera": { "id": "full-screen-cinemas-ground-cam-01" },
+  "floor": { "id": "full-screen-cinemas-ground" },
+  "time": { "start": 1782381600000, "end": 1782381630000 },
+  "media": {
+    "bucket": "vevyiz-tenants-recordings",
+    "objectKey": "tenants/kgf-studio/recordings/full-screen-cinemas-ground-cam-01/vendor-recording-0001/clip.mp4"
+  }
+}
+```
+
+AI service action checklist:
+
+- Stop sending `veyviz-hub-veyviz-phase2-ai-recordings` or any bucket not returned by Veyviz.
+- Configure the AI recorder/uploader to call `POST /ingest-api/api/media/recordings/upload-url` before every recording ingest.
+- Persist the returned `bucket` and `objectKey` beside the AI recording job.
+- Upload the MP4 bytes before the signed URL expires.
+- Send only the returned `bucket` and `objectKey` in `POST /ingest-api/api/media/recordings`.
+- Treat playback failures on `/web-api/media/recordings/{recordingId}/clip` as expected when the saved recording metadata points to an unapproved bucket.
+- Send Product the failing request timestamp, tenant, service-client id, `recordingId`, returned upload-url response if any, and final ingest payload with secrets removed.
+
+Product-side note: if `POST /ingest-api/api/media/recordings/upload-url` returns 500 for a correctly authenticated service-client, that is a Product operational/IAM issue on the Veyviz-owned bucket/signing path. It is not fixed by allowing a legacy external bucket. The expected product bucket remains `vevyiz-tenants-recordings`.
+
+Copy/paste handoff for AI recording upload:
+
+```text
+Veyviz recording upload contract
+
+Do not upload recording clips to veyviz-hub-veyviz-phase2-ai-recordings or any vendor/legacy bucket and then send that bucket to Veyviz.
+
+For every recording clip:
+
+1. Request a Veyviz signed upload URL over service-client mTLS:
+
+   POST https://ingest.veyviz.com/ingest-api/api/media/recordings/upload-url
+
+   Body:
+   {
+     "recordingId": "vendor-recording-0001",
+     "camera": { "id": "cam-01" },
+     "floor": { "id": "pukalakkatt-builders-edappally" },
+     "contentType": "video/mp4",
+     "fileName": "clip.mp4",
+     "ttlSeconds": 300
+   }
+
+2. Veyviz will return:
+
+   {
+     "bucket": "vevyiz-tenants-recordings",
+     "objectKey": "tenants/<tenantId>/recordings/<canonicalTopologyCameraId>/<recordingId>/clip.mp4",
+     "uploadUrl": "<short-lived signed upload URL>",
+     "method": "PUT",
+     "headers": { "Content-Type": "video/mp4" }
+   }
+
+3. Upload the MP4 bytes:
+
+   PUT <uploadUrl>
+   Content-Type: video/mp4
+   <raw mp4 bytes>
+
+4. Then ingest recording metadata:
+
+   POST https://ingest.veyviz.com/ingest-api/api/media/recordings
+
+   The media field must use the exact bucket/objectKey Veyviz returned:
+
+   "media": {
+     "bucket": "vevyiz-tenants-recordings",
+     "objectKey": "tenants/<tenantId>/recordings/<canonicalTopologyCameraId>/<recordingId>/clip.mp4"
+   }
+
+If your ingest payload contains bucket veyviz-hub-veyviz-phase2-ai-recordings, Veyviz will reject it. That rejection is expected and protects the product boundary.
+```
 
 ## 19. Example: Alert Ingest
 
@@ -984,7 +1174,7 @@ Plain English: alert IDs should be stable and idempotent. Object keys must stay 
 Preferred camera identity:
 
 ```text
-camera.id = cameras[].id from topology snapshot
+camera.id = topology.cameras[].id from topology snapshot
 ```
 
 Supported migration identity:
@@ -993,6 +1183,8 @@ Supported migration identity:
 camera.id = cameras[].cameraId
 floor.id = cameras[].agentId
 ```
+
+Authoritative rule: the preferred `camera.id` is `topology.cameras[].id`; short `camera.id`/`cameraId` fallback is accepted only when `floor.id` equals `agentId` in the same payload. Wrong-tenant camera ids are denied.
 
 Example:
 
@@ -1010,6 +1202,95 @@ full-screen-cinemas-ground-cam-03
 ```
 
 Plain English: `cam-03` alone is not globally unique. `cam-03` plus `full-screen-cinemas-ground` inside the service-client tenant is enough for Veyviz to find the actual topology camera.
+
+### 19.1A Watchlist Match Alerts
+
+Live Watchlist person detections are normal alert-ingest records with a strict extra identity rule.
+
+Use:
+
+```text
+POST https://ingest.veyviz.com/ingest-api/api/media/alerts
+```
+
+Required:
+
+- `type` must be `watchlist_match`.
+- `alertId` must be stable across retries.
+- `camera.id`, `floor.id`, and `zone.id` must resolve inside the authenticated service-client tenant.
+- `snapshot.bucket` and `snapshot.objectKey` should reference the frame where the match was captured.
+- `alertRecording.bucket` and `alertRecording.objectKey` should reference the optional clip.
+- matched Watchlist person id must be sent explicitly as one of:
+  - `watchlistPersonId`
+  - `personId`
+  - `matchedPersonId`
+  - `watchlist.personId`
+  - `watchlist.id`
+  - `watchlistPerson.id`
+  - `matchedPerson.id`
+
+Preferred example:
+
+```json
+{
+  "alertId": "watchlist-cam01-20260709-001",
+  "type": "watchlist_match",
+  "severity": "high",
+  "category": "suspicious",
+  "timestamp": 1783577931833,
+  "camera": {
+    "id": "pukalakkatt-builders-edappally-cam-01",
+    "name": "cam-01"
+  },
+  "floor": {
+    "id": "pukalakkatt-builders-edappally",
+    "name": "Edappally"
+  },
+  "zone": {
+    "id": "pukalakkatt-builders-edappally-entrance",
+    "name": "Entrance"
+  },
+  "snapshot": {
+    "bucket": "vevyiz-tenants-alerts",
+    "objectKey": "tenants/pukalakkatt-builders/alerts/watchlist-cam01-20260709-001/snapshot.jpg"
+  },
+  "alertRecording": {
+    "bucket": "vevyiz-tenants-recordings",
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/watchlist-cam01-20260709-001/clip.mp4"
+  },
+  "watchlistPersonId": "c8c9edf2-b73f-4cf1-8884-9c1acaa8c307",
+  "matchedPerson": {
+    "id": "c8c9edf2-b73f-4cf1-8884-9c1acaa8c307",
+    "name": "Optional display name"
+  },
+  "metadata": {
+    "sourceSystem": "vendor-ai",
+    "score": 0.6,
+    "matchType": "face"
+  }
+}
+```
+
+Temporary migration fallback:
+
+- Veyviz can bind a `watchlist_match` alert when a UUID-shaped person id is present only in `metadata.tags` or `payload.tags`.
+- Veyviz accepts that fallback only if the UUID resolves to a Watchlist person in the same authenticated tenant.
+- Same tenant means the Watchlist person id must belong to the tenant authenticated by the service-client certificate; a UUID from another tenant must not bind.
+- This fallback exists for migration compatibility. It is not the production contract.
+- Do not send only `summary: "Watchlist match: Person Name"`; display names are not stable IDs.
+
+Product behavior:
+
+- Alerts hold the source event, snapshot, and optional recording.
+- Watchlist holds person profiles plus match history linked back to alert id.
+- The Watchlist page may show a compact Recent Matches list.
+- Clicking a Watchlist person opens the person evidence view with all match entries.
+- Clicking a match entry opens the linked alert/media evidence through Veyviz authenticated media proxy routes.
+- If a `watchlist_match` omits a stable Watchlist person id, Veyviz treats the alert only as unlinked evidence and does not create or count a Watchlist person match.
+- Human browser reads must not use direct GCS signed read URLs.
+- Old historical alert rows are not automatically repaired unless Veyviz runs an approved replay/backfill.
+
+Plain English: if AI sees Mammootty2, send Mammootty2's Watchlist person UUID in a real person-id field. The snapshot/clip belongs to the alert. The Watchlist match points back to that alert so operators can review evidence.
 
 ## 19.1 Redis And Realtime Streams
 

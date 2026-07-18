@@ -11,11 +11,17 @@ locals {
   browser_admin_ip_is_address = can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}$", var.browser_admin_ip_name_or_address))
   ingest_ip_is_address        = can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}$", var.ingest_ip_name_or_address))
 
-  browser_admin_ip_address      = var.enable_browser_admin_edge ? (local.browser_admin_ip_is_address ? var.browser_admin_ip_name_or_address : data.google_compute_global_address.browser_admin["selected"].address) : null
-  ingest_ip_address             = var.enable_ingest_edge ? (var.create_ingest_global_ip ? google_compute_global_address.ingest[0].address : (local.ingest_ip_is_address ? var.ingest_ip_name_or_address : data.google_compute_global_address.ingest["selected"].address)) : null
-  browser_admin_certificate_map = var.enable_browser_admin_edge ? "//certificatemanager.googleapis.com/projects/${var.gcp_project_id}/locations/global/certificateMaps/${google_certificate_manager_certificate_map.browser_admin[0].name}" : null
-  ingest_certificate_map        = var.enable_ingest_edge ? "//certificatemanager.googleapis.com/projects/${var.gcp_project_id}/locations/global/certificateMaps/${google_certificate_manager_certificate_map.ingest[0].name}" : null
-  ingest_trust_config_id        = var.enable_ingest_edge ? "projects/${data.google_project.current.number}/locations/global/trustConfigs/${google_certificate_manager_trust_config.ingest[0].name}" : null
+  browser_admin_ip_address                                 = var.enable_browser_admin_edge ? (local.browser_admin_ip_is_address ? var.browser_admin_ip_name_or_address : data.google_compute_global_address.browser_admin["selected"].address) : null
+  ingest_ip_address                                        = var.enable_ingest_edge ? (var.create_ingest_global_ip ? google_compute_global_address.ingest[0].address : (local.ingest_ip_is_address ? var.ingest_ip_name_or_address : data.google_compute_global_address.ingest["selected"].address)) : null
+  browser_admin_certificate_map                            = var.enable_browser_admin_edge ? "//certificatemanager.googleapis.com/projects/${var.gcp_project_id}/locations/global/certificateMaps/${google_certificate_manager_certificate_map.browser_admin[0].name}" : null
+  ingest_certificate_map                                   = var.enable_ingest_edge ? "//certificatemanager.googleapis.com/projects/${var.gcp_project_id}/locations/global/certificateMaps/${google_certificate_manager_certificate_map.ingest[0].name}" : null
+  ingest_trust_config_id                                   = var.enable_ingest_edge ? "projects/${data.google_project.current.number}/locations/global/trustConfigs/${google_certificate_manager_trust_config.ingest[0].name}" : null
+  attach_legacy_browser_admin_certificate                  = var.attach_legacy_browser_admin_certificate == null ? var.retain_legacy_browser_admin_certificate : var.attach_legacy_browser_admin_certificate
+  requested_browser_admin_attached_certificate_generations = var.browser_admin_attached_certificate_generations == null ? var.browser_admin_certificate_generations : var.browser_admin_attached_certificate_generations
+  browser_admin_attached_certificate_generations = setintersection(
+    local.requested_browser_admin_attached_certificate_generations,
+    var.browser_admin_certificate_generations,
+  )
   idp_admin_iap_enabled         = var.enable_browser_admin_edge && var.idp_admin_access_mode == "iap"
   idp_admin_cloud_armor_enabled = var.enable_browser_admin_edge && var.idp_admin_access_mode == "cloud-armor"
   idp_admin_backend_key         = local.idp_admin_iap_enabled ? "browser-keycloak-admin-iap" : (local.idp_admin_cloud_armor_enabled && var.cloud_armor_enabled && length(var.idp_admin_allowed_cidrs) > 0 ? "browser-keycloak" : "browser-api-core")
@@ -250,12 +256,28 @@ data "google_compute_network_endpoint_group" "backend" {
 }
 
 resource "google_certificate_manager_certificate" "browser_admin" {
-  count = var.enable_browser_admin_edge ? 1 : 0
+  count = var.enable_browser_admin_edge && var.retain_legacy_browser_admin_certificate ? 1 : 0
 
   name        = "${local.resource_prefix}-browser-admin"
   project     = var.gcp_project_id
   location    = "global"
   description = "Managed certificate for ${join(", ", var.browser_admin_domains)}."
+  labels      = local.common_labels
+
+  managed {
+    domains = var.browser_admin_domains
+  }
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_certificate_manager_certificate" "browser_admin_rotation" {
+  for_each = var.enable_browser_admin_edge ? var.browser_admin_certificate_generations : toset([])
+
+  name        = substr("${local.resource_prefix}-browser-admin-${each.key}", 0, 63)
+  project     = var.gcp_project_id
+  location    = "global"
+  description = "Managed certificate generation ${each.key} for ${join(", ", var.browser_admin_domains)}."
   labels      = local.common_labels
 
   managed {
@@ -299,11 +321,29 @@ resource "google_certificate_manager_certificate_map_entry" "browser_admin" {
   project     = var.gcp_project_id
   description = "Certificate map entry for ${each.key}."
   map         = google_certificate_manager_certificate_map.browser_admin[0].name
-  certificates = [
-    google_certificate_manager_certificate.browser_admin[0].id,
-  ]
+  certificates = concat(
+    var.retain_legacy_browser_admin_certificate && local.attach_legacy_browser_admin_certificate ? [google_certificate_manager_certificate.browser_admin[0].id] : [],
+    [for generation in sort(tolist(local.browser_admin_attached_certificate_generations)) : google_certificate_manager_certificate.browser_admin_rotation[generation].id],
+  )
   hostname = each.key
   labels   = local.common_labels
+
+  lifecycle {
+    precondition {
+      condition     = !local.attach_legacy_browser_admin_certificate || var.retain_legacy_browser_admin_certificate
+      error_message = "The legacy browser/admin certificate cannot be attached after its managed resource is disabled. Detach it in an earlier apply."
+    }
+
+    precondition {
+      condition     = length(setsubtract(local.requested_browser_admin_attached_certificate_generations, var.browser_admin_certificate_generations)) == 0
+      error_message = "Every attached browser/admin certificate generation must remain managed. Detach a generation in an earlier apply before deleting it."
+    }
+
+    precondition {
+      condition     = (var.retain_legacy_browser_admin_certificate && local.attach_legacy_browser_admin_certificate) || length(local.browser_admin_attached_certificate_generations) > 0
+      error_message = "The browser/admin certificate map must retain the legacy certificate or attach at least one replacement generation."
+    }
+  }
 }
 
 resource "google_certificate_manager_certificate_map" "ingest" {

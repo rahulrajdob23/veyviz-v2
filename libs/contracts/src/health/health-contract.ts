@@ -33,7 +33,11 @@ export type HealthSafeMetadataKey =
   | 'mode'
   | 'region'
   | 'cluster'
-  | 'version';
+  | 'version'
+  | 'pendingCount'
+  | 'maxAttempts'
+  | 'oldestPendingSeconds'
+  | 'staleAfterSeconds';
 
 export type HealthSafeMetadata = Partial<Record<HealthSafeMetadataKey, string | number | boolean>>;
 

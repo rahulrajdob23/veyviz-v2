@@ -60,7 +60,9 @@ const bridgeRuntime = loadTypeScriptModule(path.join(currentDir, 'bridgeRuntime.
 const screenHost = loadTypeScriptModule(path.join(currentDir, 'screenHost.ts'));
 const screenRegistry = loadTypeScriptModule(path.join(currentDir, 'screenRegistry.ts'));
 const screenStateBindings = loadTypeScriptModule(path.join(currentDir, 'screenStateBindings.ts'));
-const runtimeAssets = loadTypeScriptModule(path.join(currentDir, 'runtimeScreenAssets.generated.ts'));
+const runtimeAssets = loadTypeScriptModule(
+  path.join(currentDir, 'runtimeScreenAssets.generated.ts'),
+);
 
 const actions = [
   {
@@ -288,7 +290,11 @@ test('registry wires media and export taps as native actions', () => {
     ['d05-camera-detail', 'camera.open-live', 'media.prepareLivePlayback'],
     ['e03-alert-detail-investigation', 'alert.recordings', 'media.prepareRecordingPlayback'],
     ['e03-alert-detail-investigation', 'alert.acknowledge', 'alert.acknowledge'],
-    ['e04-evidence-viewer-sector-a-breach', 'evidence.open-recording', 'media.prepareRecordingPlayback'],
+    [
+      'e04-evidence-viewer-sector-a-breach',
+      'evidence.open-recording',
+      'media.prepareRecordingPlayback',
+    ],
     ['e04-evidence-viewer-sector-a-breach', 'evidence.open-live', 'media.prepareLivePlayback'],
     ['f04-plate-hit-triage-critical-hit', 'triage.record-decision', 'lnpr.triage'],
     ['g07-export-setup', 'export.initiate', 'recording.startExport'],
@@ -336,12 +342,14 @@ test('screen state bridge exposes sanitized state through a global and event', (
     data: {
       summary: { activeAlerts: 1, camerasTotal: 1, camerasOffline: 0, camerasDegraded: 0 },
       sections: {
-        criticalEvents: [{
-          title: '<critical-alert>',
-          siteName: 'HQ',
-          cameraName: 'Entrance',
-          idToken: 'must-not-cross',
-        }],
+        criticalEvents: [
+          {
+            title: '<critical-alert>',
+            siteName: 'HQ',
+            cameraName: 'Entrance',
+            idToken: 'must-not-cross',
+          },
+        ],
       },
       arbitrarySecretAlias: 'must-not-cross',
     },
@@ -369,17 +377,16 @@ test('screen state bindings populate situation-first dashboard slots from BFF da
         camerasDegraded: 1,
       },
       sections: {
-        criticalEvents: [{
-          title: 'Critical access alert',
-          siteName: 'North Campus',
-          floorLabel: 'Floor 3',
-          zoneLabel: 'Vault',
-          cameraName: 'Vault Door',
-        }],
-        quickLive: [
-          { cameraName: 'Main Gate' },
-          { cameraName: 'Loading Bay' },
+        criticalEvents: [
+          {
+            title: 'Critical access alert',
+            siteName: 'North Campus',
+            floorLabel: 'Floor 3',
+            zoneLabel: 'Vault',
+            cameraName: 'Vault Door',
+          },
         ],
+        quickLive: [{ cameraName: 'Main Gate' }, { cameraName: 'Loading Bay' }],
         recentIncidents: [{ title: 'Door forced', zoneLabel: 'Vault' }],
         lnprHits: [{ plateMasked: 'KA ** 1234' }],
       },
@@ -409,22 +416,28 @@ test('live bindings keep BFF stable grouping separate from the attention shortcu
         ],
         pinned: [{ cameraId: 'pinned-1', cameraName: 'Front Gate', status: 'online' }],
         totals: { cameras: 4, online: 2, offline: 2, degraded: 0 },
-        sites: [{
-          id: 'site-1',
-          label: 'HQ',
-          floors: [{
-            id: 'floor-1',
-            label: 'Ground',
-            zones: [{
-              id: 'zone-1',
-              label: 'Lobby',
-              cameras: [
-                { cameraId: 'stable-1', cameraName: 'Atrium', status: 'online' },
-                { cameraId: 'stable-2', cameraName: 'Reception', status: 'online' },
-              ],
-            }],
-          }],
-        }],
+        sites: [
+          {
+            id: 'site-1',
+            label: 'HQ',
+            floors: [
+              {
+                id: 'floor-1',
+                label: 'Ground',
+                zones: [
+                  {
+                    id: 'zone-1',
+                    label: 'Lobby',
+                    cameras: [
+                      { cameraId: 'stable-1', cameraName: 'Atrium', status: 'online' },
+                      { cameraId: 'stable-2', cameraName: 'Reception', status: 'online' },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
       },
       pins: [],
     },
@@ -445,8 +458,12 @@ test('state bridge updates fixed DOM text slots without innerHTML or selector in
   const textNode = { nodeType: 3, nodeValue: '124' };
   const element = {
     childNodes: [textNode],
-    get textContent() { return textNode.nodeValue; },
-    set textContent(value) { textNode.nodeValue = value; },
+    get textContent() {
+      return textNode.nodeValue;
+    },
+    set textContent(value) {
+      textNode.nodeValue = value;
+    },
     hasAttribute: (name) => attributes.has(name),
     setAttribute: (name, value) => attributes.set(name, value),
   };
@@ -455,11 +472,17 @@ test('state bridge updates fixed DOM text slots without innerHTML or selector in
       const match = selector.match(/data-veyviz-binding="([^"]+)"/);
       return match && attributes.get('data-veyviz-binding') === match[1] ? element : null;
     },
-    querySelectorAll() { return [element]; },
+    querySelectorAll() {
+      return [element];
+    },
   };
   const window = {
     dispatchEvent() {},
-    CustomEvent: class CustomEvent { constructor(_name, options) { this.detail = options.detail; } },
+    CustomEvent: class CustomEvent {
+      constructor(_name, options) {
+        this.detail = options.detail;
+      }
+    },
   };
   const state = (camerasTotal) => ({
     screenId: 'c01-dashboard-operator-center',
@@ -498,9 +521,9 @@ test('binding values are bounded and HTML-like BFF text is escaped in the inject
 });
 
 test('bundled Stitch runtime assets are inert, CSP-restricted, and hash-bound to exact sources', () => {
-  const sourceRoot = path.resolve(currentDir, '..', '..', '..', 'web', 'public', 'mobile-preview', 'stitch');
+  const sourceRoot = path.resolve(currentDir, '..', '..', 'assets', 'stitch-source');
   const entries = Object.entries(runtimeAssets.RUNTIME_SCREEN_HTML);
-  assert.ok(entries.length >= 20);
+  assert.equal(entries.length, Object.keys(screenRegistry.SCREENS).length);
 
   for (const [assetPath, html] of entries) {
     assert.match(html, /Content-Security-Policy/);
@@ -509,6 +532,8 @@ test('bundled Stitch runtime assets are inert, CSP-restricted, and hash-bound to
     assert.doesNotMatch(html, /<script\b/i);
     assert.doesNotMatch(html, /\son[a-z][a-z0-9_-]*\s*=/i);
     assert.doesNotMatch(html, /javascript\s*:/i);
+    assert.doesNotMatch(html, /<(?:form|iframe|frame|object|embed)\b/i);
+    assert.doesNotMatch(html, /(?:https?|file|content):\/\//i);
     const source = fs.readFileSync(path.join(sourceRoot, assetPath));
     assert.equal(
       crypto.createHash('sha256').update(source).digest('hex'),
@@ -521,18 +546,101 @@ test('bundled Stitch runtime assets are inert, CSP-restricted, and hash-bound to
   }
 });
 
-test('native app restricts WebView navigation and guards late screen-state side effects', () => {
+test('both immutable Stitch source manifests match every declared byte and digest', () => {
+  const sourceRoot = path.resolve(currentDir, '..', '..', 'assets', 'stitch-source');
+  const manifestPaths = [
+    path.join(sourceRoot, 'asset-manifest.generated.json'),
+    path.join(sourceRoot, 'additional_screens', 'asset-manifest.generated.json'),
+  ];
+
+  for (const manifestPath of manifestPaths) {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const manifestRoot = path.dirname(manifestPath);
+    assert.equal(manifest.files.length, manifest.count);
+    let totalBytes = 0;
+    for (const entry of manifest.files) {
+      const content = fs.readFileSync(path.join(manifestRoot, entry.path));
+      totalBytes += content.length;
+      assert.equal(content.length, entry.bytes, entry.path);
+      assert.equal(
+        crypto.createHash('sha256').update(content).digest('hex'),
+        entry.sha256,
+        entry.path,
+      );
+    }
+    assert.equal(totalBytes, manifest.totalBytes);
+  }
+});
+
+test('stable action slots are source-hash-bound and embedded without runtime discovery', () => {
+  for (const [screenId, screen] of Object.entries(screenRegistry.SCREENS)) {
+    const stableMap = runtimeAssets.RUNTIME_SCREEN_ACTION_SLOTS[screenId];
+    assert.ok(stableMap, screenId);
+    assert.equal(stableMap.sourceBundlePath, screen.asset.sourceBundlePath);
+    assert.equal(
+      stableMap.sourceSha256,
+      runtimeAssets.RUNTIME_SCREEN_SOURCE_SHA256[screen.asset.sourceBundlePath],
+    );
+    for (const slot of stableMap.slots) {
+      assert.match(
+        runtimeAssets.RUNTIME_SCREEN_HTML[screen.asset.sourceBundlePath],
+        new RegExp(`data-veyviz-action-slot="${slot.slot}"`),
+      );
+    }
+  }
+
+  const hostSource = fs.readFileSync(path.join(currentDir, 'screenHost.ts'), 'utf8');
+  const navigationBridge = hostSource.slice(
+    hostSource.indexOf('export function buildNavigationBridgeScript'),
+    hostSource.indexOf('export function buildScreenStateBridgeScript'),
+  );
+  assert.match(navigationBridge, /RUNTIME_SCREEN_ACTION_SLOTS/);
+  assert.doesNotMatch(navigationBridge, /actionFromText|querySelectorAll|innerText|textContent/);
+  assert.doesNotMatch(
+    hostSource,
+    /EXPO_PUBLIC_STITCH_ASSET_BASE_URL|localhost:3000|return \{ uri:/,
+  );
+});
+
+test('Expo branding uses approved source assets with theme-correct contain semantics', () => {
+  const mobileRoot = path.resolve(currentDir, '..', '..');
+  const appConfig = JSON.parse(fs.readFileSync(path.join(mobileRoot, 'app.json'), 'utf8')).expo;
+  assert.equal(appConfig.icon, './assets/branding/app-icon.png');
+  assert.equal(appConfig.splash.image, './assets/branding/splash-dark.png');
+  assert.equal(appConfig.splash.resizeMode, 'contain');
+  assert.equal(
+    appConfig.android.adaptiveIcon.foregroundImage,
+    './assets/branding/adaptive-icon-light.png',
+  );
+  assert.ok(appConfig.plugins.includes('@config-plugins/react-native-webrtc'));
+  assert.ok(appConfig.plugins.includes('./plugins/withAndroidSecurity.js'));
+  const notificationsPlugin = appConfig.plugins.find(
+    (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-notifications',
+  );
+  assert.deepEqual(notificationsPlugin, [
+    'expo-notifications',
+    {
+      icon: './assets/branding/notification-icon.png',
+      color: '#4D9EFF',
+    },
+  ]);
+
+  const brandingRoot = path.join(mobileRoot, 'assets', 'branding');
+  const pairs = [
+    ['adaptive-icon-light.png', 'source/veyviz-icon-light-512.png'],
+    ['splash-dark.png', 'source/veyviz-icon-dark-512.png'],
+  ];
+  for (const [runtimeAsset, approvedSource] of pairs) {
+    assert.deepEqual(
+      fs.readFileSync(path.join(brandingRoot, runtimeAsset)),
+      fs.readFileSync(path.join(brandingRoot, approvedSource)),
+    );
+  }
+});
+
+test('mobile entrypoint mounts the native coordinator without a WebView host', () => {
   const appSource = fs.readFileSync(path.resolve(currentDir, '..', '..', 'App.tsx'), 'utf8');
-  assert.doesNotMatch(appSource, /originWhitelist=\{\['\*'\]\}/);
-  assert.match(appSource, /onShouldStartLoadWithRequest/);
-  assert.match(appSource, /mixedContentMode="never"/);
-  assert.match(appSource, /allowFileAccess=\{false\}/);
-  assert.match(appSource, /screenLoadGenerationRef/);
-  assert.match(appSource, /currentScreenLoadRef\.current\?\.generation !== generation/);
-  assert.doesNotMatch(appSource, /resolvePrimaryIdFromScreenState|findStringByKeys/);
-  assert.match(appSource, /resolveSelectionHandle\(alertHandle, 'alert'\)/);
-  assert.match(appSource, /resolveSelectionHandle\(hitHandle, 'lnpr'\)/);
-  const navigationIndex = appSource.indexOf('buildNavigationBridgeScript(screenActions');
-  const stateIndex = appSource.indexOf('buildScreenStateBridgeScript(', navigationIndex);
-  assert.ok(navigationIndex >= 0 && stateIndex > navigationIndex);
+  assert.match(appSource, /import \{ NativeApp \} from '\.\/src\/native\/NativeApp'/);
+  assert.match(appSource, /<SafeAreaProvider>[\s\S]*<SafeAreaView[\s\S]*<NativeApp \/>/);
+  assert.doesNotMatch(appSource, /WebView|react-native-webview|originWhitelist|injectedJavaScript/);
 });

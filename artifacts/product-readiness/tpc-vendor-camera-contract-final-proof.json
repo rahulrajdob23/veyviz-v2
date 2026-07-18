@@ -1,0 +1,94 @@
+{
+  "proofId": "tpc-vendor-camera-contract-final",
+  "date": "2026-07-09",
+  "worktree": "E:/Quadbridge/Veyviz/codex-worktrees/tpc-vendor-camera-contract-final",
+  "branch": "codex/tpc-vendor-camera-contract-final",
+  "recoveryCommit": "a92c2e56",
+  "scope": [
+    "vendor-service-client-contract-docs",
+    "alert-ingest-camera-identity-guardrail",
+    "recording-upload-camera-identity-verification",
+    "watchlist-match-unlinked-evidence-contract"
+  ],
+  "changes": [
+    {
+      "area": "vendor-docs",
+      "summary": "Made preferred camera.id authoritative as topology.cameras[].id and documented short-id fallback only when floor.id equals agentId."
+    },
+    {
+      "area": "stream-analytics-contract",
+      "summary": "Documented tenant_id, agent_id, and camera_id as required stream and analytics payload fields."
+    },
+    {
+      "area": "calibration-rule-contract",
+      "summary": "Documented registryId, cameraId, calibrationVersion, and geometryId/ruleId requirements for calibration readiness and AI-rule events."
+    },
+    {
+      "area": "watchlist-match-contract",
+      "summary": "Documented and tested omitted person id behavior as unlinked alert evidence only, not a counted person match."
+    },
+    {
+      "area": "alerts-ingest",
+      "summary": "Removed bare cameraId alias matching from the local camera cache lookup unless agentId/floor context is present."
+    }
+  ],
+  "canonicalExamples": {
+    "kgf": {
+      "tenantId": "kgf-studio",
+      "canonicalCameraId": "full-screen-cinemas-ground-cam-03",
+      "shortCameraId": "cam-03",
+      "agentId": "full-screen-cinemas-ground"
+    },
+    "pukalakkatt": {
+      "tenantId": "pukalakkatt-builders",
+      "canonicalCameraId": "pukalakkatt-builders-edappally-cam-01",
+      "shortCameraId": "cam-01",
+      "agentId": "pukalakkatt-builders-edappally"
+    }
+  },
+  "verification": [
+    {
+      "command": "node --test tools\\quality\\vendor-bible-contract.test.mjs",
+      "status": "passed",
+      "result": "15/15"
+    },
+    {
+      "command": "node --test tools\\quality\\vendor-return-checklist.test.mjs",
+      "status": "passed",
+      "result": "13/13"
+    },
+    {
+      "command": ".\\node_modules\\.bin\\jest.cmd --runInBand alert-idempotency.spec.ts",
+      "cwd": "services/alerts",
+      "status": "passed",
+      "result": "19/19"
+    },
+    {
+      "command": ".\\node_modules\\.bin\\jest.cmd --runInBand watchlist.store.spec.ts",
+      "cwd": "services/watchlist",
+      "status": "passed",
+      "result": "20/20"
+    },
+    {
+      "command": ".\\node_modules\\.bin\\jest.cmd --runInBand media.service.spec.ts -t \"recording upload|short camera id\"",
+      "cwd": "services/api-gateway",
+      "status": "passed",
+      "result": "3 selected tests passed"
+    }
+  ],
+  "knownLocalTestNotes": [
+    "Direct Jest runs emit existing ts-jest warnings for linked workspace dist/*.js files while allowJs is disabled.",
+    "Initial pnpm --filter @veyviz/alerts test invocation was blocked by pnpm ignored-build approval policy before tests ran; no generated pnpm-workspace allowBuilds stub remains in the final diff."
+  ],
+  "deploymentImpact": "none",
+  "rollbackImpact": "revert this lane commit to restore previous docs and bare short-id local-cache alert lookup behavior",
+  "forbiddenActionsPerformed": {
+    "deploy": false,
+    "terraformApply": false,
+    "helmUpgradeOrInstall": false,
+    "cloudBuildSubmit": false,
+    "kubectlMutation": false,
+    "dockerBuildOrPush": false,
+    "secretsPrinted": false
+  }
+}

@@ -289,6 +289,7 @@ async function postRecognitionWithClientCert(input: {
   });
   writeFileSync(responsePath, result.body, 'utf8');
   expect(String(result.statusCode), result.body.slice(0, 500)).toMatch(/^2\d\d$/);
+  return result.body ? (JSON.parse(result.body) as Record<string, unknown>) : {};
 }
 
 test.describe('production service-client LNPR ingest proof', () => {
@@ -435,12 +436,17 @@ test.describe('production service-client LNPR ingest proof', () => {
       const ingestUrl = `${INGEST_BASE}/ingest-api/api/lpr/recognitions`;
 
       await expectIngestRejectsWithoutClientCert(payloadPath, ingestUrl);
-      await postRecognitionWithClientCert({
+      const ingestResponse = await postRecognitionWithClientCert({
         certPath,
         keyPath,
         payloadPath,
         ingestUrl,
       });
+      const materialized = unwrapRecord<Record<string, unknown>>(ingestResponse.materialized);
+      expect(
+        materialized.materialized,
+        `native LPR accepted but did not materialize recognition: ${JSON.stringify(materialized)}`,
+      ).toBe(true);
 
       await expect
         .poll(

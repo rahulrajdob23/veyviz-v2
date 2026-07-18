@@ -5,6 +5,33 @@ import { applyRuntimeConfigPlan, type RuntimeConfigTargetApplyObserver } from '.
 import type { RuntimeConfigKubernetesClient } from './k8s-client';
 import type { RuntimeConfigTopologySource } from './topology-source';
 import type { RuntimeConfigControllerConfig, RuntimeConfigRenderPlan } from './types';
+import type {
+  RuntimeConfigMode,
+  RuntimeConfigRequest,
+  RuntimeConfigTarget,
+} from '@veyviz/runtime-config';
+import { isKubernetesConflict } from './k8s/client';
+import { randomUUID } from 'node:crypto';
+import type {
+  CameraStreamPolicyRecord,
+  CameraStreamPolicyWrite,
+  RuntimeConfigAuthorityStore,
+  RuntimeConfigSnapshotEnvelope,
+} from './authority-store';
+import type { CameraStreamPolicyPublisher } from './stream-policy-owner';
+
+const AUTHORITY_BOOTSTRAP_ACTION = 'runtime-config-controller.bootstrap';
+const AUTHORITY_BOOTSTRAP_REQUEST_ID = 'runtime-config-controller.bootstrap.v1';
+const AUTHORITY_BOOTSTRAP_TARGETS: RuntimeConfigTarget[] = ['acl', 'processor', 'transcoder'];
+const AUTHORITY_BOOTSTRAP_EXPANSION_ACTION = 'runtime-config-controller.bootstrap.targets.v2';
+const AUTHORITY_BOOTSTRAP_EXPANSION_REQUEST_ID = 'runtime-config-controller.bootstrap.targets.v2';
+
+export interface RuntimeConfigOwnerRefreshRequest {
+  targets: RuntimeConfigTarget[];
+  action: string;
+  mode?: RuntimeConfigMode;
+  requestId?: string;
+}
 
 export class RuntimeConfigController {
   private lastStatus: RuntimeConfigRenderPlan['status'] | null = null;
@@ -14,34 +41,158 @@ export class RuntimeConfigController {
     private readonly topology: RuntimeConfigTopologySource,
     private readonly config: RuntimeConfigControllerConfig,
     private readonly applyObserver?: RuntimeConfigTargetApplyObserver,
+    private readonly authority?: RuntimeConfigAuthorityStore,
+    private readonly streamPolicyPublisher?: CameraStreamPolicyPublisher,
   ) {}
 
   getLastStatus(): RuntimeConfigRenderPlan['status'] | null {
     return this.lastStatus;
   }
 
+  async requestRefresh({
+    targets,
+    action,
+    mode = 'enforce',
+    requestId,
+  }: RuntimeConfigOwnerRefreshRequest): Promise<RuntimeConfigRequest> {
+    if (this.authority) {
+      const request = await this.authority.requestRefresh({
+        targets: normalizeTargets(targets),
+        action: normalizeActions([action])[0],
+        mode,
+        requestId: requestId ?? randomUUID(),
+      });
+      await this.writeRequestMirror(request);
+      return request;
+    }
+
+    const maxAttempts = 3;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      const current = await this.kubernetes.readRequestConfigMap();
+      const parsed = current ? parseRuntimeConfigRequestConfigMap(current) : null;
+      const previous = parsed?.ok ? parsed.request : null;
+      const request: RuntimeConfigRequest = {
+        generation: (previous?.generation ?? 0) + 1,
+        targets: normalizeTargets([...(previous?.targets ?? []), ...targets]),
+        requestedAt: new Date().toISOString(),
+        requestedByActions: normalizeActions([...(previous?.requestedByActions ?? []), action]),
+        mode,
+      };
+
+      try {
+        await this.kubernetes.writeRequestConfigMap({
+          name: 'runtime-config-request',
+          metadata: {
+            name: 'runtime-config-request',
+          },
+          data: {
+            'request.json': `${JSON.stringify(request, null, 2)}\n`,
+          },
+        });
+        return request;
+      } catch (error) {
+        if (!isKubernetesConflict(error) || attempt === maxAttempts) throw error;
+      }
+    }
+
+    throw new Error('runtime-config request update exhausted retries');
+  }
+
+  async publishTopologySnapshot(input: RuntimeConfigSnapshotEnvelope) {
+    if (!this.authority) throw new Error('runtime_config_authority_store_not_configured');
+    return this.authority.publishSnapshot(input);
+  }
+
+  async setCameraStreamPolicy(input: CameraStreamPolicyWrite) {
+    if (!this.authority) throw new Error('runtime_config_authority_store_not_configured');
+    if (!this.streamPolicyPublisher)
+      throw new Error('runtime_config_stream_policy_publisher_missing');
+    const record = await this.authority.setCameraStreamPolicy(input);
+    await this.publishStreamPolicyRecord(record);
+    void this.requestRefresh({
+      targets: ['processor', 'transcoder'],
+      action: 'cameras.stream-policy.set',
+      requestId: `${record.tenantId}:${record.cameraRecordId}:${record.version}`,
+    }).catch(() => undefined);
+    return record;
+  }
+
+  async retryPendingCameraStreamPolicies(limit = 25): Promise<void> {
+    if (!this.authority || !this.streamPolicyPublisher) return;
+    for (const record of await this.authority.listPendingStreamPolicies(limit)) {
+      await this.publishStreamPolicyRecord(record);
+    }
+  }
+
+  async getAuthoritativeStatus() {
+    return this.authority ? this.authority.getStatus() : this.lastStatus;
+  }
+
+  async getAuthoritativeRequest() {
+    return this.authority ? this.authority.getRequest() : null;
+  }
+
+  private async writeRequestMirror(request: RuntimeConfigRequest): Promise<void> {
+    await this.kubernetes.writeRequestConfigMap({
+      name: 'runtime-config-request',
+      metadata: { name: 'runtime-config-request' },
+      data: { 'request.json': `${JSON.stringify(request, null, 2)}\n` },
+    });
+  }
+
   private async writeStatus(status: RuntimeConfigRenderPlan['status']): Promise<void> {
     this.lastStatus = status;
+    await this.authority?.recordStatus(status);
     await this.kubernetes.writeStatusConfigMap(buildStatusConfigMap(status));
   }
 
   async reconcileOnce(): Promise<RuntimeConfigRenderPlan | null> {
-    const requestConfigMap = await this.kubernetes.readRequestConfigMap();
-    if (!requestConfigMap) {
-      return null;
+    let authoritativeRequest = await this.authority?.getRequest();
+    if (
+      this.authority &&
+      authoritativeRequest &&
+      isLegacyAuthorityBootstrap(authoritativeRequest)
+    ) {
+      authoritativeRequest = await this.requestRefresh({
+        targets: AUTHORITY_BOOTSTRAP_TARGETS,
+        action: AUTHORITY_BOOTSTRAP_EXPANSION_ACTION,
+        mode: 'enforce',
+        requestId: AUTHORITY_BOOTSTRAP_EXPANSION_REQUEST_ID,
+      });
     }
-
-    const parsed = parseRuntimeConfigRequestConfigMap(requestConfigMap);
-    if (!parsed.ok) {
-      await this.writeStatus(parsed.status);
-      return null;
+    let request: RuntimeConfigRequest;
+    if (authoritativeRequest) {
+      request = authoritativeRequest;
+    } else if (this.authority) {
+      request = await this.requestRefresh({
+        targets: AUTHORITY_BOOTSTRAP_TARGETS,
+        action: AUTHORITY_BOOTSTRAP_ACTION,
+        mode: 'enforce',
+        requestId: AUTHORITY_BOOTSTRAP_REQUEST_ID,
+      });
+    } else {
+      const requestConfigMap = await this.kubernetes.readRequestConfigMap();
+      if (!requestConfigMap) return null;
+      const parsed = parseRuntimeConfigRequestConfigMap(requestConfigMap);
+      if (!parsed.ok) {
+        await this.writeStatus(parsed.status);
+        return null;
+      }
+      request = parsed.request;
     }
 
     let plan: RuntimeConfigRenderPlan;
     try {
-      const topology = await this.topology.loadSnapshot();
+      let topology;
+      try {
+        topology = await this.topology.loadSnapshot();
+      } catch (error) {
+        if (!isEmptyAuthorityBootstrap(request, error)) throw error;
+        topology = { devices: [], agentBindings: [], cameraBindings: [], cameras: [] };
+      }
       plan = planRuntimeConfigRender({
-        request: parsed.request,
+        request,
         topology,
         controllerVersion: this.config.controllerVersion,
         renderOptions: this.config.renderOptions,
@@ -50,9 +201,9 @@ export class RuntimeConfigController {
       const message = error instanceof Error ? error.message : String(error);
       await this.writeStatus(
         buildDegradedStatus({
-          observedGeneration: parsed.request.generation,
-          mode: parsed.request.mode,
-          targets: parsed.request.targets,
+          observedGeneration: request.generation,
+          mode: request.mode,
+          targets: request.targets,
           reason: 'RenderFailed',
           message,
         }),
@@ -69,4 +220,52 @@ export class RuntimeConfigController {
     await this.writeStatus(plan.status);
     return plan;
   }
+
+  private async publishStreamPolicyRecord(record: CameraStreamPolicyRecord): Promise<void> {
+    try {
+      await this.streamPolicyPublisher!.publish(record);
+      await this.authority!.markStreamPolicyPublished(record);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      await this.authority!.markStreamPolicyFailed(record, reason);
+    }
+  }
+}
+
+function isEmptyAuthorityBootstrap(request: RuntimeConfigRequest, error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  const allowedActions = new Set([
+    AUTHORITY_BOOTSTRAP_ACTION,
+    AUTHORITY_BOOTSTRAP_EXPANSION_ACTION,
+  ]);
+  return (
+    (request.generation === 1 || request.generation === 2) &&
+    request.mode === 'enforce' &&
+    request.targets.length === AUTHORITY_BOOTSTRAP_TARGETS.length &&
+    AUTHORITY_BOOTSTRAP_TARGETS.every((target) => request.targets.includes(target)) &&
+    request.requestedByActions.includes(AUTHORITY_BOOTSTRAP_ACTION) &&
+    request.requestedByActions.every((action) => allowedActions.has(action)) &&
+    message === 'runtime_config_authority_snapshot_missing'
+  );
+}
+
+function isLegacyAuthorityBootstrap(request: RuntimeConfigRequest): boolean {
+  return (
+    request.generation === 1 &&
+    request.mode === 'enforce' &&
+    request.targets.length === 1 &&
+    request.targets[0] === 'acl' &&
+    request.requestedByActions.length === 1 &&
+    request.requestedByActions[0] === AUTHORITY_BOOTSTRAP_ACTION
+  );
+}
+
+function normalizeTargets(targets: RuntimeConfigTarget[]): RuntimeConfigTarget[] {
+  const valid = new Set<RuntimeConfigTarget>(['acl', 'processor', 'transcoder']);
+  return Array.from(new Set(targets.filter((target) => valid.has(target))));
+}
+
+function normalizeActions(actions: string[]): string[] {
+  const normalized = Array.from(new Set(actions.map((action) => action.trim()).filter(Boolean)));
+  return normalized.length ? normalized : ['unknown'];
 }

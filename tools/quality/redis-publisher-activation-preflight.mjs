@@ -178,9 +178,7 @@ function mergeEvidenceFile(options, evidenceFile) {
       options.externalConnectivityProof = parsed.externalConnectivityProof;
     }
   }
-  options.externalConnectivityProofInputErrors.push(
-    ...parsed.externalConnectivityProofInputErrors,
-  );
+  options.externalConnectivityProofInputErrors.push(...parsed.externalConnectivityProofInputErrors);
 }
 
 export function parseRedisPublisherEvidenceFile(rawJson, sourceLabel = '--evidence-file') {
@@ -259,10 +257,7 @@ export function parseRedisPublisherEvidenceFile(rawJson, sourceLabel = '--eviden
     parsed.tenantIsolationCanaryRequirementRefs;
   if (rawRequirements !== undefined) {
     const entries = Array.isArray(rawRequirements)
-      ? rawRequirements.map((entry) => [
-        typeof entry === 'string' ? entry : entry?.id,
-        entry,
-      ])
+      ? rawRequirements.map((entry) => [typeof entry === 'string' ? entry : entry?.id, entry])
       : rawRequirements && typeof rawRequirements === 'object'
         ? Object.entries(rawRequirements)
         : null;
@@ -287,13 +282,14 @@ export function parseRedisPublisherEvidenceFile(rawJson, sourceLabel = '--eviden
           continue;
         }
         seen.add(id);
-        const value = rawValue && typeof rawValue === 'object' && !Array.isArray(rawValue)
-          ? rawValue
-          : {};
+        const value =
+          rawValue && typeof rawValue === 'object' && !Array.isArray(rawValue) ? rawValue : {};
         tenantIsolationCanaryRequirements.push({
           id,
           name: String(value.name || id).trim(),
-          evidence: String(value.evidence || value.purpose || `Evidence reference for ${id}`).trim(),
+          evidence: String(
+            value.evidence || value.purpose || `Evidence reference for ${id}`,
+          ).trim(),
         });
       }
     }
@@ -873,7 +869,7 @@ export function parseRedisPublisherSecretProviderSummary(manifestText) {
   const documents = yaml.loadAll(String(manifestText || ''));
   const bridgeProvider = secretProviderClassDocument(
     documents,
-    'redis-publisher-bridge-secret-manager-placeholder',
+    'redis-publisher-bridge-secret-manager-owner-v2',
   );
   const gatewayProvider = secretProviderClassDocument(
     documents,
@@ -1652,14 +1648,11 @@ function buildActivationDependencySummary(snapshot) {
   const secretVersionsReady = missingSecretVersions.length === 0;
   const workloadIdentityReady = missingGsaEmails.length === 0;
   const gatewayPkiReady = missingPkiKeys.length === 0;
-  const tailnetProxyRequired = Boolean(
-    snapshot.helmValues?.redisPublisherGatewayTailscaleEnabled,
-  );
-  const tailnetProxyReady = !tailnetProxyRequired || Boolean(snapshot.workloads?.tailnetService?.ready);
+  const tailnetProxyRequired = Boolean(snapshot.helmValues?.redisPublisherGatewayTailscaleEnabled);
+  const tailnetProxyReady =
+    !tailnetProxyRequired || Boolean(snapshot.workloads?.tailnetService?.ready);
   const tailscaleReady = Boolean(
-    snapshot.tailscale?.namespaceExists &&
-      snapshot.tailscale?.operatorReady &&
-      tailnetProxyReady,
+    snapshot.tailscale?.namespaceExists && snapshot.tailscale?.operatorReady && tailnetProxyReady,
   );
   const runtimeFlagsReady = disabledRuntimeFlags.length === 0;
 
@@ -1880,7 +1873,9 @@ function hasUnsafeEvidenceShape(value) {
 }
 
 export function isSafeConnectivityArtifactRef(artifact) {
-  const normalized = String(artifact || '').trim().replace(/\\/gu, '/');
+  const normalized = String(artifact || '')
+    .trim()
+    .replace(/\\/gu, '/');
   if (!normalized || hasUnsafeEvidenceShape(normalized)) return false;
   if (/^(evidence|https|gs|jira|linear):\/\//iu.test(normalized)) return true;
   if (/^[A-Z][A-Z0-9]+-\d+$/u.test(normalized)) return true;
@@ -1985,7 +1980,8 @@ function buildTenantIsolationCanarySummary(
     unknownEvidenceRefs,
     canaryEvidenceInputErrors,
     requiredCanaries,
-    requirementSource: requirementSource === REQUIRED_TENANT_ISOLATION_CANARIES ? 'default' : 'evidence-file',
+    requirementSource:
+      requirementSource === REQUIRED_TENANT_ISOLATION_CANARIES ? 'default' : 'evidence-file',
     credentialReleaseAllowedAfterCanaries: readyToRecord && evidenceReady,
   };
 }

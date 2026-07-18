@@ -12,38 +12,19 @@ import { CameraCalibrationFramesService } from '../services/camera-calibration-f
 import { CameraCalibrationReadinessService } from '../services/camera-calibration-readiness.service';
 import { AiRuleCriteriaService } from '../services/ai-rule-criteria.service';
 import { FeaturesService } from '../services/features.service';
-import { DashboardService } from '../services/dashboard.service';
-import { LiveStateService } from '../services/live-state.service';
-import { OccupancyService } from '../services/occupancy.service';
-import { RealtimeWsService } from '../ws/realtime-ws.service';
 import { AiCameraRegistryService } from '../services/ai-camera-registry.service';
-import { IamService } from '../services/iam.service';
-import { SessionRevocationsService } from '../services/session-revocations.service';
+import { IamAuthorizationClient } from '../services/iam-authorization.client';
 import { TopologySyncService } from '../services/topology-sync.service';
 import { TopologySyncOutboxService } from '../services/topology-sync-outbox.service';
-import { RedisPublisherAccessDomainController } from '../domains/topology/redis-publisher-access.controller';
-import { RedisPublisherAccessService } from '../services/redis-publisher-access.service';
 import { DayOneTopologyBootstrapService } from '../services/day-one-topology-bootstrap';
 import { TopologyHealthController } from '../health/topology-health.controller';
-import { DeviceIdentityBoundaryModule } from './device-identity-boundary.module';
-import { LegalBoundaryModule } from './legal-boundary.module';
 import { PolicyAuditBoundaryModule } from './policy-audit-boundary.module';
 import { RuntimeConfigBoundaryModule } from './runtime-config-boundary.module';
-import { MobileSessionsService } from '../services/mobile-sessions.service';
+import { TopologyReferenceValidationService } from '../services/topology-reference-validation.service';
 
 @Module({
-  imports: [
-    ...DOMAIN_BASE_IMPORTS,
-    LegalBoundaryModule,
-    PolicyAuditBoundaryModule,
-    DeviceIdentityBoundaryModule,
-    RuntimeConfigBoundaryModule,
-  ],
-  controllers: [
-    TopologyDomainController,
-    RedisPublisherAccessDomainController,
-    TopologyHealthController,
-  ],
+  imports: [...DOMAIN_BASE_IMPORTS, PolicyAuditBoundaryModule, RuntimeConfigBoundaryModule],
+  controllers: [TopologyDomainController, TopologyHealthController],
   providers: [
     AgentsService,
     CamerasService,
@@ -55,18 +36,12 @@ import { MobileSessionsService } from '../services/mobile-sessions.service';
     CameraCalibrationReadinessService,
     AiRuleCriteriaService,
     FeaturesService,
-    DashboardService,
-    LiveStateService,
-    OccupancyService,
-    RealtimeWsService,
     AiCameraRegistryService,
-    IamService,
-    SessionRevocationsService,
+    IamAuthorizationClient,
     TopologySyncService,
     TopologySyncOutboxService,
-    RedisPublisherAccessService,
-    MobileSessionsService,
     DayOneTopologyBootstrapService,
+    TopologyReferenceValidationService,
     TopologyDomainService,
   ],
 })

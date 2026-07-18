@@ -151,6 +151,14 @@ export const AiRuleQueueCriteriaSchema = AiRuleCriteriaIdentitySchema.extend({
     .default('count_latest'),
 }).strict();
 
+export const AiRuleCountCriteriaSchema = AiRuleCriteriaIdentitySchema.extend({
+  intent: z.literal('count_zone'),
+  objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
+  countBehavior: z
+    .literal(CameraCalibrationRuleCountBehaviorSchema.Enum.count_latest)
+    .default('count_latest'),
+}).strict();
+
 export const AiRuleDwellCriteriaSchema = AiRuleCriteriaIdentitySchema.extend({
   intent: z.literal('dwell_zone'),
   objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
@@ -191,6 +199,7 @@ export const AiRuleLprGateCriteriaSchema = AiRuleLprGateCriteriaBaseSchema;
 
 export const AiRuleCriteriaSchema = z.union([
   AiRuleQueueCriteriaSchema,
+  AiRuleCountCriteriaSchema,
   AiRuleDwellCriteriaSchema,
   AiRuleRestrictedCriteriaSchema,
   AiRuleLprGateCriteriaSchema,
@@ -201,6 +210,7 @@ export type AiRuleCriteriaSeverity = z.infer<typeof AiRuleCriteriaSeveritySchema
 export type AiRuleScheduleWindow = z.infer<typeof AiRuleScheduleWindowSchema>;
 export type AiRuleSchedule = z.infer<typeof AiRuleScheduleSchema>;
 export type AiRuleQueueCriteria = z.infer<typeof AiRuleQueueCriteriaSchema>;
+export type AiRuleCountCriteria = z.infer<typeof AiRuleCountCriteriaSchema>;
 export type AiRuleDwellCriteria = z.infer<typeof AiRuleDwellCriteriaSchema>;
 export type AiRuleRestrictedCriteria = z.infer<typeof AiRuleRestrictedCriteriaSchema>;
 export type AiRuleLprGateCriteria = z.infer<typeof AiRuleLprGateCriteriaSchema>;

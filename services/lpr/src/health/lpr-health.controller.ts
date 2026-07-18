@@ -1,5 +1,6 @@
-import { Controller, Get, Optional } from '@nestjs/common';
-import { MessagePattern } from '@nestjs/microservices';
+import { Controller, Get, Headers, Optional, UnauthorizedException } from '@nestjs/common';
+import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
+import { timingSafeEqual } from 'node:crypto';
 import {
   HEALTH_DEEP_COMMAND,
   HEALTH_LIVE_COMMAND,
@@ -24,6 +25,7 @@ const LPR_READ_MODEL_SYNTHETIC_REBUILD_PROOF_COMMAND = 'lpr.read-model.rebuild.s
 const LPR_WORKFLOW_DISPATCHER_RUN_ONCE_PROOF_COMMAND = 'lpr.workflow.dispatcher.run-once';
 const LPR_WORKFLOW_REPLAY_FAILED_PROOF_COMMAND = 'lpr.workflow.replay-failed';
 const LPR_READ_MODEL_REBUILD_PROOF_COMMAND = 'lpr.read-model.rebuild';
+export const LPR_METRICS_COMMAND = 'lpr.observability.metrics';
 
 @Controller()
 export class LprHealthController {
@@ -103,7 +105,22 @@ export class LprHealthController {
   }
 
   @Get('/observability/metrics')
-  async metrics(): Promise<string> {
+  async metrics(@Headers('x-internal-token') internalToken?: string): Promise<string> {
+    if (!this.metricsTokenMatches(internalToken)) {
+      throw new UnauthorizedException('metrics access denied');
+    }
+    return this.renderMetrics();
+  }
+
+  @MessagePattern({ cmd: LPR_METRICS_COMMAND })
+  async metricsRpc(@Payload() payload: { internalToken?: string } = {}): Promise<string> {
+    if (!this.metricsTokenMatches(payload.internalToken)) {
+      throw new RpcException('metrics access denied');
+    }
+    return this.renderMetrics();
+  }
+
+  private async renderMetrics(): Promise<string> {
     const summary = await this.workflowStore?.readRuntimeHealth();
     const statusCounts = summary?.statusCounts ?? {
       pending: 0,
@@ -129,6 +146,16 @@ export class LprHealthController {
       `lpr_read_model_projection_rows{service="lpr-service"} ${projectionCount}`,
       '',
     ].join('\n');
+  }
+
+  private metricsTokenMatches(provided: string | undefined) {
+    const expected = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!provided || !expected) return false;
+    const providedBytes = Buffer.from(provided.trim());
+    const expectedBytes = Buffer.from(expected);
+    return (
+      providedBytes.length === expectedBytes.length && timingSafeEqual(providedBytes, expectedBytes)
+    );
   }
   @MessagePattern({ cmd: LPR_WORKFLOW_SYNTHETIC_PROOF_COMMAND })
   async syntheticDispatcherProof(): Promise<HealthResponse> {

@@ -6,17 +6,36 @@ import { RecordingsService } from '../services/recordings.service';
 import { StorageService } from '../services/storage.service';
 import { VaultService } from '../services/vault.service';
 import { RecordingsHealthController } from '../health/recordings-health.controller';
-import { RecordingExportWorkerService } from '../workers/recording-export-worker.service';
+import { RecordingsMediaOwnerController } from '../domains/media-owner.controller';
+import { RecordingsMediaOwnerService } from '../services/media-owner.service';
+import { RecordingExportJobsService } from '../services/recording-export-jobs.service';
+import { RecordingExportsController } from '../domains/recording-exports/recording-exports.controller';
+import { RecordingExportsDomainService } from '../domains/recording-exports/recording-exports.service';
+import { RecordingExportWorker } from '../services/recording-export.worker';
+import {
+  RecordingExportInternalHttpController,
+  RecordingExportInternalHttpGuard,
+} from '../domains/recording-exports/recording-export-internal-http.controller';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
-  controllers: [RecordingsDomainController, RecordingsHealthController],
+  controllers: [
+    RecordingsDomainController,
+    RecordingsHealthController,
+    RecordingsMediaOwnerController,
+    RecordingExportsController,
+    RecordingExportInternalHttpController,
+  ],
   providers: [
     StorageService,
     VaultService,
     RecordingsService,
     RecordingsDomainService,
-    RecordingExportWorkerService,
+    RecordingsMediaOwnerService,
+    RecordingExportJobsService,
+    RecordingExportsDomainService,
+    RecordingExportWorker,
+    RecordingExportInternalHttpGuard,
   ],
 })
 export class RecordingsModule {}

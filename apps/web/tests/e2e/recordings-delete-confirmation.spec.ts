@@ -4,9 +4,11 @@ import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
 test.describe('recordings destructive actions', () => {
   test('requires typed confirmation before deleting a recording segment', async ({ page }) => {
     await seedLocalSession(page.context(), 'admin');
+    await page.setViewportSize({ width: 1440, height: 1000 });
 
     const deleteRequests: string[] = [];
     const mediaRequests: string[] = [];
+    const thumbnailRequests: string[] = [];
     const signedUrlRequests: string[] = [];
 
     await page.route('**/web-api/agents?limit=200', async (route) => {
@@ -16,6 +18,20 @@ test.describe('recordings destructive actions', () => {
         body: JSON.stringify({
           data: [{ id: 'ground-floor', name: 'Ground floor', lastSeen: Date.now() }],
         }),
+      });
+    });
+    await page.route('**/web-api/sites', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [{ id: 'kgf-studio', name: 'Kgf Studio' }] }),
+      });
+    });
+    await page.route('**/web-api/live/cameras', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
       });
     });
     await page.route('**/web-api/zones', async (route) => {
@@ -53,6 +69,20 @@ test.describe('recordings destructive actions', () => {
         status: 500,
         contentType: 'application/json',
         body: JSON.stringify({ error: 'signed URL endpoint must not be used by the UI' }),
+      });
+    });
+    await page.route('**/web-api/media/recordings/recording-1/thumbnail', async (route) => {
+      thumbnailRequests.push(route.request().url());
+      await route.fulfill({
+        status: 200,
+        contentType: 'image/jpeg',
+        headers: {
+          'cache-control': 'private, no-store',
+          'content-disposition': 'inline; filename="thumbnail.jpg"',
+          'referrer-policy': 'no-referrer',
+          'x-content-type-options': 'nosniff',
+        },
+        body: Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2w==', 'base64'),
       });
     });
     await page.route('**/web-api/media/recordings/recording-1/clip', async (route) => {
@@ -108,16 +138,25 @@ test.describe('recordings destructive actions', () => {
     await expect(page.getByText('Corridor - Camera 01')).toBeVisible();
     await expect(page.getByText('Corridoor')).toHaveCount(0);
     await expect(page.getByText('full-screen-cinemas-ground-cam-01')).toHaveCount(0);
+    await expect(page.getByLabel('Recording thumbnail')).toBeVisible();
+    await expect.poll(() => thumbnailRequests.length).toBeGreaterThan(0);
+    const recordingCard = page.getByRole('button', { name: /Open recording 0m 10s/i });
+    await expect
+      .poll(async () => (await recordingCard.boundingBox())?.height ?? 0)
+      .toBeGreaterThan(110);
+    expect(mediaRequests).toEqual([]);
 
     await page.locator('#recordings-camera').click();
     await expect(page.getByRole('option', { name: 'Corridor - Camera 01' })).toBeVisible();
     await expect(page.getByText('cam-05')).toHaveCount(0);
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: /Recording 0m 10s/i }).click();
-    await expect(page.getByRole('dialog', { name: /Recording segment/i })).toBeVisible();
+    await page.getByRole('button', { name: /Open recording 0m 10s/i }).focus();
+    await page.keyboard.press('Enter');
+    const recordingDialog = page.getByRole('dialog', { name: /Recording segment/i });
+    await expect(recordingDialog).toBeVisible();
     await expect(page.getByRole('link', { name: /Send to Forensics/i })).toBeVisible();
-    await expect(page.locator('video')).toHaveAttribute(
+    await expect(recordingDialog.locator('video')).toHaveAttribute(
       'src',
       /\/web-api\/media\/recordings\/recording-1\/clip/,
     );

@@ -3,11 +3,13 @@ Generated from AGENTS.human.md. Do not edit directly.
 # AGENTS
 
 ## Shared Rules
+
 - `AGENTS.md` is the canonical repo-root rules file that Codex reads automatically.
 - `AGENTS.human.md` is the only human-edited source of truth for stable guidance.
 - Keep changing task state out of `AGENTS.md`.
 
 ## Resume State
+
 - Before work, read:
   - `context/PROJECT.md`
   - `context/CURRENT_TASK.md`
@@ -17,6 +19,7 @@ Generated from AGENTS.human.md. Do not edit directly.
 - Store long logs in `logs/` or `artifacts/`, then reference them from `context/CURRENT_TASK.md`.
 
 ## Caveman Startup
+
 - Global `AGENTS.md` can add instructions, but it cannot run commands or auto-start Caveman.
 - If you want Caveman in every repo, use global Codex hook/config files under `~/.codex`, not global `AGENTS.md`.
 - If you want Caveman only in this repo, use this repo's `.codex/config.toml` and `.codex/hooks.json`.
@@ -28,6 +31,7 @@ Generated from AGENTS.human.md. Do not edit directly.
 - Windows caveat: Caveman documents Codex hooks as currently disabled on Windows, so repo/global hook wiring may still require manual `$caveman`.
 
 ## File Map
+
 - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\AGENTS.md`
   - Canonical repo instructions that Codex reads automatically in this repo.
 - `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\AGENTS.human.md`
@@ -46,45 +50,50 @@ Generated from AGENTS.human.md. Do not edit directly.
   - Personal plugin marketplace file if you install local plugins manually.
 
 ## Repo Defaults
+
 - When the user says `deploy`, `release`, `ship`, `roll out`, `smoke test`, or `deploy and test`, use the `deploy-test` skill at [`.agents/skills/deploy-test/SKILL.md`](./.agents/skills/deploy-test/SKILL.md).
 - Read this file first, then follow the repo's actual deployment docs and scripts instead of inventing commands.
-- Prefer the narrowest safe rollout. Restart only the affected services when `TARGET_SERVICES` can be scoped.
-- Prefer explicit project, zone, and VM flags in live deploy commands so the target is unambiguous in logs and handoff notes.
+- Prefer the narrowest safe rollout and build only affected first-party images.
+- Production deployment and runtime mutation use Cloud Build, Terraform, and Helm only.
+- Prefer explicit project, cluster, namespace, backend, and values flags so the target is unambiguous in logs and handoff notes.
 
 ## Environments
 
 ### Local VM profile
+
 - Purpose: local Docker Compose validation that mirrors the hardened VM runtime.
 - Environment file: [`.env.local.vm`](./.env.local.vm)
 - Compose file: [`docker-compose.vm.yml`](./docker-compose.vm.yml)
 - Primary guide: [`docs/local-end-to-end-product-test-runbook.md`](./docs/local-end-to-end-product-test-runbook.md)
 - One-command verification: `pnpm run release:docker:verify`
 
-### GCP VM production profile
-- Purpose: deploy to the shared GCP VM running the Compose stack.
-- Deployment guide: [`deploy-vm.md`](./deploy-vm.md)
-- Transfer script: [`vm-setup/deploy-code.ps1`](./vm-setup/deploy-code.ps1)
-- Remote startup script: [`vm-setup/start-stack.sh`](./vm-setup/start-stack.sh)
-- Default project: `veyviz-phase-3`
-- Default zone: `asia-south1-b`
-- Default VM: `veyviz-hub-vm-b`
-- Remote repo path on the VM: `~/veyviz-hub`
-- Do not push [`.env.vm`](./.env.vm) unless the user explicitly asks to change deployed runtime configuration.
+### GKE production profile
+
+- Project: `veyviz-product`
+- Cluster: `veyviz-product-gke-asia-south1`
+- Namespace and Helm release: `veyviz-product`
+- Terraform backend: `deploy/terraform/envs/prod/backend-veyviz-product.hcl`
+- Terraform inputs: `deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json`
+- Helm values: `deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`
+- Docker Compose and the historical GCP VM are local/legacy mirrors, not production authority.
+- `vevyiz-tenants`, `surveillance-demo-490508`, and `veyviz-phase-3` are not approved production targets.
 
 ## Canonical Commands
 
 ### Local verification
+
 1. Run focused tests for the changed area.
 2. Run `pnpm run release:docker:verify`.
 
-### Production transfer
-1. Copy the repo payload to the VM:
-   - `powershell -File vm-setup/deploy-code.ps1 -PROJECT_ID veyviz-phase-3 -ZONE asia-south1-b -VM_NAME veyviz-hub-vm-b`
-2. Restart only the required services on the VM:
-   - `cmd /c tmp\\ssh-vm.cmd "cd ~/veyviz-hub && TARGET_SERVICES='web' ./vm-setup/start-stack.sh"`
-   - Replace `web` with the minimal affected service list such as `web analytics-service reports-service`.
+### Production rollout
+
+1. Build affected images with Cloud Build and capture Artifact Registry digests.
+2. Validate/plan Terraform against the approved `veyviz-product` backend and inputs.
+3. Deploy the digest-pinned chart with Helm to namespace `veyviz-product`.
+4. Do not use VM file transfer, Compose restart, local Docker push, or direct Kubernetes mutation for production.
 
 ### Production post-deploy verification
+
 1. Runtime and edge smoke:
    - `node tools/quality/runtime-slo-security-check.mjs`
 2. Live auth entry check:
@@ -93,6 +102,7 @@ Generated from AGENTS.human.md. Do not edit directly.
    - `pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium`
 
 Required environment for live verification:
+
 - `E2E_WEB_NO_SERVER=1`
 - `E2E_WEB_BASE_URL=https://app.veyviz.com`
 - `E2E_IGNORE_HTTPS_ERRORS=1`
@@ -103,13 +113,15 @@ Required environment for live verification:
 - Admin and viewer test credentials must come from the operator environment, not from the repo.
 
 ## Guardrails
+
 - Default to local verification when the user says `test`, `validate`, or `smoke` without explicitly asking for a live deployment.
-- Treat production deployment as high impact. Do not change DNS, traffic, Secret Manager contents, VM provisioning, or `.env.vm` unless the user explicitly asks.
+- Treat production deployment as high impact. Do not change DNS, traffic, Secret Manager payloads, or production provisioning unless the user explicitly asks.
 - Do not run destructive Docker cleanup, backup restore, or data backfill commands unless the user explicitly asks.
-- Wait for service convergence after VM restarts. If auth checks fail immediately after restart, inspect for transient Keycloak/web startup races and rerun once the stack is healthy.
+- Wait for deployment convergence after Helm rollouts. If auth checks fail immediately after restart, inspect for transient Keycloak/web startup races and rerun once the stack is healthy.
 - Report the exact services restarted, the URLs checked, the verification commands run, and any residual gaps.
 
 ## Done Means
+
 - The changed area passed relevant local tests.
 - The intended target environment was deployed with the repo's canonical script path.
 - Runtime smoke passed.

@@ -1,8 +1,8 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Lock, Loader2, RefreshCw, Trash2, ChevronRight } from 'lucide-react';
+import { Film, Lock, Loader2, RefreshCw, Trash2, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   useCameras,
@@ -39,7 +39,7 @@ import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { normalizeId } from '@/lib/normalize-id';
 import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
-import { recordingClipUrl } from '@/lib/media-proxy-url';
+import { recordingClipUrl, recordingThumbnailUrl } from '@/lib/media-proxy-url';
 import { type RecordingSegment, type CameraStatus } from '@veyviz/shared';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import {
@@ -961,7 +961,7 @@ function TimelineRow({
         <div className="text-muted-foreground flex items-center gap-2 text-xs">
           <Badge variant="outline">Segments: {segments.length}</Badge>
         </div>
-        <div className="mt-3 flex h-24 items-end gap-2 overflow-x-auto pb-1">
+        <div className="mt-3 flex h-32 items-stretch gap-2 overflow-x-auto pb-1">
           {segments.map((segment) => {
             const labelLower = (segment.label ?? '').toLowerCase();
             const isImportant =
@@ -974,7 +974,7 @@ function TimelineRow({
                 type="button"
                 onClick={() => onSelectSegment(segment)}
                 className={cn(
-                  'border-border/60 hover:bg-primary/20 focus-visible:ring-ring group relative flex-1 rounded-md border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2',
+                  'border-border/60 hover:bg-primary/20 focus-visible:ring-ring group relative flex h-full flex-1 scroll-mt-40 flex-col overflow-hidden rounded-md border text-left transition focus-visible:outline-none focus-visible:ring-2',
                   isImportant
                     ? 'border-l-2 border-l-red-500 bg-red-500/10'
                     : 'bg-primary/10 border-l-2 border-l-sky-500',
@@ -983,20 +983,45 @@ function TimelineRow({
                   flexBasis: `${calculateSegmentWidth(segment, range)}%`,
                   minWidth: '120px',
                 }}
+                aria-label={`Open ${segment.label ?? 'recording'} ${formatDuration(
+                  segment.start,
+                  segment.end,
+                )}`}
               >
-                <span
-                  className={cn(
-                    'flex items-center gap-1 text-xs font-semibold',
-                    isImportant ? 'text-red-800 dark:text-red-300' : 'text-foreground',
-                  )}
-                >
-                  {segment.label ?? 'Recording'}
-                  {(segment.hasMedia ?? Boolean(segment.vaultKey)) && (
-                    <Lock className="h-3 w-3" aria-hidden />
-                  )}
-                </span>
-                <span className="text-muted-foreground mt-1 block text-[11px]">
-                  {formatDuration(segment.start, segment.end)}
+                {(segment.hasMedia ?? Boolean(segment.vaultKey)) ? (
+                  <span
+                    className="from-primary/20 to-muted/30 text-muted-foreground relative flex aspect-video w-full items-center justify-center overflow-hidden border-b border-white/10 bg-gradient-to-br"
+                    aria-label={`${segment.label ?? 'Recording'} thumbnail`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Authenticated BFF media route cannot use Next image optimization. */}
+                    <img
+                      src={recordingThumbnailUrl(segment.id)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full object-cover"
+                      onError={(event) => {
+                        event.currentTarget.style.display = 'none';
+                      }}
+                    />
+                    <Film className="h-5 w-5" aria-hidden />
+                  </span>
+                ) : null}
+                <span className="block px-3 py-2">
+                  <span
+                    className={cn(
+                      'flex items-center gap-1 text-xs font-semibold',
+                      isImportant ? 'text-red-800 dark:text-red-300' : 'text-foreground',
+                    )}
+                  >
+                    {segment.label ?? 'Recording'}
+                    {(segment.hasMedia ?? Boolean(segment.vaultKey)) && (
+                      <Lock className="h-3 w-3" aria-hidden />
+                    )}
+                  </span>
+                  <span className="text-muted-foreground mt-1 block text-[11px]">
+                    {formatDuration(segment.start, segment.end)}
+                  </span>
                 </span>
               </button>
             );

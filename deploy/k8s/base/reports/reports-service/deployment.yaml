@@ -64,7 +64,7 @@ spec:
           env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
-            - name: MONGO_URI_FILE
+            - name: REPORTS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: SMTP_USER_FILE
               value: /run/secrets/veyviz/SMTP_USER

@@ -17,6 +17,7 @@ import { LprAuthorityService } from './domains/lpr-authority.service';
 import { LprOutboxService } from './domains/lpr-outbox.service';
 import { LprRecognitionMaterializer } from './domains/lpr-recognition-materializer.service';
 import { LprWriteController } from './domains/lpr-write.controller';
+import { LprAnalyticsSummaryDispatcher } from './domains/lpr-analytics-summary.dispatcher';
 import {
   LPR_OUTBOX_MODEL,
   LPR_READ_MODEL_MODEL,
@@ -67,6 +68,7 @@ import {
     LprOutboxService,
     LprAuthorityService,
     LprRecognitionMaterializer,
+    LprAnalyticsSummaryDispatcher,
   ],
 })
 export class LprModule {}

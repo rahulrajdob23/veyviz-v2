@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
+import { requireOwnerInternalToken } from '../common/owner-internal-token';
 
 type RevocationCheckMessage = {
   tenantId: string;
@@ -14,12 +15,14 @@ type RevocationCheckMessage = {
 
 @Injectable()
 export class RevocationsResolverService {
-  private readonly topologyClient: ClientProxy;
+  private readonly iamClient: ClientProxy;
 
   constructor() {
-    this.topologyClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
+    this.iamClient = createInternalTcpClient({
+      hostEnvKeys: ['IAM_SERVICE_HOST', 'IAM_HOST'],
+      portEnvKeys: ['IAM_SERVICE_PORT', 'IAM_PORT'],
+      defaultHost: 'iam-service',
+      defaultPort: 7013,
     });
   }
 
@@ -34,12 +37,11 @@ export class RevocationsResolverService {
       return false;
     }
 
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for revocation checks.',
-      );
-    }
+    const token = requireOwnerInternalToken(
+      'IAM',
+      'IAM_INTERNAL_SERVICE_TOKEN',
+      'IAM_INTERNAL_SERVICE_TOKEN_FILE',
+    );
 
     const payload: RevocationCheckMessage = {
       tenantId,
@@ -60,20 +62,20 @@ export class RevocationsResolverService {
   ): Promise<{ revoked?: unknown }> {
     try {
       return (await firstValueFrom(
-        this.topologyClient.send({ cmd: 'iam.revocations.check' }, payload),
+        this.iamClient.send({ cmd: 'iam.revocations.check' }, payload),
       )) as { revoked?: unknown };
     } catch (error) {
-      if (!isTransientTopologyTransportError(error)) {
+      if (!isTransientIamTransportError(error)) {
         throw error;
       }
       return (await firstValueFrom(
-        this.topologyClient.send({ cmd: 'iam.revocations.check' }, payload),
+        this.iamClient.send({ cmd: 'iam.revocations.check' }, payload),
       )) as { revoked?: unknown };
     }
   }
 }
 
-function isTransientTopologyTransportError(error: unknown): boolean {
+function isTransientIamTransportError(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
     return false;
   }

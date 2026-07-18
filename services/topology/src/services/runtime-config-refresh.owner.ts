@@ -1,0 +1,219 @@
+import { ServiceUnavailableException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { existsSync, readFileSync } from 'fs';
+import {
+  normalizeRuntimeConfigRefreshAction,
+  normalizeRuntimeConfigRefreshTargets,
+  RUNTIME_CONFIG_GLOBAL_STATE_ID,
+  type RuntimeConfigRefreshBackend,
+  type RuntimeConfigRefreshMode,
+  type RuntimeConfigRefreshStateSnapshot,
+  type RuntimeConfigRefreshStatusConfigMap,
+  type RuntimeConfigRefreshTarget,
+  type RuntimeConfigTopologySnapshotEnvelope,
+} from './runtime-config-refresh.types';
+
+type RuntimeConfigOwnerBackendOptions = {
+  baseUrl?: string;
+  waitPollMs?: number;
+  waitTimeoutMs?: number;
+  internalToken?: string;
+};
+
+type OwnerRequestResponse = {
+  ok?: boolean;
+  request?: {
+    generation?: number;
+    targets?: RuntimeConfigRefreshTarget[];
+    requestedAt?: string;
+    requestedByActions?: string[];
+    mode?: RuntimeConfigRefreshMode;
+  };
+  status?: RuntimeConfigRefreshStatusConfigMap | null;
+  error?: string;
+};
+
+export class RuntimeConfigRefreshOwnerBackend implements RuntimeConfigRefreshBackend {
+  private readonly baseUrl: string;
+  private readonly waitPollMs: number;
+  private readonly waitTimeoutMs: number;
+  private readonly internalToken: string;
+
+  constructor(options: RuntimeConfigOwnerBackendOptions = {}) {
+    this.baseUrl =
+      options.baseUrl ??
+      process.env.RUNTIME_CONFIG_OWNER_BASE_URL ??
+      'http://runtime-config-controller:4012';
+    this.waitPollMs = Math.max(
+      100,
+      options.waitPollMs ?? Number(process.env.RUNTIME_CONFIG_REFRESH_WAIT_POLL_MS ?? 500),
+    );
+    this.waitTimeoutMs = Math.max(
+      this.waitPollMs,
+      options.waitTimeoutMs ?? Number(process.env.RUNTIME_CONFIG_REFRESH_WAIT_TIMEOUT_MS ?? 30_000),
+    );
+    this.internalToken = options.internalToken ?? resolveInternalToken();
+  }
+
+  async requestRefresh(targets: RuntimeConfigRefreshTarget[], action: string, requestId?: string) {
+    const response = await this.fetchJson<OwnerRequestResponse>('/runtime-config/request', {
+      method: 'POST',
+      body: JSON.stringify({
+        targets: normalizeRuntimeConfigRefreshTargets(targets),
+        action: normalizeRuntimeConfigRefreshAction(action),
+        mode: process.env.RUNTIME_CONFIG_REFRESH_MODE ?? 'enforce',
+        requestId: requestId?.trim() || randomUUID(),
+      }),
+      headers: { 'content-type': 'application/json' },
+    });
+    if (!response.ok || !response.request) {
+      throw new ServiceUnavailableException(
+        `runtime-config owner rejected refresh request: ${response.error ?? 'unknown_error'}`,
+      );
+    }
+    return this.toSnapshot(response.request, response.status ?? undefined);
+  }
+
+  async getState(_forceFresh = false) {
+    const response = await this.fetchJson<OwnerRequestResponse>('/runtime-config/status');
+    if (!response.ok || !response.status) {
+      throw new ServiceUnavailableException('runtime-config owner has no authoritative status');
+    }
+    return this.toSnapshot(response.request, response.status);
+  }
+
+  async publishTopologySnapshot(input: RuntimeConfigTopologySnapshotEnvelope) {
+    const response = await this.fetchJson<{
+      ok?: boolean;
+      result?: { idempotent?: boolean; version?: number };
+      error?: string;
+    }>('/runtime-config/topology-snapshots', {
+      method: 'POST',
+      body: JSON.stringify(input),
+      headers: { 'content-type': 'application/json' },
+    });
+    if (!response.ok || !response.result) {
+      throw new ServiceUnavailableException(
+        `runtime-config owner rejected topology snapshot: ${response.error ?? 'unknown_error'}`,
+      );
+    }
+    return response.result;
+  }
+
+  async waitForAppliedGeneration(
+    targets: RuntimeConfigRefreshTarget[],
+    generation: number,
+    timeoutMs = this.waitTimeoutMs,
+  ) {
+    const normalizedTargets = normalizeRuntimeConfigRefreshTargets(targets);
+    const deadline = Date.now() + timeoutMs;
+    let state = await this.getState(true);
+    while (Date.now() <= deadline) {
+      const failureReason = this.failureReason(state, normalizedTargets);
+      if (failureReason) {
+        throw new ServiceUnavailableException(
+          `runtime config owner failed while applying ${normalizedTargets.join(', ')}: ${failureReason}`,
+        );
+      }
+      if (
+        state.appliedGeneration >= generation &&
+        normalizedTargets.every((target) => state.targetStates?.[target]?.state === 'Applied')
+      ) {
+        return state;
+      }
+      await new Promise((resolve) => setTimeout(resolve, this.waitPollMs));
+      state = await this.getState(true);
+    }
+    throw new ServiceUnavailableException(
+      `timed out waiting for runtime-config owner to apply generation ${generation}`,
+    );
+  }
+
+  private async fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
+    if (!this.internalToken) {
+      throw new ServiceUnavailableException(
+        'runtime-config owner internal token is not configured',
+      );
+    }
+    const response = await fetch(`${this.baseUrl}${path}`, {
+      ...init,
+      headers: {
+        ...Object.fromEntries(new Headers(init?.headers).entries()),
+        'x-veyviz-internal-token': this.internalToken,
+      },
+    });
+    const text = await response.text();
+    const body = text ? JSON.parse(text) : {};
+    if (!response.ok) {
+      throw new ServiceUnavailableException(
+        `runtime-config owner ${path} returned ${response.status}: ${body.error ?? text}`,
+      );
+    }
+    return body as T;
+  }
+
+  private toSnapshot(
+    request?: NonNullable<OwnerRequestResponse['request']>,
+    status?: RuntimeConfigRefreshStatusConfigMap,
+  ): RuntimeConfigRefreshStateSnapshot {
+    const generation = Math.max(
+      finiteNumber(request?.generation),
+      finiteNumber(status?.observedGeneration),
+    );
+    const appliedGeneration = finiteNumber(status?.appliedGeneration);
+    const targetStates = status?.targets ?? {};
+    const targets = normalizeRuntimeConfigRefreshTargets(request?.targets ?? []);
+    const lastFailureReason = this.failureReason(
+      { targetStates, conditions: status?.conditions } as never,
+      targets,
+    );
+
+    return {
+      id: RUNTIME_CONFIG_GLOBAL_STATE_ID,
+      aclPending: targets.includes('acl') && appliedGeneration < generation,
+      processorPending: targets.includes('processor') && appliedGeneration < generation,
+      transcoderPending: targets.includes('transcoder') && appliedGeneration < generation,
+      requestedAt: parseDate(request?.requestedAt),
+      requestedByActions: request?.requestedByActions ?? [],
+      generation,
+      appliedGeneration,
+      inProgress: !lastFailureReason && appliedGeneration < generation,
+      lastFailureReason,
+      mode: request?.mode ?? status?.mode,
+      targetStates,
+      conditions: status?.conditions ?? [],
+    };
+  }
+
+  private failureReason(
+    state: Pick<RuntimeConfigRefreshStateSnapshot, 'targetStates' | 'conditions'>,
+    targets: RuntimeConfigRefreshTarget[],
+  ) {
+    const degraded = targets
+      .map((target) => state.targetStates?.[target])
+      .find((targetState) => targetState?.state === 'Degraded');
+    return (
+      degraded?.message ??
+      degraded?.reason ??
+      state.conditions?.find((condition) => condition.status === 'False')?.message
+    );
+  }
+}
+
+function resolveInternalToken() {
+  const direct = process.env.RUNTIME_CONFIG_INTERNAL_TOKEN?.trim();
+  if (direct) return direct;
+  const path = process.env.RUNTIME_CONFIG_INTERNAL_TOKEN_FILE?.trim();
+  if (!path || !existsSync(path)) return '';
+  return readFileSync(path, 'utf8').trim();
+}
+
+function finiteNumber(value: unknown) {
+  return Number.isFinite(value) ? Number(value) : 0;
+}
+
+function parseDate(value?: string) {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}

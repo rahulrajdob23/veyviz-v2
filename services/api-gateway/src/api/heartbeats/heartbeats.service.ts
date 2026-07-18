@@ -14,12 +14,12 @@ type HeartbeatCommandMessage = InternalMessage & {
 
 @Injectable()
 export class HeartbeatsService {
-  private readonly topologyClient: ClientProxy;
+  private readonly analyticsClient: ClientProxy;
 
   constructor() {
-    this.topologyClient = createInternalTcpClient({
-      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
-      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
+    this.analyticsClient = createInternalTcpClient({
+      hostEnvKeys: ['ANALYTICS_SERVICE_HOST', 'ANALYTICS_HOST'],
+      portEnvKeys: ['ANALYTICS_SERVICE_PORT', 'ANALYTICS_PORT'],
     });
   }
 
@@ -56,7 +56,7 @@ export class HeartbeatsService {
       body,
     }) as HeartbeatCommandMessage;
     return firstValueFrom(
-      this.topologyClient.send({ cmd: 'agents.heartbeats.ingest' }, payload),
+      this.analyticsClient.send({ cmd: 'agents.heartbeats.ingest' }, payload),
     );
   }
 }

@@ -23,6 +23,7 @@ describe('Alert types tenant propagation contract', () => {
       alertTypes as any,
       taxonomyMaintenance as any,
       {} as any,
+      {} as any,
     );
 
     await service.createAlertType({
@@ -79,6 +80,7 @@ describe('Alert types tenant propagation contract', () => {
       } as any,
       taxonomyMaintenance as any,
       {} as any,
+      {} as any,
     );
 
     await service.backfillAlertTaxonomy({
@@ -108,6 +110,7 @@ describe('Alert types tenant propagation contract', () => {
         backfillTenant: jest.fn(),
         backfillAllTenants: jest.fn(),
       } as any,
+      {} as any,
       {} as any,
     );
 

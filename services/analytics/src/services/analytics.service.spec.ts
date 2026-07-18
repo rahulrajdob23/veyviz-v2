@@ -13,7 +13,7 @@ describe('AnalyticsService tenant safety', () => {
 
   function mockNativeLprClient() {
     return {
-      send: jest.fn().mockReturnValue(of({ accepted: true })),
+      send: jest.fn().mockReturnValue(of({ accepted: true, materialized: { materialized: true } })),
     };
   }
 
@@ -4119,6 +4119,10 @@ describe('AnalyticsService tenant safety', () => {
       alertModel as never,
     );
     (service as any).alertsClient = { send: alertsSend };
+    const lprSend = jest
+      .fn()
+      .mockReturnValue(of({ accepted: true, materialized: { materialized: true } }));
+    (service as any).lprClient = { send: lprSend };
     const topologySend = jest.fn().mockReturnValue(
       of({
         items: topologyCamera ? [topologyCamera] : [],
@@ -4137,6 +4141,7 @@ describe('AnalyticsService tenant safety', () => {
       realtimeWs,
       operationsLedger,
       topologySend,
+      lprSend,
     };
   }
 
@@ -4163,6 +4168,7 @@ describe('AnalyticsService tenant safety', () => {
         {
           tenantId: 'tenant-a',
           siteId: 'site-1',
+          agentId: 'agent-1',
           registryId: 'agent-1-cam-01',
           cameraId: 'cam-01',
           calibrationVersion: 12,
@@ -4240,6 +4246,7 @@ describe('AnalyticsService tenant safety', () => {
         {
           tenantId: 'tenant-a',
           siteId: 'e2e-ai-rule-site-1',
+          agentId: 'e2e-ai-rule-agent-1',
           registryId: 'e2e-ai-rule-cam-1',
           cameraId: 'e2e-ai-rule-cam-1',
           calibrationVersion: 12,
@@ -4305,6 +4312,7 @@ describe('AnalyticsService tenant safety', () => {
           {
             tenantId: 'tenant-a',
             siteId: 'site-1',
+            agentId: 'agent-1',
             registryId: 'agent-1-cam-01',
             cameraId: 'cam-01',
             calibrationVersion: 12,
@@ -4388,6 +4396,7 @@ describe('AnalyticsService tenant safety', () => {
         {
           tenantId: 'tenant-a',
           siteId: 'site-1',
+          agentId: 'agent-1',
           registryId: 'agent-1-cam-01',
           cameraId: 'cam-01',
           calibrationVersion: 12,
@@ -4559,6 +4568,7 @@ describe('AnalyticsService tenant safety', () => {
         {
           tenantId: 'tenant-a',
           siteId: 'site-1',
+          agentId: 'agent-1',
           registryId: 'agent-1-cam-01',
           cameraId: 'cam-01',
           calibrationVersion: 12,
@@ -4626,12 +4636,85 @@ describe('AnalyticsService tenant safety', () => {
     });
   });
 
+  it('turns count-zone measurements into analytics without creating an incident alert', async () => {
+    await withTestInternalToken(async () => {
+      const { service, eventModel, alertsSend, operationsLedger } = makeAiRuleMeasurementHarness();
+
+      const result = await service.ingestAiRuleMeasurement(
+        'tenant-a',
+        {
+          tenantId: 'tenant-a',
+          siteId: 'site-1',
+          agentId: 'agent-1',
+          registryId: 'agent-1-cam-01',
+          cameraId: 'cam-01',
+          calibrationVersion: 12,
+          topologyCursor: 'TS-12',
+          geometryId: 'cal_poly_count_1',
+          ruleId: 'rule_count_1',
+          criteriaRevisionId: 'crit-count-1',
+          criteriaHash: 'sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+          eventId: 'evt-count-1',
+          occurredAt: '2026-05-26T10:00:00.000+05:30',
+          sourceStreamName: 'ai:count',
+          sourceMessageId: 'msg-count-1',
+          kind: 'count_data',
+          intent: 'count_zone',
+          occupancy: 7,
+          subjectCount: 7,
+        },
+        {
+          intent: 'count_zone',
+          severity: 'low',
+          contributesToAnalytics: true,
+        } as any,
+      );
+
+      expect(result).toEqual({
+        data: {
+          persisted: true,
+          eventId: 'evt-count-1',
+          downstream: ['analytics'],
+        },
+      });
+      expect(eventModel.updateOne).toHaveBeenCalledWith(
+        {
+          tenantId: 'tenant-a',
+          perimeterId: 'ai:agent-1-cam-01:cal_poly_count_1',
+          sourceEventId: 'evt-count-1',
+        },
+        expect.objectContaining({
+          $setOnInsert: expect.objectContaining({
+            perimeterId: 'ai:agent-1-cam-01:cal_poly_count_1',
+            count: 7,
+            aiRuleIntent: 'count_zone',
+            aiRuleId: 'rule_count_1',
+            aiRuleGeometryId: 'cal_poly_count_1',
+            occupancy: 7,
+            subjectCount: 7,
+          }),
+        }),
+        { upsert: true },
+      );
+      expect(operationsLedger.evaluateAnalyticsEvents).toHaveBeenCalledWith([
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          polygonId: 'cal_poly_count_1',
+          count: 7,
+          eventId: 'evt-count-1',
+        }),
+      ]);
+      expect(alertsSend).not.toHaveBeenCalled();
+    });
+  });
+
   it('honors restricted-zone dwell time before creating a restricted presence alert', async () => {
     await withTestInternalToken(async () => {
       const { service, alertsSend } = makeAiRuleMeasurementHarness();
       const baseMeasurement = {
         tenantId: 'tenant-a',
         siteId: 'site-1',
+        agentId: 'agent-1',
         registryId: 'agent-1-cam-01',
         cameraId: 'cam-01',
         calibrationVersion: 12,
@@ -4706,6 +4789,52 @@ describe('AnalyticsService tenant safety', () => {
     });
   });
 
+  it('rejects restricted-zone dwell rules when AI omits measurable dwell timing', async () => {
+    await withTestInternalToken(async () => {
+      const { service, perimeterModel, eventModel, alertsSend, operationsLedger } =
+        makeAiRuleMeasurementHarness();
+
+      await expect(
+        service.ingestAiRuleMeasurement(
+          'tenant-a',
+          {
+            tenantId: 'tenant-a',
+            siteId: 'site-1',
+            agentId: 'agent-1',
+            registryId: 'agent-1-cam-01',
+            cameraId: 'cam-01',
+            calibrationVersion: 12,
+            topologyCursor: 'TS-12',
+            geometryId: 'cal_poly_restricted_1',
+            ruleId: 'rule_restricted_1',
+            criteriaRevisionId: 'crit-restricted-1',
+            criteriaHash: 'sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+            eventId: 'evt-restricted-no-dwell',
+            occurredAt: '2026-05-26T10:00:00.000+05:30',
+            sourceStreamName: 'ai:restricted',
+            sourceMessageId: 'msg-restricted-no-dwell',
+            kind: 'restricted_presence_data',
+            intent: 'restricted_zone',
+            occupancy: 2,
+            subjectCount: 2,
+          },
+          {
+            intent: 'restricted_zone',
+            severity: 'critical',
+            presenceThreshold: 1,
+            dwellThresholdSeconds: 30,
+            contributesToAnalytics: true,
+          } as any,
+        ),
+      ).rejects.toThrow('dwell not measurable');
+
+      expect(perimeterModel.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(eventModel.updateOne).not.toHaveBeenCalled();
+      expect(alertsSend).not.toHaveBeenCalled();
+      expect(operationsLedger.evaluateAnalyticsEvents).not.toHaveBeenCalled();
+    });
+  });
+
   it('routes LPR gate measurements into LNPR events, visit sessions, and live updates', async () => {
     const { service, lnprEventModel, lprVisitSessionModel, realtimeWs } =
       makeAiRuleMeasurementHarness();
@@ -4713,6 +4842,7 @@ describe('AnalyticsService tenant safety', () => {
     await service.ingestAiRuleMeasurement('tenant-a', {
       tenantId: 'tenant-a',
       siteId: 'site-1',
+      agentId: 'agent-1',
       registryId: 'agent-1-cam-01',
       cameraId: 'cam-01',
       calibrationVersion: 12,
@@ -4787,6 +4917,108 @@ describe('AnalyticsService tenant safety', () => {
     );
   });
 
+  it('materializes AI-rule LPR gate events in native LPR authority without an analytics visit write', async () => {
+    await withTestInternalToken(async () => {
+      const previousAuthority = process.env.LPR_SERVICE_AUTHORITY_ENABLED;
+      process.env.LPR_SERVICE_AUTHORITY_ENABLED = 'true';
+      const { service, lprSend, lprVisitSessionModel } = makeAiRuleMeasurementHarness();
+      try {
+        const result = await service.ingestAiRuleMeasurement('tenant-a', {
+          tenantId: 'tenant-a',
+          siteId: 'site-1',
+          agentId: 'agent-1',
+          registryId: 'agent-1-cam-01',
+          cameraId: 'cam-01',
+          calibrationVersion: 12,
+          topologyCursor: 'TS-12',
+          geometryId: 'cal_line_lpr_gate_1',
+          ruleId: 'rule_lpr_gate_1',
+          criteriaRevisionId: 'crit-lpr-1',
+          criteriaHash: 'sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+          eventId: 'evt-lpr-native-1',
+          occurredAt: '2026-05-26T10:00:00.000+05:30',
+          sourceStreamName: 'ai:lpr',
+          sourceMessageId: 'msg-lpr-native-1',
+          kind: 'lpr_gate_data',
+          intent: 'lpr_gate',
+          plateText: 'DL10CV8821',
+          confidence: 0.97,
+          direction: 'inbound',
+        });
+
+        expect(lprSend).toHaveBeenCalledWith(
+          { cmd: 'lpr.recognitions.ingest' },
+          expect.objectContaining({
+            tenantId: 'tenant-a',
+            sourceEventId: 'evt-lpr-native-1',
+            cameraId: 'agent-1-cam-01',
+            registryId: 'agent-1-cam-01',
+            agentId: 'agent-1',
+            ruleId: 'rule_lpr_gate_1',
+            geometryId: 'cal_line_lpr_gate_1',
+            calibrationVersion: 12,
+            topologyCursor: 'TS-12',
+            internalToken: 'test-internal-token',
+          }),
+        );
+        expect(lprVisitSessionModel.create).not.toHaveBeenCalled();
+        expect(result).toEqual({
+          data: {
+            persisted: true,
+            eventId: 'evt-lpr-native-1',
+            downstream: ['native-lpr'],
+          },
+        });
+      } finally {
+        if (previousAuthority === undefined) delete process.env.LPR_SERVICE_AUTHORITY_ENABLED;
+        else process.env.LPR_SERVICE_AUTHORITY_ENABLED = previousAuthority;
+      }
+    });
+  });
+
+  it('fails closed when native LPR authority does not materialize an AI-rule recognition', async () => {
+    await withTestInternalToken(async () => {
+      const previousAuthority = process.env.LPR_SERVICE_AUTHORITY_ENABLED;
+      process.env.LPR_SERVICE_AUTHORITY_ENABLED = 'true';
+      const { service, lprSend, lnprEventModel, lprVisitSessionModel } =
+        makeAiRuleMeasurementHarness();
+      lprSend.mockReturnValueOnce(
+        of({ accepted: true, materialized: { materialized: false, reason: 'invalid' } }),
+      );
+      try {
+        await expect(
+          service.ingestAiRuleMeasurement('tenant-a', {
+            tenantId: 'tenant-a',
+            siteId: 'site-1',
+            agentId: 'agent-1',
+            registryId: 'agent-1-cam-01',
+            cameraId: 'cam-01',
+            calibrationVersion: 12,
+            topologyCursor: 'TS-12',
+            geometryId: 'cal_line_lpr_gate_1',
+            ruleId: 'rule_lpr_gate_1',
+            criteriaRevisionId: 'crit-lpr-1',
+            criteriaHash: 'sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+            eventId: 'evt-lpr-native-rejected',
+            occurredAt: '2026-05-26T10:00:00.000+05:30',
+            sourceStreamName: 'ai:lpr',
+            sourceMessageId: 'msg-lpr-native-rejected',
+            kind: 'lpr_gate_data',
+            intent: 'lpr_gate',
+            plateText: 'DL10CV8821',
+            confidence: 0.97,
+            direction: 'inbound',
+          }),
+        ).rejects.toThrow('did not durably materialize');
+        expect(lnprEventModel.updateOne).not.toHaveBeenCalled();
+        expect(lprVisitSessionModel.create).not.toHaveBeenCalled();
+      } finally {
+        if (previousAuthority === undefined) delete process.env.LPR_SERVICE_AUTHORITY_ENABLED;
+        else process.env.LPR_SERVICE_AUTHORITY_ENABLED = previousAuthority;
+      }
+    });
+  });
+
   it('does not fan out replayed AI polygon measurement events twice', async () => {
     await withTestInternalToken(async () => {
       const { service, eventModel, alertsSend, realtimeWs, operationsLedger } =
@@ -4798,6 +5030,7 @@ describe('AnalyticsService tenant safety', () => {
         {
           tenantId: 'tenant-a',
           siteId: 'site-1',
+          agentId: 'agent-1',
           registryId: 'agent-1-cam-01',
           cameraId: 'cam-01',
           calibrationVersion: 12,
@@ -4849,6 +5082,7 @@ describe('AnalyticsService tenant safety', () => {
         {
           tenantId: 'tenant-a',
           siteId: 'site-1',
+          agentId: 'agent-1',
           registryId: 'agent-1-cam-01',
           cameraId: 'cam-01',
           calibrationVersion: 12,
@@ -4897,6 +5131,7 @@ describe('AnalyticsService tenant safety', () => {
     const result = await service.ingestAiRuleMeasurement('tenant-a', {
       tenantId: 'tenant-a',
       siteId: 'site-1',
+      agentId: 'agent-1',
       registryId: 'agent-1-cam-01',
       cameraId: 'cam-01',
       calibrationVersion: 12,
