@@ -116,7 +116,7 @@ export class ViewerReaderAuthority {
           100_000,
         ),
         perSubject: bounded(
-          options.humanPerSubjectLimit ?? options.perSubjectLimit ?? 32,
+          options.humanPerSubjectLimit ?? options.perSubjectLimit ?? 16,
           1,
           1_000,
         ),
@@ -127,10 +127,10 @@ export class ViewerReaderAuthority {
       },
       surfaces: {
         web: {
-          perSubject: bounded(options.webPerSubjectLimit ?? 32, 1, 1_000),
+          perSubject: bounded(options.webPerSubjectLimit ?? 16, 1, 1_000),
         },
         mobile: {
-          perSubject: bounded(options.mobilePerSubjectLimit ?? 8, 1, 1_000),
+          perSubject: bounded(options.mobilePerSubjectLimit ?? 16, 1, 1_000),
         },
         machine: {
           perSubject: bounded(options.machinePerSubjectLimit ?? 64, 1, 1_000),
@@ -222,11 +222,7 @@ export class ViewerReaderAuthority {
       );
     }
     const ttl = current.leaseClass === 'machine' ? this.machineLeaseTtlMs : this.humanLeaseTtlMs;
-    const renewed = await this.renewLease(
-      current,
-      now + ttl,
-      now,
-    );
+    const renewed = await this.renewLease(current, now + ttl, now);
     if (!renewed) {
       throw new ViewerAuthorityError(
         409,
@@ -340,13 +336,7 @@ export class ViewerReaderAuthority {
         ) {
           const ttl =
             record.leaseClass === 'machine' ? this.machineLeaseTtlMs : this.humanLeaseTtlMs;
-          if (
-            await this.renewLease(
-              record,
-              now + ttl,
-              now,
-            )
-          ) {
+          if (await this.renewLease(record, now + ttl, now)) {
             renewed += 1;
           }
         }
@@ -384,11 +374,7 @@ export class ViewerReaderAuthority {
       : this.limits.human.perSubject + this.limits.machine.perSubject;
   }
 
-  private async renewLease(
-    record: ViewerSessionRecord,
-    expiresAt: number,
-    now: number,
-  ) {
+  private async renewLease(record: ViewerSessionRecord, expiresAt: number, now: number) {
     try {
       return await this.store.renew(
         record.mediaSessionId,
@@ -401,8 +387,7 @@ export class ViewerReaderAuthority {
     } catch (error) {
       if (!this.securityEventStreamHealthy) throw error;
       const jitterMs = Math.floor(
-        Math.max(0, Math.min(1, this.random())) *
-          (this.renewalRetryJitterMs + 1),
+        Math.max(0, Math.min(1, this.random())) * (this.renewalRetryJitterMs + 1),
       );
       if (jitterMs > 0) await this.sleep(jitterMs);
       if (!this.securityEventStreamHealthy) {

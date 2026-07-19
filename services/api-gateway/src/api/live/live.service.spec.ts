@@ -206,6 +206,9 @@ describe('LiveService authorizeStreamAccess', () => {
         path: 'tenants/demo/agents/agent-1/camera-1/hd_ai',
       }),
     );
+    expect(rtspAuth.issueReadTicket.mock.calls[0][0]).not.toHaveProperty(
+      'readerQuota',
+    );
     expect(result).toMatchObject({
       transport: 'rtsp',
       networkScope: 'private',

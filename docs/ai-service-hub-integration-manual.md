@@ -69,6 +69,16 @@ Exact validated topology ids used in the external test suite:
 
 ## 1. The short version
 
+Binding clarification:
+
+- `hd_ai` is machine/service-client-only. Browser, mobile, and ordinary human
+  principals must use viewer-safe variants such as `sd`, `sd_h264`, or WHEP/WebRTC.
+- The bearer-authenticated `/web-api/live/client/*` facade is for machine live reads.
+  External write-side ingest on `ingest.veyviz.com/ingest-api/*` requires the active
+  service-client mTLS identity. Neither credential grants the other permission.
+- RTSP read tickets expire in no more than 120 seconds. Always honor the returned
+  `expiresAt` or `expiresInSec` and never store or log the ticket password.
+
 An AI service should connect to Hub through these supported integration points:
 
 1. Keycloak for service-account bearer tokens used by read-side and admin control-plane calls.
@@ -320,7 +330,9 @@ Supported variants:
 - `hd_hevc`
 - `hd_ai`
 
-For AI workloads, prefer `hd_ai` when the camera policy has AI HD enabled.
+For AI workloads, prefer `hd_ai` when the camera policy has AI HD enabled. Hub
+rejects `hd_ai` unless the authenticated principal is an authorized machine service
+client for the requested camera.
 
 Example:
 
@@ -344,7 +356,7 @@ Typical response:
     "path": "agents/veyviz_mall_floor3/cam-01/hd_ai",
     "variant": "hd_ai",
     "expiresAt": "2026-03-27T10:00:00.000Z",
-    "expiresInSec": 60,
+    "expiresInSec": 120,
     "principalType": "client"
   }
 }
@@ -353,6 +365,8 @@ Typical response:
 ### 5.2 Open the returned RTSP URL immediately
 
 The RTSP password is a short-lived JWT. Do not cache it for long periods.
+Its configured maximum is 120 seconds; the response may be shorter. Open it
+immediately and use the returned expiry rather than a locally assumed TTL.
 
 Example:
 
@@ -587,6 +601,22 @@ Hub behavior:
 - publishes realtime alert fanout
 - makes the alert visible through `/api/alerts`
 
+The Product outbox starts after this final request has been accepted and persisted.
+Before acceptance, the AI service owns durability: retain the event and media state
+in a tenant-partitioned outbox, use the same stable `alertId`, and retry `429`, `503`,
+and transport failures with bounded exponential backoff and jitter.
+
+If an upload URL expires, request a fresh URL for the same alert and media kind. If
+the upload succeeded but final alert ingest failed transiently, retain the returned
+bucket and object key and retry final ingest with the same `alertId`. A `400` is a
+caller correction, not a blind retry.
+
+Schema validation errors use `application/problem+json` with status `400`, detail
+`Validation failed`, and an `errors` array containing field `path` and `message`.
+For mTLS operations, treat an inactive or revoked identity `401` as an identity
+repair or rotation condition. Treat certificate-status-authority unavailable `503`
+as a Product dependency failure to retry without re-enrolling the client.
+
 ### 7.2 Internal compatibility route
 
 `/api/media/alerts` still exists for trusted internal callers using `x-internal-token`.
@@ -717,6 +747,7 @@ The Next.js middleware explicitly allows:
 - `/web-api/live/client/whep/*`
 
 These routes are meant for machine or headless live clients using bearer tokens.
+They do not replace service-client mTLS on the trusted ingest edge.
 
 ### Use `/web-api/service-clients/bootstrap-token` for admin bootstrap only
 
@@ -753,8 +784,9 @@ For AI services, prefer:
 1. Complete Flow A.
 2. Have an admin issue a bootstrap token from `/web-api/service-clients/bootstrap-token`.
 3. Generate a local private key and CSR, then exchange them at `POST /ingest-bootstrap/api/service-clients/bootstrap-cert`.
-4. Upload snapshot or clip media to the object store you use for Hub.
-5. Call `POST /ingest-api/api/media/alerts` over mTLS.
+4. Request Product-issued alert media upload URLs over mTLS, upload each object, and
+   retain the returned bucket and object keys in the durable outbox.
+5. Call `POST /ingest-api/api/media/alerts` over mTLS with the same stable `alertId`.
 6. Optionally ingest the saved clip with `POST /ingest-api/api/media/recordings`.
 7. Verify visibility through `/api/alerts` and `/api/recordings`.
 
@@ -783,7 +815,24 @@ For AI services, prefer:
 - rotate service-account secrets and internal tokens
 - rotate service-client certificates through the Hub rotate endpoint
 - use `hd_ai` only when the Hub policy enables it
+- use `hd_ai` only as an authorized machine service client; never as a browser or
+  mobile viewer
+- never include bearer credentials, mTLS private keys, signed upload URLs, or RTSP
+  ticket passwords in acceptance evidence
 - do not connect directly to Hub internal TCP microservices
+
+Camera identity is endpoint-specific: live-ticket queries use short `cameraId` plus
+`agentId`; alert and recording payloads prefer canonical `topology.cameras[].id`
+and accept a short ID only with matching floor/agent context; stream and analytics
+payloads carry `tenant_id`, `agent_id`, and `camera_id`; calibration and rule
+events carry both `registryId` and `cameraId` plus versioned rule or geometry
+context.
+
+Acceptance evidence must include authorized and wrong-tenant denial, machine-only
+`hd_ai`, ticket expiry at or below 120 seconds, usable-frame proof, one redacted
+field-specific `400` and corrected success, partial-upload replay without a
+duplicate, and distinct `401` versus retryable `503` handling. Use references and
+redacted metadata only, never credentials or raw certificate material.
 
 ## 14. Practical implementation guidance
 

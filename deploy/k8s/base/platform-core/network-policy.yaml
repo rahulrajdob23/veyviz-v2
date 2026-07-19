@@ -104,6 +104,8 @@ spec:
         - protocol: TCP
           port: 7001
         - protocol: TCP
+          port: 7012
+        - protocol: TCP
           port: 8080
     - from:
         - podSelector:

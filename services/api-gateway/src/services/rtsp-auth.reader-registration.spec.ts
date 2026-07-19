@@ -156,7 +156,14 @@ describe('RtspAuthService active WebRTC reader registration', () => {
 
   it('binds an internal machine reader to an opaque one-time grant when it has no browser session', async () => {
     const permissions = permissionAuthority();
-    const registrations = registrationAuthority();
+    const registrations = {
+      ...registrationAuthority(),
+      demand: jest.fn(
+        async (_kind, entries: Array<{ sourcePath: string }>) => ({
+          paths: entries.map((entry) => entry.sourcePath),
+        }),
+      ),
+    };
     const service = new RtspAuthService(
       permissions as never,
       registrations as never,
@@ -166,6 +173,8 @@ describe('RtspAuthService active WebRTC reader registration', () => {
       subject: 'veyviz-live-transcoder',
       principalType: 'client',
       clientSurface: 'machine',
+      workloadKind: 'live-transcoder',
+      workloadTargetVariant: 'sd_h264',
       protocol: 'rtsp',
       agentId: 'agent-a',
       cameraId: 'camera-a',
@@ -186,6 +195,71 @@ describe('RtspAuthService active WebRTC reader registration', () => {
         parentJtiHash: expect.stringMatching(/^[a-f0-9]{64}$/),
       }),
     );
+    expect(registrations.demand).toHaveBeenCalledWith('sd_h264', [
+      {
+        tenantId: 'tenant-a',
+        agentId: 'agent-a',
+        cameraId: 'camera-a',
+        sourcePath: 'tenants/tenant-a/agents/agent-a/camera-a/sd',
+      },
+    ]);
+    expect(permissions.resolveAllowedCameraIds).not.toHaveBeenCalled();
+  });
+
+  it('rejects a transcoder ticket when exact demand is revoked before connection', async () => {
+    const permissions = permissionAuthority();
+    const registrations = {
+      ...registrationAuthority(),
+      demand: jest.fn().mockResolvedValue({ paths: [] }),
+    };
+    const service = new RtspAuthService(
+      permissions as never,
+      registrations as never,
+    );
+    const issued = await service.issueReadTicket({
+      tenantId: 'tenant-a',
+      subject: 'veyviz-live-transcoder',
+      principalType: 'client',
+      clientSurface: 'machine',
+      workloadKind: 'live-transcoder',
+      workloadTargetVariant: 'sd_h264',
+      protocol: 'rtsp',
+      agentId: 'agent-a',
+      cameraId: 'camera-a',
+      variant: 'sd',
+      path: 'tenants/tenant-a/agents/agent-a/camera-a/sd',
+    });
+
+    await expect(
+      service.authorizeMediamtxHttpCallback({
+        action: 'read',
+        protocol: 'rtsp',
+        id: mediamtx1155WebrtcAuthContract.callback.id,
+        path: 'tenants/tenant-a/agents/agent-a/camera-a/sd',
+        user: 'jwt',
+        password: issued.token,
+      }),
+    ).rejects.toThrow('transcoder demand is no longer active');
+    expect(registrations.registerReader).not.toHaveBeenCalled();
+    expect(permissions.resolveAllowedCameraIds).not.toHaveBeenCalled();
+  });
+
+  it('does not let an ordinary client opt into the transcoder workload authority', async () => {
+    const service = new RtspAuthService();
+    await expect(
+      service.issueReadTicket({
+        tenantId: 'tenant-a',
+        subject: 'machine-a',
+        principalType: 'client',
+        clientSurface: 'machine',
+        workloadKind: 'live-transcoder',
+        workloadTargetVariant: 'sd_h264',
+        agentId: 'agent-a',
+        cameraId: 'camera-a',
+        variant: 'sd',
+        path: 'tenants/tenant-a/agents/agent-a/camera-a/sd',
+      }),
+    ).rejects.toThrow('invalid live transcoder workload grant');
   });
 
   it('never issues an HD_AI admission grant to a human principal', async () => {

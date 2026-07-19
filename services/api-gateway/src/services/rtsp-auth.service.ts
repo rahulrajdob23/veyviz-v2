@@ -43,6 +43,8 @@ type PublishGrant = {
   path: string;
   deviceId?: string;
   subject?: string;
+  workloadKind?: 'live-transcoder';
+  workloadSourceVariant?: 'sd' | 'hd_source';
 };
 
 type ReadGrant = {
@@ -56,6 +58,8 @@ type ReadGrant = {
   protocol?: 'rtsp' | 'webrtc';
   clientSurface?: 'web' | 'mobile' | 'machine';
   readerQuota?: number;
+  workloadKind?: 'live-transcoder';
+  workloadTargetVariant?: 'sd_h264' | 'hd_hevc';
   agentId: string;
   cameraId: string;
   variant: MediaMtxStreamVariant;
@@ -83,6 +87,9 @@ type MediaMtxTokenClaims = JWTPayload & {
   authorizationRevision?: number;
   clientSurface?: 'web' | 'mobile' | 'machine';
   readerQuota?: number;
+  workloadKind?: 'live-transcoder';
+  workloadSourceVariant?: 'sd' | 'hd_source';
+  workloadTargetVariant?: 'sd_h264' | 'hd_hevc';
 };
 
 type MediaMtxAuthRequest = {
@@ -181,26 +188,44 @@ export class RtspAuthService {
 
   async issuePublishTicket(grant: PublishGrant) {
     const path = requireTenantStreamPath(grant);
+    const subject =
+      grant.subject?.trim() || grant.deviceId?.trim() || 'internal-publisher';
+    const isTranscoderSubject = subject === 'veyviz-live-transcoder';
+    const validTranscoderGrant =
+      grant.workloadKind === 'live-transcoder' &&
+      isTranscoderSubject &&
+      ((grant.workloadSourceVariant === 'sd' && grant.variant === 'sd_h264') ||
+        (grant.workloadSourceVariant === 'hd_source' &&
+          grant.variant === 'hd_hevc'));
+    if (
+      (isTranscoderSubject ||
+        grant.workloadKind !== undefined ||
+        grant.workloadSourceVariant !== undefined) &&
+      !validTranscoderGrant
+    ) {
+      throw new ForbiddenException('invalid live transcoder workload grant');
+    }
     const key = await this.privateKeyPromise;
     const jwks = await this.jwksPromise;
     const kid = jwks.keys[0]?.kid;
     const now = Math.floor(Date.now() / 1000);
-    const exp = now + this.ttlSec;
+    const ticketTtlSec = validTranscoderGrant ? this.readTtlSec : this.ttlSec;
+    const exp = now + ticketTtlSec;
     const claims: MediaMtxTokenClaims = {
       tenant: grant.tenantId,
       deviceId: grant.deviceId,
       agentId: grant.agentId,
       cameraId: grant.cameraId,
       variant: grant.variant,
+      workloadKind: grant.workloadKind,
+      workloadSourceVariant: grant.workloadSourceVariant,
       mediamtx_permissions: [{ action: 'publish', path }],
     };
 
     const token = await new SignJWT(claims)
       .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
       .setIssuer(this.issuer)
-      .setSubject(
-        grant.subject?.trim() || grant.deviceId?.trim() || 'internal-publisher',
-      )
+      .setSubject(subject)
       .setJti(randomUUID())
       .setIssuedAt(now)
       .setExpirationTime(exp)
@@ -213,7 +238,7 @@ export class RtspAuthService {
       rtspTransport: RTSP_PUBLISH_TRANSPORT,
       expiresAt: new Date(exp * 1000).toISOString(),
       refreshAt: new Date(
-        Math.max(now + 5, exp - Math.min(30, Math.floor(this.ttlSec / 3))) *
+        Math.max(now + 5, exp - Math.min(30, Math.floor(ticketTtlSec / 3))) *
           1000,
       ).toISOString(),
     };
@@ -224,6 +249,24 @@ export class RtspAuthService {
       throw new ForbiddenException(
         'HD_AI viewing requires an authorized machine service client',
       );
+    }
+    const isTranscoderSubject = grant.subject === 'veyviz-live-transcoder';
+    const validTranscoderGrant =
+      grant.workloadKind === 'live-transcoder' &&
+      isTranscoderSubject &&
+      grant.principalType === 'client' &&
+      (grant.clientSurface === undefined ||
+        grant.clientSurface === 'machine') &&
+      ((grant.variant === 'sd' && grant.workloadTargetVariant === 'sd_h264') ||
+        (grant.variant === 'hd_source' &&
+          grant.workloadTargetVariant === 'hd_hevc'));
+    if (
+      (isTranscoderSubject ||
+        grant.workloadKind !== undefined ||
+        grant.workloadTargetVariant !== undefined) &&
+      !validTranscoderGrant
+    ) {
+      throw new ForbiddenException('invalid live transcoder workload grant');
     }
     const path = requireTenantStreamPath(grant);
     const key = await this.privateKeyPromise;
@@ -262,6 +305,8 @@ export class RtspAuthService {
             ? 'mobile'
             : 'web',
       readerQuota: normalizeReaderQuota(grant.readerQuota),
+      workloadKind: grant.workloadKind,
+      workloadTargetVariant: grant.workloadTargetVariant,
       agentId: grant.agentId,
       cameraId: grant.cameraId,
       variant: grant.variant,
@@ -334,6 +379,7 @@ export class RtspAuthService {
         );
         throw new UnauthorizedException('publish path not authorized');
       }
+      await this.requireCurrentTranscoderPublishDemand(claims);
       this.logger.log(
         `mediamtx publish auth granted path="${requestedPath}" subject="${claims.sub ?? ''}" deviceId="${claims.deviceId ?? ''}" tenant="${claims.tenant}"`,
       );
@@ -493,6 +539,18 @@ export class RtspAuthService {
       ((claims.principalType === 'client' ||
         claims.principalType === 'device') &&
         claims.clientSurface === 'machine');
+    const workloadClaimsValid =
+      (claims.workloadKind === undefined &&
+        claims.workloadTargetVariant === undefined &&
+        claims.sub !== 'veyviz-live-transcoder') ||
+      (claims.workloadKind === 'live-transcoder' &&
+        claims.sub === 'veyviz-live-transcoder' &&
+        claims.principalType === 'client' &&
+        claims.clientSurface === 'machine' &&
+        ((claims.variant === 'sd' &&
+          claims.workloadTargetVariant === 'sd_h264') ||
+          (claims.variant === 'hd_source' &&
+            claims.workloadTargetVariant === 'hd_hevc')));
     if (
       !requestedPath ||
       !pathIdentity ||
@@ -504,6 +562,7 @@ export class RtspAuthService {
       typeof claims.exp !== 'number' ||
       !principalTypeValid ||
       !clientSurfaceValid ||
+      !workloadClaimsValid ||
       (claims.variant === 'hd_ai' && claims.principalType !== 'client') ||
       (claims.readerQuota !== undefined &&
         normalizeReaderQuota(claims.readerQuota) !== claims.readerQuota) ||
@@ -535,6 +594,13 @@ export class RtspAuthService {
     sourceIp?: string,
     requestId?: string,
   ) {
+    if (claims.workloadKind === 'live-transcoder') {
+      await this.requireCurrentTranscoderDemand(
+        claims,
+        claims.variant === 'sd' ? 'sd_h264' : 'hd',
+      );
+      return;
+    }
     if (!this.permissionsResolver) {
       throw new ServiceUnavailableException(
         'camera authorization authority unavailable',
@@ -554,6 +620,60 @@ export class RtspAuthService {
       !ids.has(claims.agentId + '-' + claims.cameraId)
     ) {
       throw new UnauthorizedException('camera access denied');
+    }
+  }
+
+  private async requireCurrentTranscoderPublishDemand(
+    claims: MediaMtxTokenClaims,
+  ) {
+    const isTranscoderSubject = claims.sub === 'veyviz-live-transcoder';
+    if (
+      !isTranscoderSubject &&
+      claims.workloadKind === undefined &&
+      claims.workloadSourceVariant === undefined
+    ) {
+      return;
+    }
+    const valid =
+      isTranscoderSubject &&
+      claims.workloadKind === 'live-transcoder' &&
+      ((claims.workloadSourceVariant === 'sd' &&
+        claims.variant === 'sd_h264') ||
+        (claims.workloadSourceVariant === 'hd_source' &&
+          claims.variant === 'hd_hevc'));
+    if (!valid) {
+      throw new UnauthorizedException('invalid live transcoder workload grant');
+    }
+    await this.requireCurrentTranscoderDemand(
+      claims,
+      claims.workloadSourceVariant === 'sd' ? 'sd_h264' : 'hd',
+      claims.workloadSourceVariant,
+    );
+  }
+
+  private async requireCurrentTranscoderDemand(
+    claims: MediaMtxTokenClaims,
+    demandKind: 'hd' | 'sd_h264',
+    sourceVariant: 'sd' | 'hd_source' = claims.variant === 'sd'
+      ? 'sd'
+      : 'hd_source',
+  ) {
+    if (!this.liveControl) {
+      throw new ServiceUnavailableException(
+        'live transcoder authorization authority unavailable',
+      );
+    }
+    const sourcePath = `tenants/${claims.tenant}/agents/${claims.agentId}/${claims.cameraId}/${sourceVariant}`;
+    const result = await this.liveControl.demand(demandKind, [
+      {
+        tenantId: claims.tenant,
+        agentId: claims.agentId,
+        cameraId: claims.cameraId,
+        sourcePath,
+      },
+    ]);
+    if (!result.paths.map(normalizePath).includes(sourcePath)) {
+      throw new UnauthorizedException('transcoder demand is no longer active');
     }
   }
 

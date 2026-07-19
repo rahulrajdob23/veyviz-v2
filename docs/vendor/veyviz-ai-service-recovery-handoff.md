@@ -162,6 +162,15 @@ Step 5: the AI service opens that returned RTSP URL immediately and refreshes be
 
 Plain English: the vendor does not log in to the browser to fetch video. The vendor calls an API, gets a temporary RTSP ticket, and then reads the returned RTSP URL with VLC, ffprobe, OpenCV, GStreamer, or its AI runtime.
 
+`hd_ai` is machine/service-client-only. It is not a browser, mobile, or ordinary
+human-viewer stream. The bearer-authenticated read facade is separate from the mTLS
+trusted-ingest edge: a bearer token does not replace the certificate for alert
+ingest, and the certificate does not automatically authorize camera reads.
+
+The read ticket expires in no more than 120 seconds. Use the returned `expiresAt`
+or `expiresInSec`, open it immediately, and never persist or log the RTSP ticket
+password.
+
 ## 6. Alert Ingest
 
 Endpoint:
@@ -342,6 +351,22 @@ Rules:
 - Do not send public URLs or signed read URLs to Veyviz.
 - Do not upload to a bucket or prefix that Veyviz did not return.
 ```
+
+Durable recovery responsibility:
+
+- Veyviz's Alerts outbox starts only after the final alert request is accepted and
+  persisted. Until then the AI service must retain the event and media state in its
+  own tenant-partitioned durable outbox.
+- Keep the same `alertId` through every retry.
+- On expired upload URL, request another URL for the same ID and media kind.
+- If bytes uploaded but final alert ingest failed transiently, reuse the exact
+  returned bucket and object key and retry final ingest.
+- Retry `429`, `503`, and transport failure with bounded backoff and jitter.
+- On `400 application/problem+json`, correct the fields named in `errors[].path`
+  and `errors[].message`; do not create a replacement alert ID.
+- An inactive or revoked service-client identity is a `401` repair or rotation
+  condition. Certificate-status-authority unavailable is a retryable `503`; it
+  does not require deleting or re-enrolling the service client.
 
 How upload access is granted:
 
@@ -666,6 +691,8 @@ Topology:
 RTSP:
 
 - KGF service/client can request `hd_ai` ticket for KGF `cam-03`.
+- A human or browser principal cannot request `hd_ai`.
+- Redacted ticket evidence shows an expiry of no more than 120 seconds.
 - The returned RTSP URL opens with an external RTSP client before expiry.
 - The same principal cannot read a wrong-tenant camera path.
 
@@ -674,6 +701,12 @@ Alerts:
 - KGF alert with canonical camera id succeeds.
 - KGF alert with `camera.id=cam-03` and `floor.id=full-screen-cinemas-ground` succeeds.
 - Wrong floor/agent or unknown camera returns a caller-fixable `400`, not a generic `500`.
+- The `400` evidence is `application/problem+json` with a field path and message,
+  and the corrected request succeeds with the same `alertId`.
+- Expired-upload and uploaded-but-not-accepted recovery preserve the same `alertId`
+  without a duplicate business alert.
+- Inactive-certificate `401` and certificate-authority-unavailable `503` are
+  handled differently.
 - The KGF alert appears only in KGF Alerts/Dashboard.
 - The same proof token is absent in Pukalakkatt.
 
@@ -701,3 +734,6 @@ Calibration/watchlist:
 - Do not read Veyviz Redis streams.
 - Do not invent calibration line IDs, polygon IDs, rule IDs, or geometry IDs.
 - Do not retry failed alert ingest with a new `alertId`; retry with the same stable `alertId`.
+- Do not use `hd_ai` from a browser, mobile app, or human-user principal.
+- Do not send bearer tokens, ticket passwords, private keys, full certificate PEM,
+  or signed upload URLs as acceptance evidence.

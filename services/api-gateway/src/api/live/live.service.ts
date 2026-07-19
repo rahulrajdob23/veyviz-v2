@@ -81,7 +81,6 @@ type AuthorizedStreamAccess = {
   principalIds: string[];
   agentId?: string;
   cameraId?: string;
-  authorizedCameraCount?: number;
 };
 
 @Injectable()
@@ -211,7 +210,6 @@ export class LiveService {
       ...access,
       agentId,
       cameraId,
-      authorizedCameraCount: cameras.length,
     };
   }
 
@@ -250,14 +248,6 @@ export class LiveService {
       authorizationRevision: this.resolveAuthorizationRevision(user),
       protocol: target.protocol,
       clientSurface,
-      ...(clientSurface === 'machine'
-        ? {
-            readerQuota: Math.max(
-              1,
-              Math.min(access.authorizedCameraCount ?? 1, 10_000),
-            ),
-          }
-        : {}),
       agentId,
       cameraId,
       variant,

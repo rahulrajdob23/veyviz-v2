@@ -739,7 +739,7 @@ Supported variants:
 | `sd`      | Standard-definition stream                        |
 | `sd_h264` | Browser-compatible SD H.264 stream when available |
 | `hd_hevc` | HD HEVC stream                                    |
-| `hd_ai`   | Machine/AI HD stream                              |
+| `hd_ai`   | Machine/service-client-only AI HD stream          |
 
 Stream path shape:
 
@@ -755,6 +755,11 @@ tenants/kgf-studio/agents/full-screen-cinemas-ground/cam-01/hd_ai
 
 Plain English: vendors do not get a master RTSP password. They get a short-lived ticket for one tenant/camera/variant after Hub authorizes the request.
 
+`hd_ai` is not a browser, mobile, or ordinary human-viewer stream. Hub rejects an
+`hd_ai` read ticket unless the authenticated principal is an authorized machine
+service client with access to that camera. Browser and mobile surfaces use their
+approved viewer variants such as `sd`, `sd_h264`, or WHEP/WebRTC.
+
 ### 14.1 Important Boundary
 
 The write-side service-client mTLS endpoints and the live-feed read-ticket flow are separate. A service-client certificate that can write AI measurements does not automatically grant camera feed read access.
@@ -768,6 +773,12 @@ GET https://app.veyviz.com/web-api/live/client/rtsp-access?agentId=<agentId>&cam
 Authorization: Bearer <access-token>
 ```
 
+This `app.veyviz.com` route is the bearer-authenticated machine read facade. It is
+different from the trusted-edge write routes on `ingest.veyviz.com`, which require
+the active service-client mTLS certificate. A bearer token does not replace mTLS
+for ingest, and an ingest certificate does not by itself grant live-camera access.
+Both identities must represent the same approved tenant/service-client contract.
+
 Example:
 
 ```text
@@ -775,6 +786,11 @@ GET https://app.veyviz.com/web-api/live/client/rtsp-access?agentId=full-screen-c
 ```
 
 Plain English: the AI service does not browse the UI to get video. It calls this API, receives a short-lived RTSP URL/token, and opens that returned URL with its video client.
+
+Read tickets expire in no more than 120 seconds. Use the returned `expiresAt` or
+`expiresInSec` rather than assuming a fixed lifetime, open the RTSP connection
+immediately, and request a new ticket for a later connection. Never persist or log
+the ticket password.
 
 ## 15. Example: AI Rule Measurement Event
 
@@ -946,6 +962,24 @@ Rules:
 - Do not send public URLs or signed read URLs in the alert payload.
 - The object key tenant prefix is created from the authenticated service-client tenant, not from a caller-controlled body field.
 - The same `alertId` may be used independently by two tenants, but the returned object keys must stay in separate tenant prefixes.
+
+The upload URL call and final alert ingest are synchronous admission boundaries.
+Veyviz's internal Alerts outbox begins only after a valid alert has been accepted
+and persisted. Until that point the vendor must retain the event and media state in
+its own durable, tenant-partitioned outbox.
+
+Partial-upload recovery rules:
+
+1. Keep the same stable `alertId` for the same real-world event.
+2. If upload-URL issuance fails with `429`, `503`, or a transport timeout, retain the
+   event and retry with bounded exponential backoff and jitter.
+3. If an upload URL expires before a successful upload, request a fresh URL for the
+   same `alertId` and media kind.
+4. If media upload succeeds but alert ingest fails transiently, retain the exact
+   returned bucket/object key and retry alert ingest with the same `alertId`.
+5. On `400`, read the returned field errors, correct the payload, and retry the same
+   event ID. Do not generate a replacement alert.
+6. Mark an outbox record complete only after Veyviz accepts the final alert ingest.
 
 ### 18.1 Recording Media Upload URL
 
@@ -1185,6 +1219,21 @@ floor.id = cameras[].agentId
 ```
 
 Authoritative rule: the preferred `camera.id` is `topology.cameras[].id`; short `camera.id`/`cameraId` fallback is accepted only when `floor.id` equals `agentId` in the same payload. Wrong-tenant camera ids are denied.
+
+Camera identity is endpoint-specific. Do not mechanically copy one field into every
+API:
+
+- Live read-ticket query: send the topology camera's short `cameraId` together with
+  its `agentId`.
+- Alert/recording media payload: prefer canonical `topology.cameras[].id`; the short
+  form is accepted only with matching `floor.id = agentId`.
+- Stream and analytics payload: send `tenant_id`, `agent_id`, and `camera_id` as the
+  applicable stream contract requires.
+- Calibration/rule events: send both canonical `registryId` and short `cameraId`,
+  plus `agentId`, version, and geometry/rule identifiers.
+
+Plain English: there is one topology camera, but different endpoints deliberately
+carry its canonical ID, short ID, and agent context in different named fields.
 
 Example:
 
@@ -1505,6 +1554,39 @@ Plain English: Veyviz operations owns mail and WhatsApp provider credentials. Ve
 
 Plain English: do not hammer the API when denied. `401` and `403` usually mean configuration or permission, not transient failure.
 
+Validation failures use `Content-Type: application/problem+json`. A schema `400`
+returns `type`, `title`, `status`, `detail`, `instance`, and `errors`. The
+constraint-violation type is
+`https://zalando.github.io/problem/constraint-violation`, status is `400`, and
+detail is `Validation failed`. Use `errors[].path` and `errors[].message` to
+correct caller-owned fields. Do not parse human text to decide authorization or
+retry policy.
+
+Example:
+
+```json
+{
+  "type": "https://zalando.github.io/problem/constraint-violation",
+  "title": "Invalid request payload",
+  "status": 400,
+  "detail": "Validation failed",
+  "instance": "/ingest-api/api/media/alerts",
+  "errors": [{ "path": ["camera", "id"], "message": "Required" }]
+}
+```
+
+For mTLS-protected service-client operations, distinguish these cases:
+
+- `401`: the presented identity is missing, invalid, revoked, inactive, or otherwise
+  not accepted. Stop automatic retries and repair or rotate the identity.
+- `503`: the Product cannot currently reach its certificate-status authority or
+  another required identity dependency. Preserve the event and retry with bounded
+  backoff; do not bootstrap a new service client or replace the certificate merely
+  because the authority is temporarily unavailable.
+
+The certificate-status authority is Veyviz's Device Identity service. It is a
+Product-owned dependency, not a public CA endpoint the vendor should call.
+
 ## 21. Idempotency And Retries
 
 Vendors must make retries safe:
@@ -1613,6 +1695,18 @@ Before production approval, the vendor must prove:
 10. Vendor can explain how tenant separation is enforced inside their own system.
 11. Same `clientId` tested under two tenants remains isolated.
 12. Wrong-tenant camera, watchlist, topology, report, and callback attempts are denied.
+13. `hd_ai` succeeds for an authorized machine service client and is denied to a
+    human or browser principal.
+14. A read-ticket proof records redacted ticket issuance, expiry of at most 120
+    seconds, the authorized path, and usable-frame evidence; it never includes the
+    ticket password.
+15. Alert validation proof captures one redacted `application/problem+json` `400`
+    with field paths and the corrected request's success reference.
+16. Partial-upload recovery proves the same `alertId` survives URL expiry or a
+    transient final-ingest failure without creating a duplicate business alert.
+17. Identity failure proof distinguishes inactive-certificate `401` from simulated
+    or observed certificate-authority-unavailable `503` without exposing certificate
+    material.
 
 Plain English: vendors must prove both the happy path and the denied path.
 
@@ -1669,3 +1763,10 @@ This v1.0 document is binding for the current integration contract. Any future c
 - migration deadline if applicable
 
 Plain English: after this is shared, changes must be controlled. No silent contract drift.
+
+The clarifications above do not rename an endpoint or remove an accepted payload.
+They make already-enforced identity, expiry, error-envelope, and retry boundaries
+explicit. Existing integrations remain compatible when they already use the
+documented endpoints, stable IDs, and topology-derived identities. Any future
+removal of an accepted camera-ID form or authentication surface requires a new
+version, migration notice, and deadline.

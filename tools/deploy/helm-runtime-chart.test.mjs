@@ -2092,6 +2092,37 @@ spec:
   assert.match(result.issues.join('\n'), /must mount -api-internal-service-token\/versions/);
 });
 
+test('chart validator rejects MQTT Bridge preview auth wired to the live-video token', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mqtt-bridge
+spec:
+  template:
+    spec:
+      containers:
+        - name: mqtt-bridge
+          image: mqtt-bridge@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          env:
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: live-video-secret-manager-placeholder
+spec:
+  provider: gcp
+  parameters:
+    secrets: |
+      - resourceName: projects/example/secrets/veyviz-prod-premium-cell-live-video-internal-service-token/versions/latest
+        path: INTERNAL_SERVICE_TOKEN
+`);
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /mqtt-bridge must mount the shared API internal token/);
+});
+
 test('chart validator accepts the dedicated live-video internal RPC token', () => {
   const result = analyzeRenderedManifests(`
 apiVersion: secrets-store.csi.x-k8s.io/v1
@@ -2273,6 +2304,27 @@ spec:
 
   assert.equal(result.valid, false);
   assert.match(result.issues.join('\n'), /api-gateway-alerts.*topology-service.*7001/);
+});
+
+test('chart validator rejects Alerts Gateway without Device Identity certificate-status access', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-core-ingress-boundary
+spec:
+  podSelector: { matchLabels: { veyviz.io/service-pack: platform-core } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-alerts
+      ports:
+        - { protocol: TCP, port: 7001 }
+`);
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /api-gateway-alerts.*device-identity-service.*7012/);
 });
 
 test('chart validator rejects Device Identity without topology inventory network access', () => {

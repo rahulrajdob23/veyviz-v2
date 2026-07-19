@@ -852,6 +852,15 @@ function validateNetworkPolicyContracts(documents) {
 
   if (
     platformCorePolicy &&
+    !allowsIngressFromPodOnPort(platformCorePolicy, 'api-gateway-alerts', 7012)
+  ) {
+    issues.push(
+      'platform-core-ingress-boundary must allow api-gateway-alerts to reach device-identity-service on TCP 7012 for alert media mTLS certificate status checks',
+    );
+  }
+
+  if (
+    platformCorePolicy &&
     !allowsIngressFromPodOnPort(platformCorePolicy, 'analytics-service', 7001)
   ) {
     issues.push(
@@ -2318,6 +2327,7 @@ function validateInternalServiceTokenContract(documents) {
     ['watchlist-service', '-api-internal-service-token/versions'],
     ['reports-service', '-api-internal-service-token/versions'],
     ['topology-service', '-api-internal-service-token/versions'],
+    ['mqtt-bridge', '-api-internal-service-token/versions'],
     ['live-video', '-live-video-internal-service-token/versions'],
   ]);
 
@@ -2340,6 +2350,41 @@ function validateInternalServiceTokenContract(documents) {
     if (!internalTokenLine.includes(expectedToken)) {
       issues.push(
         `${secretProviderClass.metadata.name} must mount ${expectedToken} for internal RPC auth`,
+      );
+    }
+  }
+
+  const mqttBridgeDeployment = documents.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'mqtt-bridge',
+  );
+  if (mqttBridgeDeployment) {
+    const mqttBridgeContainer = findContainer(mqttBridgeDeployment, 'mqtt-bridge');
+    const tokenFile = containerEnvValue(mqttBridgeContainer, 'INTERNAL_SERVICE_TOKEN_FILE');
+    const volumes = Array.isArray(mqttBridgeDeployment?.spec?.template?.spec?.volumes)
+      ? mqttBridgeDeployment.spec.template.spec.volumes
+      : [];
+    const mounts = Array.isArray(mqttBridgeContainer?.volumeMounts)
+      ? mqttBridgeContainer.volumeMounts
+      : [];
+    const hasDedicatedVolume = volumes.some(
+      (volume) =>
+        volume?.name === 'mqtt-bridge-internal-token' &&
+        volume?.csi?.volumeAttributes?.secretProviderClass ===
+          'mqtt-bridge-secret-manager-placeholder',
+    );
+    const hasDedicatedMount = mounts.some(
+      (mount) =>
+        mount?.name === 'mqtt-bridge-internal-token' &&
+        mount?.mountPath === '/run/secrets/veyviz/mqtt-bridge-internal' &&
+        mount?.readOnly === true,
+    );
+    if (
+      tokenFile !== '/run/secrets/veyviz/mqtt-bridge-internal/INTERNAL_SERVICE_TOKEN' ||
+      !hasDedicatedVolume ||
+      !hasDedicatedMount
+    ) {
+      issues.push(
+        'mqtt-bridge must mount the shared API internal token through its dedicated read-only CSI path for SD preview ticket authentication',
       );
     }
   }

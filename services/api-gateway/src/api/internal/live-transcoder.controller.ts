@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -161,6 +162,7 @@ export class LiveTranscoderInternalController {
     body: PublishTicketInput,
   ) {
     const target = this.resolveTarget(body);
+    await this.requireActiveDemand(body, target.sourcePath, target.demandKind);
     const issued = await this.rtspAuth.issuePublishTicket({
       tenantId: body.tenantId,
       subject: 'veyviz-live-transcoder',
@@ -168,6 +170,8 @@ export class LiveTranscoderInternalController {
       cameraId: body.cameraId,
       variant: target.variant,
       path: target.path,
+      workloadKind: 'live-transcoder',
+      workloadSourceVariant: target.sourceVariant,
     });
 
     return {
@@ -190,12 +194,14 @@ export class LiveTranscoderInternalController {
     body: ReadTicketInput,
   ) {
     const source = this.resolveSource(body);
+    await this.requireActiveDemand(body, source.path, source.demandKind);
     const issued = await this.rtspAuth.issueReadTicket({
       tenantId: body.tenantId,
       subject: 'veyviz-live-transcoder',
       principalType: 'client',
       clientSurface: 'machine',
-      readerQuota: 1,
+      workloadKind: 'live-transcoder',
+      workloadTargetVariant: source.targetVariant,
       agentId: body.agentId,
       cameraId: body.cameraId,
       variant: source.variant,
@@ -232,6 +238,9 @@ export class LiveTranscoderInternalController {
       return {
         variant: 'sd_h264' as const,
         path: targetPath,
+        sourcePath,
+        sourceVariant: 'sd' as const,
+        demandKind: 'sd_h264' as const,
       };
     }
     if (
@@ -241,6 +250,9 @@ export class LiveTranscoderInternalController {
       return {
         variant: 'hd_hevc' as const,
         path: targetPath,
+        sourcePath,
+        sourceVariant: 'hd_source' as const,
+        demandKind: 'hd' as const,
       };
     }
     throw new BadRequestException(
@@ -259,6 +271,8 @@ export class LiveTranscoderInternalController {
       return {
         variant: 'sd' as const,
         path: sourcePath,
+        targetVariant: 'sd_h264' as const,
+        demandKind: 'sd_h264' as const,
       };
     }
     if (
@@ -268,10 +282,36 @@ export class LiveTranscoderInternalController {
       return {
         variant: 'hd_source' as const,
         path: sourcePath,
+        targetVariant: 'hd_hevc' as const,
+        demandKind: 'hd' as const,
       };
     }
     throw new BadRequestException(
       'sourcePath and targetPath must be sd->sd_h264 or hd_source->hd_hevc',
     );
+  }
+
+  private async requireActiveDemand(
+    body: Pick<ReadTicketInput, 'tenantId' | 'agentId' | 'cameraId'>,
+    sourcePath: string,
+    demandKind: 'hd' | 'sd_h264',
+  ) {
+    const entries = [
+      {
+        tenantId: body.tenantId.trim(),
+        agentId: body.agentId.trim(),
+        cameraId: body.cameraId.trim(),
+        sourcePath,
+      },
+    ];
+    const paths =
+      demandKind === 'hd'
+        ? await this.hdLeases.transcoderDemandSourcePaths(entries)
+        : await this.sdH264Leases.transcoderDemandSourcePaths(entries);
+    if (!paths.has(sourcePath)) {
+      throw new ForbiddenException(
+        'transcoder demand is not active for this camera',
+      );
+    }
   }
 }

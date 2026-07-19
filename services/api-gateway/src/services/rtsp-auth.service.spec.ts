@@ -66,6 +66,7 @@ describe('RtspAuthService', () => {
 
   async function createService(
     overrides: Record<string, string | undefined> = {},
+    liveControl?: { demand: jest.Mock },
   ) {
     process.env.MEDIA_MTX_VIEWER_USERNAME = 'viewer';
     process.env.MEDIA_MTX_VIEWER_PASSWORD = 'viewer-secret';
@@ -84,9 +85,12 @@ describe('RtspAuthService', () => {
     }
 
     const { RtspAuthService } = await import('./rtsp-auth.service');
-    return new RtspAuthService({
-      resolveAllowedCameraIds: jest.fn(async () => ['camera-1']),
-    } as never);
+    return new RtspAuthService(
+      {
+        resolveAllowedCameraIds: jest.fn(async () => ['camera-1']),
+      } as never,
+      liveControl as never,
+    );
   }
 
   async function signExpiredReadTicket(path: string) {
@@ -699,9 +703,32 @@ describe('RtspAuthService', () => {
     );
   });
 
-  it('issues internal publish tickets without requiring a device identity', async () => {
+  it('rejects an unscoped internal transcoder publish grant', async () => {
     const service = await createService();
 
+    await expect(
+      service.issuePublishTicket({
+        tenantId: 'demo',
+        subject: 'veyviz-live-transcoder',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        variant: 'hd_hevc',
+        path: 'tenants/demo/agents/agent-1/camera-1/hd_hevc',
+      }),
+    ).rejects.toThrow('invalid live transcoder workload grant');
+  });
+
+  it('issues a 120-second scoped publish grant and rechecks exact demand', async () => {
+    const demand = jest.fn(
+      async (_kind, entries: Array<{ sourcePath: string }>) => ({
+        paths: entries.map((entry) => entry.sourcePath),
+      }),
+    );
+    const service = await createService(
+      { RTSP_READ_JWT_TTL_SEC: undefined },
+      { demand },
+    );
+    const before = Math.floor(Date.now() / 1000);
     const issued = await service.issuePublishTicket({
       tenantId: 'demo',
       subject: 'veyviz-live-transcoder',
@@ -709,7 +736,12 @@ describe('RtspAuthService', () => {
       cameraId: 'camera-1',
       variant: 'hd_hevc',
       path: 'tenants/demo/agents/agent-1/camera-1/hd_hevc',
+      workloadKind: 'live-transcoder',
+      workloadSourceVariant: 'hd_source',
     });
+    const expiresAt = Math.floor(Date.parse(issued.expiresAt) / 1000);
+    expect(expiresAt - before).toBeGreaterThanOrEqual(115);
+    expect(expiresAt - before).toBeLessThanOrEqual(125);
 
     await expect(
       service.authorizeMediamtxRequest({
@@ -722,5 +754,13 @@ describe('RtspAuthService', () => {
       tenantId: 'demo',
       path: 'tenants/demo/agents/agent-1/camera-1/hd_hevc',
     });
+    expect(demand).toHaveBeenCalledWith('hd', [
+      {
+        tenantId: 'demo',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        sourcePath: 'tenants/demo/agents/agent-1/camera-1/hd_source',
+      },
+    ]);
   });
 });

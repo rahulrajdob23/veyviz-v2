@@ -475,6 +475,29 @@ describe('ViewerReaderAuthority', () => {
     assert.equal(store.records.get(id(1))?.terminationReason, 'client_closed');
   });
 
+  it('frees only the ephemeral lease on close and permits the same principal to reconnect', async () => {
+    const store = new MemoryStore();
+    const media = new MemoryMediaMtx();
+    const authority = new ViewerReaderAuthority(store, media, {
+      now: () => NOW,
+      humanPerSubjectLimit: 1,
+    });
+    await authority.register(registration(1));
+    await authority.close({
+      tenantId: 'tenant-a',
+      subjectHash: hash('user-a'),
+      readerId: id(1),
+    });
+    const reconnected = await authority.register(
+      registration(2, {
+        grantJti: id(20_002),
+      }),
+    );
+    assert.equal(reconnected.registered, true);
+    assert.equal(store.records.get(id(1))?.state, 'terminated');
+    assert.equal(store.records.get(id(2))?.state, 'active');
+  });
+
   it('refuses lease renewal while the security event stream is unhealthy', async () => {
     const store = new MemoryStore();
     const authority = new ViewerReaderAuthority(store, new MemoryMediaMtx(), { now: () => NOW });
@@ -573,6 +596,7 @@ describe('ViewerReaderAuthority', () => {
       const store = new MemoryStore();
       const options = {
         now: () => NOW,
+        humanPerSubjectLimit: surface === 'machine' ? undefined : configuredLimit,
         webPerSubjectLimit: surface === 'web' ? configuredLimit : undefined,
         mobilePerSubjectLimit: surface === 'mobile' ? configuredLimit : undefined,
         machinePerSubjectLimit: surface === 'machine' ? configuredLimit : undefined,
@@ -596,6 +620,31 @@ describe('ViewerReaderAuthority', () => {
           } as Partial<RegisterViewerSessionInput>),
         ),
         (error: Error & { status?: number }) => error.status === 429,
+      );
+    });
+  }
+
+  for (const surface of ['web', 'mobile'] as const) {
+    it(`defaults ${surface} human capacity to the agreed 16 readers`, async () => {
+      const authority = new ViewerReaderAuthority(new MemoryStore(), new MemoryMediaMtx(), {
+        now: () => NOW,
+      });
+      for (let reader = 1; reader <= 16; reader += 1) {
+        await authority.register(
+          registration(reader, {
+            clientSurface: surface,
+            grantJti: id(10_000 + reader),
+          }),
+        );
+      }
+      await assert.rejects(
+        authority.register(
+          registration(17, {
+            clientSurface: surface,
+            grantJti: id(20_017),
+          }),
+        ),
+        { status: 429 },
       );
     });
   }

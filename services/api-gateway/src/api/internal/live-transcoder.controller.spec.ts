@@ -16,10 +16,16 @@ describe('LiveTranscoderInternalController', () => {
       })),
     };
     const hdLeases = {
-      transcoderDemandSourcePaths: jest.fn(async (): Promise<string[]> => []),
+      transcoderDemandSourcePaths: jest.fn(
+        async (entries: Array<{ sourcePath: string }>) =>
+          new Set(entries.map((entry) => entry.sourcePath)),
+      ),
     };
     const sdH264Leases = {
-      transcoderDemandSourcePaths: jest.fn(async (): Promise<string[]> => []),
+      transcoderDemandSourcePaths: jest.fn(
+        async (entries: Array<{ sourcePath: string }>) =>
+          new Set(entries.map((entry) => entry.sourcePath)),
+      ),
     };
     const liveControl = { readiness: jest.fn() };
     const controller = new LiveTranscoderInternalController(
@@ -51,7 +57,8 @@ describe('LiveTranscoderInternalController', () => {
       variant: 'sd',
       path: 'tenants/veyviz-prod/agents/agent-1/cam-1/sd',
       clientSurface: 'machine',
-      readerQuota: 1,
+      workloadKind: 'live-transcoder',
+      workloadTargetVariant: 'sd_h264',
     });
     expect(response.data).toMatchObject({
       agentId: 'agent-1',
@@ -62,6 +69,22 @@ describe('LiveTranscoderInternalController', () => {
       expiresAt: '2026-01-01T00:00:00.000Z',
       expiresInSec: 60,
     });
+  });
+
+  it('refuses to mint a ticket when exact camera demand is absent', async () => {
+    const { controller, rtspAuth, sdH264Leases } = makeController();
+    sdH264Leases.transcoderDemandSourcePaths.mockResolvedValue(new Set());
+
+    await expect(
+      controller.readTicket({
+        tenantId: 'veyviz-prod',
+        agentId: 'agent-1',
+        cameraId: 'cam-1',
+        sourcePath: 'tenants/veyviz-prod/agents/agent-1/cam-1/sd',
+        targetPath: 'tenants/veyviz-prod/agents/agent-1/cam-1/sd_h264',
+      }),
+    ).rejects.toThrow('transcoder demand is not active');
+    expect(rtspAuth.issueReadTicket).not.toHaveBeenCalled();
   });
 
   it('issues a scoped read ticket for viewer HD source reads', async () => {
@@ -141,7 +164,9 @@ describe('LiveTranscoderInternalController', () => {
       },
       controlUnavailable: false,
     });
-    hdLeases.transcoderDemandSourcePaths.mockResolvedValue([sourcePath]);
+    hdLeases.transcoderDemandSourcePaths.mockResolvedValue(
+      new Set([sourcePath]),
+    );
 
     await expect(
       controller.readySources({

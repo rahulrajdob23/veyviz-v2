@@ -1740,15 +1740,29 @@ function parseViewerTenantQuotas(raw: string | undefined) {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
     return Object.fromEntries(
       Object.entries(parsed as Record<string, unknown>).flatMap(([tenantId, value]) => {
-        if (!/^[A-Za-z0-9._:-]{1,160}$/.test(tenantId) || !value || typeof value !== 'object' || Array.isArray(value)) {
+        if (
+          !/^[A-Za-z0-9._:-]{1,160}$/.test(tenantId) ||
+          !value ||
+          typeof value !== 'object' ||
+          Array.isArray(value)
+        ) {
           return [];
         }
         const quota = value as Record<string, unknown>;
-        return [[tenantId, {
-          ...(quota.human && typeof quota.human === 'object' ? { human: quota.human } : {}),
-          ...(quota.machine && typeof quota.machine === 'object' ? { machine: quota.machine } : {}),
-          ...(quota.surfaces && typeof quota.surfaces === 'object' ? { surfaces: quota.surfaces } : {}),
-        }]];
+        return [
+          [
+            tenantId,
+            {
+              ...(quota.human && typeof quota.human === 'object' ? { human: quota.human } : {}),
+              ...(quota.machine && typeof quota.machine === 'object'
+                ? { machine: quota.machine }
+                : {}),
+              ...(quota.surfaces && typeof quota.surfaces === 'object'
+                ? { surfaces: quota.surfaces }
+                : {}),
+            },
+          ],
+        ];
       }),
     );
   } catch {
@@ -1762,9 +1776,9 @@ const viewerReaderAuthority = new ViewerReaderAuthority(
     perTenantLimit: Number(process.env.LIVE_READER_MAX_PER_TENANT ?? 2_000),
     perSubjectLimit: Number(process.env.LIVE_READER_MAX_PER_SUBJECT ?? 16),
     humanPerTenantLimit: Number(process.env.LIVE_READER_HUMAN_MAX_PER_TENANT ?? 2_000),
-    humanPerSubjectLimit: Number(process.env.LIVE_READER_HUMAN_MAX_PER_SUBJECT ?? 32),
-    webPerSubjectLimit: Number(process.env.LIVE_READER_WEB_MAX_PER_SUBJECT ?? 32),
-    mobilePerSubjectLimit: Number(process.env.LIVE_READER_MOBILE_MAX_PER_SUBJECT ?? 8),
+    humanPerSubjectLimit: Number(process.env.LIVE_READER_HUMAN_MAX_PER_SUBJECT ?? 16),
+    webPerSubjectLimit: Number(process.env.LIVE_READER_WEB_MAX_PER_SUBJECT ?? 16),
+    mobilePerSubjectLimit: Number(process.env.LIVE_READER_MOBILE_MAX_PER_SUBJECT ?? 16),
     machinePerTenantLimit: Number(process.env.LIVE_READER_MACHINE_MAX_PER_TENANT ?? 500),
     machinePerSubjectLimit: Number(process.env.LIVE_READER_MACHINE_MAX_PER_SUBJECT ?? 64),
     maxTicketTtlMs: Number(process.env.LIVE_READER_MAX_TICKET_TTL_MS ?? 120_000),
