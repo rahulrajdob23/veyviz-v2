@@ -15,6 +15,10 @@ const tfvarsPath = path.join(
   'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
 );
 const terraformSourcePath = path.join(repoRoot, 'deploy/terraform/modules/tenant-cell/main.tf');
+const secretProviderClassesPath = path.join(
+  repoRoot,
+  'deploy/k8s/base/security/secret-delivery/secret-provider-class-placeholders.yaml',
+);
 const secretPrefix = 'veyviz-product-premium-cell-';
 
 const disabledProviderSecrets = [
@@ -200,6 +204,32 @@ test('each CSI materializer GSA has only its exact Secret Manager grants', () =>
       .sort();
     assert.deepEqual(actualSecrets, expectedSecrets, serviceAccount);
   }
+});
+
+test('web workload has exact IAM grants for every directly mounted CSI secret', () => {
+  const tfvars = JSON.parse(fs.readFileSync(tfvarsPath, 'utf8'));
+  const providerClasses = [];
+  yaml.loadAll(fs.readFileSync(secretProviderClassesPath, 'utf8'), (document) => {
+    if (document) providerClasses.push(document);
+  });
+  const provider = providerClasses.find(
+    (document) =>
+      document.kind === 'SecretProviderClass' &&
+      document.metadata?.name === 'web-secret-manager-placeholder',
+  );
+  assert.ok(provider, 'web-secret-manager-placeholder must exist');
+
+  const mountedSecrets = [
+    ...provider.spec.parameters.secrets.matchAll(/\/secrets\/([^/]+)\/versions\//gu),
+  ]
+    .map((match) => match[1].replace('<secret-prefix>-', secretPrefix))
+    .sort();
+  const grantedSecrets = Object.entries(tfvars.secret_access_bindings)
+    .filter(([, readers]) => readers.includes('web'))
+    .map(([secretName]) => secretName)
+    .sort();
+
+  assert.deepEqual(grantedSecrets, mountedSecrets);
 });
 
 test('rendered materializer uses dedicated per-job RBAC without secret read/list', () => {
