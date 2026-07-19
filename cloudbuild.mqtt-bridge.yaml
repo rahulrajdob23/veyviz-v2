@@ -1,8 +1,14 @@
 substitutions:
   _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
   _TAG: manual
+  _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+
+serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
 
 options:
+  logging: CLOUD_LOGGING_ONLY
   requestedVerifyOption: VERIFIED
 
 steps:
