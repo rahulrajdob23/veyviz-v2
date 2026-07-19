@@ -66,7 +66,24 @@ test('Cloud Build validator rejects quota-sensitive custom machine types', () =>
 });
 
 test('Cloud Build and Docker ignore generated proof workspaces', async () => {
-  const requiredIgnores = ['.tmp', '.worktrees', 'outputs'];
+  const requiredIgnores = [
+    '.tmp',
+    '.worktrees',
+    'outputs',
+    'artifacts',
+    'logs',
+    'context',
+    '**/.gradle',
+    '**/.expo',
+    '**/.cxx',
+    '**/.idea',
+    '**/Pods',
+    '*.apk',
+    '*.aab',
+    '*.ipa',
+    '*.keystore',
+    '*.jks',
+  ];
   const files = ['.gcloudignore', '.dockerignore'];
 
   for (const file of files) {

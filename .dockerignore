@@ -32,6 +32,25 @@ output
 .playwright
 .playwright-cli
 
+# Runtime proof and operator evidence are never inputs to an application image.
+# Keeping them out of the build context avoids uploading hundreds of MiB to
+# Cloud Build and prevents accidental inclusion in a future broad COPY.
+artifacts
+logs
+context
+
+# Native/mobile build products and IDE caches are not used by any server image.
+**/.gradle
+**/.expo
+**/.cxx
+**/.idea
+**/Pods
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.jks
+
 tmp
 tmp-*
 .tmp

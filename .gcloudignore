@@ -43,6 +43,20 @@ output
 .playwright
 .playwright-cli
 
+# Operator state and native build products are not Cloud Build source inputs.
+# They make source uploads slower and cannot affect any server image.
+context
+**/.gradle
+**/.expo
+**/.cxx
+**/.idea
+**/Pods
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.jks
+
 tmp
 tmp-*
 *.tmp
