@@ -368,7 +368,8 @@ function Assert-OrchestratorOnlyResume {
       'deploy/terraform/modules/tenant-cell/main.tf',
       'deploy/terraform/modules/tenant-cell/variables.tf',
       'tools/deploy/validate-veyviz-product-greenfield-config.mjs',
-      'tools/deploy/validate-veyviz-product-greenfield-config.test.mjs'
+      'tools/deploy/validate-veyviz-product-greenfield-config.test.mjs',
+      'tools/deploy/secret-security-boundaries.test.mjs'
     )
   }
   $changedPaths = @(

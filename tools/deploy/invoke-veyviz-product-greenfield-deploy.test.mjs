@@ -351,6 +351,7 @@ test('runtime resume permits only pushed orchestrator-only repairs', () => {
 test('runtime can reuse signed images only for exact infrastructure-only repairs', () => {
   assert.match(source, /AllowInfrastructureOnlyResume/);
   assert.match(source, /deploy\/terraform\/modules\/tenant-cell\/main\.tf/);
+  assert.match(source, /tools\/deploy\/secret-security-boundaries\.test\.mjs/);
   assert.match(source, /StartsWith\('deploy\/terraform\/'\)/);
   assert.match(source, /Choose only one guarded Runtime resume mode/);
 });
