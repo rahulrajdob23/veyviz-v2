@@ -385,6 +385,9 @@ function headerValue(value: string | string[] | undefined): string {
 function hasValidInternalToken(req: http.IncomingMessage): boolean {
   return headerValue(req.headers['x-internal-token']) === INBOUND_INTERNAL_SERVICE_TOKEN;
 }
+function hasValidStreamPolicyToken(req: http.IncomingMessage): boolean {
+  return headerValue(req.headers['x-internal-token']) === INTERNAL_SERVICE_TOKEN;
+}
 
 function publishMqtt(topic: string, payload: string, options: IClientPublishOptions) {
   return new Promise<void>((resolve, reject) => {
@@ -1092,7 +1095,7 @@ const server = http.createServer(async (req, res) => {
       });
       return res.end(JSON.stringify({ error: 'query token parameters are not allowed' }));
     }
-    if (!hasValidInternalToken(req)) {
+    if (!hasValidStreamPolicyToken(req)) {
       res.writeHead(403, {
         'content-type': 'application/json',
         'access-control-allow-origin': res.getHeader('access-control-allow-origin') as string,

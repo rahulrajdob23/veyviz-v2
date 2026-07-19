@@ -29,4 +29,12 @@ test('MQTT Bridge separates inbound caller auth from outbound live telemetry aut
   assert.match(workload, /INTERNAL_SERVICE_TOKEN_FILE[\s\S]*live-video\/INTERNAL_SERVICE_TOKEN/);
   assert.match(workload, /secretProviderClass: mqtt-bridge-inbound-secret-manager-placeholder/);
   assert.match(workload, /secretProviderClass: live-video-secret-manager-placeholder/);
+  assert.match(
+    source,
+    /function hasValidStreamPolicyToken[\s\S]*x-internal-token[\s\S]*INTERNAL_SERVICE_TOKEN/,
+  );
+  assert.match(
+    source,
+    /url\.pathname === '\/bridge\/stream-policy'[\s\S]*if \(!hasValidStreamPolicyToken\(req\)\)/,
+  );
 });
