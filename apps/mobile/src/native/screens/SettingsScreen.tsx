@@ -35,13 +35,17 @@ export type MobileSettingsSecurityCapabilities = {
 export type SettingsSection =
   | 'home'
   | 'profile'
+  | 'appearance'
   | 'notifications'
   | 'camera'
   | 'sessions'
   | 'security'
   | 'cache'
   | 'privacy'
-  | 'help';
+  | 'help'
+  | 'user-management'
+  | 'watchlist-admin'
+  | 'audit-log';
 
 export type SettingsConfirmation = 'sign-out' | 'sign-out-others' | 'sign-out-all' | 'clear-cache';
 
@@ -138,7 +142,8 @@ function settingsSectionContent(
   section: SettingsSection,
   confirm: (confirmation: SettingsConfirmation) => void,
 ) {
-  if (section === 'profile') return <ProfileSettings props={props} />;
+  if (section === 'profile') return <ProfileSettings props={props} confirm={confirm} />;
+  if (section === 'appearance') return <UnavailableSettingsFeature kind="appearance" />;
   if (section === 'notifications') return <NotificationSettings props={props} />;
   if (section === 'camera') return <CameraSettings props={props} />;
   if (section === 'sessions') return <SessionSettings props={props} confirm={confirm} />;
@@ -146,6 +151,9 @@ function settingsSectionContent(
   if (section === 'cache') return <CacheSettings props={props} confirm={confirm} />;
   if (section === 'privacy') return <PrivacySettings props={props} />;
   if (section === 'help') return <HelpSettings props={props} />;
+  if (section === 'user-management') return <UnavailableSettingsFeature kind="user-management" />;
+  if (section === 'watchlist-admin') return <UnavailableSettingsFeature kind="watchlist-admin" />;
+  if (section === 'audit-log') return <UnavailableSettingsFeature kind="audit-log" />;
   return null;
 }
 function SettingsHome({
@@ -178,6 +186,12 @@ function SettingsHome({
       </ScreenCard>
       <ScreenCard>
         <ScreenSectionTitle title="Preferences" icon="tune" />
+        <ScreenRow
+          icon="palette"
+          title="Appearance"
+          subtitle="Device theme controls unavailable"
+          onPress={() => open('appearance')}
+        />
         <ScreenRow
           icon="notifications-none"
           title="Notifications"
@@ -235,6 +249,27 @@ function SettingsHome({
           onPress={() => open('help')}
         />
       </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="Administration" icon="admin-panel-settings" />
+        <ScreenRow
+          icon="manage-accounts"
+          title="User management"
+          subtitle="Unavailable: user authority is not exposed to mobile"
+          onPress={() => open('user-management')}
+        />
+        <ScreenRow
+          icon="fact-check"
+          title="Watchlist governance"
+          subtitle="Unavailable: watchlist administration is not exposed to mobile"
+          onPress={() => open('watchlist-admin')}
+        />
+        <ScreenRow
+          icon="history"
+          title="Audit log"
+          subtitle="Unavailable: audit-log query authority is not exposed to mobile"
+          onPress={() => open('audit-log')}
+        />
+      </ScreenCard>
       <Pressable
         accessibilityLabel="Sign out of this device"
         accessibilityRole="button"
@@ -266,27 +301,80 @@ function SettingsOverview({ props }: { props: SettingsScreenProps }) {
   );
 }
 
-function ProfileSettings({ props }: { props: SettingsScreenProps }) {
+function ProfileSettings({
+  props,
+  confirm,
+}: {
+  props: SettingsScreenProps;
+  confirm: (confirmation: SettingsConfirmation) => void;
+}) {
+  const biometric = props.securityCapabilities?.biometricUnlock;
   return (
     <>
       <ScreenCard accent="primary">
-        <ScreenSectionTitle title="Authenticated profile" icon="badge" />
+        <View style={styles.profileIdentity}>
+          <View style={styles.profileAvatar}>
+            <MaterialIcon name="person" size={42} tone="primary" />
+          </View>
+          <View style={styles.profileCopy}>
+            <VeyvizText variant="headlineMd" color="textPrimary" weight="700">
+              Authenticated operator
+            </VeyvizText>
+            <VeyvizText color="textSecondary">{props.principalType}</VeyvizText>
+            <VeyvizText variant="monoLabelSm" color="textSecondary">
+              {props.tenantLabel} / {props.siteLabel}
+            </VeyvizText>
+          </View>
+        </View>
+      </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="Identity & assignments" icon="badge" />
         <KeyValue label="Workspace" value={props.tenantLabel} />
-        <KeyValue label="Principal" value={props.principalType} />
         <KeyValue
           label="Roles"
           value={props.roles.length ? props.roles.join(', ') : 'No roles returned'}
         />
         <KeyValue label="Permissions" value={`${props.permissionCount} effective`} />
-        <KeyValue label="Current site" value={props.siteLabel} />
+        <KeyValue label="Assigned site" value={props.siteLabel} />
         <KeyValue label="Device" value={props.deviceLabel} />
+        <KeyValue label="Contact details" value="Unavailable from authenticated session" />
       </ScreenCard>
       <ScreenCard>
-        <VeyvizText color="textSecondary">
-          Identity and access are read from the authenticated server session. This device does not
-          decode access tokens to invent profile fields.
-        </VeyvizText>
+        <ScreenSectionTitle title="Preferences & security" icon="settings-account-box" />
+        <ScreenRow
+          icon="notifications-active"
+          title="Critical alerts"
+          value={props.preferences.criticalAlerts ? 'Enabled' : 'Disabled'}
+        />
+        <ScreenRow
+          icon="fingerprint"
+          title="Biometric authentication"
+          value={biometric ? titleCaseCapability(biometric) : 'Unavailable'}
+        />
+        <ScreenRow
+          icon="password"
+          title="Password management"
+          value={props.securityCapabilities?.passwordManagement ? 'Available' : 'Unavailable'}
+        />
+        <ScreenRow
+          icon="phonelink-lock"
+          title="Multi-factor authentication"
+          value={
+            props.securityCapabilities?.mfa
+              ? titleCaseCapability(props.securityCapabilities.mfa)
+              : 'Unavailable'
+          }
+        />
       </ScreenCard>
+      <CapabilityNotice message="Identity and access are read from the authenticated server session. This device does not invent missing profile or contact fields." />
+      <ActionButton
+        fullWidth
+        label="Sign out"
+        leadingIcon={<MaterialIcon name="logout" tone="surfaceContainerLowest" />}
+        loading={props.busy}
+        onPress={() => confirm('sign-out')}
+        variant="danger"
+      />
     </>
   );
 }
@@ -305,33 +393,43 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
     <>
       {props.notificationCategoryControlsAvailable ? (
         <ScreenCard>
-          <ScreenSectionTitle title="Notification categories" icon="notifications-none" />
+          <ScreenSectionTitle title="Alert severity" icon="notifications-none" />
           <VeyvizText color="textSecondary">
             These choices affect notification delivery. Security history remains available in the
             notification center.
           </VeyvizText>
           <ToggleRow
-            label="Critical alerts"
+            label="Critical events"
             value={props.preferences.criticalAlerts}
             disabled={props.busy}
             onValueChange={(value) => update('criticalAlerts', value)}
           />
-          <ToggleRow
-            label="System updates"
-            value={props.preferences.systemUpdates}
-            disabled={props.busy}
-            onValueChange={(value) => update('systemUpdates', value)}
-          />
-          <ToggleRow
-            label="LNPR hits"
-            value={props.preferences.lnprHits}
-            disabled={props.busy}
-            onValueChange={(value) => update('lnprHits', value)}
-          />
+          <UnavailablePreferenceRow label="High priority" />
+          <UnavailablePreferenceRow label="Medium priority" />
         </ScreenCard>
       ) : (
         <CapabilityNotice message="Notification category controls are unavailable. In-app notification history remains complete and is not hidden by a device-only preference." />
       )}
+      <ScreenCard>
+        <ScreenSectionTitle title="LNPR events" icon="directions-car" />
+        <ToggleRow
+          label="License plate recognition triggers"
+          value={props.preferences.lnprHits}
+          disabled={props.busy || !props.notificationCategoryControlsAvailable}
+          onValueChange={(value) => update('lnprHits', value)}
+        />
+        <UnavailablePreferenceRow label="Watchlist hits" />
+        <UnavailablePreferenceRow label="Restricted entry" />
+      </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="System updates" icon="system-update" />
+        <ToggleRow
+          label="System update notifications"
+          value={props.preferences.systemUpdates}
+          disabled={props.busy || !props.notificationCategoryControlsAvailable}
+          onValueChange={(value) => update('systemUpdates', value)}
+        />
+      </ScreenCard>
       <ScreenCard accent={props.pushAvailable ? 'success' : 'warning'}>
         <ScreenSectionTitle title="Background notifications" icon="notification-important" />
         <VeyvizText color="textPrimary" weight="600">
@@ -500,6 +598,13 @@ function CacheSettings({
           application. Your preferences and server records are not deleted.
         </VeyvizText>
       </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="Local storage" icon="storage" />
+        <UnavailablePreferenceRow label="Cached thumbnails - included; size unavailable" />
+        <UnavailablePreferenceRow label="Dashboard snapshots - included; size unavailable" />
+        <UnavailablePreferenceRow label="Offline alert cache - included; size unavailable" />
+        <UnavailablePreferenceRow label="System logs - managed separately" />
+      </ScreenCard>
       <ActionButton
         label="Clear local cache"
         variant="danger"
@@ -522,6 +627,16 @@ function PrivacySettings({ props }: { props: SettingsScreenProps }) {
           policy is opened from the authoritative product page so legal terms are not invented or
           allowed to become stale in the application.
         </VeyvizText>
+      </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="Operational data" icon="shield" />
+        <VeyvizText color="textSecondary">
+          Evidence access, location context, and audit events follow the current product policy and
+          tenant retention configuration.
+        </VeyvizText>
+        <KeyValue label="Evidence" value="Permission checked" />
+        <KeyValue label="Audit events" value="Server controlled" />
+        <KeyValue label="Retention" value="Tenant policy" />
       </ScreenCard>
       <ActionButton
         label="Open current privacy policy"
@@ -546,6 +661,43 @@ function HelpSettings({ props }: { props: SettingsScreenProps }) {
         <KeyValue label="Workspace" value={props.tenantLabel} />
         <KeyValue label="Device" value={props.deviceLabel} />
       </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="Frequently asked questions" icon="quiz" />
+        <ScreenRow icon="videocam" title="Camera feed is dropping or buffering" />
+        <ScreenRow icon="verified-user" title="How to reset MFA / Authenticator" />
+        <ScreenRow icon="notifications" title="Missing alerts in notification history" />
+      </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="Quick actions" icon="bolt" />
+        <ScreenRow
+          icon="support-agent"
+          title="Contact support"
+          subtitle={
+            props.onHelp ? 'Open the approved support channel' : 'Unavailable in this build'
+          }
+          onPress={props.onHelp}
+          trailing={!props.onHelp ? <UnavailableBadge compact /> : undefined}
+        />
+        <ScreenRow
+          icon="monitor-heart"
+          title="View system status"
+          subtitle="Unavailable in this build"
+          trailing={<UnavailableBadge compact />}
+        />
+        <ScreenRow
+          icon="content-copy"
+          title="Copy diagnostic ID"
+          subtitle="Unavailable: no diagnostic identifier was returned"
+          trailing={<UnavailableBadge compact />}
+        />
+      </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="Contact & diagnostics" icon="diagnosis" />
+        <VeyvizText color="textSecondary">
+          Support contact and diagnostic upload remain visible but disabled until an approved
+          support and diagnostic-delivery contract is available.
+        </VeyvizText>
+      </ScreenCard>
       {props.onHelp ? (
         <ActionButton
           label="Open help & support"
@@ -564,6 +716,93 @@ function HelpSettings({ props }: { props: SettingsScreenProps }) {
         onPress={props.onPrivacy}
       />
     </>
+  );
+}
+
+function UnavailableSettingsFeature(props: {
+  kind: 'appearance' | 'user-management' | 'watchlist-admin' | 'audit-log';
+}) {
+  const contracts = {
+    appearance: {
+      icon: 'palette',
+      title: 'Appearance',
+      message: 'Theme selection is unavailable in this mobile build.',
+      action: 'Change appearance',
+      rows: ['System theme', 'Display density', 'High contrast'],
+    },
+    'user-management': {
+      icon: 'manage-accounts',
+      title: 'User management',
+      message:
+        'User invitations, role changes, and account status require an administration authority that is not exposed to this mobile build.',
+      action: 'Invite user',
+      rows: ['Search users', 'Access levels', 'System roles'],
+    },
+    'watchlist-admin': {
+      icon: 'fact-check',
+      title: 'Watchlist governance',
+      message:
+        'Watchlist entries, conflicts, imports, and audit history require the Watchlist owner contract, which is not exposed to this mobile build.',
+      action: 'Create watchlist entry',
+      rows: ['Entry register', 'Expiring entries', 'Active conflicts', 'Recent audit activity'],
+    },
+    'audit-log': {
+      icon: 'history',
+      title: 'System audit log',
+      message:
+        'Immutable audit-log search and pagination require the audit owner contract, which is not exposed to this mobile build.',
+      action: 'Load audit entries',
+      rows: ['Date filter', 'User filter', 'Site filter', 'Chronological event log'],
+    },
+  } as const;
+  const selected = contracts[props.kind];
+  return (
+    <>
+      <ScreenCard accent="warning">
+        <ScreenSectionTitle title={selected.title} icon={selected.icon} />
+        <VeyvizText color="textSecondary">{selected.message}</VeyvizText>
+        <UnavailableBadge />
+      </ScreenCard>
+      <ScreenCard>
+        {selected.rows.map((label) => (
+          <ScreenRow
+            key={label}
+            icon="lock"
+            title={label}
+            subtitle="Unavailable in this build"
+            trailing={<UnavailableBadge compact />}
+          />
+        ))}
+      </ScreenCard>
+      <ActionButton
+        accessibilityLabel={`${selected.action}. Unavailable in this build`}
+        disabled
+        fullWidth
+        label={`${selected.action} unavailable`}
+        leadingIcon={<MaterialIcon name="lock" tone="textSecondary" />}
+      />
+    </>
+  );
+}
+
+function UnavailablePreferenceRow(props: { label: string }) {
+  return (
+    <View accessible accessibilityLabel={`${props.label}. Unavailable`} style={styles.toggleRow}>
+      <VeyvizText color="textSecondary" style={styles.toggleLabel}>
+        {props.label}
+      </VeyvizText>
+      <UnavailableBadge compact />
+    </View>
+  );
+}
+
+function UnavailableBadge(props: { compact?: boolean }) {
+  return (
+    <View style={[styles.unavailableBadge, props.compact && styles.unavailableBadgeCompact]}>
+      <VeyvizText variant="monoLabelSm" color="warning" uppercase>
+        Unavailable
+      </VeyvizText>
+    </View>
   );
 }
 
@@ -639,6 +878,7 @@ function sectionTitle(section: SettingsSection) {
     {
       home: 'Settings',
       profile: 'Profile',
+      appearance: 'Appearance',
       notifications: 'Notification preferences',
       camera: 'Camera defaults',
       sessions: 'Active sessions',
@@ -646,6 +886,9 @@ function sectionTitle(section: SettingsSection) {
       cache: 'Local cache',
       privacy: 'Privacy & data',
       help: 'Help & support',
+      'user-management': 'User management',
+      'watchlist-admin': 'Watchlist governance',
+      'audit-log': 'System audit log',
     } satisfies Record<SettingsSection, string>
   )[section];
 }
@@ -695,6 +938,22 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   pressed: { opacity: 0.75 },
+  profileIdentity: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.stackMd,
+  },
+  profileAvatar: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainerLow,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.circle,
+    borderWidth: borders.hairline,
+    height: 80,
+    justifyContent: 'center',
+    width: 80,
+  },
+  profileCopy: { flex: 1, gap: spacing.unit, minWidth: 0 },
   tabletContent: { maxWidth: 1120 },
   tabletColumns: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.stackLg },
   tabletNavigation: { flexBasis: 360, flexGrow: 0, flexShrink: 1, gap: spacing.stackMd },
@@ -728,4 +987,14 @@ const styles = StyleSheet.create({
     minHeight: dimensions.minimumTouchTarget,
     minWidth: dimensions.minimumTouchTarget,
   },
+  unavailableBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.warningMuted,
+    borderColor: colors.warning,
+    borderRadius: radii.lg,
+    borderWidth: borders.hairline,
+    paddingHorizontal: spacing.stackSm,
+    paddingVertical: spacing.unit,
+  },
+  unavailableBadgeCompact: { alignSelf: 'center' },
 });

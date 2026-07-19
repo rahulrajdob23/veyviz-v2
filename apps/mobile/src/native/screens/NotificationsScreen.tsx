@@ -1,4 +1,11 @@
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { MaterialIcon, VeyvizText } from '../components';
 import { borders, colors, dimensions, radii, spacing } from '../theme';
@@ -45,8 +52,8 @@ type NotificationSection = { title: string; data: NotificationRow[] };
 
 export function NotificationsScreen(props: NotificationsScreenProps) {
   const { width, fontScale } = useWindowDimensions();
-  const compact = width < 380 || fontScale >= 1.3;
-  const cardCompact = width < 340 || fontScale >= 1.7;
+  const compact = width < 320 || fontScale >= 1.3;
+  const cardCompact = width < 300 || fontScale >= 1.7;
   const state = props.state ?? 'ready';
   const unread = props.notifications.filter((notification) => !notification.read).length;
   const sections = notificationSections(props.notifications);
@@ -61,7 +68,11 @@ export function NotificationsScreen(props: NotificationsScreenProps) {
       onBack={props.onBack}
       scrollEnabled={false}
       headerAction={
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.headerBell}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.headerBell}
+        >
           <MaterialIcon name="notifications-none" size={25} tone="textSecondary" />
         </View>
       }
@@ -108,7 +119,9 @@ export function NotificationsScreen(props: NotificationsScreenProps) {
             {state === 'partial' ? (
               <NotificationStateCard
                 icon="info-outline"
-                message={props.stateMessage || 'Some notification history is temporarily unavailable.'}
+                message={
+                  props.stateMessage || 'Some notification history is temporarily unavailable.'
+                }
                 title="Partial notification history"
               />
             ) : null}
@@ -133,7 +146,9 @@ export function NotificationsScreen(props: NotificationsScreenProps) {
                   : 'Notification history could not be loaded.')
               }
               onAction={props.onRetry}
-              title={state === 'offline' ? 'Notifications are offline' : 'Notifications unavailable'}
+              title={
+                state === 'offline' ? 'Notifications are offline' : 'Notifications unavailable'
+              }
             />
           ) : (
             <NotificationStateCard
@@ -175,7 +190,12 @@ export function NotificationsScreen(props: NotificationsScreenProps) {
         )}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
-            <VeyvizText accessibilityRole="header" color="textSecondary" uppercase variant="monoLabelLg">
+            <VeyvizText
+              accessibilityRole="header"
+              color="textSecondary"
+              uppercase
+              variant="monoLabelLg"
+            >
               {section.title}
             </VeyvizText>
           </View>
@@ -209,7 +229,9 @@ function NotificationCard(props: {
       accessibilityHint={
         item.target === 'report-delivery'
           ? 'Marks this requester-scoped report status as read; the current status is already shown here'
-          : 'Opens ' + (item.target === 'lnpr' ? 'vehicle event' : 'authorized resource') + ' details'
+          : 'Opens ' +
+            (item.target === 'lnpr' ? 'vehicle event' : 'authorized resource') +
+            ' details'
       }
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
@@ -219,7 +241,9 @@ function NotificationCard(props: {
       testID={'notifications.item.' + testIdPart(item.id)}
     >
       <ScreenCard accent={presentation.accent} style={!item.read ? styles.unread : undefined}>
-        <View style={[styles.notificationHeader, props.compact && styles.notificationHeaderCompact]}>
+        <View
+          style={[styles.notificationHeader, props.compact && styles.notificationHeaderCompact]}
+        >
           <View style={[styles.icon, { backgroundColor: presentation.background }]}>
             <MaterialIcon name={presentation.icon} size={24} tone={presentation.iconTone} />
           </View>
@@ -249,9 +273,6 @@ function NotificationCard(props: {
               SRC: {item.source}
             </VeyvizText>
           </View>
-          {!item.read ? (
-            <View accessible={false} importantForAccessibility="no" style={styles.unreadDot} />
-          ) : null}
         </View>
       </ScreenCard>
     </Pressable>
@@ -268,13 +289,22 @@ function NotificationStateCard(props: {
 }) {
   return (
     <ScreenCard style={styles.stateCard}>
-      <View accessibilityLiveRegion="polite" accessibilityRole="summary" style={styles.stateContent}>
+      <View
+        accessibilityLiveRegion="polite"
+        accessibilityRole="summary"
+        style={styles.stateContent}
+      >
         {props.loading ? (
           <ActivityIndicator color={colors.primary} size="large" />
         ) : (
           <MaterialIcon name={props.icon} size={30} tone="textSecondary" />
         )}
-        <VeyvizText accessibilityRole="header" color="textPrimary" variant="headlineLgMobile" weight="700">
+        <VeyvizText
+          accessibilityRole="header"
+          color="textPrimary"
+          variant="headlineLgMobile"
+          weight="700"
+        >
           {props.title}
         </VeyvizText>
         <VeyvizText color="textSecondary" style={styles.stateMessage}>

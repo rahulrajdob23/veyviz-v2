@@ -1,3 +1,4 @@
+// Event timeline owner rows are rendered as Stitch evidence captures.
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { LocalAlertEvidenceClip } from '../../services/mobileAlertEvidenceRuntime';
@@ -72,18 +73,29 @@ export function EvidenceViewerScreen(props: EvidenceViewerScreenProps) {
       subtitle={props.evidence.alertId}
       onBack={props.onBack}
       headerAction={
-        props.onDownload && props.evidence.hasClip ? (
+        <View style={styles.headerActions}>
+          {props.onDownload && props.evidence.hasClip ? (
+            <Pressable
+              accessibilityLabel="Download video evidence"
+              accessibilityRole="button"
+              accessibilityState={{ busy: props.busy, disabled: props.busy }}
+              disabled={props.busy}
+              onPress={props.onDownload}
+              style={styles.iconAction}
+            >
+              <MaterialIcon name="download" size={25} tone="primary" />
+            </Pressable>
+          ) : null}
           <Pressable
-            accessibilityLabel="Download video evidence"
+            accessibilityLabel="Evidence notifications unavailable"
             accessibilityRole="button"
-            accessibilityState={{ busy: props.busy, disabled: props.busy }}
-            disabled={props.busy}
-            onPress={props.onDownload}
+            accessibilityState={{ disabled: true }}
+            disabled
             style={styles.iconAction}
           >
-            <MaterialIcon name="download" size={25} tone="primary" />
+            <MaterialIcon name="notifications" size={24} tone="textSecondary" />
           </Pressable>
-        ) : undefined
+        </View>
       }
     >
       <View style={styles.mediaSection}>
@@ -109,7 +121,9 @@ export function EvidenceViewerScreen(props: EvidenceViewerScreenProps) {
             testID="evidence-viewer.placeholder"
           >
             <MaterialIcon
-              name={mediaKind === 'none' ? 'perm-media-off' : mediaKind === 'clip' ? 'movie' : 'image'}
+              name={
+                mediaKind === 'none' ? 'perm-media-off' : mediaKind === 'clip' ? 'movie' : 'image'
+              }
               size={52}
               tone="textSecondary"
             />
@@ -122,7 +136,13 @@ export function EvidenceViewerScreen(props: EvidenceViewerScreenProps) {
         <View style={[styles.mediaSummary, wide && styles.mediaSummaryWide]}>
           <View style={styles.kindBadge}>
             <MaterialIcon
-              name={mediaKind === 'both' || mediaKind === 'clip' ? 'movie' : mediaKind === 'still' ? 'image' : 'perm-media-off'}
+              name={
+                mediaKind === 'both' || mediaKind === 'clip'
+                  ? 'movie'
+                  : mediaKind === 'still'
+                    ? 'image'
+                    : 'perm-media-off'
+              }
               size={18}
               tone="primary"
             />
@@ -203,85 +223,58 @@ export function EvidenceViewerScreen(props: EvidenceViewerScreenProps) {
       </ScreenCard>
 
       <View style={[styles.actions, wide && styles.actionsWide]}>
-        {props.onOpenRecordings ? (
-          <ActionButton
-            fullWidth
-            label="Open recordings"
-            leadingIcon={<MaterialIcon name="history" tone="textPrimary" />}
-            onPress={props.onOpenRecordings}
-            style={wide ? styles.actionWide : undefined}
-            variant="secondary"
-          />
-        ) : null}
-        {props.onOpenLive ? (
-          <ActionButton
-            fullWidth
-            label="Open live"
-            leadingIcon={<MaterialIcon name="videocam" tone="onPrimaryContainer" />}
-            onPress={props.onOpenLive}
-            style={wide ? styles.actionWide : undefined}
-          />
-        ) : null}
-        {props.onDownload && props.evidence.hasClip ? (
-          <ActionButton
-            fullWidth
-            label="Download video evidence"
-            leadingIcon={<MaterialIcon name="download" tone="primary" />}
-            loading={props.busy}
-            onPress={props.onDownload}
-            style={wide ? styles.actionWide : undefined}
-            variant="secondary"
-          />
-        ) : null}
-        {props.onShare && props.evidence.hasClip ? (
-          <ActionButton
-            fullWidth
-            label="Share video evidence"
-            leadingIcon={<MaterialIcon name="share" tone="primary" />}
-            loading={props.busy}
-            onPress={props.onShare}
-            style={wide ? styles.actionWide : undefined}
-            variant="secondary"
-          />
-        ) : null}
-      </View>
-
-      <ScreenCard accent="primary">
-        <VeyvizText color="textSecondary">
-          Protected evidence is authorized when opened and kept only in temporary application
-          storage. Playback, download, and sharing are separate permission-checked actions.
-        </VeyvizText>
-      </ScreenCard>
-
-      <ScreenCard>
-        <ScreenSectionTitle
-          icon="timeline"
-          title="Event timeline"
-          trailing={
-            <VeyvizText variant="monoLabelLg" color="primary">
-              {props.evidence.timeline.length} {props.evidence.timeline.length === 1 ? 'event' : 'events'}
-            </VeyvizText>
-          }
+        <ActionButton
+          disabled={!props.onOpenRecordings}
+          fullWidth
+          label={props.onOpenRecordings ? 'Open Recordings' : 'Recordings Unavailable'}
+          leadingIcon={<MaterialIcon name="history" tone="textPrimary" />}
+          onPress={props.onOpenRecordings}
+          style={wide ? styles.actionWide : undefined}
+          variant="secondary"
         />
-        {props.evidence.timeline.length ? (
-          <View style={styles.timelineList}>
+        <ActionButton
+          disabled={!props.onOpenLive}
+          fullWidth
+          label={props.onOpenLive ? 'Open Live' : 'Live View Unavailable'}
+          leadingIcon={<MaterialIcon name="videocam" tone="onPrimaryContainer" />}
+          onPress={props.onOpenLive}
+          style={wide ? styles.actionWide : undefined}
+        />
+      </View>
+      {props.evidence.timeline.length ? (
+        <ScreenCard>
+          <ScreenSectionTitle
+            icon="photo-library"
+            title="Capture Sequence"
+            trailing={
+              <VeyvizText variant="monoLabelLg" color="primary">
+                {props.evidence.timeline.length} Frames Captured
+              </VeyvizText>
+            }
+          />
+          <View style={styles.captureSequence}>
             {props.evidence.timeline.map((item) => (
-              <View key={item.id} style={styles.timelineItem}>
-                <View style={styles.timelineDot} />
-                <View style={styles.timelineCopy}>
-                  <VeyvizText variant="monoLabelSm" color="textSecondary">
-                    {item.timestamp}
-                  </VeyvizText>
-                  <VeyvizText color="textPrimary">{item.title}</VeyvizText>
-                </View>
+              <View key={item.id} style={styles.captureFrame}>
+                <MaterialIcon name="image" size={28} tone="textSecondary" />
+                <VeyvizText variant="micro" color="textSecondary">
+                  {item.timestamp}
+                </VeyvizText>
+                <VeyvizText color="textPrimary" numberOfLines={2}>
+                  {item.title}
+                </VeyvizText>
               </View>
             ))}
           </View>
-        ) : (
-          <VeyvizText color="textSecondary">
-            No additional timeline events were returned for this alert.
-          </VeyvizText>
-        )}
+        </ScreenCard>
+      ) : (
+        <VeyvizText color="textSecondary">
+          No additional evidence captures were returned for this alert.
+        </VeyvizText>
+      )}
+      <ScreenCard accent="primary">
+        <VeyvizText color="textSecondary" variant="micro">
+          Playback, download, and sharing are separate permission-checked actions.
+        </VeyvizText>
       </ScreenCard>
     </AdditionalScreenLayout>
   );
@@ -348,6 +341,7 @@ function clipActionLabel(state: EvidenceMediaState) {
 function ignorePlaybackError() {}
 
 const styles = StyleSheet.create({
+  headerActions: { alignItems: 'center', flexDirection: 'row' },
   iconAction: {
     alignItems: 'center',
     height: dimensions.actionHeight,
@@ -396,14 +390,18 @@ const styles = StyleSheet.create({
   actions: { gap: spacing.stackSm },
   actionsWide: { flexDirection: 'row', flexWrap: 'wrap' },
   actionWide: { flexBasis: '47%', flexGrow: 1 },
-  timelineList: { gap: spacing.stackSm },
-  timelineItem: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.stackSm },
-  timelineDot: {
-    backgroundColor: colors.primaryContainer,
-    borderRadius: radii.circle,
-    height: 10,
-    marginTop: spacing.xs,
-    width: 10,
+  captureSequence: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.stackSm },
+  captureFrame: {
+    alignItems: 'center',
+    aspectRatio: 4 / 3,
+    backgroundColor: colors.black,
+    borderColor: colors.borderMuted,
+    borderWidth: borders.hairline,
+    flexBasis: '47%',
+    flexGrow: 1,
+    gap: spacing.xs,
+    justifyContent: 'center',
+    minWidth: 120,
+    padding: spacing.stackSm,
   },
-  timelineCopy: { flex: 1, gap: spacing.half, minWidth: 0 },
 });

@@ -38,7 +38,7 @@ export function BottomNavigation<T extends string>({
             onPress={() => onSelect(item.key)}
             style={({ pressed }) => [styles.item, pressed ? styles.pressed : undefined]}
           >
-            <View style={styles.iconWrap}>
+            <View style={[styles.iconWrap, selected && styles.selectedIconWrap]}>
               {selected && item.selectedIcon ? item.selectedIcon : item.icon}
               {item.badge ? <View style={styles.badge} /> : null}
             </View>
@@ -83,6 +83,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
     width: 28,
+  },
+  selectedIconWrap: {
+    backgroundColor: colors.primaryMuted,
+    borderRadius: 16,
+    height: 30,
+    width: 56,
   },
   badge: {
     backgroundColor: colors.critical,

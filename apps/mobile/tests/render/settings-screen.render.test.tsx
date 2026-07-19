@@ -107,12 +107,12 @@ describe('SettingsScreen capability truth and responsive behavior', () => {
         })}
       />,
     );
-    fireEvent.press(result.getByLabelText('Critical alerts'));
+    fireEvent.press(result.getByLabelText('Critical events'));
     expect(onUpdatePreferences).toHaveBeenCalledWith(
       expect.objectContaining({ criticalAlerts: false }),
     );
-    expect(result.getByLabelText('Critical alerts').props.accessibilityRole).toBe('switch');
-    expect(result.getByLabelText('Critical alerts').props.accessibilityState).toEqual({
+    expect(result.getByLabelText('Critical events').props.accessibilityRole).toBe('switch');
+    expect(result.getByLabelText('Critical events').props.accessibilityState).toEqual({
       checked: true,
       disabled: false,
     });

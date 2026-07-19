@@ -49,23 +49,18 @@ describe('AlertsScreen authoritative query surface', () => {
     expect(result.getByText('1 of 9 results loaded')).toBeTruthy();
     expect(result.getByText('4')).toBeTruthy();
     expect(result.getByText('Restricted entry')).toBeTruthy();
-    expect(result.queryByText('LIVE QUEUE')).toBeNull();
+    expect(result.getByText('LIVE QUEUE')).toBeTruthy();
   });
 
-  it('routes search, status, category, time, and ordering through controller callbacks', () => {
+  it('keeps query filtering in the shared filter sheet while routing queue ordering', () => {
     const props = fixture();
     const result = render(<AlertsScreen {...props} />);
 
-    fireEvent.changeText(result.getByLabelText('Search alerts'), 'gate');
-    fireEvent.press(result.getByLabelText('Acknowledged'));
-    fireEvent.press(result.getByLabelText('Security, 9'));
-    fireEvent.press(result.getByLabelText('7 days'));
+    expect(result.queryByLabelText('Search alerts')).toBeNull();
+    expect(result.queryByLabelText('Acknowledged')).toBeNull();
+    expect(result.getByText('LIVE QUEUE')).toBeTruthy();
     fireEvent.press(result.getByLabelText('Sort oldest alerts first'));
 
-    expect(props.onSearchChange).toHaveBeenCalledWith('gate');
-    expect(props.onStatusChange).toHaveBeenCalledWith('acknowledged');
-    expect(props.onCategoryChange).toHaveBeenCalledWith('security');
-    expect(props.onTimeRangeChange).toHaveBeenCalledWith('7d');
     expect(props.onOrderChange).toHaveBeenCalledWith('occurredAt_asc');
   });
 });

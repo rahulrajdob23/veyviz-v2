@@ -33,6 +33,8 @@ export interface RecordingsScreenProps {
   readonly recordings: readonly RecordingCamera[];
   readonly emptyMessage?: string;
   readonly connectionErrorMessage?: string;
+  readonly expiredRecordingId?: string;
+  readonly accessRestrictedMessage?: string;
   readonly onSearchChange?: (value: string) => void;
   readonly onFilterPress?: (filter: string) => void;
   readonly onScopePress?: () => void;
@@ -40,6 +42,7 @@ export interface RecordingsScreenProps {
   readonly onLoadMore?: () => void;
   readonly onClearFilters?: () => void;
   readonly onRetry?: () => void;
+  readonly onRequestAccess?: () => void;
   readonly onTabPress?: (tab: string) => void;
 }
 
@@ -60,6 +63,7 @@ function statusLabel(status: RecordingStatus) {
 export function RecordingsScreen(props: RecordingsScreenProps) {
   const { width } = useWindowDimensions();
   const columns = width >= 768 ? 2 : 1;
+  const phone = width < 768;
 
   const header = (
     <View style={styles.headerContent}>
@@ -153,46 +157,52 @@ export function RecordingsScreen(props: RecordingsScreenProps) {
               pressed && styles.pressed,
             ]}
           >
-            {item.imageUri ? (
-              <Image
-                source={{ uri: item.imageUri }}
-                accessibilityLabel={`${item.cameraLabel} recording still`}
-                resizeMode="cover"
-                style={styles.image}
-              />
-            ) : (
-              <View style={styles.imageEmpty}>
-                <MaterialIcon
-                  name="videocam-off"
-                  size={42}
-                  tone={item.status === 'offline' ? 'critical' : 'textSecondary'}
+            <View style={phone ? styles.cardBodyPhone : undefined}>
+              {item.imageUri ? (
+                <Image
+                  source={{ uri: item.imageUri }}
+                  accessibilityLabel={`${item.cameraLabel} recording still`}
+                  resizeMode="cover"
+                  style={[styles.image, phone && styles.imagePhone]}
                 />
-              </View>
-            )}
-            <View style={styles.titleRow}>
-              <View style={styles.cameraName}>
-                <Text numberOfLines={1} style={styles.title}>
-                  {item.cameraLabel}
+              ) : (
+                <View style={[styles.imageEmpty, phone && styles.imagePhone]}>
+                  <MaterialIcon
+                    name="videocam-off"
+                    size={42}
+                    tone={item.status === 'offline' ? 'critical' : 'textSecondary'}
+                  />
+                </View>
+              )}
+              <View style={styles.cardCopy}>
+                <View style={styles.titleRow}>
+                  <View style={styles.cameraName}>
+                    <Text numberOfLines={1} style={styles.title}>
+                      {item.cameraLabel}
+                    </Text>
+                    <View
+                      style={[styles.statusDot, { backgroundColor: statusColor(item.status) }]}
+                    />
+                  </View>
+                  <Text numberOfLines={1} style={styles.timestamp}>
+                    {item.timestampLabel}
+                  </Text>
+                </View>
+                <Text numberOfLines={2} style={styles.location}>
+                  {item.locationLabel}
                 </Text>
-                <View style={[styles.statusDot, { backgroundColor: statusColor(item.status) }]} />
+                <View style={styles.detail}>
+                  <View style={styles.detailText}>
+                    <Text style={[styles.status, { color: statusColor(item.status) }]}>
+                      {statusLabel(item.status)}
+                    </Text>
+                    <Text numberOfLines={2} style={styles.detailLabel}>
+                      {item.detailLabel}
+                    </Text>
+                  </View>
+                  <MaterialIcon name="arrow-forward" size={22} tone="textSecondary" />
+                </View>
               </View>
-              <Text numberOfLines={1} style={styles.timestamp}>
-                {item.timestampLabel}
-              </Text>
-            </View>
-            <Text numberOfLines={2} style={styles.location}>
-              {item.locationLabel}
-            </Text>
-            <View style={styles.detail}>
-              <View style={styles.detailText}>
-                <Text style={[styles.status, { color: statusColor(item.status) }]}>
-                  {statusLabel(item.status)}
-                </Text>
-                <Text numberOfLines={2} style={styles.detailLabel}>
-                  {item.detailLabel}
-                </Text>
-              </View>
-              <MaterialIcon name="arrow-forward" size={22} tone="textSecondary" />
             </View>
           </Pressable>
         )}
@@ -236,6 +246,47 @@ export function RecordingsScreen(props: RecordingsScreenProps) {
                     <Text style={styles.retryText}>RETRY CONNECTION</Text>
                   </Pressable>
                 ) : null}
+              </View>
+            ) : null}
+            {props.expiredRecordingId ? (
+              <View style={styles.state}>
+                <View style={styles.stateIcon}>
+                  <MaterialIcon name="timer-off" size={32} tone="warning" />
+                </View>
+                <Text style={styles.stateTitle}>Recording expired</Text>
+                <Text style={styles.stateBody}>
+                  This recording has passed the retention policy and is no longer available.
+                </Text>
+                <Text style={styles.stateActionText}>{props.expiredRecordingId}</Text>
+              </View>
+            ) : null}
+            {props.accessRestrictedMessage ? (
+              <View style={styles.state}>
+                <View style={styles.stateIcon}>
+                  <MaterialIcon name="lock" size={32} tone="critical" />
+                </View>
+                <Text style={styles.stateTitle}>Access restricted</Text>
+                <Text style={styles.stateBody}>{props.accessRestrictedMessage}</Text>
+                <Pressable
+                  accessibilityLabel={
+                    props.onRequestAccess
+                      ? 'Request recording access'
+                      : 'Recording access request unavailable'
+                  }
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !props.onRequestAccess }}
+                  disabled={!props.onRequestAccess}
+                  onPress={props.onRequestAccess}
+                  style={({ pressed }) => [
+                    styles.stateAction,
+                    !props.onRequestAccess && styles.disabled,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.stateActionText}>
+                    {props.onRequestAccess ? 'REQUEST ACCESS' : 'REQUEST ACCESS (UNAVAILABLE)'}
+                  </Text>
+                </Pressable>
               </View>
             ) : null}
             {props.recordings.length > 0 && props.onLoadMore ? (
@@ -347,7 +398,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardColumn: { maxWidth: '50%' },
+  cardBodyPhone: { flexDirection: 'row', gap: 12, minWidth: 0 },
+  cardCopy: { flex: 1, gap: 8, minWidth: 0 },
   image: { width: '100%', aspectRatio: 16 / 9, borderWidth: 1, borderColor: colors.borderMuted },
+  imagePhone: { aspectRatio: 16 / 9, width: 128 },
   imageEmpty: {
     width: '100%',
     aspectRatio: 16 / 9,
@@ -457,6 +511,7 @@ const styles = StyleSheet.create({
   },
   retryText: { color: colors.primary, fontFamily: 'monospace', fontSize: 11, fontWeight: '700' },
   pressed: { opacity: 0.78 },
+  disabled: { opacity: 0.5 },
   tabs: {
     height: 64,
     position: 'absolute',

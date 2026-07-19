@@ -43,9 +43,14 @@ test('phase-one additional screens are native repository-design implementations'
   assert.match(analytics, /currently loaded alert results/);
   assert.match(analytics, /analyticsColumnCount\(width, fontScale\)/);
   assert.match(analytics, /dimensions\.minimumTouchTarget/);
-  assert.match(analytics, /Alert frequency and response trend/);
-  assert.match(analytics, /Traffic trend and zone breakdown/);
-  assert.match(analytics, /Plate categories and busiest lanes/);
+  assert.match(analytics, /Alert Frequency/);
+  assert.match(analytics, /Alert Volume Trend/);
+  assert.match(analytics, /Traffic Trend/);
+  assert.match(analytics, /Zone Breakdown/);
+  assert.match(analytics, /Plate Category Breakdown/);
+  assert.match(analytics, /Busiest Traffic Lanes/);
+  assert.match(analytics, /OperationalNavigation/);
+  assert.match(analytics, /notifications-none/);
   assert.doesNotMatch(analytics, /Busiest cameras|Operational coverage/);
   assert.doesNotMatch(analytics, /Math\.random|fake|mockData/i);
   assert.match(notifications, /onMarkAllRead/);
@@ -70,7 +75,7 @@ test('phase-one additional screens are native repository-design implementations'
   assert.match(resolver, /Resolving secure link\.\.\./);
   assert.match(
     resolver,
-    /Notification details appear only after your current workspace and permissions are verified/,
+    /Notification details appear only after your current workspace and permissions are\s+verified/,
   );
   assert.match(resolver, /notification-resolver\.cancel/);
   assert.match(resolver, /notification-resolver\.retry/);

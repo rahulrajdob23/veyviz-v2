@@ -1,9 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ActionButton, MaterialIcon, StatusIndicator, VeyvizText } from '../../components';
+import { ActionButton, MaterialIcon, VeyvizText } from '../../components';
 import { borders, colors, dimensions, radii, spacing } from '../../theme';
 import {
-  DetailActions,
   DetailFieldGrid,
   DetailMedia,
   DetailScreenLayout,
@@ -61,9 +60,13 @@ export function CameraDetailScreen({
         : 'critical';
   return (
     <DetailScreenLayout
-      title={camera?.name ?? 'Camera detail'}
-      eyebrow={camera?.id}
-      badge={camera ? { label: camera.status, tone } : undefined}
+      title={camera ? `${camera.id} ${camera.name}` : 'Camera detail'}
+      eyebrow={camera ? 'D05 CAMERA DETAIL' : undefined}
+      badge={
+        camera
+          ? { label: camera.status === 'online' ? 'ONLINE / LIVE' : camera.status, tone }
+          : undefined
+      }
       state={resolvedState}
       emptyTitle="Camera not found"
       emptyMessage="This camera is no longer available in the selected site."
@@ -72,11 +75,12 @@ export function CameraDetailScreen({
     >
       {camera ? (
         <>
-          <StatusIndicator
-            label={camera.location}
-            tone="primary"
-            icon={<MaterialIcon name="domain" size={20} tone="primary" />}
-          />
+          <View accessibilityLabel={`Camera location ${camera.location}`} style={styles.breadcrumb}>
+            <MaterialIcon name="domain" size={20} tone="primary" />
+            <VeyvizText color="primary" numberOfLines={2} variant="monoLabelSm">
+              {camera.location.replace(/\s*\/\s*/g, '  ›  ')}
+            </VeyvizText>
+          </View>
           <DetailMedia
             imageUri={camera.previewUri}
             imageAccessibilityLabel={`${camera.name} camera preview`}
@@ -84,38 +88,37 @@ export function CameraDetailScreen({
             actionLabel={camera.status === 'offline' ? undefined : 'Open live'}
             onPress={onOpenLive}
           />
-          <DetailActions>
+          <View accessibilityLabel="Camera actions" style={styles.actionGrid}>
             <ActionButton
-              label="Open live"
+              label={onOpenLive ? 'Open Live' : 'Open Live (Unavailable)'}
               leadingIcon={<MaterialIcon name="fullscreen" tone="onPrimaryContainer" />}
               onPress={onOpenLive}
-              disabled={camera.status === 'offline'}
+              disabled={camera.status === 'offline' || !onOpenLive}
             />
-            {onDiagnostics ? (
-              <ActionButton
-                label="Diagnostics"
-                variant="secondary"
-                leadingIcon={<MaterialIcon name="monitor-heart" tone="primary" />}
-                onPress={onDiagnostics}
-              />
-            ) : null}
-            {onViewAlerts ? (
-              <ActionButton
-                label="Alerts"
-                variant="secondary"
-                leadingIcon={<MaterialIcon name="warning" tone="warning" />}
-                onPress={onViewAlerts}
-              />
-            ) : null}
             <ActionButton
-              label="Recordings"
+              label={onDiagnostics ? 'Diagnostics' : 'Diagnostics (Unavailable)'}
+              variant="secondary"
+              leadingIcon={<MaterialIcon name="analytics" tone="primary" />}
+              onPress={onDiagnostics}
+              disabled={!onDiagnostics}
+            />
+            <ActionButton
+              label={onViewAlerts ? 'Alerts' : 'Alerts (Unavailable)'}
+              variant="secondary"
+              leadingIcon={<MaterialIcon name="warning" tone="warning" />}
+              onPress={onViewAlerts}
+              disabled={!onViewAlerts}
+            />
+            <ActionButton
+              label={onViewRecordings ? 'Recordings' : 'Recordings (Unavailable)'}
               variant="secondary"
               leadingIcon={<MaterialIcon name="history" tone="textSecondary" />}
               onPress={onViewRecordings}
+              disabled={!onViewRecordings}
             />
-          </DetailActions>
+          </View>
           {camera.recentAlerts ? (
-            <DetailSection title="Recent alerts" icon="warning">
+            <DetailSection title="Recent Alerts (24H)" icon="warning">
               {camera.recentAlerts.length === 0 ? (
                 <VeyvizText color="textSecondary">
                   No recent alerts in the current authorized camera scope.
@@ -167,6 +170,18 @@ export function CameraDetailScreen({
 }
 
 const styles = StyleSheet.create({
+  breadcrumb: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    borderWidth: borders.hairline,
+    flexDirection: 'row',
+    gap: spacing.stackSm,
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.stackMd,
+  },
+  actionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.stackSm },
   alertCard: {
     backgroundColor: colors.surfaceContainerLow,
     borderColor: colors.borderMuted,

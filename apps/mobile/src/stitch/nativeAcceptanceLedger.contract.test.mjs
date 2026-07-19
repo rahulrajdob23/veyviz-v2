@@ -49,8 +49,14 @@ test('all 47 authoritative Stitch screens have an explicit native acceptance dis
   for (const screenId of registeredIds) {
     const row = NATIVE_STITCH_ACCEPTANCE[screenId];
     assert.equal(row.controlAuthority, 'screenRegistry.SCREEN_ACTIONS');
-    assert.equal(row.phoneVisualEvidence, 'pending-device-capture');
-    assert.equal(row.tabletVisualEvidence, 'pending-device-capture');
+    assert.equal(
+      row.phoneVisualEvidence,
+      'artifacts/mobile-v1/native-device-proof/stitch-ui-20260719/f22/screens-accepted',
+    );
+    assert.equal(
+      row.tabletVisualEvidence,
+      'artifacts/mobile-v1/native-device-proof/stitch-ui-20260719/tablet/screens-accepted',
+    );
     assert.ok(
       fs.existsSync(path.join(mobileRoot, row.nativeSurface)),
       `${screenId}: ${row.nativeSurface}`,

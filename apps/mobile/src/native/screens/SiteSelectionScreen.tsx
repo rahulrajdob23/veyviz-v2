@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { VeyvizText } from '../components';
+import { MaterialIcon, VeyvizText } from '../components';
 import { colors, fontFamilies } from '../theme';
 
 interface GlyphProps {
@@ -11,25 +11,32 @@ interface GlyphProps {
   readonly filled?: boolean;
 }
 
-const glyphs: Readonly<Record<string, string>> = {
-  lan: '⌘',
-  check_circle: '●',
-  radio_button_unchecked: '○',
-  arrow_back: '←',
-  help_outline: '?',
-  search: '⌕',
-  corporate_fare: '▦',
-  expand_less: '⌃',
-  expand_more: '⌄',
-  hub: '⌘',
-  apartment: '▥',
-  videocam: '▣',
-  report_problem: '△',
-  arrow_forward: '→',
+const materialNames: Readonly<Record<string, string>> = {
+  lan: 'lan',
+  check_circle: 'check-circle',
+  radio_button_unchecked: 'radio-button-unchecked',
+  arrow_back: 'arrow-back',
+  help_outline: 'help-outline',
+  search: 'search',
+  corporate_fare: 'corporate-fare',
+  expand_less: 'expand-less',
+  expand_more: 'expand-more',
+  hub: 'hub',
+  apartment: 'apartment',
+  videocam: 'videocam',
+  report_problem: 'report-problem',
+  arrow_forward: 'arrow-forward',
 };
 
-function Icon({ name, size = 24, color = colors.onSurfaceVariant }: GlyphProps) {
-  return <Text style={{ color, fontSize: size, lineHeight: size }}>{glyphs[name] ?? '•'}</Text>;
+function Icon({ name, size = 24, color = colors.onSurfaceVariant, filled }: GlyphProps) {
+  return (
+    <MaterialIcon
+      color={color}
+      filled={filled}
+      name={materialNames[name] ?? 'circle'}
+      size={size}
+    />
+  );
 }
 
 const fonts = { inter: fontFamilies.sans, mono: fontFamilies.mono };

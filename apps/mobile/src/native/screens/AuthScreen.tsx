@@ -22,6 +22,8 @@ export interface AuthScreenProps {
   readonly onAuthorizationKeyChange: (value: string) => void;
   readonly onBack?: () => void;
   readonly onSignIn: () => void;
+  readonly onRecover?: () => void;
+  readonly onSso?: () => void;
   readonly onTerms?: () => void;
   readonly onPrivacy?: () => void;
   readonly submitting?: boolean;
@@ -34,6 +36,8 @@ export function AuthScreen({
   onAuthorizationKeyChange,
   onBack,
   onSignIn,
+  onRecover,
+  onSso,
   onTerms,
   onPrivacy,
   submitting = false,
@@ -86,7 +90,7 @@ export function AuthScreen({
                   autoCorrect={false}
                   editable={!submitting}
                   onChangeText={onOperatorIdChange}
-                  placeholder="Operator ID or email"
+                  placeholder="OP-XXXX-XXXX"
                   placeholderTextColor={colors.outlineVariant}
                   returnKeyType="next"
                   style={styles.input}
@@ -98,7 +102,17 @@ export function AuthScreen({
               <View style={styles.fieldGroup}>
                 <View style={styles.labelRow}>
                   <MaterialIcon name="key" size={15} tone="onSurfaceVariant" />
-                  <Text style={styles.fieldLabel}>PASSWORD</Text>
+                  <Text style={styles.fieldLabel}>AUTHORIZATION KEY</Text>
+                  <Pressable
+                    accessibilityLabel="Recover authorization key"
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !onRecover || submitting }}
+                    disabled={!onRecover || submitting}
+                    onPress={onRecover}
+                    style={[styles.recoverAction, !onRecover && styles.disabledAction]}
+                  >
+                    <Text style={styles.recoverText}>RECOVER</Text>
+                  </Pressable>
                 </View>
                 <TextInput
                   accessibilityLabel="Password"
@@ -108,7 +122,7 @@ export function AuthScreen({
                   editable={!submitting}
                   onChangeText={onAuthorizationKeyChange}
                   onSubmitEditing={onSignIn}
-                  placeholder="Enter password"
+                  placeholder="••••••••••••"
                   placeholderTextColor={colors.outlineVariant}
                   returnKeyType="done"
                   secureTextEntry
@@ -134,15 +148,33 @@ export function AuthScreen({
                 <MaterialIcon name="login" size={24} tone="onPrimaryContainer" />
               </Pressable>
 
-              <Text style={styles.helperText}>
-                Your password is sent only for this sign-in and is never saved on this device.
-              </Text>
+              <View style={styles.accessDivider}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>OR ACCESS VIA</Text>
+                <View style={styles.dividerLine} />
+              </View>
+              <Pressable
+                accessibilityLabel="Use single sign-on"
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !onSso || submitting }}
+                disabled={!onSso || submitting}
+                onPress={onSso}
+                style={({ pressed }) => [
+                  styles.ssoButton,
+                  !onSso && styles.disabledAction,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <MaterialIcon name="hub" size={24} tone="primary" />
+                <Text style={styles.ssoText}>Use SSO</Text>
+              </Pressable>
             </View>
 
             <View style={styles.footer}>
               <View style={styles.statusPill}>
                 <View style={styles.statusDot} />
-                <Text style={styles.statusText}>Encrypted tenant sign-in</Text>
+                <Text style={styles.statusText}>System Status: </Text>
+                <Text style={styles.statusOptimal}>Optimal</Text>
               </View>
               <View style={styles.footerLinks}>
                 {onTerms ? (
@@ -168,7 +200,7 @@ export function AuthScreen({
                 ) : null}
               </View>
               <Text style={styles.copyright}>
-                © {new Date().getFullYear()} Veyviz Intelligence Systems. All rights reserved.
+                © 2024 Veyviz Intelligence Systems. All rights reserved.
               </Text>
             </View>
           </View>
@@ -281,6 +313,33 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     flexShrink: 1,
   },
+  recoverText: {
+    color: colors.primary,
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  recoverAction: { marginLeft: 'auto' },
+  disabledAction: { opacity: 0.45 },
+  accessDivider: { alignItems: 'center', flexDirection: 'row', gap: 14 },
+  dividerLine: { backgroundColor: colors.borderMuted, flex: 1, height: 1 },
+  dividerText: {
+    color: colors.textSecondary,
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    letterSpacing: 0.8,
+  },
+  ssoButton: {
+    alignItems: 'center',
+    borderColor: colors.borderMuted,
+    borderRadius: 4,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'center',
+    minHeight: 48,
+  },
+  ssoText: { color: colors.textPrimary, fontFamily: fonts.inter, fontSize: 16 },
   helperText: {
     color: colors.onSurfaceVariant,
     fontFamily: fonts.inter,
@@ -306,6 +365,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  statusOptimal: {
+    color: colors.success,
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    fontWeight: '600',
+  },
   statusText: {
     color: colors.onSurfaceVariant,
     fontFamily: fonts.mono,

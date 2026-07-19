@@ -39,9 +39,9 @@ test('detail state UI exposes retry, access, offline, and error semantics', asyn
 
 test('camera detail exposes working diagnostics, alert cross-links, and pressable recent alerts', async () => {
   const source = await read('CameraDetailScreen.tsx');
-  assert.match(source, /label="Diagnostics"/);
+  assert.match(source, /onDiagnostics \? 'Diagnostics' : 'Diagnostics \(Unavailable\)'/);
   assert.match(source, /onPress=\{onDiagnostics\}/);
-  assert.match(source, /label="Alerts"/);
+  assert.match(source, /onViewAlerts \? 'Alerts' : 'Alerts \(Unavailable\)'/);
   assert.match(source, /onPress=\{onViewAlerts\}/);
   assert.match(source, /onRecentAlertPress\?\.\(alert\.id\)/);
   assert.match(source, /accessibilityRole="button"/);

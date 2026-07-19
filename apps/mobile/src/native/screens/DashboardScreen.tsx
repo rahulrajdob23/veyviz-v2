@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import { MaterialIcon, OperatorHeader } from '../components';
-import { colors, dimensions } from '../theme';
+import { colors, dimensions, radii } from '../theme';
 
 export type DashboardTab = 'Live' | 'Alerts' | 'Dashboard' | 'LNPR' | 'Recordings';
 
@@ -51,6 +51,7 @@ export interface DashboardScreenProps {
   readonly lastSyncLabel: string;
   readonly criticalAlertCount: number;
   readonly criticalTitle?: string;
+  readonly criticalTypeLabel?: string;
   readonly criticalSummary?: string;
   readonly criticalTimestamp?: string;
   readonly criticalImageUri?: string;
@@ -252,7 +253,10 @@ export function DashboardScreen(props: DashboardScreenProps) {
       return (
         <View>
           <View style={[styles.health, compact && styles.stackColumn]}>
-            <Text style={styles.healthText}>SYSTEM HEALTH: {props.systemHealthLabel}</Text>
+            <View style={styles.labelWithIcon}>
+              <MaterialIcon name="sensors" size={18} tone="success" />
+              <Text style={styles.healthText}>SYSTEM HEALTH: {props.systemHealthLabel}</Text>
+            </View>
             <Text style={styles.muted}>LAST SYNC: {props.lastSyncLabel}</Text>
           </View>
           <View style={styles.sectionRow}>
@@ -264,7 +268,9 @@ export function DashboardScreen(props: DashboardScreenProps) {
               <View style={[styles.criticalHead, compact && styles.stackRow]}>
                 <View style={styles.labelWithIcon}>
                   <MaterialIcon name="warning-amber" size={22} tone="critical" />
-                  <Text style={styles.criticalText}>CRITICAL ALERT</Text>
+                  <Text style={styles.criticalText}>
+                    {(props.criticalTypeLabel || 'UNAUTHORIZED ACCESS').toUpperCase()}
+                  </Text>
                 </View>
                 <Text style={styles.muted}>{props.criticalTimestamp}</Text>
               </View>
@@ -289,7 +295,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
                     onPress={props.onReviewCritical}
                     style={styles.primaryButton}
                   >
-                    <Text style={styles.primaryButtonText}>REVIEW ALERT</Text>
+                    <Text style={styles.primaryButtonText}>REVIEW FOOTAGE</Text>
                   </Pressable>
                 ) : null}
                 {props.onAcknowledgeCritical ? (
@@ -335,7 +341,18 @@ export function DashboardScreen(props: DashboardScreenProps) {
               >
                 {metric.value}
               </Text>
-              <Text style={styles.mono}>{metric.label.toUpperCase()}</Text>
+              <Text
+                style={[
+                  styles.mono,
+                  metric.tone === 'success'
+                    ? styles.success
+                    : metric.tone === 'warning'
+                      ? styles.warning
+                      : styles.metricLabelNeutral,
+                ]}
+              >
+                {metric.label.toUpperCase()}
+              </Text>
             </View>
           ))}
         </View>
@@ -386,7 +403,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
             </View>
             <Text style={styles.counter}>{props.incidents.length} OPEN</Text>
           </View>
-          {props.incidents.map((incident) => (
+          {props.incidents.slice(0, 2).map((incident) => (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Update ${incident.title}`}
@@ -450,18 +467,18 @@ export function DashboardScreen(props: DashboardScreenProps) {
     return (
       <View>
         <Text style={styles.kicker}>RECENT LNPR HITS</Text>
-        <View style={[styles.feedRow, compact && styles.stackColumn]}>
-          {props.plateHits.slice(0, 2).map((hit) => (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.plateRow}
+        >
+          {props.plateHits.slice(0, 3).map((hit) => (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Open plate ${hit.plate}`}
               key={hit.id}
               onPress={() => props.onPlatePress?.(hit)}
-              style={[
-                styles.plate,
-                compact && styles.plateCompact,
-                hit.disposition === 'watchlist' && styles.plateCritical,
-              ]}
+              style={[styles.plate, hit.disposition === 'watchlist' && styles.plateCritical]}
             >
               <Text
                 style={[styles.cardTitle, hit.disposition === 'watchlist' && styles.criticalText]}
@@ -483,7 +500,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
               </View>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
       </View>
     );
   };
@@ -515,7 +532,10 @@ function resolveNativeRtcView() {
 export function dashboardMetricsShouldWrap(width: number, fontScale: number, metricCount: number) {
   if (metricCount <= 1) return false;
   const usableWidth = Math.max(0, width - 32);
-  return fontScale >= 1.3 || metricCount * 120 > usableWidth;
+  // C01 keeps its three primary operational metrics on one row at the
+  // 360dp Galaxy F22 baseline. Large text and genuinely narrower windows
+  // still wrap so values never clip.
+  return fontScale >= 1.3 || metricCount * 96 > usableWidth;
 }
 
 const styles = StyleSheet.create({
@@ -557,7 +577,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.borderMuted,
   },
-  healthText: { color: colors.textPrimary, flexShrink: 1, fontFamily: 'monospace', fontSize: 12 },
+  healthText: { color: colors.success, flexShrink: 1, fontFamily: 'monospace', fontSize: 12 },
   muted: { color: colors.textSecondary, flexShrink: 1, fontFamily: 'monospace', fontSize: 12 },
   sectionRow: {
     flexDirection: 'row',
@@ -567,18 +587,20 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { color: colors.textPrimary, flexShrink: 1, fontSize: 17, minWidth: 0 },
   criticalBadge: {
-    color: colors.textPrimary,
-    backgroundColor: colors.surfaceContainer,
+    color: colors.onErrorContainer,
+    backgroundColor: colors.errorContainer,
     fontFamily: 'monospace',
     paddingHorizontal: 12,
     paddingVertical: 6,
+    borderRadius: radii.lg,
   },
   criticalCard: {
     backgroundColor: colors.surfaceContainer,
     borderWidth: 1,
     borderLeftWidth: 4,
     borderColor: colors.borderMuted,
-    borderLeftColor: colors.borderMuted,
+    borderLeftColor: colors.critical,
+    borderRadius: radii.lg,
     padding: 18,
     gap: 18,
   },
@@ -593,28 +615,36 @@ const styles = StyleSheet.create({
   criticalImageCompact: { aspectRatio: 16 / 9, width: '100%' },
   flex: { flex: 1 },
   cardTitle: { color: colors.textPrimary, fontSize: 18, fontWeight: '700' },
-  body: { color: colors.textPrimary, fontSize: 14, lineHeight: 22 },
+  body: { color: colors.textSecondary, fontSize: 14, lineHeight: 22 },
   actions: { flexDirection: 'row', gap: 10 },
   primaryButton: {
     flex: 1,
-    backgroundColor: colors.surfaceContainer,
+    backgroundColor: colors.critical,
+    borderRadius: radii.lg,
     padding: 16,
     alignItems: 'center',
   },
-  primaryButtonText: { color: colors.textPrimary, fontWeight: '800' },
+  primaryButtonText: { color: colors.onErrorContainer, fontWeight: '800' },
   iconButton: {
     minHeight: 48,
     minWidth: 48,
     borderWidth: 1,
     borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  metricRow: { flexDirection: 'row', borderWidth: 1, borderColor: colors.borderMuted },
+  metricRow: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+  },
   metric: {
     flex: 1,
     alignItems: 'center',
-    minWidth: 120,
+    minWidth: 0,
     paddingVertical: 20,
     borderRightWidth: 1,
     borderRightColor: colors.borderMuted,
@@ -624,6 +654,7 @@ const styles = StyleSheet.create({
   metricValue: { color: colors.textPrimary, fontSize: 28, fontWeight: '700' },
   success: { color: colors.success },
   warning: { color: colors.warning },
+  metricLabelNeutral: { color: colors.textSecondary },
   mono: {
     color: colors.textPrimary,
     flexShrink: 1,
@@ -632,7 +663,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   link: {
-    color: colors.textPrimary,
+    color: colors.primary,
     flexShrink: 1,
     fontFamily: 'monospace',
     fontWeight: '700',
@@ -646,7 +677,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   feedRow: { flexDirection: 'row', gap: 10 },
-  feed: { flex: 1, aspectRatio: 1.7, backgroundColor: colors.surfaceContainer, overflow: 'hidden' },
+  feed: {
+    flex: 1,
+    aspectRatio: 1.7,
+    backgroundColor: colors.surfaceContainer,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+  },
   feedCompact: { flex: 0, width: '100%' },
   feedImage: { width: '100%', height: '100%' },
   feedPlaceholder: {
@@ -686,6 +723,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderMuted,
     backgroundColor: colors.surfaceContainer,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
   },
   panelHeader: {
     padding: 18,
@@ -719,6 +758,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderMuted,
     backgroundColor: colors.surfaceContainer,
+    borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
@@ -731,9 +771,16 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     textTransform: 'uppercase',
   },
-  plate: { flex: 1, borderWidth: 1, borderColor: colors.borderMuted, padding: 16, gap: 14 },
-  plateCompact: { flex: 0, width: '100%' },
-  plateCritical: { borderColor: colors.borderMuted },
+  plateRow: { gap: 12, paddingRight: 16 },
+  plate: {
+    borderWidth: 1,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    padding: 16,
+    gap: 14,
+    width: 176,
+  },
+  plateCritical: { borderColor: colors.critical },
   tabs: {
     height: 64,
     flexDirection: 'row',

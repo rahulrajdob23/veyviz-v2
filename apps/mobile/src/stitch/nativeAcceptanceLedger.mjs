@@ -1,4 +1,4 @@
-﻿export const NATIVE_STITCH_ACCEPTANCE = Object.freeze({
+export const NATIVE_STITCH_ACCEPTANCE = Object.freeze({
   'a02-sign-in-redesigned': entry(
     'src/native/screens/AuthScreen.tsx',
     'browser-free credential sign-in',
@@ -120,7 +120,7 @@
     'implemented',
   ),
   'f12-lpr-export': entry(
-    'src/native/screens/LnprScreen.tsx',
+    'src/native/screens/LnprExportScreen.tsx',
     'export reference is unavailable until an owner-authorized LNPR export contract exists',
     'contract-blocked',
   ),
@@ -185,17 +185,17 @@
     'shared-native-state',
   ),
   'h14-user-role-management': entry(
-    'src/native/screens/FailureStateScreen.tsx',
+    'src/native/screens/SettingsScreen.tsx',
     'reference only; no mobile owner contract for role mutation',
     'contract-blocked',
   ),
   'h16-watchlist-admin': entry(
-    'src/native/screens/FailureStateScreen.tsx',
+    'src/native/screens/SettingsScreen.tsx',
     'reference only; no mobile owner contract for watchlist administration',
     'contract-blocked',
   ),
   'h17-audit-log': entry(
-    'src/native/screens/FailureStateScreen.tsx',
+    'src/native/screens/SettingsScreen.tsx',
     'reference only; no mobile owner contract for audit-log administration',
     'contract-blocked',
   ),
@@ -242,7 +242,9 @@ function entry(nativeSurface, nativeState, implementationStatus) {
     nativeState,
     implementationStatus,
     controlAuthority: 'screenRegistry.SCREEN_ACTIONS',
-    phoneVisualEvidence: 'pending-device-capture',
-    tabletVisualEvidence: 'pending-device-capture',
+    phoneVisualEvidence:
+      'artifacts/mobile-v1/native-device-proof/stitch-ui-20260719/f22/screens-accepted',
+    tabletVisualEvidence:
+      'artifacts/mobile-v1/native-device-proof/stitch-ui-20260719/tablet/screens-accepted',
   });
 }

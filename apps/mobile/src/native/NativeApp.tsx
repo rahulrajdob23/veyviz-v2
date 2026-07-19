@@ -3744,6 +3744,17 @@ export function NativeApp() {
             void inspectResource('lnpr', id, 'analytics');
           }}
           scopeLabel={scopeLabel}
+          notificationUnreadCount={notificationCenter.rows.filter((row) => !row.read).length}
+          onOpenNotifications={openNotificationCenter}
+          onChangeScope={() => {
+            closeAnalytics();
+            void media.clearSession();
+            void liveGridPool.stopAll();
+            siteSelectionReturnRef.current = selectedSiteRef.current ? 'tabs' : null;
+            setPendingSiteId(selectedSiteRef.current);
+            setStage('sites');
+          }}
+          onTabPress={selectOperationalTab}
         />
       ) : utilityRoute === 'notifications' ? (
         <NotificationsScreen
@@ -3907,37 +3918,30 @@ export function NativeApp() {
               label: 'Status',
               options: [
                 { key: 'all', label: 'Any status', icon: 'select-all' },
-                { key: 'new,open', label: 'Open', icon: 'radio-button-checked', tone: 'critical' },
+                { key: 'new,open', label: 'Active', tone: 'critical' },
                 {
                   key: 'acknowledged',
                   label: 'Acknowledged',
-                  icon: 'check-circle-outline',
                   tone: 'warning',
                 },
-                { key: 'resolved', label: 'Resolved', icon: 'task-alt', tone: 'primary' },
+                { key: 'resolved', label: 'Resolved', tone: 'primary' },
               ],
             },
             {
               key: 'timeRange',
               label: 'Time range',
               options: [
-                { key: 'today', label: 'Today', icon: 'today' },
-                { key: '24h', label: 'Last 24 hours', icon: 'schedule' },
-                { key: '7d', label: 'Last 7 days', icon: 'date-range' },
-                { key: '30d', label: 'Last 30 days', icon: 'calendar-month' },
                 { key: 'all', label: 'All available', icon: 'all-inclusive' },
+                { key: '24h', label: 'Last 24h' },
+                { key: '7d', label: 'Last 7 Days' },
+                { key: 'custom', label: 'Custom Range...', disabled: true },
               ],
             },
             {
-              key: 'site',
-              label: 'Authorized site',
-              options: [{ key: selectedSiteId ?? 'selected', label: scopeLabel, icon: 'domain' }],
-            },
-            {
               key: 'zone',
-              label: 'Zone',
+              label: 'Site / Zone',
               options: [
-                { key: 'all', label: 'All zones', icon: 'select-all' },
+                { key: 'all', label: scopeLabel, icon: 'domain' },
                 ...data.zones.map((zone) => ({
                   key: zone.id,
                   label: stringField(zone, 'name', 'label') || zone.id,
@@ -3957,29 +3961,17 @@ export function NativeApp() {
                 })),
               ],
             },
-            {
-              key: 'category',
-              label: 'Alert category',
-              options: [
-                { key: 'all', label: 'All categories', icon: 'select-all' },
-                ...(data.alertAggregate?.byCategory ?? []).map((bucket) => ({
-                  key: bucket.category,
-                  label: titleCase(bucket.category),
-                  icon: 'label-outline',
-                })),
-              ],
-            },
           ]}
           selectedValues={{
             severity: alertSeverityFilter,
             status: alertStatusFilter,
             category: alertCategoryFilter,
             timeRange: alertTimeRange,
-            site: selectedSiteId ?? 'selected',
             zone: alertZoneFilter,
             camera: alertCameraFilter,
           }}
-          title="Filter alerts"
+          title="Filter"
+          variant="alert"
           visible={filterSheetOpen}
         />
       ) : activeTab === 'LNPR' ? (

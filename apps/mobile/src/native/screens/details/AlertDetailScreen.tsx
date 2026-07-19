@@ -1,12 +1,7 @@
-import { ActionButton, MaterialIcon, StatusIndicator, VeyvizText } from '../../components';
-import {
-  DetailActions,
-  DetailFieldGrid,
-  DetailMedia,
-  DetailScreenLayout,
-  DetailSection,
-  DetailTimeline,
-} from './DetailPrimitives';
+import { StyleSheet, View } from 'react-native';
+
+import { MaterialIcon, StatusIndicator, VeyvizText } from '../../components';
+import { DetailMedia, DetailScreenLayout, DetailSection, DetailTimeline } from './DetailPrimitives';
 import type { DetailField, DetailTimelineItem, DetailViewState } from './types';
 
 export interface AlertDetailModel {
@@ -41,8 +36,6 @@ export function AlertDetailScreen({
   onBack,
   onRetry,
   onReviewEvidence,
-  onAcknowledge,
-  acknowledging = false,
 }: AlertDetailScreenProps) {
   const resolvedState: DetailViewState =
     state.status === 'ready' && !alert ? { status: 'empty' } : state;
@@ -52,9 +45,10 @@ export function AlertDetailScreen({
       : alert?.severity === 'high'
         ? 'warning'
         : 'primary';
+
   return (
     <DetailScreenLayout
-      title="Alert detail"
+      title="Alert Detail"
       eyebrow={alert?.id}
       badge={alert ? { label: alert.severity, tone } : undefined}
       state={resolvedState}
@@ -65,45 +59,114 @@ export function AlertDetailScreen({
     >
       {alert ? (
         <>
-          <VeyvizText variant="headlineLg" color="textPrimary" weight="700">
-            {alert.title}
-          </VeyvizText>
+          <View style={styles.titleRow}>
+            <VeyvizText variant="headlineLg" color="textPrimary" weight="700" style={styles.title}>
+              {alert.title}
+            </VeyvizText>
+            <StatusIndicator
+              label={alert.statusLabel}
+              tone={alert.completed ? 'success' : tone}
+              uppercase
+            />
+          </View>
           <StatusIndicator
             label={alert.location}
             tone="primary"
             icon={<MaterialIcon name="shield" size={20} tone="primary" />}
           />
-          <DetailFieldGrid fields={alert.fields} />
+          <View style={styles.statsGrid}>
+            <View style={styles.stat}>
+              <VeyvizText variant="monoLabelSm" color="textSecondary" uppercase>
+                Timestamp
+              </VeyvizText>
+              <VeyvizText color="textPrimary" weight="700">
+                {alert.occurredAt}
+              </VeyvizText>
+            </View>
+            <View style={styles.stat}>
+              <VeyvizText variant="monoLabelSm" color="textSecondary" uppercase>
+                SLA Countdown
+              </VeyvizText>
+              <VeyvizText color="warning" weight="700">
+                Unavailable
+              </VeyvizText>
+              <VeyvizText color="textSecondary" variant="micro">
+                remaining
+              </VeyvizText>
+            </View>
+          </View>
+          <View style={styles.feedLabel}>
+            <VeyvizText color="textPrimary" variant="monoLabelSm" weight="700">
+              {alert.cameraId ?? 'CAMERA UNAVAILABLE'}
+            </VeyvizText>
+            <VeyvizText
+              color={alert.hasPreview || alert.hasClip ? 'success' : 'textSecondary'}
+              variant="micro"
+              weight="700"
+            >
+              {alert.hasPreview || alert.hasClip ? 'LIVE FEED' : 'MEDIA UNAVAILABLE'}
+            </VeyvizText>
+          </View>
           <DetailMedia
             imageUri={alert.previewUri}
             imageAccessibilityLabel={`${alert.title} evidence preview`}
             badge={alert.statusLabel}
-            actionLabel={onReviewEvidence ? 'Review evidence' : undefined}
+            actionLabel={onReviewEvidence ? 'Review Evidence' : undefined}
             onPress={onReviewEvidence}
           />
-          <DetailActions>
-            {onReviewEvidence ? (
-              <ActionButton
-                label="Review evidence"
-                leadingIcon={<MaterialIcon name="play-arrow" tone="onPrimaryContainer" />}
-                onPress={onReviewEvidence}
-              />
-            ) : null}
-            {onAcknowledge ? (
-              <ActionButton
-                label="Acknowledge"
-                variant="secondary"
-                loading={acknowledging}
-                leadingIcon={<MaterialIcon name="done" tone="primary" />}
-                onPress={onAcknowledge}
-              />
-            ) : null}
-          </DetailActions>
-          <DetailSection title="Event timeline" icon="history">
+          <DetailSection title="Event Timeline" icon="history">
             <DetailTimeline items={alert.timeline} />
+            <View style={styles.notes}>
+              <View style={styles.notesHead}>
+                <VeyvizText color="textPrimary" weight="700">
+                  Investigation Notes
+                </VeyvizText>
+                <VeyvizText color="warning" variant="micro" uppercase>
+                  Phase 2
+                </VeyvizText>
+              </View>
+              <VeyvizText color="textSecondary">
+                Notes are unavailable until the alert owner exposes a tenant-scoped notes contract.
+              </VeyvizText>
+            </View>
           </DetailSection>
         </>
       ) : null}
     </DetailScreenLayout>
   );
 }
+
+const styles = StyleSheet.create({
+  titleRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    justifyContent: 'space-between',
+  },
+  title: { flex: 1, minWidth: 180 },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  stat: {
+    flex: 1,
+    minWidth: 140,
+    borderWidth: 1,
+    borderColor: '#30363D',
+    backgroundColor: '#1d2023',
+    gap: 6,
+    padding: 12,
+  },
+  feedLabel: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    minHeight: 28,
+  },
+  notes: {
+    backgroundColor: '#171a1d',
+    borderColor: '#30363D',
+    borderWidth: 1,
+    gap: 8,
+    padding: 12,
+  },
+  notesHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+});

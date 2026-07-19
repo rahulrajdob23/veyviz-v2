@@ -191,6 +191,11 @@ export function LnprEventDetailScreen({
               />
             ) : null}
           </DetailActions>
+          {event.captures.length ? (
+            <VeyvizText variant="monoLabelSm" color="textSecondary" weight="700" uppercase>
+              {critical ? 'Evidence Feed' : 'Entry and Exit Evidence'}
+            </VeyvizText>
+          ) : null}
           {event.captures.map((capture) => (
             <DetailSection
               key={capture.id}

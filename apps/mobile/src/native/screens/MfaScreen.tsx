@@ -32,6 +32,7 @@ export interface MfaScreenProps {
   readonly expiresIn: string;
   readonly submitting?: boolean;
   readonly resendDisabled?: boolean;
+  readonly scopeLabel?: string;
 }
 
 export function MfaScreen({
@@ -44,6 +45,7 @@ export function MfaScreen({
   expiresIn,
   submitting = false,
   resendDisabled = false,
+  scopeLabel = 'HQ > Sector A',
 }: MfaScreenProps) {
   const refs = useMemo(() => Array.from({ length: 6 }, () => createRef<TextInput>()), []);
   const digits = Array.from({ length: 6 }, (_, index) => code[index] ?? '');
@@ -78,12 +80,16 @@ export function MfaScreen({
             style={styles.headerIdentity}
           >
             <MaterialIcon name="grid-view" size={24} tone="primary" />
-            <Text style={styles.headerTitle}>Verification</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {scopeLabel}
+            </Text>
           </Pressable>
         ) : (
           <View style={styles.headerIdentity}>
             <MaterialIcon name="grid-view" size={24} tone="primary" />
-            <Text style={styles.headerTitle}>Verification</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {scopeLabel}
+            </Text>
           </View>
         )}
         {onOpenProfile ? (
@@ -108,74 +114,74 @@ export function MfaScreen({
           showsVerticalScrollIndicator
         >
           <View style={styles.card}>
-          <View style={styles.shieldTile}>
-            <MaterialIcon name="verified-user" size={31} tone="primary" />
-          </View>
-          <VeyvizText variant="headlineLg" color="textPrimary" style={styles.title}>
-            Verification Required
-          </VeyvizText>
-          <Text style={styles.description}>
-            Enter the 6-digit code from your configured verification method.
-          </Text>
-
-          <View accessibilityLabel="Six digit verification code" style={styles.codeRow}>
-            {digits.map((digit, index) => (
-              <TextInput
-                key={index}
-                ref={refs[index]}
-                accessibilityLabel={`Verification digit ${index + 1}`}
-                autoFocus={index === 0}
-                keyboardType="number-pad"
-                maxLength={1}
-                onChangeText={(value) => updateDigit(index, value)}
-                onKeyPress={(event) => handleKeyPress(index, event)}
-                selectTextOnFocus
-                style={[
-                  styles.codeInput,
-                  index === Math.min(code.length, 5) && styles.codeInputFocused,
-                ]}
-                value={digit}
-              />
-            ))}
-          </View>
-
-          <Pressable
-            accessibilityLabel="Submit verification code"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSubmit }}
-            disabled={!canSubmit}
-            onPress={onSubmit}
-            style={({ pressed }) => [
-              styles.submitButton,
-              !canSubmit && styles.submitDisabled,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={[styles.submitText, !canSubmit && styles.submitTextDisabled]}>
-              Submit Code
-            </Text>
-          </Pressable>
-
-          <View style={styles.meta}>
-            {onResend ? (
-              <Pressable
-                accessibilityLabel="Resend verification code"
-                accessibilityRole="button"
-                accessibilityState={{ disabled: resendDisabled }}
-                disabled={resendDisabled}
-                onPress={onResend}
-                style={styles.resendAction}
-              >
-                <Text style={styles.resend}>Resend Code</Text>
-              </Pressable>
-            ) : null}
-            <View style={styles.expiryRow}>
-              <MaterialIcon name="timer" size={16} tone="textSecondary" />
-              <Text style={styles.expiry}>
-                Expires in <Text style={styles.expiryValue}>{expiresIn}</Text>
-              </Text>
+            <View style={styles.shieldTile}>
+              <MaterialIcon name="verified-user" size={31} tone="primary" />
             </View>
-          </View>
+            <VeyvizText variant="headlineLg" color="textPrimary" style={styles.title}>
+              Verification Required
+            </VeyvizText>
+            <Text style={styles.description}>
+              Enter the 6-digit verification code sent to your registered email address.
+            </Text>
+
+            <View accessibilityLabel="Six digit verification code" style={styles.codeRow}>
+              {digits.map((digit, index) => (
+                <TextInput
+                  key={index}
+                  ref={refs[index]}
+                  accessibilityLabel={`Verification digit ${index + 1}`}
+                  autoFocus={index === 0}
+                  keyboardType="number-pad"
+                  maxLength={1}
+                  onChangeText={(value) => updateDigit(index, value)}
+                  onKeyPress={(event) => handleKeyPress(index, event)}
+                  selectTextOnFocus
+                  style={[
+                    styles.codeInput,
+                    index === Math.min(code.length, 5) && styles.codeInputFocused,
+                  ]}
+                  value={digit}
+                />
+              ))}
+            </View>
+
+            <Pressable
+              accessibilityLabel="Submit verification code"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canSubmit }}
+              disabled={!canSubmit}
+              onPress={onSubmit}
+              style={({ pressed }) => [
+                styles.submitButton,
+                !canSubmit && styles.submitDisabled,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.submitText, !canSubmit && styles.submitTextDisabled]}>
+                Submit Code
+              </Text>
+            </Pressable>
+
+            <View style={styles.meta}>
+              {onResend ? (
+                <Pressable
+                  accessibilityLabel="Resend verification code"
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: resendDisabled }}
+                  disabled={resendDisabled}
+                  onPress={onResend}
+                  style={styles.resendAction}
+                >
+                  <Text style={styles.resend}>Resend Code</Text>
+                </Pressable>
+              ) : null}
+              <View style={styles.expiryRow}>
+                <MaterialIcon name="timer" size={16} tone="textSecondary" />
+                <Text style={styles.expiry}>
+                  Expires in <Text style={styles.expiryValue}>{expiresIn}</Text>
+                </Text>
+              </View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -223,8 +229,10 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
+    maxWidth: 448,
+    alignSelf: 'center',
     alignItems: 'center',
-    backgroundColor: colors.surfaceContainer,
+    backgroundColor: colors.surfaceContainerLow,
     borderWidth: 1,
     borderColor: colors.borderMuted,
     borderRadius: 8,
@@ -232,9 +240,9 @@ const styles = StyleSheet.create({
     paddingVertical: 22,
   },
   shieldTile: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.surfaceContainerHigh,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
@@ -258,12 +266,12 @@ const styles = StyleSheet.create({
     marginTop: 14,
     textAlign: 'center',
   },
-  codeRow: { width: '100%', flexDirection: 'row', gap: 6, marginTop: 15 },
+  codeRow: { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 24 },
   codeInput: {
     flex: 1,
     minWidth: 0,
-    maxWidth: 52,
-    minHeight: 52,
+    maxWidth: 48,
+    minHeight: 56,
     padding: 0,
     backgroundColor: colors.surfaceContainerLowest,
     borderWidth: 1,

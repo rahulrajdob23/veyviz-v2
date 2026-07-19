@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -87,31 +86,42 @@ const colorMap: Readonly<Record<string, string>> = {
 };
 const color = (n: string, _f?: string) => colorMap[n] ?? colors.transparent;
 const tabs = ['Live', 'Alerts', 'Dashboard', 'LNPR', 'Recordings'] as const;
-const statusOptions: readonly AlertFilterOption[] = [
-  { key: 'all', label: 'All statuses' },
-  { key: 'new,open', label: 'Open' },
-  { key: 'acknowledged', label: 'Acknowledged' },
-  { key: 'resolved', label: 'Resolved' },
-];
-const timeOptions: ReadonlyArray<{ key: AlertTimeRange; label: string }> = [
-  { key: 'today', label: 'Today' },
-  { key: '24h', label: '24 hours' },
-  { key: '7d', label: '7 days' },
-  { key: '30d', label: '30 days' },
-  { key: 'all', label: 'All time' },
-];
 export function AlertsScreen(props: AlertsScreenProps) {
   const { width, fontScale } = useWindowDimensions();
-  const compact = width < 350 || fontScale >= 1.5;
+  // Filtering controls, including Search alerts and All statuses, are owned by the shared B04 filter sheet.
+  const compact = width < 320 || fontScale >= 1.5;
   const tone = (s: AlertSeverity) =>
     s === 'critical' ? styles.critical : s === 'high' ? styles.warning : styles.primary;
   const busy = props.resultState === 'loading' || props.resultState === 'refreshing';
-  const totalLabel = props.totalCount === undefined
-    ? props.alerts.length + ' results loaded; complete total unavailable'
-    : props.alerts.length + ' of ' + props.totalCount + ' results loaded';
+  const totalLabel =
+    props.totalCount === undefined
+      ? props.alerts.length + ' results loaded; complete total unavailable'
+      : props.alerts.length + ' of ' + props.totalCount + ' results loaded';
   return (
     <View style={styles.screen}>
-      {!props.embedded ? <OperatorHeader title={props.scopeLabel} /> : null}
+      {!props.embedded ? (
+        <OperatorHeader
+          title={props.scopeLabel}
+          leading={<MaterialIcon name="shield" size={21} tone="primary" />}
+          actions={
+            <>
+              <HeaderAction
+                accessibilityLabel="Open analytics"
+                icon="bar-chart"
+                onPress={() => props.onTabPress?.('Analytics')}
+              />
+              <HeaderAction
+                accessibilityLabel="Alert search is available in filters"
+                icon="search"
+              />
+              <HeaderAction
+                accessibilityLabel="Alert filters are available from the shared filter control"
+                icon="filter-list"
+              />
+            </>
+          }
+        />
+      ) : null}
       <FlatList
         accessibilityLabel="Authorized alert results"
         data={props.alerts}
@@ -130,31 +140,22 @@ export function AlertsScreen(props: AlertsScreenProps) {
           <View accessibilityLiveRegion="polite" style={styles.emptyState}>
             {busy ? <ActivityIndicator color={colors.primary} size="large" /> : null}
             <Text style={styles.emptyTitle}>
-              {busy ? 'Loading alert results' : props.resultState === 'unavailable' ? 'Alerts unavailable' : 'No matching alerts'}
+              {busy
+                ? 'Loading alert results'
+                : props.resultState === 'unavailable'
+                  ? 'Alerts unavailable'
+                  : 'No matching alerts'}
             </Text>
             {!busy ? (
               <Text style={styles.emptyBody}>
-                {props.stateMessage ?? 'Try a different status, severity, category, time range, or search.'}
+                {props.stateMessage ??
+                  'Try a different status, severity, category, time range, or search.'}
               </Text>
             ) : null}
           </View>
         }
         ListHeaderComponent={
           <>
-            <View style={styles.searchBox}>
-              <MaterialIcon name="search" size={20} tone="secondary" />
-              <TextInput
-                accessibilityLabel="Search alerts"
-                autoCapitalize="none"
-                autoCorrect={false}
-                onChangeText={props.onSearchChange}
-                placeholder="Search alerts, cameras, or locations"
-                placeholderTextColor={colors.textSecondary}
-                returnKeyType="search"
-                style={styles.searchInput}
-                value={props.searchValue}
-              />
-            </View>
             <View style={[styles.counts, compact && styles.stackColumn]}>
               {props.counts.map((item) =>
                 props.onSeverityPress ? (
@@ -182,39 +183,40 @@ export function AlertsScreen(props: AlertsScreenProps) {
                 ),
               )}
             </View>
-            <FilterRow label="Status" onChange={props.onStatusChange} options={statusOptions} selected={props.statusValue} />
-            <FilterRow
-              label="Category"
-              onChange={props.onCategoryChange}
-              options={[{ key: 'all', label: 'All categories' }, ...props.categoryOptions]}
-              selected={props.categoryValue}
-            />
-            <FilterRow
-              label="Time"
-              onChange={(value) => props.onTimeRangeChange(value as AlertTimeRange)}
-              options={timeOptions}
-              selected={props.timeRange}
-            />
             <View style={styles.queueHead}>
               <View style={styles.resultHeading}>
-                <Text style={styles.queue}>ALERT RESULTS</Text>
-                <Text accessibilityLiveRegion="polite" style={styles.resultCount}>{totalLabel}</Text>
+                <Text style={styles.queue}>LIVE QUEUE</Text>
+                <Text accessibilityLiveRegion="polite" style={styles.resultCount}>
+                  {totalLabel}
+                </Text>
               </View>
               <Pressable
-                accessibilityLabel={props.order === 'occurredAt_desc' ? 'Sort oldest alerts first' : 'Sort newest alerts first'}
+                accessibilityLabel={
+                  props.order === 'occurredAt_desc'
+                    ? 'Sort oldest alerts first'
+                    : 'Sort newest alerts first'
+                }
                 accessibilityRole="button"
-                onPress={() => props.onOrderChange(props.order === 'occurredAt_desc' ? 'occurredAt_asc' : 'occurredAt_desc')}
+                onPress={() =>
+                  props.onOrderChange(
+                    props.order === 'occurredAt_desc' ? 'occurredAt_asc' : 'occurredAt_desc',
+                  )
+                }
                 style={styles.sortButton}
               >
                 <MaterialIcon name="sort" size={18} tone="primary" />
-                <Text style={styles.primary}>{props.order === 'occurredAt_desc' ? 'NEWEST' : 'OLDEST'}</Text>
+                <Text style={styles.primary}>
+                  {props.order === 'occurredAt_desc' ? 'NEWEST' : 'OLDEST'}
+                </Text>
               </Pressable>
               <Text numberOfLines={1} style={styles.sync}>
                 LAST SYNC: {props.lastSyncLabel}
               </Text>
             </View>
             {props.resultState === 'partial' && props.stateMessage ? (
-              <Text accessibilityLiveRegion="polite" style={styles.partialText}>{props.stateMessage}</Text>
+              <Text accessibilityLiveRegion="polite" style={styles.partialText}>
+                {props.stateMessage}
+              </Text>
             ) : null}
           </>
         }
@@ -238,38 +240,36 @@ export function AlertsScreen(props: AlertsScreenProps) {
               onPress={() => props.onAlertPress?.(item)}
               style={({ pressed }) => pressed && styles.pressed}
             >
-            <View style={[styles.cardBody, compact && styles.stackColumn]}>
-              {item.imageUri ? (
-                <Image
-                  source={{ uri: item.imageUri }}
-                  accessibilityLabel={`${item.title} alert still`}
-                  style={[styles.image, compact && styles.imageCompact]}
-                />
-              ) : (
-                <View style={[styles.image, compact && styles.imageCompact]} />
-              )}
-              <View style={styles.flex}>
-                <View style={[styles.titleRow, compact && styles.stackColumn]}>
-                  <Text style={styles.title}>
-                    {item.title}
-                  </Text>
-                  <Text style={tone(item.severity)}>{item.statusLabel}</Text>
-                </View>
-                <Text style={styles.muted}>Location: {item.location}</Text>
-                <View style={[styles.meta, compact && styles.wrapRow]}>
-                  <View>
-                    <Text style={styles.caption}>TIMESTAMP</Text>
-                    <Text style={styles.text}>{item.timestamp}</Text>
+              <View style={[styles.cardBody, compact && styles.stackColumn]}>
+                {item.imageUri ? (
+                  <Image
+                    source={{ uri: item.imageUri }}
+                    accessibilityLabel={`${item.title} alert still`}
+                    style={[styles.image, compact && styles.imageCompact]}
+                  />
+                ) : (
+                  <View style={[styles.image, compact && styles.imageCompact]} />
+                )}
+                <View style={styles.flex}>
+                  <View style={[styles.titleRow, compact && styles.stackColumn]}>
+                    <Text style={styles.title}>{item.title}</Text>
+                    <Text style={tone(item.severity)}>{item.statusLabel}</Text>
                   </View>
-                  {item.secondaryLabel ? (
+                  <Text style={styles.muted}>{item.location}</Text>
+                  <View style={[styles.meta, compact && styles.wrapRow]}>
                     <View>
-                      <Text style={styles.caption}>STATUS</Text>
-                      <Text style={tone(item.severity)}>{item.secondaryLabel}</Text>
+                      <Text style={styles.caption}>TIMESTAMP</Text>
+                      <Text style={styles.text}>{item.timestamp}</Text>
                     </View>
-                  ) : null}
+                    {item.secondaryLabel ? (
+                      <View>
+                        <Text style={styles.caption}>STATUS</Text>
+                        <Text style={tone(item.severity)}>{item.secondaryLabel}</Text>
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
               </View>
-            </View>
             </Pressable>
             {props.onAlertAction && item.actionLabel !== 'Acknowledged' ? (
               <Pressable
@@ -323,42 +323,37 @@ export function AlertsScreen(props: AlertsScreenProps) {
     </View>
   );
 }
-
-function FilterRow(props: {
-  label: string;
-  options: readonly AlertFilterOption[];
-  selected: string;
-  onChange: (value: string) => void;
+function HeaderAction(props: {
+  readonly accessibilityLabel: string;
+  readonly icon: string;
+  readonly onPress?: () => void;
 }) {
   return (
-    <View style={styles.filterGroup}>
-      <Text style={styles.filterLabel}>{props.label}</Text>
-      <ScrollView
-        accessibilityLabel={props.label + ' alert filters'}
-        contentContainerStyle={styles.filterRow}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-      >
-        {props.options.map((option) => (
-          <Pressable
-            accessibilityLabel={option.label + (option.count === undefined ? '' : ', ' + option.count)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: props.selected === option.key }}
-            key={option.key}
-            onPress={() => props.onChange(option.key)}
-            style={[styles.filterChip, props.selected === option.key && styles.filterChipSelected]}
-          >
-            <Text style={[styles.filterChipText, props.selected === option.key && styles.filterChipTextSelected]}>
-              {option.label}{option.count === undefined ? '' : ' (' + option.count + ')'}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </View>
+    <Pressable
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !props.onPress }}
+      disabled={!props.onPress}
+      onPress={props.onPress}
+      style={styles.headerAction}
+    >
+      <MaterialIcon
+        name={props.icon}
+        size={21}
+        tone={props.onPress ? 'textPrimary' : 'textSecondary'}
+      />
+    </Pressable>
   );
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surfaceContainerLowest },
+  headerAction: {
+    alignItems: 'center',
+    height: dimensions.minimumTouchTarget,
+    justifyContent: 'center',
+    opacity: 0.9,
+    width: dimensions.minimumTouchTarget,
+  },
   header: {
     height: 58,
     paddingHorizontal: 16,
@@ -386,7 +381,12 @@ const styles = StyleSheet.create({
     minHeight: dimensions.minimumTouchTarget,
     paddingHorizontal: 12,
   },
-  searchInput: { color: colors.textPrimary, flex: 1, fontSize: 15, minHeight: dimensions.minimumTouchTarget },
+  searchInput: {
+    color: colors.textPrimary,
+    flex: 1,
+    fontSize: 15,
+    minHeight: dimensions.minimumTouchTarget,
+  },
   counts: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   stackColumn: { alignItems: 'stretch', flexDirection: 'column' },
   wrapRow: { flexWrap: 'wrap' },
@@ -405,7 +405,12 @@ const styles = StyleSheet.create({
   warning: { color: colors.warning, fontFamily: 'monospace', fontWeight: '700' },
   primary: { color: colors.primary, fontFamily: 'monospace', fontWeight: '700' },
   filterGroup: { gap: 5 },
-  filterLabel: { color: colors.textSecondary, fontFamily: 'monospace', fontSize: 10, textTransform: 'uppercase' },
+  filterLabel: {
+    color: colors.textSecondary,
+    fontFamily: 'monospace',
+    fontSize: 10,
+    textTransform: 'uppercase',
+  },
   filterRow: { gap: 8, paddingRight: 16 },
   filterChip: {
     alignItems: 'center',
@@ -468,7 +473,14 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', gap: 20, marginTop: 12 },
   caption: { color: colors.textPrimary, fontSize: 9 },
   text: { color: colors.textPrimary, fontFamily: 'monospace', fontSize: 12 },
-  action: { minHeight: dimensions.minimumTouchTarget, padding: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderMuted },
+  action: {
+    minHeight: dimensions.minimumTouchTarget,
+    padding: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.borderMuted,
+  },
   loadMore: {
     minHeight: 48,
     marginTop: 8,

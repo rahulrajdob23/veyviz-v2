@@ -45,7 +45,9 @@ describe('EvidenceViewerScreen truthful media states', () => {
 
     expect(result.getByText('No media evidence')).toBeTruthy();
     expect(result.getByText('This alert has no still or video evidence.')).toBeTruthy();
-    expect(result.getByText('No additional timeline events were returned for this alert.')).toBeTruthy();
+    expect(
+      result.getByText('No additional evidence captures were returned for this alert.'),
+    ).toBeTruthy();
     expect(result.queryByText('REC')).toBeNull();
     expect(result.queryByText('Capture sequence')).toBeNull();
   });
@@ -69,9 +71,7 @@ describe('EvidenceViewerScreen truthful media states', () => {
   it('renders clip-only evidence with an explicit protected playback action', () => {
     const onPlayClip = jest.fn();
     const result = render(
-      <EvidenceViewerScreen
-        {...fixture({ hasClip: true }, { onPlayClip, clipState: 'idle' })}
-      />,
+      <EvidenceViewerScreen {...fixture({ hasClip: true }, { onPlayClip, clipState: 'idle' })} />,
     );
 
     expect(result.getByText('Video evidence')).toBeTruthy();

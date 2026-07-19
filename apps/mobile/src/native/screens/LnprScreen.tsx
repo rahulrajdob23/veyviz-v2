@@ -56,6 +56,7 @@ export interface LnprScreenProps {
   readonly onDispositionChange?: (value: 'all' | PlateDisposition) => void;
   readonly onOrderChange?: (value: 'occurredAt_desc' | 'occurredAt_asc') => void;
   readonly onFilterPress?: () => void;
+  readonly onAnalyticsPress?: () => void;
   readonly onVisitPress?: (visit: LnprVisit) => void;
   readonly onPrimaryAction?: (visit: LnprVisit) => void;
   readonly onSecondaryAction?: (visit: LnprVisit) => void;
@@ -80,7 +81,7 @@ const colorMap: Readonly<Record<string, string>> = {
   warning: colors.warning,
 };
 const color = (n: string, _f?: string) => colorMap[n] ?? colors.transparent;
-const tabs = ['Live', 'Alerts', 'Dashboard', 'LNPR', 'Recordings'] as const;
+const tabs = ['Live', 'Alerts', 'Dashboard', 'LPR', 'Recordings'] as const;
 const dispositions = [
   { key: 'all', label: 'All visits' },
   { key: 'watchlist', label: 'Watchlist' },
@@ -95,10 +96,7 @@ export function LnprScreen(props: LnprScreenProps) {
   const selectedDisposition = props.selectedDisposition ?? 'all';
   const order = props.order ?? 'occurredAt_desc';
   const loadMore = props.onLoadMore ?? props.onLoadArchived;
-  const authoritativeTotal =
-    typeof props.totalCount === 'number'
-      ? props.totalCount
-      : undefined;
+  const authoritativeTotal = typeof props.totalCount === 'number' ? props.totalCount : undefined;
   const loadedLabel =
     authoritativeTotal === undefined
       ? props.totalDetectionsLabel
@@ -129,9 +127,30 @@ export function LnprScreen(props: LnprScreenProps) {
             <Text style={styles.heading}>LNPR VISIT LIST</Text>
             <View style={[styles.summaryRow, compact && styles.stackColumn]}>
               <Text style={styles.summaryLabel}>TOTAL DETECTIONS</Text>
-              <Text style={styles.summaryValue}>
-                {loadedLabel}
-              </Text>
+              <Text style={styles.summaryValue}>{loadedLabel}</Text>
+            </View>
+            <View accessibilityRole="tablist" style={styles.modeTabs}>
+              <View
+                accessibilityRole="tab"
+                accessibilityState={{ selected: true }}
+                style={[styles.modeTab, styles.modeTabSelected]}
+              >
+                <Text style={styles.modeTabSelectedText}>VISITS</Text>
+              </View>
+              <Pressable
+                accessibilityLabel={
+                  props.onAnalyticsPress ? 'Open LNPR analytics' : 'LNPR analytics unavailable'
+                }
+                accessibilityRole="tab"
+                accessibilityState={{ disabled: !props.onAnalyticsPress, selected: false }}
+                disabled={!props.onAnalyticsPress}
+                onPress={props.onAnalyticsPress}
+                style={styles.modeTab}
+              >
+                <Text style={styles.modeTabText}>
+                  ANALYTICS{props.onAnalyticsPress ? '' : ' (UNAVAILABLE)'}
+                </Text>
+              </Pressable>
             </View>
             {showsInlineState ? (
               <View
@@ -170,7 +189,8 @@ export function LnprScreen(props: LnprScreenProps) {
                             : 'Refresh failed'}
                   </Text>
                   <Text style={styles.stateMessage}>
-                    {props.stateMessage ?? 'Loaded rows remain visible while the current query recovers.'}
+                    {props.stateMessage ??
+                      'Loaded rows remain visible while the current query recovers.'}
                   </Text>
                 </View>
               </View>
@@ -197,7 +217,8 @@ export function LnprScreen(props: LnprScreenProps) {
                   onPress={props.onFilterPress}
                   style={styles.filter}
                 >
-                  <Text style={styles.text}>Filter</Text>
+                  <MaterialIcon name="filter-list" tone="textSecondary" />
+                  <Text style={styles.text}>FILTER</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -242,7 +263,7 @@ export function LnprScreen(props: LnprScreenProps) {
                 }
                 style={styles.orderControl}
               >
-                <MaterialIcon name="swap-vert" tone="textSecondary" />
+                <MaterialIcon name="sort" tone="textSecondary" />
                 <Text style={styles.text}>
                   {order === 'occurredAt_desc' ? 'LATEST FIRST' : 'OLDEST FIRST'}
                 </Text>
@@ -273,7 +294,9 @@ export function LnprScreen(props: LnprScreenProps) {
               {item.imageUri ? (
                 <Image
                   source={{ uri: item.imageUri }}
-                  accessibilityLabel={item.imageAccessibilityLabel ?? `${item.plate} protected vehicle capture`}
+                  accessibilityLabel={
+                    item.imageAccessibilityLabel ?? `${item.plate} protected vehicle capture`
+                  }
                   style={[styles.image, compact && styles.imageCompact]}
                 />
               ) : null}
@@ -318,7 +341,9 @@ export function LnprScreen(props: LnprScreenProps) {
                       item.disposition === 'watchlist' && styles.outlineWarning,
                     ]}
                   >
-                    <Text style={item.disposition === 'watchlist' ? styles.warning : styles.actionDark}>
+                    <Text
+                      style={item.disposition === 'watchlist' ? styles.warning : styles.actionDark}
+                    >
                       OPEN DETAILS
                     </Text>
                   </Pressable>
@@ -335,15 +360,15 @@ export function LnprScreen(props: LnprScreenProps) {
                 ? 'Loading LNPR visits'
                 : resultState === 'refreshing'
                   ? 'Refreshing LNPR visits'
-                : resultState === 'denied'
-                  ? 'Access restricted'
-                  : resultState === 'offline'
-                    ? 'Connection lost'
-                    : resultState === 'unavailable'
-                      ? 'LNPR result unavailable'
-                    : resultState === 'error'
-                      ? 'Unable to load visits'
-                      : 'No matching visits'}
+                  : resultState === 'denied'
+                    ? 'Access restricted'
+                    : resultState === 'offline'
+                      ? 'Connection lost'
+                      : resultState === 'unavailable'
+                        ? 'LNPR result unavailable'
+                        : resultState === 'error'
+                          ? 'Unable to load visits'
+                          : 'No matching visits'}
             </Text>
             <Text style={styles.stateMessage}>
               {props.stateMessage ??
@@ -353,11 +378,11 @@ export function LnprScreen(props: LnprScreenProps) {
                     ? 'Reconnect to refresh protected LNPR activity.'
                     : resultState === 'unavailable'
                       ? 'The current LNPR query did not return an authorized result.'
-                    : resultState === 'error'
-                      ? 'The LNPR result could not be loaded.'
-                      : resultState === 'loading' || resultState === 'refreshing'
-                        ? 'Fetching the current authorized vehicle result.'
-                        : 'No LNPR visits match the current query.')}
+                      : resultState === 'error'
+                        ? 'The LNPR result could not be loaded.'
+                        : resultState === 'loading' || resultState === 'refreshing'
+                          ? 'Fetching the current authorized vehicle result.'
+                          : 'No LNPR visits match the current query.')}
             </Text>
             {resultState !== 'loading' && props.onRetry ? (
               <Pressable
@@ -394,13 +419,13 @@ export function LnprScreen(props: LnprScreenProps) {
           {tabs.map((tab) => (
             <Pressable
               accessibilityRole="tab"
-              accessibilityState={{ selected: tab === 'LNPR' }}
+              accessibilityState={{ selected: tab === 'LPR' }}
               accessibilityLabel={`${tab} tab`}
               key={tab}
               onPress={() => props.onTabPress?.(tab)}
               style={styles.tab}
             >
-              <Text style={[styles.tabText, tab === 'LNPR' && styles.primary]}>{tab}</Text>
+              <Text style={[styles.tabText, tab === 'LPR' && styles.primary]}>{tab}</Text>
             </Pressable>
           ))}
         </View>
@@ -443,6 +468,33 @@ const styles = StyleSheet.create({
     fontSize: 12,
     flexShrink: 1,
     textAlign: 'right',
+  },
+  modeTabs: {
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderWidth: 1,
+    flexDirection: 'row',
+    padding: 4,
+  },
+  modeTab: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: 8,
+  },
+  modeTabSelected: { backgroundColor: colors.primary },
+  modeTabText: {
+    color: colors.textSecondary,
+    fontFamily: 'monospace',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  modeTabSelectedText: {
+    color: colors.onPrimaryContainer,
+    fontFamily: 'monospace',
+    fontSize: 11,
+    fontWeight: '800',
   },
   searchRow: { flexDirection: 'row', gap: 8 },
   stackColumn: { alignItems: 'stretch', flexDirection: 'column' },

@@ -36,7 +36,7 @@ export interface OperationalShellProps extends OperationalNavigationProps {
 }
 
 const items: readonly BottomNavigationItem<OperationalTab>[] = [
-  { key: 'Live', label: 'Live', icon: <MaterialIcon name="sensors" size={22} /> },
+  { key: 'Live', label: 'Live', icon: <MaterialIcon name="videocam" size={22} /> },
   { key: 'Alerts', label: 'Alerts', icon: <MaterialIcon name="warning-amber" size={22} /> },
   { key: 'Dashboard', label: 'Dashboard', icon: <MaterialIcon name="dashboard" size={22} /> },
   { key: 'LNPR', label: 'LNPR', icon: <MaterialIcon name="directions-car" size={22} /> },

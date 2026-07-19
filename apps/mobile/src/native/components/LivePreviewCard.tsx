@@ -1,10 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import type { MobileSdPreviewTicket } from '../../services/veyvizPorts';
@@ -74,8 +69,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
   const offline = props.camera.status === 'offline';
   const degraded = props.camera.status === 'degraded';
   const motion = props.camera.status === 'motion';
-  const missingTransportIdentity =
-    !props.camera.agentId?.trim() || !props.camera.cameraId.trim();
+  const missingTransportIdentity = !props.camera.agentId?.trim() || !props.camera.cameraId.trim();
   const previewMode = props.previewMode ?? 'live';
   const streamPreviewActive =
     props.activePreview && previewMode === 'live' && !offline && Boolean(props.camera.agentId);
@@ -174,7 +168,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
   const statusLabel = offline
     ? 'OFFLINE'
     : motion
-      ? 'MOTION'
+      ? 'MOTION ALERT'
       : degraded
         ? 'DEGRADED'
         : streamUrl && streamState.status === 'live'
@@ -248,69 +242,72 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
         style={({ pressed }) => pressed && styles.pressed}
         testID={mobileTestIds.live.cameraCard(props.camera.id)}
       >
-      <View style={styles.mediaFrame}>
-        {streamUrl && NativeRtcView ? (
-          <NativeRtcView
-            mirror={false}
-            objectFit="cover"
-            streamURL={streamUrl}
-            style={styles.image}
-            zOrder={1}
-          />
-        ) : preview.imageUri ? (
-          <Image
-            accessibilityLabel={props.camera.label + ' authorized camera preview'}
-            resizeMode="cover"
-            source={{ uri: preview.imageUri }}
-            style={[styles.image, stale && styles.staleImage]}
-          />
-        ) : (
-          <View style={styles.empty}>
-            <MaterialIcon
-              name={offline ? 'videocam-off' : unavailable ? 'error-outline' : 'videocam'}
-              size={offline || unavailable ? 34 : 30}
-              tone={offline || unavailable ? 'critical' : degraded ? 'warning' : 'primary'}
+        <View style={styles.mediaFrame}>
+          {streamUrl && NativeRtcView ? (
+            <NativeRtcView
+              mirror={false}
+              objectFit="cover"
+              streamURL={streamUrl}
+              style={styles.image}
+              zOrder={1}
             />
-            {emptyMessage ? (
-              <VeyvizText
-                color={offline || unavailable ? 'critical' : 'textSecondary'}
-                numberOfLines={3}
-                style={styles.emptyMessage}
-                variant="micro"
-              >
-                {emptyMessage}
-              </VeyvizText>
-            ) : null}
+          ) : preview.imageUri ? (
+            <Image
+              accessibilityLabel={props.camera.label + ' authorized camera preview'}
+              resizeMode="cover"
+              source={{ uri: preview.imageUri }}
+              style={[styles.image, stale && styles.staleImage]}
+            />
+          ) : (
+            <View style={styles.empty}>
+              <MaterialIcon
+                name={offline ? 'videocam-off' : unavailable ? 'error-outline' : 'videocam'}
+                size={offline || unavailable ? 34 : 30}
+                tone={offline || unavailable ? 'critical' : degraded ? 'warning' : 'primary'}
+              />
+              {emptyMessage ? (
+                <VeyvizText
+                  color={offline || unavailable ? 'critical' : 'textSecondary'}
+                  numberOfLines={3}
+                  style={styles.emptyMessage}
+                  variant="micro"
+                >
+                  {emptyMessage}
+                </VeyvizText>
+              ) : null}
+            </View>
+          )}
+          <View accessibilityLabel="Open camera fullscreen" style={styles.fullscreenGlyph}>
+            <MaterialIcon name="fullscreen" size={18} tone="white" />
           </View>
-        )}
-        <View style={styles.status}>
-          <View
-            style={[
-              styles.statusDot,
-              statusTone === 'critical'
-                ? styles.criticalDot
-                : statusTone === 'warning'
-                  ? styles.warningDot
-                  : statusTone === 'success'
-                    ? styles.successDot
-                    : styles.primaryDot,
-            ]}
-          />
-          <VeyvizText color={statusTone} numberOfLines={1} variant="micro" weight="700">
-            {statusLabel}
+          <View style={styles.status}>
+            <View
+              style={[
+                styles.statusDot,
+                statusTone === 'critical'
+                  ? styles.criticalDot
+                  : statusTone === 'warning'
+                    ? styles.warningDot
+                    : statusTone === 'success'
+                      ? styles.successDot
+                      : styles.primaryDot,
+              ]}
+            />
+            <VeyvizText color={statusTone} numberOfLines={1} variant="micro" weight="700">
+              {statusLabel}
+            </VeyvizText>
+          </View>
+        </View>
+        <View style={styles.footer}>
+          <VeyvizText
+            color="white"
+            numberOfLines={3}
+            style={styles.cameraLabel}
+            variant="monoLabelSm"
+          >
+            {props.camera.label}
           </VeyvizText>
         </View>
-      </View>
-      <View style={styles.footer}>
-        <VeyvizText
-          color="white"
-          numberOfLines={3}
-          style={styles.cameraLabel}
-          variant="monoLabelSm"
-        >
-          {props.camera.label}
-        </VeyvizText>
-      </View>
       </Pressable>
       {offline || (unavailable && !missingTransportIdentity && streamState.retryable !== false) ? (
         <Pressable
@@ -370,12 +367,27 @@ const styles = StyleSheet.create({
   },
   emptyMessage: { maxWidth: '88%', textAlign: 'center' },
   footer: {
-    alignItems: 'stretch',
+    backgroundColor: colors.scrim,
+    bottom: 0,
+    left: 0,
     minHeight: dimensions.minimumTouchTarget,
     paddingHorizontal: spacing.stackSm,
+    paddingRight: dimensions.minimumTouchTarget,
     paddingVertical: spacing.stackSm,
+    position: 'absolute',
+    right: 0,
   },
   cameraLabel: { flex: 1, minWidth: 0 },
+  fullscreenGlyph: {
+    alignItems: 'center',
+    bottom: spacing.stackSm,
+    height: 32,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: spacing.stackSm,
+    width: 32,
+    zIndex: 2,
+  },
   status: {
     alignItems: 'center',
     backgroundColor: colors.scrim,

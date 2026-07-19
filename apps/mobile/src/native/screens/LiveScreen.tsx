@@ -184,7 +184,29 @@ export function LiveScreen(props: LiveScreenProps) {
 
   return (
     <View style={styles.screen}>
-      {!props.embedded ? <OperatorHeader title={props.scopeLabel} /> : null}
+      {!props.embedded ? (
+        <OperatorHeader
+          title={props.scopeLabel}
+          leading={<MaterialIcon name="shield" size={21} tone="primary" />}
+          actions={
+            <>
+              <LiveHeaderAction
+                accessibilityLabel="Filter live cameras"
+                icon="filter-list"
+                onPress={() => setZoneSheetOpen(true)}
+              />
+              <LiveHeaderAction
+                accessibilityLabel="Live notifications unavailable"
+                icon="notifications"
+              />
+              <LiveHeaderAction
+                accessibilityLabel="Operator account is available from settings"
+                icon="account-circle"
+              />
+            </>
+          }
+        />
+      ) : null}
       <View style={styles.healthStrip} />
       <SectionList<CameraRow, (typeof sections)[number]>
         contentContainerStyle={styles.content}
@@ -249,37 +271,6 @@ export function LiveScreen(props: LiveScreenProps) {
                 onPress={() => setZoneSheetOpen(true)}
               />
             </View>
-            {props.onPreviewModeChange ? (
-              <View accessibilityLabel="Live preview mode" accessibilityRole="radiogroup" style={styles.previewModes}>
-                {previewModeOptions.map((option) => (
-                  <Pressable
-                    accessibilityLabel={option.accessibilityLabel}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: previewMode === option.key }}
-                    key={option.key}
-                    onPress={() => props.onPreviewModeChange?.(option.key)}
-                    style={[
-                      styles.previewMode,
-                      previewMode === option.key && styles.previewModeSelected,
-                    ]}
-                  >
-                    <MaterialIcon
-                      name={option.icon}
-                      size={18}
-                      tone={previewMode === option.key ? 'primary' : 'textSecondary'}
-                    />
-                    <VeyvizText
-                      color={previewMode === option.key ? 'primary' : 'textSecondary'}
-                      numberOfLines={2}
-                      style={styles.previewModeLabel}
-                      variant="monoLabelSm"
-                    >
-                      {option.label}
-                    </VeyvizText>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
           </View>
         }
         renderItem={({ item }) => {
@@ -288,9 +279,7 @@ export function LiveScreen(props: LiveScreenProps) {
             <View style={styles.cameraRow}>
               {cameras.map((camera) => (
                 <LivePreviewCard
-                  activePreview={
-                    previewMode !== 'off' && activePreviewKeys.has(previewKey(camera))
-                  }
+                  activePreview={previewMode !== 'off' && activePreviewKeys.has(previewKey(camera))}
                   apiBaseUrl={props.apiBaseUrl}
                   cardWidth={cardWidth}
                   camera={camera}
@@ -389,6 +378,29 @@ export function LiveScreen(props: LiveScreenProps) {
   );
 }
 
+function LiveHeaderAction(props: {
+  readonly accessibilityLabel: string;
+  readonly icon: string;
+  readonly onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !props.onPress }}
+      disabled={!props.onPress}
+      onPress={props.onPress}
+      style={styles.headerAction}
+    >
+      <MaterialIcon
+        name={props.icon}
+        size={21}
+        tone={props.onPress ? 'textPrimary' : 'textSecondary'}
+      />
+    </Pressable>
+  );
+}
+
 function FilterButton(props: {
   readonly compact?: boolean;
   readonly icon: string;
@@ -430,26 +442,13 @@ function previewKey(camera: LiveCamera) {
   return `${camera.agentId ?? ''}:${camera.id}`;
 }
 
-const previewModeOptions: readonly {
-  readonly accessibilityLabel: string;
-  readonly icon: string;
-  readonly key: LivePreviewMode;
-  readonly label: string;
-}[] = [
-  { accessibilityLabel: 'Use live grid previews', icon: 'play-circle', key: 'live', label: 'Live' },
-  {
-    accessibilityLabel: 'Use low-data still previews',
-    icon: 'data-saver-on',
-    key: 'data-saver',
-    label: 'Data saver',
-  },
-  { accessibilityLabel: 'Turn grid previews off', icon: 'videocam-off', key: 'off', label: 'Off' },
-];
-
 function compareZones(left: LiveZone, right: LiveZone) {
   return (
     compareOptionalOrder(left.displayOrder, right.displayOrder) ||
-    compareStableText(left.floorLabel ?? left.floorId ?? '', right.floorLabel ?? right.floorId ?? '') ||
+    compareStableText(
+      left.floorLabel ?? left.floorId ?? '',
+      right.floorLabel ?? right.floorId ?? '',
+    ) ||
     compareStableText(left.title, right.title) ||
     compareStableText(left.id, right.id)
   );
@@ -478,6 +477,12 @@ function compareStableText(left: string, right: string) {
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
+  headerAction: {
+    alignItems: 'center',
+    height: dimensions.minimumTouchTarget,
+    justifyContent: 'center',
+    width: dimensions.minimumTouchTarget,
+  },
   healthStrip: { backgroundColor: colors.success, height: 2, opacity: 0.4 },
   content: {
     gap: spacing.stackMd,

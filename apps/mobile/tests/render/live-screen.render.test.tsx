@@ -1,10 +1,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
-import {
-  LiveScreen,
-  calculateLiveGridLayout,
-} from '../../src/native/screens/LiveScreen';
+import { LiveScreen, calculateLiveGridLayout } from '../../src/native/screens/LiveScreen';
 
 jest.mock('../../src/native/hooks/useNativeSdPreview', () => ({
   useNativeSdPreview: () => ({ status: 'idle' }),
@@ -91,22 +88,12 @@ describe('LiveScreen rendered interactions', () => {
     expect(result.queryByText('SECURE PREVIEW CONNECTING')).toBeNull();
   });
 
-  it('exposes Live, Data saver, and Off as an optional controlled policy', () => {
-    const onPreviewModeChange = jest.fn();
+  it('keeps preview policy controls off the high-visibility live grid', () => {
     const result = render(
-      <LiveScreen
-        embedded
-        onPreviewModeChange={onPreviewModeChange}
-        previewMode="data-saver"
-        scopeLabel="Test site"
-        zones={[]}
-      />,
+      <LiveScreen embedded previewMode="data-saver" scopeLabel="Test site" zones={[]} />,
     );
 
-    expect(result.getByLabelText('Use low-data still previews').props.accessibilityState).toEqual({
-      selected: true,
-    });
-    fireEvent.press(result.getByLabelText('Turn grid previews off'));
-    expect(onPreviewModeChange).toHaveBeenCalledWith('off');
+    expect(result.queryByText('Live preview policy')).toBeNull();
+    expect(result.queryByLabelText('Use low-data still previews')).toBeNull();
   });
 });

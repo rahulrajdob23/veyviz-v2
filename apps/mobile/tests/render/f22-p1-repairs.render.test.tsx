@@ -19,6 +19,7 @@ jest.mock('../../src/native/hooks/useNativeSdPreview', () => ({
 }));
 
 import { LivePreviewCard } from '../../src/native/components/LivePreviewCard';
+import { OperationalFilterSheet } from '../../src/native/components/OperationalFilterSheet';
 import { AuthScreen } from '../../src/native/screens/AuthScreen';
 import {
   DashboardScreen,
@@ -81,20 +82,65 @@ describe('Galaxy F22 responsive and accessibility P1 repairs', () => {
     mockWindowDimensions = { width: 360, height: 800, scale: 2, fontScale: 1 };
   });
 
-  it('wraps three metrics inside the 360dp viewport and stacks them for large text', () => {
-    expect(dashboardMetricsShouldWrap(360, 1, 3)).toBe(true);
+  it('keeps the C01 three-metric row at 360dp and wraps it for large text', () => {
+    expect(dashboardMetricsShouldWrap(360, 1, 3)).toBe(false);
     expect(dashboardMetricsShouldWrap(390, 1.3, 3)).toBe(true);
 
     const result = render(<DashboardScreen {...dashboardProps} />);
-    expect(StyleSheet.flatten(result.getByTestId('dashboard.metrics').props.style)).toMatchObject({
-      flexWrap: 'wrap',
-    });
+    expect(
+      StyleSheet.flatten(result.getByTestId('dashboard.metrics').props.style).flexWrap,
+    ).toBeUndefined();
 
     mockWindowDimensions = { width: 360, height: 800, scale: 2, fontScale: 2 };
     result.rerender(<DashboardScreen {...dashboardProps} />);
     expect(StyleSheet.flatten(result.getByTestId('dashboard.metrics').props.style)).toMatchObject({
       flexWrap: 'wrap',
     });
+  });
+
+  it('renders the supplied B04 alert-filter structure instead of the generic chip sheet', () => {
+    const result = render(
+      <OperationalFilterSheet
+        onClose={jest.fn()}
+        sections={[
+          {
+            key: 'severity',
+            label: 'Severity',
+            options: [
+              { key: 'all', label: 'All alerts' },
+              { key: 'critical', label: 'Critical' },
+              { key: 'high', label: 'High' },
+              { key: 'medium', label: 'Medium' },
+            ],
+          },
+          {
+            key: 'status',
+            label: 'Status',
+            options: [
+              { key: 'all', label: 'Any status' },
+              { key: 'active', label: 'Active' },
+              { key: 'acknowledged', label: 'Acknowledged' },
+              { key: 'resolved', label: 'Resolved' },
+            ],
+          },
+          {
+            key: 'camera',
+            label: 'Camera source',
+            options: [{ key: 'all', label: 'All cameras' }],
+          },
+        ]}
+        title="Filter"
+        variant="alert"
+        visible
+      />,
+    );
+    expect(result.getByText('Filter')).toBeTruthy();
+    expect(result.getByText('Critical')).toBeTruthy();
+    expect(result.getByText('Active')).toBeTruthy();
+    expect(result.getByPlaceholderText('Search cameras...')).toBeTruthy();
+    expect(result.getByText('Reset')).toBeTruthy();
+    expect(result.getByText('Apply Filters')).toBeTruthy();
+    expect(result.queryByText('All alerts')).toBeNull();
   });
 
   it('keeps header, legal, and view-all controls at least 44dp', () => {
@@ -109,6 +155,13 @@ describe('Galaxy F22 responsive and accessibility P1 repairs', () => {
         onTerms={jest.fn()}
       />,
     );
+    expect(auth.getByPlaceholderText('OP-XXXX-XXXX')).toBeTruthy();
+    expect(auth.getByPlaceholderText('••••••••••••').props.secureTextEntry).toBe(true);
+    expect(auth.getByText('System Status: ')).toBeTruthy();
+    expect(auth.getByText('Optimal')).toBeTruthy();
+    expect(
+      auth.getByText('© 2024 Veyviz Intelligence Systems. All rights reserved.'),
+    ).toBeTruthy();
     expect(
       StyleSheet.flatten(auth.getByLabelText('Terms of Service').props.style).minHeight,
     ).toBeGreaterThanOrEqual(44);

@@ -36,16 +36,14 @@ export function NotificationResolverScreen(props: NotificationResolverScreenProp
   const compact = width < 380 || fontScale >= 1.3;
   const reduceMotion = useReducedMotion();
   const presentation = resolverPresentation(props.state, props.message);
-  const failed = props.state === 'retryable-error' || props.state === 'denied' || props.state === 'unavailable';
+  const failed =
+    props.state === 'retryable-error' || props.state === 'denied' || props.state === 'unavailable';
   const showSpinner = props.state === 'resolving' && !reduceMotion;
 
   return (
     <View style={styles.screen} testID="notification-resolver.screen">
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          width >= 768 && styles.scrollContentTablet,
-        ]}
+        contentContainerStyle={[styles.scrollContent, width >= 768 && styles.scrollContentTablet]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -86,7 +84,8 @@ export function NotificationResolverScreen(props: NotificationResolverScreenProp
             <View style={styles.privateSummaryRow}>
               <MaterialIcon name="verified-user" size={22} tone="textSecondary" />
               <VeyvizText color="textSecondary" style={styles.privateSummaryCopy}>
-                Notification details appear only after your current workspace and permissions are verified.
+                Notification details appear only after your current workspace and permissions are
+                verified.
               </VeyvizText>
             </View>
           </ScreenCard>
@@ -142,7 +141,11 @@ function AuthorizedNotificationSummary(props: { notification: NotificationRow; c
     <ScreenCard accent={presentation.accent}>
       <View style={[styles.summaryHeader, props.compact && styles.summaryHeaderCompact]}>
         <View style={styles.summaryCopy}>
-          <VeyvizText color={presentation.tone === 'critical' ? 'error' : 'textSecondary'} uppercase variant="monoLabelLg">
+          <VeyvizText
+            color={presentation.tone === 'critical' ? 'error' : 'textSecondary'}
+            uppercase
+            variant="monoLabelLg"
+          >
             {presentation.label}
           </VeyvizText>
           <VeyvizText color="textPrimary" variant="headlineLgMobile" weight="700">
@@ -184,21 +187,26 @@ function resolverPresentation(state: NotificationResolverState, message?: string
   if (state === 'deferred-auth')
     return {
       title: 'Sign in to continue',
-      message: message || 'Your notification is waiting. Sign in to the intended workspace to verify access.',
+      message:
+        message ||
+        'Your notification is waiting. Sign in to the intended workspace to verify access.',
       icon: 'lock-outline',
       tone: 'warning' as const,
     };
   if (state === 'retryable-error')
     return {
       title: 'Secure link unavailable',
-      message: message || 'The notification could not be verified. Check your connection and try again.',
+      message:
+        message || 'The notification could not be verified. Check your connection and try again.',
       icon: 'cloud-off',
       tone: 'warning' as const,
     };
   if (state === 'site-switch-required')
     return {
       title: 'Switch authorized site?',
-      message: message || 'This notification belongs to another site you are allowed to access. Confirm the site change before opening it.',
+      message:
+        message ||
+        'This notification belongs to another site you are allowed to access. Confirm the site change before opening it.',
       icon: 'location-on',
       tone: 'warning' as const,
     };
@@ -218,7 +226,7 @@ function resolverPresentation(state: NotificationResolverState, message?: string
     };
   return {
     title: 'Resolving secure link...',
-    message: message || 'Verifying your current workspace and permissions.',
+    message: message || 'Verifying credentials and establishing connection.',
     icon: 'lock-open',
     tone: 'primary' as const,
   };
@@ -226,14 +234,39 @@ function resolverPresentation(state: NotificationResolverState, message?: string
 
 function notificationPresentation(category: NotificationRow['category']) {
   if (category === 'report')
-    return { accent: 'primary' as const, icon: 'description', label: 'Report delivery', tone: 'primary' as const };
+    return {
+      accent: 'primary' as const,
+      icon: 'description',
+      label: 'Report delivery',
+      tone: 'primary' as const,
+    };
   if (category === 'critical')
-    return { accent: 'critical' as const, icon: 'warning-amber', label: 'Alert: Critical', tone: 'critical' as const };
+    return {
+      accent: 'critical' as const,
+      icon: 'warning-amber',
+      label: 'Alert: Critical',
+      tone: 'critical' as const,
+    };
   if (category === 'lnpr')
-    return { accent: 'warning' as const, icon: 'directions-car', label: 'LNPR event', tone: 'warning' as const };
+    return {
+      accent: 'warning' as const,
+      icon: 'directions-car',
+      label: 'LNPR event',
+      tone: 'warning' as const,
+    };
   if (category === 'system')
-    return { accent: 'primary' as const, icon: 'system-update', label: 'System update', tone: 'primary' as const };
-  return { accent: 'success' as const, icon: 'check-circle-outline', label: 'Routine event', tone: 'success' as const };
+    return {
+      accent: 'primary' as const,
+      icon: 'system-update',
+      label: 'System update',
+      tone: 'primary' as const,
+    };
+  return {
+    accent: 'success' as const,
+    icon: 'check-circle-outline',
+    label: 'Routine event',
+    tone: 'success' as const,
+  };
 }
 
 function notificationTargetIcon(target: NotificationRow['target']) {

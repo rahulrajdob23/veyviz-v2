@@ -16,7 +16,13 @@ export function OperatorHeader({ title, leading, actions, style }: OperatorHeade
     <View accessibilityRole="header" style={[styles.container, style]}>
       <View style={styles.identity}>
         {leading}
-        <VeyvizText variant="headlineLgMobile" color="primary" numberOfLines={2} style={styles.title}>
+        <VeyvizText
+          variant="headlineLgMobile"
+          color="primary"
+          ellipsizeMode="tail"
+          numberOfLines={1}
+          style={styles.title}
+        >
           {title}
         </VeyvizText>
       </View>
@@ -46,7 +52,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   title: {
+    flex: 1,
     flexShrink: 1,
+    minWidth: 0,
   },
   actions: {
     alignItems: 'center',

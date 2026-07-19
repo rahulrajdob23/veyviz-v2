@@ -7,6 +7,7 @@ export * from './ExportWorkflowScreen';
 export * from './DashboardScreen';
 export * from './LiveScreen';
 export * from './LnprScreen';
+export * from './LnprExportScreen';
 export * from './FailureStateScreen';
 export * from './NotificationsScreen';
 export * from './NotificationResolverScreen';

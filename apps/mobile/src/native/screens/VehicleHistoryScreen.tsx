@@ -111,6 +111,43 @@ export function VehicleHistoryScreen(props: VehicleHistoryScreenProps) {
             <VeyvizText variant="monoLabelSm" color="textSecondary">
               {totalLabel}
             </VeyvizText>
+            <View style={styles.historyFilters}>
+              <View
+                accessibilityRole="tab"
+                accessibilityState={{ selected: true }}
+                style={[styles.historyFilter, styles.historyFilterSelected]}
+              >
+                <VeyvizText variant="micro" color="onPrimaryContainer" weight="700" uppercase>
+                  All Events
+                </VeyvizText>
+              </View>
+              <View
+                accessibilityRole="tab"
+                accessibilityState={{ disabled: true, selected: false }}
+                style={styles.historyFilter}
+              >
+                <VeyvizText variant="micro" color="textSecondary" uppercase>
+                  Entries Only
+                </VeyvizText>
+              </View>
+              <View
+                accessibilityRole="tab"
+                accessibilityState={{ disabled: true, selected: false }}
+                style={styles.historyFilter}
+              >
+                <VeyvizText variant="micro" color="textSecondary" uppercase>
+                  Alerts Only
+                </VeyvizText>
+              </View>
+            </View>
+            <View style={styles.activityHeading}>
+              <VeyvizText variant="headlineMd" color="textPrimary" weight="700">
+                Activity Log
+              </VeyvizText>
+              <VeyvizText variant="micro" color="textSecondary" uppercase>
+                Showing authorized history
+              </VeyvizText>
+            </View>
             {showInlineState ? (
               <View
                 accessibilityLiveRegion="polite"
@@ -123,7 +160,9 @@ export function VehicleHistoryScreen(props: VehicleHistoryScreenProps) {
                   <ActivityIndicator color={colors.primary} size="small" />
                 ) : (
                   <MaterialIcon
-                    name={state === 'offline' ? 'cloud-off' : state === 'partial' ? 'info' : 'warning'}
+                    name={
+                      state === 'offline' ? 'cloud-off' : state === 'partial' ? 'info' : 'warning'
+                    }
                     tone={state === 'error' ? 'critical' : 'textSecondary'}
                   />
                 )}
@@ -150,13 +189,13 @@ export function VehicleHistoryScreen(props: VehicleHistoryScreenProps) {
             </View>
           ) : props.hasMore && props.onLoadMore ? (
             <Pressable
-              accessibilityLabel="Load more vehicle sightings"
+              accessibilityLabel="Load previous 7 days of vehicle sightings"
               accessibilityRole="button"
               onPress={props.onLoadMore}
               style={styles.loadMore}
             >
               <VeyvizText variant="monoLabelSm" color="primary" weight="700" uppercase>
-                Load more sightings
+                Load Previous 7 Days
               </VeyvizText>
             </Pressable>
           ) : null
@@ -178,7 +217,9 @@ function HistorySightingCard({
       <View style={styles.media}>
         {sighting.imageUri ? (
           <Image
-            accessibilityLabel={sighting.imageAccessibilityLabel ?? `Vehicle sighting at ${sighting.location}`}
+            accessibilityLabel={
+              sighting.imageAccessibilityLabel ?? `Vehicle sighting at ${sighting.location}`
+            }
             accessibilityRole="image"
             resizeMode="cover"
             source={{ uri: sighting.imageUri }}
@@ -330,6 +371,23 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     paddingHorizontal: spacing.stackMd,
     paddingVertical: spacing.stackSm,
+  },
+  historyFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  historyFilter: {
+    alignItems: 'center',
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    borderWidth: borders.hairline,
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.sm,
+  },
+  historyFilterSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  activityHeading: {
+    borderBottomColor: colors.borderMuted,
+    borderBottomWidth: borders.hairline,
+    gap: spacing.xs,
+    paddingBottom: spacing.sm,
   },
   inlineState: {
     alignItems: 'center',

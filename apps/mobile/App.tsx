@@ -7,9 +7,17 @@ import { NativeApp } from './src/native/NativeApp';
 export default function App() {
   const [active, setActive] = useState(AppState.currentState === 'active');
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => setActive(state === 'active'));
+    const subscription = AppState.addEventListener('change', (state) =>
+      setActive(state === 'active'),
+    );
     return () => subscription.remove();
   }, []);
+
+  const proofScreen = process.env.EXPO_PUBLIC_STITCH_PROOF_START_SCREEN_ID;
+  const proofRequested = __DEV__ && Boolean(proofScreen);
+  const ProofHarness = proofRequested
+    ? (require('./src/native/proof/NativeStitchProofHarness') as typeof import('./src/native/proof/NativeStitchProofHarness'))
+    : undefined;
 
   return (
     <SafeAreaProvider>
@@ -19,7 +27,11 @@ export default function App() {
           importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
           style={styles.application}
         >
-          <NativeApp />
+          {ProofHarness?.isNativeStitchProofRequested(proofScreen, __DEV__) ? (
+            <ProofHarness.NativeStitchProofHarness />
+          ) : (
+            <NativeApp />
+          )}
         </View>
         {!active ? (
           <View
@@ -31,8 +43,12 @@ export default function App() {
             importantForAccessibility="yes"
             style={styles.privacyShield}
           >
-            <Text importantForAccessibility="no" style={styles.privacyTitle}>VEYVIZ</Text>
-            <Text importantForAccessibility="no" style={styles.privacyText}>Protected while the application is inactive</Text>
+            <Text importantForAccessibility="no" style={styles.privacyTitle}>
+              VEYVIZ
+            </Text>
+            <Text importantForAccessibility="no" style={styles.privacyText}>
+              Protected while the application is inactive
+            </Text>
           </View>
         ) : null}
       </SafeAreaView>

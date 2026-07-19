@@ -72,10 +72,15 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
   return (
     <View accessibilityLabel={`${props.cameraLabel ?? 'Camera'} live view`} style={styles.surface}>
       <View style={styles.header}>
+        <Pressable
+          accessibilityLabel="Back from live view"
+          accessibilityRole="button"
+          onPress={props.onClose}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+        >
+          <MaterialIcon name="arrow-back" size={24} tone="textPrimary" />
+        </Pressable>
         <View style={styles.identity}>
-          <VeyvizText color="primary" uppercase variant="micro">
-            SECURE LIVE
-          </VeyvizText>
           <VeyvizText color="textPrimary" numberOfLines={2} variant="headlineMd" weight="700">
             {props.cameraLabel ?? 'Camera live view'}
           </VeyvizText>
@@ -85,24 +90,24 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
             </VeyvizText>
           ) : null}
         </View>
-        <Pressable
-          accessibilityLabel="Close live view"
-          accessibilityRole="button"
-          onPress={props.onClose}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
-        >
-          <MaterialIcon name="close" size={22} tone="textPrimary" />
-        </Pressable>
-      </View>
-
-      {props.attentionLabel ? (
-        <View accessibilityLiveRegion="polite" style={styles.attention}>
-          <MaterialIcon name="warning" size={18} tone="warning" />
-          <VeyvizText color="warning" numberOfLines={3} style={styles.flexText} variant="bodyMd">
-            {props.attentionLabel}
+        <View style={styles.headerStatus}>
+          <View style={[styles.statusDot, { backgroundColor: stateTone }]} />
+          <VeyvizText
+            color={
+              sessionState === 'live'
+                ? 'success'
+                : sessionState === 'unavailable'
+                  ? 'critical'
+                  : 'warning'
+            }
+            uppercase
+            variant="micro"
+            weight="700"
+          >
+            {statusLabel}
           </VeyvizText>
         </View>
-      ) : null}
+      </View>
 
       <View style={styles.videoFrame}>
         {videoAvailable && NativeRtcView ? (
@@ -138,66 +143,99 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
             </VeyvizText>
           ) : null}
         </View>
+        {props.attentionLabel ? (
+          <View accessibilityLiveRegion="polite" style={styles.attention}>
+            <MaterialIcon name="directions-run" size={18} tone="warning" />
+            <VeyvizText
+              color="warning"
+              numberOfLines={2}
+              style={styles.flexText}
+              variant="monoLabelSm"
+              weight="700"
+            >
+              {props.attentionLabel}
+            </VeyvizText>
+          </View>
+        ) : null}
       </View>
 
-      {hasWorkingControls(props) ? (
-        <View accessibilityLabel="Live view controls" style={styles.controls}>
-          {props.onQualityPress ? (
-            <FullscreenControl
-              icon="high-quality"
-              label={props.qualityLabel ?? 'Quality'}
-              onPress={props.onQualityPress}
-            />
-          ) : null}
-          {props.onSnapshot ? (
-            <FullscreenControl icon="photo-camera" label="Snapshot" onPress={props.onSnapshot} />
-          ) : null}
-          {props.onOpenHistory ? (
-            <FullscreenControl icon="history" label="History" onPress={props.onOpenHistory} />
-          ) : null}
-          {props.onToggleAudio ? (
-            <FullscreenControl
-              icon={props.audioMuted === false ? 'volume-up' : 'volume-off'}
-              label={props.audioMuted === false ? 'Mute' : 'Unmute'}
-              onPress={props.onToggleAudio}
-            />
-          ) : null}
-          {props.onMore ? (
-            <FullscreenControl icon="more-horiz" label="More" onPress={props.onMore} />
-          ) : null}
+      <View accessibilityLabel="Live playback position" style={styles.scrubRow}>
+        <VeyvizText color="textSecondary" variant="micro">
+          -0:00
+        </VeyvizText>
+        <View style={styles.scrubTrack}>
+          <View style={styles.scrubLive} />
         </View>
-      ) : null}
+        <VeyvizText color="success" uppercase variant="micro" weight="700">
+          LIVE
+        </VeyvizText>
+      </View>
+      <View accessibilityLabel="Live view controls" style={styles.controls}>
+        <FullscreenControl
+          emphasized
+          disabled={!props.onQualityPress}
+          icon="hd"
+          label={props.qualityLabel ?? 'HD'}
+          onPress={props.onQualityPress}
+        />
+        <FullscreenControl
+          disabled={!props.onSnapshot}
+          icon="photo-camera"
+          label={props.onSnapshot ? 'Snapshot' : 'Snapshot unavailable'}
+          onPress={props.onSnapshot}
+        />
+        <FullscreenControl
+          disabled={!props.onOpenHistory}
+          icon="history"
+          label={props.onOpenHistory ? 'History' : 'History unavailable'}
+          onPress={props.onOpenHistory}
+        />
+        <FullscreenControl
+          disabled={!props.onToggleAudio}
+          icon={props.audioMuted === false ? 'volume-up' : 'volume-off'}
+          label={
+            !props.onToggleAudio
+              ? 'Audio unavailable'
+              : props.audioMuted === false
+                ? 'Mute'
+                : 'Unmute'
+          }
+          onPress={props.onToggleAudio}
+        />
+        <FullscreenControl
+          disabled={!props.onMore}
+          icon="more-vert"
+          label={props.onMore ? 'More' : 'More unavailable'}
+          onPress={props.onMore}
+        />
+      </View>
     </View>
   );
 }
 
 function FullscreenControl(props: {
+  readonly disabled?: boolean;
+  readonly emphasized?: boolean;
   readonly icon: string;
   readonly label: string;
-  readonly onPress: () => void;
+  readonly onPress?: () => void;
 }) {
   return (
     <Pressable
       accessibilityLabel={props.label}
       accessibilityRole="button"
+      accessibilityState={{ disabled: props.disabled }}
+      disabled={props.disabled}
       onPress={props.onPress}
-      style={({ pressed }) => [styles.control, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.control,
+        props.emphasized && styles.controlEmphasized,
+        props.disabled && styles.controlDisabled,
+        pressed && styles.pressed,
+      ]}
     >
       <MaterialIcon name={props.icon} size={22} tone="textPrimary" />
-      <VeyvizText color="textPrimary" numberOfLines={2} style={styles.controlLabel} variant="micro">
-        {props.label}
-      </VeyvizText>
     </Pressable>
-  );
-}
-
-function hasWorkingControls(props: NativeLiveVideoSurfaceProps) {
-  return Boolean(
-    props.onQualityPress ||
-      props.onSnapshot ||
-      props.onOpenHistory ||
-      props.onToggleAudio ||
-      props.onMore,
   );
 }
 
@@ -226,26 +264,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.stackMd,
     paddingVertical: spacing.stackSm,
   },
-  identity: { flex: 1, minWidth: 0 },
-  close: {
+  back: {
     alignItems: 'center',
-    borderColor: colors.borderMuted,
-    borderRadius: radii.lg,
-    borderWidth: borders.hairline,
     height: dimensions.minimumTouchTarget,
     justifyContent: 'center',
     width: dimensions.minimumTouchTarget,
   },
+  identity: { flex: 1, minWidth: 0 },
+  headerStatus: {
+    alignItems: 'center',
+    borderRadius: radii.lg,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.stackSm,
+    paddingVertical: spacing.xs,
+  },
   attention: {
     alignItems: 'center',
-    backgroundColor: colors.warningMuted,
-    borderBottomColor: colors.warning,
-    borderBottomWidth: borders.hairline,
+    backgroundColor: colors.scrim,
+    borderColor: colors.warning,
+    borderRadius: radii.lg,
+    borderWidth: borders.hairline,
     flexDirection: 'row',
     gap: spacing.stackSm,
     minHeight: dimensions.minimumTouchTarget,
     paddingHorizontal: spacing.stackMd,
     paddingVertical: spacing.stackSm,
+    position: 'absolute',
+    right: spacing.stackMd,
+    top: spacing.stackMd,
   },
   flexText: { flex: 1, minWidth: 0 },
   videoFrame: { backgroundColor: colors.black, flex: 1, overflow: 'hidden' },
@@ -272,6 +319,22 @@ const styles = StyleSheet.create({
     top: spacing.stackMd,
   },
   statusDot: { borderRadius: radii.circle, height: 8, width: 8 },
+  scrubRow: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainerLowest,
+    flexDirection: 'row',
+    gap: spacing.stackSm,
+    minHeight: 34,
+    paddingHorizontal: spacing.stackMd,
+  },
+  scrubTrack: {
+    backgroundColor: colors.borderMuted,
+    borderRadius: radii.circle,
+    flex: 1,
+    height: 3,
+    overflow: 'hidden',
+  },
+  scrubLive: { backgroundColor: colors.critical, height: 3, width: '100%' },
   controls: {
     backgroundColor: colors.surfaceContainer,
     borderTopColor: colors.borderMuted,
@@ -286,10 +349,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.unit,
     justifyContent: 'center',
-    minHeight: 56,
-    minWidth: 60,
+    minHeight: dimensions.minimumTouchTarget,
+    minWidth: dimensions.minimumTouchTarget,
     paddingHorizontal: spacing.stackSm,
   },
-  controlLabel: { maxWidth: 72, textAlign: 'center' },
+  controlEmphasized: { backgroundColor: colors.primaryContainer, borderRadius: radii.lg },
+  controlDisabled: { opacity: 0.42 },
   pressed: { opacity: 0.72 },
 });

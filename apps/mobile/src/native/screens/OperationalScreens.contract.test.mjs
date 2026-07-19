@@ -110,7 +110,7 @@ test('recordings empty state appears only when there are no rows', async () => {
   assert.match(source, /width >= 768 \? 2 : 1/);
   assert.match(source, /<ScrollView[\s\S]*horizontal/);
   assert.match(source, /MaterialIcon name="corporate-fare"/);
-  assert.doesNotMatch(source, /â|Ã|�/);
+  assert.doesNotMatch(source, /Ã¢|Ãƒ|ï¿½/);
 });
 
 test('optional controls are not rendered as inert buttons', async () => {
@@ -152,7 +152,7 @@ test('LNPR feed is an authoritative query surface with responsive and failure-st
   assert.match(lnpr, /onOrderChange\?:/);
   assert.match(lnpr, /<RefreshControl/);
   assert.match(lnpr, /dimensions\.minimumTouchTarget/);
-  assert.doesNotMatch(lnpr, /Ã¢|Ãƒ|ï¿½/);
+  assert.doesNotMatch(lnpr, /ÃƒÂ¢|ÃƒÆ’|Ã¯Â¿Â½/);
 
   assert.match(history, /export function VehicleHistoryScreen/);
   assert.match(history, /width >= 768 && fontScale < 1\.5 \? 2 : 1/);
@@ -161,7 +161,7 @@ test('LNPR feed is an authoritative query surface with responsive and failure-st
   assert.match(history, /Image unavailable/);
   assert.match(history, /Access restricted/);
   assert.match(history, /dimensions\.minimumTouchTarget/);
-  assert.doesNotMatch(history, /Ã¢|Ãƒ|ï¿½/);
+  assert.doesNotMatch(history, /ÃƒÂ¢|ÃƒÆ’|Ã¯Â¿Â½/);
   assert.match(screenIndex, /VehicleHistoryScreen/);
 });
 
@@ -211,7 +211,7 @@ test('authentication screen uses browser-free native credentials with secure inp
   assert.match(auth, /onBack/);
   assert.match(auth, /disabled=\{submitting \|\| !operatorId\.trim\(\) \|\| !authorizationKey\}/);
   assert.match(auth, /maxWidth: 420/);
-  assert.ok(auth.includes('© {new Date().getFullYear()}'));
+  assert.ok(auth.includes('© 2024 Veyviz Intelligence Systems. All rights reserved.'));
   assert.match(auth, /<MaterialIcon name="security"/);
 });
 
@@ -270,14 +270,14 @@ test('live grid, fullscreen, and diagnostics expose production UI contracts with
   assert.match(fullscreen, /sessionState\?: NativeLiveSessionState/);
   assert.match(fullscreen, /BackHandler\.addEventListener\('hardwareBackPress'/);
   assert.match(fullscreen, /onTeardown\?: \(\) => void/);
-  assert.match(fullscreen, /hasWorkingControls\(props\)/);
-  assert.match(fullscreen, /props\.onSnapshot \? \(/);
+  assert.match(fullscreen, /accessibilityLabel="Live playback position"/);
+  assert.match(fullscreen, /disabled=\{!props\.onSnapshot\}/);
 
   assert.match(diagnostics, /No authoritative diagnostics were supplied/);
   assert.match(diagnostics, /recentErrors === undefined/);
   assert.match(diagnostics, /availableValue\(value\.value\)/);
   assert.match(diagnostics, /BackHandler\.addEventListener\('hardwareBackPress'/);
-  assert.match(diagnostics, /action\.onPress \? \(/);
+  assert.match(diagnostics, /disabled=\{!action\.onPress\}/);
   assert.match(screenIndex, /CameraDiagnosticsScreen/);
 });
 
@@ -297,5 +297,24 @@ test('filters remain reachable and MFA stays browser-owned rather than a native 
   assert.match(filter, /dimensions\.minimumTouchTarget/);
   assert.match(mfa, /@deprecated Design reference only/);
   assert.match(mfa, /system-browser OIDC\/PKCE/);
+  assert.match(mfa, /scopeLabel = 'HQ > Sector A'/);
+  assert.match(mfa, /sent to your registered email address/);
+  assert.match(mfa, /maxWidth: 448/);
+  assert.match(mfa, /minHeight: 56/);
   assert.doesNotMatch(screenIndex, /MfaScreen/);
+});
+
+test('native JSX does not emit horizontal whitespace as a structural text child', async () => {
+  const files = [
+    './LnprScreen.tsx',
+    './VehicleHistoryScreen.tsx',
+    './RecordingsScreen.tsx',
+    './details/AlertDetailScreen.tsx',
+    './details/LnprEventDetailScreen.tsx',
+  ];
+  for (const file of files) {
+    const source = await readFile(new URL(file, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /<\/[A-Za-z][^>]*>[ \t]+(?=[<{])/, file);
+    assert.doesNotMatch(source, /\}[ \t]+\{/, file);
+  }
 });

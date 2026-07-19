@@ -3,12 +3,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { ActionButton, MaterialIcon, VeyvizText } from '../components';
 import { borders, colors, radii, spacing, type ThemeColor } from '../theme';
-import {
-  DetailActions,
-  DetailScreenLayout,
-  DetailSection,
-  type DetailViewState,
-} from './details';
+import { DetailActions, DetailScreenLayout, DetailSection, type DetailViewState } from './details';
 
 export type CameraDiagnosticTone = 'default' | 'primary' | 'success' | 'warning' | 'critical';
 
@@ -99,16 +94,20 @@ export function CameraDiagnosticsScreen(props: CameraDiagnosticsScreenProps) {
       }
       emptyMessage="No authoritative diagnostics were supplied for this camera."
       emptyTitle="Diagnostics unavailable"
-      eyebrow={model?.cameraId}
+      eyebrow={model ? 'SESSION: DIAGNOSTICS' : undefined}
       onBack={props.onBack}
       onStateAction={props.onRetry}
       state={resolvedState}
-      title={model?.cameraLabel ?? 'Camera diagnostics'}
+      title="Camera Diagnostics"
     >
       {model ? (
         <>
           <View style={styles.identity}>
-            <MaterialIcon name="monitor-heart" size={30} tone={model.statusTone ?? 'textSecondary'} />
+            <MaterialIcon
+              name="monitor-heart"
+              size={30}
+              tone={model.statusTone ?? 'textSecondary'}
+            />
             <View style={styles.identityText}>
               <VeyvizText color="textPrimary" numberOfLines={3} variant="headlineMd" weight="700">
                 {model.cameraLabel}
@@ -120,7 +119,7 @@ export function CameraDiagnosticsScreen(props: CameraDiagnosticsScreenProps) {
           </View>
 
           <View style={styles.summary}>
-            <SummaryValue label="Quality" value={model.qualityLabel} />
+            <SummaryValue label="Stream Quality" value={model.qualityLabel} />
             <SummaryValue label="Firmware" value={model.firmwareVersion} />
           </View>
 
@@ -143,7 +142,7 @@ export function CameraDiagnosticsScreen(props: CameraDiagnosticsScreenProps) {
             values={model.storage}
           />
 
-          <DetailSection icon="error-outline" title="Recent errors">
+          <DetailSection icon="error-outline" title="Recent Errors · Last 24h">
             {model.recentErrors === undefined ? (
               <UnavailableValue message="Error history was not supplied by the diagnostics authority." />
             ) : model.recentErrors.length === 0 ? (
@@ -152,7 +151,12 @@ export function CameraDiagnosticsScreen(props: CameraDiagnosticsScreenProps) {
               model.recentErrors.map((error) => (
                 <View accessibilityRole="alert" key={error.id} style={styles.errorRow}>
                   <View style={styles.errorHead}>
-                    <VeyvizText color="critical" numberOfLines={2} variant="monoLabelSm" weight="700">
+                    <VeyvizText
+                      color="critical"
+                      numberOfLines={2}
+                      variant="monoLabelSm"
+                      weight="700"
+                    >
                       {error.code ?? 'CAMERA ERROR'}
                     </VeyvizText>
                     {error.occurredAt ? (
@@ -169,31 +173,44 @@ export function CameraDiagnosticsScreen(props: CameraDiagnosticsScreenProps) {
             )}
           </DetailSection>
 
-          {props.onRetry || props.recoveryActions?.some((action) => action.onPress) ? (
-            <DetailSection icon="build" title="Recovery actions">
-              <DetailActions>
-                {props.onRetry ? (
-                  <ActionButton
-                    label="Refresh diagnostics"
-                    leadingIcon={<MaterialIcon name="refresh" tone="onPrimaryContainer" />}
-                    loading={props.refreshing}
-                    onPress={props.onRetry}
-                  />
-                ) : null}
-                {props.recoveryActions?.map((action) =>
-                  action.onPress ? (
-                    <ActionButton
-                      accessibilityHint={action.description}
-                      key={action.id}
-                      label={action.label}
-                      onPress={action.onPress}
-                      variant={action.variant ?? 'secondary'}
-                    />
-                  ) : null,
-                )}
-              </DetailActions>
-            </DetailSection>
-          ) : null}
+          <DetailSection icon="build" title="Recovery Actions">
+            <DetailActions>
+              <ActionButton
+                disabled={!props.onRetry}
+                label={props.onRetry ? 'Refresh Diagnostics' : 'Refresh Diagnostics (Unavailable)'}
+                leadingIcon={<MaterialIcon name="refresh" tone="onPrimaryContainer" />}
+                loading={props.refreshing}
+                onPress={props.onRetry}
+              />
+              {props.recoveryActions?.map((action) => (
+                <ActionButton
+                  accessibilityHint={
+                    action.description ??
+                    (action.onPress
+                      ? undefined
+                      : 'This recovery action is not supported by the current camera authority.')
+                  }
+                  disabled={!action.onPress}
+                  key={action.id}
+                  label={action.onPress ? action.label : `${action.label} (Unavailable)`}
+                  onPress={action.onPress}
+                  variant={action.variant ?? 'secondary'}
+                />
+              ))}
+              {!props.recoveryActions?.some((action) => /copy/i.test(action.label)) ? (
+                <ActionButton
+                  disabled
+                  label="Copy Diagnostic ID (Unavailable)"
+                  variant="secondary"
+                />
+              ) : null}
+              {!props.recoveryActions?.some((action) =>
+                /reboot|restart|power/i.test(action.label),
+              ) ? (
+                <ActionButton disabled label="Reboot Camera (Unavailable)" variant="danger" />
+              ) : null}
+            </DetailActions>
+          </DetailSection>
         </>
       ) : null}
     </DetailScreenLayout>

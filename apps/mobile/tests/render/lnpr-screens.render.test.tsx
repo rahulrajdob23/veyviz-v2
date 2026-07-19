@@ -189,7 +189,7 @@ describe('LNPR repository-native screens', () => {
     expect(result.getByText('Image unavailable')).toBeTruthy();
     fireEvent.press(result.getByLabelText('Back from vehicle history'));
     fireEvent.press(result.getByLabelText('Open vehicle sighting at North entrance'));
-    fireEvent.press(result.getByLabelText('Load more vehicle sightings'));
+    fireEvent.press(result.getByLabelText('Load previous 7 days of vehicle sightings'));
     expect(props.onBack).toHaveBeenCalledTimes(1);
     expect(props.onOpenSighting).toHaveBeenCalledWith(props.sightings[0]);
     expect(props.onLoadMore).toHaveBeenCalledTimes(1);
