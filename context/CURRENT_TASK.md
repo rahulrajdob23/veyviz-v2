@@ -1,5 +1,17 @@
 # Current Task
 
+## 2026-07-19 HD_AI production closure at Helm revision 95
+
+- Authoritative checkout is E:\Quadbridge\Veyviz\Veyviz_mobile_app\veyviz-mobile-app-v1 on codex/mobile-execution-packs-v1; pushed source is 808939d5e0f738483c6db318b906514c7cc09ee9.
+- HD_AI owner-token/read-model/camera-identity repairs were built, signed, and deployed at revision 94. A live toggle exposed a second token-direction defect in MQTT Bridge; 808939d5 repairs only /bridge/stream-policy to accept the dedicated live-video token.
+- Focused MQTT/Helm tests pass 113/113. Build 5ee86c96-5c60-4ec3-b494-4e3d334b7d10 produced MQTT Bridge digest sha256:a764b868feca7361c574aad65390da127713e3c710d8f7cd147069655792df7c; signature/SBOM/provenance build c9a630cb-1400-45cd-bc98-3eabb42fa9c6 passed.
+- Helm revision 95 deploys only that signed MQTT Bridge digest with hooks disabled. The deployment is 1/1 ready. No Terraform apply, migration, seed, secret mutation, Web rollout, or Mobile rollout occurred.
+- Final live proof passed through the normal Web/API path: version 13 changed HD_AI to false; version 14 restored true; both published to MQTT with zero retries. Obsolete version 11 cannot replay because the outbox selects only the current authoritative version.
+- Wider gates pass: runtime edge/security 4/4, the initially transient Keycloak transition passed on focused rerun, and the Pukalakkatt signed-out/admin/viewer production matrix persisted passed with no failures.
+- Alerts remains external-payload blocked: mTLS/IAM and upload URL succeed, but pukalakkatt-ai-runtime-prod-v2 sends site pukalakkatt-edappally; it must send pukalakkatt-builders-edappally or omit optional site metadata and retry the same alert ID/object key.
+- Galaxy F22 is authenticated to KGF. Dashboard renders Corridor and Dubbing Suite; Live renders Main Entrance and Dubbing Suite. Corridor alone signals successfully but receives zero frames. Pukalakkatt cannot be tested without an interactive Pukalakkatt sign-in; never inject credentials through ADB.
+- Terraform remains deliberately unapplied because the reviewed plan is 0 add, 0 change, 7 destroy, all operator-managed secret versions.
+
 ## 2026-07-19 HD_AI owner/read-model repair and corrected camera identity
 
 - Live HD_AI PATCH failures are proven as API Gateway `500 runtime-config owner token is not configured`; the controller secret is mounted, but the API Gateway Deployment omitted `RUNTIME_CONFIG_INTERNAL_TOKEN_FILE`.
