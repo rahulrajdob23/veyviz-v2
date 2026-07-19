@@ -569,6 +569,20 @@ test('API Gateway supports a Helm-owned internal client refresh', () => {
   }
 });
 
+test('watchlist permits Alerts to persist accepted match events', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    const policyStart = rendered.indexOf('name: watchlist-ingress-boundary');
+    assert.notEqual(policyStart, -1);
+    const policy = rendered.slice(policyStart, rendered.indexOf('---', policyStart));
+    assert.ok(policy.includes('app.kubernetes.io/name: alerts-service'));
+    assert.ok(policy.includes('port: 7001'));
+    assert.ok(policy.includes('protocol: TCP'));
+  }
+});
 test('platform core permits only managed prometheus collectors to scrape metrics', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',

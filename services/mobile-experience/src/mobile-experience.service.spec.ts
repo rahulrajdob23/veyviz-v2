@@ -277,6 +277,7 @@ describe('MobileExperienceService tenant-safe composition', () => {
       expect.objectContaining({
         tenantId: 'tenant-a',
         cameraIds: ['camera-a'],
+        severity: 'all',
         status: 'open,ack',
         query: 'front door',
       }),

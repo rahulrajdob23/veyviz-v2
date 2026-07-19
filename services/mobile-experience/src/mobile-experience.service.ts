@@ -169,7 +169,9 @@ export class MobileExperienceService {
       this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, {
         tenantId: request.tenantId,
         cameraIds,
-        severity: request.query.severity ?? 'all',
+        // Severity cards are an overview of the current scope. The result list applies
+        // the selected severity, but the distribution must remain stable while switching cards.
+        severity: 'all',
         status: request.query.status,
         type: request.query.type,
         category: request.query.category,

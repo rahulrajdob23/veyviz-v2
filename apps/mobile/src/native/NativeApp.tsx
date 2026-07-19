@@ -2404,6 +2404,7 @@ export function NativeApp() {
     closeDetail();
     navigateToOperationalTab(tab);
     if (tab === 'Recordings' && search) setRecordingSearch(search);
+    if (tab === 'Alerts' && search) setAlertCameraFilter(search);
   }
 
   function navigateToOperationalTab(tab: Tab) {
@@ -4064,8 +4065,8 @@ function renderDetailRoute(input: {
         onOpenLive={input.onOpenLive}
         onRecentAlertPress={input.onOpenCameraAlert}
         onRetry={input.onRetry}
-        onViewAlerts={() => input.onNavigate('Alerts')}
-        onViewRecordings={() => input.onNavigate('Recordings', camera?.name || camera?.id)}
+        onViewAlerts={() => input.onNavigate('Alerts', camera?.id)}
+        onViewRecordings={() => input.onNavigate('Recordings', camera?.id)}
         state={input.state}
       />
     );

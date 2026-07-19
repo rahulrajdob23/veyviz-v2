@@ -11915,6 +11915,13 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: alerts-service
+      ports:
+        - port: 7001
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: api-gateway-core
       ports:
         - port: 7001
