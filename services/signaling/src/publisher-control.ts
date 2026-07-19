@@ -199,16 +199,14 @@ function resolvePrivateKeyPem() {
 }
 
 function normalizePrivateKeyPem(value: string) {
-  return createPrivateKey(value)
-    .export({ format: 'pem', type: 'pkcs8' })
-    .toString();
+  return createPrivateKey(value).export({ format: 'pem', type: 'pkcs8' }).toString();
 }
 
 function mediaMtxBases() {
-  const configured = (process.env.MEDIA_MTX_CONTROL_API_BASE || 'https://mediamtx:9997')
+  const configured = (process.env.MEDIA_MTX_CONTROL_API_BASE || 'http://mediamtx:9997')
     .trim()
     .replace(/\/$/, '');
-  return [...new Set([configured, 'https://mediamtx:9997'])];
+  return [...new Set([configured, 'http://mediamtx:9997'])];
 }
 
 function record(value: unknown): Record<string, unknown> {

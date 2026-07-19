@@ -37,7 +37,7 @@ export class MediaMtxReaderControl {
   constructor(options: Options = {}) {
     this.fetchImpl = options.fetch ?? fetch;
     this.baseUrl = validBaseUrl(
-      options.baseUrl ?? process.env.MEDIA_MTX_CONTROL_API_BASE ?? 'https://mediamtx:9997',
+      options.baseUrl ?? process.env.MEDIA_MTX_CONTROL_API_BASE ?? 'http://mediamtx:9997',
     );
     this.timeoutMs = bounded(options.timeoutMs ?? 1_000, 100, 5_000);
     this.retryDelaysMs = (options.retryDelaysMs ?? [100, 250, 500]).map((value) =>

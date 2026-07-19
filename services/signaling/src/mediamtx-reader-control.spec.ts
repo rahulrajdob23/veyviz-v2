@@ -5,6 +5,31 @@ import { MediaMtxReaderControl } from './mediamtx-reader-control.ts';
 const id = (value: number) => `00000000-0000-4000-8000-${String(value).padStart(12, '0')}`;
 
 describe('MediaMtxReaderControl', () => {
+  it('defaults to the declared in-cluster HTTP control API', async () => {
+    const previous = process.env.MEDIA_MTX_CONTROL_API_BASE;
+    delete process.env.MEDIA_MTX_CONTROL_API_BASE;
+    const calls: string[] = [];
+    try {
+      const control = new MediaMtxReaderControl({
+        fetch: async (input) => {
+          calls.push(String(input));
+          return new Response(JSON.stringify({ items: [], itemCount: 0, pageCount: 1 }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        },
+      });
+      await control.listAll();
+    } finally {
+      if (previous === undefined) delete process.env.MEDIA_MTX_CONTROL_API_BASE;
+      else process.env.MEDIA_MTX_CONTROL_API_BASE = previous;
+    }
+    assert.equal(calls.length, 2);
+    assert.equal(
+      calls.every((url) => url.startsWith('http://mediamtx:9997/')),
+      true,
+    );
+  });
   it('uses only exact UUID get and kick endpoints and confirms absence', async () => {
     const calls: string[] = [];
     let kickCount = 0;

@@ -1763,6 +1763,7 @@ data:
   KEYCLOAK_ISSUER: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/keycloak/realms/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") }}
   KEYCLOAK_JWKS_URL: http://keycloak:8080/keycloak/realms/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") }}/protocol/openid-connect/certs
   KEYCLOAK_REALM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
+  MEDIA_MTX_CONTROL_API_BASE: http://mediamtx:9997
   MQTT_MTLS_REQUIRED: 'true'
   MQTT_TLS_CA_CERT_FILE: /run/secrets/veyviz/live-video/DEVICE_CA_CERT
   MQTT_TLS_CLIENT_CERT_FILE: /run/secrets/veyviz/live-video/MQTT_CLIENT_CERT
@@ -9650,7 +9651,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-signaling-config: sha256:5b39521b568fa342dec4a95a351528e3465e144723e094bd689aaa5a6678fe8b
+        checksum.veyviz.com/configmap-signaling-config: sha256:27a7c4b581841e37fc009353af1633ceba983bc667b40e1127f3e7378b50f6ac
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
         checksum.veyviz.com/secretproviderclass-signaling-owner-secret-manager-owner-v2: sha256:49c56468ac20d61be4b8b7a61d99f5cdbd9ddbc26801b2bc6de656bce0139e09
       labels:
