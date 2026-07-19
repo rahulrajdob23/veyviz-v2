@@ -1,5 +1,17 @@
 # Current Task
 
+## 2026-07-19 Mobile streaming closure and external alert identity RCA
+
+- Authoritative checkout remains `E:\Quadbridge\Veyviz\Veyviz_mobile_app\veyviz-mobile-app-v1` on `codex/mobile-execution-packs-v1`; pushed HEAD is `b6465503`.
+- Production Helm release `veyviz-product` is healthy at revision `93` after the source-backed MQTT token-authority and live-reader reconciliation repairs.
+- Galaxy F22 native playback proof is green with final APK SHA-256 `63087E5A0F8606E2C7D002DE2AC7CE5B8DC086D877D83E5A16C0A0157016E8EC`. Live rendered Corridor and Main Entrance; Dashboard rendered Dubbing Suite continuously across refreshes using hardware H.264 at approximately 24-25 FPS with zero dropped frames. A later Corridor track mute is per-camera source availability, not a global mobile transport failure.
+- Mobile source closures are committed and pushed as `5234f899` and `b6465503`. Post-commit mobile TypeScript and `13/13` operational-screen contract tests pass.
+- Alert 400 is external-payload identity drift, not an mTLS, certificate-authority, IAM, Alerts availability, or outbox failure. Production verifies the mTLS identity, resolves IAM, and returns `201` for snapshot upload URLs, then rejects final ingest with `Camera "pukalakkatt-builders-edappally-stairs-cam-01" is not registered`.
+- The owner API identifies the caller as `pukalakkatt-ai-runtime-prod-v2` / `Pukalakkatt AI Runtime Production v2`. The registered camera is `pukalakkatt-builders-edappally-cam-01`, or short `cam-01` with floor/agent `pukalakkatt-builders-edappally`.
+- No Veyviz validation bypass or invented `stairs` alias was added. A `400` occurs before alert creation, so the Veyviz outbox has no accepted event to retry. The external AI deployment must correct its outbound mapper from the topology snapshot and retry with the same stable alert id.
+- The active Pukalakkatt AI Tailscale node is reachable but exposes no management, HTTP API, or SSH port on the tested standard ports. Its private key/runtime configuration is correctly not stored here. Do not revoke or re-enrol the production client merely to manufacture a canary.
+- Next narrow action: the owner of `pukalakkatt-ai-runtime-prod-v2` corrects the camera identity and triggers one marked canary; then verify ingest `201`, materialization, same-tenant mobile/web visibility, and cross-tenant absence. Wider gates remain deferred until this retest.
+
 ## 2026-07-18 Helm/Kustomize production reconciliation closure
 
 - The authoritative checkout remains `E:\Quadbridge\Veyviz\Veyviz_mobile_app\veyviz-mobile-app-v1` on `codex/mobile-execution-packs-v1`.
