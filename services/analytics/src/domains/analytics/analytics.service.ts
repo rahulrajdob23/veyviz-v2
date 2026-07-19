@@ -476,11 +476,12 @@ export class AnalyticsDomainService {
   async dashboardSnapshot(payload: DashboardReadModelMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    return this.dashboardReadModel.getSnapshot({
+    const snapshot = await this.dashboardReadModel.getSnapshot({
       tenantId,
       authContext: payload.authContext,
       internalToken: payload.internalToken,
     });
+    return { ...snapshot, tenantId };
   }
 
   async dashboardHistory(payload: DashboardReadModelMessage) {

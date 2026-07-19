@@ -192,7 +192,7 @@ describe('AnalyticsDomainService operations ledger messages', () => {
           sourceIp: '10.0.0.5',
         },
       }),
-    ).resolves.toEqual({ peopleCount: 12 });
+    ).resolves.toEqual({ peopleCount: 12, tenantId: 'tenant-a' });
 
     expect(dashboardReadModel.getSnapshot).toHaveBeenCalledWith({
       tenantId: 'tenant-a',
