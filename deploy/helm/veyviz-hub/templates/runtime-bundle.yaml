@@ -8785,7 +8785,6 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-mqtt-bridge-config: sha256:60f9b31d5b7fc3e4ac28e9eeb79c94d5d732d8f0618a53fb5b844cd5035c1354
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
-        checksum.veyviz.com/secretproviderclass-mqtt-bridge-secret-manager-placeholder: sha256:71c365166cb028a0bcf893204e1938118a4c25cead5aee06b86c95d4d7e2b0ae
       labels:
         app.kubernetes.io/component: live-video
         app.kubernetes.io/name: mqtt-bridge
@@ -8800,7 +8799,7 @@ spec:
       containers:
         - env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
-              value: /run/secrets/veyviz/mqtt-bridge-internal/INTERNAL_SERVICE_TOKEN
+              value: /run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN
             - name: MQTT_BRIDGE_WS_TICKET_SECRET_FILE
               value: /run/secrets/veyviz/live-video/WS_TICKET_SECRET
             - name: MQTT_PASSWORD_FILE
@@ -8849,9 +8848,6 @@ spec:
           volumeMounts:
             - mountPath: /tmp
               name: tmp
-            - mountPath: /run/secrets/veyviz/mqtt-bridge-internal
-              name: mqtt-bridge-internal-token
-              readOnly: true
             - mountPath: /run/secrets/veyviz/live-video
               name: secret-manager-csi
               readOnly: true
@@ -8864,12 +8860,6 @@ spec:
       volumes:
         - emptyDir: {}
           name: tmp
-        - csi:
-            driver: secrets-store-gke.csi.k8s.io
-            readOnly: true
-            volumeAttributes:
-              secretProviderClass: mqtt-bridge-secret-manager-placeholder
-          name: mqtt-bridge-internal-token
         - csi:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
@@ -12181,36 +12171,6 @@ spec:
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mobile-experience-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "MOBILE_EXPERIENCE_MONGO_URI"
   provider: gke
----
-{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
-apiVersion: secrets-store.csi.x-k8s.io/v1
-kind: SecretProviderClass
-metadata:
-  annotations:
-    secrets.veyviz.com/delivery: csi-file-mount
-    secrets.veyviz.com/no-live-secret-values: 'true'
-    secrets.veyviz.com/overlay-owned: 'true'
-    secrets.veyviz.com/provider: google-secret-manager
-    veyviz.io/gitops-entrypoint: env-prod
-    veyviz.io/scaffold: 'true'
-    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
-  labels:
-    app.kubernetes.io/component: live-video
-    app.kubernetes.io/name: mqtt-bridge
-    app.kubernetes.io/part-of: veyviz-hub
-    bindings.veyviz.com/profile: live-video-config-secret-bindings
-    gitops.veyviz.com/environment: prod
-    gitops.veyviz.com/scope: environment
-    veyviz.io/capability-pack: live-video
-    veyviz.io/service-pack: live-video
-  name: mqtt-bridge-secret-manager-placeholder
-spec:
-  parameters:
-    secrets: |
-      - resourceName: projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}
-        path: INTERNAL_SERVICE_TOKEN
-  provider: gke
-{{- end }}
 ---
 apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass

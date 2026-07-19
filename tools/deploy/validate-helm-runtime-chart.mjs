@@ -2327,7 +2327,6 @@ function validateInternalServiceTokenContract(documents) {
     ['watchlist-service', '-api-internal-service-token/versions'],
     ['reports-service', '-api-internal-service-token/versions'],
     ['topology-service', '-api-internal-service-token/versions'],
-    ['mqtt-bridge', '-api-internal-service-token/versions'],
     ['live-video', '-live-video-internal-service-token/versions'],
   ]);
 
@@ -2366,25 +2365,25 @@ function validateInternalServiceTokenContract(documents) {
     const mounts = Array.isArray(mqttBridgeContainer?.volumeMounts)
       ? mqttBridgeContainer.volumeMounts
       : [];
-    const hasDedicatedVolume = volumes.some(
+    const hasLiveVideoVolume = volumes.some(
       (volume) =>
-        volume?.name === 'mqtt-bridge-internal-token' &&
+        volume?.name === 'secret-manager-csi' &&
         volume?.csi?.volumeAttributes?.secretProviderClass ===
-          'mqtt-bridge-secret-manager-placeholder',
+          'live-video-secret-manager-placeholder',
     );
-    const hasDedicatedMount = mounts.some(
+    const hasLiveVideoMount = mounts.some(
       (mount) =>
-        mount?.name === 'mqtt-bridge-internal-token' &&
-        mount?.mountPath === '/run/secrets/veyviz/mqtt-bridge-internal' &&
+        mount?.name === 'secret-manager-csi' &&
+        mount?.mountPath === '/run/secrets/veyviz/live-video' &&
         mount?.readOnly === true,
     );
     if (
-      tokenFile !== '/run/secrets/veyviz/mqtt-bridge-internal/INTERNAL_SERVICE_TOKEN' ||
-      !hasDedicatedVolume ||
-      !hasDedicatedMount
+      tokenFile !== '/run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN' ||
+      !hasLiveVideoVolume ||
+      !hasLiveVideoMount
     ) {
       issues.push(
-        'mqtt-bridge must mount the shared API internal token through its dedicated read-only CSI path for SD preview ticket authentication',
+        'mqtt-bridge must use the live-video internal token through the shared read-only live-video CSI mount for heartbeat and live-state authentication',
       );
     }
   }
