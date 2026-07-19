@@ -58,9 +58,16 @@ export const MallOccupancySnapshotSchema = z.object({
   hourSeries: z.array(CameraSampleSchema).optional(),
 });
 
+export const TenantScopedMallOccupancySnapshotSchema = MallOccupancySnapshotSchema.extend({
+  tenantId: IdSchema,
+});
+
 export type ZoneBounds = z.infer<typeof ZoneBoundsSchema>;
 export type CameraSample = z.infer<typeof CameraSampleSchema>;
 export type CameraOccupancy = z.infer<typeof CameraOccupancySchema>;
 export type ZoneOccupancy = z.infer<typeof ZoneOccupancySchema>;
 export type FloorOccupancy = z.infer<typeof FloorOccupancySchema>;
 export type MallOccupancySnapshot = z.infer<typeof MallOccupancySnapshotSchema>;
+export type TenantScopedMallOccupancySnapshot = z.infer<
+  typeof TenantScopedMallOccupancySnapshotSchema
+>;

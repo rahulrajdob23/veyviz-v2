@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import type { TenantScopedMallOccupancySnapshot } from '@veyviz/shared';
 import { AnalyticsQueriesService } from '../../services/analytics-queries.service';
 import { AnalyticsService } from '../../services/analytics.service';
 import {
@@ -473,7 +474,9 @@ export class AnalyticsDomainService {
     );
   }
 
-  async dashboardSnapshot(payload: DashboardReadModelMessage) {
+  async dashboardSnapshot(
+    payload: DashboardReadModelMessage,
+  ): Promise<TenantScopedMallOccupancySnapshot> {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const snapshot = await this.dashboardReadModel.getSnapshot({
