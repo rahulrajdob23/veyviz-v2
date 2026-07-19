@@ -86,6 +86,8 @@ spec:
             - configMapRef:
                 name: mqtt-bridge-config
           env:
+            - name: MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/mqtt-bridge-callers/INTERNAL_SERVICE_TOKEN
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN
             - name: MQTT_BRIDGE_WS_TICKET_SECRET_FILE
@@ -130,12 +132,21 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: mqtt-bridge-inbound-token
+              mountPath: /run/secrets/veyviz/mqtt-bridge-callers
+              readOnly: true
             - name: secret-manager-csi
               mountPath: /run/secrets/veyviz/live-video
               readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: mqtt-bridge-inbound-token
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: mqtt-bridge-inbound-secret-manager-placeholder
         - name: secret-manager-csi
           csi:
             driver: secrets-store-gke.csi.k8s.io

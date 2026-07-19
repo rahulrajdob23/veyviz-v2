@@ -74,6 +74,12 @@ if (!INTERNAL_SERVICE_TOKEN) {
     'CRITICAL FATAL: INTERNAL_SERVICE_TOKEN is required for mqtt-bridge internal calls.',
   );
 }
+const INBOUND_INTERNAL_SERVICE_TOKEN =
+  resolveSecretEnvValue({
+    fileKeys: ['MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE'],
+    valueKeys: ['MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN'],
+    readFile: readSecretText,
+  }) || INTERNAL_SERVICE_TOKEN;
 const REDIS_URL = resolveSecretEnvValue({
   fileKeys: ['REDIS_URL_FILE', 'SHARED_REDIS_URL_FILE'],
   valueKeys: ['REDIS_URL', 'SHARED_REDIS_URL'],
@@ -377,7 +383,7 @@ function headerValue(value: string | string[] | undefined): string {
 }
 
 function hasValidInternalToken(req: http.IncomingMessage): boolean {
-  return headerValue(req.headers['x-internal-token']) === INTERNAL_SERVICE_TOKEN;
+  return headerValue(req.headers['x-internal-token']) === INBOUND_INTERNAL_SERVICE_TOKEN;
 }
 
 function publishMqtt(topic: string, payload: string, options: IClientPublishOptions) {

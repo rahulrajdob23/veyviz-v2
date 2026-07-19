@@ -2359,6 +2359,10 @@ function validateInternalServiceTokenContract(documents) {
   if (mqttBridgeDeployment) {
     const mqttBridgeContainer = findContainer(mqttBridgeDeployment, 'mqtt-bridge');
     const tokenFile = containerEnvValue(mqttBridgeContainer, 'INTERNAL_SERVICE_TOKEN_FILE');
+    const inboundTokenFile = containerEnvValue(
+      mqttBridgeContainer,
+      'MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE',
+    );
     const volumes = Array.isArray(mqttBridgeDeployment?.spec?.template?.spec?.volumes)
       ? mqttBridgeDeployment.spec.template.spec.volumes
       : [];
@@ -2384,6 +2388,35 @@ function validateInternalServiceTokenContract(documents) {
     ) {
       issues.push(
         'mqtt-bridge must use the live-video internal token through the shared read-only live-video CSI mount for heartbeat and live-state authentication',
+      );
+    }
+    const hasInboundVolume = volumes.some(
+      (volume) =>
+        volume?.name === 'mqtt-bridge-inbound-token' &&
+        volume?.csi?.volumeAttributes?.secretProviderClass ===
+          'mqtt-bridge-inbound-secret-manager-placeholder',
+    );
+    const hasInboundMount = mounts.some(
+      (mount) =>
+        mount?.name === 'mqtt-bridge-inbound-token' &&
+        mount?.mountPath === '/run/secrets/veyviz/mqtt-bridge-callers' &&
+        mount?.readOnly === true,
+    );
+    const inboundSecretProviderClass = documents.find(
+      (document) =>
+        document?.kind === 'SecretProviderClass' &&
+        document?.metadata?.name === 'mqtt-bridge-inbound-secret-manager-placeholder',
+    );
+    const inboundSecretsText = String(inboundSecretProviderClass?.spec?.parameters?.secrets ?? '');
+    if (
+      inboundTokenFile !== '/run/secrets/veyviz/mqtt-bridge-callers/INTERNAL_SERVICE_TOKEN' ||
+      !hasInboundVolume ||
+      !hasInboundMount ||
+      !inboundSecretsText.includes('-api-internal-service-token/versions') ||
+      !inboundSecretsText.includes('path: INTERNAL_SERVICE_TOKEN')
+    ) {
+      issues.push(
+        'mqtt-bridge must mount the shared API internal token through a separate read-only inbound CSI path for preview-ticket and PTZ caller authentication',
       );
     }
   }

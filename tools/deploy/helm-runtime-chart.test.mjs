@@ -2092,7 +2092,69 @@ spec:
   assert.match(result.issues.join('\n'), /must mount -api-internal-service-token\/versions/);
 });
 
-test('chart validator accepts MQTT Bridge heartbeat auth wired to the live-video token', () => {
+test('chart validator accepts separate MQTT Bridge inbound caller and outbound telemetry tokens', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mqtt-bridge
+spec:
+  template:
+    spec:
+      containers:
+        - name: mqtt-bridge
+          image: mqtt-bridge@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          env:
+            - name: MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/mqtt-bridge-callers/INTERNAL_SERVICE_TOKEN
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN
+          volumeMounts:
+            - name: mqtt-bridge-inbound-token
+              mountPath: /run/secrets/veyviz/mqtt-bridge-callers
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz/live-video
+              readOnly: true
+      volumes:
+        - name: mqtt-bridge-inbound-token
+          csi:
+            volumeAttributes:
+              secretProviderClass: mqtt-bridge-inbound-secret-manager-placeholder
+        - name: secret-manager-csi
+          csi:
+            volumeAttributes:
+              secretProviderClass: live-video-secret-manager-placeholder
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: mqtt-bridge-inbound-secret-manager-placeholder
+spec:
+  provider: gcp
+  parameters:
+    secrets: |
+      - resourceName: projects/example/secrets/veyviz-prod-premium-cell-api-internal-service-token/versions/latest
+        path: INTERNAL_SERVICE_TOKEN
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: live-video-secret-manager-placeholder
+spec:
+  provider: gcp
+  parameters:
+    secrets: |
+      - resourceName: projects/example/secrets/veyviz-prod-premium-cell-live-video-internal-service-token/versions/latest
+        path: INTERNAL_SERVICE_TOKEN
+`);
+  assert.equal(
+    result.issues.some((issue) => issue.includes('mqtt-bridge must')),
+    false,
+  );
+});
+
+test('chart validator rejects MQTT Bridge without a separate inbound caller token', () => {
   const result = analyzeRenderedManifests(`
 apiVersion: apps/v1
 kind: Deployment
@@ -2116,26 +2178,10 @@ spec:
           csi:
             volumeAttributes:
               secretProviderClass: live-video-secret-manager-placeholder
----
-apiVersion: secrets-store.csi.x-k8s.io/v1
-kind: SecretProviderClass
-metadata:
-  name: live-video-secret-manager-placeholder
-spec:
-  provider: gcp
-  parameters:
-    secrets: |
-      - resourceName: projects/example/secrets/veyviz-prod-premium-cell-live-video-internal-service-token/versions/latest
-        path: INTERNAL_SERVICE_TOKEN
 `);
-  assert.equal(
-    result.issues.some((issue) =>
-      issue.includes('mqtt-bridge must use the live-video internal token'),
-    ),
-    false,
-  );
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /mqtt-bridge must mount the shared API internal token/);
 });
-
 test('chart validator rejects MQTT Bridge heartbeat auth wired to the API token', () => {
   const result = analyzeRenderedManifests(`
 apiVersion: apps/v1
