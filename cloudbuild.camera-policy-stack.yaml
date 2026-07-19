@@ -1,0 +1,69 @@
+substitutions:
+  _REGISTRY: asia-south1-docker.pkg.dev/veyviz-product/veyviz
+  _TAG: manual
+  _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+
+serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  requestedVerifyOption: VERIFIED
+
+steps:
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: verify-release-provenance
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        test "${_SOURCE_REVISION}" != "REQUIRED_SOURCE_REVISION"
+        test "${_RELEASE_CONFIG_DIGEST}" != "REQUIRED_RELEASE_CONFIG_DIGEST"
+        test "${_RELEASE_SERVICE_ACCOUNT}" = "projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com"
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: api-gateway
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      - build
+      - -f
+      - services/api-gateway/Dockerfile
+      - -t
+      - ${_REGISTRY}/api-gateway:${_TAG}
+      - .
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: runtime-config-controller
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      - build
+      - -f
+      - services/runtime-config-controller/Dockerfile
+      - -t
+      - ${_REGISTRY}/runtime-config-controller:${_TAG}
+      - .
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: topology-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      - build
+      - -f
+      - services/topology/Dockerfile
+      - -t
+      - ${_REGISTRY}/topology-service:${_TAG}
+      - .
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: alerts-service
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      - build
+      - -f
+      - services/alerts/Dockerfile
+      - -t
+      - ${_REGISTRY}/alerts-service:${_TAG}
+      - .
+
+images:
+  - ${_REGISTRY}/api-gateway:${_TAG}
+  - ${_REGISTRY}/runtime-config-controller:${_TAG}
+  - ${_REGISTRY}/topology-service:${_TAG}
+  - ${_REGISTRY}/alerts-service:${_TAG}

@@ -65,6 +65,25 @@ test('Cloud Build validator rejects quota-sensitive custom machine types', () =>
   assert.match(result.issues.join('\n'), /must not pin a custom machineType/);
 });
 
+test('focused camera-policy build uploads one source for exactly four affected images', async () => {
+  const config = yaml.load(await fs.readFile('cloudbuild.camera-policy-stack.yaml', 'utf8'));
+  const buildSteps = config.steps.filter((step) => step.id !== 'verify-release-provenance');
+
+  assert.deepEqual(
+    buildSteps.map((step) => step.id),
+    ['api-gateway', 'runtime-config-controller', 'topology-service', 'alerts-service'],
+  );
+  assert.equal(config.serviceAccount, '${_RELEASE_SERVICE_ACCOUNT}');
+  assert.equal(config.options.requestedVerifyOption, 'VERIFIED');
+  assert.equal(config.images.length, 4);
+  assert.match(JSON.stringify(config.steps[0].args), /_SOURCE_REVISION/u);
+  assert.match(JSON.stringify(config.steps[0].args), /_RELEASE_CONFIG_DIGEST/u);
+  for (const step of buildSteps) {
+    assert.match(step.name, /@sha256:[a-f0-9]{64}$/u);
+    assert.equal(step.args.at(-1), '.');
+  }
+});
+
 test('Cloud Build and Docker ignore generated proof workspaces', async () => {
   const requiredIgnores = [
     '.tmp',
