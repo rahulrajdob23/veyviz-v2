@@ -141,6 +141,19 @@ test('Helm mounts each dedicated token only into its authorized callers', () => 
         `${runtimePath} api-gateway-core must mount ${tokenFileEnv}`,
       );
     }
+    const alertsGatewayDeployment = read(runtimePath)
+      .split(/\r?\n---\r?\n/u)
+      .find(
+        (document) =>
+          /kind: Deployment/u.test(document) && /\n  name: api-gateway-alerts\r?\n/u.test(document),
+      );
+    assert.ok(alertsGatewayDeployment, `${runtimePath} must define api-gateway-alerts`);
+    assert.match(
+      alertsGatewayDeployment,
+      /name: IAM_INTERNAL_SERVICE_TOKEN_FILE[\s\S]*value: \/run\/secrets\/veyviz\/IAM_INTERNAL_SERVICE_TOKEN/u,
+      `${runtimePath} api-gateway-alerts must receive the IAM owner token used for revocation checks`,
+    );
+
     const liveVideoBoundary = read(runtimePath)
       .split(/\r?\n---\r?\n/u)
       .find(

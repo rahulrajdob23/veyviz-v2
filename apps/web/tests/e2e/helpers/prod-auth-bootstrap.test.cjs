@@ -5,6 +5,7 @@ const { test } = require('node:test');
 const path = require('node:path');
 
 const helperPath = path.resolve(__dirname, 'prod-auth-bootstrap.cjs');
+const { normalizeCookiesForTransfer } = require(helperPath);
 
 function runHelperProbe(probe) {
   const script = `
@@ -54,4 +55,34 @@ test('production auth bootstrap rejects sessions without session or effective ac
 
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout), { ready: false });
+});
+
+test('production auth bootstrap preserves __Host cookie semantics during context transfer', () => {
+  const cookies = normalizeCookiesForTransfer(
+    [
+      {
+        name: '__Host-next-auth.session-token',
+        value: 'opaque',
+        domain: 'app.veyviz.com',
+        path: '/',
+        secure: true,
+        httpOnly: true,
+        sameSite: 'Lax',
+      },
+      {
+        name: 'vv_tenant',
+        value: 'kgf-studio',
+        domain: 'app.veyviz.com',
+        path: '/',
+        secure: true,
+      },
+    ],
+    'https://app.veyviz.com/en',
+  );
+
+  assert.equal(cookies[0].url, 'https://app.veyviz.com');
+  assert.equal('domain' in cookies[0], false);
+  assert.equal('path' in cookies[0], false);
+  assert.equal(cookies[1].domain, 'app.veyviz.com');
+  assert.equal(cookies[1].path, '/');
 });

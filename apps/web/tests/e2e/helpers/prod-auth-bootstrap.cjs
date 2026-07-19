@@ -155,6 +155,20 @@ function hasEffectiveAccess(payload) {
   );
 }
 
+function normalizeCookiesForTransfer(cookies, baseURL) {
+  const origin = new URL(baseURL).origin;
+  return cookies.map((cookie) => {
+    if (!cookie.name.startsWith('__Host-')) {
+      return cookie;
+    }
+
+    const hostCookie = { ...cookie };
+    delete hostCookie.domain;
+    delete hostCookie.path;
+    return { ...hostCookie, url: origin };
+  });
+}
+
 async function isSessionReady(page) {
   const session = await page.evaluate(async () => {
     const response = await fetch('/api/auth/session', { credentials: 'include' });
@@ -238,7 +252,7 @@ async function main() {
       throw new Error(`Session bootstrap failed; final URL ${page.url()}`);
     }
 
-    const cookies = await context.cookies();
+    const cookies = normalizeCookiesForTransfer(await context.cookies(), baseURL);
     process.stdout.write(JSON.stringify(cookies));
   } finally {
     await browser.close();
@@ -248,6 +262,7 @@ async function main() {
 module.exports = {
   hasEffectiveAccess,
   isSessionReady,
+  normalizeCookiesForTransfer,
 };
 
 if (require.main === module) {

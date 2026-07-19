@@ -1,8 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { getSession, useSession } from 'next-auth/react';
-import { performLogout } from '@/lib/logout';
+import { useSession } from 'next-auth/react';
 import { getKv, setKv } from '@/lib/pwa/indexed-db';
 import { buildPwaScope } from '@/lib/pwa/scope';
 import type {
@@ -51,7 +50,6 @@ const OCCUPANCY_WS_URL = resolveWebSocketUrl(
 );
 const CAMERA_REGISTRY_ENABLED = process.env.NEXT_PUBLIC_USE_CAMERA_REGISTRY !== 'off';
 const EMPTY_HISTORY: DashboardHistory = { mall: [], floors: {}, zones: {}, cameras: {} };
-let logoutInProgress = false;
 const MEMORY_READ_CACHE = new Map<string, unknown>();
 const INFLIGHT_READS = new Map<string, Promise<unknown>>();
 
@@ -212,17 +210,6 @@ async function fetchJson<T>(
       ...(init?.headers ?? {}),
     },
   });
-
-  if (response.status === 401 && typeof window !== 'undefined' && !logoutInProgress) {
-    const session = await getSession();
-    if (session?.authMode !== 'local-e2e') {
-      logoutInProgress = true;
-      void performLogout({
-        tenant: session?.tenant ?? undefined,
-        idToken: session?.idToken ?? undefined,
-      });
-    }
-  }
 
   if (!response.ok) {
     const error = new Error(`Request failed with status ${response.status}`) as FetchError;

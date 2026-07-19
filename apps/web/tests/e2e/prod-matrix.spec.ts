@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -86,15 +86,16 @@ function expectedMode(access: EffectiveAccessSummary, route: RouteExpectation) {
   return hasAccess(access, route.access) ? 'allow' : 'deny';
 }
 
-async function signIn(page: Page, username: string, password: string) {
+async function signIn(browser: Browser, username: string, password: string): Promise<Page> {
+  const baseURL = process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com';
   const { stdout, stderr } = await execFileAsync('node', [PROD_AUTH_BOOTSTRAP], {
     cwd: WEB_APP_ROOT,
     timeout: 240_000,
     maxBuffer: 8 * 1024 * 1024,
     env: {
       ...process.env,
-      E2E_WEB_BASE_URL: process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com',
-      E2E_IGNORE_HTTPS_ERRORS: process.env.E2E_IGNORE_HTTPS_ERRORS ?? '1',
+      E2E_WEB_BASE_URL: baseURL,
+      E2E_IGNORE_HTTPS_ERRORS: process.env.E2E_IGNORE_HTTPS_ERRORS ?? '0',
       E2E_DEFAULT_TENANT: process.env.E2E_DEFAULT_TENANT ?? 'demo',
       E2E_PROD_ADMIN_USERNAME: '',
       E2E_PROD_ADMIN_PASSWORD: '',
@@ -110,6 +111,7 @@ async function signIn(page: Page, username: string, password: string) {
   const cookies = JSON.parse(stdout) as Array<{
     name: string;
     value: string;
+    url?: string;
     domain?: string;
     path?: string;
     expires?: number;
@@ -117,8 +119,13 @@ async function signIn(page: Page, username: string, password: string) {
     secure?: boolean;
     sameSite?: 'Strict' | 'Lax' | 'None';
   }>;
-
-  await page.context().addCookies(cookies);
+  const context = await browser.newContext({
+    baseURL,
+    ignoreHTTPSErrors:
+      process.env.E2E_IGNORE_HTTPS_ERRORS === '1' || process.env.E2E_IGNORE_HTTPS_ERRORS === 'true',
+  });
+  await context.addCookies(cookies);
+  const page = await context.newPage();
   await page.goto('/en', { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
   await expect
@@ -130,7 +137,9 @@ async function signIn(page: Page, username: string, password: string) {
             readEffectiveAccess(page),
           ]);
           return Boolean(
-            session.roles ||
+            session.roles?.length ||
+              session.permissions?.length ||
+              session.scopedPermissions?.length ||
               access.permissions?.length ||
               access.scopedPermissions?.length ||
               access.roles?.length,
@@ -143,8 +152,8 @@ async function signIn(page: Page, username: string, password: string) {
     )
     .toBeTruthy();
   await ensureLegalAccepted(page);
+  return page;
 }
-
 async function readSession(page: Page): Promise<SessionPayload> {
   return page.evaluate(async () => {
     const response = await fetch('/api/auth/session', { credentials: 'include' });
@@ -396,9 +405,9 @@ test.describe('production auth and route matrix', () => {
       .toBeTruthy();
   });
 
-  test('admin can sign in and traverse the protected product matrix', async ({ page }) => {
+  test('admin can sign in and traverse the protected product matrix', async ({ browser }) => {
     assertProdCreds(ADMIN_USERNAME, ADMIN_PASSWORD, 'admin');
-    await signIn(page, ADMIN_USERNAME!, ADMIN_PASSWORD!);
+    const page = await signIn(browser, ADMIN_USERNAME!, ADMIN_PASSWORD!);
 
     const access = await readEffectiveAccess(page);
     expect(access.permissions?.length ?? 0).toBeGreaterThan(0);
@@ -411,9 +420,9 @@ test.describe('production auth and route matrix', () => {
     }
   });
 
-  test('viewer can sign in and traverse the permitted product matrix', async ({ page }) => {
+  test('viewer can sign in and traverse the permitted product matrix', async ({ browser }) => {
     assertProdCreds(VIEWER_USERNAME, VIEWER_PASSWORD, 'viewer');
-    await signIn(page, VIEWER_USERNAME!, VIEWER_PASSWORD!);
+    const page = await signIn(browser, VIEWER_USERNAME!, VIEWER_PASSWORD!);
 
     const access = await readEffectiveAccess(page);
     const effectivePermissions = [
