@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -154,16 +154,21 @@ function DashboardFeedCard({
 }) {
   const [streamUrl, setStreamUrl] = useState<string>();
   const [previewStatus, setPreviewStatus] = useState<'idle' | 'connecting' | 'unavailable'>('idle');
+  const startPreviewRef = useRef(onStartPreview);
+  const stopPreviewRef = useRef(onStopPreview);
+  startPreviewRef.current = onStartPreview;
+  stopPreviewRef.current = onStopPreview;
 
   useEffect(() => {
-    if (!previewEnabled || !feed.online || !feed.agentId || !onStartPreview) {
+    const startPreview = startPreviewRef.current;
+    if (!previewEnabled || !feed.online || !feed.agentId || !startPreview) {
       setStreamUrl(undefined);
       setPreviewStatus('idle');
       return;
     }
     let active = true;
     setPreviewStatus('connecting');
-    void onStartPreview(feed, (next) => {
+    void startPreview(feed, (next) => {
       if (!active) return;
       setStreamUrl(next);
       if (next) setPreviewStatus('idle');
@@ -177,9 +182,9 @@ function DashboardFeedCard({
     return () => {
       active = false;
       setStreamUrl(undefined);
-      void onStopPreview?.(feed);
+      void stopPreviewRef.current?.(feed);
     };
-  }, [feed.agentId, feed.id, feed.online, onStartPreview, onStopPreview, previewEnabled]);
+  }, [feed.agentId, feed.cameraId, feed.id, feed.online, previewEnabled]);
 
   return (
     <Pressable

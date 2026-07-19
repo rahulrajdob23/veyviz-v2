@@ -69,6 +69,12 @@ test('dashboard and operational counts describe complete active scope', async ()
   assert.match(dashboard, /VIEW ALL \(\{props\.feedCount\}\)/);
   assert.match(dashboard, /<DashboardRtcView/);
   assert.match(dashboard, /onStartFeedPreview/);
+  assert.match(dashboard, /const startPreviewRef = useRef\(onStartPreview\)/);
+  assert.match(dashboard, /const stopPreviewRef = useRef\(onStopPreview\)/);
+  assert.doesNotMatch(
+    dashboard,
+    /\[feed\.agentId, feed\.cameraId, feed\.id, feed\.online, onStartPreview/,
+  );
   assert.match(dashboard, /accessibilityRole="button"[\s\S]*action\.onPress/);
   for (const callback of [
     'onAnalyticsOverview',
