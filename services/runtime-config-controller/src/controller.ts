@@ -133,6 +133,11 @@ export class RuntimeConfigController {
     return this.authority ? this.authority.getRequest() : null;
   }
 
+  async listCameraStreamPolicies(tenantId: string) {
+    if (!this.authority) throw new Error('runtime_config_authority_store_not_configured');
+    return this.authority.listCameraStreamPolicies(tenantId);
+  }
+
   private async writeRequestMirror(request: RuntimeConfigRequest): Promise<void> {
     await this.kubernetes.writeRequestConfigMap({
       name: 'runtime-config-request',

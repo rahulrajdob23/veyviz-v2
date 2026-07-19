@@ -34,7 +34,7 @@ KGF canonical example: camera.id = full-screen-cinemas-ground-cam-03
 
 KGF short fallback example: camera.id = cam-03 with floor.id = full-screen-cinemas-ground
 
-Pukalakkatt canonical example: camera.id = pukalakkatt-builders-edappally-cam-01
+Pukalakkatt canonical example: camera.id = pukalakkatt-builders-edappally-stairs-cam-01
 
 Pukalakkatt short fallback example: camera.id = cam-01 with floor.id = pukalakkatt-builders-edappally
 

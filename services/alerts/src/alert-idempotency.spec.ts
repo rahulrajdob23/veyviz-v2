@@ -1323,6 +1323,37 @@ describe('Alert idempotency key', () => {
     );
     (service as any).topologyClient = { send: topologySend };
 
+    await expect(
+      service.create(
+        {
+          id: 'ai-rule-event-agent-mismatch',
+          cameraId: 'agent-1-cam-01',
+          cameraName: 'Queue Camera',
+          agentId: 'site-1',
+          siteId: 'site-1',
+          zoneId: 'zone-queue',
+          type: 'ai_rule_queue_threshold',
+          severity: 'medium',
+          ts: Date.parse('2026-05-26T09:59:00.000Z'),
+          payload: {
+            aiRule: {
+              eventId: 'evt-ai-rule-agent-mismatch',
+              intent: 'queue_zone',
+              ruleId: 'rule_queue_1',
+              geometryId: 'cal_poly_queue_1',
+              sourceCameraId: 'cam-01',
+              criteriaHash:
+                'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+              criteriaRevisionId: 'crit-queue-mismatch',
+              calibrationVersion: 12,
+              topologyCursor: 'cursor-queue-mismatch',
+            },
+          },
+        },
+        'tenant-a',
+      ),
+    ).rejects.toThrow('Alert floor/agentId "site-1" does not match camera');
+
     await service.create(
       {
         id: 'ai-rule-event-1',

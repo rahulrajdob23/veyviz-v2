@@ -50,6 +50,19 @@ test('camera stream-policy HTTP contract preserves the public camera response sh
       await reconcileBlocked;
     },
     controller: {
+      listCameraStreamPolicies: async (tenantId) => [
+        {
+          tenantId,
+          cameraRecordId: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+          sdEnabled: true,
+          aiHdEnabled: true,
+          version: 10,
+          updatedAt: 1710000000010,
+          updatedBy: 'admin-1',
+        },
+      ],
       setCameraStreamPolicy: async (input) => {
         calls.push(input);
         return {
@@ -75,6 +88,32 @@ test('camera stream-policy HTTP contract preserves the public camera response sh
       }),
   );
   const address = server.address();
+  const queryResponse = await fetch(
+    `http://127.0.0.1:${address.port}/runtime-config/camera-stream-policies/query`,
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-veyviz-internal-token': 'internal-test-token',
+      },
+      body: JSON.stringify({ tenantId: 'tenant-a' }),
+    },
+  );
+  const queryBody = await queryResponse.json();
+  assert.equal(queryResponse.status, 200);
+  assert.deepEqual(queryBody.result[0], {
+    id: 'camera-record-1',
+    cameraId: 'cam-1',
+    agentId: 'agent-1',
+    streamPolicy: {
+      sdEnabled: true,
+      aiHdEnabled: true,
+      version: 10,
+      updatedAt: 1710000000010,
+      updatedBy: 'admin-1',
+    },
+  });
+
   const responseStartedAt = Date.now();
   const reconciliationSafetyRelease = setTimeout(releaseReconcile, 500);
   const response = await fetch(

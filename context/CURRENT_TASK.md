@@ -1,5 +1,16 @@
 # Current Task
 
+## 2026-07-19 HD_AI owner/read-model repair and corrected camera identity
+
+- Live HD_AI PATCH failures are proven as API Gateway `500 runtime-config owner token is not configured`; the controller secret is mounted, but the API Gateway Deployment omitted `RUNTIME_CONFIG_INTERNAL_TOKEN_FILE`.
+- Runtime Config already owns Pukalakkatt policy `aiHdEnabled=true`, version `10`, and its outbox is published. Topology has no `streamPolicy`, so inventory refetches also displayed a false/stale state. The local repair binds the token and composes authoritative Runtime Config policies into camera list/registry responses.
+- Current production identity is tenant `pukalakkatt-builders`, site `pukalakkatt-builders-edappally`, agent/floor `pukalakkatt-builders-edappally-stairs`, short camera `cam-01`, canonical camera `pukalakkatt-builders-edappally-stairs-cam-01`, and zone `pukalakkatt-builders-edappally-stairs-stairs`.
+- Consumers must use `topology.cameras[].id`; they must not derive a canonical ID. The current row happens to be `agentId-cameraId`. The Topology fallback that incorrectly generated `tenantId-agentId-cameraId` is repaired locally and covered by a focused test.
+- Pukalakkatt vendor Bible, checklist, recovery handoff, corrected return template, external ingest spec, and approved production camera allowlist now use the live topology identity. The prior claim that a custom vendor mapper invented `stairs` was unsupported and is withdrawn.
+- Alerts now distinguishes an in-tenant floor/agent or site mismatch from an unregistered camera without disclosing cross-tenant inventory. This explains the July 19 `400` more accurately and preserves the July 17 accepted canary evidence.
+- Focused local proof is green: API Gateway cameras `3/3`, Runtime Config `58/58`, Topology tenant-safe upsert `5/5`, Alerts idempotency/identity `19/19`, owner token boundaries `5/5`.
+- These repairs are not yet deployed. Required narrow release images are API Gateway, Runtime Config Controller, Topology, and Alerts; Helm must also roll API Gateway with the corrected token-file binding.
+
 ## 2026-07-19 Mobile streaming closure and external alert identity RCA
 
 - Authoritative checkout remains `E:\Quadbridge\Veyviz\Veyviz_mobile_app\veyviz-mobile-app-v1` on `codex/mobile-execution-packs-v1`; pushed HEAD is `b6465503`.

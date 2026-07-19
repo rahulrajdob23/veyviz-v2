@@ -490,7 +490,7 @@ Preferred payload shape:
   "category": "suspicious",
   "timestamp": 1783577931833,
   "camera": {
-    "id": "pukalakkatt-builders-edappally-cam-01",
+    "id": "pukalakkatt-builders-edappally-stairs-cam-01",
     "name": "cam-01"
   },
   "floor": {
@@ -498,7 +498,7 @@ Preferred payload shape:
     "name": "Edappally"
   },
   "zone": {
-    "id": "pukalakkatt-builders-edappally-entrance",
+    "id": "pukalakkatt-builders-edappally-stairs-stairs",
     "name": "Entrance"
   },
   "snapshot": {
@@ -507,7 +507,7 @@ Preferred payload shape:
   },
   "alertRecording": {
     "bucket": "vevyiz-tenants-recordings",
-    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/watchlist-cam01-20260709-001/clip.mp4"
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-stairs-cam-01/watchlist-cam01-20260709-001/clip.mp4"
   },
   "watchlistPersonId": "c8c9edf2-b73f-4cf1-8884-9c1acaa8c307",
   "metadata": {

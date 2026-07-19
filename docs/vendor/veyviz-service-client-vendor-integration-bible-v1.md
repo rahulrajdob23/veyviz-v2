@@ -1004,7 +1004,7 @@ Request:
 {
   "recordingId": "vendor-recording-0001",
   "camera": { "id": "cam-01" },
-  "floor": { "id": "pukalakkatt-builders-edappally" },
+  "floor": { "id": "pukalakkatt-builders-edappally-stairs" },
   "contentType": "video/mp4",
   "fileName": "clip.mp4",
   "ttlSeconds": 300
@@ -1016,7 +1016,7 @@ Response:
 ```json
 {
   "bucket": "vevyiz-tenants-recordings",
-  "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/vendor-recording-0001/clip.mp4",
+  "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-stairs-cam-01/vendor-recording-0001/clip.mp4",
   "uploadUrl": "<short-lived signed upload URL>",
   "method": "PUT",
   "expiresAt": 1780000900000,
@@ -1026,7 +1026,7 @@ Response:
   },
   "recordingMedia": {
     "bucket": "vevyiz-tenants-recordings",
-    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/vendor-recording-0001/clip.mp4"
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-stairs-cam-01/vendor-recording-0001/clip.mp4"
   }
 }
 ```
@@ -1136,7 +1136,7 @@ For every recording clip:
    {
      "recordingId": "vendor-recording-0001",
      "camera": { "id": "cam-01" },
-     "floor": { "id": "pukalakkatt-builders-edappally" },
+     "floor": { "id": "pukalakkatt-builders-edappally-stairs" },
      "contentType": "video/mp4",
      "fileName": "clip.mp4",
      "ttlSeconds": 300
@@ -1288,7 +1288,7 @@ Preferred example:
   "category": "suspicious",
   "timestamp": 1783577931833,
   "camera": {
-    "id": "pukalakkatt-builders-edappally-cam-01",
+    "id": "pukalakkatt-builders-edappally-stairs-cam-01",
     "name": "cam-01"
   },
   "floor": {
@@ -1296,7 +1296,7 @@ Preferred example:
     "name": "Edappally"
   },
   "zone": {
-    "id": "pukalakkatt-builders-edappally-entrance",
+    "id": "pukalakkatt-builders-edappally-stairs-stairs",
     "name": "Entrance"
   },
   "snapshot": {
@@ -1305,7 +1305,7 @@ Preferred example:
   },
   "alertRecording": {
     "bucket": "vevyiz-tenants-recordings",
-    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/watchlist-cam01-20260709-001/clip.mp4"
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-stairs-cam-01/watchlist-cam01-20260709-001/clip.mp4"
   },
   "watchlistPersonId": "c8c9edf2-b73f-4cf1-8884-9c1acaa8c307",
   "matchedPerson": {

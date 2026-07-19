@@ -109,7 +109,6 @@ describe('Tenant-safe upsert filters', () => {
 
     await service.upsert(
       {
-        id: 'cam-1',
         agentId: 'agent-1',
         cameraId: 'cam-1',
         siteId: 'site-1',
@@ -119,7 +118,7 @@ describe('Tenant-safe upsert filters', () => {
     );
 
     expect(cameraStore.findOneAndUpdate).toHaveBeenCalledWith(
-      { tenantId: 'tenant-a', id: 'cam-1' },
+      { tenantId: 'tenant-a', id: 'agent-1-cam-1' },
       expect.any(Object),
       expect.objectContaining({ upsert: true }),
     );

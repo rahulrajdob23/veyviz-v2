@@ -100,6 +100,36 @@ export function createHealthServer(state: HealthServerState): http.Server {
       return;
     }
 
+    if (req.method === 'POST' && req.url === '/runtime-config/camera-stream-policies/query') {
+      if (!authorized(req, state.internalToken)) return writeUnauthorized(res);
+      void readJsonBody(req)
+        .then(async (body) => {
+          if (!state.controller) {
+            writeJson(res, 503, { ok: false, error: 'runtime_config_controller_not_ready' });
+            return;
+          }
+          const records = await state.controller.listCameraStreamPolicies(
+            typeof body.tenantId === 'string' ? body.tenantId : '',
+          );
+          writeJson(res, 200, {
+            ok: true,
+            result: records.map((record) => ({
+              id: record.cameraRecordId,
+              cameraId: record.cameraId,
+              agentId: record.agentId,
+              streamPolicy: {
+                sdEnabled: record.sdEnabled,
+                aiHdEnabled: record.aiHdEnabled,
+                version: record.version,
+                updatedAt: record.updatedAt,
+                updatedBy: record.updatedBy,
+              },
+            })),
+          });
+        })
+        .catch((error) => writeError(res, error));
+      return;
+    }
     if (req.method === 'POST' && req.url === '/runtime-config/camera-stream-policies') {
       if (!authorized(req, state.internalToken)) return writeUnauthorized(res);
       void readJsonBody(req)

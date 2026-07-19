@@ -39,6 +39,19 @@ type RequestAuditMetadata = {
   userAgent?: string;
 };
 
+type StreamPolicyCamera = {
+  id?: string;
+  cameraId?: string;
+  streamPolicy?: {
+    sdEnabled?: boolean;
+    aiHdEnabled?: boolean;
+    version?: number;
+    updatedAt?: number;
+    updatedBy?: string;
+  };
+  [key: string]: unknown;
+};
+
 @Injectable()
 export class CamerasService {
   private readonly alertsClient: ClientProxy;
@@ -85,9 +98,10 @@ export class CamerasService {
             }
           : undefined,
     }) as CamerasListMessage;
-    return firstValueFrom(
+    const result = await firstValueFrom(
       this.alertsClient.send({ cmd: 'cameras.list' }, payload),
     );
+    return this.withAuthoritativeStreamPolicies(result, tenantId);
   }
 
   async registry(tenantId: string, user?: RequestUser, sourceIp?: string) {
@@ -105,9 +119,10 @@ export class CamerasService {
             }
           : undefined,
     }) as CamerasListMessage;
-    return firstValueFrom(
+    const result = await firstValueFrom(
       this.alertsClient.send({ cmd: 'cameras.registry' }, payload),
     );
+    return this.withAuthoritativeStreamPolicies(result, tenantId);
   }
 
   async upsert(
@@ -180,6 +195,79 @@ export class CamerasService {
     } catch (error) {
       throwRpcHttpException(error, {
         fallbackMessage: 'camera stream policy update failed',
+      });
+    }
+  }
+
+  private async withAuthoritativeStreamPolicies(
+    result: unknown,
+    tenantId: string,
+  ) {
+    const policies = await this.listAuthoritativeStreamPolicies(tenantId);
+    const policyById = new Map<string, StreamPolicyCamera>();
+    for (const policy of policies) {
+      for (const id of [policy.id, policy.cameraId]) {
+        if (typeof id === 'string' && id.trim())
+          policyById.set(id.trim(), policy);
+      }
+    }
+    if (!result || typeof result !== 'object') return result;
+    const response = result as { data?: unknown; items?: unknown };
+    const overlay = (rows: unknown): unknown =>
+      Array.isArray(rows)
+        ? rows.map((row) => {
+            if (!row || typeof row !== 'object') return row;
+            const camera = row as StreamPolicyCamera;
+            const policy = [camera.id, camera.cameraId]
+              .map((id) =>
+                typeof id === 'string' ? policyById.get(id.trim()) : undefined,
+              )
+              .find(Boolean);
+            return policy?.streamPolicy
+              ? { ...camera, streamPolicy: policy.streamPolicy }
+              : camera;
+          })
+        : rows;
+    return {
+      ...response,
+      ...(Array.isArray(response.data) ? { data: overlay(response.data) } : {}),
+      ...(Array.isArray(response.items)
+        ? { items: overlay(response.items) }
+        : {}),
+    };
+  }
+
+  private async listAuthoritativeStreamPolicies(
+    tenantId: string,
+  ): Promise<StreamPolicyCamera[]> {
+    try {
+      const baseUrl = this.runtimeConfigOwnerBaseUrl();
+      const response = await fetchWithTimeoutAndRetry(
+        `${baseUrl}/runtime-config/camera-stream-policies/query`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-veyviz-internal-token': this.runtimeConfigOwnerToken(),
+          },
+          body: JSON.stringify({ tenantId }),
+          timeoutMs: 5000,
+          retries: 1,
+          policy: { label: 'runtime-config owner', allowedBaseUrls: [baseUrl] },
+        },
+      );
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        result?: unknown;
+        error?: string;
+      };
+      if (!response.ok || !payload.ok || !Array.isArray(payload.result)) {
+        throw { statusCode: response.status, message: payload.error };
+      }
+      return payload.result as StreamPolicyCamera[];
+    } catch (error) {
+      throwRpcHttpException(error, {
+        fallbackMessage: 'camera stream policy read failed',
       });
     }
   }

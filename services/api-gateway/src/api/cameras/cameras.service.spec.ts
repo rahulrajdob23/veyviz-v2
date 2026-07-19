@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { CamerasService } from './cameras.service';
+import { of } from 'rxjs';
 
 const mockSend = jest.fn();
 
@@ -69,6 +70,52 @@ describe('CamerasService stream policy owner command', () => {
       aiHdEnabled: true,
       actorId: 'admin-1',
     });
+  });
+
+  it('overlays authoritative stream policy onto topology camera reads', async () => {
+    mockSend.mockReturnValue(
+      of({
+        data: [
+          {
+            id: 'camera-doc-1',
+            cameraId: 'camera-1',
+            streamPolicy: undefined,
+          },
+        ],
+        meta: { page: 1, limit: 50 },
+      }),
+    );
+    global.fetch = jest.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          result: [
+            {
+              id: 'camera-doc-1',
+              cameraId: 'camera-1',
+              streamPolicy: {
+                sdEnabled: true,
+                aiHdEnabled: true,
+                version: 10,
+                updatedAt: 1710000000010,
+                updatedBy: 'admin-1',
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    ) as never;
+
+    const result = (await new CamerasService().list({}, 'tenant-a')) as {
+      data: Array<{
+        streamPolicy?: { aiHdEnabled?: boolean; version?: number };
+      }>;
+    };
+
+    expect(result.data[0].streamPolicy).toEqual(
+      expect.objectContaining({ aiHdEnabled: true, version: 10 }),
+    );
   });
 
   it('translates the owner error into the public HTTP error shape', async () => {

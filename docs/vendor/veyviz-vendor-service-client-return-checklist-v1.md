@@ -139,15 +139,15 @@ Plain English: every write path must have a way to avoid duplicates.
 
 Vendor must confirm the exact camera identity shape used for every alert, recording, stream, analytics, calibration, and AI-rule write.
 
-| Contract item                       | Required answer/evidence                                                                                                            |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Preferred alert/recording camera id | `camera.id = topology.cameras[].id`                                                                                                 |
-| Short-id fallback                   | Allowed only when `floor.id` equals the same topology camera `agentId`                                                              |
-| KGF example                         | `camera.id=full-screen-cinemas-ground-cam-03`, short fallback `camera.id=cam-03` with `floor.id=full-screen-cinemas-ground`         |
-| Pukalakkatt example                 | `camera.id=pukalakkatt-builders-edappally-cam-01`, short fallback `camera.id=cam-01` with `floor.id=pukalakkatt-builders-edappally` |
-| Wrong-tenant proof                  | A KGF service-client cannot write Pukalakkatt camera ids, and a Pukalakkatt service-client cannot write KGF camera ids              |
-| Stream/analytics payloads           | Must include `tenant_id`, `agent_id`, and `camera_id`                                                                               |
-| Calibration/rule events             | Must include `registryId`, `cameraId`, `calibrationVersion`, and relevant `geometryId`/`ruleId` identifiers                         |
+| Contract item                       | Required answer/evidence                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preferred alert/recording camera id | `camera.id = topology.cameras[].id`                                                                                                               |
+| Short-id fallback                   | Allowed only when `floor.id` equals the same topology camera `agentId`                                                                            |
+| KGF example                         | `camera.id=full-screen-cinemas-ground-cam-03`, short fallback `camera.id=cam-03` with `floor.id=full-screen-cinemas-ground`                       |
+| Pukalakkatt example                 | `camera.id=pukalakkatt-builders-edappally-stairs-cam-01`, short fallback `camera.id=cam-01` with `floor.id=pukalakkatt-builders-edappally-stairs` |
+| Wrong-tenant proof                  | A KGF service-client cannot write Pukalakkatt camera ids, and a Pukalakkatt service-client cannot write KGF camera ids                            |
+| Stream/analytics payloads           | Must include `tenant_id`, `agent_id`, and `camera_id`                                                                                             |
+| Calibration/rule events             | Must include `registryId`, `cameraId`, `calibrationVersion`, and relevant `geometryId`/`ruleId` identifiers                                       |
 
 Plain English: short camera ids are aliases, not global ids. Veyviz only accepts them with floor/agent context inside the authenticated tenant.
 

@@ -223,7 +223,7 @@ Response:
 ```json
 {
   "bucket": "vevyiz-tenants-recordings",
-  "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/vendor-recording-0001/clip.mp4",
+  "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-stairs-cam-01/vendor-recording-0001/clip.mp4",
   "uploadUrl": "<short-lived signed upload URL>",
   "method": "PUT",
   "expiresAt": 1780000900000,
@@ -233,7 +233,7 @@ Response:
   },
   "recordingMedia": {
     "bucket": "vevyiz-tenants-recordings",
-    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/vendor-recording-0001/clip.mp4"
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-stairs-cam-01/vendor-recording-0001/clip.mp4"
   }
 }
 ```
@@ -1135,16 +1135,16 @@ Preferred payload:
   "severity": "high",
   "category": "suspicious",
   "timestamp": 1783577931833,
-  "camera": { "id": "pukalakkatt-builders-edappally-cam-01", "name": "cam-01" },
-  "floor": { "id": "pukalakkatt-builders-edappally", "name": "Edappally" },
-  "zone": { "id": "pukalakkatt-builders-edappally-entrance", "name": "Entrance" },
+  "camera": { "id": "pukalakkatt-builders-edappally-stairs-cam-01", "name": "cam-01" },
+  "floor": { "id": "pukalakkatt-builders-edappally-stairs", "name": "Edappally" },
+  "zone": { "id": "pukalakkatt-builders-edappally-stairs-stairs", "name": "Entrance" },
   "snapshot": {
     "bucket": "vevyiz-tenants-alerts",
     "objectKey": "tenants/pukalakkatt-builders/alerts/watchlist-cam01-20260709-001/snapshot.jpg"
   },
   "alertRecording": {
     "bucket": "vevyiz-tenants-recordings",
-    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-cam-01/watchlist-cam01-20260709-001/clip.mp4"
+    "objectKey": "tenants/pukalakkatt-builders/recordings/pukalakkatt-builders-edappally-stairs-cam-01/watchlist-cam01-20260709-001/clip.mp4"
   },
   "watchlistPersonId": "c8c9edf2-b73f-4cf1-8884-9c1acaa8c307",
   "matchedPerson": {

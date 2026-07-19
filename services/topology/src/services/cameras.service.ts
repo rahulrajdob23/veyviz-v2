@@ -115,7 +115,7 @@ export class CamerasService {
     const id =
       typeof input.id === 'string' && input.id.trim()
         ? input.id.trim()
-        : `${tenantId}-${String(input.agentId ?? '').trim()}-${String(input.cameraId ?? '').trim()}`.replace(
+        : `${String(input.agentId ?? '').trim()}-${String(input.cameraId ?? '').trim()}`.replace(
             /\s+/g,
             '',
           );

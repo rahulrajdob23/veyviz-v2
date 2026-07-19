@@ -2061,6 +2061,32 @@ export class AppService {
     }
 
     const items = this.extractTopologyCameraItems(result);
+    const identityCandidate = items.find((candidate) => {
+      const candidateTenantId = this.toOptionalString(candidate.tenantId);
+      if (candidateTenantId !== tenantId || candidate.permitted === false)
+        return false;
+      return (
+        this.idsEqual(candidate.id, registryId) ||
+        this.idsEqual(candidate.cameraId, sourceCameraId)
+      );
+    });
+    if (identityCandidate) {
+      const candidateSiteId =
+        this.toOptionalString(identityCandidate.siteId) ??
+        this.toOptionalString(identityCandidate.site);
+      if (siteId && !this.idsEqual(candidateSiteId, siteId)) {
+        throw new BadRequestException(
+          `Alert siteId "${siteId}" does not match camera`,
+        );
+      }
+      const candidateAgentId = this.toOptionalString(identityCandidate.agentId);
+      if (agentId && !this.idsEqual(candidateAgentId, agentId)) {
+        throw new BadRequestException(
+          `Alert floor/agentId "${agentId}" does not match camera`,
+        );
+      }
+    }
+
     const matched = items.find((candidate) => {
       const candidateTenantId = this.toOptionalString(candidate.tenantId);
       const candidateBelongsToTenant = candidateTenantId === tenantId;

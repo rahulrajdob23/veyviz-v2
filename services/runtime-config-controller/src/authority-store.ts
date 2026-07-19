@@ -46,6 +46,7 @@ export interface RuntimeConfigAuthorityStore {
   publishSnapshot(input: RuntimeConfigSnapshotEnvelope): Promise<RuntimeConfigSnapshotWriteResult>;
   loadSnapshot(): Promise<RuntimeConfigTopologySnapshot>;
   setCameraStreamPolicy(input: CameraStreamPolicyWrite): Promise<CameraStreamPolicyRecord>;
+  listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyRecord[]>;
   listPendingStreamPolicies(limit?: number): Promise<CameraStreamPolicyRecord[]>;
   markStreamPolicyPublished(record: CameraStreamPolicyRecord): Promise<void>;
   markStreamPolicyFailed(record: CameraStreamPolicyRecord, reason: string): Promise<void>;
@@ -407,6 +408,16 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       return record;
     }
     throw new Error('runtime_config_stream_policy_version_conflict');
+  }
+
+  async listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyRecord[]> {
+    const normalizedTenantId = required(tenantId, 'tenantId');
+    const records = await this.db
+      .collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
+      .find({ tenantId: normalizedTenantId })
+      .sort({ cameraRecordId: 1 })
+      .toArray();
+    return records.map(({ _id: _documentId, ...record }) => record);
   }
 
   async listPendingStreamPolicies(limit = 25): Promise<CameraStreamPolicyRecord[]> {
