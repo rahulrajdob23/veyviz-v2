@@ -133,21 +133,28 @@ test('React Native WebRTC adapter requires media stats and surfaces failed peer 
   const peer = adapter.createPeerConnection();
   assert.ok(peer);
 
-  native.peers[0].stats = [
-    { type: 'inbound-rtp', kind: 'video', bytesReceived: 100 },
-  ];
+  native.peers[0].stats = [{ type: 'inbound-rtp', kind: 'video', bytesReceived: 100 }];
   setTimeout(() => {
-    native.peers[0].stats = [
-      { type: 'inbound-rtp', kind: 'video', bytesReceived: 200 },
-    ];
+    native.peers[0].stats = [{ type: 'inbound-rtp', kind: 'video', bytesReceived: 200 }];
   }, 20);
   await peer.waitForRenderableMedia(500);
 
   const failures = [];
   const unsubscribe = peer.subscribeToConnectionFailure((state) => failures.push(state));
   native.peers[0].emitConnectionState('disconnected');
-  assert.deepEqual(failures, ['disconnected']);
-  await assert.rejects(peer.waitForRenderableMedia(100), /disconnected/i);
+  assert.deepEqual(
+    failures,
+    [],
+    'transient ICE disconnects must not tear down a startup that can still recover',
+  );
+  native.peers[0].stats = [
+    { type: 'inbound-rtp', kind: 'video', framesDecoded: 1, bytesReceived: 300 },
+  ];
+  await peer.waitForRenderableMedia(100);
+
+  native.peers[0].emitConnectionState('failed');
+  assert.deepEqual(failures, ['failed']);
+  await assert.rejects(peer.waitForRenderableMedia(100), /failed/i);
   unsubscribe();
 });
 

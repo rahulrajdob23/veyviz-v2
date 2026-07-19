@@ -230,7 +230,6 @@ function connectionFailureState(
 ): 'failed' | 'disconnected' | 'closed' | undefined {
   const states = [peer.connectionState, peer.iceConnectionState];
   if (states.includes('failed')) return 'failed';
-  if (states.includes('disconnected')) return 'disconnected';
   if (states.includes('closed')) return 'closed';
   return undefined;
 }
