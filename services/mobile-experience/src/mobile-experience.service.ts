@@ -145,16 +145,23 @@ export class MobileExperienceService {
     const scope = await this.resolveCameraScope(request, 'camera.registry.read', true);
     const legacy = paginateProjectedCameras(scope.rows, request.query);
     const p0 = projectP0Rows(legacy.rows, (row) => p0CameraSummary(row, request.tenantId));
-    return { ...legacy, meta: { ...legacy.meta, contractVersion: 'mobile.v1.p0', p0: p0.rows, p0State: p0.state } };
+    return {
+      ...legacy,
+      meta: { ...legacy.meta, contractVersion: 'mobile.v1.p0', p0: p0.rows, p0State: p0.state },
+    };
   }
 
   async alerts(request: MobileAlertsRequest) {
     this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'alerts.alerts.read');
-    return this.alertsForCameraIds(request, scope.cameraIds);
+    return this.alertsForCameraIds(request, scope.cameraIds, scope.rows);
   }
 
-  private async alertsForCameraIds(request: MobileAlertsRequest, cameraIds: string[]) {
+  private async alertsForCameraIds(
+    request: MobileAlertsRequest,
+    cameraIds: string[],
+    cameraRows: Record<string, unknown>[] = [],
+  ) {
     if (cameraIds.length === 0) return emptyAlertsList(request.query);
     const ownerQuery = {
       page: request.query.page,
@@ -194,8 +201,29 @@ export class MobileExperienceService {
     ]);
     const aggregate = projectAlertAggregate(statsResponse, request.tenantId);
     const page = boundedOwnerPage(listResponse, request, projectAlert);
-    const p0 = projectP0Rows(page.rows, (row) => p0AlertListItem(row, request.tenantId));
-    return { ...page, meta: { ...page.meta, aggregate, contractVersion: 'mobile.v1.p0', p0: p0.rows, p0State: p0.state } };
+    let presentationCameraRows = cameraRows;
+    if (page.rows.length > 0 && presentationCameraRows.length === 0) {
+      try {
+        presentationCameraRows = (
+          await this.resolveCameraScope(request, 'alerts.alerts.read', true)
+        ).rows;
+      } catch {
+        presentationCameraRows = [];
+      }
+    }
+    const p0 = projectP0Rows(page.rows, (row) =>
+      p0AlertListItem(withAlertCamera(row, presentationCameraRows), request.tenantId),
+    );
+    return {
+      ...page,
+      meta: {
+        ...page.meta,
+        aggregate,
+        contractVersion: 'mobile.v1.p0',
+        p0: p0.rows,
+        p0State: p0.state,
+      },
+    };
   }
 
   async alertDetail(request: MobileObjectRequest) {
@@ -212,17 +240,37 @@ export class MobileExperienceService {
     const row = asRecord(responseData(response)) ?? asRecord(response);
     if (!row) return null;
     assertOwnerTenant([row], request.tenantId);
-    const alert = projectAlert(row);
+    let presentationCameraRows: Record<string, unknown>[] = [];
+    try {
+      presentationCameraRows = (
+        await this.resolveCameraScope(
+          { ...request, query: { page: 1, limit: 100 } },
+          'alerts.alerts.read',
+          true,
+        )
+      ).rows;
+    } catch {}
+    const alert = withAlertCamera(projectAlert(row), presentationCameraRows);
     const legacy = {
       id: alert.id ?? request.id,
       alert,
       evidence: {
-        previewPath: alert.hasPreview ? `/api/mobile/v1/alerts/${encodeURIComponent(request.id)}/preview` : '',
-        clipPath: alert.hasClip ? `/api/mobile/v1/alerts/${encodeURIComponent(request.id)}/clip` : '',
-        downloadPath: alert.hasClip ? `/api/mobile/v1/alerts/${encodeURIComponent(request.id)}/download` : '',
+        previewPath: alert.hasPreview
+          ? `/api/mobile/v1/alerts/${encodeURIComponent(request.id)}/preview`
+          : '',
+        clipPath: alert.hasClip
+          ? `/api/mobile/v1/alerts/${encodeURIComponent(request.id)}/clip`
+          : '',
+        downloadPath: alert.hasClip
+          ? `/api/mobile/v1/alerts/${encodeURIComponent(request.id)}/download`
+          : '',
       },
     };
-    return { ...legacy, contractVersion: 'mobile.v1.p0', ...p0Object(() => p0AlertDetail(alert, request.tenantId, request.id)) };
+    return {
+      ...legacy,
+      contractVersion: 'mobile.v1.p0',
+      ...p0Object(() => p0AlertDetail(alert, request.tenantId, request.id)),
+    };
   }
 
   async acknowledgeAlert(request: MobileAlertAcknowledgeRequest) {
@@ -274,7 +322,11 @@ export class MobileExperienceService {
     if (!row) return null;
     assertOwnerTenant([row], request.tenantId);
     const legacy = projectRecording(row);
-    return { ...legacy, contractVersion: 'mobile.v1.p0', ...p0Object(() => p0RecordingDetail(legacy, request.tenantId, request.id)) };
+    return {
+      ...legacy,
+      contractVersion: 'mobile.v1.p0',
+      ...p0Object(() => p0RecordingDetail(legacy, request.tenantId, request.id)),
+    };
   }
 
   private async recordingsForCameraIds(request: MobileListRequest, cameraIds: string[]) {
@@ -291,7 +343,10 @@ export class MobileExperienceService {
     });
     const legacy = boundedOwnerPage(response, request, projectRecording);
     const p0 = projectP0Rows(legacy.rows, (row) => p0RecordingSummary(row, request.tenantId));
-    return { ...legacy, meta: { ...legacy.meta, contractVersion: 'mobile.v1.p0', p0: p0.rows, p0State: p0.state } };
+    return {
+      ...legacy,
+      meta: { ...legacy.meta, contractVersion: 'mobile.v1.p0', p0: p0.rows, p0State: p0.state },
+    };
   }
 
   async requestRecordingExport(request: MobileRecordingExportRequest) {
@@ -655,7 +710,11 @@ export class MobileExperienceService {
         snapshot.status === 'fulfilled' ? safeSnapshot(snapshot.value, request.tenantId) : null,
       warnings,
     };
-    return { ...legacy, contractVersion: 'mobile.v1.p0', p0: p0Dashboard(legacy, request.tenantId) };
+    return {
+      ...legacy,
+      contractVersion: 'mobile.v1.p0',
+      p0: p0Dashboard(legacy, request.tenantId),
+    };
   }
 
   async analytics(request: MobileAnalyticsRequest) {
@@ -664,11 +723,7 @@ export class MobileExperienceService {
       ...request,
       query: { page: 1, limit: 100, siteId: request.query.siteId },
     };
-    const scope = await this.resolveCameraScope(
-      scopeRequest,
-      'analytics.kpis.read',
-      true,
-    );
+    const scope = await this.resolveCameraScope(scopeRequest, 'analytics.kpis.read', true);
     const now = Date.now();
     const durationMs = analyticsWindowMs(request.query.window);
     const from = now - durationMs;
@@ -1158,6 +1213,30 @@ function cameraIdentities(row: Record<string, unknown>) {
   );
 }
 
+function withAlertCamera(row: Record<string, unknown>, cameraRows: Record<string, unknown>[]) {
+  const alertCameraId = stringField(row, 'cameraId');
+  if (!alertCameraId) return row;
+  const normalized = alertCameraId.toLowerCase();
+  const camera = cameraRows.find((candidate) =>
+    cameraIdentities(candidate).some((identity) => identity.toLowerCase() === normalized),
+  );
+  if (!camera) return row;
+  const cameraResourceId = stringField(camera, 'id', '_id', 'registryId');
+  if (!cameraResourceId) return row;
+  return {
+    ...row,
+    cameraResourceId,
+    cameraName:
+      stringField(row, 'cameraName') ??
+      stringField(camera, 'name', 'displayName', 'label') ??
+      'Camera',
+    siteId: stringField(row, 'siteId') ?? stringField(camera, 'siteId', 'site'),
+    siteName:
+      stringField(row, 'siteName') ?? stringField(camera, 'siteName', 'siteLabel') ?? 'Site',
+    floorName: stringField(row, 'floorName') ?? stringField(camera, 'floorName', 'floorLabel'),
+    zoneName: stringField(row, 'zoneName') ?? stringField(camera, 'zoneName', 'zoneLabel'),
+  };
+}
 function matchesOptionalIdentity(
   expected: string | undefined,
   candidates: Array<string | undefined>,
@@ -1314,7 +1393,11 @@ function analyticsAlertSection(value: unknown, tenantId: string) {
     metrics: [{ key: 'total', value: parsed.total }],
     points: [],
     buckets: [
-      ...parsed.byStatus.map((item) => ({ key: item.status, value: item.count, category: 'status' })),
+      ...parsed.byStatus.map((item) => ({
+        key: item.status,
+        value: item.count,
+        category: 'status',
+      })),
       ...parsed.bySeverity.map((item) => ({
         key: item.severity,
         value: item.count,
@@ -1415,74 +1498,302 @@ function safeSnapshot(value: unknown, tenantId: string) {
 function projectP0Rows<TInput, TOutput>(rows: TInput[], project: (row: TInput) => TOutput) {
   const projected: TOutput[] = [];
   let rejectedCount = 0;
-  for (const row of rows) { try { projected.push(project(row)); } catch { rejectedCount += 1; } }
-  const completeness = rejectedCount === 0 ? 'complete' : projected.length === 0 ? 'unavailable' : 'partial';
-  const availability = rejectedCount === 0 ? (projected.length === 0 ? 'empty' : 'available') : projected.length === 0 ? 'unavailable' : 'partial';
-  return { rows: projected, state: { availability, completeness, sourceCount: rows.length, projectedCount: projected.length, rejectedCount, ...(rejectedCount > 0 ? { reasonCode: 'owner_contract_incomplete' } : {}) } };
+  for (const row of rows) {
+    try {
+      projected.push(project(row));
+    } catch {
+      rejectedCount += 1;
+    }
+  }
+  const completeness =
+    rejectedCount === 0 ? 'complete' : projected.length === 0 ? 'unavailable' : 'partial';
+  const availability =
+    rejectedCount === 0
+      ? projected.length === 0
+        ? 'empty'
+        : 'available'
+      : projected.length === 0
+        ? 'unavailable'
+        : 'partial';
+  return {
+    rows: projected,
+    state: {
+      availability,
+      completeness,
+      sourceCount: rows.length,
+      projectedCount: projected.length,
+      rejectedCount,
+      ...(rejectedCount > 0 ? { reasonCode: 'owner_contract_incomplete' } : {}),
+    },
+  };
 }
-function p0Object<T>(project: () => T): { p0: T } | { p0State: { availability: 'unavailable'; reasonCode: 'owner_contract_incomplete' } } {
-  try { return { p0: project() }; } catch { return { p0State: { availability: 'unavailable', reasonCode: 'owner_contract_incomplete' } }; }
+function p0Object<T>(
+  project: () => T,
+):
+  | { p0: T }
+  | { p0State: { availability: 'unavailable'; reasonCode: 'owner_contract_incomplete' } } {
+  try {
+    return { p0: project() };
+  } catch {
+    return { p0State: { availability: 'unavailable', reasonCode: 'owner_contract_incomplete' } };
+  }
 }
 function p0Dashboard(legacy: Record<string, unknown>, tenantId: string) {
-  const scope = asRecord(legacy.scope) ?? {}; const cameras = asRecord(legacy.cameras) ?? {};
+  const scope = asRecord(legacy.scope) ?? {};
+  const cameras = asRecord(legacy.cameras) ?? {};
   const recentIncidents = Array.isArray(legacy.recentIncidents) ? legacy.recentIncidents : [];
   const recentRecordings = Array.isArray(legacy.recentRecordings) ? legacy.recentRecordings : [];
   const totalCameras = typeof cameras.total === 'number' ? cameras.total : undefined;
   const complete = asRecord(legacy.health)?.complete === true;
-  const section = (availability: 'available'|'empty'|'partial'|'unavailable'|'unsupported'|'denied'|'stale', returned: number, total?: number, reasonCode?: string) => ({ availability, returned, displayed: returned, ...(total !== undefined ? { total } : {}), freshness: p0Freshness(reasonCode ? 'unavailable' : 'complete', reasonCode) });
-  return MobileDashboardResponseSchema.parse({ contractVersion: 'mobile.v1.p0', scope: { tenantId, siteId: stringField(scope, 'siteId') }, cameras: section(complete ? (totalCameras === 0 ? 'empty' : 'available') : 'unavailable', totalCameras ?? 0, totalCameras, complete ? undefined : 'owner_unavailable'), alerts: section(recentIncidents.length ? 'available' : 'empty', recentIncidents.length), recordings: section(recentRecordings.length ? 'available' : 'empty', recentRecordings.length) });
+  const section = (
+    availability:
+      | 'available'
+      | 'empty'
+      | 'partial'
+      | 'unavailable'
+      | 'unsupported'
+      | 'denied'
+      | 'stale',
+    returned: number,
+    total?: number,
+    reasonCode?: string,
+  ) => ({
+    availability,
+    returned,
+    displayed: returned,
+    ...(total !== undefined ? { total } : {}),
+    freshness: p0Freshness(reasonCode ? 'unavailable' : 'complete', reasonCode),
+  });
+  return MobileDashboardResponseSchema.parse({
+    contractVersion: 'mobile.v1.p0',
+    scope: { tenantId, siteId: stringField(scope, 'siteId') },
+    cameras: section(
+      complete ? (totalCameras === 0 ? 'empty' : 'available') : 'unavailable',
+      totalCameras ?? 0,
+      totalCameras,
+      complete ? undefined : 'owner_unavailable',
+    ),
+    alerts: section(recentIncidents.length ? 'available' : 'empty', recentIncidents.length),
+    recordings: section(recentRecordings.length ? 'available' : 'empty', recentRecordings.length),
+  });
 }
 
-function p0Analytics(legacy: { generatedAt: string; scope: { tenantId: string; siteId: string | null }; sections: Record<string, { status: 'available'|'partial'|'unavailable'; reason?: string; metrics: Array<{ key: string; value: number|string; unit?: string }> }> }) {
-  const sections = Object.fromEntries(Object.entries(legacy.sections).map(([key, section]) => [key, { availability: section.status, completeness: section.status === 'available' ? 'complete' : section.status, metrics: section.metrics.map((metric) => ({ key: metric.key, value: typeof metric.value === 'number' ? metric.value : null, unit: metric.unit })), ...(section.reason ? { reasonCode: section.reason === 'forbidden' ? 'permission_denied' : section.reason === 'disabled' ? 'capability_disabled' : section.reason } : {}) }]));
-  return MobileAnalyticsResponseSchema.parse({ contractVersion: 'mobile.v1.p0', scope: { tenantId: legacy.scope.tenantId, siteId: legacy.scope.siteId ?? undefined }, freshness: { generatedAt: legacy.generatedAt, completeness: Object.values(legacy.sections).every((section) => section.status === 'available') ? 'complete' : 'partial', reasonCode: Object.values(legacy.sections).every((section) => section.status === 'available') ? undefined : 'section_incomplete' }, sections });
+function p0Analytics(legacy: {
+  generatedAt: string;
+  scope: { tenantId: string; siteId: string | null };
+  sections: Record<
+    string,
+    {
+      status: 'available' | 'partial' | 'unavailable';
+      reason?: string;
+      metrics: Array<{ key: string; value: number | string; unit?: string }>;
+    }
+  >;
+}) {
+  const sections = Object.fromEntries(
+    Object.entries(legacy.sections).map(([key, section]) => [
+      key,
+      {
+        availability: section.status,
+        completeness: section.status === 'available' ? 'complete' : section.status,
+        metrics: section.metrics.map((metric) => ({
+          key: metric.key,
+          value: typeof metric.value === 'number' ? metric.value : null,
+          unit: metric.unit,
+        })),
+        ...(section.reason
+          ? {
+              reasonCode:
+                section.reason === 'forbidden'
+                  ? 'permission_denied'
+                  : section.reason === 'disabled'
+                    ? 'capability_disabled'
+                    : section.reason,
+            }
+          : {}),
+      },
+    ]),
+  );
+  return MobileAnalyticsResponseSchema.parse({
+    contractVersion: 'mobile.v1.p0',
+    scope: { tenantId: legacy.scope.tenantId, siteId: legacy.scope.siteId ?? undefined },
+    freshness: {
+      generatedAt: legacy.generatedAt,
+      completeness: Object.values(legacy.sections).every(
+        (section) => section.status === 'available',
+      )
+        ? 'complete'
+        : 'partial',
+      reasonCode: Object.values(legacy.sections).every((section) => section.status === 'available')
+        ? undefined
+        : 'section_incomplete',
+    },
+    sections,
+  });
 }
 function p0Freshness(completeness: 'complete' | 'partial' | 'unavailable', reasonCode?: string) {
-  return { generatedAt: new Date().toISOString(), completeness, ...(reasonCode ? { reasonCode } : {}) };
+  return {
+    generatedAt: new Date().toISOString(),
+    completeness,
+    ...(reasonCode ? { reasonCode } : {}),
+  };
 }
 
 function p0Identity(row: Record<string, unknown>) {
   const resourceId = stringField(row, 'resourceId', 'id');
   if (!resourceId) throw invalidP0OwnerContract();
-  return { resourceId, cameraId: stringField(row, 'cameraId', 'id'), siteId: stringField(row, 'siteId'), zoneId: stringField(row, 'zoneId'), agentId: stringField(row, 'agentId', 'floorId') };
+  return {
+    resourceId,
+    cameraId: stringField(row, 'cameraId', 'id'),
+    siteId: stringField(row, 'siteId'),
+    zoneId: stringField(row, 'zoneId'),
+    agentId: stringField(row, 'agentId', 'floorId'),
+  };
 }
 
 function p0Location(row: Record<string, unknown>) {
-  return { cameraName: stringField(row, 'cameraName', 'name') ?? 'Unnamed camera', siteName: stringField(row, 'siteName') ?? 'Location unavailable', floorName: stringField(row, 'floorName'), zoneName: stringField(row, 'zoneName') };
+  return {
+    cameraName: stringField(row, 'cameraName', 'name') ?? 'Unnamed camera',
+    siteName: stringField(row, 'siteName') ?? 'Location unavailable',
+    floorName: stringField(row, 'floorName'),
+    zoneName: stringField(row, 'zoneName'),
+  };
 }
 
 function p0Capabilities(status: string) {
   const live = status === 'online';
-  return { live, qualitySelection: live, snapshot: false, recordings: true, audio: false, diagnostics: false, reboot: false };
+  return {
+    live,
+    qualitySelection: live,
+    snapshot: false,
+    recordings: true,
+    audio: false,
+    diagnostics: false,
+    reboot: false,
+  };
 }
 
 function p0CameraSummary(row: Record<string, unknown>, tenantId: string) {
-  if (stringField(row, 'tenantId') && stringField(row, 'tenantId') !== tenantId) throw invalidP0OwnerContract();
+  if (stringField(row, 'tenantId') && stringField(row, 'tenantId') !== tenantId)
+    throw invalidP0OwnerContract();
   const status = stringField(row, 'status') ?? 'degraded';
-  return MobileCameraSummarySchema.parse({ identity: p0Identity(row), location: p0Location(row), state: { registration: 'registered', agentConnection: status === 'online' ? 'connected' : status === 'offline' ? 'disconnected' : 'unknown', sourceAvailability: status === 'online' ? 'available' : status === 'offline' ? 'unavailable' : 'unknown', playback: status === 'online' ? 'idle' : status === 'offline' ? 'offline' : 'unavailable', diagnosticsAvailability: 'unsupported' }, capabilities: p0Capabilities(status), freshness: p0Freshness('complete') });
+  return MobileCameraSummarySchema.parse({
+    identity: p0Identity(row),
+    location: p0Location(row),
+    state: {
+      registration: 'registered',
+      agentConnection:
+        status === 'online' ? 'connected' : status === 'offline' ? 'disconnected' : 'unknown',
+      sourceAvailability:
+        status === 'online' ? 'available' : status === 'offline' ? 'unavailable' : 'unknown',
+      playback: status === 'online' ? 'idle' : status === 'offline' ? 'offline' : 'unavailable',
+      diagnosticsAvailability: 'unsupported',
+    },
+    capabilities: p0Capabilities(status),
+    freshness: p0Freshness('complete'),
+  });
 }
 
 function p0AlertListItem(row: Record<string, unknown>, tenantId: string) {
-  const alertId = stringField(row, 'id', 'alertId'); const cameraId = stringField(row, 'cameraId'); const cameraResourceId = stringField(row, 'cameraResourceId', 'resourceId'); const occurredAt = stringField(row, 'occurredAt');
+  const alertId = stringField(row, 'id', 'alertId');
+  const cameraId = stringField(row, 'cameraId');
+  const cameraResourceId = stringField(row, 'cameraResourceId', 'resourceId');
+  const occurredAt = stringField(row, 'occurredAt');
   if (!alertId || !cameraId || !cameraResourceId || !occurredAt) throw invalidP0OwnerContract();
-  const severityRaw = stringField(row, 'severity') ?? 'info'; const severity = ['info','low','medium','high','critical'].includes(severityRaw) ? severityRaw : 'info';
-  const statusRaw = stringField(row, 'status') ?? 'open'; const status = ['ack','acknowledged'].includes(statusRaw) ? 'acknowledged' : ['resolved','closed'].includes(statusRaw) ? 'resolved' : 'open';
-  return MobileAlertListItemSchema.parse({ alertId, camera: { resourceId: cameraResourceId, cameraId, siteId: stringField(row, 'siteId'), zoneId: stringField(row, 'zoneId') }, location: p0Location(row), title: stringField(row, 'title') ?? 'Alert', severity, status, category: stringField(row, 'category', 'title') ?? 'operational', occurredAt, evidence: { availability: row.hasPreview || row.hasClip ? 'available' : 'empty', hasStill: row.hasPreview === true, hasClip: row.hasClip === true, ...(row.hasPreview ? { previewPath: `/api/mobile/v1/alerts/${encodeURIComponent(alertId)}/preview` } : {}), ...(row.hasClip ? { clipPath: `/api/mobile/v1/alerts/${encodeURIComponent(alertId)}/clip` } : {}) } });
+  const severityRaw = stringField(row, 'severity') ?? 'info';
+  const severity = ['info', 'low', 'medium', 'high', 'critical'].includes(severityRaw)
+    ? severityRaw
+    : 'info';
+  const statusRaw = stringField(row, 'status') ?? 'open';
+  const status = ['ack', 'acknowledged'].includes(statusRaw)
+    ? 'acknowledged'
+    : ['resolved', 'closed'].includes(statusRaw)
+      ? 'resolved'
+      : 'open';
+  const category = stringField(row, 'category', 'title') ?? 'operational';
+  const rawTitle = stringField(row, 'title');
+  const title =
+    !rawTitle || rawTitle === alertId || /^alert[-_:]/i.test(rawTitle)
+      ? humanizeAlertLabel(category)
+      : humanizeAlertLabel(rawTitle);
+  return MobileAlertListItemSchema.parse({
+    alertId,
+    camera: {
+      resourceId: cameraResourceId,
+      cameraId,
+      siteId: stringField(row, 'siteId'),
+      zoneId: stringField(row, 'zoneId'),
+    },
+    location: p0Location(row),
+    title,
+    severity,
+    status,
+    category: humanizeAlertLabel(category),
+    occurredAt,
+    evidence: {
+      availability: row.hasPreview || row.hasClip ? 'available' : 'empty',
+      hasStill: row.hasPreview === true,
+      hasClip: row.hasClip === true,
+      ...(row.hasPreview
+        ? { previewPath: `/api/mobile/v1/alerts/${encodeURIComponent(alertId)}/preview` }
+        : {}),
+      ...(row.hasClip
+        ? { clipPath: `/api/mobile/v1/alerts/${encodeURIComponent(alertId)}/clip` }
+        : {}),
+    },
+  });
 }
 
 function p0AlertDetail(row: Record<string, unknown>, tenantId: string, alertId: string) {
-  return MobileAlertDetailSchema.parse({ ...p0AlertListItem({ ...row, id: stringField(row, 'id') ?? alertId }, tenantId), recordingId: stringField(row, 'recordingId') });
+  return MobileAlertDetailSchema.parse({
+    ...p0AlertListItem({ ...row, id: stringField(row, 'id') ?? alertId }, tenantId),
+    description: stringField(row, 'description', 'message'),
+    recordingId: stringField(row, 'recordingId'),
+  });
+}
+
+function humanizeAlertLabel(value: string) {
+  const normalized = value.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!normalized || normalized.length > 120) return 'Alert';
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
 function p0RecordingSummary(row: Record<string, unknown>, tenantId: string) {
-  const recordingId = stringField(row, 'id', 'recordingId'); const cameraId = stringField(row, 'cameraId'); const cameraResourceId = stringField(row, 'cameraResourceId', 'resourceId'); const startedAt = stringField(row, 'startedAt');
+  const recordingId = stringField(row, 'id', 'recordingId');
+  const cameraId = stringField(row, 'cameraId');
+  const cameraResourceId = stringField(row, 'cameraResourceId', 'resourceId');
+  const startedAt = stringField(row, 'startedAt');
   if (!recordingId || !cameraId || !cameraResourceId || !startedAt) throw invalidP0OwnerContract();
-  return MobileRecordingSummarySchema.parse({ recordingId, camera: { resourceId: cameraResourceId, cameraId }, location: p0Location(row), startedAt, endedAt: stringField(row, 'endedAt'), availability: row.hasClip === true ? 'available' : 'empty', freshness: p0Freshness('complete'), ...(row.hasClip ? { thumbnailPath: `/api/mobile/v1/recordings/${encodeURIComponent(recordingId)}/thumbnail` } : {}) });
+  return MobileRecordingSummarySchema.parse({
+    recordingId,
+    camera: { resourceId: cameraResourceId, cameraId },
+    location: p0Location(row),
+    startedAt,
+    endedAt: stringField(row, 'endedAt'),
+    availability: row.hasClip === true ? 'available' : 'empty',
+    freshness: p0Freshness('complete'),
+    ...(row.hasClip
+      ? { thumbnailPath: `/api/mobile/v1/recordings/${encodeURIComponent(recordingId)}/thumbnail` }
+      : {}),
+  });
 }
 
 function p0RecordingDetail(row: Record<string, unknown>, tenantId: string, recordingId: string) {
-  const summary = p0RecordingSummary({ ...row, id: stringField(row, 'id') ?? recordingId }, tenantId);
-  return MobileRecordingDetailSchema.parse({ ...summary, ...(row.hasClip ? { clipPath: `/api/mobile/v1/recordings/${encodeURIComponent(recordingId)}/clip` } : {}), relationship: { cameraResourceId: summary.camera.resourceId, relation: stringField(row, 'alertId') ? 'direct' : 'camera_time_window', alertId: stringField(row, 'alertId') } });
+  const summary = p0RecordingSummary(
+    { ...row, id: stringField(row, 'id') ?? recordingId },
+    tenantId,
+  );
+  return MobileRecordingDetailSchema.parse({
+    ...summary,
+    ...(row.hasClip
+      ? { clipPath: `/api/mobile/v1/recordings/${encodeURIComponent(recordingId)}/clip` }
+      : {}),
+    relationship: {
+      cameraResourceId: summary.camera.resourceId,
+      relation: stringField(row, 'alertId') ? 'direct' : 'camera_time_window',
+      alertId: stringField(row, 'alertId'),
+    },
+  });
 }
 
 function invalidP0OwnerContract() {
