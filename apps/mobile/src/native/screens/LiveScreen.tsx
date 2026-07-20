@@ -57,8 +57,9 @@ export interface LiveScreenProps {
   readonly onStartStreamPreview?: (
     camera: LiveCamera,
     onRemoteStreamUrl: (streamUrl: string | undefined) => void,
+    ownerId?: string,
   ) => Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
-  readonly onStopStreamPreview?: (camera: LiveCamera) => Promise<void> | void;
+  readonly onStopStreamPreview?: (camera: LiveCamera, ownerId?: string) => Promise<void> | void;
   readonly onTabPress?: (tab: string) => void;
   /** Controlled preview policy. The selector is rendered only when onPreviewModeChange is supplied. */
   readonly previewMode?: LivePreviewMode;

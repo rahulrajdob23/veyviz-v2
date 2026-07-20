@@ -746,8 +746,13 @@ export function NativeApp() {
     [dependencies.api, session],
   );
   const startLiveGridPreview = useCallback(
-    (camera: LiveCamera, onRemoteStreamUrl: (streamUrl: string | undefined) => void) => {
-      liveGridStopArbiter.cancel(camera.id);
+    (
+      camera: LiveCamera,
+      onRemoteStreamUrl: (streamUrl: string | undefined) => void,
+      ownerId?: string,
+    ) => {
+      const owner = ownerId || `legacy-live-owner:${camera.id}`;
+      liveGridStopArbiter.claim(camera.id, owner);
       const retained = liveGridRemoteStreamsRef.current[camera.id];
       if (retained) {
         onRemoteStreamUrl(retained);
@@ -774,8 +779,9 @@ export function NativeApp() {
     [liveGridPool, liveGridStopArbiter],
   );
   const stopLiveGridPreview = useCallback(
-    (camera: LiveCamera) => {
-      liveGridStopArbiter.schedule(camera.id, async () => {
+    (camera: LiveCamera, ownerId?: string) => {
+      const owner = ownerId || `legacy-live-owner:${camera.id}`;
+      liveGridStopArbiter.schedule(camera.id, owner, async () => {
         setLiveGridRemoteStreams((current) => {
           if (!(camera.id in current)) return current;
           const remaining = { ...current };
@@ -4526,8 +4532,9 @@ function renderTab(input: {
   onStartLiveGridPreview: (
     camera: LiveCamera,
     onRemoteStreamUrl: (streamUrl: string | undefined) => void,
+    ownerId?: string,
   ) => Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
-  onStopLiveGridPreview: (camera: LiveCamera) => Promise<void> | void;
+  onStopLiveGridPreview: (camera: LiveCamera, ownerId?: string) => Promise<void> | void;
   livePreviewEnabled: boolean;
   liveGridPlaybackEvents: Readonly<Record<string, NativeLiveGridPlaybackEvent>>;
   livePreviewMode: LivePreviewMode;

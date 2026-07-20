@@ -25,8 +25,9 @@ export interface LivePreviewCardProps {
   readonly onStartStreamPreview?: (
     camera: LiveCamera,
     onRemoteStreamUrl: (streamUrl: string | undefined) => void,
+    ownerId?: string,
   ) => Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
-  readonly onStopStreamPreview?: (camera: LiveCamera) => Promise<void> | void;
+  readonly onStopStreamPreview?: (camera: LiveCamera, ownerId?: string) => Promise<void> | void;
   readonly previewMode?: LivePreviewMode;
   readonly playbackEvent?: {
     readonly state:
@@ -55,11 +56,13 @@ declare const require: (specifier: string) => {
   }>;
 };
 
+let livePreviewOwnerSequence = 0;
 const NativeRtcView = resolveNativeRtcView();
 
 export function LivePreviewCard(props: LivePreviewCardProps) {
   const [streamUrl, setStreamUrl] = useState<string>();
   const renderedStreamUrl = props.externalStreamUrl || streamUrl;
+  const ownerIdRef = useRef(`live-card-${++livePreviewOwnerSequence}`);
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
   const [streamState, setStreamState] = useState<{
@@ -156,7 +159,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     let active = true;
     setStreamState({ status: 'connecting' });
     void props
-      .onStartStreamPreview(props.camera, acceptRemoteStream)
+      .onStartStreamPreview(props.camera, acceptRemoteStream, ownerIdRef.current)
       .then((result) => {
         if (!active) return;
         if (result.ok) {
@@ -183,7 +186,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     return () => {
       active = false;
       setStreamUrl(undefined);
-      void props.onStopStreamPreview?.(props.camera);
+      void props.onStopStreamPreview?.(props.camera, ownerIdRef.current);
     };
   }, [
     attempt,
