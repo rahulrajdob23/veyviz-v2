@@ -32,6 +32,10 @@ export type MobileSettingsSecurityCapabilities = {
   readonly passwordManagement?: boolean;
 };
 
+export type MobilePushProviderCapability = {
+  readonly status: 'available' | 'disabled' | 'unconfigured' | 'unavailable';
+  readonly provider?: 'firebase' | 'other';
+};
 export type SettingsSection =
   | 'home'
   | 'profile'
@@ -57,7 +61,9 @@ export interface SettingsScreenProps {
   readonly siteLabel: string;
   readonly deviceLabel: string;
   readonly preferences: MobileSettingsPreferences;
-  readonly pushAvailable: boolean;
+  /** @deprecated Lane 4 must pass pushProviderCapability from authoritative MobileCapabilities. */
+  readonly pushAvailable?: boolean;
+  readonly pushProviderCapability?: MobilePushProviderCapability;
   readonly notificationCategoryControlsAvailable?: boolean;
   readonly liveAutoplayPreferenceAvailable?: boolean;
   readonly sessions?: readonly MobileSettingsSession[];
@@ -190,7 +196,7 @@ function SettingsHome({
           icon="notifications-none"
           title="Notifications"
           subtitle={
-            props.pushAvailable
+            mobilePushAvailable(props)
               ? 'Background and in-app notification options'
               : 'In-app notification history available'
           }
@@ -346,6 +352,10 @@ function ProfileSettings({
   );
 }
 
+function mobilePushAvailable(props: SettingsScreenProps): boolean {
+  if (props.pushProviderCapability) return props.pushProviderCapability.status === 'available';
+  return props.pushAvailable === true;
+}
 function NotificationSettings({ props }: { props: SettingsScreenProps }) {
   const update = (
     key: keyof Pick<
@@ -396,13 +406,24 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
           disabled={props.busy || !props.notificationCategoryControlsAvailable}
           onValueChange={(value) => update('systemUpdates', value)}
         />
-      </ScreenCard>      {props.pushAvailable ? (
+      </ScreenCard>
+      {mobilePushAvailable(props) ? (
         <View testID="SETTINGS-NOTIFICATIONS-PUSH">
           <ScreenCard accent="success">
-          <ScreenSectionTitle title="Background notifications" icon="notification-important" />
-          <VeyvizText color="textPrimary" weight="600">Available on this device</VeyvizText>
-          <VeyvizText color="textSecondary">Allow this device to receive background notifications when the application is not open.</VeyvizText>
-          <ToggleRow label="Background notifications" value={props.preferences.backgroundPush} disabled={props.busy} onValueChange={(value) => update('backgroundPush', value)} />
+            <ScreenSectionTitle title="Background notifications" icon="notification-important" />
+            <VeyvizText color="textPrimary" weight="600">
+              Available on this device
+            </VeyvizText>
+            <VeyvizText color="textSecondary">
+              Allow this device to receive background notifications when the application is not
+              open.
+            </VeyvizText>
+            <ToggleRow
+              label="Background notifications"
+              value={props.preferences.backgroundPush}
+              disabled={props.busy}
+              onValueChange={(value) => update('backgroundPush', value)}
+            />
           </ScreenCard>
         </View>
       ) : null}

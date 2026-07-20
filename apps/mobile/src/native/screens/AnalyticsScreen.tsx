@@ -16,6 +16,13 @@ import type {
 import { ScreenCard, ScreenSectionTitle } from './AdditionalScreenPrimitives';
 
 export type AnalyticsSection = 'Overview' | 'Alerts' | 'Cameras' | 'Occupancy' | 'LNPR';
+export type MobileAnalyticsCapabilities = Readonly<{
+  overview: boolean;
+  alerts: boolean;
+  cameras: boolean;
+  occupancy: boolean;
+  lnpr: boolean;
+}>;
 
 export interface AnalyticsMetric {
   readonly label: string;
@@ -65,6 +72,8 @@ export interface AnalyticsScreenProps {
   };
   /** Owner-backed sections exposed for this tenant and role. Unsupported sections stay absent. */
   readonly enabledSections?: readonly AnalyticsSection[];
+  /** Authoritative MobileCapabilities projection. Takes precedence over legacy availability. */
+  readonly mobileCapabilities?: MobileAnalyticsCapabilities;
   readonly onBack: () => void;
   readonly onSectionChange: (section: AnalyticsSection) => void;
   readonly onRetry: () => void;
@@ -83,6 +92,14 @@ const sections: readonly AnalyticsSection[] = [
   'Occupancy',
   'LNPR',
 ];
+export const ANALYTICS_ACCEPTANCE_IDS = [
+  'ANALYTICS-SECTION-SELECTOR',
+  'ANALYTICS-SECTION-OVERVIEW',
+  'ANALYTICS-SECTION-ALERTS',
+  'ANALYTICS-SECTION-CAMERAS',
+  'ANALYTICS-SECTION-OCCUPANCY',
+  'ANALYTICS-SECTION-LNPR',
+] as const;
 
 export function AnalyticsScreen(props: AnalyticsScreenProps) {
   const { width, fontScale } = useWindowDimensions();
@@ -141,7 +158,11 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
             style={styles.sectionLayout}
             testID={`analytics.layout.${props.section.toLowerCase()}`}
           >
-            <AnalyticsSectionSelector enabledSections={enabledSections} selected={props.section} onSelect={props.onSectionChange} />
+            <AnalyticsSectionSelector
+              enabledSections={enabledSections}
+              selected={props.section}
+              onSelect={props.onSectionChange}
+            />
             <Pressable
               accessibilityLabel={`Change analytics scope from ${props.scopeLabel}`}
               accessibilityRole="button"
@@ -212,9 +233,37 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
   );
 }
 
-function AnalyticsSectionSelector(props: { readonly enabledSections: readonly AnalyticsSection[]; readonly selected: AnalyticsSection; readonly onSelect: (section: AnalyticsSection) => void }) {
+function AnalyticsSectionSelector(props: {
+  readonly enabledSections: readonly AnalyticsSection[];
+  readonly selected: AnalyticsSection;
+  readonly onSelect: (section: AnalyticsSection) => void;
+}) {
   if (props.enabledSections.length < 2) return null;
-  return <ScrollView accessibilityLabel="Analytics sections" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sectionTabs} testID="ANALYTICS-SECTION-SELECTOR">{props.enabledSections.map((section) => <Pressable accessibilityLabel={`Open ${section} analytics`} accessibilityRole="tab" accessibilityState={{ selected: props.selected === section }} key={section} onPress={() => props.onSelect(section)} style={[styles.sectionTab, props.selected === section && styles.selectedSectionTab]} testID={`ANALYTICS-SECTION-${section.toUpperCase()}`}><VeyvizText color={props.selected === section ? 'primary' : 'textSecondary'} weight="700">{section}</VeyvizText></Pressable>)}</ScrollView>;
+  return (
+    <ScrollView
+      accessibilityLabel="Analytics sections"
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.sectionTabs}
+      testID="ANALYTICS-SECTION-SELECTOR"
+    >
+      {props.enabledSections.map((section) => (
+        <Pressable
+          accessibilityLabel={`Open ${section} analytics`}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: props.selected === section }}
+          key={section}
+          onPress={() => props.onSelect(section)}
+          style={[styles.sectionTab, props.selected === section && styles.selectedSectionTab]}
+          testID={`ANALYTICS-SECTION-${section.toUpperCase()}`}
+        >
+          <VeyvizText color={props.selected === section ? 'primary' : 'textSecondary'} weight="700">
+            {section}
+          </VeyvizText>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
 }
 function AnalyticsWindowTabs(props: {
   readonly value: MobileAnalyticsWindow;
@@ -879,9 +928,42 @@ function analyticsSection(response: MobileAnalyticsResponse, section: AnalyticsS
 }
 
 export function analyticsEnabledSections(props: AnalyticsScreenProps): readonly AnalyticsSection[] {
-  if (props.enabledSections) { const allowed = new Set(props.enabledSections); return sections.filter((section) => allowed.has(section)); }
-  if (props.analytics) { const response = props.analytics; return sections.filter((section) => analyticsSection(response, section).status !== 'unavailable'); }
-  return sections.filter((section) => section === 'Alerts' ? props.availability.alerts : section === 'Cameras' ? props.availability.cameras : section === 'LNPR' ? props.availability.visits : section === 'Occupancy' ? Boolean(props.occupancy) : true);
+  if (props.mobileCapabilities) {
+    const capabilities = props.mobileCapabilities;
+    return sections.filter((section) => capabilities[analyticsCapabilityKey(section)]);
+  }
+  if (props.enabledSections) {
+    const allowed = new Set(props.enabledSections);
+    return sections.filter((section) => allowed.has(section));
+  }
+  if (props.analytics) {
+    const response = props.analytics;
+    return sections.filter(
+      (section) => analyticsSection(response, section).status !== 'unavailable',
+    );
+  }
+  return sections.filter((section) =>
+    section === 'Alerts'
+      ? props.availability.alerts
+      : section === 'Cameras'
+        ? props.availability.cameras
+        : section === 'LNPR'
+          ? props.availability.visits
+          : section === 'Occupancy'
+            ? Boolean(props.occupancy)
+            : true,
+  );
+}
+function analyticsCapabilityKey(section: AnalyticsSection): keyof MobileAnalyticsCapabilities {
+  return section === 'Overview'
+    ? 'overview'
+    : section === 'Alerts'
+      ? 'alerts'
+      : section === 'Cameras'
+        ? 'cameras'
+        : section === 'Occupancy'
+          ? 'occupancy'
+          : 'lnpr';
 }
 function analyticsReason(reason?: string) {
   if (reason === 'forbidden')
@@ -1221,7 +1303,14 @@ const styles = StyleSheet.create({
   },
   statusBanner: { alignItems: 'center', flexDirection: 'row', gap: spacing.stackMd },
   sectionTabs: { gap: spacing.stackSm, paddingVertical: spacing.xs },
-  sectionTab: { borderColor: colors.borderMuted, borderRadius: radii.lg, borderWidth: borders.hairline, minHeight: dimensions.minimumTouchTarget, justifyContent: 'center', paddingHorizontal: spacing.gutterMobile },
+  sectionTab: {
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    borderWidth: borders.hairline,
+    minHeight: dimensions.minimumTouchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.gutterMobile,
+  },
   selectedSectionTab: { borderColor: colors.primary, backgroundColor: colors.primaryMuted },
   disabledActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.stackSm },
   disabledAction: {

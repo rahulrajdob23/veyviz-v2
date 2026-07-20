@@ -4,36 +4,97 @@ import test from 'node:test';
 
 const source = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('Analytics selector exposes only capability-backed sections and hides pending actions', async () => {
+const analyticsIds = [
+  'ANALYTICS-SECTION-SELECTOR',
+  'ANALYTICS-SECTION-OVERVIEW',
+  'ANALYTICS-SECTION-ALERTS',
+  'ANALYTICS-SECTION-CAMERAS',
+  'ANALYTICS-SECTION-OCCUPANCY',
+  'ANALYTICS-SECTION-LNPR',
+];
+const lnprIds = [
+  'LNPR-ANALYTICS-OPEN',
+  'LNPR-FILTER-OPEN',
+  'LNPR-FILTER-SEARCH',
+  'LNPR-FILTER-STATUS',
+  'LNPR-FILTER-ORDER',
+  'LNPR-FILTER-SITE',
+  'LNPR-FILTER-FLOOR',
+  'LNPR-FILTER-ZONE',
+  'LNPR-FILTER-CAMERA',
+  'LNPR-FILTER-FROM',
+  'LNPR-FILTER-TO',
+];
+const resolverIds = [
+  'NOTIFICATION-RESOLVER-RESOLVING',
+  'NOTIFICATION-RESOLVER-DEFERRED-AUTH',
+  'NOTIFICATION-RESOLVER-SITE-SWITCH-REQUIRED',
+  'NOTIFICATION-RESOLVER-RETRYABLE-ERROR',
+  'NOTIFICATION-RESOLVER-OFFLINE',
+  'NOTIFICATION-RESOLVER-WRONG-TENANT',
+  'NOTIFICATION-RESOLVER-DENIED',
+  'NOTIFICATION-RESOLVER-UNAVAILABLE',
+];
+
+test('every Analytics acceptance ID is locked to authoritative MobileCapabilities', async () => {
   const analytics = await source('./AnalyticsScreen.tsx');
-  assert.match(analytics, /enabledSections\?: readonly AnalyticsSection\[\]/);
-  assert.match(analytics, /ANALYTICS-SECTION-SELECTOR/);
-  assert.match(analytics, /status !== 'unavailable'/);
-  assert.doesNotMatch(analytics, /View Visit List \(Pending\)|Export Report \(Pending\)|Person Watchlist/);
+  for (const id of analyticsIds) assert.match(analytics, new RegExp(`'${id}'`));
+  assert.match(analytics, /mobileCapabilities\?: MobileAnalyticsCapabilities/);
+  assert.match(analytics, /if \(props\.mobileCapabilities\)/);
+  assert.match(analytics, /capabilities\[analyticsCapabilityKey\(section\)\]/);
+  assert.doesNotMatch(
+    analytics,
+    /View Visit List \(Pending\)|Export Report \(Pending\)|Person Watchlist/,
+  );
 });
 
-test('LNPR hides unsupported analytics and export while preserving canonical query identity', async () => {
+test('every LNPR acceptance ID has a typed filter intent boundary', async () => {
   const [screen, adapter] = await Promise.all([
     source('./LnprScreen.tsx'),
     source('../presenters/mobileLnprQueryIntent.ts'),
   ]);
-  assert.match(screen, /props\.onAnalyticsPress \? <View/);
-  assert.doesNotMatch(screen, /LNPR analytics unavailable|\(UNAVAILABLE\)|EXPORT/);
-  for (const field of ['cameraResourceId', 'siteId', 'floorId', 'zoneId', 'status', 'from', 'to', 'page', 'pageSize']) assert.match(adapter, new RegExp(`readonly ${field}\\?`));
+  for (const id of lnprIds) assert.match(screen + adapter, new RegExp(`['\"\x60]${id}`));
+  for (const field of [
+    'cameraResourceId',
+    'siteId',
+    'floorId',
+    'zoneId',
+    'status',
+    'from',
+    'to',
+    'page',
+    'pageSize',
+  ])
+    assert.match(adapter, new RegExp(`readonly ${field}\\?`));
+  assert.match(screen, /filterIntent\?: MobileLnprQueryIntent/);
+  assert.match(screen, /onFilterPress\?: \(intent: MobileLnprQueryIntent\)/);
+  assert.match(screen, /props\.onFilterPress\?\.\(props\.filterIntent \?\? \{\}\)/);
   assert.match(adapter, /cameraId: clean\(intent\.cameraResourceId\)/);
   assert.match(adapter, /disposition: clean\(intent\.status\)/);
+  assert.match(adapter, /mergeMobileLnprQueryIntent/);
+  assert.doesNotMatch(screen, /LNPR analytics unavailable|\(UNAVAILABLE\)|EXPORT/);
 });
 
-test('Settings and notification resolver hide unsupported features and expose truthful failures', async () => {
-  const [settings, resolver] = await Promise.all([
-    source('./SettingsScreen.tsx'),
+test('notification failures expose exact IDs, offline retry and wrong-tenant denial', async () => {
+  const [screen, adapter] = await Promise.all([
     source('./NotificationResolverScreen.tsx'),
+    source('../presenters/notificationResolverFailure.ts'),
   ]);
-  assert.doesNotMatch(settings, /title="Active sessions"|title="Administration"|title="Appearance"/);
-  assert.match(settings, /\{props\.pushAvailable \? \(/);
-  assert.doesNotMatch(settings, /Unavailable in this build.*Background notifications/s);
-  assert.match(resolver, /'offline'/);
-  assert.match(resolver, /'wrong-tenant'/);
-  assert.match(resolver, /Different workspace/);
-  assert.match(resolver, /Reconnect before opening this protected notification/);
+  for (const id of resolverIds) assert.match(adapter, new RegExp(`'${id}'`));
+  assert.match(screen, /NOTIFICATION-RESOLVER-\$\{props\.state\.toUpperCase\(\)\}/);
+  assert.match(adapter, /state: 'offline', retryable: true/);
+  assert.match(adapter, /state: 'wrong-tenant', retryable: false/);
+  assert.match(adapter, /state === 'retryable-error' \|\| state === 'offline'/);
+});
+
+test('push settings use authoritative provider capability and exact acceptance ID', async () => {
+  const settings = await source('./SettingsScreen.tsx');
+  assert.match(settings, /pushProviderCapability\?: MobilePushProviderCapability/);
+  assert.match(settings, /props\.pushProviderCapability\.status === 'available'/);
+  assert.match(settings, /SETTINGS-NOTIFICATIONS-PUSH/);
+  assert.match(settings, /mobilePushAvailable\(props\) \? \(/);
+  assert.doesNotMatch(
+    settings,
+    /title="Active sessions"|title="Administration"|title="Appearance"/,
+  );
 });
