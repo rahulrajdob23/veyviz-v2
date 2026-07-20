@@ -13,3 +13,4 @@ export * from './live-readiness';
 export * from './private-media';
 export * from './mobile-v1';
 export * from './mobile-v1-p0';
+export * from './customer-stabilization-v1-3';
