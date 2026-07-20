@@ -5444,15 +5444,26 @@ function mapDashboard(data: OperationalData, cameraNames: Map<string, string>) {
   const needsAttention = useAggregateHealth
     ? (numberField(dashboardCameras, 'needsAttention') ?? offline)
     : derivedNeedsAttention;
-  const healthComplete = cameraDataKnown && data.cameras.length > 0;
-  const ownerHealth = stringField(dashboardHealth, 'status');
+  const requiredOwners: readonly (keyof OperationalAvailability)[] = [
+    'dashboard',
+    'cameras',
+    'alerts',
+    'visits',
+    'recordings',
+  ];
+  const ownerDataComplete = requiredOwners.every(
+    (owner) => data.settled[owner] && data.availability[owner],
+  );
+  const healthComplete = ownerDataComplete && cameraDataKnown && data.cameras.length > 0;
+  const ownerHealth = stringField(dashboardHealth, 'status')?.toLowerCase();
+  const ownerReportsDegraded = Boolean(
+    ownerHealth && !['ok', 'healthy', 'optimal'].includes(ownerHealth),
+  );
   const systemHealthLabel = !healthComplete
     ? 'UNKNOWN'
-    : ownerHealth === 'unknown'
-      ? 'UNKNOWN'
-      : needsAttention > 0
-        ? 'DEGRADED'
-        : 'OPTIMAL';
+    : ownerReportsDegraded || needsAttention > 0
+      ? 'DEGRADED'
+      : 'OPTIMAL';
   const activeAlerts = data.availability.alerts ? data.alerts.filter(isActiveAlert) : [];
   const critical = activeAlerts.filter(
     (alert) => alertSeverity(stringField(alert, 'severity')) === 'critical',

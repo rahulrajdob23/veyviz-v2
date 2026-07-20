@@ -737,3 +737,14 @@ test('Lane 5 capabilities are authoritative at the native shell boundary', async
   assert.match(source, /record\(data\.dashboard\.capabilities\)\.push/);
   assert.match(source, /pushAvailable=\{false\}/);
 });
+
+test('dashboard cannot report optimal health while a required owner is incomplete or unavailable', async () => {
+  const source = await readFile(sourceUrl, 'utf8');
+  for (const owner of ['dashboard', 'cameras', 'alerts', 'visits', 'recordings']) {
+    assert.match(source, new RegExp(`'${owner}'`));
+  }
+  assert.match(source, /data\.settled\[owner\] && data\.availability\[owner\]/);
+  assert.match(source, /const healthComplete = ownerDataComplete && cameraDataKnown/);
+  assert.match(source, /const systemHealthLabel = !healthComplete[\s\S]*\? 'UNKNOWN'/);
+  assert.match(source, /ownerReportsDegraded \|\| needsAttention > 0/);
+});
