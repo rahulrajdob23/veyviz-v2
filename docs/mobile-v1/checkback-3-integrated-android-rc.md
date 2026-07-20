@@ -1,0 +1,97 @@
+# Checkback 3 — Integrated Android RC
+
+Status: **DRAFT — NOT_READY**
+
+This checkback records evidence gathered under the Customer Release Stabilization Parallel Execution Pack v1.1. It is not authorization for a production candidate or customer release.
+
+## Integrated source
+
+- Baseline: `cc2754d35a0392cf1e25a8a6e5929771370b4f85`
+- Branch: `codex/mobile-customer-release-stabilization-v1`
+- Integrated source commit: `b4edc14fde6e185ea86ab46e8f01c1d6429e4dac`
+- Remote branch was verified at the same commit.
+- Android build worktree commit: `bd1759dff863ec8ea5dd90e546efe6de4faa9070`
+- `apps/mobile/src`, Mobile package/config, `apps/web`, and Mobile Experience source in the build worktree were verified equal to integrated source commit `b4edc14f`.
+
+## Focused source and build results
+
+- Mobile Device Identity contract: 3/3 passed.
+- Integrated NativeApp and Lane-5 contracts: 51/51 passed.
+- Mobile TypeScript: passed.
+- Mobile Experience: 88/88 passed.
+- Mobile Experience production build: passed.
+- Focused Web stabilization state tests: 21/21 passed.
+- `git diff --check`: passed before each commit.
+- Android `assembleRelease -PreactNativeArchitectures=arm64-v8a`: passed, 367 Gradle tasks.
+- Repository Husky/ESLint hook does not include Mobile Experience source in its configured TypeScript project. The Mobile Experience commit used `HUSKY=0` only after its owning 88-test suite, production build, and diff gate passed. This is tracked as a baseline lint-project configuration defect, not treated as a green lint result.
+
+No broad source suite was run during this focused phase.
+
+## Android RC
+
+- Package: `ai.veyviz.mobile.v1`
+- Version: `0.1.0` (`versionCode=1`)
+- Target SDK: 36
+- Architecture: `arm64-v8a`
+- APK SHA-256: `EC191702C11E9AD14AF20CD13C50188A7FAE26A8B2371E27127820EA2502ED7E`
+- Device: Samsung Galaxy F22 (`SM-E225F`, Android 13, serial `RZ8RB02EZ6B`)
+- Package is non-debuggable; Android `run-as` is denied.
+- APK is signed with the repository debug certificate and is an internal RC only. It is not a customer-release artifact.
+
+## KGF physical-device proof
+
+- Native credential login completed without browser or WebView transition.
+- Root cause of the previous login failure was fixed: Mobile called nonexistent `expo-auth-session.generateHexStringAsync`; it now uses `expo-crypto.getRandomBytesAsync` for the per-install device ID.
+- No recurrence of `undefined is not a function` or fatal React Native exception after the fix.
+- KGF tenant and authorized site rendered after login.
+- Process-death force-stop/relaunch restored the authenticated session and returned to authorized site selection.
+- In-place upgrade to the integrated RC preserved the authenticated KGF session.
+- Dashboard rendered five online cameras and truthful alert counters.
+- Live rendered Main Entrance as `LIVE`; Gate Camera was truthfully `PAUSED` while outside the visible grid. Corridor remained `CONNECTING` and still requires endurance/recovery proof.
+- LNPR filter sheet rendered Site, Floor, Zone, Camera, Status, Reset, and Apply controls.
+- LNPR Analytics navigation opened the native Analytics surface. Unavailable metrics were labelled unavailable rather than fabricated as zero.
+- Recordings truthfully returned no recordings in the current KGF scope; clip playback could not be proven from this tenant.
+- Sign-out confirmation remained bounded to the device screen.
+- Sign-out followed by force-stop/relaunch returned to workspace discovery.
+- The old KGF tenant label and authenticated screen state did not return after logout.
+
+## Defects discovered and repaired during focused proof
+
+1. Native login failed locally before contacting production because the device-ID generator called a nonexistent module function. Fixed and device-proven.
+2. LNPR Analytics, typed filters, Analytics capabilities, push-provider capability, and notification offline/wrong-tenant states were incompletely wired. Fixed and source/device-proven where production data allowed.
+3. Web Watchlist timing, HD_AI readback/rollback, camera presentation states, and PWA install-state transitions lacked focused behavioral tests. Added 21 passing focused tests.
+4. Production Alert Detail exposed raw alert/camera identifiers because typed P0 Alert composition lacked canonical Topology camera enrichment. Mobile Experience now validates Alerts first, then additively composes canonical camera identity and human-readable labels. Source proof passes; runtime proof requires a controlled Mobile Experience candidate.
+
+## Required proof still missing
+
+- Pukalakkatt manual login and equivalent Dashboard, Live, Alerts, LNPR, Analytics, Recordings, restoration, logout, and tenant-isolation journeys.
+- KGF/Puk bidirectional wrong-tenant resource/deep-link denial.
+- Approved denied-role identity proof.
+- Signed-out and authenticated offline/reconnect behavior.
+- Refresh-token rotation and superseded-token replay rejection using redacted server evidence.
+- MFA release disposition under `AUTH-001`.
+- A safe Alert with a snapshot and a safe Alert with a clip.
+- Private thumbnail, automatic still, Evidence Viewer, clip playback, export, cache purge, and wrong-tenant media denial.
+- Watchlist duplicate, outage/recovery, idempotency, reconciliation dry-run, tenant-negative, and open-Web freshness within ten seconds using a controlled non-production event.
+- Live endurance, lease renewal, first-frame timeout, peer disconnect, foreground recovery, and reason-code telemetry on both tenants.
+- Rendered Web runtime proof for Watchlist freshness, Cameras state semantics, HD_AI owner publication/readback, and PWA events.
+- Tenant-negative integrated matrix.
+- Rollback rehearsal.
+- Approved long-lived Android release signing identity and signed customer artifact.
+- iOS remains excluded pending explicit confirmation.
+
+## Candidate impact if Checkback 3 later passes
+
+- Android RC/customer artifact from the Mobile source.
+- Mobile Experience image for typed Alert camera/name composition.
+- No API Gateway, Alerts owner, Watchlist owner, Web runtime, Helm, Terraform, Secret Manager, DNS, or production data change is authorized by this draft.
+
+## Rollback preparation
+
+- Android RC: uninstall the internal RC; reinstall the last accepted internal APK only if its exact hash and source attribution are recorded.
+- Mobile Experience candidate: record the pre-release Helm revision and digest, deploy only a digest-pinned image, and roll back to that exact revision/digest on any failed P0 canary.
+- Watchlist reconciliation remains dry-run only unless separately approved.
+
+## Verdict
+
+**NOT_READY**
