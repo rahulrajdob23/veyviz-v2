@@ -116,6 +116,7 @@ import {
   type NativeLiveGridPlaybackEvent,
 } from './media';
 import type { PrivateRecordingVideoSource } from '../services/mobileRecordingPlaybackRuntime';
+import { NativeLiveGridStopArbiter } from './media/nativeLiveGridStopArbiter';
 import {
   createExpoAlertEvidenceRuntimeFromEnv,
   type AlertEvidenceProgressStage,
@@ -552,6 +553,12 @@ export function NativeApp() {
   const [liveGridRemoteStreams, setLiveGridRemoteStreams] = useState<
     Readonly<Record<string, string>>
   >({});
+  const liveGridRemoteStreamsRef = useRef(liveGridRemoteStreams);
+  liveGridRemoteStreamsRef.current = liveGridRemoteStreams;
+  const liveGridStopArbiterRef = useRef<NativeLiveGridStopArbiter | null>(null);
+  if (!liveGridStopArbiterRef.current)
+    liveGridStopArbiterRef.current = new NativeLiveGridStopArbiter();
+  const liveGridStopArbiter = liveGridStopArbiterRef.current;
   const exportPollingRef = useRef(false);
   const exportRequestRef = useRef(0);
   const loadingMoreRef = useRef<PagedOperationalKind | null>(null);
@@ -739,8 +746,18 @@ export function NativeApp() {
     [dependencies.api, session],
   );
   const startLiveGridPreview = useCallback(
-    (camera: LiveCamera, onRemoteStreamUrl: (streamUrl: string | undefined) => void) =>
-      liveGridPool.start(
+    (camera: LiveCamera, onRemoteStreamUrl: (streamUrl: string | undefined) => void) => {
+      liveGridStopArbiter.cancel(camera.id);
+      const retained = liveGridRemoteStreamsRef.current[camera.id];
+      if (retained) {
+        onRemoteStreamUrl(retained);
+        return Promise.resolve({
+          ok: true as const,
+          data: { cameraId: camera.cameraId, status: 'connected' as const },
+          meta: {},
+        });
+      }
+      return liveGridPool.start(
         { resourceId: camera.id, cameraId: camera.cameraId, agentId: camera.agentId },
         (next) => {
           setLiveGridRemoteStreams((current) => {
@@ -752,32 +769,40 @@ export function NativeApp() {
           });
           onRemoteStreamUrl(next);
         },
-      ),
-    [liveGridPool],
+      );
+    },
+    [liveGridPool, liveGridStopArbiter],
   );
   const stopLiveGridPreview = useCallback(
     (camera: LiveCamera) => {
-      setLiveGridRemoteStreams((current) => {
-        if (!(camera.id in current)) return current;
-        const remaining = { ...current };
-        delete remaining[camera.id];
-        return remaining;
-      });
-      return liveGridPool.stop({
-        resourceId: camera.id,
-        cameraId: camera.cameraId,
-        agentId: camera.agentId,
+      liveGridStopArbiter.schedule(camera.id, async () => {
+        setLiveGridRemoteStreams((current) => {
+          if (!(camera.id in current)) return current;
+          const remaining = { ...current };
+          delete remaining[camera.id];
+          return remaining;
+        });
+        await liveGridPool.stop({
+          resourceId: camera.id,
+          cameraId: camera.cameraId,
+          agentId: camera.agentId,
+        });
       });
     },
-    [liveGridPool],
+    [liveGridPool, liveGridStopArbiter],
   );
 
+  const stopAllLiveGrid = useCallback(async () => {
+    liveGridStopArbiter.cancelAll();
+    setLiveGridRemoteStreams({});
+    await liveGridPool.stopAll();
+  }, [liveGridPool, liveGridStopArbiter]);
   useEffect(() => {
     let active = true;
     setLiveGridRemoteStreams({});
     void Promise.allSettled([
       media.clearSession(),
-      liveGridPool.stopAll(),
+      stopAllLiveGrid(),
       evidenceMedia.clear(),
       thumbnailCache.clear(),
     ])
@@ -822,7 +847,7 @@ export function NativeApp() {
         void media.handleAppStateChange(nextState);
         void thumbnailCache.handleAppStateChange(nextState);
         if (nextState !== 'active') setPrivateThumbnailUris({});
-        if (nextState !== 'active') void liveGridPool.stopAll();
+        if (nextState !== 'active') void stopAllLiveGrid();
         if (nextState === 'active') {
           void evidenceMedia.cleanupExpired();
         } else {
@@ -940,7 +965,7 @@ export function NativeApp() {
   useEffect(
     () => () => {
       void media.clearSession();
-      void liveGridPool.stopAll();
+      void stopAllLiveGrid();
       void evidenceMedia.clear();
       void thumbnailCache.clear();
     },
@@ -1009,7 +1034,7 @@ export function NativeApp() {
     setSession(null);
     resetTenantScopedUiState();
     setError(result.status === 'error' ? result.error.message : null);
-    await Promise.all([media.clearSession(), liveGridPool.stopAll(), evidenceMedia.clear()]);
+    await Promise.all([media.clearSession(), stopAllLiveGrid(), evidenceMedia.clear()]);
     setStage('discovery');
   }
 
@@ -2099,11 +2124,7 @@ export function NativeApp() {
     const cleanup = (async () => {
       await dependencies.sessions.clearLocalAuthorityForLogout();
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
-      await Promise.allSettled([
-        media.clearSession(),
-        liveGridPool.stopAll(),
-        evidenceMedia.clear(),
-      ]);
+      await Promise.allSettled([media.clearSession(), stopAllLiveGrid(), evidenceMedia.clear()]);
     })();
     sessionExpiryInvalidationRef.current = cleanup;
     try {
@@ -2135,7 +2156,7 @@ export function NativeApp() {
     setBusy(false);
     setRemoteStreamUrl(undefined);
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    await Promise.allSettled([media.clearSession(), liveGridPool.stopAll(), evidenceMedia.clear()]);
+    await Promise.allSettled([media.clearSession(), stopAllLiveGrid(), evidenceMedia.clear()]);
     await Promise.allSettled([
       sessionToRevoke ? push.logout(sessionToRevoke) : Promise.resolve(),
       dependencies.sessions.revokeCapturedSession(sessionToRevoke),
@@ -2182,7 +2203,7 @@ export function NativeApp() {
     setActiveLiveSurface(null);
     setRecordingPlaybackSource(undefined);
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    await Promise.allSettled([media.clearSession(), liveGridPool.stopAll(), evidenceMedia.clear()]);
+    await Promise.allSettled([media.clearSession(), stopAllLiveGrid(), evidenceMedia.clear()]);
   }
 
   async function openProductPage(path: string) {
@@ -2901,7 +2922,7 @@ export function NativeApp() {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     const outcomes = await Promise.allSettled([
       media.clearSession(),
-      liveGridPool.stopAll(),
+      stopAllLiveGrid(),
       evidenceMedia.clear(),
       push.logout(sessionToRevoke),
       dependencies.api.logoutAll(sessionToRevoke, false),
@@ -3994,7 +4015,7 @@ export function NativeApp() {
           onChangeScope={() => {
             closeAnalytics();
             void media.clearSession();
-            void liveGridPool.stopAll();
+            void stopAllLiveGrid();
             siteSelectionReturnRef.current = selectedSiteRef.current ? 'tabs' : null;
             setPendingSiteId(selectedSiteRef.current);
             setStage('sites');
@@ -4122,7 +4143,7 @@ export function NativeApp() {
       onChangeScope={() => {
         closeDetail();
         void media.clearSession();
-        void liveGridPool.stopAll();
+        void stopAllLiveGrid();
         siteSelectionReturnRef.current = selectedSiteRef.current ? 'tabs' : null;
         setPendingSiteId(selectedSiteRef.current);
         setStage('sites');

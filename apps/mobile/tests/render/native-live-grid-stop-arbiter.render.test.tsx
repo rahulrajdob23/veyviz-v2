@@ -1,0 +1,39 @@
+import { NativeLiveGridStopArbiter } from '../../src/native/media/nativeLiveGridStopArbiter';
+
+describe('NativeLiveGridStopArbiter', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('cancels a recycled-card stop when its replacement reattaches', () => {
+    const arbiter = new NativeLiveGridStopArbiter(750);
+    const stop = jest.fn();
+    arbiter.schedule('resource-1', stop);
+    jest.advanceTimersByTime(300);
+    arbiter.cancel('resource-1');
+    jest.advanceTimersByTime(1000);
+    expect(stop).not.toHaveBeenCalled();
+    expect(arbiter.size()).toBe(0);
+  });
+
+  it('executes a genuine offscreen stop after the bounded delay', () => {
+    const arbiter = new NativeLiveGridStopArbiter(750);
+    const stop = jest.fn();
+    arbiter.schedule('resource-1', stop);
+    jest.advanceTimersByTime(749);
+    expect(stop).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(arbiter.size()).toBe(0);
+  });
+
+  it('cancels every pending timer during immediate session cleanup', () => {
+    const arbiter = new NativeLiveGridStopArbiter(750);
+    const stop = jest.fn();
+    arbiter.schedule('resource-1', stop);
+    arbiter.schedule('resource-2', stop);
+    arbiter.cancelAll();
+    jest.runAllTimers();
+    expect(stop).not.toHaveBeenCalled();
+    expect(arbiter.size()).toBe(0);
+  });
+});
