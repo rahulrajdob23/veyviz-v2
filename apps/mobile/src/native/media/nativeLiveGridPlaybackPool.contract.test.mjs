@@ -13,7 +13,7 @@ const descriptor = (n, id = camera.cameraId) => ({
   whepEndpoint: `/api/mobile/v1/live/whep/session-${n}`,
   streamToken: `stream-secret-${n}`,
 });
-function harness({ maxSessions = 6 } = {}) {
+function harness({ maxSessions = 6, callbackDuringFactory = false } = {}) {
   const events = [],
     descriptors = [],
     runtimes = [];
@@ -43,7 +43,8 @@ function harness({ maxSessions = 6 } = {}) {
         startLiveSession: async (input) => {
           runtime.starts.push(input);
           callbacks.onStage('waiting_first_frame');
-          callbacks.onRemoteStreamUrl(`stream-url-${runtimes.length + 1}`);
+          if (!callbackDuringFactory)
+            callbacks.onRemoteStreamUrl(`stream-url-${runtimes.length + 1}`);
           callbacks.onStage('playing');
           return ok({ cameraId: input.cameraId, sessionId: 'whep', status: 'connected' });
         },
@@ -53,6 +54,7 @@ function harness({ maxSessions = 6 } = {}) {
         },
         releaseUnusedCompatibilityLease: async () => ok({ closed: true }),
       };
+      if (callbackDuringFactory) callbacks.onRemoteStreamUrl('stream-url-early');
       runtimes.push(runtime);
       return runtime;
     },
@@ -105,6 +107,17 @@ test('telemetry is secret-free', async () => {
   assert.match(value, /playing/);
   assert.doesNotMatch(value, /access-secret|stream-secret|whep\/session|stream-url/);
 });
+test('replays an early native render handle after the runtime is current', async () => {
+  const h = harness({ callbackDuringFactory: true });
+  const urls = [];
+  assert.equal((await h.pool.start(camera, (url) => urls.push(url))).ok, true);
+  assert.ok(urls.includes('stream-url-early'));
+  assert.equal(h.events.at(-1).state, 'playing');
+  assert.equal(h.events.at(-1).remoteStreamAttached, true);
+  const serialized = JSON.stringify(h.events);
+  assert.doesNotMatch(serialized, /stream-url-early/);
+});
+
 test('offscreen and budget eviction pause cards', async () => {
   const h = harness({ maxSessions: 1 });
   await h.pool.start(camera, () => {});

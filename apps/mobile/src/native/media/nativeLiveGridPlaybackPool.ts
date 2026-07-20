@@ -45,6 +45,7 @@ export type NativeLiveGridPlaybackEvent = Readonly<{
   attempt: number;
   elapsedMs: number;
   timestamp: string;
+  remoteStreamAttached: boolean;
 }>;
 type RuntimeInput = {
   onRemoteStreamUrl: (url: string | undefined) => void;
@@ -60,6 +61,7 @@ type Slot = {
   attempt: number;
   startedAt: number;
   lastStage?: MobileWhepStage;
+  remoteStreamUrl?: string;
   recovering?: Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
 };
 const DEFAULT_MAX_SESSIONS = 6,
@@ -160,8 +162,11 @@ export class NativeLiveGridPlaybackPool {
     let runtime!: NativeMobileWhepSessionRuntime;
     runtime = this.runtime({
       onRemoteStreamUrl: (url) => {
-        if (this.current(key, slot, generation) && slot.runtime === runtime)
+        slot.remoteStreamUrl = url;
+        if (this.current(key, slot, generation) && slot.runtime === runtime) {
           slot.onRemoteStreamUrl(url);
+          this.emit(slot, slot.state, undefined, slot.lastStage);
+        }
       },
       onStage: (stage) => {
         if (!this.current(key, slot, generation) || slot.runtime !== runtime) return;
@@ -202,6 +207,7 @@ export class NativeLiveGridPlaybackPool {
       }
       return started.ok ? error('The live preview was superseded.') : started;
     }
+    if (slot.remoteStreamUrl) slot.onRemoteStreamUrl(slot.remoteStreamUrl);
     this.emit(slot, 'playing');
     return { ok: true, data: { cameraId, status: 'connected' }, meta: started.meta };
   }
@@ -224,6 +230,7 @@ export class NativeLiveGridPlaybackPool {
     }
     slot.generation += 1;
     await this.dispose(slot);
+    slot.remoteStreamUrl = undefined;
     slot.onRemoteStreamUrl(undefined);
     const maximum = Math.max(
       0,
@@ -276,6 +283,7 @@ export class NativeLiveGridPlaybackPool {
     if (this.active.get(key) === slot) this.active.delete(key);
     slot.generation++;
     await this.dispose(slot);
+    slot.remoteStreamUrl = undefined;
     slot.onRemoteStreamUrl(undefined);
     this.emit(slot, PAUSED.has(reason) ? 'paused' : 'idle', reason);
   }
@@ -304,6 +312,7 @@ export class NativeLiveGridPlaybackPool {
       attempt: slot.attempt,
       elapsedMs: Math.max(0, Date.now() - slot.startedAt),
       timestamp: new Date().toISOString(),
+      remoteStreamAttached: Boolean(slot.remoteStreamUrl),
     });
   }
 }
