@@ -25,4 +25,3 @@ function classify(result:MobileApiResult<unknown>):NativeLiveStopReason{if(resul
 function boundedDelay(base:number|undefined,attempt:number){return Math.min(5000,Math.max(0,base??500)*attempt)}
 function defaultDelay(ms:number){return new Promise<void>(resolve=>setTimeout(resolve,ms))}
 function unavailable(message:string,retryable:boolean):MobileApiResult<never>{return{ok:false,error:{code:'MOBILE_WHEP_UNAVAILABLE',message,retryable},meta:{}}}
-
