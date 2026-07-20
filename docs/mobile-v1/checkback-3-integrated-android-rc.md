@@ -54,6 +54,7 @@ No broad source suite was run during this focused phase.
 - Sign-out confirmation remained bounded to the device screen.
 - Sign-out followed by force-stop/relaunch returned to workspace discovery.
 - The old KGF tenant label and authenticated screen state did not return after logout.
+- A synthetic notification deep link delivered while signed out remained at workspace discovery and exposed no protected route or prior-tenant state.
 
 ## Defects discovered and repaired during focused proof
 
@@ -89,7 +90,7 @@ No broad source suite was run during this focused phase.
 ## Rollback preparation
 
 - Android RC: uninstall the internal RC; reinstall the last accepted internal APK only if its exact hash and source attribution are recorded.
-- Mobile Experience candidate: record the pre-release Helm revision and digest, deploy only a digest-pinned image, and roll back to that exact revision/digest on any failed P0 canary.
+- Mobile Experience candidate: production baseline is Helm revision `99`, with `mobile-experience-service` ready `1/1` on digest `sha256:84c983063c16b5011df6168dac30f1b92f03a2e2aba0da6500e6a094531ec01c`. Deploy only a newly built digest-pinned image and roll back to revision `99`/that digest on any failed P0 canary.
 - Watchlist reconciliation remains dry-run only unless separately approved.
 
 ## Verdict
