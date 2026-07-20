@@ -803,15 +803,15 @@ export function NativeApp() {
     setLiveGridRemoteStreams({});
     await liveGridPool.stopAll();
   }, [liveGridPool, liveGridStopArbiter]);
+  const liveGridSurfaceActive =
+    stage === 'tabs' && activeTab === 'Live' && !utilityRoute && !detailRoute && appIsActive;
+  const liveGridSurfaceActiveRef = useRef(false);
   useEffect(() => {
-    const liveGridSurfaceActive =
-      stage === 'tabs' && activeTab === 'Live' && !utilityRoute && !detailRoute && appIsActive;
-    const liveGridSurfaceActiveRef = useRef(false);
-    useEffect(() => {
-      const wasActive = liveGridSurfaceActiveRef.current;
-      liveGridSurfaceActiveRef.current = liveGridSurfaceActive;
-      if (wasActive && !liveGridSurfaceActive) void stopAllLiveGrid();
-    }, [liveGridSurfaceActive, stopAllLiveGrid]);
+    const wasActive = liveGridSurfaceActiveRef.current;
+    liveGridSurfaceActiveRef.current = liveGridSurfaceActive;
+    if (wasActive && !liveGridSurfaceActive) void stopAllLiveGrid();
+  }, [liveGridSurfaceActive, stopAllLiveGrid]);
+  useEffect(() => {
     let active = true;
     setLiveGridRemoteStreams({});
     void Promise.allSettled([
