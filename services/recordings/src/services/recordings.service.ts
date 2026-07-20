@@ -402,7 +402,9 @@ export class RecordingsService {
     return record as RecordingEntity & { _id?: Types.ObjectId };
   }
 
-  private toListItem(record: RecordingEntity & { _id?: Types.ObjectId }): RecordingListItem {
+  private toListItem(
+    record: RecordingEntity & { _id?: Types.ObjectId },
+  ): RecordingListItem & { tenantId: string } {
     const id = this.resolveRecordId(record);
     const tenantScopedVaultKey = this.isTenantScopedObjectKey(record.tenantId, record.vaultKey)
       ? record.vaultKey
@@ -410,6 +412,7 @@ export class RecordingsService {
 
     return {
       id,
+      tenantId: record.tenantId,
       cameraId: record.cameraId,
       cameraName: record.cameraName,
       floorId: record.floorId,

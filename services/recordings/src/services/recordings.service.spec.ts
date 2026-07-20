@@ -395,6 +395,7 @@ describe('RecordingsService tenant safety', () => {
 
     const item = await service.getById('rec-1', 'tenant-a');
 
+    expect(item.tenantId).toBe('tenant-a');
     expect(item.vaultKey).toBe('');
     expect(item.hasMedia).toBe(false);
   });
