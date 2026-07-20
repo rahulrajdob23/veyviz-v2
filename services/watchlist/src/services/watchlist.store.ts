@@ -1,4 +1,9 @@
 import {
+  decideWatchlistMatch,
+  resolveWatchlistPolicy,
+  type RecipientMode,
+} from './watchlist-match-decision';
+import {
   GoneException,
   Injectable,
   Logger,
@@ -64,7 +69,6 @@ const MATCH_LIST_KEY = 'watchlist:matches';
 const POLICY_KEY = 'watchlist:policy';
 const SUBSCRIBER_KEY = 'watchlist:subscribers';
 const SYNC_CLIENT_INDEX_KEY = 'watchlist:sync:clients';
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
@@ -556,16 +560,54 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       similarity: number;
       evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
     },
-  ): Promise<'projected' | 'already_projected' | 'target_unavailable'> {
+  ): Promise<
+    'projected' | 'already_projected' | 'target_unavailable' | 'below_threshold' | 'indeterminate'
+  > {
     const person = await this.getPerson(tenantId, params.watchlistPersonId);
     if (!person || person.id !== params.watchlistPersonId) {
       return 'target_unavailable';
     }
     const existing = await this.findMatchByAlertId(tenantId, params.alertId);
     if (existing) return 'already_projected';
+    const decidedAt = new Date().toISOString();
+    const thresholdRevision = person.updatedAt
+      ? `person:${person.id}:${person.updatedAt}`
+      : person.createdAt
+        ? `person:${person.id}:${person.createdAt}`
+        : undefined;
+    const decisionEvidence = decideWatchlistMatch({
+      tenantId,
+      alertId: params.alertId,
+      watchlistPersonId: params.watchlistPersonId,
+      score: params.similarity,
+      threshold: person.similarityThreshold,
+      thresholdRevision,
+      decidedAt,
+    });
+    if (decisionEvidence.decision !== 'accepted') return decisionEvidence.decision;
+    const globalPolicy = await this.getPolicy(tenantId);
+    const personPolicy = person.alertPolicy as
+      | ({
+          notifications?: { email?: string[]; whatsapp?: string[] };
+          recipientMode?: RecipientMode;
+          enabled?: boolean;
+        } & Record<string, unknown>)
+      | undefined;
+    const resolvedPolicy = resolveWatchlistPolicy({
+      tenantId,
+      watchlistPersonId: person.id,
+      policyRevision: thresholdRevision ?? 'historical-policy-unavailable',
+      mode: personPolicy?.recipientMode,
+      notificationsEnabled: globalPolicy?.enabled !== false && personPolicy?.enabled !== false,
+      globalNotifications: globalPolicy?.notifications,
+      personNotifications: personPolicy?.notifications,
+      resolvedAt: decidedAt,
+    });
     const match: WatchlistMatch & {
       cameraResourceId: string;
       evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
+      decisionEvidence: typeof decisionEvidence;
+      resolvedPolicy: typeof resolvedPolicy;
     } = {
       id: params.alertId,
       alertId: params.alertId,
@@ -577,6 +619,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       ts: params.occurredAt,
       similarity: params.similarity,
       evidenceState: params.evidenceState,
+      decisionEvidence,
+      resolvedPolicy,
     };
     await this.recordMatch(tenantId, match);
     return 'projected';

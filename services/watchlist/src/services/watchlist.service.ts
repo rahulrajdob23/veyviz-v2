@@ -108,6 +108,17 @@ export class WatchlistService {
         reasonCode: 'watchlist_projection_target_unavailable' as const,
       };
     }
+    if (projectionStatus === 'below_threshold' || projectionStatus === 'indeterminate') {
+      return {
+        accepted: false as const,
+        reasonCode:
+          projectionStatus === 'below_threshold'
+            ? ('watchlist_similarity_below_threshold' as const)
+            : ('watchlist_historical_threshold_unavailable' as const),
+        projectionStatus,
+        sourceAlertId: params.alertId,
+      };
+    }
     return { accepted: true as const, projectionStatus, sourceAlertId: params.alertId };
   }
 
