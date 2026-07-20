@@ -72,6 +72,8 @@ test('every LNPR acceptance ID has a typed filter intent boundary', async () => 
   assert.match(adapter, /cameraId: clean\(intent\.cameraResourceId\)/);
   assert.match(adapter, /disposition: clean\(intent\.status\)/);
   assert.match(adapter, /mergeMobileLnprQueryIntent/);
+  assert.match(screen, /!props\.onFilterPress && props\.onDispositionChange/);
+  assert.match(screen, /!props\.onFilterPress && props\.onOrderChange/);
   assert.doesNotMatch(screen, /LNPR analytics unavailable|\(UNAVAILABLE\)|EXPORT/);
 });
 
@@ -85,6 +87,7 @@ test('notification failures expose exact IDs, offline retry and wrong-tenant den
   assert.match(adapter, /state: 'offline', retryable: true/);
   assert.match(adapter, /state: 'wrong-tenant', retryable: false/);
   assert.match(adapter, /state === 'retryable-error' \|\| state === 'offline'/);
+  assert.match(screen, /props\.onRetry && \(props\.state === 'retryable-error' \|\| props\.state === 'offline'\)/);
 });
 
 test('push settings use authoritative provider capability and exact acceptance ID', async () => {
@@ -93,6 +96,8 @@ test('push settings use authoritative provider capability and exact acceptance I
   assert.match(settings, /props\.pushProviderCapability\.status === 'available'/);
   assert.match(settings, /SETTINGS-NOTIFICATIONS-PUSH/);
   assert.match(settings, /mobilePushAvailable\(props\) \? \(/);
+  assert.match(settings, /props\.notificationCategoryControlsAvailable \? \(/);
+  assert.doesNotMatch(settings, /UnavailablePreferenceRow label="(?:High priority|Medium priority|Watchlist hits|Restricted entry)"/);
   assert.doesNotMatch(
     settings,
     /title="Active sessions"|title="Administration"|title="Appearance"/,

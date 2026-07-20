@@ -381,12 +381,10 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
             disabled={props.busy}
             onValueChange={(value) => update('criticalAlerts', value)}
           />
-          <UnavailablePreferenceRow label="High priority" />
-          <UnavailablePreferenceRow label="Medium priority" />
         </ScreenCard>
-      ) : (
-        <CapabilityNotice message="Notification category controls are unavailable. In-app notification history remains complete and is not hidden by a device-only preference." />
-      )}
+      ) : null}
+      {props.notificationCategoryControlsAvailable ? (
+        <>
       <ScreenCard>
         <ScreenSectionTitle title="LNPR events" icon="directions-car" />
         <ToggleRow
@@ -395,8 +393,6 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
           disabled={props.busy || !props.notificationCategoryControlsAvailable}
           onValueChange={(value) => update('lnprHits', value)}
         />
-        <UnavailablePreferenceRow label="Watchlist hits" />
-        <UnavailablePreferenceRow label="Restricted entry" />
       </ScreenCard>
       <ScreenCard>
         <ScreenSectionTitle title="System updates" icon="system-update" />
@@ -407,6 +403,8 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
           onValueChange={(value) => update('systemUpdates', value)}
         />
       </ScreenCard>
+        </>
+      ) : null}
       {mobilePushAvailable(props) ? (
         <View testID="SETTINGS-NOTIFICATIONS-PUSH">
           <ScreenCard accent="success">

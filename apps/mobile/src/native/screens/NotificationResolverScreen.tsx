@@ -121,7 +121,7 @@ export function NotificationResolverScreen(props: NotificationResolverScreenProp
               Cancel
             </VeyvizText>
           </Pressable>
-          {props.onRetry ? (
+          {props.onRetry && (props.state === 'retryable-error' || props.state === 'offline') ? (
             <Pressable
               accessibilityHint="Attempts secure notification resolution again"
               accessibilityRole="button"

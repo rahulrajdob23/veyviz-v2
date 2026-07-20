@@ -224,7 +224,7 @@ export function LnprScreen(props: LnprScreenProps) {
                 </Pressable>
               ) : null}
             </View>
-            {props.onDispositionChange ? (
+            {!props.onFilterPress && props.onDispositionChange ? (
               <View accessibilityRole="radiogroup" style={styles.queryRow}>
                 {dispositions.map((item) => (
                   <Pressable
@@ -251,7 +251,7 @@ export function LnprScreen(props: LnprScreenProps) {
                 ))}
               </View>
             ) : null}
-            {props.onOrderChange ? (
+            {!props.onFilterPress && props.onOrderChange ? (
               <Pressable
                 accessibilityLabel={
                   order === 'occurredAt_desc'
