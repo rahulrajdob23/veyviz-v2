@@ -280,7 +280,7 @@ it('restores an in-memory stream handle into a replacement card without logging 
   replacement.unmount();
   telemetry.mockRestore();
 });
-it('stops only on committed inactive transition or unmount, not active dependency rerun', async () => {
+it('stops only on committed inactivity, not active rerun or virtualized unmount', async () => {
   const onStopStreamPreview = jest.fn();
   const startResult = Promise.resolve({
     ok: true as const,
@@ -356,5 +356,5 @@ it('stops only on committed inactive transition or unmount, not active dependenc
   );
   await act(async () => {});
   activeUnmount.unmount();
-  expect(onStopStreamPreview).toHaveBeenCalledTimes(2);
+  expect(onStopStreamPreview).toHaveBeenCalledTimes(1);
 });

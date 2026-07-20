@@ -804,6 +804,14 @@ export function NativeApp() {
     await liveGridPool.stopAll();
   }, [liveGridPool, liveGridStopArbiter]);
   useEffect(() => {
+    const liveGridSurfaceActive =
+      stage === 'tabs' && activeTab === 'Live' && !utilityRoute && !detailRoute && appIsActive;
+    const liveGridSurfaceActiveRef = useRef(false);
+    useEffect(() => {
+      const wasActive = liveGridSurfaceActiveRef.current;
+      liveGridSurfaceActiveRef.current = liveGridSurfaceActive;
+      if (wasActive && !liveGridSurfaceActive) void stopAllLiveGrid();
+    }, [liveGridSurfaceActive, stopAllLiveGrid]);
     let active = true;
     setLiveGridRemoteStreams({});
     void Promise.allSettled([
@@ -853,7 +861,6 @@ export function NativeApp() {
         void media.handleAppStateChange(nextState);
         void thumbnailCache.handleAppStateChange(nextState);
         if (nextState !== 'active') setPrivateThumbnailUris({});
-        if (nextState !== 'active') void stopAllLiveGrid();
         if (nextState === 'active') {
           void evidenceMedia.cleanupExpired();
         } else {

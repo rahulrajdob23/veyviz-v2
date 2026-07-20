@@ -80,6 +80,12 @@ test('dashboard and operational counts describe complete active scope', async ()
   assert.match(app, /const useAggregateHealth = Boolean/);
   assert.match(app, /snapshotTotal > data\.cameras\.length/);
   assert.match(app, /systemHealthLabel = !healthComplete/);
+  assert.match(
+    app,
+    /stage === 'tabs'[\s\S]*activeTab === 'Live'[\s\S]*!utilityRoute[\s\S]*!detailRoute[\s\S]*appIsActive/,
+  );
+  assert.match(app, /wasActive && !liveGridSurfaceActive[\s\S]*stopAllLiveGrid\(\)/);
+  assert.doesNotMatch(app, /nextState !== 'active'\) void stopAllLiveGrid\(\)/);
   assert.match(app, /cameraStatus\(camera\) === 'live'/);
   assert.match(app, /feedCount: cameraDataKnown\s*\? \(numberField\(dashboardCameras, 'total'\)/);
   assert.match(app, /activeAlerts\.slice\(0, 5\)/);

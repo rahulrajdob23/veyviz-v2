@@ -105,8 +105,6 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (streamPreviewActiveRef.current)
-        void onStopStreamPreviewRef.current?.(cameraRef.current, ownerIdRef.current);
       streamPreviewActiveRef.current = false;
     };
   }, []);
