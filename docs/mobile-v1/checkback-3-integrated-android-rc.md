@@ -8,8 +8,8 @@ This checkback records evidence gathered under the Customer Release Stabilizatio
 
 - Baseline: `cc2754d35a0392cf1e25a8a6e5929771370b4f85`
 - Branch: `codex/mobile-customer-release-stabilization-v1`
-- Integrated source commit: `b4edc14fde6e185ea86ab46e8f01c1d6429e4dac`
-- Remote branch was verified at the same commit.
+- Current focused RC source commit: `1bf7f2c8` on `codex/mobile-customer-release-stabilization-v1`.
+- Remote branch was verified through the same commit.
 - Android build worktree commit: `bd1759dff863ec8ea5dd90e546efe6de4faa9070`
 - `apps/mobile/src`, Mobile package/config, `apps/web`, and Mobile Experience source in the build worktree were verified equal to integrated source commit `b4edc14f`.
 
@@ -37,7 +37,7 @@ No broad source suite was run during this focused phase.
 - Version: `0.1.0` (`versionCode=1`)
 - Target SDK: 36
 - Architecture: `arm64-v8a`
-- APK SHA-256: `EC191702C11E9AD14AF20CD13C50188A7FAE26A8B2371E27127820EA2502ED7E`
+- Current focused APK SHA-256: `EF4C765B9EC161FE3C87784DD121258C8E150864B925119468FA2B79533EB663`
 - Device: Samsung Galaxy F22 (`SM-E225F`, Android 13, serial `RZ8RB02EZ6B`)
 - Package is non-debuggable; Android `run-as` is denied.
 - APK is signed with the repository debug certificate and is an internal RC only. It is not a customer-release artifact.
@@ -68,6 +68,16 @@ No broad source suite was run during this focused phase.
 4. Production Alert Detail exposed raw alert/camera identifiers because typed P0 Alert composition lacked canonical Topology camera enrichment. Mobile Experience now validates Alerts first, then additively composes canonical camera identity and human-readable labels. Source proof passes; runtime proof requires a controlled Mobile Experience candidate.
 
 ## Required proof still missing
+
+### Pukalakkatt focused RC evidence (2026-07-20)
+
+- Native login was completed manually and remained bound to `Pukalakkatt builders Edappally` across force-stop, relaunch, and repeated in-place RC upgrades.
+- Dashboard now device-proves `SYSTEM HEALTH: UNKNOWN` while the Recordings owner returns `recordings_unavailable` / `problem.detail.internalServerError`; it no longer claims `OPTIMAL` with incomplete owner data.
+- Analytics exposes Overview, Alerts, Cameras, and Occupancy and labels unavailable metrics as unavailable.
+- The current production Watchlist-match alerts have no still or clip, so they cannot satisfy private-media proof.
+- Puk Live previously reached decoded frames but lost its peer to a false `offscreen` decision and lost the ephemeral render handle when the virtualized card remounted. Focused source repairs now provide typed grid lifecycle/recovery, pin the sole eligible preview, retain the ephemeral handle in NativeApp memory across card remount, and never persist or log the handle.
+- On Galaxy F22 with APK `EF4C765B...EB663`, the Puk card remained `LIVE` after 50 seconds. The native RTC surface `live.camera.rtc.pukalakkatt-builders-edappally-stairs-cam-01` was present, telemetry reported `playing` and `remoteStreamAttached: true`, and the new peer had no offscreen close during the hold.
+- The camera display name remains owner-provided `test`; correcting that requires a normal Topology owner-data change, not a Mobile hardcoding.
 
 - Pukalakkatt manual login and equivalent Dashboard, Live, Alerts, LNPR, Analytics, Recordings, restoration, logout, and tenant-isolation journeys.
 - KGF/Puk bidirectional wrong-tenant resource/deep-link denial.
