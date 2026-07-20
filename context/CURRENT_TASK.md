@@ -1,5 +1,14 @@
 # Current Task
 
+## 2026-07-20 Customer release stabilization - Checkpoint 0
+
+- Release status is `NOT_READY` at source baseline `9cc566ca1c69b9bed3c717d678f1110bdd304b4d` on `codex/mobile-customer-release-stabilization-v1`.
+- Gate-0 inventory artifacts are `docs/mobile-v1/checkpoint-0-customer-release-stabilization.md`, `checkpoint-0-screen-component-matrix.csv` (46 rows), and `checkpoint-0-mobile-route-catalogue.csv` (46 routes).
+- Decisions: KEEP 1, FIX 40, HIDE 5. No further shared-contract implementation is authorized before this inventory checkpoint is handed off.
+- The two severity-card captions `Alerts in current scope` were removed; no replacement caption was added. No Web/backend/production change was made.
+- Focused native screen contracts pass 15/15 and diff whitespace validation passes. TypeScript is deferred because dependencies are absent in this new worktree.
+- Next implementation order: Watchlist durability/proof; Live stop telemetry/recovery; typed Mobile Experience contracts; alert media/navigation; camera semantics/detail; analytics/dashboard/fullscreen; unsupported-feature hiding; Web regression; KGF/Puk customer proof; release.
+
 ## 2026-07-19 HD_AI production closure at Helm revision 95
 
 - Authoritative checkout is E:\Quadbridge\Veyviz\Veyviz_mobile_app\veyviz-mobile-app-v1 on codex/mobile-execution-packs-v1; pushed source is 808939d5e0f738483c6db318b906514c7cc09ee9.

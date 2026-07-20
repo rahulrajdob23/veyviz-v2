@@ -172,13 +172,11 @@ export function AlertsScreen(props: AlertsScreenProps) {
                   >
                     <Text style={styles.muted}>{item.label}</Text>
                     <Text style={[styles.count, tone(item.severity)]}>{item.count ?? '—'}</Text>
-                    <Text style={styles.muted}>Alerts in current scope</Text>
                   </Pressable>
                 ) : (
                   <View key={item.severity} style={styles.countCard}>
                     <Text style={styles.muted}>{item.label}</Text>
                     <Text style={[styles.count, tone(item.severity)]}>{item.count ?? '—'}</Text>
-                    <Text style={styles.muted}>Alerts in current scope</Text>
                   </View>
                 ),
               )}
