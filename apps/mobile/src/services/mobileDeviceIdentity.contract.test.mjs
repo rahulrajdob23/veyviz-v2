@@ -29,9 +29,9 @@ function loadTypeScriptModule(sourcePath, cache = new Map()) {
 
   const localRequire = (specifier) => {
     if (!specifier.startsWith('.')) {
-      if (specifier === 'expo-auth-session') {
+      if (specifier === 'expo-crypto') {
         return {
-          generateHexStringAsync: async () => 'a'.repeat(64),
+          getRandomBytesAsync: async (size) => new Uint8Array(size).fill(0xaa),
         };
       }
       return nodeRequire(specifier);

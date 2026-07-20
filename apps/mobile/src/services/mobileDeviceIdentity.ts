@@ -12,7 +12,7 @@ export type MobileDeviceIdentityOptions = {
 const DEVICE_ID_KEY = 'veyviz.mobile.device-id.v1';
 
 declare const require: (specifier: string) => {
-  generateHexStringAsync(size: number): Promise<string>;
+  getRandomBytesAsync(size: number): Promise<Uint8Array>;
 };
 
 export async function getOrCreateMobileDeviceInfo(
@@ -39,8 +39,9 @@ async function createAndStoreDeviceId(options: MobileDeviceIdentityOptions) {
 }
 
 async function createExpoRandomDeviceId() {
-  const authSession = require('expo-auth-session');
-  return `mob_${await authSession.generateHexStringAsync(32)}`;
+  const crypto = require('expo-crypto');
+  const bytes = await crypto.getRandomBytesAsync(32);
+  return `mob_${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
 function normalizeDeviceId(value: string) {
