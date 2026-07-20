@@ -55,6 +55,25 @@ describe('watchlist closure decision and policy matrix', () => {
     ).toMatchObject({ decision: 'below_threshold', score: 0.413, appliedThreshold: 0.6 });
   });
 
+  it.each([
+    [0, 0, 'accepted'],
+    [0.6, 0.6, 'accepted'],
+    [1, 1, 'accepted'],
+    [0.599999, 0.6, 'below_threshold'],
+  ] as const)('decides normalized score %s against threshold %s', (score, threshold, decision) => {
+    expect(
+      decideWatchlistMatch({
+        tenantId: 'tenant-a',
+        alertId: `alert-${score}`,
+        watchlistPersonId: 'p1',
+        score,
+        threshold,
+        thresholdRevision: 'revision-1',
+        decidedAt: at,
+      }).decision,
+    ).toBe(decision);
+  });
+
   it('is indeterminate without historical threshold and rejects non-normalized scores', () => {
     expect(
       decideWatchlistMatch({
