@@ -1,0 +1,24 @@
+# Customer stabilization defect register
+
+Updated: 2026-07-20
+Verdict: `NOT_READY`
+
+| ID                            | Priority | Owner lane | Defect                                                                          | Required closure evidence                                                      | Status                    |
+| ----------------------------- | -------- | ---------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------- |
+| BASELINE-TOOLCHAIN-001        | P1       | 7          | Corepack absent; optional cpu-features compiler detection fails under Node 25   | Supported pinned Node/toolchain and reproducible frozen install                | Open                      |
+| BASELINE-MOBILE-RENDER-001    | P0       | 7/4        | Mobile `test:all` fails because configured render suite contains zero tests     | Real render tests for customer P0 screens; `test:all` passes without weakening | Open                      |
+| BASELINE-DOMAIN-BOUNDARY-001  | P1       | 7          | Domain boundary gate requires absent `.env.local.vm`                            | Non-secret fixture/configured operator environment and passing focused gate    | Open                      |
+| BASELINE-CONTRACT-CATALOG-001 | P0       | 0          | Internal command catalogue was stale; 273 commands expected                     | Canonical catalogue/inventory regenerated; `contracts:check` passes            | Closed in Wave A          |
+| BASELINE-TENANT-EVIDENCE-001  | P0       | 7          | Helm/Cloud Build evidence digests disagree for nine services                    | Source-backed evidence reconciliation and passing static gate                  | Open                      |
+| AUTH-001-PROOF                | P0       | 0/7        | Transitional native credential model lacks complete release evidence            | All AUTH-001 tenant/MFA/storage/rotation/restore/logout/negative controls pass | Open                      |
+| WATCHLIST-DURABILITY-001      | P0       | 1          | Watchlist match is best-effort RPC; failures are swallowed                      | Durable event, retry/outage recovery, tenant-negative and idempotency proof    | Open                      |
+| ALERT-OUTBOX-INVARIANT-001    | P0       | 1          | Alert save and outbox enqueue are non-atomic; retry does not heal missing row   | Idempotent retry heals missing workflow event exactly once                     | Open                      |
+| WATCHLIST-TENANT-001          | P0       | 1          | Direct person ID is not verified in the tenant and silent no-op is acknowledged | Fail-closed generic denial and same-tenant projection proof                    | Open                      |
+| LIVE-STOP-REASON-001          | P0       | 2          | Live sessions lack one safe reason-coded lifecycle                              | State machine and stop-reason timelines on focused tests and Galaxy RC         | Open                      |
+| MOBILE-CONTRACTS-001          | P0       | 0          | Mobile Experience/Native use generic owner parsing and field guessing           | Strict P0 DTO fixtures for complete/partial/empty/denied/unavailable           | In progress               |
+| ALERT-MEDIA-001               | P0       | 3          | Alert list/detail media and recording relationships are incomplete              | Private thumbnail/still/clip/cache/navigation and tenant-negative proof        | Open                      |
+| CAMERA-SEMANTICS-001          | P0       | 4          | Camera status/detail conflates missing diagnostics with degradation             | Typed independent health fields and customer Camera Detail proof               | Open                      |
+| NAV-COUNTERS-001              | P0       | 4          | Exact camera filters and total/recent/displayed counts are incomplete           | Typed intents and authoritative counter proof                                  | Open                      |
+| ANALYTICS-HIDE-001            | P0       | 5          | Unsupported analytics/settings/controls can be visible                          | Capability-backed supported sections and mandatory HIDE proof                  | Open                      |
+| WEB-SAFETY-001                | P0       | 6          | Shared changes require frozen Web regression and Watchlist freshness            | Focused backward-compatible Web tests and under-10-second refresh proof        | Open                      |
+| ANDROID-SIGNING-001           | P0       | 7          | No approved long-lived customer release signing channel                         | Approved signing identity and auditable certificate SHA-256                    | Blocked on operator input |

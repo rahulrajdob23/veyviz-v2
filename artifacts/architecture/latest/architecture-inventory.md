@@ -11,7 +11,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | Metric | Count |
 | --- | --- |
 | Services | 24 |
-| MessagePattern commands | 276 |
+| MessagePattern commands | 277 |
 | Gateway direct client.send commands | 58 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
 | Shared Mongo default findings | 4 |
@@ -54,7 +54,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | File | Command count |
 | --- | --- |
 | services/topology/src/domains/topology/topology.controller.ts | 40 |
-| services/mobile-experience/src/mobile-experience.controller.ts | 28 |
+| services/mobile-experience/src/mobile-experience.controller.ts | 29 |
 | services/iam/src/iam.controller.ts | 27 |
 | services/operations-ledger/src/operations-ledger-command.controller.ts | 24 |
 | services/alerts/src/domains/alerts/alerts.controller.ts | 23 |
@@ -229,6 +229,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | mobile.v1.alerts.acknowledge | services/mobile-experience/src/mobile-experience.controller.ts |
 | mobile.v1.alerts.detail | services/mobile-experience/src/mobile-experience.controller.ts |
 | mobile.v1.alerts.list | services/mobile-experience/src/mobile-experience.controller.ts |
+| mobile.v1.analytics | services/mobile-experience/src/mobile-experience.controller.ts |
 | mobile.v1.cameras.list | services/mobile-experience/src/mobile-experience.controller.ts |
 | mobile.v1.capability.authorize | services/mobile-experience/src/mobile-experience.controller.ts |
 | mobile.v1.dashboard | services/mobile-experience/src/mobile-experience.controller.ts |

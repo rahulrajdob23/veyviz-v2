@@ -50,3 +50,12 @@
   - credential broker endpoints and direct grants are disabled and removed;
   - logout/revocation and device-bound session tests pass;
   - the ASVS L2 matrix is independently evidenced with no exception concealed as a pass.
+
+## AUTH-001 - Transitional Native Credential Release Architecture
+
+- **Status:** conditionally approved for stabilization; release remains `NOT_READY` until the controls below are proven.
+- **Decision owner basis:** the Product Owner decision dated 2026-07-18 explicitly selected browser-free in-app username/password authentication and parked passkeys/MFA/ASVS-L2 attestation. This is one architecture, not simultaneous compliance with system-browser OIDC Authorization Code + PKCE.
+- **Boundary:** Native submits credentials once over TLS to the allowlisted API Gateway broker. Native is a public client and holds no client secret. Only API Gateway may hold the dedicated Keycloak confidential-client secret through its CSI-mounted file. Credentials must not be persisted, logged, placed in URLs, passed through ADB/shell, or exposed to WebView/browser code.
+- **Release proof required:** tenant binding; approved MFA behavior or an explicit Security-owned release rejection/limitation; encrypted OS-backed token storage; refresh-token rotation and replay rejection; session restoration; logout revocation and local purge; denied/offline/wrong-tenant fail-closed behavior; no embedded secret; audited tenant allowlist and rate limits; immediate kill-switch proof.
+- **Conflict resolution:** the earlier system-browser PKCE directive is not claimed as the active stabilization flow. If Identity/Security rejects this bounded exception or any required control fails, authentication becomes a P0 rework and the verdict remains `NOT_READY`.
+- **Expiration:** Product Security review by 2026-10-31 or sooner on threat-model/Keycloak change. Long-term exit is in-app passkeys plus proven MFA and removal of the credential broker/direct grant.

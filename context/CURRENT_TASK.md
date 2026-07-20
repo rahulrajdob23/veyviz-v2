@@ -1,5 +1,17 @@
 # Current Task
 
+## 2026-07-20 Customer stabilization Checkback 1 contract lock
+
+- Controlling execution pack: `veyviz_customer_release_stabilization_parallel_execution_pack_v1_1.md`; release verdict remains `NOT_READY`.
+- Branch started from Checkpoint commit `cc2754d35a0392cf1e25a8a6e5929771370b4f85`.
+- Wave-A element ledger has 53 unique acceptance IDs, corrected Camera Detail mapping, and explicit request/response/owner/capability/permission/identity/failure/test/decision fields.
+- `AUTH-001` conditionally retains the Product Owner-selected native credential broker; it does not claim browser-PKCE or ASVS-L2 compliance and still requires all listed release proofs.
+- Strict additive `mobile.v1.p0` schemas freeze the 12 P0 DTOs. Focused contract fixtures pass 4/4; Mobile Experience focused tests pass 49/49 and build passes.
+- Baseline: Mobile typecheck passes; Mobile contracts 319/319; Mobile render gate fails because zero render tests exist. Mobile Experience 87/87, API Gateway 616/616, Alerts 164/164, Watchlist 32/32; their builds pass.
+- `contracts:check` now passes after canonical catalogue/inventory regeneration. Domain boundary remains blocked by absent `.env.local.vm`; tenant evidence gate remains failed on nine pre-existing digest mismatches.
+- Galaxy F22 is ADB-authorized (SM-E225F, Android 13). Installed 0.1.0 is not attributable to this source and is not RC proof. No APK install or production mutation occurred.
+- Wave B may proceed only through exclusive lanes with focused tests: Watchlist, Live, Alert media, Native shell, Analytics/utilities, Web safety, QA evidence.
+
 ## 2026-07-20 Customer release stabilization - Checkpoint 0
 
 - Release status is `NOT_READY` at source baseline `9cc566ca1c69b9bed3c717d678f1110bdd304b4d` on `codex/mobile-customer-release-stabilization-v1`.

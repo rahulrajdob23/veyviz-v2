@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-17T20:53:11.514Z",
+  "generatedAt": "2026-07-20T10:27:48.521Z",
   "services": [
     {
       "id": "alerts",
@@ -758,6 +758,10 @@
     {
       "file": "services/mobile-experience/src/mobile-experience.controller.ts",
       "command": "mobile.v1.alerts.list"
+    },
+    {
+      "file": "services/mobile-experience/src/mobile-experience.controller.ts",
+      "command": "mobile.v1.analytics"
     },
     {
       "file": "services/mobile-experience/src/mobile-experience.controller.ts",
