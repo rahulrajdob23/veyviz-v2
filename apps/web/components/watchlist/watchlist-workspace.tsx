@@ -435,7 +435,7 @@ export default function WatchlistWorkspace() {
     if (!watchlistReadable || typeof window === 'undefined') return;
 
     let cancelled = false;
-    let refreshTimer: ReturnType<typeof window.setTimeout> | undefined;
+    let refreshTimer: number | undefined;
     const schedule = () => {
       if (cancelled) return;
       if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
