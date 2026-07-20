@@ -261,6 +261,7 @@ export const INTERNAL_COMMANDS = [
   'topology.iam-camera-references.list',
   'topology.sync.changes',
   'topology.sync.snapshot',
+  'watchlist.alert_match_ids',
   'watchlist.changes',
   'watchlist.create',
   'watchlist.delete',
@@ -2206,6 +2207,13 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [
       'services/api-gateway/src/api/topology/topology-sync.service.ts',
     ],
+  },
+  {
+    command: 'watchlist.alert_match_ids',
+    handlers: [
+      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
+    ],
+    gatewaySenders: [],
   },
   {
     command: 'watchlist.changes',

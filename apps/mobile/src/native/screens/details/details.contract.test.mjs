@@ -37,12 +37,11 @@ test('detail state UI exposes retry, access, offline, and error semantics', asyn
   assert.match(source, /accessibilityLiveRegion="polite"/);
 });
 
-test('camera detail exposes working diagnostics, alert cross-links, and pressable recent alerts', async () => {
+test('camera detail hides diagnostics and exposes exact alert and recording links', async () => {
   const source = await read('CameraDetailScreen.tsx');
-  assert.match(source, /onDiagnostics \? 'Diagnostics' : 'Diagnostics \(Unavailable\)'/);
-  assert.match(source, /onPress=\{onDiagnostics\}/);
-  assert.match(source, /onViewAlerts \? 'Alerts' : 'Alerts \(Unavailable\)'/);
-  assert.match(source, /onPress=\{onViewAlerts\}/);
+  assert.doesNotMatch(source, /onDiagnostics|Diagnostics \(Unavailable\)|label="Diagnostics"/);
+  assert.match(source, /onViewAlerts \? <ActionButton label="Alerts"/);
+  assert.match(source, /onViewRecordings \? <ActionButton label="Recordings"/);
   assert.match(source, /onRecentAlertPress\?\.\(alert\.id\)/);
   assert.match(source, /accessibilityRole="button"/);
   assert.match(source, /No recent alerts in the current authorized camera scope/);

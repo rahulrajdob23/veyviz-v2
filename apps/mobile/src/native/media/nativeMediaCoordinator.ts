@@ -1,4 +1,4 @@
-﻿import { getRandomValues } from 'expo-crypto';
+import { getRandomValues } from 'expo-crypto';
 
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import {

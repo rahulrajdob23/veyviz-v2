@@ -1,4 +1,4 @@
-﻿import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
+import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
 import type {
   MobileIceServer,
   NativeRemoteMediaStream,

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { MaterialIcon, VeyvizText } from '../components';

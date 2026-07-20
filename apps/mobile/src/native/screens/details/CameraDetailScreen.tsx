@@ -1,4 +1,4 @@
-﻿import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ActionButton, MaterialIcon, VeyvizText } from '../../components';
 import { borders, colors, dimensions, radii, spacing } from '../../theme';

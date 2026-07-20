@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-20T10:27:48.521Z",
+  "generatedAt": "2026-07-20T11:12:48.762Z",
   "services": [
     {
       "id": "alerts",
@@ -1218,6 +1218,10 @@
     {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "topology.sync.snapshot"
+    },
+    {
+      "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "command": "watchlist.alert_match_ids"
     },
     {
       "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",

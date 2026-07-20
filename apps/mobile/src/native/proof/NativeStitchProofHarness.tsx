@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, LogBox, Pressable, StyleSheet, View } from 'react-native';
 
 import { OperationalFilterSheet, ConfirmationDialog, VeyvizText } from '../components';

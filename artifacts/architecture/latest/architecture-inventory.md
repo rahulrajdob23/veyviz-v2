@@ -11,7 +11,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | Metric | Count |
 | --- | --- |
 | Services | 24 |
-| MessagePattern commands | 277 |
+| MessagePattern commands | 278 |
 | Gateway direct client.send commands | 58 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
 | Shared Mongo default findings | 4 |
@@ -62,7 +62,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/analytics/src/domains/lpr/lpr.controller.ts | 17 |
 | services/reports/src/domains/reports/reports.controller.ts | 15 |
 | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts | 13 |
-| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 12 |
+| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 13 |
 | services/lpr/src/domains/lpr-write.controller.ts | 8 |
 | services/recordings/src/domains/recording-exports/recording-exports.controller.ts | 8 |
 | services/lpr/src/domains/lpr-read.controller.ts | 7 |
@@ -344,6 +344,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | topology.iam-camera-references.list | services/topology/src/domains/topology/topology.controller.ts |
 | topology.sync.changes | services/topology/src/domains/topology/topology.controller.ts |
 | topology.sync.snapshot | services/topology/src/domains/topology/topology.controller.ts |
+| watchlist.alert_match_ids | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.changes | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.create | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.delete | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
