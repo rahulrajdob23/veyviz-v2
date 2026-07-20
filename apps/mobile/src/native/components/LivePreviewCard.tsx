@@ -27,6 +27,18 @@ export interface LivePreviewCardProps {
   ) => Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
   readonly onStopStreamPreview?: (camera: LiveCamera) => Promise<void> | void;
   readonly previewMode?: LivePreviewMode;
+  readonly playbackEvent?: {
+    readonly state:
+      | 'requesting'
+      | 'connecting'
+      | 'playing'
+      | 'recovering'
+      | 'paused'
+      | 'offline'
+      | 'unavailable'
+      | 'idle';
+    readonly reason?: string;
+  };
 }
 
 export type LivePreviewMode = 'live' | 'data-saver' | 'off';
@@ -171,19 +183,25 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
       ? 'MOTION ALERT'
       : degraded
         ? 'DEGRADED'
-        : streamUrl && streamState.status === 'live'
-          ? 'LIVE'
-          : preview.status === 'live'
-            ? 'PREVIEW'
-            : stale
-              ? 'STALE'
-              : unavailable
-                ? 'UNAVAILABLE'
-                : previewOff
-                  ? 'PREVIEW OFF'
-                  : previewPaused
-                    ? 'PAUSED'
-                    : 'CONNECTING';
+        : props.playbackEvent?.state === 'recovering'
+          ? 'RECOVERING'
+          : props.playbackEvent?.state === 'unavailable'
+            ? 'UNAVAILABLE'
+            : props.playbackEvent?.state === 'offline'
+              ? 'OFFLINE'
+              : streamUrl && streamState.status === 'live'
+                ? 'LIVE'
+                : preview.status === 'live'
+                  ? 'PREVIEW'
+                  : stale
+                    ? 'STALE'
+                    : unavailable
+                      ? 'UNAVAILABLE'
+                      : previewOff
+                        ? 'PREVIEW OFF'
+                        : previewPaused
+                          ? 'PAUSED'
+                          : 'CONNECTING';
   const statusTone =
     offline || unavailable
       ? 'critical'
@@ -199,17 +217,21 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
 
   const emptyMessage = offline
     ? 'Camera offline'
-    : unavailable
-      ? missingTransportIdentity
-        ? 'Authorized stream identity is unavailable.'
-        : streamState.message || 'Live preview is unavailable.'
-      : previewOff
-        ? 'Previews are disabled.'
-        : previewPaused
-          ? 'Preview paused outside the visible grid.'
-          : slow
-            ? 'Live is taking longer than expected. We will keep trying.'
-            : undefined;
+    : props.playbackEvent?.state === 'recovering'
+      ? playbackReason(props.playbackEvent.reason, 'Reconnecting to this camera.')
+      : props.playbackEvent?.state === 'unavailable' || props.playbackEvent?.state === 'offline'
+        ? playbackReason(props.playbackEvent.reason, 'Live preview is unavailable.')
+        : unavailable
+          ? missingTransportIdentity
+            ? 'Authorized stream identity is unavailable.'
+            : streamState.message || 'Live preview is unavailable.'
+          : previewOff
+            ? 'Previews are disabled.'
+            : previewPaused
+              ? 'Preview paused outside the visible grid.'
+              : slow
+                ? 'Live is taking longer than expected. We will keep trying.'
+                : undefined;
   const measuredCardStyle = props.cardWidth
     ? {
         minHeight: props.cardWidth * (9 / 16) + dimensions.minimumTouchTarget,
@@ -324,6 +346,14 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
       ) : null}
     </View>
   );
+}
+
+function playbackReason(reason: string | undefined, fallback: string) {
+  if (!reason) return fallback;
+  return reason
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
 }
 
 function resolveNativeRtcView() {

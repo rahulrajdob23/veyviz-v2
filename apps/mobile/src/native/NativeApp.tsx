@@ -113,6 +113,7 @@ import {
   createNativeMediaCoordinator,
   type NativeMediaActionState,
   type NativeMediaCoordinator,
+  type NativeLiveGridPlaybackEvent,
 } from './media';
 import type { PrivateRecordingVideoSource } from '../services/mobileRecordingPlaybackRuntime';
 import {
@@ -544,6 +545,9 @@ export function NativeApp() {
   const liveRecoveryAttemptsRef = useRef(0);
   const pausedLiveSurfaceRef = useRef<ActiveLiveSurface | null>(null);
   const liveGridPoolRef = useRef<NativeLiveGridPlaybackPool | null>(null);
+  const [liveGridPlaybackEvents, setLiveGridPlaybackEvents] = useState<
+    Readonly<Record<string, NativeLiveGridPlaybackEvent>>
+  >({});
   const evidenceRef = useRef<ReturnType<typeof createExpoAlertEvidenceRuntimeFromEnv> | null>(null);
   const exportPollingRef = useRef(false);
   const exportRequestRef = useRef(0);
@@ -692,6 +696,19 @@ export function NativeApp() {
       api: dependencies.api,
       sessions: dependencies.sessions,
       maxSessions: 6,
+      onEvent: (event) => {
+        setLiveGridPlaybackEvents((current) => ({ ...current, [event.cameraResourceId]: event }));
+        console.info('mobile_live_grid_state', {
+          cameraResourceId: event.cameraResourceId,
+          state: event.state,
+          previousState: event.previousState,
+          reason: event.reason,
+          stage: event.stage,
+          attempt: event.attempt,
+          elapsedMs: event.elapsedMs,
+          timestamp: event.timestamp,
+        });
+      },
     });
   }
   const liveGridPool = liveGridPoolRef.current;
@@ -4067,6 +4084,7 @@ export function NativeApp() {
     onStartLiveGridPreview: startLiveGridPreview,
     onStopLiveGridPreview: stopLiveGridPreview,
     livePreviewEnabled: appIsActive && !remoteStreamUrl,
+    liveGridPlaybackEvents,
     livePreviewMode,
     onLivePreviewModeChange: setLivePreviewMode,
     onOpenAnalytics: (section: AnalyticsSection = 'Overview') => {
@@ -4468,6 +4486,7 @@ function renderTab(input: {
   ) => Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
   onStopLiveGridPreview: (camera: LiveCamera) => Promise<void> | void;
   livePreviewEnabled: boolean;
+  liveGridPlaybackEvents: Readonly<Record<string, NativeLiveGridPlaybackEvent>>;
   livePreviewMode: LivePreviewMode;
   onLivePreviewModeChange: (mode: LivePreviewMode) => void;
   onOpenAnalytics: (section?: AnalyticsSection) => void;
@@ -4511,6 +4530,7 @@ function renderTab(input: {
         onStopStreamPreview={input.onStopLiveGridPreview}
         onTabPress={tabPress}
         previewEnabled={input.livePreviewEnabled}
+        playbackEvents={input.liveGridPlaybackEvents}
         previewMode={input.livePreviewMode}
         onPreviewModeChange={input.onLivePreviewModeChange}
         scopeLabel={input.scopeLabel}

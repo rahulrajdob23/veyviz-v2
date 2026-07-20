@@ -44,6 +44,17 @@ test('live camera status is independent from preview availability', async () => 
   assert.match(pool, /cameraId/);
   assert.match(pool, /createReactNativeWebRtcVideoAdapter/);
   assert.match(pool, /Promise\.allSettled/);
+  assert.match(source, /playbackEvent={props\.playbackEvents\?\.\[camera\.id\]}/);
+  assert.match(card, /props\.playbackEvent\?\.state === 'recovering'[\s\S]*'RECOVERING'/);
+  assert.match(card, /props\.playbackEvent\?\.state === 'unavailable'[\s\S]*'UNAVAILABLE'/);
+  assert.match(card, /streamUrl && streamState\.status === 'live'[\s\S]*'LIVE'/);
+  assert.match(card, /playbackReason\(props\.playbackEvent\.reason/);
+  assert.match(card, /: 'CONNECTING'/);
+  const playbackEventContract =
+    card.match(/readonly playbackEvent\?: \{[\s\S]*?\n  \};/)?.[0] ?? '';
+  assert.ok(playbackEventContract);
+  assert.doesNotMatch(playbackEventContract, /streamToken|whepEndpoint|sdp|bearer/i);
+
   assert.doesNotMatch(card, /!preview\.imageUri[^\n]+offline/);
 });
 
@@ -58,16 +69,16 @@ test('dashboard and operational counts describe complete active scope', async ()
   assert.match(app, /snapshotTotal > data\.cameras\.length/);
   assert.match(app, /systemHealthLabel = !healthComplete/);
   assert.match(app, /cameraStatus\(camera\) === 'live'/);
-  assert.match(
-    app,
-    /feedCount: cameraDataKnown \? \(numberField\(dashboardCameras, 'total'\)/,
-  );
+  assert.match(app, /feedCount: cameraDataKnown\s*\? \(numberField\(dashboardCameras, 'total'\)/);
   assert.match(app, /activeAlerts\.slice\(0, 5\)/);
   assert.match(app, /\.filter\(isActiveAlert\)/);
   assert.match(app, /vehicle events loaded/);
   assert.match(app, /mergeCanonicalRows/);
   assert.match(dashboard, /VIEW ALL \(\{props\.feedCount\}\)/);
-  assert.match(dashboard, /SHOWING \{Math\.min\(2, props\.feeds\.length\)\} OF \{props\.feedCount\}/);
+  assert.match(
+    dashboard,
+    /SHOWING \{Math\.min\(2, props\.feeds\.length\)\} OF \{props\.feedCount\}/,
+  );
   assert.match(dashboard, /props\.incidentCount/);
   assert.match(dashboard, /<DashboardRtcView/);
   assert.match(dashboard, /onStartFeedPreview/);

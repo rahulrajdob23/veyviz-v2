@@ -64,6 +64,23 @@ export interface LiveScreenProps {
   readonly previewMode?: LivePreviewMode;
   readonly onPreviewModeChange?: (mode: LivePreviewMode) => void;
   readonly previewEnabled?: boolean;
+  readonly playbackEvents?: Readonly<
+    Record<
+      string,
+      {
+        readonly state:
+          | 'requesting'
+          | 'connecting'
+          | 'playing'
+          | 'recovering'
+          | 'paused'
+          | 'offline'
+          | 'unavailable'
+          | 'idle';
+        readonly reason?: string;
+      }
+    >
+  >;
 }
 
 type CameraRow = LiveCamera | readonly LiveCamera[];
@@ -289,6 +306,7 @@ export function LiveScreen(props: LiveScreenProps) {
                   onRetry={props.onRetryCamera}
                   onStartStreamPreview={props.onStartStreamPreview}
                   onStopStreamPreview={props.onStopStreamPreview}
+                  playbackEvent={props.playbackEvents?.[camera.id]}
                   previewMode={previewMode}
                 />
               ))}
