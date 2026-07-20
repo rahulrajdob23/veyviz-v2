@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import type { MobileApiResult } from '../../services/mobileApiClient';
@@ -86,6 +86,27 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
   const previewMode = props.previewMode ?? 'live';
   const streamPreviewActive =
     props.activePreview && previewMode === 'live' && !offline && Boolean(props.camera.agentId);
+  const mountedRef = useRef(false);
+  const streamPreviewActiveRef = useRef(streamPreviewActive);
+  const cameraResourceIdRef = useRef(props.camera.id);
+  streamPreviewActiveRef.current = streamPreviewActive;
+  cameraResourceIdRef.current = props.camera.id;
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      streamPreviewActiveRef.current = false;
+    };
+  }, []);
+  const acceptRemoteStream = useCallback((next: string | undefined) => {
+    if (!mountedRef.current || !streamPreviewActiveRef.current) return;
+    setStreamUrl(next);
+    setStreamState({ status: next ? 'live' : 'connecting' });
+    console.info('mobile_live_grid_remote_stream_attachment', {
+      cameraResourceId: cameraResourceIdRef.current,
+      remoteStreamAttached: Boolean(next),
+    });
+  }, []);
   // Do not negotiate the image socket and WHEP at the same time. The image
   // transport is the data-saver path and the bounded fallback after WHEP fails.
   const imagePreviewActive =
@@ -133,15 +154,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     let active = true;
     setStreamState({ status: 'connecting' });
     void props
-      .onStartStreamPreview(props.camera, (next) => {
-        if (!active) return;
-        setStreamUrl(next);
-        setStreamState({ status: next ? 'live' : 'connecting' });
-        console.info('mobile_live_grid_remote_stream_attachment', {
-          cameraResourceId: props.camera.id,
-          remoteStreamAttached: Boolean(next),
-        });
-      })
+      .onStartStreamPreview(props.camera, acceptRemoteStream)
       .then((result) => {
         if (!active) return;
         if (result.ok) {
@@ -178,6 +191,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     props.camera.cameraId,
     props.camera.id,
     props.onStartStreamPreview,
+    acceptRemoteStream,
     props.onStopStreamPreview,
     streamPreviewActive,
   ]);

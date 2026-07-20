@@ -154,3 +154,76 @@ it('attaches the retained RTC handle and shows LIVE before start resolves', asyn
   );
   expect(result.getByText('LIVE')).toBeTruthy();
 });
+
+it('accepts a retained callback only when the latest card state is active and mounted', async () => {
+  const callbacks: Array<(streamUrl: string | undefined) => void> = [];
+  const onStartStreamPreview = jest.fn(
+    (_camera, onRemoteStreamUrl: (streamUrl: string | undefined) => void) =>
+      new Promise<never>(() => {
+        callbacks.push(onRemoteStreamUrl);
+      }),
+  );
+  const telemetry = jest.spyOn(console, 'info').mockImplementation(() => undefined);
+  const zones = [
+    {
+      cameras: [
+        {
+          agentId: 'agent-1',
+          cameraId: 'cam-1',
+          id: 'resource-1',
+          label: 'Lobby Camera',
+          status: 'live' as const,
+        },
+      ],
+      id: 'zone-1',
+      statusLabel: '1 ONLINE',
+      title: 'Lobby',
+    },
+  ];
+  const result = render(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={onStartStreamPreview}
+      previewMode="live"
+      scopeLabel="Test site"
+      zones={zones}
+    />,
+  );
+  await act(async () => {});
+  const retained = callbacks[0];
+  expect(retained).toBeDefined();
+
+  result.rerender(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={onStartStreamPreview}
+      previewMode="off"
+      scopeLabel="Test site"
+      zones={zones}
+    />,
+  );
+  await act(async () => retained('must-be-ignored-while-offscreen'));
+  expect(result.queryByTestId('live.camera.rtc.resource-1')).toBeNull();
+  expect(telemetry).not.toHaveBeenCalled();
+
+  result.rerender(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={onStartStreamPreview}
+      previewMode="live"
+      scopeLabel="Test site"
+      zones={zones}
+    />,
+  );
+  await act(async () => retained('retained-native-stream-handle'));
+  expect(result.getByTestId('live.camera.rtc.resource-1').props.streamURL).toBe(
+    'retained-native-stream-handle',
+  );
+  expect(result.getByText('LIVE')).toBeTruthy();
+  expect(telemetry).toHaveBeenCalledTimes(1);
+
+  result.unmount();
+  retained('must-be-ignored-after-unmount');
+  expect(telemetry).toHaveBeenCalledTimes(1);
+  telemetry.mockRestore();
+});
