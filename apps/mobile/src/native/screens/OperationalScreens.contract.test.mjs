@@ -93,10 +93,9 @@ test('dashboard and operational counts describe complete active scope', async ()
   assert.match(app, /vehicle events loaded/);
   assert.match(app, /mergeCanonicalRows/);
   assert.match(dashboard, /VIEW ALL \(\{props\.feedCount\}\)/);
-  assert.match(
-    dashboard,
-    /SHOWING \{Math\.min\(2, props\.feeds\.length\)\} OF \{props\.feedCount\}/,
-  );
+  assert.match(dashboard, /dashboardCountPresentation\(\{ total: props\.feedCount, returned: props\.feedReturnedCount/);
+  assert.match(dashboard, /feedCounts\.label\.toUpperCase\(\)/);
+  assert.match(dashboard, /incidentCounts\.label\.toUpperCase\(\)/);
   assert.match(dashboard, /props\.incidentCount/);
   assert.match(dashboard, /<DashboardRtcView/);
   assert.match(dashboard, /onStartFeedPreview/);

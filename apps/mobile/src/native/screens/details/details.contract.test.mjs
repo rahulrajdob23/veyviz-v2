@@ -46,6 +46,8 @@ test('camera detail hides diagnostics and exposes exact alert and recording link
   assert.match(source, /accessibilityRole="button"/);
   assert.match(source, /No recent alerts in the current authorized camera scope/);
   assert.doesNotMatch(source, /label="Refresh status"/);
+  assert.match(source, /topologyDisplayLocation/);
+  assert.match(source, /Camera location \$\{locationLabel\}/);
 });
 
 test('LNPR detail distinguishes standard visits from critical triage without inert controls', async () => {

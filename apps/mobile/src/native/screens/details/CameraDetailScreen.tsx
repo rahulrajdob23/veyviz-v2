@@ -8,6 +8,7 @@ import {
   DetailSection,
 } from './DetailPrimitives';
 import type { DetailField, DetailViewState } from './types';
+import { topologyDisplayLocation } from '../../presenters/cameraNavigationPresentation';
 
 export interface CameraDetailModel {
   readonly id: string;
@@ -50,6 +51,7 @@ export function CameraDetailScreen({
 }: CameraDetailScreenProps) {
   const resolvedState: DetailViewState =
     state.status === 'ready' && !camera ? { status: 'empty' } : state;
+  const locationLabel = camera?.location.trim() || topologyDisplayLocation({});
   const tone =
     camera?.status === 'online'
       ? 'success'
@@ -72,7 +74,7 @@ export function CameraDetailScreen({
     >
       {camera ? (
         <>
-          <View accessibilityLabel={`Camera location ${camera.location}`} style={styles.breadcrumb}>
+          <View accessibilityLabel={`Camera location ${locationLabel}`} style={styles.breadcrumb}>
             <MaterialIcon name="domain" size={20} tone="primary" />
             <VeyvizText color="primary" numberOfLines={2} variant="monoLabelSm">
               {camera.location.replace(/\s*\/\s*/g, '  â€º  ')}

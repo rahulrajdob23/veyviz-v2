@@ -12,6 +12,7 @@ import {
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import { MaterialIcon, OperatorHeader } from '../components';
 import { colors, dimensions, radii } from '../theme';
+import { dashboardCountPresentation } from '../presenters/cameraNavigationPresentation';
 
 export type DashboardTab = 'Live' | 'Alerts' | 'Dashboard' | 'LNPR' | 'Recordings';
 
@@ -241,6 +242,8 @@ export function DashboardScreen(props: DashboardScreenProps) {
   const compact = width < 350 || fontScale >= 1.5;
   const metricsWrap = dashboardMetricsShouldWrap(width, fontScale, props.metrics.length);
   const metricsStack = fontScale >= 1.5;
+  const feedCounts = dashboardCountPresentation({ total: props.feedCount, returned: props.feedReturnedCount, displayed: Math.min(2, props.feeds.length), noun: 'feeds' });
+  const incidentCounts = dashboardCountPresentation({ total: props.incidentCount, returned: props.incidents.length, displayed: Math.min(2, props.incidents.length), noun: 'incidents' });
   const sections: readonly string[] = [
     'critical',
     'metrics',
@@ -382,7 +385,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
                 </View>
               </Pressable>
             ) : (
-              <Text style={styles.muted}>SHOWING {Math.min(2, props.feeds.length)} OF {props.feedCount}</Text>
+              <Text style={styles.muted}>{feedCounts.label.toUpperCase()}</Text>
             )}
           </View>
           <View style={[styles.feedRow, compact && styles.stackColumn]}>
@@ -408,7 +411,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
               <MaterialIcon name="list-alt" size={22} tone="onSurfaceVariant" />
               <Text style={styles.panelTitle}>ACTIVE INCIDENTS</Text>
             </View>
-            <Text style={styles.counter}>SHOWING {Math.min(2, props.incidents.length)} OF {props.incidentCount} OPEN</Text>
+            <Text style={styles.counter}>{incidentCounts.label.toUpperCase()}</Text>
           </View>
           {props.incidents.slice(0, 2).map((incident) => (
             <Pressable
