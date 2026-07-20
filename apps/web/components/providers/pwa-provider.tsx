@@ -9,6 +9,10 @@ import {
   getReportRecipientsQueueCount,
 } from '@/lib/pwa/report-recipients';
 import { flushPolygonsQueue, getPolygonsQueueCount } from '@/lib/pwa/polygons';
+import {
+  resolvePwaInstallAvailability,
+  type PwaInstallAvailability,
+} from '@/lib/pwa/install-state';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -19,7 +23,7 @@ type PwaContextValue = {
   canInstall: boolean;
   installApp: () => Promise<boolean>;
   isInstalled: boolean;
-  installAvailability: 'prompt' | 'browser-menu' | 'unavailable' | 'installed';
+  installAvailability: PwaInstallAvailability;
   isOnline: boolean;
   queueCount: number;
   refreshQueueState: () => Promise<void>;
@@ -234,13 +238,11 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
         canInstall: Boolean(deferredInstallPrompt) && !isInstalled,
         installApp,
         isInstalled,
-        installAvailability: isInstalled
-          ? 'installed'
-          : deferredInstallPrompt
-            ? 'prompt'
-            : browserInstallSupported
-              ? 'browser-menu'
-              : 'unavailable',
+        installAvailability: resolvePwaInstallAvailability({
+          isInstalled,
+          hasDeferredPrompt: Boolean(deferredInstallPrompt),
+          browserInstallSupported,
+        }),
         isOnline,
         queueCount,
         refreshQueueState,

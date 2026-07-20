@@ -5,11 +5,11 @@ const webRoot = path.resolve(__dirname, '..');
 const read = (relativePath: string) => fs.readFileSync(path.join(webRoot, relativePath), 'utf8');
 
 describe('customer stabilization Web lane contracts', () => {
-  it('refreshes Watchlist only while visible and online within ten seconds', () => {
+  it('wires visible and online Watchlist refresh through the tested controller', () => {
     const source = read('components/watchlist/watchlist-workspace.tsx');
-    expect(source).toContain("document.visibilityState !== 'visible'");
-    expect(source).toContain('!window.navigator.onLine');
-    expect(source).toContain('8_000');
+    expect(source).toContain("document.visibilityState === 'visible'");
+    expect(source).toContain('window.navigator.onLine');
+    expect(source).toContain('startWatchlistVisibleRefresh');
     expect(source).toContain("document.addEventListener('visibilitychange'");
   });
 
@@ -21,9 +21,13 @@ describe('customer stabilization Web lane contracts', () => {
     expect(entry).toContain("installAvailability === 'browser-menu'");
     expect(entry).toContain("installAvailability === 'unavailable'");
     expect(entry).toContain('updateAvailable');
+    const provider = read('components/providers/pwa-provider.tsx');
+    expect(provider).toContain("window.addEventListener('beforeinstallprompt'");
+    expect(provider).toContain("window.addEventListener('appinstalled'");
+    expect(provider).toContain('resolvePwaInstallAvailability');
   });
 
-  it('does not turn camera registry denial into empty inventory and verifies HD_AI readback', () => {
+  it('does not turn camera registry denial into empty inventory and uses tested state/readback helpers', () => {
     const hook = read('hooks/use-mock-data.ts');
     const registry = hook.slice(
       hook.indexOf('const fetchRegistry'),
@@ -31,8 +35,9 @@ describe('customer stabilization Web lane contracts', () => {
     );
     expect(registry).not.toContain('status === 403');
     const inventory = read('app/[locale]/inventory/page.tsx');
-    expect(inventory).toContain("fetch('/web-api/cameras/registry', { cache: 'no-store' })");
-    expect(inventory).toContain('readCameraStreamPolicy');
+    expect(inventory).toContain('updateCameraAiHdPolicy');
+    expect(inventory).toContain('resolveCameraInventoryPresentationState');
     expect(inventory).toContain('{copy.cameras.unavailable} {camerasError}');
+    expect(inventory).toContain('camera.streamPolicy?.aiHdEnabled === true');
   });
 });

@@ -68,6 +68,7 @@ import type {
   WatchlistPerson,
   WatchlistRiskLevel,
 } from '@veyviz/shared';
+import { startWatchlistVisibleRefresh } from '@/lib/watchlist-visible-refresh';
 
 type WatchlistAlertPolicyResponse = {
   data?: WatchlistAlertPolicy;
@@ -433,40 +434,23 @@ export default function WatchlistWorkspace() {
 
   React.useEffect(() => {
     if (!watchlistReadable || typeof window === 'undefined') return;
-
-    let cancelled = false;
-    let refreshTimer: number | undefined;
-    const schedule = () => {
-      if (cancelled) return;
-      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => void refreshVisibleWatchlist(), 8_000);
-    };
-    const refreshVisibleWatchlist = async () => {
-      if (cancelled || document.visibilityState !== 'visible' || !window.navigator.onLine) {
-        schedule();
-        return;
-      }
-      try {
-        await refetch();
-      } finally {
-        schedule();
-      }
-    };
-    const handleVisibilityOrOnline = () => {
-      if (document.visibilityState === 'visible' && window.navigator.onLine) {
-        void refreshVisibleWatchlist();
-      }
-    };
-
-    schedule();
-    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
-    window.addEventListener('online', handleVisibilityOrOnline);
-    return () => {
-      cancelled = true;
-      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
-      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
-      window.removeEventListener('online', handleVisibilityOrOnline);
-    };
+    return startWatchlistVisibleRefresh({
+      refresh: refetch,
+      environment: {
+        isVisible: () => document.visibilityState === 'visible',
+        isOnline: () => window.navigator.onLine,
+        schedule: (callback, delayMs) => window.setTimeout(callback, delayMs),
+        cancel: (timer) => window.clearTimeout(timer),
+        subscribeVisibility: (callback) => {
+          document.addEventListener('visibilitychange', callback);
+          return () => document.removeEventListener('visibilitychange', callback);
+        },
+        subscribeOnline: (callback) => {
+          window.addEventListener('online', callback);
+          return () => window.removeEventListener('online', callback);
+        },
+      },
+    });
   }, [refetch, watchlistReadable]);
   React.useEffect(() => {
     const requestedPersonId = searchParams?.get('personId')?.trim();

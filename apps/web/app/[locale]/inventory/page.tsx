@@ -73,7 +73,10 @@ import {
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
-import { readCameraStreamPolicy } from '@/lib/camera-stream-policy';
+import {
+  resolveCameraInventoryPresentationState,
+  updateCameraAiHdPolicy,
+} from '@/lib/camera-stream-policy';
 
 const agentSchema = z.object({
   name: z.string().min(2),
@@ -226,8 +229,11 @@ function AuthorizedInventoryPage({
 
   const [agents, setAgents] = useState<InventoryAgent[]>([]);
   const [cameras, setCameras] = useState<InventoryCamera[]>([]);
-  const camerasStale =
-    Boolean(camerasError) && camerasError?.startsWith('Showing the last synchronized');
+  const cameraPresentationState = resolveCameraInventoryPresentationState({
+    loading: camerasLoading,
+    error: camerasError,
+    count: cameras.length,
+  });
 
   useEffect(() => {
     setAgents(initialAgents);
@@ -511,25 +517,11 @@ function AuthorizedInventoryPage({
       ),
     );
     try {
-      const response = await fetch(
-        `/web-api/cameras/${encodeURIComponent(camera.id)}/stream-policy`,
-        {
-          method: 'PATCH',
-          headers: jsonHeaders,
-          body: JSON.stringify({ aiHdEnabled: enabled }),
-        },
-      );
-      if (!response.ok) {
-        throw new Error(`Failed to update stream policy (${response.status})`);
-      }
-      const registryResponse = await fetch('/web-api/cameras/registry', { cache: 'no-store' });
-      if (!registryResponse.ok) {
-        throw new Error(`Stream policy readback failed (${registryResponse.status})`);
-      }
-      const readback = readCameraStreamPolicy(await registryResponse.json(), camera.id);
-      if (!readback || readback.aiHdEnabled !== enabled) {
-        throw new Error('Stream policy readback did not confirm the requested value');
-      }
+      const readback = await updateCameraAiHdPolicy({
+        cameraResourceId: camera.id,
+        enabled,
+        fetcher: fetch,
+      });
       setCameras((prev) =>
         prev.map((item) =>
           item.id === camera.id
@@ -774,23 +766,23 @@ function AuthorizedInventoryPage({
               </Button>
             </div>
             <div className="space-y-4">
-              {camerasLoading ? (
+              {cameraPresentationState === 'loading' ? (
                 <div className="text-muted-foreground rounded-lg border p-4 text-sm">
                   {copy.cameras.loading}
                 </div>
-              ) : camerasError && !camerasStale ? (
+              ) : cameraPresentationState === 'denied_or_failed' ? (
                 <div
                   role="alert"
                   className="border-destructive/40 text-destructive rounded-lg border p-4 text-sm"
                 >
                   {copy.cameras.unavailable} {camerasError}
                 </div>
-              ) : cameras.length === 0 ? (
+              ) : cameraPresentationState === 'empty' ? (
                 <div className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
                   {copy.cameras.empty}
                 </div>
               ) : null}
-              {camerasStale ? (
+              {cameraPresentationState === 'stale' ? (
                 <div
                   role="status"
                   className="rounded-lg border border-amber-500/40 p-4 text-sm text-amber-700 dark:text-amber-300"
@@ -798,8 +790,7 @@ function AuthorizedInventoryPage({
                   {camerasError}
                 </div>
               ) : null}
-              {!camerasLoading &&
-                (!camerasError || camerasStale) &&
+              {(cameraPresentationState === 'loaded' || cameraPresentationState === 'stale') &&
                 groupedCameras.map((group) => {
                   const { agent, zones, unassigned } = group;
                   const isExpanded = expandedFloors[agent.id] ?? true;

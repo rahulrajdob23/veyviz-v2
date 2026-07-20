@@ -1,4 +1,8 @@
-import { readCameraStreamPolicy } from './camera-stream-policy';
+import {
+  readCameraStreamPolicy,
+  resolveCameraInventoryPresentationState,
+  updateCameraAiHdPolicy,
+} from './camera-stream-policy';
 
 describe('camera stream policy readback', () => {
   it('reads the authoritative canonical camera row from registry envelopes', () => {
@@ -17,5 +21,87 @@ describe('camera stream policy readback', () => {
         'cam-01',
       ),
     ).toBeNull();
+  });
+
+  it('PATCHes the canonical camera then accepts matching owner readback', async () => {
+    const fetcher = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200 })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [{ id: 'tenant-site-agent-cam-01', streamPolicy: { aiHdEnabled: true } }],
+        }),
+      });
+    await expect(
+      updateCameraAiHdPolicy({
+        cameraResourceId: 'tenant-site-agent-cam-01',
+        enabled: true,
+        fetcher: fetcher as unknown as typeof fetch,
+      }),
+    ).resolves.toEqual({ id: 'tenant-site-agent-cam-01', aiHdEnabled: true });
+    expect(fetcher).toHaveBeenNthCalledWith(
+      1,
+      '/web-api/cameras/tenant-site-agent-cam-01/stream-policy',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ aiHdEnabled: true }) }),
+    );
+    expect(fetcher).toHaveBeenNthCalledWith(2, '/web-api/cameras/registry', { cache: 'no-store' });
+  });
+
+  it.each([
+    ['PATCH denial', [{ ok: false, status: 403 }], 'Failed to update stream policy (403)'],
+    [
+      'readback denial',
+      [
+        { ok: true, status: 200 },
+        { ok: false, status: 403 },
+      ],
+      'Stream policy readback failed (403)',
+    ],
+    [
+      'readback mismatch',
+      [
+        { ok: true, status: 200 },
+        {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: [{ id: 'tenant-site-agent-cam-01', streamPolicy: { aiHdEnabled: false } }],
+          }),
+        },
+      ],
+      'Stream policy readback did not confirm the requested value',
+    ],
+  ])('rejects %s so the caller rolls back optimistic state', async (_name, responses, message) => {
+    const fetcher = jest.fn();
+    for (const response of responses) fetcher.mockResolvedValueOnce(response);
+    await expect(
+      updateCameraAiHdPolicy({
+        cameraResourceId: 'tenant-site-agent-cam-01',
+        enabled: true,
+        fetcher: fetcher as unknown as typeof fetch,
+      }),
+    ).rejects.toThrow(message as string);
+  });
+});
+
+describe('camera inventory presentation', () => {
+  it.each([
+    [{ loading: true, error: null, count: 0 }, 'loading'],
+    [{ loading: false, error: null, count: 0 }, 'empty'],
+    [{ loading: false, error: 'Request failed with status 403', count: 4 }, 'denied_or_failed'],
+    [{ loading: false, error: 'Request failed with status 503', count: 0 }, 'denied_or_failed'],
+    [
+      {
+        loading: false,
+        error: 'Showing the last synchronized camera inventory while the API is unavailable.',
+        count: 4,
+      },
+      'stale',
+    ],
+    [{ loading: false, error: null, count: 4 }, 'loaded'],
+  ])('maps %j to %s', (input, expected) => {
+    expect(resolveCameraInventoryPresentationState(input)).toBe(expected);
   });
 });

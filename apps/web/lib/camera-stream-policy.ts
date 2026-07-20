@@ -35,3 +35,49 @@ export function readCameraStreamPolicy(
   }
   return null;
 }
+
+export async function updateCameraAiHdPolicy(options: {
+  cameraResourceId: string;
+  enabled: boolean;
+  fetcher: typeof fetch;
+}): Promise<CameraStreamPolicyReadback> {
+  const { cameraResourceId, enabled, fetcher } = options;
+  const response = await fetcher(
+    `/web-api/cameras/${encodeURIComponent(cameraResourceId)}/stream-policy`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ aiHdEnabled: enabled }),
+    },
+  );
+  if (!response.ok) throw new Error(`Failed to update stream policy (${response.status})`);
+  const registryResponse = await fetcher('/web-api/cameras/registry', { cache: 'no-store' });
+  if (!registryResponse.ok) {
+    throw new Error(`Stream policy readback failed (${registryResponse.status})`);
+  }
+  const readback = readCameraStreamPolicy(await registryResponse.json(), cameraResourceId);
+  if (!readback || readback.aiHdEnabled !== enabled) {
+    throw new Error('Stream policy readback did not confirm the requested value');
+  }
+  return readback;
+}
+
+export type CameraInventoryPresentationState =
+  | 'loading'
+  | 'empty'
+  | 'denied_or_failed'
+  | 'stale'
+  | 'loaded';
+
+export function resolveCameraInventoryPresentationState(input: {
+  loading: boolean;
+  error: string | null;
+  count: number;
+}): CameraInventoryPresentationState {
+  if (input.loading) return 'loading';
+  const stale = input.error?.startsWith('Showing the last synchronized') === true;
+  if (input.error && !stale) return 'denied_or_failed';
+  if (stale) return 'stale';
+  if (input.count === 0) return 'empty';
+  return 'loaded';
+}
