@@ -20,6 +20,15 @@ test('live camera status is independent from preview availability', async () => 
   assert.match(source, /if \(!row\.isViewable\) continue/);
   assert.match(card, /previewPaused = !offline && !props\.activePreview/);
   assert.match(source, /onViewableItemsChanged=/);
+  assert.match(source, /const pinnedSolePreviewKey = soleEligiblePreviewKey\(sections\)/);
+  assert.match(
+    source,
+    /rows\.length !== 1[\s\S]*eligible\.length === 1 && camerasFromRow\(rows\[0\]\)\.length === 1/,
+  );
+  assert.match(
+    source,
+    /pinnedSolePreviewKey === previewKey\(camera\)[\s\S]*activePreviewKeys\.has\(previewKey\(camera\)\)/,
+  );
   assert.match(source, /camerasFromRow\(row\)/);
   assert.match(source, /camerasFromRow\(item\)/);
   assert.match(card, /active: imagePreviewActive/);

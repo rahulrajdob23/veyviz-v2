@@ -201,6 +201,7 @@ export function LiveScreen(props: LiveScreenProps) {
     statusLabel: zoneStatusLabel(zone.cameras),
     data: chunk(zone.cameras, columnCount),
   }));
+  const pinnedSolePreviewKey = soleEligiblePreviewKey(sections);
 
   return (
     <View style={styles.screen}>
@@ -299,7 +300,11 @@ export function LiveScreen(props: LiveScreenProps) {
             <View style={styles.cameraRow}>
               {cameras.map((camera) => (
                 <LivePreviewCard
-                  activePreview={previewMode !== 'off' && activePreviewKeys.has(previewKey(camera))}
+                  activePreview={
+                    previewMode !== 'off' &&
+                    (pinnedSolePreviewKey === previewKey(camera) ||
+                      activePreviewKeys.has(previewKey(camera)))
+                  }
                   apiBaseUrl={props.apiBaseUrl}
                   cardWidth={cardWidth}
                   camera={camera}
@@ -448,6 +453,21 @@ function chunk<T>(rows: readonly T[], size: number): readonly (readonly T[])[] {
   for (let index = 0; index < rows.length; index += size)
     result.push(rows.slice(index, index + size));
   return result;
+}
+export function soleEligiblePreviewKey(
+  sections: readonly { readonly data: readonly CameraRow[] }[],
+) {
+  const rows = sections.flatMap((section) => section.data);
+  if (rows.length !== 1) return undefined;
+  const eligible = camerasFromRow(rows[0]).filter(
+    (camera) => camera.status !== 'offline' && Boolean(camera.agentId),
+  );
+  // SectionList can transiently report a still-visible RTC row as offscreen
+  // while its native surface changes size. Pin only the unambiguous one-row,
+  // one-camera case; multi-row grids retain viewability and budget eviction.
+  return eligible.length === 1 && camerasFromRow(rows[0]).length === 1
+    ? previewKey(eligible[0])
+    : undefined;
 }
 
 function camerasFromRow(row: CameraRow): readonly LiveCamera[] {
