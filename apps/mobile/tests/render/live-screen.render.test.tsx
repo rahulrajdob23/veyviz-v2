@@ -1,11 +1,19 @@
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { LiveScreen, calculateLiveGridLayout } from '../../src/native/screens/LiveScreen';
 
 jest.mock('../../src/native/hooks/useNativeSdPreview', () => ({
   useNativeSdPreview: () => ({ status: 'idle' }),
 }));
+
+jest.mock('react-native-webrtc', () => {
+  const ReactRuntime = require('react');
+  const { View } = require('react-native');
+  return {
+    RTCView: (props: Record<string, unknown>) => ReactRuntime.createElement(View, props),
+  };
+});
 
 describe('LiveScreen rendered interactions', () => {
   it('reduces columns when content width or accessibility text cannot fit readable cards', () => {
@@ -96,4 +104,53 @@ describe('LiveScreen rendered interactions', () => {
     expect(result.queryByText('Live preview policy')).toBeNull();
     expect(result.queryByLabelText('Use low-data still previews')).toBeNull();
   });
+});
+
+it('attaches the retained RTC handle and shows LIVE before start resolves', async () => {
+  let resolveStart:
+    | ((result: { ok: true; data: { cameraId: string; status: 'connected' }; meta: {} }) => void)
+    | undefined;
+  const onStartStreamPreview = jest.fn(
+    (_camera, onRemoteStreamUrl: (streamUrl: string | undefined) => void) =>
+      new Promise<{ ok: true; data: { cameraId: string; status: 'connected' }; meta: {} }>(
+        (resolve) => {
+          resolveStart = resolve;
+          onRemoteStreamUrl('opaque-native-stream-handle');
+        },
+      ),
+  );
+  const result = render(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={onStartStreamPreview}
+      previewMode="live"
+      scopeLabel="Test site"
+      zones={[
+        {
+          cameras: [
+            {
+              agentId: 'agent-1',
+              cameraId: 'cam-1',
+              id: 'resource-1',
+              label: 'Lobby Camera',
+              status: 'live',
+            },
+          ],
+          id: 'zone-1',
+          statusLabel: '1 ONLINE',
+          title: 'Lobby',
+        },
+      ]}
+    />,
+  );
+
+  await act(async () => {});
+  expect(result.getByTestId('live.camera.rtc.resource-1').props.streamURL).toBe(
+    'opaque-native-stream-handle',
+  );
+  expect(result.getByText('LIVE')).toBeTruthy();
+  await act(async () =>
+    resolveStart?.({ ok: true, data: { cameraId: 'cam-1', status: 'connected' }, meta: {} }),
+  );
+  expect(result.getByText('LIVE')).toBeTruthy();
 });

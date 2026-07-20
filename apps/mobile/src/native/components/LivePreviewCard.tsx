@@ -50,6 +50,7 @@ declare const require: (specifier: string) => {
     objectFit?: 'contain' | 'cover';
     mirror?: boolean;
     zOrder?: number;
+    testID?: string;
   }>;
 };
 
@@ -135,6 +136,11 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
       .onStartStreamPreview(props.camera, (next) => {
         if (!active) return;
         setStreamUrl(next);
+        setStreamState({ status: next ? 'live' : 'connecting' });
+        console.info('mobile_live_grid_remote_stream_attachment', {
+          cameraResourceId: props.camera.id,
+          remoteStreamAttached: Boolean(next),
+        });
       })
       .then((result) => {
         if (!active) return;
@@ -270,6 +276,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
               mirror={false}
               objectFit="cover"
               streamURL={streamUrl}
+              testID={`live.camera.rtc.${props.camera.id}`}
               style={styles.image}
               zOrder={1}
             />

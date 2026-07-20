@@ -707,6 +707,7 @@ export function NativeApp() {
           attempt: event.attempt,
           elapsedMs: event.elapsedMs,
           timestamp: event.timestamp,
+          remoteStreamAttached: event.remoteStreamAttached,
         });
       },
     });
