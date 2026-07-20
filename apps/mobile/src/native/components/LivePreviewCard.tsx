@@ -94,15 +94,29 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
   const mountedRef = useRef(false);
   const streamPreviewActiveRef = useRef(streamPreviewActive);
   const cameraResourceIdRef = useRef(props.camera.id);
+  const cameraRef = useRef(props.camera);
+  const onStopStreamPreviewRef = useRef(props.onStopStreamPreview);
+  const committedStreamPreviewActiveRef = useRef(streamPreviewActive);
+  cameraRef.current = props.camera;
+  onStopStreamPreviewRef.current = props.onStopStreamPreview;
   streamPreviewActiveRef.current = streamPreviewActive;
   cameraResourceIdRef.current = props.camera.id;
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      if (streamPreviewActiveRef.current)
+        void onStopStreamPreviewRef.current?.(cameraRef.current, ownerIdRef.current);
       streamPreviewActiveRef.current = false;
     };
   }, []);
+  useEffect(() => {
+    const wasActive = committedStreamPreviewActiveRef.current;
+    committedStreamPreviewActiveRef.current = streamPreviewActive;
+    if (wasActive && !streamPreviewActive)
+      void onStopStreamPreviewRef.current?.(cameraRef.current, ownerIdRef.current);
+  }, [streamPreviewActive]);
+
   const acceptRemoteStream = useCallback((next: string | undefined) => {
     if (!mountedRef.current || !streamPreviewActiveRef.current) return;
     setStreamUrl(next);
@@ -186,7 +200,6 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     return () => {
       active = false;
       setStreamUrl(undefined);
-      void props.onStopStreamPreview?.(props.camera, ownerIdRef.current);
     };
   }, [
     attempt,

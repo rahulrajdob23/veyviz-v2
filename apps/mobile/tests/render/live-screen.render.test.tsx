@@ -280,3 +280,81 @@ it('restores an in-memory stream handle into a replacement card without logging 
   replacement.unmount();
   telemetry.mockRestore();
 });
+it('stops only on committed inactive transition or unmount, not active dependency rerun', async () => {
+  const onStopStreamPreview = jest.fn();
+  const startResult = Promise.resolve({
+    ok: true as const,
+    data: { cameraId: 'cam-1', status: 'connected' as const },
+    meta: {},
+  });
+  const firstStart = jest.fn(() => startResult);
+  const secondStart = jest.fn(() => startResult);
+  const zones = [
+    {
+      cameras: [
+        {
+          agentId: 'agent-1',
+          cameraId: 'cam-1',
+          id: 'resource-1',
+          label: 'Lobby Camera',
+          status: 'live' as const,
+        },
+      ],
+      id: 'zone-1',
+      statusLabel: '1 ONLINE',
+      title: 'Lobby',
+    },
+  ];
+  const result = render(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={firstStart}
+      onStopStreamPreview={onStopStreamPreview}
+      previewMode="live"
+      scopeLabel="Test site"
+      zones={zones}
+    />,
+  );
+  await act(async () => {});
+  result.rerender(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={secondStart}
+      onStopStreamPreview={onStopStreamPreview}
+      previewMode="live"
+      scopeLabel="Test site"
+      zones={zones}
+    />,
+  );
+  await act(async () => {});
+  expect(onStopStreamPreview).not.toHaveBeenCalled();
+
+  result.rerender(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={secondStart}
+      onStopStreamPreview={onStopStreamPreview}
+      previewMode="off"
+      scopeLabel="Test site"
+      zones={zones}
+    />,
+  );
+  await act(async () => {});
+  expect(onStopStreamPreview).toHaveBeenCalledTimes(1);
+  result.unmount();
+  expect(onStopStreamPreview).toHaveBeenCalledTimes(1);
+
+  const activeUnmount = render(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={firstStart}
+      onStopStreamPreview={onStopStreamPreview}
+      previewMode="live"
+      scopeLabel="Test site"
+      zones={zones}
+    />,
+  );
+  await act(async () => {});
+  activeUnmount.unmount();
+  expect(onStopStreamPreview).toHaveBeenCalledTimes(2);
+});
