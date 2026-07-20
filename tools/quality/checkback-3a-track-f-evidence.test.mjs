@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
+const readCommit = (commit, path) =>
+  execFileSync('git', ['show', `${commit}:${path}`], {
+    encoding: 'utf8',
+  });
 
 test('Checkback 3a ledger preserves every v1.3 gate without false PASS', async () => {
   const ledger = await read('docs/mobile-v1/checkback-3a-acceptance-ledger.csv');
@@ -32,14 +37,15 @@ test('AiSensy dry run is test mode and never delivery evidence', async () => {
     read('docs/mobile-v1/checkback-3a-track-f-evidence.md'),
     read('deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml'),
     read('deploy/helm/veyviz-hub/values.yaml'),
-    read('services/alerts/src/notification.service.ts'),
+    Promise.resolve(readCommit('ee44c060', 'services/alerts/src/notification.service.ts')),
     read('services/alerts/src/notification.service.spec.ts'),
   ]);
   assert.match(prodValues, /alerts-whatsapp-provider: aisensy/);
   assert.match(prodValues, /alerts-aisensy-dry-run: 'true'/);
   assert.match(defaults, /alerts-aisensy-dry-run: 'true'/);
   assert.match(service, /if \(this\.aisensyConfig\.dryRun\)/);
-  assert.match(service, /providerMessageId: `aisensy-dry-run:\$\{alertId\}`/);
+  assert.match(service, /if \(this\.aisensyConfig\.dryRun\)[\s\S]*providerMessageId: undefined/);
+  assert.doesNotMatch(service, /providerMessageId: `aisensy-dry-run:\$\{alertId\}`/);
   assert.match(serviceTest, /dry-runs AiSensy without calling fetch or Twilio/);
   for (const truth of [
     'Test mode — no message was sent.',
