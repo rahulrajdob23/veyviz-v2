@@ -83,17 +83,6 @@ export function AlertDetailScreen({
                 {alert.occurredAt}
               </VeyvizText>
             </View>
-            <View style={styles.stat}>
-              <VeyvizText variant="monoLabelSm" color="textSecondary" uppercase>
-                SLA Countdown
-              </VeyvizText>
-              <VeyvizText color="warning" weight="700">
-                Unavailable
-              </VeyvizText>
-              <VeyvizText color="textSecondary" variant="micro">
-                remaining
-              </VeyvizText>
-            </View>
           </View>
           <View style={styles.feedLabel}>
             <VeyvizText color="textPrimary" variant="monoLabelSm" weight="700">
@@ -116,19 +105,6 @@ export function AlertDetailScreen({
           />
           <DetailSection title="Event Timeline" icon="history">
             <DetailTimeline items={alert.timeline} />
-            <View style={styles.notes}>
-              <View style={styles.notesHead}>
-                <VeyvizText color="textPrimary" weight="700">
-                  Investigation Notes
-                </VeyvizText>
-                <VeyvizText color="warning" variant="micro" uppercase>
-                  Phase 2
-                </VeyvizText>
-              </View>
-              <VeyvizText color="textSecondary">
-                Notes are unavailable until the alert owner exposes a tenant-scoped notes contract.
-              </VeyvizText>
-            </View>
           </DetailSection>
         </>
       ) : null}
@@ -161,12 +137,4 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 28,
   },
-  notes: {
-    backgroundColor: '#171a1d',
-    borderColor: '#30363D',
-    borderWidth: 1,
-    gap: 8,
-    padding: 12,
-  },
-  notesHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
 });

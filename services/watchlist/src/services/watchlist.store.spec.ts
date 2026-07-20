@@ -364,131 +364,95 @@ describe('WatchlistStore sync views', () => {
     ]);
   });
 
-  it('binds AI watchlist alerts using a tenant-validated UUID tag when explicit person id is missing', async () => {
+  it('projects a tenant-verified person match with canonical evidence fields', async () => {
     const personId = 'c8c9edf2-b73f-4cf1-8884-9c1acaa8c307';
     const lpush = jest.fn();
-    const ltrim = jest.fn();
     const pipeline = {
       lpush: (...args: unknown[]) => {
         lpush(...args);
         return pipeline;
       },
-      ltrim: (...args: unknown[]) => {
-        ltrim(...args);
-        return pipeline;
-      },
+      ltrim: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     };
-    const personModel = {
-      updateOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
-      findOne: jest.fn().mockReturnValue({
-        lean: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue({
-            tenantId: 'tenant-a',
-            personId,
-            person: {
-              id: personId,
-              name: 'Mammootty2',
-              riskLevel: 'high',
-              enabled: true,
-              createdAt: '2026-07-09T00:00:00.000Z',
-              similarityThreshold: 0.45,
-              photoCount: 1,
-              attachments: [],
-            },
-          }),
-        }),
-      }),
-    };
     const redis = {
-      get: jest.fn().mockResolvedValue(
-        JSON.stringify({
-          id: personId,
-          name: 'Mammootty2',
-          riskLevel: 'high',
-          enabled: true,
-          createdAt: '2026-07-09T00:00:00.000Z',
-          similarityThreshold: 0.45,
-          photoCount: 1,
-          attachments: [],
-        }),
-      ),
+      get: jest
+        .fn()
+        .mockResolvedValue(
+          JSON.stringify({
+            id: personId,
+            name: 'Person',
+            riskLevel: 'high',
+            enabled: true,
+            createdAt: '2026-07-09T00:00:00.000Z',
+            similarityThreshold: 0.45,
+            photoCount: 1,
+            attachments: [],
+          }),
+        ),
+      lrange: jest.fn().mockResolvedValue([]),
       set: jest.fn().mockResolvedValue('OK'),
       multi: jest.fn().mockReturnValue(pipeline),
     };
-    const store = new WatchlistStore(personModel as any);
+    const store = new WatchlistStore();
     (store as any).redis = redis;
     (store as any).ready = true;
-
-    await store.ingestAlertMatch('tenant-a', {
-      alertId: 'alert-ai-watchlist-1',
-      cameraId: 'pukalakkatt-builders-edappally-cam-01',
-      ts: Date.parse('2026-07-09T06:18:31.518Z'),
-      payload: {
-        score: 0.6,
-        tags: ['biometric', 'watchlist', personId, 'cam-01'],
-      },
-    });
-
-    expect(personModel.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', personId });
+    await expect(
+      store.ingestAlertMatch('tenant-a', {
+        alertId: 'alert-1',
+        watchlistPersonId: personId,
+        cameraResourceId: 'pukalakkatt-builders-edappally-cam-01',
+        occurredAt: '2026-07-09T06:18:31.518Z',
+        similarity: 0.6,
+        evidenceState: 'still',
+      }),
+    ).resolves.toBe('projected');
     expect(lpush).toHaveBeenCalledWith(
       'tenant:tenant-a:watchlist:matches',
-      expect.stringContaining(`"personId":"${personId}"`),
+      expect.stringContaining('"evidenceState":"still"'),
     );
   });
 
-  it('does not bind a UUID tag that is not a person in the same tenant', async () => {
-    const unknownId = '7ee3f1a0-c7c7-42ed-97af-128d066f4f07';
-    const personModel = {
-      findOne: jest.fn().mockReturnValue({
-        lean: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue(null),
-        }),
-      }),
-    };
-    const redis = {
-      multi: jest.fn(),
-    };
-    const store = new WatchlistStore(personModel as any);
+  it('rejects a direct person id absent from the requested tenant without writing', async () => {
+    const redis = { get: jest.fn().mockResolvedValue(null), multi: jest.fn() };
+    const store = new WatchlistStore();
     (store as any).redis = redis;
     (store as any).ready = true;
-
-    await store.ingestAlertMatch('tenant-a', {
-      alertId: 'alert-ai-watchlist-2',
-      cameraId: 'cam-01',
-      ts: Date.parse('2026-07-09T06:18:31.518Z'),
-      payload: {
-        score: 0.6,
-        tags: ['watchlist', unknownId],
-      },
-    });
-
-    expect(personModel.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', personId: unknownId });
+    await expect(
+      store.ingestAlertMatch('tenant-a', {
+        alertId: 'alert-2',
+        watchlistPersonId: 'person-from-another-tenant',
+        cameraResourceId: 'cam-1',
+        occurredAt: '2026-07-09T06:18:31.518Z',
+        similarity: 0.6,
+        evidenceState: 'none',
+      }),
+    ).resolves.toBe('target_unavailable');
     expect(redis.multi).not.toHaveBeenCalled();
   });
 
-  it('does not count a watchlist alert as a person match when the person id is omitted', async () => {
-    const personModel = {
-      findOne: jest.fn(),
-    };
+  it('treats a duplicate tenant and alert projection as already projected', async () => {
+    const personId = 'person-1';
     const redis = {
+      get: jest.fn().mockResolvedValue(JSON.stringify({ id: personId })),
+      lrange: jest
+        .fn()
+        .mockResolvedValue([JSON.stringify({ id: 'alert-1', alertId: 'alert-1', personId })]),
       multi: jest.fn(),
     };
-    const store = new WatchlistStore(personModel as any);
+    const store = new WatchlistStore();
     (store as any).redis = redis;
     (store as any).ready = true;
-
-    await store.ingestAlertMatch('tenant-a', {
-      alertId: 'alert-ai-watchlist-unlinked-1',
-      cameraId: 'pukalakkatt-builders-edappally-cam-01',
-      ts: Date.parse('2026-07-09T06:18:31.518Z'),
-      payload: {
-        score: 0.6,
-        tags: ['biometric', 'watchlist', 'Mammootty2', 'cam-01'],
-      },
-    });
-
-    expect(personModel.findOne).not.toHaveBeenCalled();
+    await expect(
+      store.ingestAlertMatch('tenant-a', {
+        alertId: 'alert-1',
+        watchlistPersonId: personId,
+        cameraResourceId: 'cam-1',
+        occurredAt: '2026-07-09T06:18:31.518Z',
+        similarity: 0.6,
+        evidenceState: 'none',
+      }),
+    ).resolves.toBe('already_projected');
     expect(redis.multi).not.toHaveBeenCalled();
   });
   it('persists person alert policy but redacts notification recipients from AI sync snapshot', async () => {

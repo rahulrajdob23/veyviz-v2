@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+﻿import React, { useEffect, useRef } from 'react';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { MaterialIcon, VeyvizText } from '../components';
@@ -171,43 +171,11 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
         </VeyvizText>
       </View>
       <View accessibilityLabel="Live view controls" style={styles.controls}>
-        <FullscreenControl
-          emphasized
-          disabled={!props.onQualityPress}
-          icon="hd"
-          label={props.qualityLabel ?? 'HD'}
-          onPress={props.onQualityPress}
-        />
-        <FullscreenControl
-          disabled={!props.onSnapshot}
-          icon="photo-camera"
-          label={props.onSnapshot ? 'Snapshot' : 'Snapshot unavailable'}
-          onPress={props.onSnapshot}
-        />
-        <FullscreenControl
-          disabled={!props.onOpenHistory}
-          icon="history"
-          label={props.onOpenHistory ? 'History' : 'History unavailable'}
-          onPress={props.onOpenHistory}
-        />
-        <FullscreenControl
-          disabled={!props.onToggleAudio}
-          icon={props.audioMuted === false ? 'volume-up' : 'volume-off'}
-          label={
-            !props.onToggleAudio
-              ? 'Audio unavailable'
-              : props.audioMuted === false
-                ? 'Mute'
-                : 'Unmute'
-          }
-          onPress={props.onToggleAudio}
-        />
-        <FullscreenControl
-          disabled={!props.onMore}
-          icon="more-vert"
-          label={props.onMore ? 'More' : 'More unavailable'}
-          onPress={props.onMore}
-        />
+        {props.onQualityPress ? <FullscreenControl emphasized icon="hd" label={props.qualityLabel ?? 'Quality'} onPress={props.onQualityPress} /> : null}
+        {props.onSnapshot ? <FullscreenControl icon="photo-camera" label="Snapshot" onPress={props.onSnapshot} /> : null}
+        {props.onOpenHistory ? <FullscreenControl icon="history" label="Recordings" onPress={props.onOpenHistory} /> : null}
+        {props.onToggleAudio ? <FullscreenControl icon={props.audioMuted === false ? 'volume-up' : 'volume-off'} label={props.audioMuted === false ? 'Mute' : 'Unmute'} onPress={props.onToggleAudio} /> : null}
+        {props.onMore ? <FullscreenControl icon="more-vert" label="More" onPress={props.onMore} /> : null}
       </View>
     </View>
   );

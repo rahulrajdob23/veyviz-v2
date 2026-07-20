@@ -129,7 +129,7 @@ export function LnprScreen(props: LnprScreenProps) {
               <Text style={styles.summaryLabel}>TOTAL DETECTIONS</Text>
               <Text style={styles.summaryValue}>{loadedLabel}</Text>
             </View>
-            <View accessibilityRole="tablist" style={styles.modeTabs}>
+            {props.onAnalyticsPress ? <View accessibilityRole="tablist" style={styles.modeTabs}>
               <View
                 accessibilityRole="tab"
                 accessibilityState={{ selected: true }}
@@ -138,20 +138,19 @@ export function LnprScreen(props: LnprScreenProps) {
                 <Text style={styles.modeTabSelectedText}>VISITS</Text>
               </View>
               <Pressable
-                accessibilityLabel={
-                  props.onAnalyticsPress ? 'Open LNPR analytics' : 'LNPR analytics unavailable'
-                }
+                accessibilityLabel="Open LNPR analytics"
                 accessibilityRole="tab"
-                accessibilityState={{ disabled: !props.onAnalyticsPress, selected: false }}
-                disabled={!props.onAnalyticsPress}
+                accessibilityState={{ selected: false }}
+
                 onPress={props.onAnalyticsPress}
+                testID="LNPR-ANALYTICS-OPEN"
                 style={styles.modeTab}
               >
                 <Text style={styles.modeTabText}>
-                  ANALYTICS{props.onAnalyticsPress ? '' : ' (UNAVAILABLE)'}
+                  ANALYTICS
                 </Text>
               </Pressable>
-            </View>
+            </View> : null}
             {showsInlineState ? (
               <View
                 accessibilityLiveRegion="polite"
@@ -205,6 +204,7 @@ export function LnprScreen(props: LnprScreenProps) {
                     placeholder="Search plates..."
                     placeholderTextColor={colors.textSecondary}
                     value={props.searchValue}
+                    testID="LNPR-FILTER-SEARCH"
                     onChangeText={props.onSearchChange}
                     style={styles.search}
                   />
@@ -216,6 +216,7 @@ export function LnprScreen(props: LnprScreenProps) {
                   accessibilityLabel="Filter plate visits"
                   onPress={props.onFilterPress}
                   style={styles.filter}
+                  testID="LNPR-FILTER-OPEN"
                 >
                   <MaterialIcon name="filter-list" tone="textSecondary" />
                   <Text style={styles.text}>FILTER</Text>
@@ -230,6 +231,7 @@ export function LnprScreen(props: LnprScreenProps) {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selectedDisposition === item.key }}
                     key={item.key}
+                    testID={`LNPR-FILTER-STATUS-${item.key.toUpperCase()}`}
                     onPress={() => props.onDispositionChange?.(item.key)}
                     style={[
                       styles.queryChip,
@@ -262,6 +264,7 @@ export function LnprScreen(props: LnprScreenProps) {
                   )
                 }
                 style={styles.orderControl}
+                testID="LNPR-FILTER-ORDER"
               >
                 <MaterialIcon name="sort" tone="textSecondary" />
                 <Text style={styles.text}>

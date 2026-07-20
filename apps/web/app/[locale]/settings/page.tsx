@@ -35,6 +35,7 @@ import {
 import { useReportRecipientsOffline } from '@/hooks/use-report-recipients-offline';
 import { toast } from '@/hooks/use-toast';
 import { buildPwaScope } from '@/lib/pwa/scope';
+import { PwaInstallEntry } from '@/components/pwa/pwa-install-entry';
 import { useAgents, useInventoryCameras, useSites, useWatchlist } from '@/hooks/use-mock-data';
 import {
   ALERT_CATEGORIES,
@@ -375,6 +376,7 @@ function AuthorizedSettingsPage({
       </header>
 
       <div className="space-y-6">
+        <PwaInstallEntry />
         {canManageAlertTypes ? (
           <NotificationSettings recipients={recipients} onChange={persistRecipients} />
         ) : null}

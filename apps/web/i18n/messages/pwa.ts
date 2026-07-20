@@ -7,6 +7,10 @@ export const PWA_MESSAGES = {
       updateReady: 'Update ready',
       installing: 'Installing',
       installApp: 'Install app',
+      alreadyInstalled: 'Already installed',
+      installFromBrowserMenu: 'Install from browser menu',
+      installationUnavailable: 'Installation unavailable',
+      installDescription: 'Install Veyviz for a persistent app entry and offline-aware operation.',
     },
   },
   ar: {
@@ -17,6 +21,10 @@ export const PWA_MESSAGES = {
       updateReady: 'يوجد تحديث جاهز',
       installing: 'جارٍ التثبيت',
       installApp: 'تثبيت التطبيق',
+      alreadyInstalled: 'Installed',
+      installFromBrowserMenu: 'Install from browser menu',
+      installationUnavailable: 'Installation unavailable',
+      installDescription: 'Install Veyviz for a persistent app entry and offline-aware operation.',
     },
   },
 } as const;

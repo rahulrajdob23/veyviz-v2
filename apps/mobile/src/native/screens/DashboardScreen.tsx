@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -58,6 +58,8 @@ export interface DashboardScreenProps {
   readonly metrics: readonly DashboardMetric[];
   readonly feeds: readonly DashboardFeed[];
   readonly feedCount: number;
+  readonly feedReturnedCount: number;
+  readonly incidentCount: number;
   readonly incidents: readonly DashboardIncident[];
   readonly plateHits: readonly DashboardPlateHit[];
   readonly onReviewCritical?: () => void;
@@ -380,7 +382,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
                 </View>
               </Pressable>
             ) : (
-              <Text style={styles.muted}>{props.feedCount} FEEDS</Text>
+              <Text style={styles.muted}>SHOWING {Math.min(2, props.feeds.length)} OF {props.feedCount}</Text>
             )}
           </View>
           <View style={[styles.feedRow, compact && styles.stackColumn]}>
@@ -406,7 +408,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
               <MaterialIcon name="list-alt" size={22} tone="onSurfaceVariant" />
               <Text style={styles.panelTitle}>ACTIVE INCIDENTS</Text>
             </View>
-            <Text style={styles.counter}>{props.incidents.length} OPEN</Text>
+            <Text style={styles.counter}>SHOWING {Math.min(2, props.incidents.length)} OF {props.incidentCount} OPEN</Text>
           </View>
           {props.incidents.slice(0, 2).map((incident) => (
             <Pressable

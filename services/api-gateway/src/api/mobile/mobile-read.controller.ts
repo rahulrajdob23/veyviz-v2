@@ -712,5 +712,8 @@ function pageMeta(
       meta.aggregate && typeof meta.aggregate === 'object'
         ? meta.aggregate
         : undefined,
+    contractVersion: meta.contractVersion === 'mobile.v1.p0' ? meta.contractVersion : undefined,
+    p0: Array.isArray(meta.p0) ? meta.p0 : undefined,
+    p0State: meta.p0State && typeof meta.p0State === 'object' ? meta.p0State : undefined,
   };
 }

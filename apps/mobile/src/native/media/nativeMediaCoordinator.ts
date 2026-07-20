@@ -1,4 +1,4 @@
-import { getRandomValues } from 'expo-crypto';
+﻿import { getRandomValues } from 'expo-crypto';
 
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import {
@@ -13,7 +13,7 @@ import {
   type PrivateRecordingVideoSource,
 } from '../../services/mobileRecordingPlaybackRuntime';
 import type { NativeMobileSessionRuntime, NativeSecureStorage } from '../../services/mobileSessionRuntime';
-import { createNativeWhepSessionRuntimeFromEnv } from '../../services/mobileWhepSessionRuntime';
+import { createNativeWhepSessionRuntimeFromEnv, type MobileWhepStage, type MobileWhepStopReason } from '../../services/mobileWhepSessionRuntime';
 import type { MobileLiveCameraTarget, VeyvizApiPorts } from '../../services/veyvizPorts';
 
 export type NativeMediaActionState = {
@@ -319,6 +319,8 @@ export function createNativeMediaCoordinator(input: {
   sessions: NativeMobileSessionRuntime;
   onRemoteStreamUrl(streamUrl: string | undefined): void;
   onRecordingPlaybackSource(source: PrivateRecordingVideoSource | undefined): void;
+  onLiveStage?(stage: MobileWhepStage): void;
+  onLiveStopReason?(reason: MobileWhepStopReason): void;
   secureStorage: NativeSecureStorage;
 }) {
   const selections = new NativeMediaSelectionRuntime({ nonceFactory: nativeNonce });
@@ -327,6 +329,8 @@ export function createNativeMediaCoordinator(input: {
     mediaAdapter: createReactNativeWebRtcVideoAdapter({
       onRemoteStreamUrl: input.onRemoteStreamUrl,
     }),
+    onStage: input.onLiveStage,
+    onStopReason: input.onLiveStopReason,
   });
   const media = new NativeMobileMediaHandoffRuntime({
     api: input.api,

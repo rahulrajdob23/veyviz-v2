@@ -1,4 +1,4 @@
-import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
+﻿import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
 import type {
   MobileIceServer,
   NativeRemoteMediaStream,
@@ -39,6 +39,9 @@ export type WhepSessionState = {
   transport: 'whep';
 };
 
+export type MobileWhepStage = 'requesting_ice' | 'creating_peer' | 'creating_offer' | 'negotiating' | 'attaching_track' | 'waiting_first_frame' | 'playing' | 'stopped';
+export type MobileWhepStopReason = 'peer_disconnected' | 'peer_failed' | 'lease_renewal_failed' | 'stream_token_expired' | 'first_frame_timeout' | 'network_unavailable' | 'camera_source_unavailable' | 'permission_denied';
+
 export type NativeMobileWhepSessionRuntimeOptions = {
   baseUrl: string;
   fetchImpl?: typeof fetch;
@@ -47,6 +50,8 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   videoPlayback?: NativeVideoPlaybackAdapter;
   startupTimeoutMs?: number;
   cleanupTimeoutMs?: number;
+  onStage?: (stage: MobileWhepStage) => void;
+  onStopReason?: (reason: MobileWhepStopReason) => void;
 };
 
 export type StartLiveWhepSessionInput = {
@@ -158,6 +163,7 @@ export class NativeMobileWhepSessionRuntime {
     let unsubscribe: (() => void) | undefined;
     let connectionFailureUnsubscribe: (() => void) | undefined;
     let stage = 'network credentials';
+    this.options.onStage?.('requesting_ice');
     try {
       const iceServers = await this.fetchIceServers(
         input.session.accessToken,
@@ -166,10 +172,12 @@ export class NativeMobileWhepSessionRuntime {
       ensureCurrent();
       if (!iceServers.ok) throw new Error('network credentials unavailable');
 
+      this.options.onStage?.('creating_peer');
       peer = this.createPeerConnection(iceServers.data) ?? undefined;
       if (!peer) throw new Error('native WebRTC unavailable');
       pending.peer = peer;
       connectionFailureUnsubscribe = peer.subscribeToConnectionFailure?.((state) => {
+        this.options.onStopReason?.(state === 'failed' ? 'peer_failed' : 'peer_disconnected');
         if (this.pending === pending) {
           pending.cancel?.(`native WebRTC peer ${state}`);
         } else if (this.active?.peer === peer) {
@@ -195,6 +203,7 @@ export class NativeMobileWhepSessionRuntime {
       if (!unsubscribe) throw new Error('remote video track subscription unavailable');
 
       stage = 'peer offer';
+      this.options.onStage?.('creating_offer');
       const offer = normalizeDescription(await peer.createOffer(), 'offer');
       ensureCurrent();
       if (!offer) throw new Error('offer unavailable');
@@ -206,6 +215,7 @@ export class NativeMobileWhepSessionRuntime {
       const gatheredOffer = peer.getLocalDescription?.() ?? offer;
 
       stage = 'gateway negotiation';
+      this.options.onStage?.('negotiating');
       const response = await this.fetchImpl(endpoint, {
         method: 'POST',
         headers: this.headers(input.session.accessToken, descriptor.data.streamToken, {
@@ -235,9 +245,11 @@ export class NativeMobileWhepSessionRuntime {
       await peer.setRemoteDescription({ type: 'answer', sdp: answer });
       ensureCurrent();
       stage = 'remote video track';
+      this.options.onStage?.('attaching_track');
       await Promise.race([remoteTrackAttached, startupFailed]);
       ensureCurrent();
       stage = 'renderable video';
+      this.options.onStage?.('waiting_first_frame');
       if (!peer.waitForRenderableMedia) {
         throw new Error('native WebRTC renderability evidence unavailable');
       }
@@ -262,6 +274,7 @@ export class NativeMobileWhepSessionRuntime {
         compatibilityRenewAfterMs: descriptor.data.compatibilityLease?.renewAfterMs,
       };
       this.scheduleCompatibilityRenewal(this.active);
+      this.options.onStage?.('playing');
       return {
         ok: true,
         data: {
@@ -455,11 +468,13 @@ export class NativeMobileWhepSessionRuntime {
         },
       );
       if (!response.ok) {
+        this.options.onStopReason?.('lease_renewal_failed');
         await this.stopLiveSession();
         return;
       }
       this.scheduleCompatibilityRenewal(active);
     } catch {
+      this.options.onStopReason?.('lease_renewal_failed');
       await this.stopLiveSession();
     }
   }

@@ -1,4 +1,4 @@
-export type CanonicalRecord = Record<string, unknown>;
+export type CanonicalRecord = Record<string, unknown> & { mobileP0?: unknown };
 
 export type CanonicalAccess = {
   principalType: 'user' | 'client' | 'device';
@@ -58,6 +58,7 @@ export type CanonicalAlertDetail = {
     clipPath: string;
     downloadPath: string;
   };
+  p0?: unknown;
 };
 
 export type CanonicalRecording = CanonicalRecord & {
@@ -71,6 +72,7 @@ export type CanonicalRecordingDetail = {
     clipPath: string;
     thumbnailPath: string;
   };
+  p0?: unknown;
 };
 
 export type CanonicalLprMediaState = 'available' | 'restricted' | 'missing' | 'processing';

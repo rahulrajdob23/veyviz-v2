@@ -11,15 +11,14 @@ import {
 } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import type { WatchlistPerson } from '@veyviz/shared';
+import {
+  AlertWatchlistMatchRequestedV1Schema,
+  type AlertWatchlistMatchRequestedV1,
+} from '../workflow/watchlist-match-projection.event';
 import type { ConnectionOptions } from 'node:tls';
 import { firstValueFrom, timeout } from 'rxjs';
 
-type WatchlistIngestBody = {
-  alertId: string;
-  payload?: Record<string, unknown>;
-  cameraId: string;
-  ts: number;
-};
+type WatchlistIngestBody = AlertWatchlistMatchRequestedV1;
 
 @Injectable()
 export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
@@ -52,38 +51,48 @@ export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async ingestAlertMatch(tenantId: string, body: WatchlistIngestBody) {
-    if (!this.client) {
-      return;
+    if (!this.client)
+      throw new Error('watchlist projection client unavailable');
+    const internalToken = readInternalServiceToken();
+    const event = AlertWatchlistMatchRequestedV1Schema.parse(body);
+    const response = await firstValueFrom(
+      this.client
+        .send(
+          { cmd: 'watchlist.ingest_alert_match' },
+          { tenantId, internalToken, body: event },
+        )
+        .pipe(timeout(this.timeoutMs)),
+    );
+    if (!response || typeof response !== 'object')
+      throw new Error('watchlist projection acknowledgement invalid');
+    const ack = response as Record<string, unknown>;
+    if (ack.accepted !== true || ack.sourceAlertId !== event.alertId) {
+      const reason =
+        ack.reasonCode === 'watchlist_projection_target_unavailable'
+          ? 'watchlist_projection_target_unavailable'
+          : 'watchlist_projection_acknowledgement_invalid';
+      throw new Error(reason);
     }
-
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) {
-      this.logger.error(
-        'INTERNAL_SERVICE_TOKEN is required to forward watchlist match events.',
-      );
-      return;
-    }
-
-    try {
-      await firstValueFrom(
-        this.client
-          .send(
-            { cmd: 'watchlist.ingest_alert_match' },
-            {
-              tenantId,
-              internalToken,
-              body,
-            },
-          )
-          .pipe(timeout(this.timeoutMs)),
-      );
-    } catch (error) {
-      this.logger.warn(
-        `watchlist match ingest forward failed: ${(error as Error).message}`,
-      );
-    }
+    return ack;
   }
-
+  async listAlertMatchIds(tenantId: string, limit = 500): Promise<string[]> {
+    if (!this.client)
+      throw new Error('watchlist projection client unavailable');
+    const response = await firstValueFrom(
+      this.client
+        .send(
+          { cmd: 'watchlist.alert_match_ids' },
+          { tenantId, internalToken: readInternalServiceToken(), limit },
+        )
+        .pipe(timeout(this.timeoutMs)),
+    );
+    const alertIds = (response as { alertIds?: unknown })?.alertIds;
+    if (!Array.isArray(alertIds))
+      throw new Error('watchlist reconciliation response invalid');
+    return alertIds.filter(
+      (value): value is string => typeof value === 'string' && value.length > 0,
+    );
+  }
   async getPerson(
     tenantId: string,
     id: string,
@@ -174,4 +183,17 @@ function readFirstTlsFlag(keys: string[]) {
     }
   }
   return 'true';
+}
+
+function readInternalServiceToken() {
+  const file = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
+  const token =
+    file && existsSync(file)
+      ? readFileSync(file, 'utf8').trim()
+      : process.env.INTERNAL_SERVICE_TOKEN?.trim();
+  if (!token)
+    throw new Error(
+      'INTERNAL_SERVICE_TOKEN is required to project watchlist matches.',
+    );
+  return token;
 }

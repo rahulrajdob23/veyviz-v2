@@ -100,16 +100,12 @@ function linkedAlertId(match: WatchlistMatch) {
 
 function alertEvidenceUrl(match: WatchlistMatch) {
   const alertId = linkedAlertId(match);
-  return alertId ? `/web-api/media/alerts/${encodeURIComponent(alertId)}/preview` : match.snapshotUrl;
+  return alertId
+    ? `/web-api/media/alerts/${encodeURIComponent(alertId)}/preview`
+    : match.snapshotUrl;
 }
 
-function AlertEvidenceImage({
-  match,
-  personName,
-}: {
-  match: WatchlistMatch;
-  personName: string;
-}) {
+function AlertEvidenceImage({ match, personName }: { match: WatchlistMatch; personName: string }) {
   const t = useTranslations('watchlist.workspace');
   const [failed, setFailed] = React.useState(false);
   const evidenceUrl = failed ? match.snapshotUrl : alertEvidenceUrl(match);
@@ -435,6 +431,43 @@ export default function WatchlistWorkspace() {
   const [watchlistQuery, setWatchlistQuery] = React.useState('');
   const [watchlistScope, setWatchlistScope] = React.useState('all');
 
+  React.useEffect(() => {
+    if (!watchlistReadable || typeof window === 'undefined') return;
+
+    let cancelled = false;
+    let refreshTimer: ReturnType<typeof window.setTimeout> | undefined;
+    const schedule = () => {
+      if (cancelled) return;
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => void refreshVisibleWatchlist(), 8_000);
+    };
+    const refreshVisibleWatchlist = async () => {
+      if (cancelled || document.visibilityState !== 'visible' || !window.navigator.onLine) {
+        schedule();
+        return;
+      }
+      try {
+        await refetch();
+      } finally {
+        schedule();
+      }
+    };
+    const handleVisibilityOrOnline = () => {
+      if (document.visibilityState === 'visible' && window.navigator.onLine) {
+        void refreshVisibleWatchlist();
+      }
+    };
+
+    schedule();
+    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+    window.addEventListener('online', handleVisibilityOrOnline);
+    return () => {
+      cancelled = true;
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
+      window.removeEventListener('online', handleVisibilityOrOnline);
+    };
+  }, [refetch, watchlistReadable]);
   React.useEffect(() => {
     const requestedPersonId = searchParams?.get('personId')?.trim();
     if (!requestedPersonId || !people.some((person) => person.id === requestedPersonId)) {

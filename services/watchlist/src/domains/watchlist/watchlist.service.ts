@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { WatchlistAlertMatchProjectionSchema } from '../../dto/watchlist-match-projection.dto';
 import {
   WatchlistAlertPolicyUpdateSchema,
   WatchlistChangesQuerySchema,
@@ -115,24 +116,16 @@ export class WatchlistDomainService {
     return this.watchlist.upsertSyncConfig(tenantId, clientId, payload.body);
   }
 
+  async listAlertMatchIds(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    return this.watchlist.listAlertMatchIds(this.requireTenant(payload), payload.limit);
+  }
   async ingestAlertMatch(payload: IngestAlertMatchMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    const body = payload?.body;
-    if (!body || typeof body !== 'object') {
-      throw new BadRequestException('body is required');
-    }
-    if (!body.alertId || !body.cameraId || !Number.isFinite(body.ts)) {
-      throw new BadRequestException('alertId, cameraId, and numeric ts are required');
-    }
-    return this.watchlist.ingestAlertMatch(tenantId, {
-      alertId: body.alertId,
-      cameraId: body.cameraId,
-      ts: Number(body.ts),
-      payload: body.payload,
-    });
+    const body = WatchlistAlertMatchProjectionSchema.parse(payload?.body);
+    return this.watchlist.ingestAlertMatch(tenantId, body);
   }
-
   async getAlertPolicy(payload: WatchlistMessage) {
     requireInternalServiceToken(payload);
     return this.alertPolicy.get(this.requireTenant(payload));

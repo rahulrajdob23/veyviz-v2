@@ -861,37 +861,26 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
   }, [accessToken]);
 
   const fetchRegistry = React.useCallback(async () => {
-    try {
-      const payload = await fetchJson<unknown>(
-        resolveApiUrl('/api/cameras/registry'),
-        { cache: 'no-store' },
-        accessToken,
-      );
+    const payload = await fetchJson<unknown>(
+      resolveApiUrl('/api/cameras/registry'),
+      { cache: 'no-store' },
+      accessToken,
+    );
 
-      const items = normalizeArray<CameraRegistryItem>(payload).map((camera) => {
-        const zoneName = humanizeLocationLabel(camera.zoneId, '');
-        const floorName = humanizeLocationLabel(camera.agentId, '');
-        const siteName = humanizeLocationLabel(camera.site, '');
-        return {
-          ...camera,
-          name: humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id, {
-            siteName,
-            floorName,
-            zoneName,
-          }),
-        };
-      });
-      return { items };
-    } catch (error) {
-      const status =
-        typeof (error as { status?: unknown })?.status === 'number'
-          ? (error as { status: number }).status
-          : undefined;
-      if (status === 403) {
-        return { items: [] as InventoryCamera[] };
-      }
-      throw error;
-    }
+    const items = normalizeArray<CameraRegistryItem>(payload).map((camera) => {
+      const zoneName = humanizeLocationLabel(camera.zoneId, '');
+      const floorName = humanizeLocationLabel(camera.agentId, '');
+      const siteName = humanizeLocationLabel(camera.site, '');
+      return {
+        ...camera,
+        name: humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id, {
+          siteName,
+          floorName,
+          zoneName,
+        }),
+      };
+    });
+    return { items };
   }, [accessToken]);
 
   const request = React.useCallback(async () => {

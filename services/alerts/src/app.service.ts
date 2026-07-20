@@ -40,6 +40,10 @@ import { WatchlistEventsService } from './services/watchlist-events.service';
 import { createAlertI18n } from './i18n/alert-i18n';
 import { createInternalTcpClient } from './common/internal-tcp-client';
 import { AlertsOutboxStore } from './workflow/alerts-outbox.store';
+import {
+  ALERT_WATCHLIST_MATCH_REQUESTED_V1,
+  type AlertWatchlistMatchRequestedV1,
+} from './workflow/watchlist-match-projection.event';
 
 type AlertCreateInput = {
   id?: string;
@@ -192,9 +196,7 @@ const objectField = (value: unknown) =>
 const resolveWatchlistPersonIdFromPayload = (
   payload?: Record<string, unknown>,
 ) => {
-  if (!payload) {
-    return undefined;
-  }
+  if (!payload) return undefined;
   const watchlist = objectField(payload.watchlist);
   const watchlistPerson = objectField(payload.watchlistPerson);
   const matchedPerson = objectField(payload.matchedPerson);
@@ -209,6 +211,21 @@ const resolveWatchlistPersonIdFromPayload = (
   );
 };
 
+const resolveWatchlistProjectionPersonIdFromPayload = (
+  payload?: Record<string, unknown>,
+) => {
+  const direct = resolveWatchlistPersonIdFromPayload(payload);
+  if (direct || !Array.isArray(payload?.tags)) return direct;
+  return payload.tags
+    .find(
+      (tag): tag is string =>
+        typeof tag === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          tag.trim(),
+        ),
+    )
+    ?.trim();
+};
 const severityToLevel = (severity: string) => {
   if (severity === 'critical' || severity === 'high') return 'critical';
   if (severity === 'medium') return 'warning';
@@ -586,9 +603,9 @@ export class AppService {
       .lean()
       .exec()) as (AlertEntity & { _id?: { toString?: () => string } }) | null;
     if (existing) {
+      await this.ensureAlertWorkflowEvents(existing);
       return { id: existing.id ?? existing._id?.toString?.() };
     }
-
     const doc = new this.alertModel({
       ...dto,
       tenantId,
@@ -728,25 +745,10 @@ export class AppService {
       notifications,
       createdAt: date.toISOString(),
     };
-    await this.alertsOutbox?.enqueue({
-      tenantId,
-      eventType: 'alerts.alert.created.v1',
-      aggregateId: alertId,
-      payload: {
-        alertId,
-        cameraId: resolvedCameraId,
-        type: normalizedType,
-        category,
-        severity,
-        occurredAt: date.toISOString(),
-        ts: dto.ts,
-        siteId: normalizedSiteId ?? context.siteId ?? cameraSiteId,
-        floorId: normalizedFloorId ?? context.floorId ?? cameraAgentId,
-        zoneId: resolvedZoneId ?? context.zoneId,
-        hasSnapshot: Boolean(snapshotUrl),
-        hasRecording: Boolean(alertRecordingUrl),
-      },
-    });
+    await this.ensureAlertWorkflowEvents(
+      doc as unknown as AlertEntity,
+      alertId,
+    );
     await this.handleAlert({
       tenantId,
       ...event,
@@ -1661,36 +1663,122 @@ export class AppService {
     );
   }
 
+  private async ensureAlertWorkflowEvents(
+    alert: AlertEntity,
+    publicAlertId?: string,
+  ) {
+    if (!this.alertsOutbox) {
+      if (process.env.NODE_ENV === 'production')
+        throw new Error('alerts workflow outbox is required');
+      return;
+    }
+    const alertId =
+      publicAlertId ??
+      alert.id ??
+      (
+        alert as AlertEntity & { _id?: { toString?: () => string } }
+      )._id?.toString?.();
+    if (!alertId) return;
+    const occurredAt = new Date(alert.ts).toISOString();
+    await this.alertsOutbox.ensureEnqueued({
+      tenantId: alert.tenantId,
+      eventType: 'alerts.alert.created.v1',
+      aggregateId: alertId,
+      payload: {
+        alertId,
+        cameraId: alert.cameraId,
+        type: alert.type,
+        category: alert.category,
+        severity: alert.severity,
+        occurredAt,
+        ts: alert.ts,
+        siteId: alert.siteId,
+        floorId: alert.floorId,
+        zoneId: alert.zoneId,
+        hasSnapshot: Boolean(alert.snapshotUrl || alert.snapshotObjectKey),
+        hasRecording: Boolean(
+          alert.alertRecordingUrl || alert.alertRecordingObjectKey,
+        ),
+      },
+    });
+    const personId =
+      normalizeId(alert.watchlistPersonId) ??
+      resolveWatchlistProjectionPersonIdFromPayload(alert.payload);
+    const payload = alert.payload ?? {};
+    const isWatchlist =
+      normalizeId(alert.type) === 'watchlist_match' ||
+      payload.watchlistHit === true ||
+      payload.watchlist_match === true;
+    if (!personId || !isWatchlist) return;
+    const rawSimilarity = Number(payload.similarity ?? payload.score ?? 0);
+    const similarity = Number.isFinite(rawSimilarity)
+      ? Math.max(0, Math.min(1, rawSimilarity))
+      : 0;
+    const hasStill = Boolean(alert.snapshotUrl || alert.snapshotObjectKey);
+    const hasClip = Boolean(
+      alert.alertRecordingUrl || alert.alertRecordingObjectKey,
+    );
+    const projection: AlertWatchlistMatchRequestedV1 = {
+      alertId,
+      watchlistPersonId: personId,
+      cameraResourceId: alert.cameraId,
+      occurredAt,
+      similarity,
+      evidenceState:
+        hasStill && hasClip
+          ? 'still_and_clip'
+          : hasStill
+            ? 'still'
+            : hasClip
+              ? 'clip'
+              : 'none',
+    };
+    await this.alertsOutbox.ensureEnqueued({
+      tenantId: alert.tenantId,
+      eventType: ALERT_WATCHLIST_MATCH_REQUESTED_V1,
+      aggregateId: alertId,
+      payload: projection,
+    });
+  }
   private async recordWatchlistMatch(tenantId: string, event: AlertEvent) {
     const watchlistPersonId =
       normalizeId(event.watchlistPersonId) ??
-      resolveWatchlistPersonIdFromPayload(event.payload);
-    const payloadRecord = event.payload ?? {};
+      resolveWatchlistProjectionPersonIdFromPayload(event.payload);
+    const payload = event.payload ?? {};
     const isWatchlistEvent =
       normalizeId(event.type) === 'watchlist_match' ||
-      payloadRecord.watchlistHit === true ||
-      payloadRecord.watchlist_match === true;
-    if (!watchlistPersonId && !isWatchlistEvent) {
-      return;
-    }
+      payload.watchlistHit === true ||
+      payload.watchlist_match === true;
+    if (!watchlistPersonId || !isWatchlistEvent) return;
+    const rawSimilarity = Number(payload.similarity ?? payload.score ?? 0);
+    const hasStill = Boolean(event.snapshotUrl);
+    const hasClip =
+      typeof payload.alertRecordingUrl === 'string' &&
+      payload.alertRecordingUrl.length > 0;
     try {
       await this.watchlistEvents.ingestAlertMatch(tenantId, {
         alertId: event.id,
-        cameraId: event.deviceId,
-        ts: this.parseEventTs(event),
-        payload: {
-          ...(event.payload ?? {}),
-          alertId: event.id,
-          ...(watchlistPersonId ? { watchlistPersonId } : {}),
-        },
+        watchlistPersonId,
+        cameraResourceId: event.deviceId,
+        occurredAt: new Date(this.parseEventTs(event)).toISOString(),
+        similarity: Number.isFinite(rawSimilarity)
+          ? Math.max(0, Math.min(1, rawSimilarity))
+          : 0,
+        evidenceState:
+          hasStill && hasClip
+            ? 'still_and_clip'
+            : hasStill
+              ? 'still'
+              : hasClip
+                ? 'clip'
+                : 'none',
       });
-    } catch (error) {
+    } catch {
       this.logger.warn(
-        `Failed to persist watchlist match for alert ${event.id}: ${(error as Error).message}`,
+        `Low-latency watchlist projection deferred to durable outbox for alert ${event.id}`,
       );
     }
   }
-
   private async findAlert(id: string, tenantId: string) {
     const alert = await this.alertModel
       .findOne(this.alertIdentityFilter(id, tenantId))

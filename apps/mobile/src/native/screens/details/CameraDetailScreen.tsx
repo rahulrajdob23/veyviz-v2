@@ -1,9 +1,8 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+﻿import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ActionButton, MaterialIcon, VeyvizText } from '../../components';
 import { borders, colors, dimensions, radii, spacing } from '../../theme';
 import {
-  DetailFieldGrid,
   DetailMedia,
   DetailScreenLayout,
   DetailSection,
@@ -14,10 +13,11 @@ export interface CameraDetailModel {
   readonly id: string;
   readonly name: string;
   readonly location: string;
-  readonly status: 'online' | 'offline' | 'degraded';
+  readonly status: 'online' | 'offline' | 'unavailable' | 'unknown';
+  readonly statusLabel: string;
+  readonly healthSummary?: readonly DetailField[];
   readonly previewUri?: string;
   readonly qualityLabel?: string;
-  readonly specs: readonly DetailField[];
   readonly recentAlerts?: readonly {
     readonly id: string;
     readonly title: string;
@@ -33,7 +33,6 @@ export interface CameraDetailScreenProps {
   readonly onBack?: () => void;
   readonly onRetry?: () => void;
   readonly onOpenLive?: () => void;
-  readonly onDiagnostics?: () => void;
   readonly onRecentAlertPress?: (alertId: string) => void;
   readonly onViewAlerts?: () => void;
   readonly onViewRecordings?: () => void;
@@ -45,7 +44,6 @@ export function CameraDetailScreen({
   onBack,
   onRetry,
   onOpenLive,
-  onDiagnostics,
   onRecentAlertPress,
   onViewAlerts,
   onViewRecordings,
@@ -55,16 +53,15 @@ export function CameraDetailScreen({
   const tone =
     camera?.status === 'online'
       ? 'success'
-      : camera?.status === 'degraded'
+      : camera?.status === 'unknown'
         ? 'warning'
         : 'critical';
   return (
     <DetailScreenLayout
-      title={camera ? `${camera.id} ${camera.name}` : 'Camera detail'}
-      eyebrow={camera ? 'D05 CAMERA DETAIL' : undefined}
+      title={camera?.name ?? 'Camera detail'}
       badge={
         camera
-          ? { label: camera.status === 'online' ? 'ONLINE / LIVE' : camera.status, tone }
+          ? { label: camera.statusLabel, tone }
           : undefined
       }
       state={resolvedState}
@@ -78,44 +75,19 @@ export function CameraDetailScreen({
           <View accessibilityLabel={`Camera location ${camera.location}`} style={styles.breadcrumb}>
             <MaterialIcon name="domain" size={20} tone="primary" />
             <VeyvizText color="primary" numberOfLines={2} variant="monoLabelSm">
-              {camera.location.replace(/\s*\/\s*/g, '  ›  ')}
+              {camera.location.replace(/\s*\/\s*/g, '  â€º  ')}
             </VeyvizText>
           </View>
           <DetailMedia
             imageUri={camera.previewUri}
             imageAccessibilityLabel={`${camera.name} camera preview`}
             badge={camera.qualityLabel ?? camera.status}
-            actionLabel={camera.status === 'offline' ? undefined : 'Open live'}
+            actionLabel={camera.status === 'online' && onOpenLive ? 'Open live' : undefined}
             onPress={onOpenLive}
           />
           <View accessibilityLabel="Camera actions" style={styles.actionGrid}>
-            <ActionButton
-              label={onOpenLive ? 'Open Live' : 'Open Live (Unavailable)'}
-              leadingIcon={<MaterialIcon name="fullscreen" tone="onPrimaryContainer" />}
-              onPress={onOpenLive}
-              disabled={camera.status === 'offline' || !onOpenLive}
-            />
-            <ActionButton
-              label={onDiagnostics ? 'Diagnostics' : 'Diagnostics (Unavailable)'}
-              variant="secondary"
-              leadingIcon={<MaterialIcon name="analytics" tone="primary" />}
-              onPress={onDiagnostics}
-              disabled={!onDiagnostics}
-            />
-            <ActionButton
-              label={onViewAlerts ? 'Alerts' : 'Alerts (Unavailable)'}
-              variant="secondary"
-              leadingIcon={<MaterialIcon name="warning" tone="warning" />}
-              onPress={onViewAlerts}
-              disabled={!onViewAlerts}
-            />
-            <ActionButton
-              label={onViewRecordings ? 'Recordings' : 'Recordings (Unavailable)'}
-              variant="secondary"
-              leadingIcon={<MaterialIcon name="history" tone="textSecondary" />}
-              onPress={onViewRecordings}
-              disabled={!onViewRecordings}
-            />
+            {onViewAlerts ? <ActionButton label="Alerts" variant="secondary" leadingIcon={<MaterialIcon name="warning" tone="warning" />} onPress={onViewAlerts} /> : null}
+            {onViewRecordings ? <ActionButton label="Recordings" variant="secondary" leadingIcon={<MaterialIcon name="history" tone="textSecondary" />} onPress={onViewRecordings} /> : null}
           </View>
           {camera.recentAlerts ? (
             <DetailSection title="Recent Alerts (24H)" icon="warning">
@@ -160,9 +132,16 @@ export function CameraDetailScreen({
               )}
             </DetailSection>
           ) : null}
-          <DetailSection title="Technical specs" icon="settings-ethernet">
-            <DetailFieldGrid fields={camera.specs} />
-          </DetailSection>
+          {camera.healthSummary?.length ? (
+            <DetailSection title="Camera health" icon="sensors">
+              {camera.healthSummary.map((field) => (
+                <View key={field.label} style={styles.healthRow}>
+                  <VeyvizText color="textSecondary">{field.label}</VeyvizText>
+                  <VeyvizText color="textPrimary" weight="700">{field.value}</VeyvizText>
+                </View>
+              ))}
+            </DetailSection>
+          ) : null}
         </>
       ) : null}
     </DetailScreenLayout>
@@ -202,4 +181,5 @@ const styles = StyleSheet.create({
   alertTitle: { flex: 1, minWidth: 160 },
   pressed: { opacity: 0.78 },
   disabled: { opacity: 0.72 },
+  healthRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.stackMd },
 });

@@ -267,26 +267,11 @@ export function RecordingsScreen(props: RecordingsScreenProps) {
                 </View>
                 <Text style={styles.stateTitle}>Access restricted</Text>
                 <Text style={styles.stateBody}>{props.accessRestrictedMessage}</Text>
-                <Pressable
-                  accessibilityLabel={
-                    props.onRequestAccess
-                      ? 'Request recording access'
-                      : 'Recording access request unavailable'
-                  }
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: !props.onRequestAccess }}
-                  disabled={!props.onRequestAccess}
-                  onPress={props.onRequestAccess}
-                  style={({ pressed }) => [
-                    styles.stateAction,
-                    !props.onRequestAccess && styles.disabled,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.stateActionText}>
-                    {props.onRequestAccess ? 'REQUEST ACCESS' : 'REQUEST ACCESS (UNAVAILABLE)'}
-                  </Text>
-                </Pressable>
+                {props.onRequestAccess ? (
+                  <Pressable accessibilityLabel="Request recording access" accessibilityRole="button" onPress={props.onRequestAccess} style={({ pressed }) => [styles.stateAction, pressed && styles.pressed]}>
+                    <Text style={styles.stateActionText}>REQUEST ACCESS</Text>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
             {props.recordings.length > 0 && props.onLoadMore ? (

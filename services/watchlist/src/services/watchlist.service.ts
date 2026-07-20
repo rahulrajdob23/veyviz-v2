@@ -86,17 +86,29 @@ export class WatchlistService {
     return { data: person };
   }
 
+  async listAlertMatchIds(tenantId: string, limit = 500) {
+    const matches = await this.store.listMatches(tenantId, limit);
+    return { alertIds: matches.map((match) => match.alertId ?? match.id).filter(Boolean) };
+  }
   async ingestAlertMatch(
     tenantId: string,
     params: {
       alertId: string;
-      payload?: Record<string, unknown>;
-      cameraId: string;
-      ts: number;
+      watchlistPersonId: string;
+      cameraResourceId: string;
+      occurredAt: string;
+      similarity: number;
+      evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
     },
   ) {
-    await this.store.ingestAlertMatch(tenantId, params);
-    return { acknowledged: true };
+    const projectionStatus = await this.store.ingestAlertMatch(tenantId, params);
+    if (projectionStatus === 'target_unavailable') {
+      return {
+        accepted: false as const,
+        reasonCode: 'watchlist_projection_target_unavailable' as const,
+      };
+    }
+    return { accepted: true as const, projectionStatus, sourceAlertId: params.alertId };
   }
 
   async getSnapshot(tenantId: string): Promise<{ data: WatchlistSyncSnapshot }> {

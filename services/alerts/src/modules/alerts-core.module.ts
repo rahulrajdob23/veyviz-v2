@@ -16,6 +16,8 @@ import { DeliveryOutboxService } from '../services/delivery-outbox.service';
 import { AlertsDeliveryMetricsController } from '../observability/delivery-metrics.controller';
 import { AlertsMediaOwnerController } from '../domains/media-owner.controller';
 import { AlertsMediaOwnerService } from '../services/media-owner.service';
+import { AlertsWatchlistProjectionDispatcher } from '../services/alerts-watchlist-projection-dispatcher';
+import { WatchlistMatchReconciliationService } from '../services/watchlist-match-reconciliation.service';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -38,6 +40,8 @@ import { AlertsMediaOwnerService } from '../services/media-owner.service';
     NotificationRoutingService,
     DeliveryOutboxService,
     AlertsMediaOwnerService,
+    AlertsWatchlistProjectionDispatcher,
+    WatchlistMatchReconciliationService,
   ],
 })
 export class AlertsCoreModule {}

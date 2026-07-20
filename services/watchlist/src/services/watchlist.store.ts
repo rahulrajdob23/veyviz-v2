@@ -550,65 +550,50 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     tenantId: string,
     params: {
       alertId: string;
-      payload?: Record<string, unknown>;
-      cameraId: string;
-      ts: number;
+      watchlistPersonId: string;
+      cameraResourceId: string;
+      occurredAt: string;
+      similarity: number;
+      evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
     },
-  ) {
-    const payload = params.payload ?? {};
-    const personId = await this.resolveAlertMatchPersonId(tenantId, payload);
-    if (!personId) {
-      return;
+  ): Promise<'projected' | 'already_projected' | 'target_unavailable'> {
+    const person = await this.getPerson(tenantId, params.watchlistPersonId);
+    if (!person || person.id !== params.watchlistPersonId) {
+      return 'target_unavailable';
     }
-    const similarity = Number(payload.similarity ?? payload.score ?? 0) || 0;
-    const alertId =
-      this.stringField(payload.alertId) ??
-      this.stringField(payload.sourceAlertId) ??
-      this.stringField(payload.alert_id) ??
-      params.alertId;
-    const match: WatchlistMatch = {
+    const existing = await this.findMatchByAlertId(tenantId, params.alertId);
+    if (existing) return 'already_projected';
+    const match: WatchlistMatch & {
+      cameraResourceId: string;
+      evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
+    } = {
       id: params.alertId,
-      alertId,
-      personId,
-      cameraId: params.cameraId,
-      cameraName: (payload.cameraName as string | undefined) ?? params.cameraId,
-      site: (payload.site as string | undefined) ?? 'unknown',
-      ts: new Date(params.ts).toISOString(),
-      similarity,
-      snapshotUrl: payload.snapshotUrl as string | undefined,
+      alertId: params.alertId,
+      personId: params.watchlistPersonId,
+      cameraId: params.cameraResourceId,
+      cameraResourceId: params.cameraResourceId,
+      cameraName: params.cameraResourceId,
+      site: 'unknown',
+      ts: params.occurredAt,
+      similarity: params.similarity,
+      evidenceState: params.evidenceState,
     };
     await this.recordMatch(tenantId, match);
+    return 'projected';
   }
 
-  private async resolveAlertMatchPersonId(
-    tenantId: string,
-    payload: Record<string, unknown>,
-  ): Promise<string | undefined> {
-    const direct =
-      this.stringField(payload.watchlistPersonId) ??
-      this.stringField(payload.personId) ??
-      this.stringField(payload.matchedPersonId) ??
-      this.stringField(this.objectField(payload.watchlist)?.personId) ??
-      this.stringField(this.objectField(payload.watchlist)?.id) ??
-      this.stringField(this.objectField(payload.watchlistPerson)?.id) ??
-      this.stringField(this.objectField(payload.matchedPerson)?.id);
-    if (direct) {
-      return direct;
+  private async findMatchByAlertId(tenantId: string, alertId: string) {
+    if (this.matchModel || this.requiresMongoAuthority()) {
+      const matchModel = this.requireMongoModel(
+        this.matchModel,
+        'findMatchByAlertId',
+        WatchlistMatchEntity.name,
+      );
+      return matchModel.findOne({ tenantId, matchId: alertId }).lean().exec();
     }
-
-    const tagCandidates = Array.isArray(payload.tags)
-      ? payload.tags
-          .filter((tag): tag is string => typeof tag === 'string')
-          .map((tag) => tag.trim())
-          .filter((tag) => UUID_PATTERN.test(tag))
-      : [];
-    for (const candidate of tagCandidates) {
-      const person = await this.getPerson(tenantId, candidate);
-      if (person?.id === candidate) {
-        return candidate;
-      }
-    }
-    return undefined;
+    const redis = this.requireRedis('findMatchByAlertId');
+    const entries = await redis.lrange(this.matchListKey(tenantId), 0, 499);
+    return entries.find((entry) => this.safeParse<WatchlistMatch>(entry)?.id === alertId);
   }
 
   private stringField(value: unknown) {

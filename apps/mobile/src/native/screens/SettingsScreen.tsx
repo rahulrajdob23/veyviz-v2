@@ -187,12 +187,6 @@ function SettingsHome({
       <ScreenCard>
         <ScreenSectionTitle title="Preferences" icon="tune" />
         <ScreenRow
-          icon="palette"
-          title="Appearance"
-          subtitle="Device theme controls unavailable"
-          onPress={() => open('appearance')}
-        />
-        <ScreenRow
           icon="notifications-none"
           title="Notifications"
           subtitle={
@@ -211,12 +205,6 @@ function SettingsHome({
       </ScreenCard>
       <ScreenCard>
         <ScreenSectionTitle title="Security" icon="shield" />
-        <ScreenRow
-          icon="devices"
-          title="Active sessions"
-          subtitle="Manage other signed-in sessions"
-          onPress={() => open('sessions')}
-        />
         <ScreenRow
           icon="security"
           title="Security settings"
@@ -247,27 +235,6 @@ function SettingsHome({
               : 'Application information; support is unavailable'
           }
           onPress={() => open('help')}
-        />
-      </ScreenCard>
-      <ScreenCard>
-        <ScreenSectionTitle title="Administration" icon="admin-panel-settings" />
-        <ScreenRow
-          icon="manage-accounts"
-          title="User management"
-          subtitle="Unavailable: user authority is not exposed to mobile"
-          onPress={() => open('user-management')}
-        />
-        <ScreenRow
-          icon="fact-check"
-          title="Watchlist governance"
-          subtitle="Unavailable: watchlist administration is not exposed to mobile"
-          onPress={() => open('watchlist-admin')}
-        />
-        <ScreenRow
-          icon="history"
-          title="Audit log"
-          subtitle="Unavailable: audit-log query authority is not exposed to mobile"
-          onPress={() => open('audit-log')}
         />
       </ScreenCard>
       <Pressable
@@ -429,26 +396,16 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
           disabled={props.busy || !props.notificationCategoryControlsAvailable}
           onValueChange={(value) => update('systemUpdates', value)}
         />
-      </ScreenCard>
-      <ScreenCard accent={props.pushAvailable ? 'success' : 'warning'}>
-        <ScreenSectionTitle title="Background notifications" icon="notification-important" />
-        <VeyvizText color="textPrimary" weight="600">
-          {props.pushAvailable ? 'Available on this device' : 'Unavailable in this build'}
-        </VeyvizText>
-        <VeyvizText color="textSecondary">
-          {props.pushAvailable
-            ? 'Allow this device to receive background notifications when the application is not open.'
-            : 'In-app notification history remains available while you use Veyviz.'}
-        </VeyvizText>
-        {props.pushAvailable ? (
-          <ToggleRow
-            label="Background notifications"
-            value={props.preferences.backgroundPush}
-            disabled={props.busy}
-            onValueChange={(value) => update('backgroundPush', value)}
-          />
-        ) : null}
-      </ScreenCard>
+      </ScreenCard>      {props.pushAvailable ? (
+        <View testID="SETTINGS-NOTIFICATIONS-PUSH">
+          <ScreenCard accent="success">
+          <ScreenSectionTitle title="Background notifications" icon="notification-important" />
+          <VeyvizText color="textPrimary" weight="600">Available on this device</VeyvizText>
+          <VeyvizText color="textSecondary">Allow this device to receive background notifications when the application is not open.</VeyvizText>
+          <ToggleRow label="Background notifications" value={props.preferences.backgroundPush} disabled={props.busy} onValueChange={(value) => update('backgroundPush', value)} />
+          </ScreenCard>
+        </View>
+      ) : null}
     </>
   );
 }

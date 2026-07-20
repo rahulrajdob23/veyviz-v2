@@ -36,6 +36,43 @@ describe('AlertsOutboxStore', () => {
     );
   });
 
+  it('heals a missing logical workflow row once and reuses it on retry', async () => {
+    const exec = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ _id: 'row-1' });
+    const query = {
+      sort: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec,
+    };
+    const create = jest
+      .fn()
+      .mockResolvedValue({ toObject: () => ({ _id: 'row-1' }) });
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        AlertsOutboxStore,
+        {
+          provide: getModelToken(ALERTS_OUTBOX_MODEL),
+          useValue: { findOne: jest.fn().mockReturnValue(query), create },
+        },
+      ],
+    }).compile();
+    const store = moduleRef.get(AlertsOutboxStore);
+    const input = {
+      tenantId: 'tenant-a',
+      eventType: 'alerts.watchlist.match.requested.v1',
+      aggregateId: 'alert-1',
+      payload: { alertId: 'alert-1' },
+    };
+    await expect(store.ensureEnqueued(input)).resolves.toMatchObject({
+      created: true,
+    });
+    await expect(store.ensureEnqueued(input)).resolves.toMatchObject({
+      created: false,
+    });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
   it('summarizes dispatcher health with read-only count queries', async () => {
     const countDocuments = jest
       .fn()
@@ -230,16 +267,14 @@ describe('AlertsOutboxStore', () => {
     }).compile();
 
     const publishedAt = new Date('2026-06-10T00:01:00.000Z');
-    await moduleRef
-      .get(AlertsOutboxStore)
-      .markPublished(
-        {
-          _id: 'outbox-1',
-          tenantId: 'tenant-a',
-          claimToken: 'claim-token-current-worker',
-        },
-        publishedAt,
-      );
+    await moduleRef.get(AlertsOutboxStore).markPublished(
+      {
+        _id: 'outbox-1',
+        tenantId: 'tenant-a',
+        claimToken: 'claim-token-current-worker',
+      },
+      publishedAt,
+    );
 
     expect(updateOne).toHaveBeenCalledWith(
       {

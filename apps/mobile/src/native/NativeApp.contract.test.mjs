@@ -132,7 +132,7 @@ test('cold launch scrubs stale protected media before restoring session authorit
   const source = await readFile(sourceUrl, 'utf8');
   assert.match(
     source,
-    /Promise\.allSettled\(\[\s*media\.clearSession\(\),\s*liveGridPool\.stopAll\(\),\s*evidenceMedia\.clear\(\),?\s*\]\)\s*\.then\(\(\) => dependencies\.sessions\.bootstrapForLaunch\(\)\)/,
+    /Promise\.allSettled\(\[\s*media\.clearSession\(\),\s*liveGridPool\.stopAll\(\),\s*evidenceMedia\.clear\(\),\s*thumbnailCache\.clear\(\),?\s*\]\)\s*\.then\(\(\) => dependencies\.sessions\.bootstrapForLaunch\(\)\)/,
   );
 });
 
@@ -454,41 +454,24 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes('remoteStreamUrl ? ('));
 });
 
-test('camera diagnostics, related alerts, controlled previews, and fullscreen identity are wired end to end', async () => {
+test('customer camera detail hides diagnostics and uses exact camera intents', async () => {
   const source = await readFile(sourceUrl, 'utf8');
-
-  assert.match(source, /cameraDiagnosticsOpen && detailRoute\.kind === 'camera'/);
-  assert.match(source, /<CameraDiagnosticsScreen/);
-  assert.match(
-    source,
-    /diagnostics=\{detailData\?\.kind === 'camera' \? detailData\.diagnostics : undefined\}/,
-  );
-  assert.match(source, /onDiagnostics=\{input\.onOpenDiagnostics\}/);
-  assert.doesNotMatch(source, /onDiagnostics=\{input\.onRetry\}/);
+  assert.doesNotMatch(source, /onDiagnostics=\{input\.onOpenDiagnostics\}/);
+  assert.match(source, /type CameraOperationalIntent/);
+  assert.match(source, /cameraResourceId: camera\.id/);
+  assert.match(source, /setRecordingCameraResourceId\(intent\.cameraResourceId\)/);
+  assert.match(source, /setAlertCameraFilter\(intent\.cameraResourceId\)/);
   assert.match(source, /const authorizedAlerts =/);
   assert.match(source, /mapCameraDetailData\(result\.data as CanonicalCamera, authorizedAlerts\)/);
   assert.match(source, /void inspectResource\('alert', alertId, null, detailRoute\)/);
-  assert.match(source, /detailReturnRouteRef\.current/);
-
-  assert.match(
-    source,
-    /const \[livePreviewMode, setLivePreviewMode\] = useState<LivePreviewMode>\('live'\)/,
-  );
-  assert.match(source, /livePreviewMode,\s*onLivePreviewModeChange: setLivePreviewMode/);
-  assert.match(source, /previewMode=\{input\.livePreviewMode\}/);
-  assert.match(source, /onPreviewModeChange=\{input\.onLivePreviewModeChange\}/);
-
   assert.match(source, /cameraLabel=\{activeLiveSurface\?\.cameraLabel\}/);
-  assert.match(source, /locationLabel=\{activeLiveSurface\?\.locationLabel\}/);
-  assert.match(source, /qualityLabel=\{activeLiveSurface\?\.qualityLabel\}/);
-  assert.match(source, /sessionState=\{activeLiveSurface\?\.sessionState \?\? 'connecting'\}/);
   assert.match(source, /onOpenHistory=\{activeLiveSurface \? openActiveLiveHistory : undefined\}/);
   assert.doesNotMatch(source, /onSnapshot=/);
   assert.doesNotMatch(source, /onToggleAudio=/);
   assert.doesNotMatch(source, /onQualityPress=/);
-  assert.match(source, /if \(tab === 'Live'\) setError\(null\)/);
+  assert.match(source, /onLiveStopReason/);
+  assert.match(source, /pausedLiveSurfaceRef/);
 });
-
 test('operational shell renders progressively while independent owner reads settle', async () => {
   const source = await readFile(sourceUrl, 'utf8');
   const start = source.indexOf('async function loadOperationalData');
@@ -693,7 +676,9 @@ test('Settings and protected export operations fail closed and site selection is
 test('LNPR list search, disposition, ordering, totals and pagination remain server authoritative', async () => {
   const source = await readFile(sourceUrl, 'utf8');
   assert.match(source, /async function loadLnprResults/);
-  assert.match(source, /getLnprVisits\(currentSession, siteId, 1, filters\)/);
+  assert.match(source, /const request = buildMobileLnprRequest\(\{/);
+  assert.match(source, /cameraResourceId: filters\.cameraId/);
+  assert.match(source, /getLnprVisits\([\s\S]*request\.siteId,[\s\S]*request\.page,[\s\S]*request\.filters/);
   assert.match(source, /lnprActiveQueryRef\.current = filters/);
   assert.match(source, /lnprAggregateFromMeta\(result\.meta\)/);
   assert.match(source, /visitResults: result\.data/);

@@ -73,6 +73,7 @@ import {
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
+import { readCameraStreamPolicy } from '@/lib/camera-stream-policy';
 
 const agentSchema = z.object({
   name: z.string().min(2),
@@ -214,12 +215,19 @@ function AuthorizedInventoryPage({
     [],
   );
   const { agents: initialAgents, refetch: refetchAgents } = useAgents();
-  const { cameras: initialCameras, refetch: refetchCameras } = useInventoryCameras();
+  const {
+    cameras: initialCameras,
+    loading: camerasLoading,
+    error: camerasError,
+    refetch: refetchCameras,
+  } = useInventoryCameras();
   const { sites, loading: sitesLoading, refetch: refetchSites } = useSites();
   const { zones: registeredZones, refetch: refetchZones } = useZonesRegistry();
 
   const [agents, setAgents] = useState<InventoryAgent[]>([]);
   const [cameras, setCameras] = useState<InventoryCamera[]>([]);
+  const camerasStale =
+    Boolean(camerasError) && camerasError?.startsWith('Showing the last synchronized');
 
   useEffect(() => {
     setAgents(initialAgents);
@@ -514,12 +522,34 @@ function AuthorizedInventoryPage({
       if (!response.ok) {
         throw new Error(`Failed to update stream policy (${response.status})`);
       }
+      const registryResponse = await fetch('/web-api/cameras/registry', { cache: 'no-store' });
+      if (!registryResponse.ok) {
+        throw new Error(`Stream policy readback failed (${registryResponse.status})`);
+      }
+      const readback = readCameraStreamPolicy(await registryResponse.json(), camera.id);
+      if (!readback || readback.aiHdEnabled !== enabled) {
+        throw new Error('Stream policy readback did not confirm the requested value');
+      }
+      setCameras((prev) =>
+        prev.map((item) =>
+          item.id === camera.id
+            ? { ...item, streamPolicy: { ...item.streamPolicy, aiHdEnabled: readback.aiHdEnabled } }
+            : item,
+        ),
+      );
+      await refetchCameras();
     } catch (error) {
       // Rollback on failure
       setCameras((prev) =>
         prev.map((c) =>
           c.id === camera.id
-            ? { ...c, streamPolicy: { ...c.streamPolicy, aiHdEnabled: !enabled } }
+            ? {
+                ...c,
+                streamPolicy: {
+                  ...c.streamPolicy,
+                  aiHdEnabled: camera.streamPolicy?.aiHdEnabled === true,
+                },
+              }
             : c,
         ),
       );
@@ -529,6 +559,7 @@ function AuthorizedInventoryPage({
         description: (error as Error).message,
         variant: 'destructive',
       });
+      throw error;
     }
   };
 
@@ -743,105 +774,131 @@ function AuthorizedInventoryPage({
               </Button>
             </div>
             <div className="space-y-4">
-              {groupedCameras.map((group) => {
-                const { agent, zones, unassigned } = group;
-                const isExpanded = expandedFloors[agent.id] ?? true;
-                const cameraCount =
-                  unassigned.length +
-                  Array.from(zones.values()).reduce((acc, z) => acc + z.cameras.length, 0);
+              {camerasLoading ? (
+                <div className="text-muted-foreground rounded-lg border p-4 text-sm">
+                  {copy.cameras.loading}
+                </div>
+              ) : camerasError && !camerasStale ? (
+                <div
+                  role="alert"
+                  className="border-destructive/40 text-destructive rounded-lg border p-4 text-sm"
+                >
+                  {copy.cameras.unavailable} {camerasError}
+                </div>
+              ) : cameras.length === 0 ? (
+                <div className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
+                  {copy.cameras.empty}
+                </div>
+              ) : null}
+              {camerasStale ? (
+                <div
+                  role="status"
+                  className="rounded-lg border border-amber-500/40 p-4 text-sm text-amber-700 dark:text-amber-300"
+                >
+                  {camerasError}
+                </div>
+              ) : null}
+              {!camerasLoading &&
+                (!camerasError || camerasStale) &&
+                groupedCameras.map((group) => {
+                  const { agent, zones, unassigned } = group;
+                  const isExpanded = expandedFloors[agent.id] ?? true;
+                  const cameraCount =
+                    unassigned.length +
+                    Array.from(zones.values()).reduce((acc, z) => acc + z.cameras.length, 0);
 
-                return (
-                  <div
-                    key={agent.id}
-                    className="border-border/60 bg-card dark:bg-card/40 rounded-lg border shadow-sm"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleFloor(agent.id)}
-                      className={cn(
-                        'hover:bg-muted/50 flex w-full flex-col items-start justify-between gap-3 p-4 text-left transition-colors sm:flex-row sm:items-center',
-                        isExpanded ? 'border-border/40 rounded-t-lg border-b' : 'rounded-lg',
-                      )}
+                  return (
+                    <div
+                      key={agent.id}
+                      className="border-border/60 bg-card dark:bg-card/40 rounded-lg border shadow-sm"
                     >
-                      <div className="flex flex-wrap items-center gap-3">
-                        {isExpanded ? (
-                          <ChevronDown className="text-muted-foreground h-4 w-4" />
-                        ) : (
-                          <ChevronRight className="text-muted-foreground h-4 w-4" />
+                      <button
+                        type="button"
+                        onClick={() => toggleFloor(agent.id)}
+                        className={cn(
+                          'hover:bg-muted/50 flex w-full flex-col items-start justify-between gap-3 p-4 text-left transition-colors sm:flex-row sm:items-center',
+                          isExpanded ? 'border-border/40 rounded-t-lg border-b' : 'rounded-lg',
                         )}
-                        <h3 className="text-foreground text-lg text-sm font-bold tracking-tight">
-                          {agent.name || agent.id}
-                        </h3>
-                        <Badge
-                          variant="secondary"
-                          className="ml-0 h-5 px-1.5 font-mono text-[10px] sm:ml-2"
-                        >
-                          {cameraCount} CAMERAS
-                        </Badge>
-                      </div>
-                    </button>
+                      >
+                        <div className="flex flex-wrap items-center gap-3">
+                          {isExpanded ? (
+                            <ChevronDown className="text-muted-foreground h-4 w-4" />
+                          ) : (
+                            <ChevronRight className="text-muted-foreground h-4 w-4" />
+                          )}
+                          <h3 className="text-foreground text-lg text-sm font-bold tracking-tight">
+                            {agent.name || agent.id}
+                          </h3>
+                          <Badge
+                            variant="secondary"
+                            className="ml-0 h-5 px-1.5 font-mono text-[10px] sm:ml-2"
+                          >
+                            {cameraCount} CAMERAS
+                          </Badge>
+                        </div>
+                      </button>
 
-                    {isExpanded && (
-                      <div className="space-y-6 px-4 py-4">
-                        {Array.from(zones.entries()).map(([zoneId, zone]) => (
-                          <div key={zoneId} className="border-primary/20 border-l-2 pl-4">
-                            <h4 className="text-foreground mb-3 flex flex-wrap items-center gap-2 text-sm font-bold uppercase tracking-wide">
-                              <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">
-                                {copy.tabs.zones}
-                              </span>
-                              {zone.name}
-                            </h4>
-                            <div className="grid gap-3 pl-2">
-                              {zone.cameras.map((camera) => (
-                                <CameraRow
-                                  key={camera.id}
-                                  camera={camera}
-                                  agentNameMap={agentNameMap}
-                                  zoneNameMap={zoneNameMap}
-                                  siteNameMap={siteNameMap}
-                                  onEdit={() => setEditingCamera(camera)}
-                                  onDelete={() => handleDeleteCamera(camera.id)}
-                                  onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
-                                />
-                              ))}
+                      {isExpanded && (
+                        <div className="space-y-6 px-4 py-4">
+                          {Array.from(zones.entries()).map(([zoneId, zone]) => (
+                            <div key={zoneId} className="border-primary/20 border-l-2 pl-4">
+                              <h4 className="text-foreground mb-3 flex flex-wrap items-center gap-2 text-sm font-bold uppercase tracking-wide">
+                                <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">
+                                  {copy.tabs.zones}
+                                </span>
+                                {zone.name}
+                              </h4>
+                              <div className="grid gap-3 pl-2">
+                                {zone.cameras.map((camera) => (
+                                  <CameraRow
+                                    key={camera.id}
+                                    camera={camera}
+                                    agentNameMap={agentNameMap}
+                                    zoneNameMap={zoneNameMap}
+                                    siteNameMap={siteNameMap}
+                                    onEdit={() => setEditingCamera(camera)}
+                                    onDelete={() => handleDeleteCamera(camera.id)}
+                                    onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
+                                  />
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
 
-                        {unassigned.length > 0 && (
-                          <div className="border-muted border-l-2 pl-4">
-                            <h4 className="text-muted-foreground mb-3 flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wide">
-                              <span className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs">
-                                {copy.common.unassigned}
-                              </span>
-                            </h4>
-                            <div className="grid gap-3 pl-2">
-                              {unassigned.map((camera) => (
-                                <CameraRow
-                                  key={camera.id}
-                                  camera={camera}
-                                  agentNameMap={agentNameMap}
-                                  zoneNameMap={zoneNameMap}
-                                  siteNameMap={siteNameMap}
-                                  onEdit={() => setEditingCamera(camera)}
-                                  onDelete={() => handleDeleteCamera(camera.id)}
-                                  onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
-                                />
-                              ))}
+                          {unassigned.length > 0 && (
+                            <div className="border-muted border-l-2 pl-4">
+                              <h4 className="text-muted-foreground mb-3 flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wide">
+                                <span className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs">
+                                  {copy.common.unassigned}
+                                </span>
+                              </h4>
+                              <div className="grid gap-3 pl-2">
+                                {unassigned.map((camera) => (
+                                  <CameraRow
+                                    key={camera.id}
+                                    camera={camera}
+                                    agentNameMap={agentNameMap}
+                                    zoneNameMap={zoneNameMap}
+                                    siteNameMap={siteNameMap}
+                                    onEdit={() => setEditingCamera(camera)}
+                                    onDelete={() => handleDeleteCamera(camera.id)}
+                                    onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
+                                  />
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
-                        {zones.size === 0 && unassigned.length === 0 && (
-                          <div className="text-muted-foreground border-border/20 border-l-2 py-4 pl-6 text-sm italic">
-                            {copy.cameras.noZonesForAgent}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                          {zones.size === 0 && unassigned.length === 0 && (
+                            <div className="text-muted-foreground border-border/20 border-l-2 py-4 pl-6 text-sm italic">
+                              {copy.cameras.noZonesForAgent}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           </TabsContent>
 

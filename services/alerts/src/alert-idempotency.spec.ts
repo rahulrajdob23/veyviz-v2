@@ -64,6 +64,53 @@ describe('Alert idempotency key', () => {
     expect(key1).toBe(key2);
   });
 
+  it('heals notification and watchlist workflow rows for an already persisted alert', async () => {
+    const outbox = {
+      ensureEnqueued: jest.fn().mockResolvedValue({ created: true }),
+    };
+    const service = new AppService(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      outbox as any,
+    );
+    await (service as any).ensureAlertWorkflowEvents({
+      id: 'alert-existing-1',
+      tenantId: 'tenant-a',
+      cameraId: 'camera-resource-1',
+      ts: Date.parse('2026-07-20T00:00:00.000Z'),
+      type: 'watchlist_match',
+      severity: 'high',
+      category: 'suspicious',
+      watchlistPersonId: 'person-1',
+      snapshotObjectKey: 'private-key-not-for-event',
+      payload: { similarity: 0.88 },
+    });
+    expect(outbox.ensureEnqueued).toHaveBeenCalledTimes(2);
+    expect(outbox.ensureEnqueued).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        eventType: 'alerts.watchlist.match.requested.v1',
+        aggregateId: 'alert-existing-1',
+        payload: {
+          alertId: 'alert-existing-1',
+          watchlistPersonId: 'person-1',
+          cameraResourceId: 'camera-resource-1',
+          occurredAt: '2026-07-20T00:00:00.000Z',
+          similarity: 0.88,
+          evidenceState: 'still',
+        },
+      }),
+    );
+    expect(JSON.stringify(outbox.ensureEnqueued.mock.calls)).not.toContain(
+      'private-key-not-for-event',
+    );
+  });
   it('signs snapshot media only when the object key is tenant-scoped', async () => {
     const storage = {
       isEnabled: jest.fn().mockReturnValue(true),
@@ -852,7 +899,7 @@ describe('Alert idempotency key', () => {
       notify: jest.fn().mockResolvedValue(undefined),
     };
     const alertsOutbox = {
-      enqueue: jest.fn().mockResolvedValue({
+      ensureEnqueued: jest.fn().mockResolvedValue({
         id: 'outbox-alert-ai-rule-1',
         tenantId: 'tenant-a',
         eventType: 'alerts.alert.created.v1',
@@ -916,7 +963,7 @@ describe('Alert idempotency key', () => {
         }),
       }),
     );
-    expect(alertsOutbox.enqueue).toHaveBeenCalledWith({
+    expect(alertsOutbox.ensureEnqueued).toHaveBeenCalledWith({
       tenantId: 'tenant-a',
       eventType: 'alerts.alert.created.v1',
       aggregateId: 'ai-rule-event-1',
@@ -931,9 +978,9 @@ describe('Alert idempotency key', () => {
         hasRecording: false,
       }),
     });
-    expect(alertsOutbox.enqueue.mock.calls[0][0].payload).not.toHaveProperty(
-      'watchlistPersonId',
-    );
+    expect(
+      alertsOutbox.ensureEnqueued.mock.calls[0][0].payload,
+    ).not.toHaveProperty('watchlistPersonId');
   });
 
   it('bootstraps missing AI rule alert defaults after camera scope validation', async () => {
@@ -1139,10 +1186,9 @@ describe('Alert idempotency key', () => {
       'tenant-a',
       expect.objectContaining({
         alertId: 'watchlist-match-bootstrap',
-        cameraId: 'cam-entry-1',
-        payload: expect.objectContaining({
-          watchlistPersonId: 'person-1',
-        }),
+        cameraResourceId: 'cam-entry-1',
+        watchlistPersonId: 'person-1',
+        evidenceState: 'none',
       }),
     );
   });
@@ -1232,17 +1278,11 @@ describe('Alert idempotency key', () => {
       'tenant-a',
       expect.objectContaining({
         alertId: 'watchlist-tag-only',
-        cameraId: 'cam-entry-1',
-        payload: expect.objectContaining({
-          alertId: 'watchlist-tag-only',
-          tags: [
-            'biometric',
-            'watchlist',
-            'c8c9edf2-b73f-4cf1-8884-9c1acaa8c307',
-          ],
-        }),
+        watchlistPersonId: 'c8c9edf2-b73f-4cf1-8884-9c1acaa8c307',
+        cameraResourceId: 'cam-entry-1',
       }),
     );
+
     expect(savedDocs[0]).toEqual(
       expect.objectContaining({ type: 'watchlist_match' }),
     );

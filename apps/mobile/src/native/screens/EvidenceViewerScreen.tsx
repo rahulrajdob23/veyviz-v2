@@ -86,15 +86,6 @@ export function EvidenceViewerScreen(props: EvidenceViewerScreenProps) {
               <MaterialIcon name="download" size={25} tone="primary" />
             </Pressable>
           ) : null}
-          <Pressable
-            accessibilityLabel="Evidence notifications unavailable"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: true }}
-            disabled
-            style={styles.iconAction}
-          >
-            <MaterialIcon name="notifications" size={24} tone="textSecondary" />
-          </Pressable>
         </View>
       }
     >
@@ -222,25 +213,16 @@ export function EvidenceViewerScreen(props: EvidenceViewerScreenProps) {
         </View>
       </ScreenCard>
 
-      <View style={[styles.actions, wide && styles.actionsWide]}>
-        <ActionButton
-          disabled={!props.onOpenRecordings}
-          fullWidth
-          label={props.onOpenRecordings ? 'Open Recordings' : 'Recordings Unavailable'}
-          leadingIcon={<MaterialIcon name="history" tone="textPrimary" />}
-          onPress={props.onOpenRecordings}
-          style={wide ? styles.actionWide : undefined}
-          variant="secondary"
-        />
-        <ActionButton
-          disabled={!props.onOpenLive}
-          fullWidth
-          label={props.onOpenLive ? 'Open Live' : 'Live View Unavailable'}
-          leadingIcon={<MaterialIcon name="videocam" tone="onPrimaryContainer" />}
-          onPress={props.onOpenLive}
-          style={wide ? styles.actionWide : undefined}
-        />
-      </View>
+      {props.onOpenRecordings || props.onOpenLive ? (
+        <View style={[styles.actions, wide && styles.actionsWide]}>
+          {props.onOpenRecordings ? (
+            <ActionButton fullWidth label="Open Recordings" leadingIcon={<MaterialIcon name="history" tone="textPrimary" />} onPress={props.onOpenRecordings} style={wide ? styles.actionWide : undefined} variant="secondary" />
+          ) : null}
+          {props.onOpenLive ? (
+            <ActionButton fullWidth label="Open Live" leadingIcon={<MaterialIcon name="videocam" tone="onPrimaryContainer" />} onPress={props.onOpenLive} style={wide ? styles.actionWide : undefined} />
+          ) : null}
+        </View>
+      ) : null}
       {props.evidence.timeline.length ? (
         <ScreenCard>
           <ScreenSectionTitle

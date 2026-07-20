@@ -70,6 +70,10 @@ export type EnqueueAlertsWorkflowEventInput = {
   payload: Record<string, unknown>;
 };
 
+export type EnsureAlertsWorkflowEventResult = {
+  created: boolean;
+  event: AlertsWorkflowOutboxEntity & { _id?: unknown };
+};
 export type ClaimedAlertsWorkflowEvent = Pick<
   AlertsWorkflowOutboxEntity,
   'tenantId' | 'attemptCount' | 'maxAttempts' | 'claimToken'
@@ -138,6 +142,95 @@ export class AlertsOutboxStore {
     });
   }
 
+  async ensureEnqueued(
+    input: EnqueueAlertsWorkflowEventInput,
+  ): Promise<EnsureAlertsWorkflowEventResult> {
+    const tenantId = this.requireTenant(input.tenantId);
+    const existing = await this.outboxModel
+      .findOne({
+        tenantId,
+        eventType: input.eventType,
+        aggregateId: input.aggregateId,
+      })
+      .sort({ createdAt: 1 })
+      .lean()
+      .exec();
+    if (existing)
+      return {
+        created: false,
+        event: existing as AlertsWorkflowOutboxEntity & { _id?: unknown },
+      };
+    const created = await this.enqueue({ ...input, tenantId });
+    return {
+      created: true,
+      event: (created.toObject
+        ? created.toObject()
+        : created) as AlertsWorkflowOutboxEntity & { _id?: unknown },
+    };
+  }
+
+  async claimDueByEventType(eventType: string, limit = 25, now = new Date()) {
+    const boundedLimit = Math.max(1, Math.min(limit, 100));
+    const claimed: ClaimedAlertCreatedWorkflowEvent[] = [];
+    for (let index = 0; index < boundedLimit; index += 1) {
+      const claimToken = randomUUID();
+      const event = await this.outboxModel
+        .findOneAndUpdate(
+          {
+            tenantId: { $type: 'string', $ne: '' },
+            eventType,
+            status: 'pending',
+            $or: [
+              { nextAttemptAt: { $lte: now } },
+              { nextAttemptAt: { $exists: false } },
+            ],
+          },
+          {
+            $set: {
+              status: 'claimed',
+              claimToken,
+              claimedAt: now,
+              claimExpiresAt: new Date(now.getTime() + 60_000),
+            },
+            $inc: { attemptCount: 1 },
+          },
+          { new: true, sort: { nextAttemptAt: 1, createdAt: 1 }, lean: true },
+        )
+        .exec();
+      if (!event) break;
+      claimed.push(event as ClaimedAlertCreatedWorkflowEvent);
+    }
+    return claimed;
+  }
+
+  async recoverStaleClaimsByEventType(
+    eventType: string,
+    now = new Date(),
+    claimLeaseMs = 60_000,
+  ) {
+    const boundedLeaseMs = Math.max(5_000, Math.min(claimLeaseMs, 300_000));
+    return this.outboxModel.updateMany(
+      {
+        eventType,
+        status: 'claimed',
+        $or: [
+          { claimExpiresAt: { $lte: now } },
+          {
+            claimExpiresAt: { $exists: false },
+            updatedAt: { $lte: new Date(now.getTime() - boundedLeaseMs) },
+          },
+        ],
+      },
+      {
+        $set: {
+          status: 'pending',
+          nextAttemptAt: now,
+          lastError: 'projection claim lease expired',
+        },
+        $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },
+      },
+    );
+  }
   async claimDue(limit = 50, now = new Date()) {
     const boundedLimit = Math.max(1, Math.min(limit, 200));
     const claimed: Array<AlertsWorkflowOutboxEntity & { _id?: unknown }> = [];
@@ -189,7 +282,9 @@ export class AlertsOutboxStore {
         .findOneAndUpdate(
           {
             tenantId: { $type: 'string', $ne: '' },
-            eventType: { $in: ['alerts.alert.created.v1', 'alerts.alert.created'] },
+            eventType: {
+              $in: ['alerts.alert.created.v1', 'alerts.alert.created'],
+            },
             status: 'pending',
             $or: [
               { nextAttemptAt: { $lte: now } },
@@ -247,10 +342,7 @@ export class AlertsOutboxStore {
   }
 
   async markPublished(
-    event: Pick<
-      ClaimedAlertsWorkflowEvent,
-      '_id' | 'tenantId' | 'claimToken'
-    >,
+    event: Pick<ClaimedAlertsWorkflowEvent, '_id' | 'tenantId' | 'claimToken'>,
     publishedAt = new Date(),
   ) {
     const tenantId = this.requireTenant(event.tenantId);

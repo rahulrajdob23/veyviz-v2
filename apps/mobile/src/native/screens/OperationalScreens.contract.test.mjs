@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
@@ -60,13 +60,15 @@ test('dashboard and operational counts describe complete active scope', async ()
   assert.match(app, /cameraStatus\(camera\) === 'live'/);
   assert.match(
     app,
-    /feedCount: cameraDataKnown \? Math\.max\(data\.cameras\.length, snapshotTotal \?\? 0\) : 0/,
+    /feedCount: cameraDataKnown \? \(numberField\(dashboardCameras, 'total'\)/,
   );
   assert.match(app, /activeAlerts\.slice\(0, 5\)/);
   assert.match(app, /\.filter\(isActiveAlert\)/);
   assert.match(app, /vehicle events loaded/);
   assert.match(app, /mergeCanonicalRows/);
   assert.match(dashboard, /VIEW ALL \(\{props\.feedCount\}\)/);
+  assert.match(dashboard, /SHOWING \{Math\.min\(2, props\.feeds\.length\)\} OF \{props\.feedCount\}/);
+  assert.match(dashboard, /props\.incidentCount/);
   assert.match(dashboard, /<DashboardRtcView/);
   assert.match(dashboard, /onStartFeedPreview/);
   assert.match(dashboard, /const startPreviewRef = useRef\(onStartPreview\)/);
@@ -116,7 +118,7 @@ test('recordings empty state appears only when there are no rows', async () => {
   assert.match(source, /width >= 768 \? 2 : 1/);
   assert.match(source, /<ScrollView[\s\S]*horizontal/);
   assert.match(source, /MaterialIcon name="corporate-fare"/);
-  assert.doesNotMatch(source, /Ã¢|Ãƒ|ï¿½/);
+  assert.doesNotMatch(source, /ÃƒÂ¢|ÃƒÆ’|Ã¯Â¿Â½/);
 });
 
 test('optional controls are not rendered as inert buttons', async () => {
@@ -158,7 +160,7 @@ test('LNPR feed is an authoritative query surface with responsive and failure-st
   assert.match(lnpr, /onOrderChange\?:/);
   assert.match(lnpr, /<RefreshControl/);
   assert.match(lnpr, /dimensions\.minimumTouchTarget/);
-  assert.doesNotMatch(lnpr, /ÃƒÂ¢|ÃƒÆ’|Ã¯Â¿Â½/);
+  assert.doesNotMatch(lnpr, /ÃƒÆ’Ã‚Â¢|ÃƒÆ’Ã†â€™|ÃƒÂ¯Ã‚Â¿Ã‚Â½/);
 
   assert.match(history, /export function VehicleHistoryScreen/);
   assert.match(history, /width >= 768 && fontScale < 1\.5 \? 2 : 1/);
@@ -167,7 +169,7 @@ test('LNPR feed is an authoritative query surface with responsive and failure-st
   assert.match(history, /Image unavailable/);
   assert.match(history, /Access restricted/);
   assert.match(history, /dimensions\.minimumTouchTarget/);
-  assert.doesNotMatch(history, /ÃƒÂ¢|ÃƒÆ’|Ã¯Â¿Â½/);
+  assert.doesNotMatch(history, /ÃƒÆ’Ã‚Â¢|ÃƒÆ’Ã†â€™|ÃƒÂ¯Ã‚Â¿Ã‚Â½/);
   assert.match(screenIndex, /VehicleHistoryScreen/);
 });
 
@@ -277,7 +279,10 @@ test('live grid, fullscreen, and diagnostics expose production UI contracts with
   assert.match(fullscreen, /BackHandler\.addEventListener\('hardwareBackPress'/);
   assert.match(fullscreen, /onTeardown\?: \(\) => void/);
   assert.match(fullscreen, /accessibilityLabel="Live playback position"/);
-  assert.match(fullscreen, /disabled=\{!props\.onSnapshot\}/);
+  assert.match(fullscreen, /props\.onSnapshot \? <FullscreenControl/);
+  assert.match(fullscreen, /props\.onOpenHistory \? <FullscreenControl/);
+  assert.doesNotMatch(fullscreen, /Snapshot unavailable/);
+  assert.doesNotMatch(fullscreen, /Audio unavailable/);
 
   assert.match(diagnostics, /No authoritative diagnostics were supplied/);
   assert.match(diagnostics, /recentErrors === undefined/);

@@ -19,6 +19,7 @@ type PwaContextValue = {
   canInstall: boolean;
   installApp: () => Promise<boolean>;
   isInstalled: boolean;
+  installAvailability: 'prompt' | 'browser-menu' | 'unavailable' | 'installed';
   isOnline: boolean;
   queueCount: number;
   refreshQueueState: () => Promise<void>;
@@ -31,6 +32,7 @@ const PwaContext = React.createContext<PwaContextValue>({
   canInstall: false,
   installApp: async () => false,
   isInstalled: false,
+  installAvailability: 'unavailable',
   isOnline: true,
   queueCount: 0,
   refreshQueueState: async () => undefined,
@@ -48,15 +50,12 @@ function detectStandalone() {
 }
 
 function isLocalPwaHostname(hostname: string) {
-  return (
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname.endsWith('.localtest.me')
-  );
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localtest.me');
 }
 
 function isCertificateRegistrationError(error: unknown) {
-  const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  const message =
+    error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
   return (
     message.includes('ssl certificate') ||
     message.includes('certificate error') ||
@@ -85,6 +84,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   );
   const [isOnline, setIsOnline] = React.useState(true);
   const [isInstalled, setIsInstalled] = React.useState(false);
+  const [browserInstallSupported, setBrowserInstallSupported] = React.useState(false);
   const [queueCount, setQueueCount] = React.useState(0);
   const [syncing, setSyncing] = React.useState(false);
   const [updateAvailable, setUpdateAvailable] = React.useState(false);
@@ -120,6 +120,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
     setIsOnline(window.navigator.onLine);
     setIsInstalled(detectStandalone());
+    setBrowserInstallSupported(window.isSecureContext && 'serviceWorker' in window.navigator);
 
     const handleOnline = () => {
       setIsOnline(true);
@@ -191,10 +192,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
         navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
       } catch (error) {
-        if (
-          isLocalPwaHostname(window.location.hostname) &&
-          isCertificateRegistrationError(error)
-        ) {
+        if (isLocalPwaHostname(window.location.hostname) && isCertificateRegistrationError(error)) {
           return;
         }
         console.warn('[pwa] service worker registration failed', error);
@@ -236,6 +234,13 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
         canInstall: Boolean(deferredInstallPrompt) && !isInstalled,
         installApp,
         isInstalled,
+        installAvailability: isInstalled
+          ? 'installed'
+          : deferredInstallPrompt
+            ? 'prompt'
+            : browserInstallSupported
+              ? 'browser-menu'
+              : 'unavailable',
         isOnline,
         queueCount,
         refreshQueueState,

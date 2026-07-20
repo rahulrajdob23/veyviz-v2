@@ -763,6 +763,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
             clipPath: `/api/mobile/v1/recordings/${encoded}/clip`,
             thumbnailPath: `/api/mobile/v1/recordings/${encoded}/thumbnail`,
           },
+          ...(result.data.p0 ? { p0: result.data.p0 } : {}),
         },
         meta: result.meta,
       };
@@ -1076,7 +1077,19 @@ async function mapRows<T extends CanonicalRecord>(
   const data = requireIds
     ? rows.map(withCanonicalId).filter((row): row is T & { id: string } => Boolean(row))
     : rows;
-  return { ok: true, data, meta: result.meta };
+  const p0Rows = Array.isArray(result.meta?.p0) ? result.meta.p0 : [];
+  const p0ById = new Map<string, unknown>();
+  for (const value of p0Rows) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+    const p0Row = value as Record<string, unknown>;
+    const id = clean(String(p0Row.alertId ?? '')) || clean(String(p0Row.recordingId ?? '')) || clean(String(p0Row.cameraId ?? ''));
+    if (id) p0ById.set(id, value);
+  }
+  const enriched = data.map((row) => {
+    const p0 = p0ById.get(String(row.id ?? ''));
+    return p0 ? ({ ...row, mobileP0: p0 } as T) : row;
+  });
+  return { ok: true, data: enriched, meta: result.meta };
 }
 
 async function mapNotificationRows(

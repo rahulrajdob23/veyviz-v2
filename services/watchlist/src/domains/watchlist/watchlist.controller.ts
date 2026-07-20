@@ -54,6 +54,10 @@ export class WatchlistDomainController {
     return this.watchlistService.upsertSyncConfig(payload);
   }
 
+  @MessagePattern({ cmd: 'watchlist.alert_match_ids' })
+  listAlertMatchIds(@Payload() payload: WatchlistControllerPayload<'listAlertMatchIds'>) {
+    return this.watchlistService.listAlertMatchIds(payload);
+  }
   @MessagePattern({ cmd: 'watchlist.ingest_alert_match' })
   ingestAlertMatch(@Payload() payload: WatchlistControllerPayload<'ingestAlertMatch'>) {
     return this.watchlistService.ingestAlertMatch(payload);

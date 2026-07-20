@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/select';
 import { ContextPanelSheetContent } from '@/components/layout/context-panel';
 import { PwaStatus } from '@/components/pwa/pwa-status';
+import { PwaInstallEntry } from '@/components/pwa/pwa-install-entry';
 import { useClock } from '@/hooks/use-clock';
 import { performLogout } from '@/lib/logout';
 import { LOCALES, isRtlLocale, normalizeLocale } from '@/lib/i18n';
@@ -427,6 +428,7 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
                     ) : null}
                   </div>
                 </div>
+                <PwaInstallEntry compact />
                 <Link
                   href="/account/security"
                   role="menuitem"

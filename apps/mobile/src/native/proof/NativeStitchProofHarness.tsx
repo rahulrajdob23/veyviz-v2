@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, LogBox, Pressable, StyleSheet, View } from 'react-native';
 
 import { OperationalFilterSheet, ConfirmationDialog, VeyvizText } from '../components';
@@ -214,7 +214,6 @@ function ProofScreen({ screenId }: { readonly screenId: ScreenId }) {
           camera={cameraDetail}
           onBack={noop}
           onOpenLive={noop}
-          onDiagnostics={noop}
           onViewAlerts={noop}
           onViewRecordings={noop}
         />
@@ -496,6 +495,8 @@ const dashboardProps: React.ComponentProps<typeof DashboardScreen> = {
     { id: 'feed-3', cameraId: 'camera-3', cameraLabel: 'North Gate', online: false },
   ],
   feedCount: 124,
+  feedReturnedCount: 3,
+  incidentCount: 2,
   incidents: [
     {
       id: 'incident-1',
@@ -799,6 +800,7 @@ const cameraDetail = {
   name: 'CAM-ENT-01 Entrance',
   location: 'HQ / Main Site / Lobby',
   status: 'online' as const,
+  statusLabel: 'Available for live',
   qualityLabel: '4K UHD / 30 FPS',
   specs: [
     { label: 'IP Address', value: '192.168.10.45' },
@@ -1033,7 +1035,7 @@ const exportProps: Omit<
   'status' | 'progressPercent'
 > = {
   recordingId: 'recording-1',
-  recordingTitle: 'HQ Entrance — 10:30 to 10:45',
+  recordingTitle: 'HQ Entrance â€” 10:30 to 10:45',
   cameraLabel: 'HQ Entrance',
   exportTitle: 'Incident evidence',
   reason: 'Security review',
@@ -1069,7 +1071,7 @@ const settingsProps: Omit<
     {
       id: 'session-current',
       label: 'Samsung Galaxy F22',
-      detail: 'Current session • Android 13',
+      detail: 'Current session â€¢ Android 13',
       current: true,
     },
     { id: 'session-web', label: 'Chrome on Windows', detail: 'Last active 12 min ago' },

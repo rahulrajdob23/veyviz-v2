@@ -68,7 +68,7 @@ describe('MobileExperienceService tenant-safe composition', () => {
   it('returns an empty camera projection without owner calls for empty camera scope', async () => {
     const { service, send } = createService();
     const result = await service.cameras(listRequest(principal({ allowedCameraIds: [] })));
-    expect(result).toEqual({ rows: [], meta: { page: 1, limit: 20, total: 0 } });
+    expect(result).toEqual({ rows: [], meta: { page: 1, limit: 20, total: 0, contractVersion: 'mobile.v1.p0', p0: [], p0State: { availability: 'empty', completeness: 'complete', sourceCount: 0, projectedCount: 0, rejectedCount: 0 } } });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -87,6 +87,25 @@ describe('MobileExperienceService tenant-safe composition', () => {
     );
   });
 
+  it('does not relabel a short cameraId as a canonical P0 resource', async () => {
+    const { service } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return { tenantId: 'tenant-a', items: [{ id: 'camera-a', cameraId: 'transport-a', tenantId: 'tenant-a' }] };
+      }
+      if (owner === 'alerts' && command === 'alerts.list') {
+        return { data: [{ id: 'alert-1', tenantId: 'tenant-a', cameraId: 'transport-a', severity: 'high', status: 'open', ts: 1780000000000 }], meta: { page: 1, limit: 20, total: 1 } };
+      }
+      throw new Error(`unexpected ${owner}:${command}`);
+    });
+
+    const result = await service.alerts(listRequest(principal({ allowedCameraIds: ['camera-a', 'transport-a'] })));
+
+    expect(result.rows).toHaveLength(1);
+    expect(result.meta).toEqual(expect.objectContaining({
+      p0: [],
+      p0State: expect.objectContaining({ availability: 'unavailable', completeness: 'unavailable', sourceCount: 1, projectedCount: 0, rejectedCount: 1, reasonCode: 'owner_contract_incomplete' }),
+    }));
+  });
   it('rejects owner rows carrying a conflicting tenant', async () => {
     const { service } = createService(async () => ({
       data: [
