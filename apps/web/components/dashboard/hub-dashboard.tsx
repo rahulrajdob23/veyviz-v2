@@ -2660,10 +2660,22 @@ export function HubDashboardExperience() {
             description: t('header.reportRetryingDescription'),
           });
         },
-        onAccepted: () => {
+        onTestMode: () => {
           toast({
-            title: t('header.reportAcceptedTitle'),
-            description: t('header.reportAcceptedDescription'),
+            title: t('header.reportTestModeTitle'),
+            description: t('header.reportTestModeDescription'),
+          });
+        },
+        onSubmitted: () => {
+          toast({
+            title: t('header.reportSubmittedTitle'),
+            description: t('header.reportSubmittedDescription'),
+          });
+        },
+        onDelivered: () => {
+          toast({
+            title: t('header.reportDeliveredTitle'),
+            description: t('header.reportDeliveredDescription'),
           });
         },
         onFailed: () => {

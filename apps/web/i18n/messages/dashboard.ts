@@ -23,9 +23,17 @@ export const DASHBOARD_MESSAGES = {
         reportSentTitle: 'Report queued',
         reportSentDescription: 'A delivery job was created for the configured recipients.',
         reportMissingIdDescription: 'The report service did not return a tracking identifier.',
-        reportAcceptedTitle: 'Accepted by mail provider',
+        reportTestModeTitle: 'Test mode',
+        reportTestModeDescription: 'Test mode — no message was sent.',
+        reportSubmittedTitle: 'Submitted to email service',
+        reportSubmittedDescription:
+          'The message was submitted. Recipient delivery is not yet confirmed.',
+        reportDeliveredTitle: 'Delivered',
+        reportDeliveredDescription:
+          'Recipient delivery was confirmed by an authenticated callback.',
+        reportAcceptedTitle: 'Submitted to email service',
         reportAcceptedDescription:
-          'The mail provider accepted the message. Recipient delivery is not yet confirmed.',
+          'The message was submitted. Recipient delivery is not yet confirmed.',
         reportRetryingTitle: 'Delivery delayed — retrying',
         reportRetryingDescription: 'The delivery job will retry automatically.',
         reportDeliveryFailedTitle: 'Delivery failed',
@@ -260,6 +268,14 @@ export const DASHBOARD_MESSAGES = {
           '\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u0645\u0647\u0645\u0629 \u062a\u0633\u0644\u064a\u0645 \u0644\u0644\u0645\u0633\u062a\u0644\u0645\u064a\u0646 \u0627\u0644\u0645\u0643\u0648\u0651\u0646\u064a\u0646.',
         reportMissingIdDescription:
           '\u0644\u0645 \u062a\u064f\u0639\u0650\u062f \u062e\u062f\u0645\u0629 \u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631 \u0645\u0639\u0631\u0641 \u062a\u062a\u0628\u0639.',
+        reportTestModeTitle: 'Test mode',
+        reportTestModeDescription: 'Test mode — no message was sent.',
+        reportSubmittedTitle: 'Submitted to email service',
+        reportSubmittedDescription:
+          'The message was submitted. Recipient delivery is not yet confirmed.',
+        reportDeliveredTitle: 'Delivered',
+        reportDeliveredDescription:
+          'Recipient delivery was confirmed by an authenticated callback.',
         reportAcceptedTitle:
           '\u0642\u0628\u0644 \u0645\u0632\u0648\u062f \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0631\u0633\u0627\u0644\u0629',
         reportAcceptedDescription:
@@ -268,8 +284,7 @@ export const DASHBOARD_MESSAGES = {
           '\u062a\u0623\u062e\u0631 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u2014 \u062c\u0627\u0631\u064a \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629',
         reportRetryingDescription:
           '\u0633\u062a\u0639\u064a\u062f \u0645\u0647\u0645\u0629 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629 \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627.',
-        reportDeliveryFailedTitle:
-          '\u0641\u0634\u0644 \u0627\u0644\u062a\u0633\u0644\u064a\u0645',
+        reportDeliveryFailedTitle: '\u0641\u0634\u0644 \u0627\u0644\u062a\u0633\u0644\u064a\u0645',
         reportDeliveryFailedDescription:
           '\u0644\u0645 \u064a\u0642\u0628\u0644 \u0645\u0632\u0648\u062f \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u062a\u0642\u0631\u064a\u0631.',
       },

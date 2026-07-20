@@ -1,25 +1,69 @@
 export type ReportDeliveryProof = {
   status?: string;
+  state?: string;
+  dryRun?: boolean;
+  callbackEvidence?: {
+    authenticatedCallback?: boolean;
+    state?: string;
+  };
 };
 
-export type ReportDeliveryVerdict = 'pending' | 'retrying' | 'accepted' | 'failed';
+export type ReportDeliveryVerdict =
+  | 'pending'
+  | 'retrying'
+  | 'test_mode'
+  | 'submitted'
+  | 'delivered'
+  | 'failed';
+
+function normalizedState(delivery: ReportDeliveryProof) {
+  return delivery.state?.trim().toLowerCase() ?? '';
+}
+
+function hasAuthenticatedDeliveryCallback(delivery: ReportDeliveryProof) {
+  const state = normalizedState(delivery);
+  return (
+    (state === 'delivered' || state === 'read') &&
+    delivery.callbackEvidence?.authenticatedCallback === true &&
+    delivery.callbackEvidence.state?.trim().toLowerCase() === state
+  );
+}
 
 export function resolveReportDeliveryVerdict(
   deliveries: readonly ReportDeliveryProof[],
 ): ReportDeliveryVerdict {
   if (deliveries.length === 0) return 'pending';
-
   const statuses = deliveries.map((delivery) => delivery.status?.trim().toLowerCase() ?? '');
+  const states = deliveries.map(normalizedState);
 
-  if (statuses.some((status) => status === 'failed' || status === 'retry_dead')) {
+  if (
+    states.some((state) => state === 'failed') ||
+    statuses.some((status) => status === 'failed' || status === 'retry_dead')
+  )
     return 'failed';
-  }
-  if (statuses.some((status) => status === 'retry_scheduled')) {
+  if (
+    states.some((state) => state === 'retrying') ||
+    statuses.some((status) => status === 'retry_scheduled')
+  )
     return 'retrying';
-  }
-  if (statuses.every((status) => status === 'sent')) {
-    return 'accepted';
-  }
+  if (
+    deliveries.every((delivery, index) => delivery.dryRun === true || states[index] === 'test_mode')
+  )
+    return 'test_mode';
+  if (deliveries.every(hasAuthenticatedDeliveryCallback)) return 'delivered';
+  if (
+    deliveries.every((delivery, index) => {
+      const state = states[index];
+      const status = statuses[index];
+      return (
+        state === 'submitted' ||
+        state === 'accepted' ||
+        hasAuthenticatedDeliveryCallback(delivery) ||
+        (!state && status === 'sent')
+      );
+    })
+  )
+    return 'submitted';
   return 'pending';
 }
 
@@ -48,7 +92,7 @@ export async function requestDashboardReport(input: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input.payload),
   });
-  if (!response.ok) throw new Error(`Status ${response.status}`);
+  if (!response.ok) throw new Error('Status ' + response.status);
   const payload = (await response.json()) as { reportId?: unknown };
   if (typeof payload.reportId !== 'string' || !payload.reportId.trim()) {
     throw new Error(input.missingReportIdMessage);
@@ -66,22 +110,19 @@ export async function pollDashboardReportDelivery(
     delaysMs?: readonly number[];
     wait?: (delayMs: number, signal: AbortSignal) => Promise<void>;
     onRetrying?: () => void;
-    onAccepted?: () => void;
+    onTestMode?: () => void;
+    onSubmitted?: () => void;
+    onDelivered?: () => void;
     onFailed?: () => void;
   },
-): Promise<'accepted' | 'failed' | 'pending' | 'stopped'> {
+): Promise<ReportDeliveryVerdict | 'stopped'> {
   const delaysMs = input.delaysMs ?? [
     1_000, 2_000, 3_000, 5_000, 8_000, 13_000, 21_000, 34_000, 34_000,
   ];
   const wait = input.wait ?? waitForReportPollDelay;
   let retryNoticeShown = false;
-
   if (delaysMs.length === 0) throw new Error('At least one report polling delay is required');
 
-  // A queued report is durable owner state. Keep following it until the owner
-  // reports a terminal result or the caller explicitly aborts this tracker.
-  // After the backoff schedule is exhausted, retain its final bounded cadence
-  // instead of silently forgetting an otherwise still-pending report.
   for (let attempt = 0; ; attempt += 1) {
     if (input.signal.aborted) return 'stopped';
     const delayMs = delaysMs[Math.min(attempt, delaysMs.length - 1)];
@@ -90,7 +131,7 @@ export async function pollDashboardReportDelivery(
     let response: Awaited<ReturnType<DashboardReportFetch>>;
     try {
       response = await input.fetcher(
-        `/web-api/reports/${encodeURIComponent(reportId)}/deliveries`,
+        '/web-api/reports/' + encodeURIComponent(reportId) + '/deliveries',
         { headers: { Accept: 'application/json' }, signal: input.signal },
       );
     } catch (error) {
@@ -103,8 +144,16 @@ export async function pollDashboardReportDelivery(
     }
     const payload = (await response.json()) as { data?: ReportDeliveryProof[] };
     const verdict = resolveReportDeliveryVerdict(Array.isArray(payload.data) ? payload.data : []);
-    if (verdict === 'accepted') {
-      input.onAccepted?.();
+    if (verdict === 'test_mode') {
+      input.onTestMode?.();
+      return verdict;
+    }
+    if (verdict === 'submitted') {
+      input.onSubmitted?.();
+      return verdict;
+    }
+    if (verdict === 'delivered') {
+      input.onDelivered?.();
       return verdict;
     }
     if (verdict === 'failed') {
