@@ -23,6 +23,8 @@ This checkback records evidence gathered under the Customer Release Stabilizatio
 - Focused Web stabilization state tests: 21/21 passed.
 - Focused Alerts-to-Watchlist durable projection/reconciliation contracts: 5/5 passed, including downstream acknowledgement, outage requeue, and read-only hashed reconciliation.
 - Focused Watchlist persistence/idempotency/tenant-safety contracts: 26/26 passed, including canonical evidence projection, missing-person rejection, and duplicate tenant+alert idempotency.
+- Focused native Live lifecycle and private Alert/Recording media contracts: 66/66 passed, including typed stop reasons, fresh recovery, lease cleanup, authenticated private media, revocation re-check, cache partitioning, and late/partial-file purge.
+- Focused Mobile Gateway Live/media/export proxy contracts: 25/25 passed.
 - `git diff --check`: passed before each commit.
 - Android `assembleRelease -PreactNativeArchitectures=arm64-v8a`: passed, 367 Gradle tasks.
 - Repository Husky/ESLint hook does not include Mobile Experience source in its configured TypeScript project. The Mobile Experience commit used `HUSKY=0` only after its owning 88-test suite, production build, and diff gate passed. This is tracked as a baseline lint-project configuration defect, not treated as a green lint result.
