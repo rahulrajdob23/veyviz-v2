@@ -24,7 +24,7 @@ test.describe('Watchlist responsive workspace', () => {
     await seedLocalSession(page.context(), 'admin');
 
     await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
-    await page.getByTestId('watchlist-person-row-person-1').click();
+    await page.getByRole('button', { name: 'Ava Sentinel details' }).click();
 
     await expect(page.getByTestId('watchlist-person-context')).toBeVisible();
     await expect(page.getByTestId('watchlist-person-context')).toHaveAttribute(
@@ -40,7 +40,9 @@ test.describe('Watchlist responsive workspace', () => {
     await expect(page.getByTestId('forensics-selected-person-person-1')).toBeVisible();
   });
 
-  test('person context lists all match evidence and opens alert media details', async ({ page }) => {
+  test('person selection filters Recent Matches without opening duplicate Person Details', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockForensicsApis(page, {
       watchlistMatches: [
@@ -79,12 +81,11 @@ test.describe('Watchlist responsive workspace', () => {
     await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('watchlist-person-row-person-1').click();
 
-    await expect(page.getByTestId('watchlist-person-context')).toBeVisible();
-    await expect(page.getByTestId('watchlist-person-context')).toContainText('All match entries');
-    await expect(page.getByTestId('watchlist-person-match-alert-watchlist-1')).toContainText(
+    await expect(page.getByTestId('watchlist-person-context')).toHaveCount(0);
+    await expect(page.getByTestId('watchlist-match-row-alert-watchlist-1')).toContainText(
       'Entrance Camera',
     );
-    await page.getByTestId('watchlist-person-match-alert-watchlist-1').click();
+    await page.getByTestId('watchlist-match-row-alert-watchlist-1').click();
 
     await expect(page.getByTestId('watchlist-match-context')).toBeVisible();
     await expect(page.getByTestId('watchlist-match-context')).toContainText('Entrance Camera');
@@ -246,7 +247,7 @@ test.describe('Watchlist responsive workspace', () => {
     await seedLocalSession(page.context(), 'admin');
 
     await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
-    await page.getByTestId('watchlist-person-row-person-1').click();
+    await page.getByRole('button', { name: 'Ava Sentinel details' }).click();
     await page.getByRole('button', { name: 'Edit Profile' }).click();
 
     await expect(page.getByRole('heading', { name: 'Edit watchlist person' })).toBeVisible();
@@ -351,7 +352,7 @@ test.describe('Watchlist responsive workspace', () => {
 
     await expect(page.getByTestId('watchlist-people-section')).toBeVisible();
     await expect(page.getByTestId('watchlist-matches-section')).toBeVisible();
-    await page.getByTestId('watchlist-person-row-person-1').click();
+    await page.getByRole('button', { name: 'Ava Sentinel details' }).click();
     await expect(page.getByTestId('watchlist-person-context')).toHaveAttribute(
       'data-layout',
       'bottom-sheet',
@@ -365,7 +366,7 @@ test.describe('Watchlist responsive workspace', () => {
 
     await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
 
-    await page.getByTestId('watchlist-person-row-person-1').click();
+    await page.getByRole('button', { name: 'Ava Sentinel details' }).click();
     await expect(page.getByTestId('watchlist-person-context')).toHaveAttribute(
       'data-layout',
       'bottom-sheet',

@@ -70,6 +70,13 @@ import type {
 } from '@veyviz/shared';
 import { startWatchlistVisibleRefresh } from '@/lib/watchlist-visible-refresh';
 
+type WatchlistMatchEvidence = WatchlistMatch & {
+  appliedThreshold?: number;
+  thresholdRevision?: string;
+  floorName?: string;
+  zoneName?: string;
+};
+
 type WatchlistAlertPolicyResponse = {
   data?: WatchlistAlertPolicy;
 };
@@ -78,6 +85,16 @@ function severityTone(value: WatchlistRiskLevel) {
   if (value === 'high') return 'destructive' as const;
   if (value === 'medium') return 'outline' as const;
   return 'secondary' as const;
+}
+
+function severityBandLabel(value: WatchlistRiskLevel) {
+  if (value === 'high') return 'High severity';
+  if (value === 'medium') return 'Medium severity';
+  return 'Low severity';
+}
+
+function matchEvidence(match: WatchlistMatch) {
+  return match as WatchlistMatchEvidence;
 }
 
 function matchCountLabel(count: number) {
@@ -173,7 +190,6 @@ function PersonAvatar({ person }: { person: WatchlistPerson }) {
 
 function PersonContextContent({
   person,
-  matches,
   canManageWatchlist,
   canDeleteWatchlist,
   canConfigureAlerting,
@@ -182,10 +198,8 @@ function PersonContextContent({
   onDelete,
   onAlertPolicy,
   onRunForensics,
-  onOpenMatch,
 }: {
   person: WatchlistPerson;
-  matches: WatchlistMatch[];
   canManageWatchlist: boolean;
   canDeleteWatchlist: boolean;
   canConfigureAlerting: boolean;
@@ -194,7 +208,6 @@ function PersonContextContent({
   onDelete: () => void;
   onAlertPolicy: () => void;
   onRunForensics: () => void;
-  onOpenMatch: (match: WatchlistMatch) => void;
 }) {
   const t = useTranslations('watchlist.workspace');
 
@@ -205,7 +218,9 @@ function PersonContextContent({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold leading-tight">{person.name}</p>
-            <Badge variant={severityTone(person.riskLevel)}>{person.riskLevel}</Badge>
+            <Badge variant={severityTone(person.riskLevel)}>
+              {severityBandLabel(person.riskLevel)}
+            </Badge>
             <Badge variant={person.enabled ? 'outline' : 'secondary'}>
               {person.enabled ? t('status.enabled') : t('status.disabled')}
             </Badge>
@@ -225,8 +240,6 @@ function PersonContextContent({
         <span className="font-medium">{formatConfidence(person.similarityThreshold)}</span>
         <span className="text-muted-foreground">{t('fields.facePhotos')}</span>
         <span className="font-medium">{faceCount(person)}</span>
-        <span className="text-muted-foreground">{t('fields.recentMatches')}</span>
-        <span className="font-medium">{matchCountLabel(matches.length)}</span>
       </div>
 
       {person.notes ? (
@@ -239,31 +252,6 @@ function PersonContextContent({
           {t('personContext.noNotes')}
         </div>
       )}
-
-      {matches.length ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">All match entries</p>
-          {matches.map((match) => (
-            <button
-              key={match.id}
-              type="button"
-              className="hover:bg-muted/35 focus-visible:ring-ring w-full rounded-lg border p-3 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2"
-              data-testid={`watchlist-person-match-${match.id}`}
-              onClick={() => onOpenMatch(match)}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="font-medium">{match.cameraName}</p>
-                  <p className="text-muted-foreground text-xs">
-                    {match.site} | {formatTimestamp(match.ts)}
-                  </p>
-                </div>
-                <Badge variant="outline">{formatConfidence(match.similarity)}</Badge>
-              </div>
-            </button>
-          ))}
-        </div>
-      ) : null}
 
       <div className="grid gap-2 border-t pt-3">
         {canManageWatchlist ? (
@@ -309,6 +297,7 @@ function MatchContextContent({
   onRunForensics: () => void;
 }) {
   const t = useTranslations('watchlist.workspace');
+  const evidence = matchEvidence(match);
 
   return (
     <div className="space-y-4 p-4">
@@ -318,7 +307,9 @@ function MatchContextContent({
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold">{person?.name ?? match.personId}</p>
             {person ? (
-              <Badge variant={severityTone(person.riskLevel)}>{person.riskLevel}</Badge>
+              <Badge variant={severityTone(person.riskLevel)}>
+                {severityBandLabel(person.riskLevel)}
+              </Badge>
             ) : null}
             <Badge variant="outline">{formatConfidence(match.similarity)}</Badge>
             {match.ackedAt ? (
@@ -342,11 +333,45 @@ function MatchContextContent({
         <span className="font-medium">{match.site || t('defaults.notProvided')}</span>
         <span className="text-muted-foreground">{t('fields.detected')}</span>
         <span className="font-medium">{formatTimestamp(match.ts)}</span>
+        <span className="text-muted-foreground">{t('fields.matchScore')}</span>
+        <span className="font-medium">{formatConfidence(match.similarity)}</span>
+        <span className="text-muted-foreground">{t('fields.historicalThreshold')}</span>
+        <span className="font-medium">
+          {typeof evidence.appliedThreshold === 'number'
+            ? formatConfidence(evidence.appliedThreshold)
+            : t('fields.historicalThresholdMissing')}
+        </span>
+        {evidence.floorName ? (
+          <>
+            <span className="text-muted-foreground">{t('fields.floor')}</span>
+            <span className="font-medium">{evidence.floorName}</span>
+          </>
+        ) : null}
+        {evidence.zoneName ? (
+          <>
+            <span className="text-muted-foreground">{t('fields.zone')}</span>
+            <span className="font-medium">{evidence.zoneName}</span>
+          </>
+        ) : null}
         <span className="text-muted-foreground">{t('fields.watchlist')}</span>
         <span className="font-medium">
           {person?.tags?.length ? person.tags.join(', ') : t('defaults.defaultWatchlist')}
         </span>
       </div>
+
+      <details className="rounded-lg border p-3 text-sm">
+        <summary className="cursor-pointer font-medium">{t('fields.supportDetails')}</summary>
+        <dl className="mt-2 grid grid-cols-[110px_1fr] gap-2">
+          <dt className="text-muted-foreground">{t('fields.cameraId')}</dt>
+          <dd className="break-all">{match.cameraId}</dd>
+          {evidence.thresholdRevision ? (
+            <>
+              <dt className="text-muted-foreground">{t('fields.thresholdRevision')}</dt>
+              <dd>{evidence.thresholdRevision}</dd>
+            </>
+          ) : null}
+        </dl>
+      </details>
 
       <div className="grid gap-2 border-t pt-3">
         {linkedAlertId(match) ? (
@@ -543,9 +568,6 @@ export default function WatchlistWorkspace() {
 
   const selectedPerson = selectedPersonId ? (personById.get(selectedPersonId) ?? null) : null;
   const contextPerson = personContextId ? (personById.get(personContextId) ?? null) : null;
-  const contextPersonMatches = contextPerson
-    ? recentMatches.filter((match) => match.personId === contextPerson.id)
-    : [];
   const contextMatch = matchContextId ? (matchById.get(matchContextId) ?? null) : null;
   const contextMatchPerson = contextMatch ? (personById.get(contextMatch.personId) ?? null) : null;
   const totalPeople = summary?.total ?? people.length;
@@ -573,8 +595,9 @@ export default function WatchlistWorkspace() {
   }, [people, watchlistQuery, watchlistScope]);
   const visibleRecentMatches = React.useMemo(() => {
     const query = watchlistQuery.trim().toLowerCase();
-    if (!query) return recentMatches;
     return recentMatches.filter((match) => {
+      if (selectedPersonId && match.personId !== selectedPersonId) return false;
+      if (!query) return true;
       const person = personById.get(match.personId);
       return (
         (person?.name ?? match.personId).toLowerCase().includes(query) ||
@@ -582,7 +605,7 @@ export default function WatchlistWorkspace() {
         (match.site ?? '').toLowerCase().includes(query)
       );
     });
-  }, [personById, recentMatches, watchlistQuery]);
+  }, [personById, recentMatches, selectedPersonId, watchlistQuery]);
 
   if (!accessLoading && !watchlistReadable) {
     return (
@@ -878,8 +901,7 @@ export default function WatchlistWorkspace() {
                     key={person.id}
                     type="button"
                     onClick={() => {
-                      setSelectedPersonId(person.id);
-                      setPersonContextId(person.id);
+                      setSelectedPersonId((current) => (current === person.id ? null : person.id));
                     }}
                     data-testid={`watchlist-person-row-${person.id}`}
                     className="hover:bg-muted/35 focus-visible:ring-ring grid w-full gap-2 px-4 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 md:grid-cols-[minmax(180px,1.45fr)_minmax(120px,1fr)_80px_88px_100px_40px] md:items-center"
@@ -912,7 +934,23 @@ export default function WatchlistWorkspace() {
                         {matchCountLabel(matchCounts.get(person.id) ?? 0)}
                       </span>
                     </div>
-                    <span className="text-muted-foreground md:justify-self-end" aria-hidden>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      aria-label={person.name + ' details'}
+                      className="text-muted-foreground hover:text-foreground rounded px-2 py-1 md:justify-self-end"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setPersonContextId(person.id);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setPersonContextId(person.id);
+                        }
+                      }}
+                    >
                       ...
                     </span>
                   </button>
@@ -1008,7 +1046,6 @@ export default function WatchlistWorkspace() {
               </DialogHeader>
               <PersonContextContent
                 person={contextPerson}
-                matches={contextPersonMatches}
                 canManageWatchlist={canManageWatchlist}
                 canDeleteWatchlist={canDeleteWatchlist}
                 canConfigureAlerting={canConfigureAlerting}
@@ -1020,10 +1057,6 @@ export default function WatchlistWorkspace() {
                 }}
                 onAlertPolicy={() => setPolicyOpen(true)}
                 onRunForensics={() => openForensicsForPerson(contextPerson.id)}
-                onOpenMatch={(match) => {
-                  setPersonContextId(null);
-                  setMatchContextId(match.id);
-                }}
               />
             </DialogContent>
           </Dialog>
@@ -1046,7 +1079,6 @@ export default function WatchlistWorkspace() {
               </DrawerHeader>
               <PersonContextContent
                 person={contextPerson}
-                matches={contextPersonMatches}
                 canManageWatchlist={canManageWatchlist}
                 canDeleteWatchlist={canDeleteWatchlist}
                 canConfigureAlerting={canConfigureAlerting}
@@ -1058,10 +1090,6 @@ export default function WatchlistWorkspace() {
                 }}
                 onAlertPolicy={() => setPolicyOpen(true)}
                 onRunForensics={() => openForensicsForPerson(contextPerson.id)}
-                onOpenMatch={(match) => {
-                  setPersonContextId(null);
-                  setMatchContextId(match.id);
-                }}
               />
             </DrawerContent>
           </Drawer>

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { Link } from '@/i18n/navigation';
+import { formatCustomerDeliveryTruth, type CustomerDeliveryTruth } from '@/lib/delivery-truth';
 import {
   REPORT_EXECUTE_ACCESS,
   REPORT_SUMMARY_ACCESS,
@@ -21,9 +22,10 @@ type ReportPayload = {
   windowMs?: number;
   site?: string;
   email?: boolean;
+  idempotencyKey?: string;
 };
 
-type DeliveryProof = {
+type DeliveryProof = CustomerDeliveryTruth & {
   id?: string;
   channel?: string;
   provider?: string;
@@ -58,6 +60,8 @@ export default function ReportsPage() {
   const [error, setError] = useState<string | null>(null);
   const [responseText, setResponseText] = useState<string>('');
   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
+  const [reportId, setReportId] = useState<string | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
   const payload = useMemo<ReportPayload>(() => {
     const minutes = Number(windowMinutes);
@@ -67,8 +71,21 @@ export default function ReportsPage() {
       windowMs,
       site: site.trim() || undefined,
       email: sendEmail || undefined,
+      idempotencyKey,
     };
-  }, [sendEmail, site, windowMinutes]);
+  }, [idempotencyKey, sendEmail, site, windowMinutes]);
+
+  const loadDeliveries = async (currentReportId: string) => {
+    const deliveryResponse = await fetch(
+      '/web-api/reports/' + encodeURIComponent(currentReportId) + '/deliveries',
+      { headers: { Accept: 'application/json' } },
+    );
+    if (!deliveryResponse.ok) {
+      throw new Error('Unable to load report status (' + deliveryResponse.status + ')');
+    }
+    const deliveryPayload = (await deliveryResponse.json()) as { data?: DeliveryProof[] };
+    setDeliveries(Array.isArray(deliveryPayload.data) ? deliveryPayload.data : []);
+  };
 
   const post = async (
     path: '/web-api/reports/run' | '/web-api/reports/summary',
@@ -97,17 +114,11 @@ export default function ReportsPage() {
           ? (parsed as { reportId?: unknown }).reportId
           : undefined;
       if (typeof reportId === 'string' && reportId.trim()) {
-        const deliveryResponse = await fetch(
-          `/web-api/reports/${encodeURIComponent(reportId.trim())}/deliveries`,
-          { headers: { Accept: 'application/json' } },
-        );
-        if (deliveryResponse.ok) {
-          const deliveryPayload = (await deliveryResponse.json()) as { data?: DeliveryProof[] };
-          setDeliveries(Array.isArray(deliveryPayload.data) ? deliveryPayload.data : []);
-        } else {
-          setDeliveries([]);
-        }
+        const normalizedReportId = reportId.trim();
+        setReportId(normalizedReportId);
+        await loadDeliveries(normalizedReportId);
       } else if (mode === 'run') {
+        setReportId(null);
         setDeliveries([]);
       }
     } catch (err) {
@@ -212,7 +223,41 @@ export default function ReportsPage() {
               <Link href="/reports/template">{t('openTemplate')}</Link>
             </Button>
           ) : null}
+          {reportId ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                void loadDeliveries(reportId).catch((reason) =>
+                  setError(reason instanceof Error ? reason.message : t('requestFailed')),
+                )
+              }
+            >
+              {t('reloadStatus')}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setIdempotencyKey(crypto.randomUUID());
+              setReportId(null);
+              setDeliveries(null);
+              setResponseText('');
+            }}
+          >
+            {t('newRequest')}
+          </Button>
         </div>
+        <p className="text-muted-foreground text-xs">
+          {t('requestId')}: <span className="font-mono">{idempotencyKey}</span>
+          {reportId ? (
+            <>
+              {' '}
+              {t('reportReference')}: <span className="font-mono">{reportId}</span>
+            </>
+          ) : null}
+        </p>
       </form>
 
       <div className="bg-card rounded-xl border p-4">
@@ -231,29 +276,11 @@ export default function ReportsPage() {
                 className="grid grid-cols-[minmax(120px,auto)_1fr] gap-3"
                 key={delivery.id ?? `${delivery.channel}-${delivery.recipientMasked}`}
               >
-                <dt className="text-muted-foreground">
-                  {[delivery.channel, delivery.provider].filter(Boolean).join(' / ')}
-                </dt>
+                <dt className="text-muted-foreground">{delivery.channel || 'Message'}</dt>
                 <dd className="min-w-0 break-words">
-                  {[
-                    delivery.status,
-                    delivery.recipientMasked,
-                    delivery.providerMessageId
-                      ? t('deliveryProviderId', { id: delivery.providerMessageId })
-                      : undefined,
-                    delivery.acceptedAt
-                      ? t('deliveryAcceptedAt', {
-                          value: new Date(delivery.acceptedAt).toLocaleString(),
-                        })
-                      : delivery.failedAt
-                        ? t('deliveryFailedAt', {
-                            value: new Date(delivery.failedAt).toLocaleString(),
-                          })
-                        : undefined,
-                  ]
+                  {[formatCustomerDeliveryTruth(delivery), delivery.recipientMasked]
                     .filter(Boolean)
                     .join(' - ')}
-                  {delivery.failureReason ? ` - ${delivery.failureReason}` : ''}
                 </dd>
               </div>
             ))}

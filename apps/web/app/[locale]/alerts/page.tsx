@@ -87,6 +87,7 @@ import {
   formatAiRuleAlertSummary,
 } from '@/lib/ai-rule-alert-summary';
 import { selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
+import { formatCustomerDeliveryTruth, type CustomerDeliveryTruth } from '@/lib/delivery-truth';
 import { useRegisterContextPanel } from '@/components/layout/context-panel';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
@@ -107,7 +108,7 @@ type DisplayAlert = AlertListItem & {
   typeLabel: string;
 };
 
-type DeliveryProof = {
+type DeliveryProof = CustomerDeliveryTruth & {
   id?: string;
   channel?: string;
   provider?: string;
@@ -982,8 +983,7 @@ export default function AlertsPage() {
       const alertRecordingBucket =
         row.alertRecordingBucket || (payload as Record<string, unknown>).alertRecordingBucket;
       const alertRecordingObjectKey =
-        row.alertRecordingObjectKey ||
-        (payload as Record<string, unknown>).alertRecordingObjectKey;
+        row.alertRecordingObjectKey || (payload as Record<string, unknown>).alertRecordingObjectKey;
       const watchlistPersonId =
         row.watchlistPersonId ?? (payload as Record<string, unknown>).watchlistPersonId;
       const severity = (row.severity?.toLowerCase?.() ?? row.severity) as DisplayAlert['severity'];
@@ -1012,27 +1012,22 @@ export default function AlertsPage() {
         typeLabel,
         severity,
         category: resolveAlertCategory(row.type, taxonomyByKey, row.category),
-        snapshotUrl:
-          selectAlertEvidenceMedia({
-            alertId,
-            snapshotUrl: typeof snapshotUrl === 'string' ? snapshotUrl : undefined,
-            snapshotBucket: typeof snapshotBucket === 'string' ? snapshotBucket : undefined,
-            snapshotObjectKey:
-              typeof snapshotObjectKey === 'string' ? snapshotObjectKey : undefined,
-          }).imageUrl,
+        snapshotUrl: selectAlertEvidenceMedia({
+          alertId,
+          snapshotUrl: typeof snapshotUrl === 'string' ? snapshotUrl : undefined,
+          snapshotBucket: typeof snapshotBucket === 'string' ? snapshotBucket : undefined,
+          snapshotObjectKey: typeof snapshotObjectKey === 'string' ? snapshotObjectKey : undefined,
+        }).imageUrl,
         snapshotBucket: typeof snapshotBucket === 'string' ? snapshotBucket : undefined,
-        snapshotObjectKey:
-          typeof snapshotObjectKey === 'string' ? snapshotObjectKey : undefined,
-        alertRecordingUrl:
-          selectAlertEvidenceMedia({
-            alertId,
-            alertRecordingUrl:
-              typeof alertRecordingUrl === 'string' ? alertRecordingUrl : undefined,
-            alertRecordingBucket:
-              typeof alertRecordingBucket === 'string' ? alertRecordingBucket : undefined,
-            alertRecordingObjectKey:
-              typeof alertRecordingObjectKey === 'string' ? alertRecordingObjectKey : undefined,
-          }).videoUrl,
+        snapshotObjectKey: typeof snapshotObjectKey === 'string' ? snapshotObjectKey : undefined,
+        alertRecordingUrl: selectAlertEvidenceMedia({
+          alertId,
+          alertRecordingUrl: typeof alertRecordingUrl === 'string' ? alertRecordingUrl : undefined,
+          alertRecordingBucket:
+            typeof alertRecordingBucket === 'string' ? alertRecordingBucket : undefined,
+          alertRecordingObjectKey:
+            typeof alertRecordingObjectKey === 'string' ? alertRecordingObjectKey : undefined,
+        }).videoUrl,
         alertRecordingBucket:
           typeof alertRecordingBucket === 'string' ? alertRecordingBucket : undefined,
         alertRecordingObjectKey:
@@ -1902,35 +1897,11 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
                         className="contents"
                         key={delivery.id ?? `${delivery.channel}-${delivery.recipientMasked}`}
                       >
-                        <dt className="text-muted-foreground">
-                          {[delivery.channel, delivery.provider].filter(Boolean).join(' / ')}
-                        </dt>
+                        <dt className="text-muted-foreground">{delivery.channel || 'Message'}</dt>
                         <dd className="text-foreground min-w-0 break-words">
-                          {[
-                            delivery.status,
-                            delivery.recipientMasked,
-                            delivery.providerMessageId
-                              ? tDashboard('alertSheet.deliveryProviderId', {
-                                  id: delivery.providerMessageId,
-                                })
-                              : undefined,
-                            delivery.acceptedAt
-                              ? tDashboard('alertSheet.deliveryAcceptedAt', {
-                                  value: new Date(delivery.acceptedAt).toLocaleString(),
-                                })
-                              : delivery.failedAt
-                                ? tDashboard('alertSheet.deliveryFailedAt', {
-                                    value: new Date(delivery.failedAt).toLocaleString(),
-                                  })
-                                : delivery.lastAttemptAt
-                                  ? tDashboard('alertSheet.deliveryLastAttemptAt', {
-                                      value: new Date(delivery.lastAttemptAt).toLocaleString(),
-                                    })
-                                  : undefined,
-                          ]
+                          {[formatCustomerDeliveryTruth(delivery), delivery.recipientMasked]
                             .filter(Boolean)
                             .join(' - ')}
-                          {delivery.failureReason ? ` - ${delivery.failureReason}` : ''}
                         </dd>
                       </div>
                     ))}

@@ -588,7 +588,11 @@
       "deliveryAcceptedAt": "accepted {value}",
       "deliveryFailedAt": "failed {value}",
       "emptyResponse": "No request sent yet.",
-      "requestFailed": "Request failed"
+      "requestFailed": "Request failed",
+      "reloadStatus": "Reload status",
+      "newRequest": "New request",
+      "requestId": "Request ID",
+      "reportReference": "Report"
     }
   },
   "watchlist": {
@@ -652,7 +656,15 @@
         "notes": "Notes",
         "cameraSource": "Camera source",
         "detected": "Detected",
-        "siteZone": "Site / zone"
+        "siteZone": "Site / zone",
+        "matchScore": "Match score",
+        "historicalThreshold": "Historical threshold",
+        "historicalThresholdMissing": "Not supplied for this match",
+        "floor": "Floor",
+        "zone": "Zone",
+        "supportDetails": "Support details",
+        "cameraId": "Camera ID",
+        "thresholdRevision": "Threshold revision"
       },
       "people": {
         "title": "Watchlist people",
@@ -843,7 +855,11 @@
         "deleted": "Redis publisher deleted",
         "deleteFailed": "Unable to delete Redis publisher",
         "handoffMetadataUnavailable": "Runtime handoff metadata is not ready",
-        "requestFailed": "Request failed"
+        "requestFailed": "Request failed",
+        "reloadStatus": "Reload status",
+        "newRequest": "New request",
+        "requestId": "Request ID",
+        "reportReference": "Report"
       }
     },
     "devices": {
@@ -992,6 +1008,10 @@
         "forensicsSaveFailed": "Unable to save forensics processor",
         "forensicsSaved": "Forensics processor saved",
         "requestFailed": "Request failed",
+        "reloadStatus": "Reload status",
+        "newRequest": "New request",
+        "requestId": "Request ID",
+        "reportReference": "Report",
         "testDeliveryUnavailable": "Test delivery not available yet",
         "testDeliveryUnavailableDescription": "This screen saves configuration. Live canary proof still uses the vendor gate."
       },

@@ -652,7 +652,15 @@
         "notes": "Notes",
         "cameraSource": "Camera source",
         "detected": "Detected",
-        "siteZone": "Site / zone"
+        "siteZone": "Site / zone",
+        "matchScore": "Match score",
+        "historicalThreshold": "Historical threshold",
+        "historicalThresholdMissing": "Not supplied for this match",
+        "floor": "Floor",
+        "zone": "Zone",
+        "supportDetails": "Support details",
+        "cameraId": "Camera ID",
+        "thresholdRevision": "Threshold revision"
       },
       "people": {
         "title": "Watchlist people",
@@ -843,7 +851,11 @@
         "deleted": "Redis publisher deleted",
         "deleteFailed": "Unable to delete Redis publisher",
         "handoffMetadataUnavailable": "Runtime handoff metadata is not ready",
-        "requestFailed": "Request failed"
+        "requestFailed": "Request failed",
+        "reloadStatus": "Reload status",
+        "newRequest": "New request",
+        "requestId": "Request ID",
+        "reportReference": "Report"
       }
     },
     "devices": {
