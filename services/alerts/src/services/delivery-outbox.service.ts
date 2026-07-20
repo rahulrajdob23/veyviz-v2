@@ -355,11 +355,14 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       sourceId,
       recipientHash,
       recipientMasked: maskDeliveryRecipient(recipient),
+      recipientResolvedAt: now,
       channel: input.channel,
       provider: input.provider,
       idempotencyKey,
       providerRequestKey: this.providerRequestKey(idempotencyKey),
       providerAcceptanceState: 'not_started',
+      deliveryState: 'submitted',
+      dryRun: false,
       payload:
         input.payload && typeof input.payload === 'object' ? input.payload : {},
       payloadSummary: summarizeDeliveryPayload(input.payload),
@@ -459,6 +462,13 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
               providerRequestKey,
             )
           : await registration.adapter.send(job.payload ?? {});
+      const ownerResult = result as typeof result & {
+        submission?: 'provider_accepted' | 'simulated';
+      };
+      if (ownerResult.submission === 'simulated') {
+        await this.recordSimulatedDelivery(job, attemptNumber, claimToken, now);
+        return;
+      }
       providerMessageId = result.providerMessageId;
     } catch (error) {
       await this.recordProviderFailure(
@@ -481,6 +491,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
               providerMessageId,
               lastProviderStatus: 'accepted',
               providerAcceptanceState: 'accepted',
+              deliveryState: 'accepted',
+              dryRun: false,
               updatedAt: now,
             },
             $unset: { retryAfter: '', failureReason: '' },
@@ -519,6 +531,51 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async recordSimulatedDelivery(
+    job: DeliveryJobRecord,
+    attemptNumber: number,
+    claimToken: string,
+    now: Date,
+  ) {
+    await this.exec(
+      this.attemptModel.updateOne(
+        { deliveryJobId: String(job._id), attemptNumber, claimToken },
+        {
+          $set: {
+            status: 'sent',
+            providerAcceptanceState: 'not_started',
+            updatedAt: now,
+          },
+        },
+      ),
+    );
+    await this.exec(
+      this.jobModel.updateOne(
+        { _id: job._id, tenantId: job.tenantId, claimToken, status: 'sending' },
+        {
+          $set: {
+            status: 'sent',
+            deliveryState: 'test_mode',
+            dryRun: true,
+            providerAcceptanceState: 'not_started',
+            lastAttemptAt: now,
+            payloadSummary: summarizeDeliveryPayload(job.payload),
+            updatedAt: now,
+          },
+          $unset: {
+            providerMessageId: '',
+            acceptedAt: '',
+            failureReason: '',
+            retryAfter: '',
+            payload: '',
+            claimToken: '',
+            claimedAt: '',
+            claimExpiresAt: '',
+          },
+        },
+      ),
+    );
+  }
   private async recordProviderFailure(
     job: DeliveryJobRecord,
     attemptNumber: number,
@@ -745,11 +802,33 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       sourceId: record.sourceId,
       recipientHash: record.recipientHash,
       recipientMasked: record.recipientMasked,
+      recipient: {
+        recipientId: record.recipientHash,
+        channel: record.channel,
+        label: record.recipientMasked,
+        maskedDestination: record.recipientMasked,
+        resolvedAt: (
+          record.recipientResolvedAt ?? record.createdAt
+        )?.toISOString?.(),
+      },
       channel: record.channel,
       provider: record.provider,
       status: record.status,
       providerMessageId: record.providerMessageId,
       providerAcceptanceState: record.providerAcceptanceState,
+      contractVersion: 'delivery.v2',
+      state:
+        record.deliveryState ??
+        (record.status === 'sent'
+          ? 'accepted'
+          : record.status === 'retry_scheduled'
+            ? 'retrying'
+            : record.status === 'retry_dead'
+              ? 'failed'
+              : record.status === 'sending'
+                ? 'submitted'
+                : record.status),
+      dryRun: Boolean(record.dryRun),
       attemptCount: record.attemptCount,
       maxAttempts: record.maxAttempts,
       retryAfter: record.retryAfter,

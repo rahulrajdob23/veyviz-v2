@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import {
   ReportSettingsService,
   normalizeReportRecipientEmails,
@@ -74,6 +75,7 @@ type ReportRunContextMessage = {
 };
 
 type ReportsRunMessage = InternalMessage & {
+  idempotencyKey?: string;
   windowMs?: number;
   site?: string;
   email?: boolean;
@@ -120,6 +122,7 @@ export class ReportsDomainService {
       tenantId: string;
       windowMs: number;
       site: string;
+      idempotencyKey?: string;
       context?: ReportRunContextMessage;
     },
   ) {
@@ -131,7 +134,7 @@ export class ReportsDomainService {
         ? payload.timezone.trim()
         : Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     return {
-      reportRunId: createReportRunId(payload.tenantId, now),
+      reportRunId: this.resolveReportRunId(payload.tenantId, payload.idempotencyKey, now),
       tenantId: payload.tenantId,
       site: payload.site,
       locale,
@@ -148,6 +151,21 @@ export class ReportsDomainService {
     } satisfies ReportRunContext;
   }
 
+  private resolveReportRunId(tenantId: string, idempotencyKey: string | undefined, now: number) {
+    const normalized = idempotencyKey?.trim();
+    if (!normalized) return createReportRunId(tenantId, now);
+    const tenantSegment =
+      tenantId
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '')
+        .slice(0, 10) || 'tenant';
+    const digest = createHash('sha256')
+      .update(`${tenantId.trim()}:${normalized}`)
+      .digest('hex')
+      .slice(0, 24);
+    return `RPT-${tenantSegment}-IDEM-${digest}`;
+  }
   private async decodeUploadedPdf(payload: PdfUploadPayload, fallbackFilename: string) {
     const filename = payload.filename ?? fallbackFilename;
     const normalizedBase64 = payload.pdfBase64.replace(/\s+/g, '');

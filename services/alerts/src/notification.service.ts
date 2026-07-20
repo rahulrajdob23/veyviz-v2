@@ -296,7 +296,6 @@ export class NotificationService {
     const tasks: Promise<unknown>[] = [];
     const view = this.createAlertViewModel(alert);
 
-
     const whatsappRecipients = alert.notifications?.whatsapp ?? [];
     if (
       whatsappRecipients.length > 0 &&
@@ -597,7 +596,8 @@ export class NotificationService {
             `WhatsApp alert dry-run provider=aisensy dryRun=true campaignName=${payload.campaignName} recipient=${summarizeRecipient('whatsapp', `+${payload.destination}`)} alertId=${alertId}`,
           );
           return {
-            providerMessageId: `aisensy-dry-run:${alertId}`,
+            providerMessageId: undefined,
+            submission: 'simulated' as const,
           };
         }
 

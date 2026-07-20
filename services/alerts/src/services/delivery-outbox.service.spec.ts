@@ -188,6 +188,7 @@ describe('DeliveryOutboxService durable worker', () => {
       status: 'queued',
       attemptCount: 0,
       recipientMasked: 'o***s@example.com',
+      recipientResolvedAt: now,
       expiresAt: new Date('2026-12-31T08:00:00.000Z'),
     });
     expect(adapter.send).not.toHaveBeenCalled();
@@ -258,6 +259,43 @@ describe('DeliveryOutboxService durable worker', () => {
     );
   });
 
+  it('records simulated provider execution as test mode without acceptance', async () => {
+    const { jobModel, service } = createHarness();
+    const now = new Date('2026-07-04T08:00:00.000Z');
+    const job = claimedJob({ channel: 'whatsapp', provider: 'aisensy' });
+    const adapter = {
+      channel: 'whatsapp' as const,
+      provider: 'aisensy' as const,
+      send: jest.fn(async () => ({
+        providerMessageId: undefined,
+        submission: 'simulated' as const,
+      })),
+    };
+    service.registerAdapter(adapter);
+    jobModel.findOneAndUpdate
+      .mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(execResult(job))
+      .mockReturnValueOnce(execResult(null));
+
+    await service.processDueJobs(now);
+
+    expect(jobModel.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: 'job-1', status: 'sending' }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'sent',
+          deliveryState: 'test_mode',
+          dryRun: true,
+          providerAcceptanceState: 'not_started',
+        }),
+        $unset: expect.objectContaining({
+          providerMessageId: '',
+          acceptedAt: '',
+          payload: '',
+        }),
+      }),
+    );
+  });
   it('does not retry when provider acceptance persistence fails', async () => {
     const { attemptModel, jobModel, service } = createHarness();
     const now = new Date('2026-07-04T08:00:00.000Z');

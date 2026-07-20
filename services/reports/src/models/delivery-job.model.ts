@@ -33,6 +33,9 @@ export class DeliveryJobEntity {
   @Prop({ required: true })
   recipientMasked!: string;
 
+  @Prop({ required: true })
+  recipientResolvedAt!: Date;
+
   @Prop({ required: true, index: true })
   correlationId!: string;
 
@@ -81,6 +84,12 @@ export class DeliveryJobEntity {
     index: true,
   })
   providerAcceptanceState?: string;
+
+  @Prop({ enum: ['test_mode', 'submitted', 'accepted', 'failed', 'indeterminate'], index: true })
+  deliveryState?: string;
+
+  @Prop({ default: false })
+  dryRun?: boolean;
 
   @Prop({ index: true })
   providerRequestKey?: string;

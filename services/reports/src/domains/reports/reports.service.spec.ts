@@ -403,4 +403,39 @@ describe('ReportsDomainService', () => {
       retryAfter: expect.any(Date),
     });
   });
+  it('derives a stable tenant-scoped report run id from the request idempotency key', () => {
+    const service = createService({}, {});
+    const build = (
+      service as unknown as {
+        buildExecutionContext: (input: {
+          tenantId: string;
+          windowMs: number;
+          site: string;
+          idempotencyKey?: string;
+        }) => { reportRunId: string };
+      }
+    ).buildExecutionContext.bind(service);
+    const first = build({
+      tenantId: 'tenant-1',
+      windowMs: 60_000,
+      site: 'all',
+      idempotencyKey: 'send-report-42',
+    });
+    const replay = build({
+      tenantId: 'tenant-1',
+      windowMs: 60_000,
+      site: 'all',
+      idempotencyKey: 'send-report-42',
+    });
+    const otherTenant = build({
+      tenantId: 'tenant-2',
+      windowMs: 60_000,
+      site: 'all',
+      idempotencyKey: 'send-report-42',
+    });
+
+    expect(replay.reportRunId).toBe(first.reportRunId);
+    expect(otherTenant.reportRunId).not.toBe(first.reportRunId);
+    expect(first.reportRunId).toMatch(/^RPT-tenant1-IDEM-[a-f0-9]{24}$/);
+  });
 });
