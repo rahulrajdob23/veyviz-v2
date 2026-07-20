@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
@@ -620,8 +620,10 @@ test('notification resolution renders explicit cancel, retry, denied, and unavai
   assert.match(source, /state: 'deferred-auth'/);
   assert.match(source, /state: 'site-switch-required'/);
   assert.match(source, /confirmNotificationSiteSwitch/);
-  assert.match(source, /return 'denied'/);
-  assert.match(source, /return 'unavailable'/);
+  assert.match(source, /notificationResolverFailureFromError\(error\)\.state/);
+  assert.match(source, /notificationResolverCanRetry\(notificationResolver\.state\)/);
+  assert.match(source, /result\.reason === 'cross-tenant-target'/);
+  assert.match(source, /state: 'wrong-tenant'/);
   assert.match(source, /notificationResolveRequestRef\.current \+= 1/);
   assert.match(
     source,
@@ -676,9 +678,26 @@ test('Settings and protected export operations fail closed and site selection is
 test('LNPR list search, disposition, ordering, totals and pagination remain server authoritative', async () => {
   const source = await readFile(sourceUrl, 'utf8');
   assert.match(source, /async function loadLnprResults/);
-  assert.match(source, /const request = buildMobileLnprRequest\(\{/);
-  assert.match(source, /cameraResourceId: filters\.cameraId/);
-  assert.match(source, /getLnprVisits\([\s\S]*request\.siteId,[\s\S]*request\.page,[\s\S]*request\.filters/);
+  assert.match(source, /buildMobileLnprRequest\(\s*mergeMobileLnprQueryIntent/);
+  assert.match(source, /filterIntent=\{input\.lnprFilterIntent\}/);
+  assert.match(source, /onAnalyticsPress=\{input\.onOpenLnprAnalytics\}/);
+  for (const field of [
+    'siteId',
+    'floorId',
+    'zoneId',
+    'cameraResourceId',
+    'status',
+    'from',
+    'to',
+    'search',
+    'order',
+  ])
+    assert.match(source, new RegExp(field));
+  assert.match(source, /cameraResourceId: values\.camera === 'all' \? undefined : values\.camera/);
+  assert.match(
+    source,
+    /getLnprVisits\([\s\S]*request\.siteId,[\s\S]*request\.page,[\s\S]*request\.filters/,
+  );
   assert.match(source, /lnprActiveQueryRef\.current = filters/);
   assert.match(source, /lnprAggregateFromMeta\(result\.meta\)/);
   assert.match(source, /visitResults: result\.data/);
@@ -708,4 +727,13 @@ test('analytics navigation is controller-owned and never fabricates occupancy or
   assert.match(source, /label: 'LNPR visits loaded'/);
   assert.match(source, /occupancy: undefined/);
   assert.doesNotMatch(source, /label: 'Operational coverage'/);
+});
+
+test('Lane 5 capabilities are authoritative at the native shell boundary', async () => {
+  const source = await readFile(sourceUrl, 'utf8');
+  assert.match(source, /mobileCapabilities=\{analyticsCapabilitiesFrom/);
+  assert.match(source, /section\.status !== 'unavailable'/);
+  assert.match(source, /pushProviderCapability=\{mobilePushProviderCapability\(data\)\}/);
+  assert.match(source, /record\(data\.dashboard\.capabilities\)\.push/);
+  assert.match(source, /pushAvailable=\{false\}/);
 });

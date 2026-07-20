@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -75,6 +75,7 @@ import {
   type AlertSeverity,
   type AlertTimeRange,
   type AnalyticsSection,
+  type MobileAnalyticsCapabilities,
   type DashboardFeed,
   type DashboardIncident,
   type DashboardPlateHit,
@@ -144,7 +145,15 @@ import {
   recordingListPresentation,
   recordingThumbnailReference,
 } from './media/mobileMediaPresentationAdapters';
-import { buildMobileLnprRequest } from './presenters/mobileLnprQueryIntent';
+import {
+  buildMobileLnprRequest,
+  mergeMobileLnprQueryIntent,
+  type MobileLnprQueryIntent,
+} from './presenters/mobileLnprQueryIntent';
+import {
+  notificationResolverCanRetry,
+  notificationResolverFailureFromError,
+} from './presenters/notificationResolverFailure';
 import {
   NativeMobileDeviceRegistrationRuntime,
   createOptionalExpoPushTokenProvider,
@@ -155,6 +164,7 @@ import {
   type NativeNotificationTapResult,
 } from '../services/mobileNotificationTapRuntime';
 import { NativePushCoordinator, useNativePushCoordinator } from './push';
+import type { MobilePushProviderCapability } from './screens/SettingsScreen';
 
 type Stage = 'bootstrap' | 'discovery' | 'auth' | 'sites' | 'tabs' | 'session-expired';
 type Tab = 'Live' | 'Alerts' | 'Dashboard' | 'LNPR' | 'Recordings';
@@ -410,6 +420,11 @@ export function NativeApp() {
   const [lnprOrder, setLnprOrder] = useState<'occurredAt_desc' | 'occurredAt_asc'>(
     'occurredAt_desc',
   );
+  const [lnprFilterIntent, setLnprFilterIntent] = useState<MobileLnprQueryIntent>({
+    page: 1,
+    pageSize: 50,
+    order: 'occurredAt_desc',
+  });
   const [alertSeverityFilter, setAlertSeverityFilter] = useState<'all' | AlertSeverity>('all');
   const [alertSearch, setAlertSearch] = useState('');
   const [alertStatusFilter, setAlertStatusFilter] = useState('all');
@@ -491,16 +506,13 @@ export function NativeApp() {
     order: alertOrder,
   };
   const alertActiveQueryRef = useRef<MobileAlertFilters>({ order: 'occurredAt_desc' });
-  const lnprFilterStateRef = useRef({
-    disposition: lnprDispositionFilter,
+  const lnprFilterStateRef = useRef<MobileLnprQueryIntent>(lnprFilterIntent);
+  lnprFilterStateRef.current = mergeMobileLnprQueryIntent(lnprFilterIntent, {
+    siteId: selectedSiteId ?? undefined,
+    status: lnprDispositionFilter === 'all' ? undefined : lnprDispositionFilter,
     search: lnprSearch,
     order: lnprOrder,
   });
-  lnprFilterStateRef.current = {
-    disposition: lnprDispositionFilter,
-    search: lnprSearch,
-    order: lnprOrder,
-  };
   const lnprActiveQueryRef = useRef<MobileLnprFilters>({ order: 'occurredAt_desc' });
   const authRequestInFlightRef = useRef(false);
   const authRequestGenerationRef = useRef(0);
@@ -519,8 +531,11 @@ export function NativeApp() {
   accessRef.current = access;
   const detailRouteRef = useRef<DetailRoute | null>(null);
   const mediaRef = useRef<NativeMediaCoordinator | null>(null);
-  const thumbnailCacheRef = useRef<ReturnType<typeof createMobilePrivateThumbnailCacheFromEnv> | null>(null);
-  if (!thumbnailCacheRef.current) thumbnailCacheRef.current = createMobilePrivateThumbnailCacheFromEnv();
+  const thumbnailCacheRef = useRef<ReturnType<
+    typeof createMobilePrivateThumbnailCacheFromEnv
+  > | null>(null);
+  if (!thumbnailCacheRef.current)
+    thumbnailCacheRef.current = createMobilePrivateThumbnailCacheFromEnv();
   const thumbnailCache = thumbnailCacheRef.current;
   const activeLiveSurfaceRef = useRef<ActiveLiveSurface | null>(null);
   activeLiveSurfaceRef.current = activeLiveSurface;
@@ -630,19 +645,44 @@ export function NativeApp() {
       onRecordingPlaybackSource: setRecordingPlaybackSource,
       onLiveStage: (stage) => {
         if (stage === 'playing') liveRecoveryAttemptsRef.current = 0;
-        setActiveLiveSurface((current) => current ? { ...current, sessionState: stage === 'playing' ? 'live' : stage === 'stopped' ? 'unavailable' : 'connecting' } : current);
+        setActiveLiveSurface((current) =>
+          current
+            ? {
+                ...current,
+                sessionState:
+                  stage === 'playing' ? 'live' : stage === 'stopped' ? 'unavailable' : 'connecting',
+              }
+            : current,
+        );
       },
       onLiveStopReason: (reason) => {
         const current = activeLiveSurfaceRef.current;
         if (!current || !appIsActiveRef.current) return;
         const retryable = !['permission_denied', 'camera_source_unavailable'].includes(reason);
         if (!retryable || liveRecoveryAttemptsRef.current >= 3) {
-          setActiveLiveSurface({ ...current, sessionState: 'unavailable', statusLabel: titleCase(reason) });
+          setActiveLiveSurface({
+            ...current,
+            sessionState: 'unavailable',
+            statusLabel: titleCase(reason),
+          });
           return;
         }
         liveRecoveryAttemptsRef.current += 1;
-        setActiveLiveSurface({ ...current, sessionState: 'recovering', statusLabel: 'Reconnecting' });
-        setTimeout(() => { if (appIsActiveRef.current && activeLiveSurfaceRef.current?.resourceId === current.resourceId) void startFullscreenLive(current.resourceId); }, Math.min(3000, 500 * liveRecoveryAttemptsRef.current));
+        setActiveLiveSurface({
+          ...current,
+          sessionState: 'recovering',
+          statusLabel: 'Reconnecting',
+        });
+        setTimeout(
+          () => {
+            if (
+              appIsActiveRef.current &&
+              activeLiveSurfaceRef.current?.resourceId === current.resourceId
+            )
+              void startFullscreenLive(current.resourceId);
+          },
+          Math.min(3000, 500 * liveRecoveryAttemptsRef.current),
+        );
       },
     });
   }
@@ -697,7 +737,12 @@ export function NativeApp() {
 
   useEffect(() => {
     let active = true;
-    void Promise.allSettled([media.clearSession(), liveGridPool.stopAll(), evidenceMedia.clear(), thumbnailCache.clear()])
+    void Promise.allSettled([
+      media.clearSession(),
+      liveGridPool.stopAll(),
+      evidenceMedia.clear(),
+      thumbnailCache.clear(),
+    ])
       .then(() => dependencies.sessions.bootstrapForLaunch())
       .then(async (result) => {
         if (!active) return;
@@ -778,14 +823,22 @@ export function NativeApp() {
         return reference ? [reference] : [];
       }),
     ];
-    void Promise.all(references.map(async (reference) => {
-      const result = await thumbnailCache.load({ session, reference });
-      return result.ok ? [reference.owner + ':' + reference.resourceId, result.data.uri] as const : undefined;
-    })).then((loaded) => {
+    void Promise.all(
+      references.map(async (reference) => {
+        const result = await thumbnailCache.load({ session, reference });
+        return result.ok
+          ? ([reference.owner + ':' + reference.resourceId, result.data.uri] as const)
+          : undefined;
+      }),
+    ).then((loaded) => {
       if (cancelled) return;
-      setPrivateThumbnailUris(Object.fromEntries(loaded.filter(Boolean) as Array<readonly [string, string]>));
+      setPrivateThumbnailUris(
+        Object.fromEntries(loaded.filter(Boolean) as Array<readonly [string, string]>),
+      );
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [session?.accessToken, dataState]);
   useEffect(() => {
     if (!session || stage !== 'tabs') return;
@@ -827,7 +880,7 @@ export function NativeApp() {
       lnprSearch.trim() ? 350 : 0,
     );
     return () => clearTimeout(timer);
-  }, [lnprDispositionFilter, lnprOrder, lnprSearch]);
+  }, [lnprDispositionFilter, lnprOrder, lnprSearch, lnprFilterIntent]);
 
   useEffect(() => {
     if (!session?.expiresAt) return;
@@ -1365,7 +1418,10 @@ export function NativeApp() {
     setError(null);
     const alertFilters = buildAlertFilters(alertFilterStateRef.current, Date.now());
     alertActiveQueryRef.current = alertFilters;
-    const lnprFilters = buildLnprFilters(lnprFilterStateRef.current);
+    const lnprRequest = buildMobileLnprRequest(
+      mergeMobileLnprQueryIntent(lnprFilterStateRef.current, { siteId }),
+    );
+    const lnprFilters = lnprRequest.filters;
     lnprActiveQueryRef.current = lnprFilters;
 
     const update = (apply: (data: OperationalData) => OperationalData) => {
@@ -1487,7 +1543,14 @@ export function NativeApp() {
     });
     const visitsPromise = Promise.all([
       capture(dependencies.api.getLnprVisits(currentSession, siteId)),
-      capture(dependencies.api.getLnprVisits(currentSession, siteId, 1, lnprFilters)),
+      capture(
+        dependencies.api.getLnprVisits(
+          currentSession,
+          lnprRequest.siteId,
+          lnprRequest.page,
+          lnprFilters,
+        ),
+      ),
     ]).then(([baseline, result]) => {
       if (lnprRequestId !== lnprQueryRequestRef.current) return baseline;
       if (baseline.ok || result.ok) {
@@ -1659,7 +1722,10 @@ export function NativeApp() {
   ) {
     if (!currentSession || !siteId) return;
     const requestId = ++lnprQueryRequestRef.current;
-    const filters = buildLnprFilters(lnprFilterStateRef.current);
+    const request = buildMobileLnprRequest(
+      mergeMobileLnprQueryIntent(lnprFilterStateRef.current, { siteId, page: 1 }),
+    );
+    const filters = request.filters;
     lnprActiveQueryRef.current = filters;
     setDataState((current) =>
       current.status === 'ready'
@@ -1677,18 +1743,6 @@ export function NativeApp() {
         : current,
     );
     try {
-      const request = buildMobileLnprRequest({
-        siteId,
-        cameraResourceId: filters.cameraId,
-        floorId: filters.floorId,
-        zoneId: filters.zoneId,
-        status: filters.disposition,
-        from: filters.from,
-        to: filters.to,
-        search: filters.search,
-        order: filters.order,
-        page: 1,
-      });
       const result = await dependencies.api.getLnprVisits(
         currentSession,
         request.siteId,
@@ -1960,6 +2014,7 @@ export function NativeApp() {
     setSearchQuery('');
     setLnprSearch('');
     setLnprDispositionFilter('all');
+    setLnprFilterIntent({ page: 1, pageSize: 50, order: 'occurredAt_desc' });
     setAlertSeverityFilter('all');
     setAlertStatusFilter('all');
     setAlertCategoryFilter('all');
@@ -2274,12 +2329,14 @@ export function NativeApp() {
         }
       }
 
-      const alertP0 = route.kind === 'alert'
-        ? MobileAlertDetailSchema.safeParse((result.data as CanonicalAlertDetail).p0)
-        : undefined;
-      const recordingP0 = route.kind === 'recording'
-        ? MobileRecordingDetailSchema.safeParse((result.data as CanonicalRecordingDetail).p0)
-        : undefined;
+      const alertP0 =
+        route.kind === 'alert'
+          ? MobileAlertDetailSchema.safeParse((result.data as CanonicalAlertDetail).p0)
+          : undefined;
+      const recordingP0 =
+        route.kind === 'recording'
+          ? MobileRecordingDetailSchema.safeParse((result.data as CanonicalRecordingDetail).p0)
+          : undefined;
       let detailThumbnailUri: string | undefined;
       if (alertP0?.success) {
         const reference = alertThumbnailReference(alertP0.data);
@@ -2293,7 +2350,8 @@ export function NativeApp() {
           const loaded = await thumbnailCache.load({ session: currentSession, reference });
           if (loaded.ok) detailThumbnailUri = loaded.data.uri;
         }
-      }      const cameraNames = cameraNameMap(dataState);
+      }
+      const cameraNames = cameraNameMap(dataState);
       const authorizedAlerts =
         dataState.status === 'ready' && dataState.data.availability.alerts
           ? dataState.data.alerts
@@ -2640,7 +2698,11 @@ export function NativeApp() {
     if (!surface) return;
     closeFullscreenLive(false);
     if (detailRoute) {
-      navigateFromDetail({ tab: 'Recordings', cameraResourceId: surface.resourceId, siteId: selectedSiteRef.current ?? undefined });
+      navigateFromDetail({
+        tab: 'Recordings',
+        cameraResourceId: surface.resourceId,
+        siteId: selectedSiteRef.current ?? undefined,
+      });
       return;
     }
     navigateToOperationalTab('Recordings');
@@ -2974,6 +3036,17 @@ export function NativeApp() {
         message:
           'This notification belongs to another authorized site. Confirm the site change to continue.',
       });
+      return;
+    }
+    if (result.status === 'ignored') {
+      if (result.reason === 'cross-tenant-target') {
+        setNotificationResolver((current) => ({
+          notificationId: current?.notificationId ?? 'protected-notification',
+          notification: current?.notification,
+          state: 'wrong-tenant',
+          message: 'This notification belongs to a different workspace.',
+        }));
+      }
       return;
     }
     if (result.status === 'error') {
@@ -3601,7 +3674,7 @@ export function NativeApp() {
           notification={notificationResolver.notification}
           onCancel={cancelNotificationResolution}
           onRetry={
-            notificationResolver.state === 'retryable-error'
+            notificationResolverCanRetry(notificationResolver.state)
               ? retryNotificationResolution
               : undefined
           }
@@ -3670,7 +3743,14 @@ export function NativeApp() {
             alert.cameraId ? () => void openEvidenceLive(alert.cameraId as string) : undefined
           }
           onOpenRecordings={
-            alert.cameraId ? () => navigateFromDetail({ tab: 'Recordings', cameraResourceId: alert.cameraId as string, siteId: selectedSiteRef.current ?? undefined }) : undefined
+            alert.cameraId
+              ? () =>
+                  navigateFromDetail({
+                    tab: 'Recordings',
+                    cameraResourceId: alert.cameraId as string,
+                    siteId: selectedSiteRef.current ?? undefined,
+                  })
+              : undefined
           }
           previewState={evidencePreviewState}
           previewUri={evidencePreviewUri}
@@ -3858,6 +3938,9 @@ export function NativeApp() {
           onBack={closeAnalytics}
           onSectionChange={setAnalyticsSection}
           onWindowChange={setAnalyticsWindow}
+          mobileCapabilities={analyticsCapabilitiesFrom(
+            analyticsState.status === 'ready' ? analyticsState.data : undefined,
+          )}
           onRetry={() => void loadAnalytics()}
           onCameraPress={(id) => {
             closeAnalytics();
@@ -3917,7 +4000,8 @@ export function NativeApp() {
           permissionCount={effectivePermissionCount(access)}
           preferences={settingsPreferencesFrom(preferences)}
           principalType={access?.principalType ?? 'authenticated user'}
-          pushAvailable={PUSH_AVAILABLE}
+          pushAvailable={false}
+          pushProviderCapability={mobilePushProviderCapability(data)}
           roles={access?.roles ?? []}
           siteLabel={scopeLabel}
           tenantLabel={tenant?.label || session?.tenantId || 'Current workspace'}
@@ -3940,6 +4024,7 @@ export function NativeApp() {
     lnprSearch,
     lnprDispositionFilter,
     lnprOrder,
+    lnprFilterIntent,
     recordingSearch,
     recordingFilter,
     recordingCameraResourceId,
@@ -3954,6 +4039,14 @@ export function NativeApp() {
     onLnprDispositionFilter: setLnprDispositionFilter,
     onLnprOrder: setLnprOrder,
     onRefreshLnpr: () => void loadLnprResults('refresh'),
+    onOpenLnprFilters: (intent) => {
+      setLnprFilterIntent(intent);
+      setFilterSheetOpen(true);
+    },
+    onOpenLnprAnalytics: () => {
+      setAnalyticsSection('LNPR');
+      setUtilityRoute('analytics');
+    },
     onRecordingSearch: setRecordingSearch,
     onRecordingFilter: setRecordingFilter,
     onAlertSeverityFilter: (severity) => {
@@ -4102,18 +4195,112 @@ export function NativeApp() {
         />
       ) : activeTab === 'LNPR' ? (
         <OperationalFilterSheet
-          onApply={(key) =>
-            setLnprDispositionFilter(key === 'all' ? 'all' : (key as PlateDisposition))
-          }
+          onApplyValues={(values) => {
+            const now = Date.now();
+            const from =
+              values.timeRange === '24h'
+                ? now - 86_400_000
+                : values.timeRange === '7d'
+                  ? now - 604_800_000
+                  : undefined;
+            const status = values.status === 'all' ? undefined : values.status;
+            const order = values.order === 'occurredAt_asc' ? 'occurredAt_asc' : 'occurredAt_desc';
+            setLnprDispositionFilter(status ? (status as PlateDisposition) : 'all');
+            setLnprOrder(order);
+            setLnprFilterIntent((current) =>
+              mergeMobileLnprQueryIntent(current, {
+                siteId: selectedSiteId ?? undefined,
+                floorId: values.floor === 'all' ? undefined : values.floor,
+                zoneId: values.zone === 'all' ? undefined : values.zone,
+                cameraResourceId: values.camera === 'all' ? undefined : values.camera,
+                status,
+                from,
+                to: from === undefined ? undefined : now,
+                search: lnprSearch,
+                order,
+              }),
+            );
+          }}
           onClose={() => setFilterSheetOpen(false)}
-          options={[
-            { key: 'all', label: 'All visits', icon: 'select-all' },
-            { key: 'watchlist', label: 'Watchlist', icon: 'warning-amber', tone: 'warning' },
-            { key: 'restricted', label: 'Restricted', icon: 'block', tone: 'critical' },
-            { key: 'logged', label: 'Logged', icon: 'check-circle-outline' },
+          sections={[
+            {
+              key: 'site',
+              label: 'Site',
+              options: [{ key: selectedSiteId ?? 'all', label: scopeLabel, icon: 'domain' }],
+            },
+            {
+              key: 'floor',
+              label: 'Floor',
+              options: [
+                { key: 'all', label: 'All floors', icon: 'select-all' },
+                ...uniqueCameraFilterOptions(data.cameras, 'floorId'),
+              ],
+            },
+            {
+              key: 'zone',
+              label: 'Zone',
+              options: [
+                { key: 'all', label: 'All zones', icon: 'select-all' },
+                ...data.zones.map((zone) => ({
+                  key: zone.id,
+                  label: stringField(zone, 'name', 'label') || zone.id,
+                  icon: 'location-on',
+                })),
+              ],
+            },
+            {
+              key: 'camera',
+              label: 'Camera',
+              options: [
+                { key: 'all', label: 'All cameras', icon: 'select-all' },
+                ...data.cameras.map((camera) => ({
+                  key: camera.id,
+                  label: camera.name || camera.id,
+                  icon: 'videocam',
+                })),
+              ],
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              options: [
+                { key: 'all', label: 'All visits' },
+                { key: 'watchlist', label: 'Watchlist', tone: 'warning' },
+                { key: 'restricted', label: 'Restricted', tone: 'critical' },
+                { key: 'logged', label: 'Logged' },
+              ],
+            },
+            {
+              key: 'timeRange',
+              label: 'Time range',
+              options: [
+                { key: 'all', label: 'All available' },
+                { key: '24h', label: 'Last 24 hours' },
+                { key: '7d', label: 'Last 7 days' },
+              ],
+            },
+            {
+              key: 'order',
+              label: 'Order',
+              options: [
+                { key: 'occurredAt_desc', label: 'Newest first' },
+                { key: 'occurredAt_asc', label: 'Oldest first' },
+              ],
+            },
           ]}
-          sectionLabel="Disposition"
-          selectedKey={lnprDispositionFilter}
+          selectedValues={{
+            site: selectedSiteId ?? 'all',
+            floor: lnprFilterIntent.floorId ?? 'all',
+            zone: lnprFilterIntent.zoneId ?? 'all',
+            camera: lnprFilterIntent.cameraResourceId ?? 'all',
+            status: lnprFilterIntent.status ?? 'all',
+            timeRange: lnprFilterIntent.from
+              ? Date.now() - lnprFilterIntent.from > 172_800_000
+                ? '7d'
+                : '24h'
+              : 'all',
+            order: lnprFilterIntent.order ?? 'occurredAt_desc',
+          }}
           title="Filter plate visits"
           visible={filterSheetOpen}
         />
@@ -4188,8 +4375,16 @@ function renderDetailRoute(input: {
         onOpenLive={input.onOpenLive}
         onRecentAlertPress={input.onOpenCameraAlert}
         onRetry={input.onRetry}
-        onViewAlerts={camera ? () => input.onNavigate({ tab: 'Alerts', cameraResourceId: camera.id }) : undefined}
-        onViewRecordings={camera ? () => input.onNavigate({ tab: 'Recordings', cameraResourceId: camera.id }) : undefined}
+        onViewAlerts={
+          camera
+            ? () => input.onNavigate({ tab: 'Alerts', cameraResourceId: camera.id })
+            : undefined
+        }
+        onViewRecordings={
+          camera
+            ? () => input.onNavigate({ tab: 'Recordings', cameraResourceId: camera.id })
+            : undefined
+        }
         state={input.state}
       />
     );
@@ -4235,6 +4430,7 @@ function renderTab(input: {
   lnprSearch: string;
   lnprDispositionFilter: 'all' | PlateDisposition;
   lnprOrder: 'occurredAt_desc' | 'occurredAt_asc';
+  lnprFilterIntent: MobileLnprQueryIntent;
   recordingSearch: string;
   recordingFilter: string;
   recordingCameraResourceId?: string;
@@ -4249,6 +4445,8 @@ function renderTab(input: {
   onLnprDispositionFilter: (value: 'all' | PlateDisposition) => void;
   onLnprOrder: (value: 'occurredAt_desc' | 'occurredAt_asc') => void;
   onRefreshLnpr: () => void;
+  onOpenLnprFilters: (intent: MobileLnprQueryIntent) => void;
+  onOpenLnprAnalytics: () => void;
   onRecordingSearch: (value: string) => void;
   onRecordingFilter: (value: string) => void;
   onAlertSeverityFilter: (severity: AlertSeverity) => void;
@@ -4322,7 +4520,9 @@ function renderTab(input: {
   }
   if (input.activeTab === 'Alerts') {
     if (!input.data.settled.alerts) return <NativeStateView title="Loading alerts" loading />;
-    const alerts = input.data.alertResults.map((alert) => mapAlert(alert, cameraNames, input.privateThumbnailUris));
+    const alerts = input.data.alertResults.map((alert) =>
+      mapAlert(alert, cameraNames, input.privateThumbnailUris),
+    );
     const severities: AlertSeverity[] = ['critical', 'high', 'medium'];
     const aggregate = input.data.alertAggregate;
     return (
@@ -4377,6 +4577,9 @@ function renderTab(input: {
       <LnprScreen
         embedded
         loadingMore={input.data.pages.visits.loadingMore}
+        filterIntent={input.lnprFilterIntent}
+        onAnalyticsPress={input.onOpenLnprAnalytics}
+        onFilterPress={input.onOpenLnprFilters}
         onDispositionChange={input.onLnprDispositionFilter}
         onLoadMore={input.data.pages.visits.hasMore ? () => input.onLoadMore('visits') : undefined}
         onOrderChange={input.onLnprOrder}
@@ -4415,8 +4618,14 @@ function renderTab(input: {
           input.recordingFilter === 'All' ||
           recording.status === input.recordingFilter.toLowerCase();
         const source = input.data.recordings.find((row) => row.id === recording.id);
-        const matchesCamera = !input.recordingCameraResourceId ||
-          Boolean(source && [source.cameraId, stringField(source, 'cameraResourceId')].includes(input.recordingCameraResourceId));
+        const matchesCamera =
+          !input.recordingCameraResourceId ||
+          Boolean(
+            source &&
+              [source.cameraId, stringField(source, 'cameraResourceId')].includes(
+                input.recordingCameraResourceId,
+              ),
+          );
         return matchesSearch && matchesFilter && matchesCamera;
       });
     return (
@@ -4739,35 +4948,80 @@ function mapCameraDetail(
   const sourceAvailability = stringField(state, 'sourceAvailability') || 'unknown';
   const playback = stringField(state, 'playback') || 'unavailable';
   const status: CameraDetailModel['status'] =
-    playback === 'playing' || (agentConnection === 'connected' && sourceAvailability === 'available')
+    playback === 'playing' ||
+    (agentConnection === 'connected' && sourceAvailability === 'available')
       ? 'online'
-      : sourceAvailability === 'unavailable' || agentConnection === 'disconnected' || playback === 'offline'
+      : sourceAvailability === 'unavailable' ||
+          agentConnection === 'disconnected' ||
+          playback === 'offline'
         ? 'offline'
         : registration === 'unregistered'
           ? 'unavailable'
           : 'unknown';
-  const statusLabel = status === 'online' ? 'Available for live' : status === 'offline' ? 'Camera offline' : status === 'unavailable' ? 'Camera unavailable' : 'Status unknown';
+  const statusLabel =
+    status === 'online'
+      ? 'Available for live'
+      : status === 'offline'
+        ? 'Camera offline'
+        : status === 'unavailable'
+          ? 'Camera unavailable'
+          : 'Status unknown';
   const resourceId = stringField(identity, 'resourceId') || camera.id;
   const transportId = stringField(identity, 'cameraId') || camera.cameraId;
-  const cameraIdentities = new Set([resourceId, transportId].filter((value): value is string => Boolean(value?.trim())).map((value) => value.trim().toLowerCase()));
+  const cameraIdentities = new Set(
+    [resourceId, transportId]
+      .filter((value): value is string => Boolean(value?.trim()))
+      .map((value) => value.trim().toLowerCase()),
+  );
   const recentAlerts = authorizedAlerts
-    ?.filter((alert) => { const alertCameraId = stringField(alert, 'cameraId'); return Boolean(alertCameraId && cameraIdentities.has(alertCameraId.toLowerCase())); })
-    .sort((left, right) => (Date.parse(stringField(right, 'occurredAt', 'timestamp', 'createdAt') || '') || 0) - (Date.parse(stringField(left, 'occurredAt', 'timestamp', 'createdAt') || '') || 0) || left.id.localeCompare(right.id))
+    ?.filter((alert) => {
+      const alertCameraId = stringField(alert, 'cameraId');
+      return Boolean(alertCameraId && cameraIdentities.has(alertCameraId.toLowerCase()));
+    })
+    .sort(
+      (left, right) =>
+        (Date.parse(stringField(right, 'occurredAt', 'timestamp', 'createdAt') || '') || 0) -
+          (Date.parse(stringField(left, 'occurredAt', 'timestamp', 'createdAt') || '') || 0) ||
+        left.id.localeCompare(right.id),
+    )
     .slice(0, 5)
     .map((alert) => {
       const severity = alertSeverity(stringField(alert, 'severity', 'level'));
       const alertStatus = titleCase(stringField(alert, 'status', 'state') || 'open');
       const summary = stringField(alert, 'summary', 'description', 'message', 'typeKey');
-      return { id: alert.id, title: stringField(alert, 'title', 'name', 'type', 'typeKey') || 'Untitled alert', timestamp: formatTimestamp(stringField(alert, 'occurredAt', 'timestamp', 'createdAt')), summary: summary ? `${alertStatus} · ${summary}` : alertStatus, tone: severity === 'critical' ? ('critical' as const) : severity === 'high' ? ('warning' as const) : ('primary' as const) };
+      return {
+        id: alert.id,
+        title: stringField(alert, 'title', 'name', 'type', 'typeKey') || 'Untitled alert',
+        timestamp: formatTimestamp(stringField(alert, 'occurredAt', 'timestamp', 'createdAt')),
+        summary: summary ? `${alertStatus} Â· ${summary}` : alertStatus,
+        tone:
+          severity === 'critical'
+            ? ('critical' as const)
+            : severity === 'high'
+              ? ('warning' as const)
+              : ('primary' as const),
+      };
     });
   const cameraName = stringField(location, 'cameraName') || camera.name || 'Camera';
-  const locationLabel = [stringField(location, 'siteName'), stringField(location, 'floorName'), stringField(location, 'zoneName')].filter(Boolean).join(' / ') || 'Selected site';
+  const locationLabel =
+    [
+      stringField(location, 'siteName'),
+      stringField(location, 'floorName'),
+      stringField(location, 'zoneName'),
+    ]
+      .filter(Boolean)
+      .join(' / ') || 'Selected site';
   const healthSummary = detailFields([
     ['Registration', titleCase(registration)],
     ['Agent connection', titleCase(agentConnection)],
     ['Camera source', titleCase(sourceAvailability)],
     ['Playback', titleCase(playback)],
-    ['Storage', stringField(state, 'storageHealth') ? titleCase(stringField(state, 'storageHealth') as string) : undefined],
+    [
+      'Storage',
+      stringField(state, 'storageHealth')
+        ? titleCase(stringField(state, 'storageHealth') as string)
+        : undefined,
+    ],
   ]);
   return {
     id: resourceId,
@@ -4775,7 +5029,9 @@ function mapCameraDetail(
     location: locationLabel,
     status,
     statusLabel,
-    qualityLabel: Boolean(capabilities.qualitySelection) ? stringField(camera, 'qualityLabel', 'streamProfile', 'quality') : undefined,
+    qualityLabel: Boolean(capabilities.qualitySelection)
+      ? stringField(camera, 'qualityLabel', 'streamProfile', 'quality')
+      : undefined,
     recentAlerts,
     healthSummary,
   };
@@ -4825,7 +5081,7 @@ function mapCameraDiagnostics(
         label: 'Resolution',
         value:
           stringField(camera, 'resolution') ||
-          (width !== undefined && height !== undefined ? `${width} Ã— ${height}` : undefined),
+          (width !== undefined && height !== undefined ? `${width} Ãƒâ€” ${height}` : undefined),
       },
       { label: 'Frame rate', value: frameRate === undefined ? undefined : `${frameRate} fps` },
       {
@@ -5058,7 +5314,11 @@ function alertAcknowledgementAuthority(session: AuthSession) {
   return tenantId && principalId ? { tenantId, principalId } : undefined;
 }
 
-function mapAlert(alert: CanonicalAlert, cameraNames: Map<string, string>, thumbnailUris: Record<string, string> = {}): AlertQueueItem {
+function mapAlert(
+  alert: CanonicalAlert,
+  cameraNames: Map<string, string>,
+  thumbnailUris: Record<string, string> = {},
+): AlertQueueItem {
   const p0 = MobileAlertListItemSchema.safeParse(alert.mobileP0);
   if (p0.success) return alertListPresentation(p0.data, thumbnailUris['alerts:' + p0.data.alertId]);
   const severity = alertSeverity(stringField(alert, 'severity', 'level'));
@@ -5123,7 +5383,8 @@ function mapRecording(
   thumbnailUris: Record<string, string> = {},
 ): RecordingCamera {
   const p0 = MobileRecordingSummarySchema.safeParse(recording.mobileP0);
-  if (p0.success) return recordingListPresentation(p0.data, thumbnailUris['recordings:' + p0.data.recordingId]);
+  if (p0.success)
+    return recordingListPresentation(p0.data, thumbnailUris['recordings:' + p0.data.recordingId]);
   const cameraId = stringField(recording, 'cameraId');
   const statusValue = (stringField(recording, 'status') || 'offline').toLowerCase();
   const status = statusValue.includes('motion')
@@ -5245,12 +5506,12 @@ function mapDashboard(data: OperationalData, cameraNames: Map<string, string>) {
     metrics: [
       {
         label: cameraDataKnown ? 'Online cams' : 'Camera status',
-        value: cameraDataKnown ? online : 'â€”',
+        value: cameraDataKnown ? online : 'Ã¢â‚¬â€',
         tone: cameraDataKnown && needsAttention === 0 ? ('success' as const) : ('neutral' as const),
       },
       {
         label: cameraDataKnown ? 'Needs attention' : 'Unavailable',
-        value: cameraDataKnown ? needsAttention : 'â€”',
+        value: cameraDataKnown ? needsAttention : 'Ã¢â‚¬â€',
         tone: cameraDataKnown && needsAttention > 0 ? ('warning' as const) : ('neutral' as const),
       },
       {
@@ -5259,14 +5520,21 @@ function mapDashboard(data: OperationalData, cameraNames: Map<string, string>) {
           ? dashboardMatchesSite
             ? (numberField(data.dashboard, 'activeAlerts') ?? activeAlerts.length)
             : activeAlerts.length
-          : 'â€”',
+          : 'Ã¢â‚¬â€',
         tone: activeAlerts.length > 0 ? ('warning' as const) : ('neutral' as const),
       },
     ],
     feeds,
-    feedCount: cameraDataKnown ? (numberField(dashboardCameras, 'total') ?? Math.max(data.cameras.length, snapshotTotal ?? 0)) : 0,
-    feedReturnedCount: cameraDataKnown ? (numberField(dashboardCameras, 'returned') ?? data.cameras.length) : 0,
-    incidentCount: data.availability.alerts ? (numberField(record(data.dashboard.alerts), 'total') ?? activeAlerts.length) : 0,
+    feedCount: cameraDataKnown
+      ? (numberField(dashboardCameras, 'total') ??
+        Math.max(data.cameras.length, snapshotTotal ?? 0))
+      : 0,
+    feedReturnedCount: cameraDataKnown
+      ? (numberField(dashboardCameras, 'returned') ?? data.cameras.length)
+      : 0,
+    incidentCount: data.availability.alerts
+      ? (numberField(record(data.dashboard.alerts), 'total') ?? activeAlerts.length)
+      : 0,
     incidents,
     plateHits,
   };
@@ -5313,7 +5581,7 @@ function mapAnalytics(data: OperationalData) {
     metrics: [
       {
         label: 'Alerts loaded',
-        value: data.availability.alerts ? String(data.alerts.length) : 'â€”',
+        value: data.availability.alerts ? String(data.alerts.length) : 'Ã¢â‚¬â€',
         detail: data.availability.alerts
           ? `${activeAlerts.length} active in the current bounded result`
           : 'Alerts unavailable',
@@ -5321,7 +5589,7 @@ function mapAnalytics(data: OperationalData) {
       },
       {
         label: 'Cameras loaded',
-        value: data.availability.cameras ? String(data.cameras.length) : 'â€”',
+        value: data.availability.cameras ? String(data.cameras.length) : 'Ã¢â‚¬â€',
         detail: data.availability.cameras
           ? 'Current site camera result; open Camera Analytics for status'
           : 'Camera status unavailable',
@@ -5329,7 +5597,7 @@ function mapAnalytics(data: OperationalData) {
       },
       {
         label: 'LNPR visits loaded',
-        value: data.availability.visits ? String(data.visits.length) : 'â€”',
+        value: data.availability.visits ? String(data.visits.length) : 'Ã¢â‚¬â€',
         detail: data.availability.visits
           ? 'Current bounded result; not an all-visits total'
           : 'LNPR unavailable',
@@ -5437,10 +5705,46 @@ function notificationTimestamp(notification: NotificationRow) {
 function notificationResolverStateFromError(
   error: MobileApiError,
 ): Exclude<NotificationResolverState, 'resolving' | 'deferred-auth'> {
-  if (error.status === 403 || /DENIED|FORBIDDEN|PERMISSION/i.test(error.code)) return 'denied';
-  if (error.status === 404 || /NOT_FOUND|UNAVAILABLE|EXPIRED/i.test(error.code))
-    return 'unavailable';
-  return 'retryable-error';
+  return notificationResolverFailureFromError(error).state;
+}
+
+function analyticsCapabilitiesFrom(
+  analytics?: MobileAnalyticsResponse,
+): MobileAnalyticsCapabilities {
+  const available = (
+    section: MobileAnalyticsResponse['sections'][keyof MobileAnalyticsResponse['sections']],
+  ) => section.status !== 'unavailable';
+  return {
+    overview: Boolean(analytics && available(analytics.sections.overview)),
+    alerts: Boolean(analytics && available(analytics.sections.alerts)),
+    cameras: Boolean(analytics && available(analytics.sections.cameras)),
+    occupancy: Boolean(analytics && available(analytics.sections.occupancy)),
+    lnpr: Boolean(analytics && available(analytics.sections.lpr)),
+  };
+}
+
+function mobilePushProviderCapability(data: OperationalData): MobilePushProviderCapability {
+  if (!PUSH_AVAILABLE) return { status: 'unconfigured' };
+  const dashboardCapability = record(data.dashboard.capabilities).push;
+  const cameraCapabilities = data.cameras
+    .map((camera) => record(camera.capabilities).push)
+    .filter((value) => typeof value === 'boolean');
+  const enabled = dashboardCapability === true || cameraCapabilities.includes(true);
+  const declared = typeof dashboardCapability === 'boolean' || cameraCapabilities.length > 0;
+  return enabled
+    ? { status: 'available', provider: 'firebase' }
+    : { status: declared ? 'disabled' : 'unavailable' };
+}
+
+function uniqueCameraFilterOptions(cameras: readonly CanonicalCamera[], field: 'floorId') {
+  const ids = new Set(
+    cameras
+      .map((camera) => stringField(camera, field))
+      .filter((value): value is string => Boolean(value)),
+  );
+  return Array.from(ids)
+    .sort()
+    .map((id) => ({ key: id, label: id, icon: 'layers' }));
 }
 
 function settingsPreferencesFrom(preferences: CanonicalPreferences): MobileSettingsPreferences {
