@@ -127,7 +127,10 @@ export function LiveScreen(props: LiveScreenProps) {
   const previewBudgetRef = useRef(previewBudget);
   previewBudgetRef.current = previewBudget;
   const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 60,
+    // Measure coverage of the viewport, not percentage of the row. RTC first-frame
+    // layout growth can make a still-visible sole row less than 60% visible and
+    // must not be interpreted as an offscreen eviction.
+    viewAreaCoveragePercentThreshold: 1,
     minimumViewTime: 350,
   }).current;
   const onViewableItemsChanged = useRef(

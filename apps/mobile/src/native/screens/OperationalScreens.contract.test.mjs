@@ -15,7 +15,10 @@ test('live camera status is independent from preview availability', async () => 
   assert.match(source, /TABLET_PREVIEW_BUDGET = 6/);
   assert.match(source, /calculateLiveGridLayout\(width, fontScale\)/);
   assert.match(source, /minimumReadableCardWidth = fontScale >= 1\.5 \? 264/);
-  assert.match(source, /itemVisiblePercentThreshold: 60/);
+  assert.match(source, /viewAreaCoveragePercentThreshold: 1/);
+  assert.doesNotMatch(source, /itemVisiblePercentThreshold/);
+  assert.match(source, /if \(!row\.isViewable\) continue/);
+  assert.match(card, /previewPaused = !offline && !props\.activePreview/);
   assert.match(source, /onViewableItemsChanged=/);
   assert.match(source, /camerasFromRow\(row\)/);
   assert.match(source, /camerasFromRow\(item\)/);
