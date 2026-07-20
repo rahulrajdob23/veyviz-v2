@@ -115,3 +115,33 @@ lifecycle gate is failed, delivery truth is failed, AUTH-001 is partial,
 customer signing is blocked, and rollback rehearsal is not run.
 
 `LIVE_LIFECYCLE_GATE_FAILED — OVERALL NOT_READY`
+
+## Current parallel source closure commits
+
+| Slice | Commit | Evidence level |
+| --- | --- | --- |
+| Additive v1.3 contracts | `15373df9` | SOURCE_BUILD_AND_FOCUSED_TESTS |
+| Watchlist policy, score, recipients | `d237d521` | SOURCE_BUILD_AND_FOCUSED_TESTS |
+| Delivery and Reports truth | `ee44c060` | SOURCE_BUILD_AND_FOCUSED_TESTS |
+| Alert media and Recordings | `a02a5891` | SOURCE_BUILD_AND_FOCUSED_TESTS |
+| Camera, Dashboard and exact navigation | `77d26a20` | SOURCE_TYPECHECK_AND_FOCUSED_TESTS |
+| Analytics, LNPR, Notifications and Settings | `9deb4312` | SOURCE_TYPECHECK_AND_FOCUSED_TESTS |
+| Live instrumentation | `eba145c4`, `b21e6e38` | SOURCE_INSTRUMENTATION_AND_FOCUSED_TESTS |
+
+These commits are parallel source heads, not one integrated release commit. Their
+tests prove bounded source behavior only. They do **not** prove a merged Android
+RC, Galaxy F22 behavior, KGF or Pukalakkatt runtime journeys, a production
+canary, provider delivery, Watchlist canary, rollback rehearsal, signed customer
+artifact, deployed image digest, or Helm revision. No runtime gate is marked
+PASS from source evidence.
+
+Current evidence interpretation:
+
+- Watchlist policy, recipient and score gates are PARTIAL on source proof;
+  runtime persistence, outage recovery, Web freshness and canary evidence remain.
+- Delivery and Report gates are PARTIAL only where source truth is fixed;
+  authenticated provider callbacks and real provider/report journeys remain.
+- Mobile media, camera, navigation, counters, Analytics, LNPR and language gates
+  remain PARTIAL pending integrated physical-device and tenant-negative proof.
+- Live remains failed at the runtime lifecycle gate. Instrumentation is accepted
+  source evidence, not proof of recovery.

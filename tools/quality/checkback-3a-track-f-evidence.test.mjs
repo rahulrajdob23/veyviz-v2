@@ -59,3 +59,17 @@ test('AUTH signing and rollback remain honestly gated', async () => {
   assert.match(evidence, /PLAN_AVAILABLE \/ REHEARSAL_NOT_RUN/);
   assert.match(evidence, /LIVE_LIFECYCLE_GATE_FAILED — OVERALL NOT_READY/);
 });
+
+test('parallel lane commits are source evidence and never runtime PASS', async () => {
+  const [ledger, evidence] = await Promise.all([
+    read('docs/mobile-v1/checkback-3a-acceptance-ledger.csv'),
+    read('docs/mobile-v1/checkback-3a-track-f-evidence.md'),
+  ]);
+  for (const commit of [
+    '15373df9', 'd237d521', 'ee44c060', 'a02a5891', '77d26a20',
+    '9deb4312', 'eba145c4', 'b21e6e38',
+  ]) assert.match(evidence + ledger, new RegExp(commit));
+  assert.match(evidence, /parallel source heads, not one integrated release commit/);
+  assert.match(evidence, /No runtime gate is marked\s+PASS from source evidence/);
+  assert.doesNotMatch(ledger, /,PASS,/);
+});
