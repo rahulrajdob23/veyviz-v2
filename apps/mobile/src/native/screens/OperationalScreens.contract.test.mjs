@@ -38,7 +38,7 @@ test('live camera status is independent from preview availability', async () => 
   assert.match(card, /MOTION/);
   assert.doesNotMatch(card, /SECURE PREVIEW CONNECTING/);
   assert.match(card, /measuredCardStyle/);
-  assert.match(card, /streamUrl && streamState\.status === 'live'/);
+  assert.match(card, /const renderedStreamUrl = props\.externalStreamUrl \|\| streamUrl/);
   assert.match(card, /if \(result\.ok\) \{[\s\S]*setStreamState\(\{ status: 'live' \}\)/);
   assert.doesNotMatch(
     card,
@@ -59,7 +59,7 @@ test('live camera status is independent from preview availability', async () => 
   assert.match(source, /playbackEvent={props\.playbackEvents\?\.\[camera\.id\]}/);
   assert.match(card, /props\.playbackEvent\?\.state === 'recovering'[\s\S]*'RECOVERING'/);
   assert.match(card, /props\.playbackEvent\?\.state === 'unavailable'[\s\S]*'UNAVAILABLE'/);
-  assert.match(card, /streamUrl && streamState\.status === 'live'[\s\S]*'LIVE'/);
+  assert.match(card, /renderedStreamUrl[\s\S]*'LIVE'/);
   assert.match(card, /playbackReason\(props\.playbackEvent\.reason/);
   assert.match(card, /: 'CONNECTING'/);
   const playbackEventContract =

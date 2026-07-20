@@ -81,6 +81,7 @@ export interface LiveScreenProps {
       }
     >
   >;
+  readonly remoteStreamUrls?: Readonly<Record<string, string>>;
 }
 
 type CameraRow = LiveCamera | readonly LiveCamera[];
@@ -316,6 +317,7 @@ export function LiveScreen(props: LiveScreenProps) {
                   onStopStreamPreview={props.onStopStreamPreview}
                   playbackEvent={props.playbackEvents?.[camera.id]}
                   previewMode={previewMode}
+                  externalStreamUrl={props.remoteStreamUrls?.[camera.id]}
                 />
               ))}
               {cameras.length < columnCount

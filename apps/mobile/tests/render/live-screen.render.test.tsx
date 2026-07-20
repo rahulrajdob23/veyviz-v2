@@ -227,3 +227,56 @@ it('accepts a retained callback only when the latest card state is active and mo
   expect(telemetry).toHaveBeenCalledTimes(1);
   telemetry.mockRestore();
 });
+
+it('restores an in-memory stream handle into a replacement card without logging it', async () => {
+  const opaqueHandle = 'opaque-remount-stream-handle';
+  const telemetry = jest.spyOn(console, 'info').mockImplementation(() => undefined);
+  const zones = [
+    {
+      cameras: [
+        {
+          agentId: 'agent-1',
+          cameraId: 'cam-1',
+          id: 'resource-1',
+          label: 'Lobby Camera',
+          status: 'live' as const,
+        },
+      ],
+      id: 'zone-1',
+      statusLabel: '1 ONLINE',
+      title: 'Lobby',
+    },
+  ];
+  const onStartStreamPreview = jest.fn(() => new Promise<never>(() => undefined));
+  const first = render(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={onStartStreamPreview}
+      previewMode="live"
+      remoteStreamUrls={{ 'resource-1': opaqueHandle }}
+      scopeLabel="Test site"
+      zones={zones}
+    />,
+  );
+  await act(async () => {});
+  first.unmount();
+
+  const replacement = render(
+    <LiveScreen
+      embedded
+      onStartStreamPreview={onStartStreamPreview}
+      previewMode="live"
+      remoteStreamUrls={{ 'resource-1': opaqueHandle }}
+      scopeLabel="Test site"
+      zones={zones}
+    />,
+  );
+  await act(async () => {});
+  expect(replacement.getByTestId('live.camera.rtc.resource-1').props.streamURL).toBe(opaqueHandle);
+  expect(replacement.getByText('LIVE')).toBeTruthy();
+  expect(telemetry.mock.calls.some((call) => JSON.stringify(call).includes(opaqueHandle))).toBe(
+    false,
+  );
+  replacement.unmount();
+  telemetry.mockRestore();
+});

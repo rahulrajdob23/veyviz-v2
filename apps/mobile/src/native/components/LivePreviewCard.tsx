@@ -20,6 +20,7 @@ export interface LivePreviewCardProps {
   readonly onRequestPreviewTicket?: (
     camera: LiveCamera,
   ) => Promise<MobileApiResult<MobileSdPreviewTicket>>;
+  readonly externalStreamUrl?: string;
   readonly onRetry?: (camera: LiveCamera) => void;
   readonly onStartStreamPreview?: (
     camera: LiveCamera,
@@ -58,6 +59,7 @@ const NativeRtcView = resolveNativeRtcView();
 
 export function LivePreviewCard(props: LivePreviewCardProps) {
   const [streamUrl, setStreamUrl] = useState<string>();
+  const renderedStreamUrl = props.externalStreamUrl || streamUrl;
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
   const [streamState, setStreamState] = useState<{
@@ -116,7 +118,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
       (previewMode === 'live' &&
         (streamState.status === 'unavailable' || !props.onStartStreamPreview)));
   const preview = useNativeSdPreview({
-    active: imagePreviewActive && !streamUrl,
+    active: imagePreviewActive && !renderedStreamUrl,
     agentId: props.camera.agentId,
     apiBaseUrl: props.apiBaseUrl,
     cameraId: props.camera.cameraId,
@@ -135,7 +137,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     previewMode !== 'off' &&
     !offline &&
     !unavailable &&
-    !streamUrl &&
+    !renderedStreamUrl &&
     !preview.imageUri;
 
   useEffect(() => {
@@ -209,7 +211,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
             ? 'UNAVAILABLE'
             : props.playbackEvent?.state === 'offline'
               ? 'OFFLINE'
-              : streamUrl && streamState.status === 'live'
+              : renderedStreamUrl
                 ? 'LIVE'
                 : preview.status === 'live'
                   ? 'PREVIEW'
@@ -285,11 +287,11 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
         testID={mobileTestIds.live.cameraCard(props.camera.id)}
       >
         <View style={styles.mediaFrame}>
-          {streamUrl && NativeRtcView ? (
+          {renderedStreamUrl && NativeRtcView ? (
             <NativeRtcView
               mirror={false}
               objectFit="cover"
-              streamURL={streamUrl}
+              streamURL={renderedStreamUrl}
               testID={`live.camera.rtc.${props.camera.id}`}
               style={styles.image}
               zOrder={1}

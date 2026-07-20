@@ -549,6 +549,9 @@ export function NativeApp() {
     Readonly<Record<string, NativeLiveGridPlaybackEvent>>
   >({});
   const evidenceRef = useRef<ReturnType<typeof createExpoAlertEvidenceRuntimeFromEnv> | null>(null);
+  const [liveGridRemoteStreams, setLiveGridRemoteStreams] = useState<
+    Readonly<Record<string, string>>
+  >({});
   const exportPollingRef = useRef(false);
   const exportRequestRef = useRef(0);
   const loadingMoreRef = useRef<PagedOperationalKind | null>(null);
@@ -739,22 +742,39 @@ export function NativeApp() {
     (camera: LiveCamera, onRemoteStreamUrl: (streamUrl: string | undefined) => void) =>
       liveGridPool.start(
         { resourceId: camera.id, cameraId: camera.cameraId, agentId: camera.agentId },
-        onRemoteStreamUrl,
+        (next) => {
+          setLiveGridRemoteStreams((current) => {
+            if (next) return { ...current, [camera.id]: next };
+            if (!(camera.id in current)) return current;
+            const remaining = { ...current };
+            delete remaining[camera.id];
+            return remaining;
+          });
+          onRemoteStreamUrl(next);
+        },
       ),
     [liveGridPool],
   );
   const stopLiveGridPreview = useCallback(
-    (camera: LiveCamera) =>
-      liveGridPool.stop({
+    (camera: LiveCamera) => {
+      setLiveGridRemoteStreams((current) => {
+        if (!(camera.id in current)) return current;
+        const remaining = { ...current };
+        delete remaining[camera.id];
+        return remaining;
+      });
+      return liveGridPool.stop({
         resourceId: camera.id,
         cameraId: camera.cameraId,
         agentId: camera.agentId,
-      }),
+      });
+    },
     [liveGridPool],
   );
 
   useEffect(() => {
     let active = true;
+    setLiveGridRemoteStreams({});
     void Promise.allSettled([
       media.clearSession(),
       liveGridPool.stopAll(),
@@ -4087,6 +4107,7 @@ export function NativeApp() {
     livePreviewEnabled: appIsActive && !remoteStreamUrl,
     liveGridPlaybackEvents,
     livePreviewMode,
+    liveGridRemoteStreams,
     onLivePreviewModeChange: setLivePreviewMode,
     onOpenAnalytics: (section: AnalyticsSection = 'Overview') => {
       setAnalyticsSection(section);
@@ -4489,6 +4510,7 @@ function renderTab(input: {
   livePreviewEnabled: boolean;
   liveGridPlaybackEvents: Readonly<Record<string, NativeLiveGridPlaybackEvent>>;
   livePreviewMode: LivePreviewMode;
+  liveGridRemoteStreams: Readonly<Record<string, string>>;
   onLivePreviewModeChange: (mode: LivePreviewMode) => void;
   onOpenAnalytics: (section?: AnalyticsSection) => void;
   onReload: () => void;
@@ -4533,6 +4555,7 @@ function renderTab(input: {
         previewEnabled={input.livePreviewEnabled}
         playbackEvents={input.liveGridPlaybackEvents}
         previewMode={input.livePreviewMode}
+        remoteStreamUrls={input.liveGridRemoteStreams}
         onPreviewModeChange={input.onLivePreviewModeChange}
         scopeLabel={input.scopeLabel}
         zones={zones}
