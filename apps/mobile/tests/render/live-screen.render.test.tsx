@@ -280,7 +280,7 @@ it('restores an in-memory stream handle into a replacement card without logging 
   replacement.unmount();
   telemetry.mockRestore();
 });
-it('stops only on committed inactivity, not active rerun or virtualized unmount', async () => {
+it('gives virtualized cards no pool-stop authority', async () => {
   const onStopStreamPreview = jest.fn();
   const startResult = Promise.resolve({
     ok: true as const,
@@ -340,9 +340,9 @@ it('stops only on committed inactivity, not active rerun or virtualized unmount'
     />,
   );
   await act(async () => {});
-  expect(onStopStreamPreview).toHaveBeenCalledTimes(1);
+  expect(onStopStreamPreview).not.toHaveBeenCalled();
   result.unmount();
-  expect(onStopStreamPreview).toHaveBeenCalledTimes(1);
+  expect(onStopStreamPreview).not.toHaveBeenCalled();
 
   const activeUnmount = render(
     <LiveScreen
@@ -356,5 +356,5 @@ it('stops only on committed inactivity, not active rerun or virtualized unmount'
   );
   await act(async () => {});
   activeUnmount.unmount();
-  expect(onStopStreamPreview).toHaveBeenCalledTimes(1);
+  expect(onStopStreamPreview).not.toHaveBeenCalled();
 });

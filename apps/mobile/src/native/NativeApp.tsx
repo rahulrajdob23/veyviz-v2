@@ -803,6 +803,13 @@ export function NativeApp() {
     setLiveGridRemoteStreams({});
     await liveGridPool.stopAll();
   }, [liveGridPool, liveGridStopArbiter]);
+  const changeLivePreviewMode = useCallback(
+    (mode: LivePreviewMode) => {
+      setLivePreviewMode(mode);
+      if (mode !== 'live') void stopAllLiveGrid();
+    },
+    [stopAllLiveGrid],
+  );
   const liveGridSurfaceActive =
     stage === 'tabs' && activeTab === 'Live' && !utilityRoute && !detailRoute && appIsActive;
   const liveGridSurfaceActiveRef = useRef(false);
@@ -4142,7 +4149,7 @@ export function NativeApp() {
     liveGridPlaybackEvents,
     livePreviewMode,
     liveGridRemoteStreams,
-    onLivePreviewModeChange: setLivePreviewMode,
+    onLivePreviewModeChange: changeLivePreviewMode,
     onOpenAnalytics: (section: AnalyticsSection = 'Overview') => {
       setAnalyticsSection(section);
       setUtilityRoute('analytics');
