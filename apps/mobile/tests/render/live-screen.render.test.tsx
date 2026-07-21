@@ -280,7 +280,7 @@ it('restores an in-memory stream handle into a replacement card without logging 
   replacement.unmount();
   telemetry.mockRestore();
 });
-it('gives virtualized cards no pool-stop authority', async () => {
+it('releases active card ownership through its exact owner-scoped cleanup', async () => {
   const onStopStreamPreview = jest.fn();
   const startResult = Promise.resolve({
     ok: true as const,
@@ -327,7 +327,10 @@ it('gives virtualized cards no pool-stop authority', async () => {
     />,
   );
   await act(async () => {});
-  expect(onStopStreamPreview).not.toHaveBeenCalled();
+  expect(onStopStreamPreview).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: 'resource-1' }),
+    expect.stringMatching(/^live-card-/),
+  );
 
   result.rerender(
     <LiveScreen
@@ -340,9 +343,11 @@ it('gives virtualized cards no pool-stop authority', async () => {
     />,
   );
   await act(async () => {});
-  expect(onStopStreamPreview).not.toHaveBeenCalled();
+  expect(onStopStreamPreview).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: 'resource-1' }),
+    expect.stringMatching(/^live-card-/),
+  );
   result.unmount();
-  expect(onStopStreamPreview).not.toHaveBeenCalled();
 
   const activeUnmount = render(
     <LiveScreen
@@ -356,5 +361,8 @@ it('gives virtualized cards no pool-stop authority', async () => {
   );
   await act(async () => {});
   activeUnmount.unmount();
-  expect(onStopStreamPreview).not.toHaveBeenCalled();
+  expect(onStopStreamPreview).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: 'resource-1' }),
+    expect.stringMatching(/^live-card-/),
+  );
 });

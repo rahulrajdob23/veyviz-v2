@@ -25,20 +25,17 @@
       "./plugins/withIosPrivacyManifest",
       "./plugins/withAndroidSecurity.js"
     ],
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ai.veyviz.mobile.v1",
       "icon": "./assets/branding/app-icon.png",
-      "associatedDomains": [
-        "applinks:app.veyviz.com"
-      ]
+      "associatedDomains": ["applinks:app.veyviz.com"]
     },
     "android": {
       "package": "ai.veyviz.mobile.v1",
       "icon": "./assets/branding/app-icon.png",
+      "versionCode": 50,
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",
         "backgroundColor": "#F5F7FA"
@@ -54,10 +51,7 @@
               "pathPrefix": "/mobile/notifications"
             }
           ],
-          "category": [
-            "BROWSABLE",
-            "DEFAULT"
-          ]
+          "category": ["BROWSABLE", "DEFAULT"]
         }
       ]
     },

@@ -186,6 +186,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     return () => {
       active = false;
       setStreamUrl(undefined);
+      void props.onStopStreamPreview?.(props.camera, ownerIdRef.current);
     };
   }, [
     attempt,

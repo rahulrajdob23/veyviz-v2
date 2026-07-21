@@ -9,6 +9,7 @@ import {
   type NativeMobileWhepSessionRuntime,
 } from '../../services/mobileWhepSessionRuntime';
 import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
+import { traceMobileLiveLifecycle } from '../../services/mobileLiveLifecycleTrace';
 type GridCameraIdentity = { resourceId: string; cameraId: string; agentId?: string };
 export type NativeLiveGridState =
   | 'idle'
@@ -303,6 +304,18 @@ export class NativeLiveGridPlaybackPool {
   ) {
     const previousState = slot.state;
     slot.state = state;
+    traceMobileLiveLifecycle('live_ui_state_changed', {
+      poolGeneration: slot.generation,
+      sessionAttemptId: `grid-${slot.generation}-${slot.attempt}`,
+      canonicalCameraResourceId: slot.camera.resourceId,
+      shortCameraId: slot.camera.cameraId,
+      agentId: slot.camera.agentId,
+      playbackPrevious: previousState,
+      playbackCurrent: state,
+      reason,
+      retryCount: slot.attempt,
+      remoteAttached: Boolean(slot.remoteStreamUrl),
+    });
     this.options.onEvent?.({
       cameraResourceId: slot.camera.resourceId,
       previousState,

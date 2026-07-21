@@ -204,7 +204,6 @@ export function LiveScreen(props: LiveScreenProps) {
     data: chunk(zone.cameras, columnCount),
   }));
   const pinnedSolePreviewKey = soleEligiblePreviewKey(sections);
-
   return (
     <View style={styles.screen}>
       {!props.embedded ? (

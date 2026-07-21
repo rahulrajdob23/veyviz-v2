@@ -4,6 +4,8 @@ import test from 'node:test';
 
 const sourceUrl = new URL('./NativeApp.tsx', import.meta.url);
 const entryUrl = new URL('../../index.js', import.meta.url);
+const liveScreenUrl = new URL('./screens/LiveScreen.tsx', import.meta.url);
+const livePreviewCardUrl = new URL('./components/LivePreviewCard.tsx', import.meta.url);
 const metroConfigUrl = new URL('../../metro.config.js', import.meta.url);
 
 test('native entry initializes React Native globals before Expo runtime patches', async () => {
@@ -747,4 +749,57 @@ test('dashboard cannot report optimal health while a required owner is incomplet
   assert.match(source, /const healthComplete = ownerDataComplete && cameraDataKnown/);
   assert.match(source, /const systemHealthLabel = !healthComplete[\s\S]*\? 'UNKNOWN'/);
   assert.match(source, /ownerReportsDegraded \|\| needsAttention > 0/);
+});
+
+test('Live foreground recovery awaits shutdown and directly restarts current visible cameras once', async () => {
+  const [source, liveScreenSource, livePreviewCardSource] = await Promise.all([
+    readFile(sourceUrl, 'utf8'),
+    readFile(liveScreenUrl, 'utf8'),
+    readFile(livePreviewCardUrl, 'utf8'),
+  ]);
+  assert.match(source, /liveGridShutdownRef\.current = stopAllLiveGrid\(\)\.then/);
+  assert.match(source, /void liveGridShutdownRef\.current\.then/);
+  assert.match(source, /generation !== liveGridLifecycleGenerationRef\.current/);
+  assert.match(source, /visibleLiveGridCamerasRef\.current/);
+  assert.match(source, /startLiveGridPreview\([\s\S]*live-lifecycle-coordinator:/);
+  assert.match(
+    source,
+    /owner\.startsWith\('live-card-'\)[\s\S]*if \(!liveGridSurfaceActiveRef\.current\) \{[\s\S]*liveGridVisibilityFrozenRef\.current = true;[\s\S]*visibleLiveGridCamerasRef\.current =/,
+  );
+  assert.match(source, /visible_camera_ownership_acquired[\s\S]*visibilityFrozen:/);
+  assert.match(
+    source,
+    /owner\.startsWith\('live-card-'\)[\s\S]*visibleLiveGridCamerasRef\.current =\s*[\s\S]*visible_camera_ownership_acquired[\s\S]*visibleCameraCount:/,
+  );
+  assert.doesNotMatch(
+    source,
+    /visible_camera_ownership_acquired[\s\S]{0,240}canonicalCameraResourceId/,
+  );
+  assert.match(
+    source,
+    /if \(!nextIsActive\) liveGridVisibilityFrozenRef\.current = true;[\s\S]*appIsActiveRef\.current = nextIsActive;[\s\S]*setAppIsActive\(nextIsActive\)/,
+  );
+  assert.match(
+    source,
+    /const retainedVisibleCameras = visibleLiveGridCamerasRef\.current;[\s\S]*for \(const camera of retainedVisibleCameras\)[\s\S]*startLiveGridPreview\([\s\S]*liveGridVisibilityFrozenRef\.current = false;/,
+  );
+  assert.match(
+    source,
+    /if \(appIsActiveRef\.current\) \{[\s\S]*visibleLiveGridCamerasRef\.current = \[\];[\s\S]*liveGridVisibilityFrozenRef\.current = false;/,
+  );
+  assert.match(source, /if \(mode === 'off'\) \{[\s\S]*visibleLiveGridCamerasRef\.current = \[\];/);
+  assert.doesNotMatch(source, /reportVisibleLiveGridCameras|onVisibleLiveGridCamerasChange/);
+  assert.doesNotMatch(liveScreenSource, /onVisiblePreviewCamerasChange|visiblePreviewCameras/);
+  assert.match(
+    source,
+    /owner\.startsWith\('live-card-'\) && !liveGridVisibilityFrozenRef\.current[\s\S]*visibleLiveGridCamerasRef\.current = visibleLiveGridCamerasRef\.current\.filter/,
+  );
+  assert.match(
+    livePreviewCardSource,
+    /return \(\) => \{[\s\S]*onStopStreamPreview\?\.\(props\.camera, ownerIdRef\.current\)/,
+  );
+  assert.doesNotMatch(source, /liveGridLifecycleEpoch/);
+  assert.match(source, /visible_camera_restart_requested/);
+  assert.match(source, /visible_camera_restart_started/);
+  assert.match(source, /visible_camera_restart_completed/);
 });

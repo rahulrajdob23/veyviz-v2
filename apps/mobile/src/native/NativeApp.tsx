@@ -14,6 +14,7 @@ import {
 
 import type { MobileApiError, MobileApiResult } from '../services/mobileApiClient';
 import { getOrCreateMobileDeviceInfo } from '../services/mobileDeviceIdentity';
+import { traceMobileLiveLifecycle } from '../services/mobileLiveLifecycleTrace';
 import { createAsyncStorageMetadataStorage } from '../services/mobileMetadataCache';
 import {
   NativePkceAuthRuntime,
@@ -170,6 +171,7 @@ import type { MobilePushProviderCapability } from './screens/SettingsScreen';
 
 type Stage = 'bootstrap' | 'discovery' | 'auth' | 'sites' | 'tabs' | 'session-expired';
 type Tab = 'Live' | 'Alerts' | 'Dashboard' | 'LNPR' | 'Recordings';
+const ignoreLiveGridRemoteStream = (_streamUrl: string | undefined) => {};
 type DiscoveryMode = 'email' | 'organization';
 
 type ApprovedTenant = {
@@ -485,6 +487,10 @@ export function NativeApp() {
   const [livePreviewMode, setLivePreviewMode] = useState<LivePreviewMode>('live');
   const [recordingPlaybackSource, setRecordingPlaybackSource] =
     useState<PrivateRecordingVideoSource>();
+  const liveGridLifecycleGenerationRef = useRef(0);
+  const liveGridShutdownRef = useRef<Promise<void>>(Promise.resolve());
+  const visibleLiveGridCamerasRef = useRef<readonly LiveCamera[]>([]);
+  const liveGridVisibilityFrozenRef = useRef(false);
   const [appIsActive, setAppIsActive] = useState(AppState.currentState === 'active');
   const [privateThumbnailUris, setPrivateThumbnailUris] = useState<Record<string, string>>({});
   const alertFilterStateRef = useRef({
@@ -752,6 +758,25 @@ export function NativeApp() {
       ownerId?: string,
     ) => {
       const owner = ownerId || `legacy-live-owner:${camera.id}`;
+      if (owner.startsWith('live-card-')) {
+        if (!liveGridSurfaceActiveRef.current) {
+          liveGridVisibilityFrozenRef.current = true;
+        }
+        const currentVisibleCameras = visibleLiveGridCamerasRef.current;
+        const existingIndex = currentVisibleCameras.findIndex((item) => item.id === camera.id);
+        visibleLiveGridCamerasRef.current =
+          existingIndex >= 0
+            ? currentVisibleCameras.map((item, index) => (index === existingIndex ? camera : item))
+            : [...currentVisibleCameras, camera];
+        traceMobileLiveLifecycle('visible_camera_ownership_acquired', {
+          lifecycleSource: 'live_card_start',
+          activeTab: 'Live',
+          appActive: appIsActiveRef.current,
+          surfaceActive: liveGridSurfaceActiveRef.current,
+          visibleCameraCount: visibleLiveGridCamerasRef.current.length,
+          visibilityFrozen: liveGridVisibilityFrozenRef.current,
+        });
+      }
       liveGridStopArbiter.claim(camera.id, owner);
       const retained = liveGridRemoteStreamsRef.current[camera.id];
       if (retained) {
@@ -781,6 +806,11 @@ export function NativeApp() {
   const stopLiveGridPreview = useCallback(
     (camera: LiveCamera, ownerId?: string) => {
       const owner = ownerId || `legacy-live-owner:${camera.id}`;
+      if (owner.startsWith('live-card-') && !liveGridVisibilityFrozenRef.current) {
+        visibleLiveGridCamerasRef.current = visibleLiveGridCamerasRef.current.filter(
+          (item) => item.id !== camera.id,
+        );
+      }
       liveGridStopArbiter.schedule(camera.id, owner, async () => {
         setLiveGridRemoteStreams((current) => {
           if (!(camera.id in current)) return current;
@@ -799,12 +829,28 @@ export function NativeApp() {
   );
 
   const stopAllLiveGrid = useCallback(async () => {
+    traceMobileLiveLifecycle('live_shutdown_started', {
+      lifecycleSource: 'native_app',
+      activeTab,
+      appActive: appIsActiveRef.current,
+      shutdownState: 'started',
+    });
     liveGridStopArbiter.cancelAll();
     setLiveGridRemoteStreams({});
     await liveGridPool.stopAll();
+    traceMobileLiveLifecycle('live_shutdown_completed', {
+      lifecycleSource: 'native_app',
+      activeTab,
+      appActive: appIsActiveRef.current,
+      shutdownState: 'completed',
+    });
   }, [liveGridPool, liveGridStopArbiter]);
   const changeLivePreviewMode = useCallback(
     (mode: LivePreviewMode) => {
+      if (mode === 'off') {
+        visibleLiveGridCamerasRef.current = [];
+        liveGridVisibilityFrozenRef.current = false;
+      }
       setLivePreviewMode(mode);
       if (mode !== 'live') void stopAllLiveGrid();
     },
@@ -816,8 +862,74 @@ export function NativeApp() {
   useEffect(() => {
     const wasActive = liveGridSurfaceActiveRef.current;
     liveGridSurfaceActiveRef.current = liveGridSurfaceActive;
-    if (wasActive && !liveGridSurfaceActive) void stopAllLiveGrid();
-  }, [liveGridSurfaceActive, stopAllLiveGrid]);
+    traceMobileLiveLifecycle('live_surface_active_changed', {
+      lifecycleSource: 'react_surface',
+      activeTab,
+      appActive: appIsActive,
+      surfaceActive: liveGridSurfaceActive,
+    });
+    if (wasActive && !liveGridSurfaceActive) {
+      const generation = ++liveGridLifecycleGenerationRef.current;
+      if (appIsActiveRef.current) {
+        visibleLiveGridCamerasRef.current = [];
+        liveGridVisibilityFrozenRef.current = false;
+      }
+      liveGridShutdownRef.current = stopAllLiveGrid().then(() => undefined);
+      traceMobileLiveLifecycle('lifecycle_epoch_started', {
+        lifecycleSource: 'surface_shutdown',
+        lifecycleEpoch: generation,
+        activeTab,
+        surfaceActive: false,
+      });
+    } else if (!wasActive && liveGridSurfaceActive) {
+      const generation = ++liveGridLifecycleGenerationRef.current;
+      void liveGridShutdownRef.current.then(() => {
+        if (
+          generation !== liveGridLifecycleGenerationRef.current ||
+          !liveGridSurfaceActiveRef.current
+        )
+          return;
+        traceMobileLiveLifecycle('visible_camera_restart_requested', {
+          lifecycleSource: 'surface_foreground',
+          lifecycleEpoch: generation,
+          activeTab: 'Live',
+          appActive: true,
+          surfaceActive: true,
+        });
+        const retainedVisibleCameras = visibleLiveGridCamerasRef.current;
+        for (const camera of retainedVisibleCameras) {
+          if (
+            generation !== liveGridLifecycleGenerationRef.current ||
+            !liveGridSurfaceActiveRef.current
+          )
+            return;
+          traceMobileLiveLifecycle('visible_camera_restart_started', {
+            lifecycleSource: 'surface_foreground',
+            lifecycleEpoch: generation,
+            canonicalCameraResourceId: camera.id,
+          });
+          void startLiveGridPreview(
+            camera,
+            ignoreLiveGridRemoteStream,
+            `live-lifecycle-coordinator:${camera.id}`,
+          ).then((result) => {
+            if (
+              generation !== liveGridLifecycleGenerationRef.current ||
+              !liveGridSurfaceActiveRef.current
+            )
+              return;
+            traceMobileLiveLifecycle('visible_camera_restart_completed', {
+              lifecycleSource: 'surface_foreground',
+              lifecycleEpoch: generation,
+              canonicalCameraResourceId: camera.id,
+              reason: result.ok ? 'accepted' : result.error.code,
+            });
+          });
+        }
+        liveGridVisibilityFrozenRef.current = false;
+      });
+    }
+  }, [liveGridSurfaceActive, startLiveGridPreview, stopAllLiveGrid]);
   useEffect(() => {
     let active = true;
     setLiveGridRemoteStreams({});
@@ -855,7 +967,16 @@ export function NativeApp() {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
-      setAppIsActive(nextState === 'active');
+      const nextIsActive = nextState === 'active';
+      if (!nextIsActive) liveGridVisibilityFrozenRef.current = true;
+      appIsActiveRef.current = nextIsActive;
+      traceMobileLiveLifecycle(`appstate_${nextState}`, {
+        lifecycleSource: 'react_native_appstate',
+        activeTab,
+        appActive: nextIsActive,
+        surfaceActive: liveGridSurfaceActiveRef.current,
+      });
+      setAppIsActive(nextIsActive);
       if (nextState !== 'active') {
         setAuthorizationKey('');
         if (authRequestInFlightRef.current) {
