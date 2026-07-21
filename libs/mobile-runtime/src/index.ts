@@ -39,3 +39,9 @@ export type {
   NativeLiveGridState,
   NativeLiveGridStopReason,
 } from './nativeLiveGridPlaybackPool';
+export { MOBILE_LIVE_EVENTS, traceMobileLiveEvent } from './live/liveTelemetry';
+export type {
+  MobileLiveEvent,
+  MobileLiveEventContext,
+  MobileLiveSurface,
+} from './live/liveTelemetry';

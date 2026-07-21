@@ -39,8 +39,29 @@ export type WhepSessionState = {
   transport: 'whep';
 };
 
-export type MobileWhepStage = 'requesting_ice' | 'creating_peer' | 'creating_offer' | 'negotiating' | 'attaching_track' | 'waiting_first_frame' | 'playing' | 'stopped';
-export type MobileWhepStopReason = 'peer_disconnected' | 'peer_failed' | 'lease_renewal_failed' | 'stream_token_expired' | 'first_frame_timeout' | 'network_unavailable' | 'camera_source_unavailable' | 'permission_denied';
+export type MobileWhepStage =
+  | 'requesting_ice'
+  | 'creating_peer'
+  | 'creating_offer'
+  | 'negotiating'
+  | 'attaching_track'
+  | 'waiting_first_frame'
+  | 'playing'
+  | 'stopped';
+export type MobileWhepStopReason =
+  | 'peer_disconnected'
+  | 'peer_failed'
+  | 'lease_renewal_failed'
+  | 'stream_token_expired'
+  | 'first_frame_timeout'
+  | 'network_unavailable'
+  | 'camera_source_unavailable'
+  | 'permission_denied';
+export type MobileWhepTelemetryEvent =
+  | 'whep_started'
+  | 'whep_answer_received'
+  | 'remote_track_received'
+  | 'first_frame_rendered';
 
 export type NativeMobileWhepSessionRuntimeOptions = {
   baseUrl: string;
@@ -52,6 +73,7 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   cleanupTimeoutMs?: number;
   onStage?: (stage: MobileWhepStage) => void;
   onStopReason?: (reason: MobileWhepStopReason) => void;
+  onTelemetry?: (event: MobileWhepTelemetryEvent) => void;
 };
 
 export type StartLiveWhepSessionInput = {
@@ -118,6 +140,7 @@ export class NativeMobileWhepSessionRuntime {
     const descriptor = validateDescriptor(input.cameraId, input.stream);
     if (!descriptor.ok) return descriptor;
     await this.stopLiveSession();
+    this.options.onTelemetry?.('whep_started');
 
     const generation = ++this.operationGeneration;
     const controller = new AbortController();
@@ -165,10 +188,7 @@ export class NativeMobileWhepSessionRuntime {
     let stage = 'network credentials';
     this.options.onStage?.('requesting_ice');
     try {
-      const iceServers = await this.fetchIceServers(
-        input.session.accessToken,
-        controller.signal,
-      );
+      const iceServers = await this.fetchIceServers(input.session.accessToken, controller.signal);
       ensureCurrent();
       if (!iceServers.ok) throw new Error('network credentials unavailable');
 
@@ -194,6 +214,7 @@ export class NativeMobileWhepSessionRuntime {
       });
       unsubscribe = peer.subscribeToRemoteStream?.((stream) => {
         if (this.operationGeneration !== generation || this.pending !== pending) return;
+        this.options.onTelemetry?.('remote_track_received');
         void Promise.resolve(this.videoPlayback.attachRemoteStream(stream)).then(
           () => resolveRemoteTrack?.(),
           () => rejectRemoteTrack?.(new Error('remote video track could not be attached')),
@@ -238,6 +259,7 @@ export class NativeMobileWhepSessionRuntime {
           `WHEP negotiation failed (status=${response.status}, location=${Boolean(sessionEndpoint)}, sdp=${hasSdpAnswer})`,
         );
       }
+      this.options.onTelemetry?.('whep_answer_received');
       if (typeof __DEV__ !== 'undefined' && __DEV__) {
         console.warn(`Veyviz WHEP answer candidates: ${summarizeIceCandidates(answer)}`);
       }
@@ -258,6 +280,7 @@ export class NativeMobileWhepSessionRuntime {
         startupFailed,
       ]);
       ensureCurrent();
+      this.options.onTelemetry?.('first_frame_rendered');
 
       const sessionId = sessionEndpoint.split('/').filter(Boolean).at(-1) || 'whep';
       this.pending = undefined;

@@ -6,10 +6,12 @@ import {
   type MobileWhepSessionDescriptor,
   type MobileWhepStage,
   type MobileWhepStopReason,
+  type MobileWhepTelemetryEvent,
   type NativeMobileWhepSessionRuntime,
 } from './mobileWhepSessionRuntime';
 import type { AuthSession, VeyvizApiPorts } from './veyvizPorts';
 import { traceMobileLiveLifecycle } from './mobileLiveLifecycleTrace';
+import { traceMobileLiveEvent, type MobileLiveEvent } from './live/liveTelemetry';
 type GridCameraIdentity = { resourceId: string; cameraId: string; agentId?: string };
 export type NativeLiveGridState =
   | 'idle'
@@ -52,6 +54,7 @@ type RuntimeInput = {
   onRemoteStreamUrl: (url: string | undefined) => void;
   onStage: (stage: MobileWhepStage) => void;
   onStopReason: (reason: MobileWhepStopReason) => void;
+  onTelemetry: (event: MobileWhepTelemetryEvent) => void;
 };
 type Slot = {
   generation: number;
@@ -190,6 +193,7 @@ export class NativeLiveGridPlaybackPool {
         if (this.current(key, slot, generation) && slot.runtime === runtime)
           void this.recover(key, slot, reason);
       },
+      onTelemetry: (event) => this.trace(event, slot),
     });
     slot.runtime = runtime;
     if (!valid(descriptor.data, cameraId)) {
@@ -237,10 +241,12 @@ export class NativeLiveGridPlaybackPool {
     reason: NativeLiveGridStopReason,
   ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
     if (!RETRYABLE.has(reason) || this.active.get(key) !== slot) {
+      this.trace('recovery_failed', slot, reason);
       this.emit(slot, 'unavailable', reason);
       return error('The live preview is unavailable.');
     }
     slot.generation += 1;
+    this.trace('recovery_started', slot, reason);
     await this.dispose(slot);
     slot.remoteStreamUrl = undefined;
     this.broadcast(slot, undefined);
@@ -260,16 +266,25 @@ export class NativeLiveGridPlaybackPool {
       );
       if (this.active.get(key) !== slot) return error('The live preview was superseded.');
       last = await this.connect(key, slot);
-      if (last.ok) return last;
+      if (last.ok) {
+        this.trace('recovery_succeeded', slot, reason);
+        return last;
+      }
       const next = classify(last, slot.lastStage);
-      if (!RETRYABLE.has(next)) return last;
+      if (!RETRYABLE.has(next)) {
+        this.trace('recovery_failed', slot, next);
+        return last;
+      }
       reason = next;
     }
     if (this.active.get(key) === slot) this.emit(slot, 'unavailable', 'recovery_exhausted');
+    this.trace('recovery_failed', slot, 'recovery_exhausted');
     return last;
   }
-  private descriptor(camera: GridCameraIdentity, session: AuthSession) {
-    return this.options.api.requestStreamToken(
+  private async descriptor(camera: GridCameraIdentity, session: AuthSession) {
+    const slot = Array.from(this.active.values()).find((candidate) => candidate.camera === camera);
+    if (slot) this.trace('stream_descriptor_requested', slot);
+    const result = await this.options.api.requestStreamToken(
       session,
       {
         resourceId: camera.resourceId,
@@ -278,6 +293,8 @@ export class NativeLiveGridPlaybackPool {
       },
       { quality: 'sd' },
     );
+    if (slot && result.ok) this.trace('stream_descriptor_received', slot);
+    return result;
   }
   private runtime(input: RuntimeInput) {
     return (
@@ -288,6 +305,7 @@ export class NativeLiveGridPlaybackPool {
         }),
         onStage: input.onStage,
         onStopReason: input.onStopReason,
+        onTelemetry: input.onTelemetry,
       })
     );
   }
@@ -298,6 +316,7 @@ export class NativeLiveGridPlaybackPool {
     slot.remoteStreamUrl = undefined;
     this.broadcast(slot, undefined);
     this.emit(slot, PAUSED.has(reason) ? 'paused' : 'idle', reason);
+    this.trace('preview_stopped', slot, reason);
   }
   private async dispose(slot: Slot) {
     const runtime = slot.runtime;
@@ -364,6 +383,17 @@ export class NativeLiveGridPlaybackPool {
       elapsedMs: Math.max(0, Date.now() - slot.startedAt),
       timestamp: new Date().toISOString(),
       remoteStreamAttached: Boolean(slot.remoteStreamUrl),
+    });
+  }
+  private trace(event: MobileLiveEvent, slot: Slot, reason?: string) {
+    traceMobileLiveEvent(event, {
+      lifecycleGeneration: slot.generation,
+      cameraResourceId: slot.camera.resourceId,
+      cameraId: slot.camera.cameraId,
+      agentId: slot.camera.agentId,
+      surface: 'live_grid',
+      attemptId: `grid-${slot.generation}-${slot.attempt}`,
+      reason,
     });
   }
 }

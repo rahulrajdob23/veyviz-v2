@@ -1,11 +1,14 @@
 export type MobileLiveTraceFields = Readonly<{
   lifecycleSource?: string;
+  lifecycleGeneration?: number;
   lifecycleEpoch?: number;
   poolGeneration?: number;
+  attemptId?: string;
   sessionAttemptId?: string;
   canonicalCameraResourceId?: string;
   shortCameraId?: string;
   agentId?: string;
+  surface?: 'dashboard' | 'live_grid' | 'fullscreen';
   activeTab?: string;
   appActive?: boolean;
   surfaceActive?: boolean;
@@ -44,12 +47,15 @@ export function traceMobileLiveLifecycle(event: string, fields: MobileLiveTraceF
     monotonicTimestampMs: monotonicNow(),
     wallClockTimestamp: new Date().toISOString(),
     lifecycleSource: safeText(fields.lifecycleSource),
+    lifecycleGeneration: fields.lifecycleGeneration,
     lifecycleEpoch: fields.lifecycleEpoch,
     poolGeneration: fields.poolGeneration,
+    attemptId: safeText(fields.attemptId),
     sessionAttemptId: safeText(fields.sessionAttemptId),
     canonicalCameraResourceId: safeText(fields.canonicalCameraResourceId),
     shortCameraId: safeText(fields.shortCameraId),
     agentId: safeText(fields.agentId),
+    surface: fields.surface,
     activeTab: safeText(fields.activeTab),
     appActive: fields.appActive,
     surfaceActive: fields.surfaceActive,

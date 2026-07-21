@@ -15,7 +15,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/index.contract.test.mjs"
+    "test": "node --test src/index.contract.test.mjs src/live/liveTelemetry.contract.test.mjs"
   },
   "dependencies": {
     "@veyviz/contracts": "workspace:*"
