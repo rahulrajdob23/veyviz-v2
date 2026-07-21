@@ -9,6 +9,7 @@ const telemetry = fs.readFileSync(path.join(root, 'live', 'liveTelemetry.ts'), '
 const trace = fs.readFileSync(path.join(root, 'mobileLiveLifecycleTrace.ts'), 'utf8');
 const whep = fs.readFileSync(path.join(root, 'mobileWhepSessionRuntime.ts'), 'utf8');
 const pool = fs.readFileSync(path.join(root, 'nativeLiveGridPlaybackPool.ts'), 'utf8');
+const adapter = fs.readFileSync(path.join(root, 'mobileReactNativeWebRtcAdapter.ts'), 'utf8');
 
 test('declares every required Live lifecycle event', () => {
   for (const event of [
@@ -65,4 +66,9 @@ test('instruments descriptor, WHEP, rendered frame, stop, and recovery boundarie
     'recovery_failed',
   ])
     assert.match(pool, new RegExp(`['"]${event}['"]`));
+});
+
+test('treats a disconnected native peer as a recovery signal', () => {
+  assert.match(adapter, /states\.includes\('disconnected'\)/);
+  assert.match(whep, /peer_disconnected/);
 });

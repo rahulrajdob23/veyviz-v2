@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import ts from 'typescript';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const sourcePath = path.join(currentDir, 'livePresentation.ts');
+const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  fileName: sourcePath,
+}).outputText;
+const module = { exports: {} };
+vm.runInNewContext(compiled, { module, exports: module.exports }, { filename: sourcePath });
+const policy = module.exports;
+
+function target(overrides = {}) {
+  return {
+    identity: { resourceId: 'resource-1', cameraId: 'cam-1', agentId: 'agent-1' },
+    location: { cameraName: 'Reception' },
+    sourceStatus: 'online',
+    availability: 'available',
+    capabilities: {
+      live: true,
+      qualitySelection: false,
+      snapshot: false,
+      recordings: false,
+      audio: false,
+      diagnostics: false,
+      reboot: false,
+    },
+    freshness: { generatedAt: '2026-07-21T00:00:00.000Z', completeness: 'complete' },
+    ...overrides,
+  };
+}
+
+test('groups by owner zone and preserves canonical identities and owner names', () => {
+  const cameras = [
+    target({
+      identity: { resourceId: 'resource-b', cameraId: 'cam-b', zoneId: 'zone-1' },
+      location: { cameraName: 'Back door', zoneName: 'Ground floor', floorName: 'Floor 1' },
+      displayOrder: 2,
+    }),
+    target({
+      identity: { resourceId: 'resource-a', cameraId: 'cam-a', zoneId: 'zone-1' },
+      location: { cameraName: 'Entrance', zoneName: 'Ground floor', floorName: 'Floor 1' },
+      displayOrder: 1,
+    }),
+    target({
+      identity: { resourceId: 'canonical-with-no-zone', cameraId: 'short-camera' },
+      location: { cameraName: 'Roof' },
+    }),
+  ];
+  const groups = policy.groupCamerasByZone(cameras);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].zoneId, 'zone-1');
+  assert.equal(groups[0].zoneName, 'Ground floor');
+  assert.deepEqual(
+    Array.from(groups[0].cameras, (camera) => camera.identity.resourceId),
+    ['resource-a', 'resource-b'],
+  );
+  assert.equal(groups[1].zoneName, undefined);
+  assert.equal(groups[1].cameras[0].identity.resourceId, 'canonical-with-no-zone');
+});
+
+test('never enables a live card without both owner capability and availability', () => {
+  assert.equal(policy.canOpenLive(target()), true);
+  assert.equal(
+    policy.canOpenLive(target({ capabilities: { ...target().capabilities, live: false } })),
+    false,
+  );
+  assert.equal(policy.canOpenLive(target({ availability: 'unavailable' })), false);
+  assert.equal(policy.liveSourceStatusLabel(target({ sourceStatus: 'unknown' })), 'Status unknown');
+});
+
+test('uses canonical fullscreen route and user-safe failure text', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(policy.liveCameraDestination('canonical-resource'))), {
+    pathname: '/live/[cameraResourceId]',
+    params: { cameraResourceId: 'canonical-resource' },
+  });
+  assert.equal(
+    policy.liveFailureMessage({ code: 'HTTP_403', retryable: false }),
+    'Live cameras are not available for this account.',
+  );
+});

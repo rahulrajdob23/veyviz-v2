@@ -1,6 +1,7 @@
 import { ScopeProvider } from '../src/providers/ScopeProvider';
 import { SessionProvider } from '../src/providers/SessionProvider';
 import { TenantProvider } from '../src/providers/TenantProvider';
+import { LiveLifecycleBridge } from '../src/features/live/LiveLifecycleBridge';
 import { Stack } from 'expo-router';
 
 export default function RootLayout() {
@@ -8,6 +9,7 @@ export default function RootLayout() {
     <SessionProvider>
       <TenantProvider>
         <ScopeProvider>
+          <LiveLifecycleBridge />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="login" />

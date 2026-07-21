@@ -28,6 +28,27 @@ module.exports = {
       rules: {},
     },
     {
+      files: ['apps/mobile-next/**/*.{ts,tsx}'],
+      excludedFiles: ['**/*.d.ts'],
+      extends: ['plugin:@typescript-eslint/recommended', 'prettier'],
+      parser: '@typescript-eslint/parser',
+      parserOptions: {
+        tsconfigRootDir: __dirname,
+        project: ['apps/mobile-next/tsconfig.json'],
+      },
+      env: {
+        browser: true,
+        node: true,
+      },
+      rules: {
+        '@typescript-eslint/no-unused-vars': [
+          'warn',
+          { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+        ],
+        '@typescript-eslint/no-explicit-any': 'warn',
+      },
+    },
+    {
       files: ['services/**/*.{ts,tsx}', 'libs/**/*.{ts,tsx}'],
       excludedFiles: ['**/*.d.ts'],
       extends: ['plugin:@typescript-eslint/recommended', 'prettier'],
@@ -58,6 +79,7 @@ module.exports = {
           'libs/data-authority/tsconfig.json',
           'libs/shared/tsconfig.json',
           'libs/runtime-config/tsconfig.json',
+          'libs/mobile-runtime/tsconfig.json',
         ],
       },
       env: {

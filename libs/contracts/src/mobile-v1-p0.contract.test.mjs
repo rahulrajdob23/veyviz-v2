@@ -8,6 +8,7 @@ import {
   MobileAlertDetailSchema,
   MobileDeliveryStateSchema,
   MobileIdentitySchema,
+  MobileLiveTargetSchema,
   MobileRecordingDetailSchema,
   MobileRecordingRelationshipSchema,
   MobileAnalyticsResponseSchema,
@@ -64,6 +65,47 @@ test('complete P0 fixtures preserve canonical identity and human labels', () => 
     recordings: { ...section('available', 'complete'), total: 3 },
   };
   assert.equal(MobileDashboardResponseSchema.parse(dashboard).alerts.availability, 'empty');
+});
+
+test('live target requires canonical, camera, and agent identities without fabrication', () => {
+  const liveTarget = {
+    identity: {
+      resourceId: 'pukalakkatt-builders-edappally-stairs-cam-01',
+      cameraId: 'cam-01',
+      agentId: 'pukalakkatt-builders-edappally-stairs',
+      siteId: 'pukalakkatt-builders-edappally',
+      floorId: 'pukalakkatt-builders-edappally-stairs',
+    },
+    location,
+    sourceStatus: 'online',
+    availability: 'available',
+    capabilities,
+    freshness: freshness('complete'),
+  };
+
+  const parsed = MobileLiveTargetSchema.parse(liveTarget);
+  assert.equal(parsed.identity.resourceId, liveTarget.identity.resourceId);
+  assert.equal(parsed.identity.cameraId, 'cam-01');
+  assert.equal(parsed.identity.agentId, 'pukalakkatt-builders-edappally-stairs');
+
+  assert.throws(() =>
+    MobileLiveTargetSchema.parse({
+      ...liveTarget,
+      identity: { ...liveTarget.identity, cameraId: undefined },
+    }),
+  );
+  assert.throws(() =>
+    MobileLiveTargetSchema.parse({
+      ...liveTarget,
+      identity: { ...liveTarget.identity, agentId: undefined },
+    }),
+  );
+  assert.throws(() =>
+    MobileLiveTargetSchema.parse({
+      ...liveTarget,
+      identity: { ...liveTarget.identity, cameraId: liveTarget.identity.resourceId },
+    }),
+  );
 });
 
 test('partial, empty, denied, and unavailable remain distinct', () => {
@@ -150,21 +192,32 @@ test('unknown camera state stays unknown without firmware or diagnostics changin
 
 test('dashboard distinguishes authoritative zero from a partial unknown total', () => {
   const completeZero = {
-    contractVersion: 'mobile.v1.p0', generatedAt: at, scope: { tenantId: 'kgf-studio' },
+    contractVersion: 'mobile.v1.p0',
+    generatedAt: at,
+    scope: { tenantId: 'kgf-studio' },
     cameras: { ...section('empty', 'complete'), total: 0 },
     alerts: { ...section('empty', 'complete'), total: 0 },
     recordings: { ...section('empty', 'complete'), total: 0 },
   };
   assert.equal(MobileDashboardResponseSchema.parse(completeZero).cameras.total, 0);
-  const partial = { ...completeZero, cameras: section('partial', 'partial', 'owner_page_incomplete') };
+  const partial = {
+    ...completeZero,
+    cameras: section('partial', 'partial', 'owner_page_incomplete'),
+  };
   assert.equal(MobileDashboardResponseSchema.parse(partial).cameras.total, undefined);
-  assert.throws(() => MobileDashboardResponseSchema.parse({ ...completeZero, cameras: section('empty', 'complete') }));
+  assert.throws(() =>
+    MobileDashboardResponseSchema.parse({ ...completeZero, cameras: section('empty', 'complete') }),
+  );
 });
 
 test('identity, evidence, relationship, and delivery truth enums are strict', () => {
   assert.throws(() => MobileIdentitySchema.parse({ resourceId: 'cam-1', cameraId: 'cam-1' }));
   assert.equal(MobileAlertEvidenceStateSchema.parse('processing'), 'processing');
-  assert.equal(MobileRecordingRelationshipSchema.parse({ cameraResourceId: 'cam-r', relation: 'none' }).relation, 'none');
+  assert.equal(
+    MobileRecordingRelationshipSchema.parse({ cameraResourceId: 'cam-r', relation: 'none' })
+      .relation,
+    'none',
+  );
   assert.equal(MobileDeliveryStateSchema.parse('test_only'), 'test_only');
   assert.throws(() => MobileDeliveryStateSchema.parse('sent'));
 });

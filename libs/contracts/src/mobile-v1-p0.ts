@@ -96,9 +96,28 @@ export const MobileCameraSummarySchema = z
 export const MobileCameraDetailSchema = MobileCameraSummarySchema.extend({
   recentAlertIds: z.array(id).max(20),
 }).strict();
+export const MobileLiveIdentitySchema = z
+  .object({
+    resourceId: id,
+    cameraId: id,
+    agentId: id,
+    siteId: id.optional(),
+    floorId: id.optional(),
+    zoneId: id.optional(),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (value.cameraId === value.resourceId) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'cameraId must remain distinct from canonical resourceId',
+        path: ['cameraId'],
+      });
+    }
+  });
 export const MobileLiveTargetSchema = z
   .object({
-    identity: MobileIdentitySchema,
+    identity: MobileLiveIdentitySchema,
     location: MobileDisplayLocationSchema,
     sourceStatus: z.enum(['online', 'offline', 'unknown']),
     availability: MobileAvailabilitySchema,

@@ -45,3 +45,13 @@ export type {
   MobileLiveEventContext,
   MobileLiveSurface,
 } from './live/liveTelemetry';
+export { NativeLiveLifecycleCoordinator } from './live/liveLifecycleCoordinator';
+export type {
+  LiveLifecycleCamera,
+  LiveLifecycleSnapshot,
+  LiveLifecycleState,
+  LiveLifecycleStopReason,
+  LivePlaybackPool,
+  LivePoolResult,
+  LiveVisibleTarget,
+} from './live/liveLifecycleCoordinator';
