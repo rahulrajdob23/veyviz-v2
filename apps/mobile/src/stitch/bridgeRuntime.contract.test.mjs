@@ -397,10 +397,18 @@ test('screen state bindings populate situation-first dashboard slots from BFF da
 
   assert.equal(byKey.get('dashboard.scope'), 'NORTH CAMPUS > FLOOR 3');
   assert.equal(byKey.get('dashboard.alert-count'), '4 Alerts');
+  assert.equal(byKey.get('dashboard.alert-camera'), 'Vault Door');
   assert.equal(byKey.get('dashboard.online'), '17');
   assert.equal(byKey.get('dashboard.offline'), '3');
   assert.equal(byKey.get('dashboard.feed-1'), 'Main Gate');
   assert.equal(byKey.get('dashboard.lnpr-1'), 'KA ** 1234');
+
+  const alertCameraBinding = bindings.find((binding) => binding.key === 'dashboard.alert-camera');
+  assert.equal(alertCameraBinding?.anchor, '');
+  assert.equal(
+    alertCameraBinding?.selector,
+    'main > section:first-of-type > div:nth-child(2) > div:nth-child(2) > div:first-child > div:last-child > span',
+  );
 });
 
 test('live bindings keep BFF stable grouping separate from the attention shortcut rail', () => {

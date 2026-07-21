@@ -60,7 +60,11 @@ function dashboardBindings(data: unknown): ScreenTextBinding[] {
     selectedBinding('dashboard.scope', 'body > header h1', scopeLabel(critical)),
     binding('dashboard.alert-count', '2 Alerts', `${activeAlerts} Alerts`),
     binding('dashboard.alert-title', 'Unauthorized Access', text(critical, ['title', 'severity'])),
-    binding('dashboard.alert-camera', 'CAM-04', text(critical, ['cameraName', 'cameraId'])),
+    selectedBinding(
+      'dashboard.alert-camera',
+      'main > section:first-of-type > div:nth-child(2) > div:nth-child(2) > div:first-child > div:last-child > span',
+      text(critical, ['cameraName', 'cameraId']),
+    ),
     binding('dashboard.alert-location', 'Perimeter Gate 4 Breach', locationLabel(critical)),
     binding('dashboard.online', '124', String(online)),
     binding('dashboard.offline', '2', String(camerasOffline + camerasDegraded)),
