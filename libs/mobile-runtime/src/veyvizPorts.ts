@@ -1146,9 +1146,15 @@ async function mapRows<T extends CanonicalRecord>(
   for (const value of p0Rows) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
     const p0Row = value as Record<string, unknown>;
+    const p0Identity = p0Row.identity;
+    const p0ResourceId =
+      p0Identity && typeof p0Identity === 'object' && !Array.isArray(p0Identity)
+        ? clean(String((p0Identity as Record<string, unknown>).resourceId ?? ''))
+        : undefined;
     const id =
       clean(String(p0Row.alertId ?? '')) ||
       clean(String(p0Row.recordingId ?? '')) ||
+      p0ResourceId ||
       clean(String(p0Row.cameraId ?? ''));
     if (id) p0ById.set(id, value);
   }
@@ -1282,7 +1288,7 @@ function boundedInteger(value: unknown, fallback: number, minimum: number, maxim
     : fallback;
 }
 
-function epochMillis(value: unknown) {
+function _epochMillis(value: unknown) {
   if (value === undefined || value === null || value === '') return undefined;
   if (typeof value === 'number' && Number.isFinite(value)) return Math.floor(value);
   const numeric = Number(value);
@@ -1338,7 +1344,7 @@ function notFound<T>(resource: string, id: string): MobileApiResult<T> {
   };
 }
 
-function unsupportedOidcExchange(): MobileApiResult<AuthSession> {
+function _unsupportedOidcExchange(): MobileApiResult<AuthSession> {
   return mobileUnsupported(
     'NATIVE_OIDC_EXCHANGE',
     'Native OIDC authorization-code exchange is not configured.',
