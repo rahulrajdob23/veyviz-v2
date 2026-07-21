@@ -41,6 +41,19 @@ test('every Analytics acceptance ID is locked to authoritative MobileCapabilitie
   for (const id of analyticsIds) assert.match(analytics, new RegExp(`'${id}'`));
   assert.match(analytics, /mobileCapabilities\?: MobileAnalyticsCapabilities/);
   assert.match(analytics, /if \(props\.mobileCapabilities\)/);
+  assert.match(analytics, /const selectedTab: OperationalTab = 'Dashboard'/);
+  assert.doesNotMatch(analytics, /View Detailed Log|System Diagnostics & Device Health|DIAGNOSE/);
+  assert.doesNotMatch(analytics, /\['Overview', 'Cameras', 'Network'\]/);
+  assert.doesNotMatch(
+    analytics,
+    /title="Plate Category Breakdown"|title="Busiest Traffic Lanes"|title="Top Repeat Vehicles"/,
+  );
+  assert.doesNotMatch(analytics, /String\(props\.visits\.length\)|String\(loadedAlertTotal\)/);
+  assert.match(analytics, /findOwnerMetric\(owner, \/total\.\*visit\|visit\.\*total\/i\)/);
+  assert.match(analytics, /findOwnerMetric\(owner, \/total\.\*alert\|alert\.\*total\/i\)/);
+  const nativeApp = await source('../NativeApp.tsx');
+  assert.doesNotMatch(nativeApp, /LnprExportScreen|f12-lpr-export/);
+  assert.doesNotMatch(analytics, /LnprExportScreen|Export Backend Pending/);
   assert.match(analytics, /capabilities\[analyticsCapabilityKey\(section\)\]/);
   assert.doesNotMatch(
     analytics,
@@ -87,7 +100,10 @@ test('notification failures expose exact IDs, offline retry and wrong-tenant den
   assert.match(adapter, /state: 'offline', retryable: true/);
   assert.match(adapter, /state: 'wrong-tenant', retryable: false/);
   assert.match(adapter, /state === 'retryable-error' \|\| state === 'offline'/);
-  assert.match(screen, /props\.onRetry && \(props\.state === 'retryable-error' \|\| props\.state === 'offline'\)/);
+  assert.match(
+    screen,
+    /props\.onRetry && \(props\.state === 'retryable-error' \|\| props\.state === 'offline'\)/,
+  );
 });
 
 test('push settings use authoritative provider capability and exact acceptance ID', async () => {
@@ -97,7 +113,10 @@ test('push settings use authoritative provider capability and exact acceptance I
   assert.match(settings, /SETTINGS-NOTIFICATIONS-PUSH/);
   assert.match(settings, /mobilePushAvailable\(props\) \? \(/);
   assert.match(settings, /props\.notificationCategoryControlsAvailable \? \(/);
-  assert.doesNotMatch(settings, /UnavailablePreferenceRow label="(?:High priority|Medium priority|Watchlist hits|Restricted entry)"/);
+  assert.doesNotMatch(
+    settings,
+    /UnavailablePreferenceRow label="(?:High priority|Medium priority|Watchlist hits|Restricted entry)"/,
+  );
   assert.doesNotMatch(
     settings,
     /title="Active sessions"|title="Administration"|title="Appearance"/,

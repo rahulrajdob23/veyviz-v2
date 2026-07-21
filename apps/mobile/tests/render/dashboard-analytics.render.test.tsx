@@ -145,7 +145,7 @@ describe('Analytics C09-C13 rendered behavior', () => {
     expect(cameras.getByTestId('analytics.layout.cameras')).toBeTruthy();
     expect(cameras.getByText('Fleet Availability')).toBeTruthy();
     expect(cameras.getByText('Latency & Bitrate Trend')).toBeTruthy();
-    expect(cameras.getByText('Critical Device Health')).toBeTruthy();
+    expect(cameras.getByText('Camera availability')).toBeTruthy();
     expect(cameras.queryByText('Busiest cameras')).toBeNull();
     expect(cameras.getByText('Gate Camera')).toBeTruthy();
     cameras.unmount();
@@ -153,10 +153,10 @@ describe('Analytics C09-C13 rendered behavior', () => {
     const lnpr = render(<AnalyticsScreen {...analyticsFixture({ section: 'LNPR' })} />);
     expect(lnpr.getByTestId('analytics.layout.lnpr')).toBeTruthy();
     expect(lnpr.getByText('Volume by Hour')).toBeTruthy();
-    expect(lnpr.getByText('Plate Category Breakdown')).toBeTruthy();
-    expect(lnpr.getByText('Busiest Traffic Lanes')).toBeTruthy();
-    expect(lnpr.getByText('Top Repeat Vehicles')).toBeTruthy();
-    expect(lnpr.getByText('View Visit List (Pending)')).toBeTruthy();
+    expect(lnpr.queryByText('Plate Category Breakdown')).toBeNull();
+    expect(lnpr.queryByText('Busiest Traffic Lanes')).toBeNull();
+    expect(lnpr.queryByText('Top Repeat Vehicles')).toBeNull();
+    expect(lnpr.queryByText('View Visit List (Pending)')).toBeNull();
   });
 
   it('keeps empty and owner-unavailable states actionable', () => {
@@ -172,7 +172,7 @@ describe('Analytics C09-C13 rendered behavior', () => {
       />,
     );
 
-    expect(result.getByText('No critical devices in the loaded camera set.')).toBeTruthy();
+    expect(result.getByText('All cameras in the loaded result are online.')).toBeTruthy();
     fireEvent.press(result.getAllByLabelText('Retry analytics data')[0]);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });

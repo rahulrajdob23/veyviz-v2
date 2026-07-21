@@ -105,8 +105,8 @@ export function AnalyticsScreen(props: AnalyticsScreenProps) {
   const { width, fontScale } = useWindowDimensions();
   const columns = analyticsColumnCount(width, fontScale);
   const tablet = width >= 768;
-  const selectedTab: OperationalTab =
-    props.section === 'Alerts' ? 'Alerts' : props.section === 'LNPR' ? 'LNPR' : 'Dashboard';
+  // Analytics sections remain inside the Dashboard workspace.
+  const selectedTab: OperationalTab = 'Dashboard';
   const owner = props.analytics ? analyticsSection(props.analytics, props.section) : undefined;
   const enabledSections = analyticsEnabledSections(props);
 
@@ -301,7 +301,6 @@ function DedicatedAnalyticsContent(input: {
 }) {
   const props = input.props;
   const owner = input.owner;
-  const loadedAlertTotal = Object.values(props.alertCounts).reduce((sum, value) => sum + value, 0);
   const watchlistVisits = props.visits.filter((visit) =>
     /watchlist|restricted/i.test(visit.status),
   );
@@ -313,8 +312,7 @@ function DedicatedAnalyticsContent(input: {
         <View style={styles.metricDeck} testID="analytics.overview.kpis">
           <AnalyticsMetricSlot
             label="Total Alerts"
-            value={props.availability.alerts ? String(loadedAlertTotal) : undefined}
-            detail={props.availability.alerts ? 'Loaded authorized results' : undefined}
+            metric={findOwnerMetric(owner, /total.*alert|alert.*total/i)}
             tone="critical"
           />
           <AnalyticsMetricSlot
@@ -376,8 +374,7 @@ function DedicatedAnalyticsContent(input: {
         <View style={styles.metricDeck} testID="analytics.alerts.kpis">
           <AnalyticsMetricSlot
             label="Total Alerts"
-            value={props.availability.alerts ? String(loadedAlertTotal) : undefined}
-            detail={props.availability.alerts ? 'Loaded authorized results' : undefined}
+            metric={findOwnerMetric(owner, /total.*alert|alert.*total/i)}
             tone="critical"
           />
           <AnalyticsMetricSlot
@@ -414,48 +411,30 @@ function DedicatedAnalyticsContent(input: {
             onRetry={props.onRetry}
           />
         )}
-        <Pressable
-          accessibilityLabel="View detailed alert log unavailable"
-          accessibilityRole="button"
-          accessibilityState={{ disabled: true }}
-          disabled
-          style={styles.disabledAction}
-        >
-          <VeyvizText color="textSecondary" weight="700">
-            View Detailed Log
-          </VeyvizText>
-        </Pressable>
       </>
     );
   }
 
   if (props.section === 'Cameras') {
-    const degraded = props.cameras.filter((camera) => !camera.online);
+    const unavailableCameras = props.cameras.filter((camera) => !camera.online);
     return (
       <>
         <VeyvizText variant="headlineLg" color="textPrimary" weight="700">
           Analytics
         </VeyvizText>
-        <AnalyticsIntro text="System Diagnostics & Device Health" />
-        <View accessibilityRole="tablist" style={styles.localTabs}>
-          {['Overview', 'Cameras', 'Network'].map((tab) => (
-            <View key={tab} style={[styles.localTab, tab === 'Cameras' && styles.selectedTab]}>
-              <VeyvizText color={tab === 'Cameras' ? 'primary' : 'textSecondary'} weight="700">
-                {tab}
-              </VeyvizText>
-            </View>
-          ))}
-        </View>
-        <ScreenCard accent={degraded.length ? 'warning' : 'success'}>
+        <AnalyticsIntro text="Camera availability for the selected scope" />
+        <ScreenCard accent={unavailableCameras.length ? 'warning' : 'success'}>
           <View style={styles.statusBanner}>
             <MaterialIcon
-              name={degraded.length ? 'warning-amber' : 'verified'}
+              name={unavailableCameras.length ? 'warning-amber' : 'verified'}
               size={24}
-              tone={degraded.length ? 'warning' : 'success'}
+              tone={unavailableCameras.length ? 'warning' : 'success'}
             />
             <View style={styles.listCopy}>
               <VeyvizText color="textPrimary" weight="700">
-                {degraded.length ? 'Attention required' : 'System Optimal'}
+                {unavailableCameras.length
+                  ? 'Some cameras unavailable'
+                  : 'All loaded cameras online'}
               </VeyvizText>
               <VeyvizText color="textSecondary">
                 {onlineCameras} of {props.cameras.length} loaded cameras online
@@ -468,7 +447,7 @@ function DedicatedAnalyticsContent(input: {
             label="Fleet Availability"
             value={props.cameras.length ? `${onlineCameras}/${props.cameras.length}` : undefined}
             detail={props.cameras.length ? 'Loaded cameras' : undefined}
-            tone={degraded.length ? 'warning' : 'success'}
+            tone={unavailableCameras.length ? 'warning' : 'success'}
           />
           <AnalyticsMetricSlot
             label="Avg Stream Latency"
@@ -486,9 +465,9 @@ function DedicatedAnalyticsContent(input: {
           />
         )}
         <ScreenCard>
-          <ScreenSectionTitle title="Critical Device Health" icon="videocam" />
-          {degraded.length ? (
-            degraded.map((camera) => (
+          <ScreenSectionTitle title="Camera availability" icon="videocam" />
+          {unavailableCameras.length ? (
+            unavailableCameras.map((camera) => (
               <Pressable
                 accessibilityRole="button"
                 key={camera.id}
@@ -502,13 +481,11 @@ function DedicatedAnalyticsContent(input: {
                   </VeyvizText>
                   <VeyvizText color="textSecondary">OFFLINE · loaded status</VeyvizText>
                 </View>
-                <VeyvizText color="primary" variant="monoLabelSm" weight="700">
-                  DIAGNOSE
-                </VeyvizText>
+                <MaterialIcon name="chevron-right" tone="textSecondary" />
               </Pressable>
             ))
           ) : (
-            <VeyvizText color="success">No critical devices in the loaded camera set.</VeyvizText>
+            <VeyvizText color="success">All cameras in the loaded result are online.</VeyvizText>
           )}
         </ScreenCard>
       </>
@@ -584,13 +561,11 @@ function DedicatedAnalyticsContent(input: {
       <View style={styles.metricDeck} testID="analytics.lnpr.kpis">
         <AnalyticsMetricSlot
           label="Total Visits"
-          value={props.availability.visits ? String(props.visits.length) : undefined}
-          detail={props.availability.visits ? 'Loaded visits' : undefined}
+          metric={findOwnerMetric(owner, /total.*visit|visit.*total/i)}
         />
         <AnalyticsMetricSlot
           label="Watchlist Hits"
-          value={props.availability.visits ? String(watchlistVisits.length) : undefined}
-          detail={props.availability.visits ? 'Loaded visits' : undefined}
+          metric={findOwnerMetric(owner, /watchlist.*hit|hit.*watchlist/i)}
           tone="critical"
         />
         <AnalyticsMetricSlot
@@ -612,24 +587,9 @@ function DedicatedAnalyticsContent(input: {
           onRetry={props.onRetry}
         />
       )}
-      <UnavailableCard
-        icon="category"
-        title="Plate Category Breakdown"
-        message="Authoritative plate-category aggregates are unavailable."
-        onRetry={props.onRetry}
-      />
-      <UnavailableCard
-        icon="route"
-        title="Busiest Traffic Lanes"
-        message="Authoritative lane-ranking aggregates are unavailable."
-        onRetry={props.onRetry}
-      />
-      <UnavailableCard
-        icon="repeat"
-        title="Top Repeat Vehicles"
-        message="Repeat-vehicle rankings are unavailable and are not inferred from the loaded page."
-        onRetry={props.onRetry}
-      />
+      {owner?.buckets.length ? (
+        <AnalyticsBucketsCard buckets={owner.buckets} title="Visit breakdown" />
+      ) : null}
       <RecentPlateActivityCard
         title="Recent Plate Activity"
         available={props.availability.visits}
@@ -669,6 +629,14 @@ function findAnalyticsMetric(
   return legacy ? { value: legacy.value, detail: legacy.detail } : undefined;
 }
 
+function findOwnerMetric(
+  owner: MobileAnalyticsSection | undefined,
+  pattern: RegExp,
+): SlotMetric | undefined {
+  const metric = owner?.metrics.find((candidate) => pattern.test(candidate.key));
+  return metric ? { value: formatMetricValue(metric.value, metric.unit) } : undefined;
+}
+
 function AnalyticsMetricSlot(props: {
   readonly label: string;
   readonly metric?: SlotMetric;
@@ -698,7 +666,7 @@ function AnalyticsMetricSlot(props: {
 }
 
 function analyticsSubtitle(section: AnalyticsSection, scopeLabel: string) {
-  if (section === 'Cameras') return `${scopeLabel} · System Diagnostics & Device Health`;
+  if (section === 'Cameras') return `${scopeLabel} · Camera availability`;
   if (section === 'Occupancy') return `${scopeLabel} · Today`;
   if (section === 'LNPR') return `${scopeLabel} · Read only`;
   return scopeLabel;
