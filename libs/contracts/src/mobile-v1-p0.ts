@@ -30,6 +30,7 @@ export const MobileIdentitySchema = z
     cameraId: id.optional(),
     agentId: id.optional(),
     siteId: id.optional(),
+    floorId: id.optional(),
     zoneId: id.optional(),
   })
   .strict()
@@ -99,9 +100,11 @@ export const MobileLiveTargetSchema = z
   .object({
     identity: MobileIdentitySchema,
     location: MobileDisplayLocationSchema,
+    sourceStatus: z.enum(['online', 'offline', 'unknown']),
     availability: MobileAvailabilitySchema,
     capabilities: MobileCapabilitiesSchema,
     freshness: MobileFreshnessSchema,
+    displayOrder: z.number().int().nonnegative().optional(),
     descriptorExpiresAt: iso.optional(),
     reasonCode: reason.optional(),
   })

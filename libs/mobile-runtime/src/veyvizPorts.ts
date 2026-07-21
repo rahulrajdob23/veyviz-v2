@@ -1,4 +1,9 @@
-import { MobileDashboardResponseSchema, type MobileDashboardResponse } from '@veyviz/contracts';
+import {
+  MobileDashboardResponseSchema,
+  MobileLiveTargetSchema,
+  type MobileDashboardResponse,
+  type MobileLiveTarget,
+} from '@veyviz/contracts';
 import {
   MobileApiClient,
   MobileApiResult,
@@ -343,7 +348,7 @@ export type VeyvizApiPorts = {
   getLiveGroups(
     session: AuthSession,
     query?: MobileQuery,
-  ): Promise<MobileApiResult<CanonicalCamera[]>>;
+  ): Promise<MobileApiResult<MobileLiveTarget[]>>;
   getCameraDetail(
     session: AuthSession,
     cameraId: string,
@@ -629,8 +634,8 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       ),
     getCameras: cameras,
     getLiveGroups: (session, query) =>
-      mapRows<CanonicalCamera>(
-        clientFor(session).request(
+      mapLiveTargetsResponse(
+        clientFor(session).request<unknown>(
           withQuery('/api/mobile/v1/live/cameras', {
             siteId: clean(query?.siteId),
           }),
@@ -917,6 +922,25 @@ async function mapDashboardResponse(
     error: {
       code: 'MOBILE_DASHBOARD_CONTRACT_INVALID',
       message: 'The Dashboard response did not match the approved mobile contract.',
+      retryable: true,
+      status: 502,
+    },
+    meta: result.meta,
+  };
+}
+
+async function mapLiveTargetsResponse(
+  pending: Promise<MobileApiResult<unknown>>,
+): Promise<MobileApiResult<MobileLiveTarget[]>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const parsed = MobileLiveTargetSchema.array().safeParse(canonicalRows(result.data));
+  if (parsed.success) return { ok: true, data: parsed.data, meta: result.meta };
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_LIVE_INVENTORY_CONTRACT_INVALID',
+      message: 'The Live camera inventory did not match the approved mobile contract.',
       retryable: true,
       status: 502,
     },

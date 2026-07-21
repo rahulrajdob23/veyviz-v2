@@ -114,17 +114,61 @@ describe('MobileLiveService', () => {
     });
     expect(result).toEqual([
       expect.objectContaining({
-        id: 'registry-camera-1',
-        agentId: 'agent-1',
-        cameraId: 'camera-1',
-        siteId: 'site-1',
-        status: 'online',
-        fps: 15,
-        alertCount: 2,
+        identity: expect.objectContaining({
+          resourceId: 'registry-camera-1',
+          agentId: 'agent-1',
+          cameraId: 'camera-1',
+          siteId: 'site-1',
+          zoneId: 'zone-1',
+        }),
+        location: expect.objectContaining({
+          cameraName: 'Entrance',
+          floorName: 'First floor',
+          zoneName: 'Entrance',
+        }),
+        sourceStatus: 'online',
+        availability: 'available',
+        capabilities: expect.objectContaining({
+          live: true,
+          qualitySelection: false,
+        }),
       }),
     ]);
     expect(JSON.stringify(result)).not.toMatch(
       /streams|rtsp|private-stream-path/i,
+    );
+  });
+
+  it('preserves unknown source status and drops rows without canonical display identity', async () => {
+    const { service, live } = createService();
+    live.listCameras.mockResolvedValue([
+      {
+        id: 'registry-camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        name: 'Entrance',
+        siteId: 'site-1',
+        status: 'unexpected',
+      },
+      {
+        id: 'camera-2',
+        agentId: 'agent-1',
+        cameraId: 'camera-2',
+        name: 'Same ID',
+      },
+      { id: 'registry-camera-3', agentId: 'agent-1', cameraId: 'camera-3' },
+    ]);
+
+    const result = await service.listCameras('kgf', user, undefined, 'site-1');
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toEqual(
+      expect.objectContaining({
+        sourceStatus: 'unknown',
+        availability: 'stale',
+        reasonCode: 'live_status_unknown',
+        capabilities: expect.objectContaining({ live: false }),
+      }),
     );
   });
 

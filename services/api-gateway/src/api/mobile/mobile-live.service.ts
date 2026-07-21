@@ -5,6 +5,10 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import {
+  MobileLiveTargetSchema,
+  type MobileLiveTarget,
+} from '@veyviz/contracts';
 import type { RequestUser } from '../../auth/types';
 import { fetchWithTimeoutAndRetry } from '../../common/internal-fetch';
 import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
@@ -19,10 +23,14 @@ type LiveCameraRow = {
   name?: string;
   site?: string;
   siteId?: string;
+  siteName?: string;
   floorId?: string;
   floorLabel?: string;
+  floorName?: string;
   zoneId?: string;
   zoneLabel?: string;
+  zoneName?: string;
+  displayOrder?: number;
   status?: string;
   fps?: number;
   alertCount?: number;
@@ -83,32 +91,76 @@ export class MobileLiveService {
       siteId ? { siteId } : undefined,
     )) as LiveCameraRow[];
     if (!Array.isArray(cameras)) return [];
+    const generatedAt = new Date().toISOString();
     return cameras.flatMap((camera) => {
-      const id = camera.id?.trim() || camera.cameraId?.trim();
+      const resourceId = camera.id?.trim();
       const cameraId = camera.cameraId?.trim();
       const agentId = camera.agentId?.trim();
-      if (!id || !cameraId || !agentId) return [];
+      const cameraName = camera.name?.trim();
+      if (
+        !resourceId ||
+        !cameraId ||
+        resourceId === cameraId ||
+        !agentId ||
+        !cameraName
+      )
+        return [];
       const status = camera.status?.trim().toLowerCase();
+      const sourceStatus =
+        status === 'online'
+          ? 'online'
+          : status === 'offline'
+            ? 'offline'
+            : 'unknown';
+      const reasonCode =
+        sourceStatus === 'unknown' ? 'live_status_unknown' : undefined;
       return [
-        {
-          id,
-          cameraId,
-          agentId,
-          name: camera.name?.trim() || cameraId,
-          siteId: camera.site?.trim() || camera.siteId?.trim(),
-          floorId: camera.floorId?.trim() || camera.floorLabel?.trim(),
-          zoneId: camera.zoneId?.trim(),
-          zoneLabel: camera.zoneLabel?.trim(),
-          status:
-            status === 'online'
-              ? 'online'
-              : status === 'offline'
-                ? 'offline'
-                : 'degraded',
-          fps: finiteNonNegative(camera.fps),
-          alertCount: finiteNonNegative(camera.alertCount),
-          lnprEnabled: camera.lnprEnabled === true,
-        },
+        MobileLiveTargetSchema.parse({
+          identity: {
+            resourceId,
+            cameraId,
+            agentId,
+            siteId: camera.siteId?.trim() || camera.site?.trim() || undefined,
+            floorId: camera.floorId?.trim() || undefined,
+            zoneId: camera.zoneId?.trim() || undefined,
+          },
+          location: {
+            cameraName,
+            siteName: camera.siteName?.trim() || undefined,
+            floorName:
+              camera.floorName?.trim() ||
+              camera.floorLabel?.trim() ||
+              undefined,
+            zoneName:
+              camera.zoneName?.trim() || camera.zoneLabel?.trim() || undefined,
+          },
+          sourceStatus,
+          availability:
+            sourceStatus === 'online'
+              ? 'available'
+              : sourceStatus === 'offline'
+                ? 'unavailable'
+                : 'stale',
+          capabilities: {
+            live: sourceStatus === 'online',
+            qualitySelection: false,
+            snapshot: false,
+            recordings: false,
+            audio: false,
+            diagnostics: false,
+            reboot: false,
+          },
+          freshness: {
+            generatedAt,
+            completeness: 'complete',
+            ...(reasonCode ? { reasonCode } : {}),
+          },
+          ...(Number.isInteger(camera.displayOrder) &&
+          Number(camera.displayOrder) >= 0
+            ? { displayOrder: Number(camera.displayOrder) }
+            : {}),
+          ...(reasonCode ? { reasonCode } : {}),
+        }) satisfies MobileLiveTarget,
       ];
     });
   }

@@ -31,7 +31,7 @@ export type {
 } from './veyvizPorts';
 
 export type { CanonicalPreferences, CanonicalSite } from './canonicalModels';
-export type { MobileDashboardResponse } from '@veyviz/contracts';
+export type { MobileDashboardResponse, MobileLiveTarget } from '@veyviz/contracts';
 
 export { NativeLiveGridPlaybackPool } from './nativeLiveGridPlaybackPool';
 export type {
