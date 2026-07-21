@@ -147,6 +147,15 @@ export type MobileAlertFilters = {
   order?: 'occurredAt_desc' | 'occurredAt_asc';
 };
 
+export type MobileRecordingFilters = {
+  siteId?: string;
+  cameraId?: string;
+  from?: number;
+  to?: number;
+  page?: number;
+  limit?: number;
+};
+
 export type MobileAcknowledgeInput = {
   idempotencyKey: string;
   note?: string;
@@ -371,8 +380,8 @@ export type VeyvizApiPorts = {
   ): Promise<MobileApiResult<MobileLnprTriageReceipt>>;
   getRecordings(
     session: AuthSession,
-    siteId?: string,
-    page?: number,
+    siteIdOrFilters?: string | MobileRecordingFilters,
+    pageOrFilters?: number | MobileRecordingFilters,
   ): Promise<MobileApiResult<CanonicalRecording[]>>;
   getRecordingDetail(
     session: AuthSession,
@@ -736,16 +745,21 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           retry: false,
         },
       ),
-    getRecordings: (session, siteId, page = 1) =>
-      mapRows<CanonicalRecording>(
+    getRecordings: (session, siteIdOrFilters, pageOrFilters) => {
+      const filters = recordingFilters(siteIdOrFilters, pageOrFilters);
+      return mapRows<CanonicalRecording>(
         clientFor(session).request(
           withQuery('/api/mobile/v1/recordings', {
-            page: boundedInteger(page, 1, 1, 10_000),
-            limit: DEFAULT_PAGE_LIMIT,
-            siteId: clean(siteId),
+            page: boundedInteger(filters.page, 1, 1, 10_000),
+            limit: boundedInteger(filters.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
+            siteId: clean(filters.siteId),
+            cameraId: clean(filters.cameraId),
+            from: optionalNonnegativeInteger(filters.from),
+            to: optionalNonnegativeInteger(filters.to),
           }),
         ),
-      ),
+      );
+    },
     getRecordingDetail: async (session, recordingId) => {
       const id = requireIdentifier(recordingId);
       const result = await mapSingle<CanonicalRecording>(
@@ -1082,7 +1096,10 @@ async function mapRows<T extends CanonicalRecord>(
   for (const value of p0Rows) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
     const p0Row = value as Record<string, unknown>;
-    const id = clean(String(p0Row.alertId ?? '')) || clean(String(p0Row.recordingId ?? '')) || clean(String(p0Row.cameraId ?? ''));
+    const id =
+      clean(String(p0Row.alertId ?? '')) ||
+      clean(String(p0Row.recordingId ?? '')) ||
+      clean(String(p0Row.cameraId ?? ''));
     if (id) p0ById.set(id, value);
   }
   const enriched = data.map((row) => {
@@ -1165,6 +1182,17 @@ function requireIdempotencyKey(value: string | undefined) {
     throw new Error('A durable LNPR triage idempotency key is required.');
   }
   return normalized;
+}
+
+function recordingFilters(
+  siteIdOrFilters?: string | MobileRecordingFilters,
+  pageOrFilters?: number | MobileRecordingFilters,
+): MobileRecordingFilters {
+  const siteFilters =
+    typeof siteIdOrFilters === 'string' ? { siteId: siteIdOrFilters } : (siteIdOrFilters ?? {});
+  const pageFilters =
+    typeof pageOrFilters === 'number' ? { page: pageOrFilters } : (pageOrFilters ?? {});
+  return { ...siteFilters, ...pageFilters };
 }
 
 function optionalNonnegativeInteger(value?: number) {

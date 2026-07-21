@@ -572,6 +572,32 @@ test('requests explicit bounded pages for progressive operational loading', asyn
   );
 });
 
+test('serializes typed canonical Recording filters while preserving legacy site/page calls', async () => {
+  const { api, calls } = createHarness();
+
+  await api.getRecordings(session, {
+    siteId: 'site-1',
+    cameraId: 'site-1-floor-1-camera-1',
+    from: Date.parse('2026-07-20T10:00:00.000Z'),
+    to: Date.parse('2026-07-20T11:00:00.000Z'),
+    page: 2,
+    limit: 25,
+  });
+  await api.getRecordings(session, 'site-2', {
+    cameraId: 'site-2-floor-1-camera-2',
+    page: 3,
+    limit: 10,
+  });
+
+  assert.equal(
+    calls[0].url,
+    'https://app.veyviz.com/api/mobile/v1/recordings?page=2&limit=25&siteId=site-1&cameraId=site-1-floor-1-camera-1&from=1784541600000&to=1784545200000',
+  );
+  assert.equal(
+    calls[1].url,
+    'https://app.veyviz.com/api/mobile/v1/recordings?page=3&limit=10&siteId=site-2&cameraId=site-2-floor-1-camera-2',
+  );
+});
 test('serializes combined Alerts filters and reads totals independently of loaded pages', async () => {
   const { api, calls } = createHarness();
   const filters = {
