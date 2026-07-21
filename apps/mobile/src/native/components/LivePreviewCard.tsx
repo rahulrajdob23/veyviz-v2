@@ -91,6 +91,8 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     [attempt, props.camera, props.onRequestPreviewTicket],
   );
   const offline = props.camera.status === 'offline';
+  const statusUnknown = props.camera.status === 'unknown';
+  const sourceUnavailable = props.camera.status === 'unavailable';
   const degraded = props.camera.status === 'degraded';
   const motion = props.camera.status === 'motion';
   const missingTransportIdentity = !props.camera.agentId?.trim() || !props.camera.cameraId.trim();
@@ -214,31 +216,35 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
   }, [streamPreviewActive, props.camera.agentId, props.camera.cameraId, props.camera.id]);
 
   const previewOff = previewMode === 'off';
-  const statusLabel = offline
-    ? 'OFFLINE'
-    : motion
-      ? 'MOTION ALERT'
-      : degraded
-        ? 'DEGRADED'
-        : props.playbackEvent?.state === 'recovering'
-          ? 'RECOVERING'
-          : props.playbackEvent?.state === 'unavailable'
-            ? 'UNAVAILABLE'
-            : props.playbackEvent?.state === 'offline'
-              ? 'OFFLINE'
-              : renderedStreamUrl
-                ? 'LIVE'
-                : preview.status === 'live'
-                  ? 'PREVIEW'
-                  : stale
-                    ? 'STALE'
-                    : unavailable
-                      ? 'UNAVAILABLE'
-                      : previewOff
-                        ? 'PREVIEW OFF'
-                        : previewPaused
-                          ? 'PAUSED'
-                          : 'CONNECTING';
+  const statusLabel = statusUnknown
+    ? 'STATUS UNKNOWN'
+    : sourceUnavailable
+      ? 'UNAVAILABLE'
+      : offline
+        ? 'OFFLINE'
+        : motion
+          ? 'MOTION ALERT'
+          : degraded
+            ? 'DEGRADED'
+            : props.playbackEvent?.state === 'recovering'
+              ? 'RECOVERING'
+              : props.playbackEvent?.state === 'unavailable'
+                ? 'UNAVAILABLE'
+                : props.playbackEvent?.state === 'offline'
+                  ? 'OFFLINE'
+                  : renderedStreamUrl
+                    ? 'LIVE'
+                    : preview.status === 'live'
+                      ? 'PREVIEW'
+                      : stale
+                        ? 'STALE'
+                        : unavailable
+                          ? 'UNAVAILABLE'
+                          : previewOff
+                            ? 'PREVIEW OFF'
+                            : previewPaused
+                              ? 'PAUSED'
+                              : 'CONNECTING';
   const statusTone =
     offline || unavailable
       ? 'critical'
@@ -252,23 +258,27 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     if (offline) props.onRetry?.(props.camera);
   };
 
-  const emptyMessage = offline
-    ? 'Camera offline'
-    : props.playbackEvent?.state === 'recovering'
-      ? playbackReason(props.playbackEvent.reason, 'Reconnecting to this camera.')
-      : props.playbackEvent?.state === 'unavailable' || props.playbackEvent?.state === 'offline'
-        ? playbackReason(props.playbackEvent.reason, 'Live preview is unavailable.')
-        : unavailable
-          ? missingTransportIdentity
-            ? 'Authorized stream identity is unavailable.'
-            : streamState.message || 'Live preview is unavailable.'
-          : previewOff
-            ? 'Previews are disabled.'
-            : previewPaused
-              ? 'Preview paused outside the visible grid.'
-              : slow
-                ? 'Live is taking longer than expected. We will keep trying.'
-                : undefined;
+  const emptyMessage = statusUnknown
+    ? 'Camera status is unavailable. Refresh to check again.'
+    : sourceUnavailable
+      ? 'Live video is temporarily unavailable for this camera.'
+      : offline
+        ? 'Camera offline'
+        : props.playbackEvent?.state === 'recovering'
+          ? playbackReason(props.playbackEvent.reason, 'Reconnecting to this camera.')
+          : props.playbackEvent?.state === 'unavailable' || props.playbackEvent?.state === 'offline'
+            ? playbackReason(props.playbackEvent.reason, 'Live preview is unavailable.')
+            : unavailable
+              ? missingTransportIdentity
+                ? 'Authorized stream identity is unavailable.'
+                : streamState.message || 'Live preview is unavailable.'
+              : previewOff
+                ? 'Previews are disabled.'
+                : previewPaused
+                  ? 'Preview paused outside the visible grid.'
+                  : slow
+                    ? 'Live is taking longer than expected. We will keep trying.'
+                    : undefined;
   const measuredCardStyle = props.cardWidth
     ? {
         minHeight: props.cardWidth * (9 / 16) + dimensions.minimumTouchTarget,

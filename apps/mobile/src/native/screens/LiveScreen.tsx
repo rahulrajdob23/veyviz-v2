@@ -31,7 +31,7 @@ export interface LiveCamera {
   /** Canonical operator-defined order. Status changes never mutate this order. */
   readonly displayOrder?: number;
   readonly label: string;
-  readonly status: 'live' | 'offline' | 'motion' | 'degraded';
+  readonly status: 'live' | 'offline' | 'motion' | 'degraded' | 'unknown' | 'unavailable';
 }
 
 export interface LiveZone {
@@ -242,14 +242,6 @@ export function LiveScreen(props: LiveScreenProps) {
                 accessibilityLabel="Filter live cameras"
                 icon="filter-list"
                 onPress={() => setZoneSheetOpen(true)}
-              />
-              <LiveHeaderAction
-                accessibilityLabel="Live notifications unavailable"
-                icon="notifications"
-              />
-              <LiveHeaderAction
-                accessibilityLabel="Operator account is available from settings"
-                icon="account-circle"
               />
             </>
           }
@@ -504,7 +496,12 @@ function camerasFromRow(row: CameraRow): readonly LiveCamera[] {
 
 function zoneStatusLabel(cameras: readonly LiveCamera[]) {
   const offline = cameras.filter((camera) => camera.status === 'offline').length;
-  return offline ? `${offline} OFFLINE` : `${cameras.length} ONLINE`;
+  const unavailable = cameras.filter((camera) => camera.status === 'unavailable').length;
+  const unknown = cameras.filter((camera) => camera.status === 'unknown').length;
+  if (offline) return `${offline} OFFLINE`;
+  if (unavailable) return `${unavailable} UNAVAILABLE`;
+  if (unknown) return `${unknown} STATUS UNKNOWN`;
+  return `${cameras.length} ONLINE`;
 }
 
 function previewKey(camera: LiveCamera) {

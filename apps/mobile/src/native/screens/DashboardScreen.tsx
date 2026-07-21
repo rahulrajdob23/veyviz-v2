@@ -36,6 +36,17 @@ export interface DashboardFeed {
   readonly cameraLabel: string;
   readonly thumbnailUri?: string;
   readonly online: boolean;
+  readonly canOpenLive?: boolean;
+  readonly playbackState?:
+    | 'idle'
+    | 'requesting'
+    | 'connecting'
+    | 'playing'
+    | 'recovering'
+    | 'paused'
+    | 'offline'
+    | 'unavailable';
+  readonly playbackReason?: string;
 }
 
 export interface DashboardPlateHit {
@@ -161,10 +172,12 @@ function DashboardFeedCard({
   const stopPreviewRef = useRef(onStopPreview);
   startPreviewRef.current = onStartPreview;
   stopPreviewRef.current = onStopPreview;
+  const canOpenLive = feed.canOpenLive ?? feed.online;
+  const playback = dashboardFeedPlaybackPresentation(feed, previewStatus);
 
   useEffect(() => {
     const startPreview = startPreviewRef.current;
-    if (!previewEnabled || !feed.online || !feed.agentId || !startPreview) {
+    if (!previewEnabled || !canOpenLive || !feed.agentId || !startPreview) {
       setStreamUrl(undefined);
       setPreviewStatus('idle');
       return;
@@ -187,13 +200,14 @@ function DashboardFeedCard({
       setStreamUrl(undefined);
       void stopPreviewRef.current?.(feed);
     };
-  }, [feed.agentId, feed.cameraId, feed.id, feed.online, previewEnabled]);
+  }, [canOpenLive, feed.agentId, feed.cameraId, feed.id, previewEnabled]);
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Open ${feed.cameraLabel}`}
-      disabled={!feed.online}
+      accessibilityState={{ disabled: !canOpenLive }}
+      disabled={!canOpenLive}
       onPress={() => onPress?.(feed)}
       style={[styles.feed, compact && styles.feedCompact]}
     >
@@ -213,18 +227,8 @@ function DashboardFeedCard({
         />
       ) : (
         <View accessibilityLabel={`${feed.cameraLabel} live camera`} style={styles.feedPlaceholder}>
-          <MaterialIcon
-            name={feed.online ? 'play-circle-outline' : 'videocam-off'}
-            size={40}
-            tone={feed.online ? 'primary' : 'critical'}
-          />
-          <Text style={styles.feedHint}>
-            {!feed.online
-              ? 'CAMERA OFFLINE'
-              : previewStatus === 'unavailable'
-                ? 'PREVIEW UNAVAILABLE'
-                : 'CONNECTING LIVE'}
-          </Text>
+          <MaterialIcon name={playback.icon} size={40} tone={playback.tone} />
+          <Text style={styles.feedHint}>{playback.label}</Text>
         </View>
       )}
       <View style={styles.feedLabel}>
@@ -237,13 +241,47 @@ function DashboardFeedCard({
   );
 }
 
+export function dashboardFeedPlaybackPresentation(
+  feed: Pick<DashboardFeed, 'online' | 'playbackState' | 'playbackReason'>,
+  localState: 'idle' | 'connecting' | 'unavailable' = 'idle',
+): { label: string; icon: string; tone: 'primary' | 'warning' | 'critical' } {
+  const state = feed.playbackState;
+  if (state === 'playing') return { label: 'LIVE', icon: 'play-circle-outline', tone: 'primary' };
+  if (state === 'recovering') return { label: 'RECONNECTING', icon: 'refresh', tone: 'warning' };
+  if (state === 'requesting' || state === 'connecting' || localState === 'connecting')
+    return { label: 'CONNECTING LIVE', icon: 'play-circle-outline', tone: 'primary' };
+  if (state === 'paused') return { label: 'PREVIEW PAUSED', icon: 'pause', tone: 'warning' };
+  if (state === 'offline')
+    return { label: 'CAMERA OFFLINE', icon: 'videocam-off', tone: 'critical' };
+  if (state === 'unavailable' || localState === 'unavailable') {
+    const permissionDenied = feed.playbackReason === 'permission_denied';
+    return {
+      label: permissionDenied ? 'LIVE ACCESS UNAVAILABLE' : 'PREVIEW UNAVAILABLE',
+      icon: permissionDenied ? 'lock' : 'videocam-off',
+      tone: 'critical',
+    };
+  }
+  if (!feed.online) return { label: 'STATUS UNKNOWN', icon: 'help-outline', tone: 'warning' };
+  return { label: 'CONNECTING LIVE', icon: 'play-circle-outline', tone: 'primary' };
+}
+
 export function DashboardScreen(props: DashboardScreenProps) {
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 350 || fontScale >= 1.5;
   const metricsWrap = dashboardMetricsShouldWrap(width, fontScale, props.metrics.length);
   const metricsStack = fontScale >= 1.5;
-  const feedCounts = dashboardCountPresentation({ total: props.feedCount, returned: props.feedReturnedCount, displayed: Math.min(2, props.feeds.length), noun: 'feeds' });
-  const incidentCounts = dashboardCountPresentation({ total: props.incidentCount, returned: props.incidents.length, displayed: Math.min(2, props.incidents.length), noun: 'incidents' });
+  const feedCounts = dashboardCountPresentation({
+    total: props.feedCount,
+    returned: props.feedReturnedCount,
+    displayed: Math.min(2, props.feeds.length),
+    noun: 'feeds',
+  });
+  const incidentCounts = dashboardCountPresentation({
+    total: props.incidentCount,
+    returned: props.incidents.length,
+    displayed: Math.min(2, props.incidents.length),
+    noun: 'incidents',
+  });
   const sections: readonly string[] = [
     'critical',
     'metrics',
