@@ -329,14 +329,7 @@ function DedicatedAnalyticsContent(input: {
         </View>
         {owner?.points.length ? (
           <AnalyticsPointsCard points={owner.points} title="Alert Frequency" />
-        ) : (
-          <UnavailableCard
-            icon="query-stats"
-            title="Alert Frequency"
-            message="Historical alert frequency is unavailable for the current authorized scope."
-            onRetry={props.onRetry}
-          />
-        )}
+        ) : null}
         <CameraStatusCard
           title="Busiest Cameras"
           available={props.availability.cameras}
@@ -352,14 +345,7 @@ function DedicatedAnalyticsContent(input: {
             onVisitPress={props.onVisitPress}
             visits={watchlistVisits}
           />
-        ) : (
-          <UnavailableCard
-            icon="directions-car"
-            title="Watchlist Hits"
-            message="No authoritative watchlist-hit rows were returned for this loaded scope."
-            onRetry={props.onRetry}
-          />
-        )}
+        ) : null}
       </>
     );
   }
@@ -392,14 +378,7 @@ function DedicatedAnalyticsContent(input: {
         </View>
         {owner?.points.length ? (
           <AnalyticsPointsCard points={owner.points} title="Alert Volume Trend" />
-        ) : (
-          <UnavailableCard
-            icon="show-chart"
-            title="Alert Volume Trend"
-            message="Volume trends and response metrics are unavailable from the current analytics owner."
-            onRetry={props.onRetry}
-          />
-        )}
+        ) : null}
         {owner?.buckets.length ? (
           <AnalyticsBucketsCard buckets={owner.buckets} title="Category Breakdown" />
         ) : (
@@ -445,8 +424,7 @@ function DedicatedAnalyticsContent(input: {
         <View style={styles.metricDeck} testID="analytics.cameras.kpis">
           <AnalyticsMetricSlot
             label="Fleet Availability"
-            value={props.cameras.length ? `${onlineCameras}/${props.cameras.length}` : undefined}
-            detail={props.cameras.length ? 'Loaded cameras' : undefined}
+            metric={findOwnerMetric(owner, /fleet.*availability|camera.*availability/i)}
             tone={unavailableCameras.length ? 'warning' : 'success'}
           />
           <AnalyticsMetricSlot
@@ -456,14 +434,7 @@ function DedicatedAnalyticsContent(input: {
         </View>
         {owner?.points.length ? (
           <AnalyticsPointsCard points={owner.points} title="Latency & Bitrate Trend" />
-        ) : (
-          <UnavailableCard
-            icon="speed"
-            title="Latency & Bitrate Trend"
-            message="Stream latency and bitrate trend data are unavailable in the current mobile analytics response."
-            onRetry={props.onRetry}
-          />
-        )}
+        ) : null}
         <ScreenCard>
           <ScreenSectionTitle title="Camera availability" icon="videocam" />
           {unavailableCameras.length ? (
@@ -520,34 +491,12 @@ function DedicatedAnalyticsContent(input: {
             metric={findAnalyticsMetric(props, owner, /avg.*dwell|dwell.*time/i)}
           />
         </View>
-        {!props.occupancy ? (
-          <UnavailableCard
-            icon="groups"
-            title="Occupancy unavailable"
-            message="Authoritative occupancy, capacity, dwell-time, zone, and peak metrics are unavailable. Camera online status is not occupancy and is never substituted here."
-            onRetry={props.onRetry}
-          />
-        ) : null}
         {owner?.points.length ? (
           <AnalyticsPointsCard points={owner.points} title="Traffic Trend" />
-        ) : (
-          <UnavailableCard
-            icon="show-chart"
-            title="Traffic Trend"
-            message="Hourly occupancy trend data are unavailable."
-            onRetry={props.onRetry}
-          />
-        )}
+        ) : null}
         {owner?.buckets.length ? (
           <AnalyticsBucketsCard buckets={owner.buckets} title="Zone Breakdown" />
-        ) : (
-          <UnavailableCard
-            icon="view-list"
-            title="Zone Breakdown"
-            message="Authoritative zone capacity and utilization rows are unavailable."
-            onRetry={props.onRetry}
-          />
-        )}
+        ) : null}
       </>
     );
   }
@@ -579,14 +528,7 @@ function DedicatedAnalyticsContent(input: {
       </View>
       {owner?.points.length ? (
         <AnalyticsPointsCard points={owner.points} title="Volume by Hour" />
-      ) : (
-        <UnavailableCard
-          icon="show-chart"
-          title="Volume by Hour"
-          message="Hourly LNPR volume is unavailable from the current owner."
-          onRetry={props.onRetry}
-        />
-      )}
+      ) : null}
       {owner?.buckets.length ? (
         <AnalyticsBucketsCard buckets={owner.buckets} title="Visit breakdown" />
       ) : null}
@@ -647,6 +589,7 @@ function AnalyticsMetricSlot(props: {
 }) {
   const value = props.metric?.value ?? props.value;
   const detail = props.metric?.detail ?? props.detail;
+  if (!value) return null;
   return (
     <ScreenCard
       accent={props.tone ?? 'primary'}

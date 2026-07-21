@@ -105,10 +105,10 @@ describe('Analytics C09-C13 rendered behavior', () => {
     fireEvent.press(result.getByLabelText('LNPR'));
     expect(onTabPress).toHaveBeenCalledWith('LNPR');
     expect(result.getByTestId('analytics.layout.overview')).toBeTruthy();
-    expect(result.getByText('Total Alerts')).toBeTruthy();
-    expect(result.getByText('Avg Response')).toBeTruthy();
-    expect(result.getByText('Occupancy Peak')).toBeTruthy();
-    expect(result.getByText('Alert Frequency')).toBeTruthy();
+    expect(result.queryByText('Total Alerts')).toBeNull();
+    expect(result.queryByText('Avg Response')).toBeNull();
+    expect(result.queryByText('Occupancy Peak')).toBeNull();
+    expect(result.queryByText('Alert Frequency')).toBeNull();
     expect(analyticsColumnCount(390, 1.5)).toBe(1);
     expect(analyticsColumnCount(768, 1.5)).toBe(2);
     expect(analyticsColumnCount(900, 1)).toBe(3);
@@ -121,30 +121,26 @@ describe('Analytics C09-C13 rendered behavior', () => {
     );
 
     expect(result.getByTestId('analytics.layout.occupancy')).toBeTruthy();
-    expect(result.getByText('Traffic Trend')).toBeTruthy();
-    expect(result.getByText('Zone Breakdown')).toBeTruthy();
-    expect(
-      result.getByText(
-        'Authoritative occupancy, capacity, dwell-time, zone, and peak metrics are unavailable. Camera online status is not occupancy and is never substituted here.',
-      ),
-    ).toBeTruthy();
+    expect(result.queryByText('Traffic Trend')).toBeNull();
+    expect(result.queryByText('Zone Breakdown')).toBeNull();
+    expect(result.queryByText('Occupancy unavailable')).toBeNull();
     expect(result.queryByText('50%')).toBeNull();
-    fireEvent.press(result.getAllByLabelText('Retry analytics data')[0]);
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(result.queryByLabelText('Retry analytics data')).toBeNull();
+    expect(onRetry).not.toHaveBeenCalled();
   });
 
   it('uses distinct C10, C11 and C13 compositions without false rankings or totals', () => {
     const alerts = render(<AnalyticsScreen {...analyticsFixture({ section: 'Alerts' })} />);
     expect(alerts.getByTestId('analytics.layout.alerts')).toBeTruthy();
-    expect(alerts.getByText('Alert Volume Trend')).toBeTruthy();
+    expect(alerts.queryByText('Alert Volume Trend')).toBeNull();
     expect(alerts.getByText('Category Breakdown')).toBeTruthy();
     expect(alerts.queryByText('Critical Device Health')).toBeNull();
     alerts.unmount();
 
     const cameras = render(<AnalyticsScreen {...analyticsFixture({ section: 'Cameras' })} />);
     expect(cameras.getByTestId('analytics.layout.cameras')).toBeTruthy();
-    expect(cameras.getByText('Fleet Availability')).toBeTruthy();
-    expect(cameras.getByText('Latency & Bitrate Trend')).toBeTruthy();
+    expect(cameras.queryByText('Fleet Availability')).toBeNull();
+    expect(cameras.queryByText('Latency & Bitrate Trend')).toBeNull();
     expect(cameras.getByText('Camera availability')).toBeTruthy();
     expect(cameras.queryByText('Busiest cameras')).toBeNull();
     expect(cameras.getByText('Gate Camera')).toBeTruthy();
@@ -152,7 +148,7 @@ describe('Analytics C09-C13 rendered behavior', () => {
 
     const lnpr = render(<AnalyticsScreen {...analyticsFixture({ section: 'LNPR' })} />);
     expect(lnpr.getByTestId('analytics.layout.lnpr')).toBeTruthy();
-    expect(lnpr.getByText('Volume by Hour')).toBeTruthy();
+    expect(lnpr.queryByText('Volume by Hour')).toBeNull();
     expect(lnpr.queryByText('Plate Category Breakdown')).toBeNull();
     expect(lnpr.queryByText('Busiest Traffic Lanes')).toBeNull();
     expect(lnpr.queryByText('Top Repeat Vehicles')).toBeNull();
@@ -173,8 +169,8 @@ describe('Analytics C09-C13 rendered behavior', () => {
     );
 
     expect(result.getByText('All cameras in the loaded result are online.')).toBeTruthy();
-    fireEvent.press(result.getAllByLabelText('Retry analytics data')[0]);
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(result.queryByLabelText('Retry analytics data')).toBeNull();
+    expect(onRetry).not.toHaveBeenCalled();
   });
 });
 
@@ -271,7 +267,7 @@ describe('Authoritative mobile analytics contract', () => {
     expect(
       result.getByText('This analytics capability is disabled for the current tenant.'),
     ).toBeTruthy();
-    fireEvent.press(result.getAllByLabelText('Retry analytics data')[0]);
+    fireEvent.press(result.getByLabelText('Retry analytics data'));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });
