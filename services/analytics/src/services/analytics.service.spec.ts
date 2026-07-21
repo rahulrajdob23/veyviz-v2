@@ -5,6 +5,15 @@ import { of, throwError } from 'rxjs';
 import { ClientProxyFactory } from '@nestjs/microservices';
 
 describe('AnalyticsService tenant safety', () => {
+  beforeEach(() => {
+    jest.spyOn(ClientProxyFactory, 'create').mockReturnValue({
+      close: jest.fn(),
+      send: jest.fn().mockReturnValue(of({})),
+      emit: jest.fn(),
+      connect: jest.fn(),
+    } as any);
+  });
+
   function mockLeanResult<T>(value: T) {
     return {
       lean: jest.fn().mockResolvedValue(value),

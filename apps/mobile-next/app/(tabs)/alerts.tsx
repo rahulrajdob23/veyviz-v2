@@ -10,18 +10,14 @@ export default function AlertsScreen() {
   useEffect(() => {
     const load = async () => {
       try {
-        const session = await sessionRuntime.currentActiveToken();
+        const session = await sessionRuntime.loadSession();
         if (!session) {
           setError('Authentication required. Please login.');
           setLoading(false);
           return;
         }
 
-        const result = await api.getAlerts({ 
-          accessToken: session.accessToken,
-          tenantId: session.tenantId,
-          siteIds: []
-        });
+        const result = await api.getAlerts(session);
         
         if (result.ok) {
           setAlerts(result.data);
