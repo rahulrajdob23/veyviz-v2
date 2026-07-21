@@ -74,6 +74,18 @@ export function EvidenceViewerScreen(props: EvidenceViewerScreenProps) {
       onBack={props.onBack}
       headerAction={
         <View style={styles.headerActions}>
+          {props.onShare ? (
+            <Pressable
+              accessibilityLabel="Share evidence"
+              accessibilityRole="button"
+              accessibilityState={{ busy: props.busy, disabled: props.busy }}
+              disabled={props.busy}
+              onPress={props.onShare}
+              style={styles.iconAction}
+            >
+              <MaterialIcon name="share" size={25} tone="primary" />
+            </Pressable>
+          ) : null}
           {props.onDownload && props.evidence.hasClip ? (
             <Pressable
               accessibilityLabel="Download video evidence"
@@ -227,10 +239,10 @@ export function EvidenceViewerScreen(props: EvidenceViewerScreenProps) {
         <ScreenCard>
           <ScreenSectionTitle
             icon="photo-library"
-            title="Capture Sequence"
+            title="Event Timeline"
             trailing={
               <VeyvizText variant="monoLabelLg" color="primary">
-                {props.evidence.timeline.length} Frames Captured
+                {props.evidence.timeline.length} events
               </VeyvizText>
             }
           />

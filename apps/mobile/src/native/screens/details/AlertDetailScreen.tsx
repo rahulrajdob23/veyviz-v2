@@ -1,7 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 
-import { MaterialIcon, StatusIndicator, VeyvizText } from '../../components';
-import { DetailMedia, DetailScreenLayout, DetailSection, DetailTimeline } from './DetailPrimitives';
+import { ActionButton, MaterialIcon, StatusIndicator, VeyvizText } from '../../components';
+import {
+  DetailActions,
+  DetailFieldGrid,
+  DetailMedia,
+  DetailScreenLayout,
+  DetailSection,
+  DetailTimeline,
+} from './DetailPrimitives';
 import type { DetailField, DetailTimelineItem, DetailViewState } from './types';
 
 export interface AlertDetailModel {
@@ -36,6 +43,8 @@ export function AlertDetailScreen({
   onBack,
   onRetry,
   onReviewEvidence,
+  onAcknowledge,
+  acknowledging,
 }: AlertDetailScreenProps) {
   const resolvedState: DetailViewState =
     state.status === 'ready' && !alert ? { status: 'empty' } : state;
@@ -93,7 +102,7 @@ export function AlertDetailScreen({
               variant="micro"
               weight="700"
             >
-              {alert.hasPreview || alert.hasClip ? 'LIVE FEED' : 'MEDIA UNAVAILABLE'}
+              {alert.hasPreview || alert.hasClip ? 'RECORDED EVIDENCE' : 'MEDIA UNAVAILABLE'}
             </VeyvizText>
           </View>
           <DetailMedia
@@ -103,6 +112,21 @@ export function AlertDetailScreen({
             actionLabel={onReviewEvidence ? 'Review Evidence' : undefined}
             onPress={onReviewEvidence}
           />
+          {!alert.completed && onAcknowledge ? (
+            <DetailActions>
+              <ActionButton
+                label={acknowledging ? 'Acknowledging alert' : 'Acknowledge alert'}
+                loading={acknowledging}
+                disabled={acknowledging}
+                onPress={onAcknowledge}
+              />
+            </DetailActions>
+          ) : null}
+          {alert.fields.length ? (
+            <DetailSection title="Alert details" icon="info-outline">
+              <DetailFieldGrid fields={alert.fields} />
+            </DetailSection>
+          ) : null}
           <DetailSection title="Event Timeline" icon="history">
             <DetailTimeline items={alert.timeline} />
           </DetailSection>
