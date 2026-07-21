@@ -65,7 +65,8 @@ describe('Stitch operational screen families', () => {
     if (status === 'running') expect(result.getByText(/notification will be sent/i)).toBeTruthy();
     if (status === 'downloaded') {
       expect(result.getByText('EXPORT_PACKAGE_READY')).toBeTruthy();
-      expect(result.getByText('View Evidence (Unavailable)')).toBeTruthy();
+      expect(result.queryByText('View Evidence (Unavailable)')).toBeNull();
+      expect(result.queryByText('Copy Link (Pending)')).toBeNull();
     }
   });
 
@@ -90,10 +91,7 @@ describe('Stitch operational screen families', () => {
     expect(result.getByText('Connection lost')).toBeTruthy();
     expect(result.getByText('Recording expired')).toBeTruthy();
     expect(result.getByText('Access restricted')).toBeTruthy();
-    expect(
-      result.getByLabelText('Recording access request unavailable').props.accessibilityState
-        .disabled,
-    ).toBe(true);
+    expect(result.queryByLabelText('Recording access request unavailable')).toBeNull();
     fireEvent.press(result.getByLabelText('Retry recording connection'));
   });
 });

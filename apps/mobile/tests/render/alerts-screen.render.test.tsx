@@ -49,7 +49,8 @@ describe('AlertsScreen authoritative query surface', () => {
     expect(result.getByText('1 of 9 results loaded')).toBeTruthy();
     expect(result.getByText('4')).toBeTruthy();
     expect(result.getByText('Restricted entry')).toBeTruthy();
-    expect(result.getByText('LIVE QUEUE')).toBeTruthy();
+    expect(result.getByLabelText('Restricted entry has no still evidence')).toBeTruthy();
+    expect(result.getByText('ALERT RESULTS')).toBeTruthy();
   });
 
   it('keeps query filtering in the shared filter sheet while routing queue ordering', () => {
@@ -58,7 +59,7 @@ describe('AlertsScreen authoritative query surface', () => {
 
     expect(result.queryByLabelText('Search alerts')).toBeNull();
     expect(result.queryByLabelText('Acknowledged')).toBeNull();
-    expect(result.getByText('LIVE QUEUE')).toBeTruthy();
+    expect(result.getByText('ALERT RESULTS')).toBeTruthy();
     fireEvent.press(result.getByLabelText('Sort oldest alerts first'));
 
     expect(props.onOrderChange).toHaveBeenCalledWith('occurredAt_asc');

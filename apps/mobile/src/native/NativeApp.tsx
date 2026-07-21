@@ -4857,7 +4857,7 @@ function renderTab(input: {
         embedded
         breadcrumb={[input.scopeLabel]}
         emptyMessage="No recordings matched the current scope."
-        filters={['All', 'Live', 'Motion', 'Offline']}
+        filters={['All', 'Available', 'Partial', 'Unavailable']}
         onClearFilters={() => {
           input.onRecordingFilter('All');
           input.onRecordingSearch('');
@@ -5446,11 +5446,8 @@ function mapRecordingDetail(
     cameraId ||
     'Unknown camera';
   const rawStatus = (stringField(recording, 'status') || 'available').toLowerCase();
-  const status = rawStatus.includes('expired')
-    ? 'expired'
-    : rawStatus.includes('processing') || rawStatus.includes('pending')
-      ? 'processing'
-      : 'available';
+  const status =
+    rawStatus.includes('available') || rawStatus.includes('ready') ? 'available' : 'unavailable';
   const startedAt = stringField(recording, 'startedAt', 'startTime', 'createdAt');
   const endedAt = stringField(recording, 'endedAt', 'endTime');
   const duration = numberField(recording, 'durationSeconds', 'duration');
@@ -5461,8 +5458,6 @@ function mapRecordingDetail(
     location: stringField(recording, 'siteId', 'zoneId') || 'Selected site',
     status,
     fields: detailFields([
-      ['Canonical recording ID', recording.id],
-      ['Canonical camera ID', cameraId],
       ['Started', optionalTimestamp(startedAt)],
       ['Ended', optionalTimestamp(endedAt)],
       ['Duration', duration === undefined ? undefined : `${Math.max(0, Math.round(duration))} sec`],
@@ -5610,14 +5605,15 @@ function mapRecording(
   if (p0.success)
     return recordingListPresentation(p0.data, thumbnailUris['recordings:' + p0.data.recordingId]);
   const cameraId = stringField(recording, 'cameraId');
-  const statusValue = (stringField(recording, 'status') || 'offline').toLowerCase();
-  const status = statusValue.includes('motion')
-    ? 'motion'
-    : statusValue.includes('live') ||
-        statusValue.includes('recording') ||
-        statusValue.includes('ready')
-      ? 'live'
-      : 'offline';
+  const statusValue = (stringField(recording, 'status') || 'unavailable').toLowerCase();
+  const status =
+    statusValue.includes('partial') || statusValue.includes('processing')
+      ? 'partial'
+      : statusValue.includes('available') ||
+          statusValue.includes('recording') ||
+          statusValue.includes('ready')
+        ? 'available'
+        : 'unavailable';
   const duration = numberField(recording, 'durationSeconds', 'duration');
   return {
     id: recording.id,

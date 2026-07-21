@@ -113,7 +113,12 @@ export function recordingListPresentation(
     id: recording.recordingId,
     cameraLabel: recording.location.cameraName,
     locationLabel: displayLocation(recording.location),
-    status: recording.availability === 'available' ? 'live' : 'offline',
+    status:
+      recording.availability === 'available'
+        ? 'available'
+        : recording.availability === 'partial' || recording.availability === 'stale'
+          ? 'partial'
+          : 'unavailable',
     timestampLabel: formatTimestamp(recording.startedAt),
     detailLabel:
       recording.availability === 'available'
@@ -146,7 +151,7 @@ export function recordingDetailPresentation(
     title: `${recording.location.cameraName} recording`,
     cameraLabel: recording.location.cameraName,
     location: displayLocation(recording.location),
-    status: recording.availability === 'available' ? 'available' : 'expired',
+    status: recording.availability === 'available' ? 'available' : 'unavailable',
     ...(thumbnailUri ? { thumbnailUri } : {}),
     fields: [
       { label: 'Started', value: formatTimestamp(recording.startedAt) },
