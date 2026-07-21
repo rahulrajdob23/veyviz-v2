@@ -152,6 +152,7 @@ export class NativePkceAuthRuntime {
       const result = await this.api.exchangeAuthorizationCode({
         code: authorization.code,
         codeVerifier: authorization.codeVerifier,
+        nonce: authorization.nonce,
         redirectUri: authorization.redirectUri,
         tenantId: trustedConfig.tenantId,
         device: trustedConfig.device,
