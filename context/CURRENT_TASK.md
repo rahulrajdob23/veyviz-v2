@@ -11216,3 +11216,6 @@ liveCanaryEvidence.reportSmtpAuth` mapping.
 - Focused validation: Helm runtime chart 89/89, deployment config 19/19, Mongo authority validator pass, Helm lint/template pass, Kustomize render pass, `git diff --check` pass.
 - Do not regenerate runtime bundles yet: clean generation removes retained production overlays not represented in canonical Kustomize. RCA updated; source-to-generated reconciliation remains a reproducibility lane.
 - Next: commit this bounded deploy contract, run fresh Terraform plan, determine exact changed Cloud Build image set, then deploy only through Cloud Build/Terraform/Helm.
+
+- STATUS: AWAITING_PRODUCTION_AUTHORIZATION
+- Instructions: The mobile-next release is ready. Human operator, please run the production Helm chart deployment or merge the branch once you approve. Do NOT deploy to production Kubernetes automatically.

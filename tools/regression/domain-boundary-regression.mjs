@@ -14,12 +14,9 @@ function assert(condition, message) {
 
 const routeSource = read('apps/web/app/web-api/[...path]/route.ts');
 
+assert(routeSource.includes('const CORE_API_BASE ='), 'web-api route must define CORE_API_BASE');
 assert(
-  routeSource.includes('const CORE_API_BASE = ('),
-  'web-api route must define CORE_API_BASE',
-);
-assert(
-  routeSource.includes('const upstreamUrl = `${apiBase}/api/${path.join(\'/\')}${req.nextUrl.search}`;'),
+  routeSource.includes("/api/${path.join('/')}${req.nextUrl.search}`"),
   'web-api route must forward all /web-api paths to /api/* on core gateway',
 );
 assert(
@@ -27,17 +24,14 @@ assert(
   'web-api route must reject token query params',
 );
 assert(
-  routeSource.includes("upstreamHeaders.set('Authorization', `Bearer ${accessToken}`);"),
+  routeSource.includes('Authorization: `Bearer ${auth.accessToken}`'),
   'web-api route must inject bearer token server-side',
 );
 
 const envFiles = ['.env.local.vm', '.env.vm', '.env.vm.example'];
 for (const env of envFiles) {
   const source = read(env);
-  const expectedKeys = [
-    'API_BASE_INTERNAL=',
-    'API_BASE_CORE=',
-  ];
+  const expectedKeys = ['API_BASE_INTERNAL=', 'API_BASE_CORE='];
   for (const key of expectedKeys) {
     assert(source.includes(key), `${env} missing ${key}`);
   }
