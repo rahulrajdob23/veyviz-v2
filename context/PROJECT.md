@@ -39,16 +39,16 @@
 
 | #   | Name                   | Scope                                                                              | Dependencies | Status      |
 | --- | ---------------------- | ---------------------------------------------------------------------------------- | ------------ | ----------- |
-| 1   | M1_Backend_Corrections | Backend BFF, owner service routes, Watchlist projection, delivery truth states     | none         | IN_PROGRESS |
-| 2   | M2_Web_Corrections     | Apply WEB-001 through WEB-010 in apps/web/                                         | none         | IN_PROGRESS |
-| 3   | M3_Native_Shell        | Create apps/mobile-next/ shell, OIDC/PKCE auth, tabs, shared Live coordinator      | M1           | PLANNED     |
-| 4   | M4_Native_Features     | Native Alerts, Recordings, LNPR, Analytics, Camera Detail, Settings, Notifications | M3           | PLANNED     |
-| 5   | M5_Integration_Staging | Combine M1-M4, tests, Galaxy F22 tests, staging deployment, TF/Helm plan           | M1, M2, M4   | PLANNED     |
-| 6   | M6_Release             | Production rollout, APK signing, rollback rehearsal, release record                | M5           | PLANNED     |
+| 1   | M1_Backend_Corrections | Backend BFF, owner service routes, Watchlist projection, delivery truth states     | none         | DONE        |
+| 2   | M2_Web_Corrections     | Apply WEB-001 through WEB-010 in apps/web/                                         | none         | DONE        |
+| 3   | M3_Native_Shell        | Create apps/mobile-next/ shell, OIDC/PKCE auth, tabs, shared Live coordinator      | M1           | DONE        |
+| 4   | M4_Native_Features     | Native Alerts, Recordings, LNPR, Analytics, Camera Detail, Settings, Notifications | M3           | DONE        |
+| 5   | M5_Integration_Staging | Combine M1-M4, tests, Galaxy F22 tests, staging deployment, TF/Helm plan           | M1, M2, M4   | DONE        |
+| 6   | M6_Release             | Production rollout, APK signing, rollback rehearsal, release record                | M5           | IN_PROGRESS |
 
 ## Interface Contracts
 
-### apps/mobile-next/ ↔ API Gateway
+### apps/mobile-next/ <-> API Gateway
 
 - `mobile.v1.p0` schemas must be strictly additive.
 - No raw GCS/CDN/MediaMTX URLs leaked.
