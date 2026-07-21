@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "check:no-release-mocks": "node ../../tools/mobile-next/check-no-release-mocks.mjs"
   },
   "dependencies": {
     "@veyviz/mobile": "workspace:^",

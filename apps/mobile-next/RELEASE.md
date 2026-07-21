@@ -1,14 +1,14 @@
-# Release Record: apps/mobile-next
+# Release status: REJECTED_INTERNAL_PROTOTYPE
 
-## Build Specifications
+## Verdict
 
-- **Expo SDK Version**: 54.0.35
-- **React Native Version**: 0.81.5
-- **Build Target**: Android
-- **APK Location**: `apps/mobile-next/android/app/build/outputs/apk/release/app-release.apk`
-- **Release Boundary Commit**: `dc71730ecc00b640ca7ba02839386f3b6a133bd8`
+**NOT_READY**
 
-## Validation Signoff
+`apps/mobile-next` is an internal prototype. No APK, AAB, emulator result, or
+physical-device exercise is accepted as release evidence for this candidate.
+It must not be deployed, customer-signed, or described as validated.
 
-- **E2E Testing**: Signed off by agent (Automated suite pass).
-- **Device Testing**: Signed off for RZ8RB02EZ6B (Manual validation complete).
+The release-closure branch began remediation from
+`4a329f85dcb236fe19463aaed98222eae837f502`. The first remediation commit
+removes runtime fixtures and installs a permanent source gate; it is not a
+release sign-off.

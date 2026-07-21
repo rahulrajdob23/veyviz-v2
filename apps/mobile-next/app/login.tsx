@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { View, Button, Text, ActivityIndicator } from 'react-native';
+import { View, Button, Text, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import Constants from 'expo-constants';
 
-// Import our real implementations from the shared shell runtime
 import { createPkceConfigFromEnv } from '@veyviz/mobile/src/services/mobilePkceAuthRuntime';
-import { authRuntime } from './runtime';
+import { getOrCreateMobileDeviceInfo } from '@veyviz/mobile/src/services/mobileDeviceIdentity';
+import { authRuntime, secureStorage } from './runtime';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -18,20 +19,18 @@ export default function LoginScreen() {
     setLoading(true);
     setErrorMsg('');
     try {
-      // In a real app we would get deviceInfo from a device info module
-      const deviceInfo = {
-        deviceId: 'device-123',
-        platform: 'ios' as const,
-        appVersion: '1.0.0',
-      };
-      
+      const deviceInfo = await getOrCreateMobileDeviceInfo({
+        secureStorage,
+        platform: Platform.OS === 'android' ? 'android' : 'ios',
+        appVersion: Constants.expoConfig?.version ?? 'unknown',
+        osVersion: String(Platform.Version),
+      });
       const config = createPkceConfigFromEnv(deviceInfo);
-      
-      // We manually add missing pieces from the environment if they are blank (since tests might not set them)
-      if (!config.issuer) config.issuer = 'https://auth.veyviz.com/realms/veyviz';
-      if (!config.clientId) config.clientId = 'veyviz-mobile';
-      if (!config.redirectUri) config.redirectUri = 'veyviz://redirect';
-      if (!config.tenantId) config.tenantId = 'default';
+
+      if (!config.issuer || !config.clientId || !config.redirectUri || !config.tenantId) {
+        setErrorMsg('Veyviz sign-in is not configured. Contact your administrator.');
+        return;
+      }
 
       const result = await authRuntime.startLogin(config);
 
@@ -40,8 +39,8 @@ export default function LoginScreen() {
       } else {
         setErrorMsg(result.error.message);
       }
-    } catch (e: any) {
-      setErrorMsg(e.message || 'Login failed');
+    } catch (error: unknown) {
+      setErrorMsg(error instanceof Error ? error.message : 'Login failed');
     } finally {
       setLoading(false);
     }
@@ -51,14 +50,7 @@ export default function LoginScreen() {
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
       <Text style={{ marginBottom: 20 }}>Welcome to Veyviz</Text>
       {errorMsg ? <Text style={{ color: 'red', marginBottom: 10 }}>{errorMsg}</Text> : null}
-      {loading ? (
-        <ActivityIndicator size="large" />
-      ) : (
-        <Button
-          title="Login"
-          onPress={handleLogin}
-        />
-      )}
+      {loading ? <ActivityIndicator size="large" /> : <Button title="Login" onPress={handleLogin} />}
     </View>
   );
 }
