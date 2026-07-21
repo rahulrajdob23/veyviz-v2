@@ -1,30 +1,35 @@
 {
   "expo": {
-    "name": "mobile-next",
-    "slug": "mobile-next",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "name": "Veyviz Mobile",
+    "slug": "veyviz-mobile-app-v1",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/branding/app-icon.png",
     "scheme": "veyviz",
-    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "userInterfaceStyle": "dark",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/branding/splash-dark.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#0B0E11"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "ai.veyviz.mobile.v1",
+      "icon": "./assets/branding/app-icon.png"
     },
     "android": {
+      "package": "ai.veyviz.mobile.v1",
+      "icon": "./assets/branding/app-icon.png",
+      "versionCode": 57,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      },
-      "package": "com.veyviz.mobilenext"
+        "foregroundImage": "./assets/branding/adaptive-icon-light.png",
+        "backgroundColor": "#F5F7FA"
+      }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro"
     },
-    "plugins": ["expo-router", "@config-plugins/react-native-webrtc"]
+    "plugins": ["expo-router"]
   }
 }
