@@ -17,6 +17,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test src/index.contract.test.mjs"
   },
+  "dependencies": {
+    "@veyviz/contracts": "workspace:*"
+  },
   "devDependencies": {
     "typescript": "^5.6.3"
   }

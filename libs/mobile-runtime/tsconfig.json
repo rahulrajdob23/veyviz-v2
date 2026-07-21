@@ -1,11 +1,15 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "baseUrl": ".",
     "noEmit": true,
     "lib": ["ES2022", "DOM"],
     "jsx": "react-jsx",
     "moduleResolution": "Node",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "@veyviz/contracts": ["../contracts/src/index.ts"]
+    }
   },
   "include": ["src/**/*.ts"]
 }

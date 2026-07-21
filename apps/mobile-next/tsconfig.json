@@ -7,7 +7,8 @@
     "types": ["react", "react-native", "node"],
     "paths": {
       "@/*": ["./*"],
-      "@veyviz/mobile-runtime": ["../../libs/mobile-runtime/src/index.ts"]
+      "@veyviz/mobile-runtime": ["../../libs/mobile-runtime/src/index.ts"],
+      "@veyviz/contracts": ["../../libs/contracts/src/index.ts"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]

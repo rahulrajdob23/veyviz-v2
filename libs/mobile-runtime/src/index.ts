@@ -11,10 +11,7 @@ export type {
   NativePkceTrustPolicy,
 } from './mobilePkceAuthRuntime';
 
-export {
-  NativeMobileSessionRuntime,
-  createExpoSecureSessionStorage,
-} from './mobileSessionRuntime';
+export { NativeMobileSessionRuntime, createExpoSecureSessionStorage } from './mobileSessionRuntime';
 export type {
   NativeSecureStorage,
   NativeSecureStorageOptions,
@@ -33,10 +30,8 @@ export type {
   VeyvizApiPorts,
 } from './veyvizPorts';
 
-export type {
-  CanonicalPreferences,
-  CanonicalSite,
-} from './canonicalModels';
+export type { CanonicalPreferences, CanonicalSite } from './canonicalModels';
+export type { MobileDashboardResponse } from '@veyviz/contracts';
 
 export { NativeLiveGridPlaybackPool } from './nativeLiveGridPlaybackPool';
 export type {

@@ -517,6 +517,24 @@ describe('MobileExperienceService tenant-safe composition', () => {
       offline: 0,
       needsAttention: 0,
     });
+    expect(result.p0.onlineCameras).toEqual(
+      expect.objectContaining({
+        completeness: 'unavailable',
+        freshness: expect.objectContaining({ reasonCode: 'owner_unavailable' }),
+      }),
+    );
+    expect(result.p0.needsAttention).toEqual(
+      expect.objectContaining({
+        completeness: 'unavailable',
+        freshness: expect.objectContaining({ reasonCode: 'owner_unavailable' }),
+      }),
+    );
+    expect(result.p0.incidents).toEqual(
+      expect.objectContaining({
+        completeness: 'unavailable',
+        freshness: expect.objectContaining({ reasonCode: 'owner_unavailable' }),
+      }),
+    );
     expect(result.recentRecordings).toHaveLength(1);
     expect(result.ownerSnapshot).toBeNull();
     expect(result.lprSummary).toBeNull();
@@ -580,6 +598,9 @@ describe('MobileExperienceService tenant-safe composition', () => {
     const result = await service.dashboard(listRequest());
 
     expect(result.cameras).toEqual({ total: 1, online: 1, offline: 0, needsAttention: 0 });
+    expect(result.p0.onlineCameras).toEqual(expect.objectContaining({ total: 1 }));
+    expect(result.p0.needsAttention).toEqual(expect.objectContaining({ total: 0 }));
+    expect(result.p0.incidents).toEqual(expect.objectContaining({ total: 0 }));
     expect(result.quickLive).toEqual([
       expect.objectContaining({ id: 'live-a', name: 'Gate', status: 'online' }),
     ]);

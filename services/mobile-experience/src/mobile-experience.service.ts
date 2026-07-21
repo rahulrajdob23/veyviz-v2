@@ -563,7 +563,12 @@ export class MobileExperienceService {
     this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'dashboard.snapshots.read', true);
     if (scope.cameraIds.length === 0) {
-      return emptyDashboard(request.query, ['camera_scope_empty']);
+      const legacy = emptyDashboard(request.query, ['camera_scope_empty']);
+      return {
+        ...legacy,
+        contractVersion: 'mobile.v1.p0',
+        p0: p0Dashboard(legacy, request.tenantId),
+      };
     }
 
     const snapshotPromise = this.clients.send<unknown>('analytics', OWNER_COMMANDS.dashboard, {
@@ -1538,9 +1543,16 @@ function p0Object<T>(
 function p0Dashboard(legacy: Record<string, unknown>, tenantId: string) {
   const scope = asRecord(legacy.scope) ?? {};
   const cameras = asRecord(legacy.cameras) ?? {};
+  const legacySections = asRecord(legacy.sections) ?? {};
   const recentIncidents = Array.isArray(legacy.recentIncidents) ? legacy.recentIncidents : [];
   const recentRecordings = Array.isArray(legacy.recentRecordings) ? legacy.recentRecordings : [];
   const totalCameras = typeof cameras.total === 'number' ? cameras.total : undefined;
+  const onlineCameras = typeof cameras.online === 'number' ? cameras.online : undefined;
+  const needsAttention =
+    typeof cameras.needsAttention === 'number' ? cameras.needsAttention : undefined;
+  const alertsAvailable = stringField(legacySections, 'alerts') === 'available';
+  const activeIncidents =
+    alertsAvailable && typeof legacy.activeAlerts === 'number' ? legacy.activeAlerts : undefined;
   const complete = asRecord(legacy.health)?.complete === true;
   const generatedAt = new Date().toISOString();
   const section = (
@@ -1578,7 +1590,31 @@ function p0Dashboard(legacy: Record<string, unknown>, tenantId: string) {
       complete ? 'complete' : 'unavailable',
     ),
     alerts: section(recentIncidents.length ? 'partial' : 'unavailable', recentIncidents.length),
-    recordings: section(recentRecordings.length ? 'partial' : 'unavailable', recentRecordings.length),
+    recordings: section(
+      recentRecordings.length ? 'partial' : 'unavailable',
+      recentRecordings.length,
+    ),
+    onlineCameras: section(
+      complete && onlineCameras === 0 ? 'empty' : complete ? 'available' : 'unavailable',
+      0,
+      complete ? onlineCameras : undefined,
+      complete ? undefined : 'owner_unavailable',
+      complete ? 'complete' : 'unavailable',
+    ),
+    needsAttention: section(
+      complete && needsAttention === 0 ? 'empty' : complete ? 'available' : 'unavailable',
+      0,
+      complete ? needsAttention : undefined,
+      complete ? undefined : 'owner_unavailable',
+      complete ? 'complete' : 'unavailable',
+    ),
+    incidents: section(
+      activeIncidents === 0 ? 'empty' : activeIncidents !== undefined ? 'available' : 'unavailable',
+      activeIncidents === undefined ? 0 : Math.min(recentIncidents.length, activeIncidents),
+      activeIncidents,
+      activeIncidents === undefined ? 'owner_unavailable' : undefined,
+      activeIncidents === undefined ? 'unavailable' : 'complete',
+    ),
   });
 }
 
@@ -1704,7 +1740,9 @@ function p0CameraSummary(row: Record<string, unknown>, tenantId: string) {
       : 'unavailable';
   const storageHealthRaw = stringField(row, 'storageHealth');
   const storageHealth =
-    storageHealthRaw === 'healthy' || storageHealthRaw === 'warning' || storageHealthRaw === 'failed'
+    storageHealthRaw === 'healthy' ||
+    storageHealthRaw === 'warning' ||
+    storageHealthRaw === 'failed'
       ? storageHealthRaw
       : 'unknown';
   return MobileCameraSummarySchema.parse({
@@ -1716,7 +1754,8 @@ function p0CameraSummary(row: Record<string, unknown>, tenantId: string) {
         status === 'online' ? 'online' : status === 'offline' ? 'offline' : 'unknown',
       sourceAvailability:
         status === 'online' ? 'available' : status === 'offline' ? 'unavailable' : 'unknown',
-      currentPlayback: status === 'online' ? 'idle' : status === 'offline' ? 'offline' : 'unavailable',
+      currentPlayback:
+        status === 'online' ? 'idle' : status === 'offline' ? 'offline' : 'unavailable',
       healthAvailability,
       storageHealth,
       firmwareVersion: stringField(row, 'firmwareVersion', 'firmware'),

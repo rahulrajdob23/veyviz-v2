@@ -418,6 +418,10 @@ importers:
         version: 5.9.3
 
   libs/mobile-runtime:
+    dependencies:
+      '@veyviz/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       typescript:
         specifier: ^5.6.3

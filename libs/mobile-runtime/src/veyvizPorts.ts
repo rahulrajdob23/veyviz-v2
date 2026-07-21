@@ -1,3 +1,4 @@
+import { MobileDashboardResponseSchema, type MobileDashboardResponse } from '@veyviz/contracts';
 import {
   MobileApiClient,
   MobileApiResult,
@@ -11,7 +12,6 @@ import {
   CanonicalAlertAggregate,
   CanonicalAlertDetail,
   CanonicalCamera,
-  CanonicalDashboard,
   CanonicalLprVisit,
   CanonicalPin,
   CanonicalPreferences,
@@ -309,7 +309,10 @@ export type VeyvizApiPorts = {
   listSites(session: AuthSession, query?: MobileQuery): Promise<MobileApiResult<CanonicalSite[]>>;
   listZones(session: AuthSession): Promise<MobileApiResult<CanonicalZone[]>>;
   selectSite(session: AuthSession, siteId: string): Promise<MobileApiResult<CanonicalPreferences>>;
-  getDashboard(session: AuthSession, siteId?: string): Promise<MobileApiResult<CanonicalDashboard>>;
+  getDashboard(
+    session: AuthSession,
+    siteId?: string,
+  ): Promise<MobileApiResult<MobileDashboardResponse>>;
   getAnalytics(
     session: AuthSession,
     siteId: string,
@@ -586,8 +589,10 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       }),
     // The owner-provided snapshot is the bounded dashboard aggregation.
     getDashboard: (session, siteId) =>
-      clientFor(session).request<CanonicalDashboard>(
-        withQuery('/api/mobile/v1/dashboard', { siteId: clean(siteId) }),
+      mapDashboardResponse(
+        clientFor(session).request<unknown>(
+          withQuery('/api/mobile/v1/dashboard', { siteId: clean(siteId) }),
+        ),
       ),
     getAnalytics: (session, siteId, window, signal) =>
       mapAnalyticsResponse(
@@ -897,6 +902,26 @@ function createClient(options: MobileVeyvizApiOptions & { accessToken?: string }
     retryBackoffMs: options.retryBackoffMs,
     sleepImpl: options.sleepImpl,
   });
+}
+
+async function mapDashboardResponse(
+  pending: Promise<MobileApiResult<unknown>>,
+): Promise<MobileApiResult<MobileDashboardResponse>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const root = objectRecord(result.data);
+  const parsed = MobileDashboardResponseSchema.safeParse(root?.p0 ?? result.data);
+  if (parsed.success) return { ok: true, data: parsed.data, meta: result.meta };
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_DASHBOARD_CONTRACT_INVALID',
+      message: 'The Dashboard response did not match the approved mobile contract.',
+      retryable: true,
+      status: 502,
+    },
+    meta: result.meta,
+  };
 }
 
 async function mapAnalyticsResponse(

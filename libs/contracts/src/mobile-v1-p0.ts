@@ -214,6 +214,9 @@ export const MobileDashboardResponseSchema = z
     cameras: dashboardSection,
     alerts: dashboardSection,
     recordings: dashboardSection,
+    onlineCameras: dashboardSection.optional(),
+    needsAttention: dashboardSection.optional(),
+    incidents: dashboardSection.optional(),
   })
   .strict();
 const analyticsSection = z
