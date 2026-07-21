@@ -449,6 +449,9 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes('const target = requireLiveCameraTarget(dataState, identity)'));
   assert.ok(source.includes('const result = await media.startLive(target)'));
   assert.ok(source.includes('void startFullscreenLive(cameraId)'));
+  assert.ok(source.includes('onCameraPress={(camera) => input.onStartLive(camera.id)}'));
+  assert.ok(source.includes('setRecordingCameraResourceId(surface.resourceId)'));
+  assert.doesNotMatch(source, /setRecordingSearch\(surface\.cameraLabel \|\| surface\.resourceId\)/);
   assert.ok(source.includes('void openEvidenceLive(alert.cameraId as string)'));
   assert.ok(source.includes("setActiveLiveSurface({ ...surface, sessionState: 'connecting' })"));
   assert.ok(source.includes("? { ...current, sessionState: 'live' }"));

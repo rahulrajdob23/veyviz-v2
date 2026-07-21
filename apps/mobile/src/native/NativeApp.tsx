@@ -2918,7 +2918,8 @@ export function NativeApp() {
       return;
     }
     navigateToOperationalTab('Recordings');
-    setRecordingSearch(surface.cameraLabel || surface.resourceId);
+    setRecordingSearch('');
+    setRecordingCameraResourceId(surface.resourceId);
   }
 
   async function openSettings() {
@@ -4721,7 +4722,7 @@ function renderTab(input: {
       <LiveScreen
         apiBaseUrl={process.env.EXPO_PUBLIC_API_BASE_URL}
         embedded
-        onCameraPress={(camera) => input.onInspect('camera', camera.id)}
+        onCameraPress={(camera) => input.onStartLive(camera.id)}
         onRequestPreviewTicket={input.onRequestLivePreviewTicket}
         onRetryCamera={() => input.onReload()}
         onStartStreamPreview={input.onStartLiveGridPreview}
