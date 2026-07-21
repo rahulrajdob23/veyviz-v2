@@ -106,7 +106,8 @@ function applyAndroidSecurityPlugin(processEnv, initialPermissions) {
             ...config,
             modResults: {
               language: 'kt',
-              contents: 'package ai.veyviz.mobile.v1\nclass MainActivity { fun onCreate(savedInstanceState: Any?) { super.onCreate(savedInstanceState) } }',
+              contents:
+                'package ai.veyviz.mobile.v1\nclass MainActivity { fun onCreate(savedInstanceState: Any?) { super.onCreate(savedInstanceState) } }',
             },
           });
           return config;
