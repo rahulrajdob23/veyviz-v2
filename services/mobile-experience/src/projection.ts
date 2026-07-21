@@ -85,8 +85,9 @@ export function projectCamera(row: Record<string, unknown>) {
 
 export function projectAlert(row: Record<string, unknown>) {
   const acknowledgement = asRecord(row.acknowledgement);
+  const id = stringField(row, 'id', '_id', 'alertId');
   return projectedAlertSchema.parse({
-    id: stringField(row, 'id', '_id', 'alertId'),
+    id,
     title: stringField(row, 'title', 'name', 'type', 'typeKey'),
     severity: (stringField(row, 'severity', 'level') ?? 'unknown').toLowerCase(),
     status: (stringField(row, 'status', 'state') ?? 'open').toLowerCase(),
@@ -103,19 +104,25 @@ export function projectAlert(row: Record<string, unknown>) {
         : undefined),
     hasPreview: Boolean(row.snapshotUrl || row.previewObjectRef),
     hasClip: Boolean(row.alertRecordingUrl || row.clipObjectRef),
+    snapshotUrl: (row.snapshotUrl || row.previewObjectRef) ? `/api/mobile/v1/alerts/${encodeURIComponent(id || '')}/preview` : undefined,
+    alertRecordingUrl: (row.alertRecordingUrl || row.clipObjectRef) ? `/api/mobile/v1/alerts/${encodeURIComponent(id || '')}/clip` : undefined,
   });
 }
 
 export function projectRecording(row: Record<string, unknown>) {
+  const id = stringField(row, 'id', '_id', 'recordingId');
+  const proxyUrl = id ? `/api/mobile/v1/recordings/${encodeURIComponent(id)}/clip` : undefined;
   return projectedRecordingSchema.parse({
-    id: stringField(row, 'id', '_id', 'recordingId'),
+    id,
     cameraId: stringField(row, 'cameraId'),
     cameraName: stringField(row, 'cameraName'),
     startedAt: stringField(row, 'startedAt', 'startTime', 'createdAt'),
     endedAt: stringField(row, 'endedAt', 'endTime'),
     durationSeconds: numberField(row, 'durationSeconds', 'duration'),
     status: stringField(row, 'status'),
-    hasClip: Boolean(row.objectRef || row.storageRef || row.clipObjectRef),
+    hasClip: Boolean(row.objectRef || row.storageRef || row.clipObjectRef || row.signedUrl || row.publicUrl),
+    signedUrl: (row.signedUrl || row.publicUrl) ? proxyUrl : undefined,
+    publicUrl: (row.signedUrl || row.publicUrl) ? proxyUrl : undefined,
   });
 }
 

@@ -922,7 +922,7 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
   return { cameras: data.items, ...rest };
 }
 
-export function useWatchlist() {
+export function useWatchlist(options?: { personId?: string | null }) {
   const accessToken = useAccessToken();
   type ApiWatchlistResponse = {
     data?: WatchlistPerson[];
@@ -940,8 +940,11 @@ export function useWatchlist() {
   };
 
   const request = React.useCallback(async (): Promise<WatchlistPayload> => {
+    const url = options?.personId 
+      ? `/api/watchlist?personId=${encodeURIComponent(options.personId)}`
+      : '/api/watchlist';
     const payload = await fetchJson<ApiWatchlistResponse>(
-      resolveApiUrl('/api/watchlist'),
+      resolveApiUrl(url),
       { cache: 'no-store' },
       accessToken,
     );
@@ -952,7 +955,7 @@ export function useWatchlist() {
       whatsapp: normalizeArray<WhatsappSubscriber>(payload.whatsapp),
       summary: payload.summary,
     };
-  }, [accessToken]);
+  }, [accessToken, options?.personId]);
 
   const fallback: WatchlistPayload = { items: [], matches: [], whatsapp: [], summary: undefined };
 

@@ -524,7 +524,15 @@ export default function WatchlistPersonEditorSheet({
                   </div>
                 </div>
               ) : (
-                <p className="text-muted-foreground text-sm">{t('personPolicy.globalFallback')}</p>
+                <div className="rounded-lg border bg-muted/30 p-4 text-center space-y-2">
+                  <Badge variant="secondary" className="mb-1">{/* i18n-check-ignore */}Inheriting Global Policy</Badge>
+                  <p className="text-muted-foreground text-sm">
+                    {t('personPolicy.globalFallback')}
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    {/* i18n-check-ignore */}This person will use the workspace default alert configuration. Toggle the switch above to override it.
+                  </p>
+                </div>
               )}
             </div>
           </div>

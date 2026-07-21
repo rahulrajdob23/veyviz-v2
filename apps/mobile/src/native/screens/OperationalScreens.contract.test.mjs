@@ -95,7 +95,7 @@ test('dashboard and operational counts describe complete active scope', async ()
   assert.match(dashboard, /VIEW ALL \(\{props\.feedCount\}\)/);
   assert.match(
     dashboard,
-    /dashboardCountPresentation\(\{ total: props\.feedCount, returned: props\.feedReturnedCount/,
+    /dashboardCountPresentation\(\{\s*total: props\.feedCount,\s*returned: props\.feedReturnedCount/,
   );
   assert.match(dashboard, /feedCounts\.label\.toUpperCase\(\)/);
   assert.match(dashboard, /incidentCounts\.label\.toUpperCase\(\)/);

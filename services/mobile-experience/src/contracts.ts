@@ -319,6 +319,8 @@ export const projectedAlertSchema = z
     acknowledgedAt: optionalBoundedString,
     hasPreview: z.boolean(),
     hasClip: z.boolean(),
+    snapshotUrl: optionalBoundedString,
+    alertRecordingUrl: optionalBoundedString,
   })
   .strict();
 export const projectedRecordingSchema = z
@@ -331,6 +333,8 @@ export const projectedRecordingSchema = z
     durationSeconds: z.number().finite().nonnegative().optional(),
     status: optionalBoundedString,
     hasClip: z.boolean(),
+    signedUrl: optionalBoundedString,
+    publicUrl: optionalBoundedString,
   })
   .strict();
 

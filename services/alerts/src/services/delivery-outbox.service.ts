@@ -817,17 +817,21 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       providerMessageId: record.providerMessageId,
       providerAcceptanceState: record.providerAcceptanceState,
       contractVersion: 'delivery.v2',
-      state:
-        record.deliveryState ??
-        (record.status === 'sent'
-          ? 'accepted'
-          : record.status === 'retry_scheduled'
-            ? 'retrying'
-            : record.status === 'retry_dead'
-              ? 'failed'
-              : record.status === 'sending'
-                ? 'submitted'
-                : record.status),
+      state: record.dryRun
+        ? 'test mode'
+        : record.lastProviderStatus === 'delivered'
+          ? 'delivered'
+          : record.lastProviderStatus === 'read'
+            ? 'read'
+            : record.status === 'sent'
+              ? 'submitted'
+              : record.status === 'retry_scheduled'
+                ? 'retrying'
+                : record.status === 'retry_dead'
+                  ? 'failed'
+                  : record.status === 'sending'
+                    ? 'queued'
+                    : record.status,
       dryRun: Boolean(record.dryRun),
       attemptCount: record.attemptCount,
       maxAttempts: record.maxAttempts,

@@ -157,4 +157,14 @@ export class AlertsDomainController {
   ) {
     return this.alertsService.resendNotificationDeliveries(payload);
   }
+
+  @MessagePattern({ cmd: 'alerts.outbox.health' })
+  outboxHealth(@Payload() payload: AlertsControllerPayload<'outboxHealth'>) {
+    return this.alertsService.outboxHealth(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.outbox.failed' })
+  outboxFailed(@Payload() payload: AlertsControllerPayload<'outboxFailed'>) {
+    return this.alertsService.outboxFailed(payload);
+  }
 }

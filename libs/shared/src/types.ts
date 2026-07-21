@@ -101,6 +101,10 @@ export type AlertListItem = {
   alertRecordingObjectKey?: string;
   watchlistPersonId?: string;
   payload: Record<string, unknown>;
+  deliveryTruth?: {
+    state?: 'queued' | 'retrying' | 'test_mode' | 'submitted' | 'accepted' | 'delivered' | 'read' | 'failed' | 'indeterminate';
+    dryRun?: boolean;
+  };
 };
 
 export type AgentStatus = 'online' | 'offline' | 'error';
@@ -233,6 +237,7 @@ export type WatchlistPerson = {
   photoCount: number;
   attachments?: WatchlistAttachment[];
   alertPolicy?: WatchlistPersonAlertPolicy;
+  matchCount?: number;
 };
 
 export type WatchlistMatch = {

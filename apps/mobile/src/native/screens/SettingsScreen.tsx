@@ -387,7 +387,9 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
             onValueChange={(value) => update('criticalAlerts', value)}
           />
         </ScreenCard>
-      ) : null}
+      ) : (
+        <CapabilityNotice message="Notification category controls are unavailable. In-app notification history remains complete and is not hidden by a device-only preference." />
+      )}
       {props.notificationCategoryControlsAvailable ? (
         <>
           <ScreenCard>
@@ -429,7 +431,9 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
             />
           </ScreenCard>
         </View>
-      ) : null}
+      ) : (
+        <CapabilityNotice message="Background notifications are unavailable in this build. No push registrations are made from this device." />
+      )}
     </>
   );
 }

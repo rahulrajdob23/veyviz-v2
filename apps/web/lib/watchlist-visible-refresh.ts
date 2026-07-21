@@ -8,7 +8,7 @@ export type WatchlistRefreshEnvironment<TTimer> = {
 };
 
 export function startWatchlistVisibleRefresh<TTimer>(options: {
-  refresh: () => Promise<unknown>;
+  refresh: () => void | Promise<unknown>;
   environment: WatchlistRefreshEnvironment<TTimer>;
   intervalMs?: number;
 }) {

@@ -150,9 +150,11 @@ export class RecordingsService {
       sort: { tStart: -1 },
     });
 
-    const data = pageResult.data.map((record) =>
-      this.toListItem(record as RecordingEntity & { _id?: Types.ObjectId }),
-    );
+    const data = pageResult.data
+      .filter((record) => (record as any).id || (record as any)._id)
+      .map((record) =>
+        this.toListItem(record as RecordingEntity & { _id?: Types.ObjectId }),
+      );
 
     return {
       data,

@@ -38,6 +38,11 @@ function loadTypeScriptModule(
       if (specifier === 'expo-auth-session') {
         return { generateHexStringAsync: async () => 'a'.repeat(64) };
       }
+      if (specifier === 'expo-crypto') {
+        return {
+          getRandomBytesAsync: async (size) => new Uint8Array(size).fill(0xaa),
+        };
+      }
       return nodeRequire(specifier);
     }
 

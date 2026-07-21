@@ -99,6 +99,7 @@ type DisplayAlert = AlertListItem & {
   alertRecordingBucket?: string;
   alertRecordingObjectKey?: string;
   alertRecordingUrl?: string;
+  deliveryTruth?: CustomerDeliveryTruth;
   source: 'live' | 'history';
   tsValue: number;
   isCameraRegistered: boolean;
@@ -517,6 +518,11 @@ function MobileAlertCard({
             <Badge variant="outline">{locationParts.join(' · ')}</Badge>
           ) : null}
           {alert.source === 'live' ? <Badge variant="outline">Live</Badge> : null}
+          {alert.deliveryTruth ? (
+            <Badge variant="secondary" className="border-indigo-500/30 text-indigo-400">
+              {formatCustomerDeliveryTruth(alert.deliveryTruth)}
+            </Badge>
+          ) : null}
           <AlertTagChips tags={alert.alertTags} />
         </div>
       </div>
@@ -1682,10 +1688,15 @@ export default function AlertsPage() {
                           </span>
                           {/* Summary — hidden on mobile */}
                           <span
-                            className="text-muted-foreground hidden truncate md:block"
+                            className="text-muted-foreground hidden flex-col justify-center min-w-0 md:flex"
                             title={alert.payloadShort || undefined}
                           >
-                            {alert.payloadShort || alert.typeLabel}
+                            <span className="truncate">{alert.payloadShort || alert.typeLabel}</span>
+                            {alert.deliveryTruth && (
+                              <Badge variant="secondary" className="border-indigo-500/30 text-indigo-400 mt-0.5 w-fit text-[10px]">
+                                {formatCustomerDeliveryTruth(alert.deliveryTruth)}
+                              </Badge>
+                            )}
                           </span>
                         </button>
                       );

@@ -1,0 +1,38 @@
+{
+  "name": "@veyviz/mobile-next",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "expo": "~54.0.35",
+    "expo-auth-session": "~7.0.11",
+    "expo-constants": "~18.0.7",
+    "expo-linking": "~8.0.8",
+    "expo-router": "~5.0.3",
+    "expo-secure-store": "~15.0.8",
+    "expo-status-bar": "~3.0.4",
+    "expo-system-ui": "~6.0.9",
+    "expo-web-browser": "~15.0.11",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-screens": "~4.26.2",
+    "react-native-web": "^0.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "@types/react": "~19.1.10",
+    "babel-preset-expo": "~54.0.10",
+    "typescript": "^5.6.3"
+  }
+}

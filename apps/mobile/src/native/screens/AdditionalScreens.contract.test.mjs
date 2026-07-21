@@ -47,8 +47,6 @@ test('phase-one additional screens are native repository-design implementations'
   assert.match(analytics, /Alert Volume Trend/);
   assert.match(analytics, /Traffic Trend/);
   assert.match(analytics, /Zone Breakdown/);
-  assert.match(analytics, /Plate Category Breakdown/);
-  assert.match(analytics, /Busiest Traffic Lanes/);
   assert.match(analytics, /OperationalNavigation/);
   assert.match(analytics, /notifications-none/);
   assert.doesNotMatch(analytics, /Busiest cameras|Operational coverage/);

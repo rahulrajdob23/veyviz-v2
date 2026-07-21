@@ -413,7 +413,8 @@ export default function WatchlistWorkspace() {
   const { toast } = useToast();
   const compactContextSurface = useCompactContextSurface();
   const { access, loading: accessLoading } = useEffectiveAccess();
-  const { people, matches, summary, loading, error, refetch } = useWatchlist();
+  const [selectedPersonId, setSelectedPersonId] = React.useState<string | null>(null);
+  const { people, matches, summary, loading, error, refetch } = useWatchlist({ personId: selectedPersonId });
   const watchlistReadable = hasAccess(access, WATCHLIST_READ_ACCESS);
   const canManageWatchlist =
     menuConfig.forensicsFeatures.watchlistManagement &&
@@ -433,7 +434,6 @@ export default function WatchlistWorkspace() {
     [access, menuConfig],
   );
 
-  const [selectedPersonId, setSelectedPersonId] = React.useState<string | null>(null);
   const [personContextId, setPersonContextId] = React.useState<string | null>(null);
   const [matchContextId, setMatchContextId] = React.useState<string | null>(null);
   const [policyOpen, setPolicyOpen] = React.useState(false);
@@ -450,6 +450,9 @@ export default function WatchlistWorkspace() {
   const [policyTags, setPolicyTags] = React.useState('');
   const [policyWhatsapp, setPolicyWhatsapp] = React.useState('');
   const [policyEmail, setPolicyEmail] = React.useState('');
+  const [policyThresholdLow, setPolicyThresholdLow] = React.useState('');
+  const [policyThresholdMedium, setPolicyThresholdMedium] = React.useState('');
+  const [policyThresholdHigh, setPolicyThresholdHigh] = React.useState('');
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [editorMode, setEditorMode] = React.useState<'create' | 'edit'>('create');
   const [editorSaving, setEditorSaving] = React.useState(false);
@@ -522,6 +525,9 @@ export default function WatchlistWorkspace() {
         setPolicyTags(joinCommaList(policy.alertTags));
         setPolicyWhatsapp(joinCommaList(policy.notifications?.whatsapp));
         setPolicyEmail(joinCommaList(policy.notifications?.email));
+        setPolicyThresholdLow(policy.thresholds?.low?.toString() ?? '');
+        setPolicyThresholdMedium(policy.thresholds?.medium?.toString() ?? '');
+        setPolicyThresholdHigh(policy.thresholds?.high?.toString() ?? '');
       } catch (fetchError) {
         if (!cancelled) {
           console.warn('Watchlist alert policy load failed', fetchError);
@@ -549,13 +555,7 @@ export default function WatchlistWorkspace() {
     () => new Map(recentMatches.map((match) => [match.id, match] as const)),
     [recentMatches],
   );
-  const matchCounts = React.useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const match of matches) {
-      counts.set(match.personId, (counts.get(match.personId) ?? 0) + 1);
-    }
-    return counts;
-  }, [matches]);
+
   const latestMatchByPerson = React.useMemo(() => {
     const latest = new Map<string, WatchlistMatch>();
     for (const match of recentMatches) {
@@ -761,6 +761,11 @@ export default function WatchlistWorkspace() {
             whatsapp: splitCommaList(policyWhatsapp),
             email: splitCommaList(policyEmail),
           },
+          thresholds: {
+            low: policyThresholdLow ? Number(policyThresholdLow) : undefined,
+            medium: policyThresholdMedium ? Number(policyThresholdMedium) : undefined,
+            high: policyThresholdHigh ? Number(policyThresholdHigh) : undefined,
+          },
         }),
       });
       toast({
@@ -931,7 +936,7 @@ export default function WatchlistWorkspace() {
                     <div className="text-muted-foreground text-sm">
                       {formatTimestamp(person.lastSeenAt)}
                       <span className="block text-xs">
-                        {matchCountLabel(matchCounts.get(person.id) ?? 0)}
+                        {matchCountLabel(person.matchCount ?? 0)}
                       </span>
                     </div>
                     <span
@@ -1189,6 +1194,53 @@ export default function WatchlistWorkspace() {
                   placeholder={t('policy.alertTagsPlaceholder')}
                   disabled={!canConfigureAlerting || policyLoading || policySaving}
                 />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label>{/* i18n-check-ignore */}Severity thresholds (optional override)</Label>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="watchlist-policy-threshold-low" className="text-xs">{/* i18n-check-ignore */}Low</Label>
+                    <Input
+                      id="watchlist-policy-threshold-low"
+                      type="number"
+                      step="0.01"
+                      min="0.1"
+                      max="0.99"
+                      value={policyThresholdLow}
+                      onChange={(event) => setPolicyThresholdLow(event.target.value)}
+                      placeholder="e.g. 0.70" /* i18n-check-ignore */
+                      disabled={!canConfigureAlerting || policyLoading || policySaving}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="watchlist-policy-threshold-medium" className="text-xs">{/* i18n-check-ignore */}Medium</Label>
+                    <Input
+                      id="watchlist-policy-threshold-medium"
+                      type="number"
+                      step="0.01"
+                      min="0.1"
+                      max="0.99"
+                      value={policyThresholdMedium}
+                      onChange={(event) => setPolicyThresholdMedium(event.target.value)}
+                      placeholder="e.g. 0.80" /* i18n-check-ignore */
+                      disabled={!canConfigureAlerting || policyLoading || policySaving}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="watchlist-policy-threshold-high" className="text-xs">{/* i18n-check-ignore */}High</Label>
+                    <Input
+                      id="watchlist-policy-threshold-high"
+                      type="number"
+                      step="0.01"
+                      min="0.1"
+                      max="0.99"
+                      value={policyThresholdHigh}
+                      onChange={(event) => setPolicyThresholdHigh(event.target.value)}
+                      placeholder="e.g. 0.90" /* i18n-check-ignore */
+                      disabled={!canConfigureAlerting || policyLoading || policySaving}
+                    />
+                  </div>
+                </div>
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <AlertScopePicker
