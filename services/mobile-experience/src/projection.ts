@@ -67,13 +67,15 @@ export function projectCamera(row: Record<string, unknown>) {
     stringField(row, 'status', 'state') ??
     'unknown'
   ).toLowerCase();
-  const status = rawStatus.includes('offline')
-    ? 'offline'
-    : rawStatus.includes('online') || rawStatus.includes('healthy')
-      ? 'online'
-      : 'degraded';
+  const status =
+    rawStatus.includes('offline') ? 'offline'
+    : rawStatus.includes('online') || rawStatus.includes('healthy') ? 'online'
+    : rawStatus.includes('degraded') || rawStatus.includes('warning') ? 'degraded'
+    : 'unknown';
   return projectedCameraSchema.parse({
-    id: stringField(row, 'id', '_id', 'cameraId', 'registryId'),
+    // `cameraId` is an edge-local short identifier. It must never be promoted to
+    // the canonical camera resource identity expected by Mobile contracts.
+    id: stringField(row, 'id', '_id', 'registryId'),
     name: stringField(row, 'name', 'displayName', 'label'),
     siteId: stringField(row, 'siteId', 'site'),
     floorId: stringField(row, 'floorId'),

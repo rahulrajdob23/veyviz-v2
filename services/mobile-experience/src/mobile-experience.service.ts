@@ -1227,12 +1227,9 @@ function withAlertCamera(row: Record<string, unknown>, cameraRows: Record<string
     ...row,
     cameraResourceId,
     cameraName:
-      stringField(row, 'cameraName') ??
-      stringField(camera, 'name', 'displayName', 'label') ??
-      'Camera',
+      stringField(row, 'cameraName') ?? stringField(camera, 'name', 'displayName', 'label'),
     siteId: stringField(row, 'siteId') ?? stringField(camera, 'siteId', 'site'),
-    siteName:
-      stringField(row, 'siteName') ?? stringField(camera, 'siteName', 'siteLabel') ?? 'Site',
+    siteName: stringField(row, 'siteName') ?? stringField(camera, 'siteName', 'siteLabel'),
     floorName: stringField(row, 'floorName') ?? stringField(camera, 'floorName', 'floorLabel'),
     zoneName: stringField(row, 'zoneName') ?? stringField(camera, 'zoneName', 'zoneLabel'),
   };
@@ -1545,6 +1542,7 @@ function p0Dashboard(legacy: Record<string, unknown>, tenantId: string) {
   const recentRecordings = Array.isArray(legacy.recentRecordings) ? legacy.recentRecordings : [];
   const totalCameras = typeof cameras.total === 'number' ? cameras.total : undefined;
   const complete = asRecord(legacy.health)?.complete === true;
+  const generatedAt = new Date().toISOString();
   const section = (
     availability:
       | 'available'
@@ -1557,24 +1555,30 @@ function p0Dashboard(legacy: Record<string, unknown>, tenantId: string) {
     returned: number,
     total?: number,
     reasonCode?: string,
+    completeness: 'complete' | 'partial' | 'unavailable' = total === undefined
+      ? 'partial'
+      : 'complete',
   ) => ({
     availability,
+    completeness,
     returned,
     displayed: returned,
     ...(total !== undefined ? { total } : {}),
-    freshness: p0Freshness(reasonCode ? 'unavailable' : 'complete', reasonCode),
+    freshness: p0Freshness(completeness, reasonCode, generatedAt),
   });
   return MobileDashboardResponseSchema.parse({
     contractVersion: 'mobile.v1.p0',
+    generatedAt,
     scope: { tenantId, siteId: stringField(scope, 'siteId') },
     cameras: section(
       complete ? (totalCameras === 0 ? 'empty' : 'available') : 'unavailable',
       totalCameras ?? 0,
       totalCameras,
       complete ? undefined : 'owner_unavailable',
+      complete ? 'complete' : 'unavailable',
     ),
-    alerts: section(recentIncidents.length ? 'available' : 'empty', recentIncidents.length),
-    recordings: section(recentRecordings.length ? 'available' : 'empty', recentRecordings.length),
+    alerts: section(recentIncidents.length ? 'partial' : 'unavailable', recentIncidents.length),
+    recordings: section(recentRecordings.length ? 'partial' : 'unavailable', recentRecordings.length),
   });
 }
 
@@ -1631,9 +1635,13 @@ function p0Analytics(legacy: {
     sections,
   });
 }
-function p0Freshness(completeness: 'complete' | 'partial' | 'unavailable', reasonCode?: string) {
+function p0Freshness(
+  completeness: 'complete' | 'partial' | 'unavailable',
+  reasonCode?: string,
+  generatedAt = new Date().toISOString(),
+) {
   return {
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     completeness,
     ...(reasonCode ? { reasonCode } : {}),
   };
@@ -1642,9 +1650,11 @@ function p0Freshness(completeness: 'complete' | 'partial' | 'unavailable', reaso
 function p0Identity(row: Record<string, unknown>) {
   const resourceId = stringField(row, 'resourceId', 'id');
   if (!resourceId) throw invalidP0OwnerContract();
+  const cameraId = stringField(row, 'cameraId');
+  if (cameraId === resourceId) throw invalidP0OwnerContract();
   return {
     resourceId,
-    cameraId: stringField(row, 'cameraId', 'id'),
+    cameraId,
     siteId: stringField(row, 'siteId'),
     zoneId: stringField(row, 'zoneId'),
     agentId: stringField(row, 'agentId', 'floorId'),
@@ -1652,44 +1662,66 @@ function p0Identity(row: Record<string, unknown>) {
 }
 
 function p0Location(row: Record<string, unknown>) {
+  const cameraName = stringField(row, 'cameraName', 'name');
+  if (!cameraName) throw invalidP0OwnerContract();
   return {
-    cameraName: stringField(row, 'cameraName', 'name') ?? 'Unnamed camera',
-    siteName: stringField(row, 'siteName') ?? 'Location unavailable',
+    cameraName,
+    siteName: stringField(row, 'siteName'),
     floorName: stringField(row, 'floorName'),
     zoneName: stringField(row, 'zoneName'),
   };
 }
 
-function p0Capabilities(status: string) {
-  const live = status === 'online';
+function p0Capabilities(row: Record<string, unknown>, status: string) {
+  const source = asRecord(row.capabilities) ?? {};
+  const capability = (name: string, safeDefault = false) =>
+    typeof source[name] === 'boolean' ? source[name] === true : safeDefault;
+  const live = capability('live', status === 'online');
   return {
     live,
-    qualitySelection: live,
-    snapshot: false,
-    recordings: true,
-    audio: false,
-    diagnostics: false,
-    reboot: false,
+    qualitySelection: capability('qualitySelection', live),
+    snapshot: capability('snapshot'),
+    recordings: capability('recordings'),
+    audio: capability('audio'),
+    diagnostics: capability('diagnostics'),
+    reboot: capability('reboot'),
   };
 }
 
 function p0CameraSummary(row: Record<string, unknown>, tenantId: string) {
   if (stringField(row, 'tenantId') && stringField(row, 'tenantId') !== tenantId)
     throw invalidP0OwnerContract();
-  const status = stringField(row, 'status') ?? 'degraded';
+  const status = stringField(row, 'status') ?? 'unknown';
+  const registrationStatusRaw = stringField(row, 'registrationStatus');
+  const registrationStatus =
+    registrationStatusRaw === 'registered' || registrationStatusRaw === 'unregistered'
+      ? registrationStatusRaw
+      : 'unknown';
+  const healthAvailabilityRaw = stringField(row, 'healthAvailability');
+  const healthAvailability =
+    healthAvailabilityRaw === 'available' || healthAvailabilityRaw === 'partial'
+      ? healthAvailabilityRaw
+      : 'unavailable';
+  const storageHealthRaw = stringField(row, 'storageHealth');
+  const storageHealth =
+    storageHealthRaw === 'healthy' || storageHealthRaw === 'warning' || storageHealthRaw === 'failed'
+      ? storageHealthRaw
+      : 'unknown';
   return MobileCameraSummarySchema.parse({
     identity: p0Identity(row),
     location: p0Location(row),
     state: {
-      registration: 'registered',
+      registrationStatus,
       agentConnection:
-        status === 'online' ? 'connected' : status === 'offline' ? 'disconnected' : 'unknown',
+        status === 'online' ? 'online' : status === 'offline' ? 'offline' : 'unknown',
       sourceAvailability:
         status === 'online' ? 'available' : status === 'offline' ? 'unavailable' : 'unknown',
-      playback: status === 'online' ? 'idle' : status === 'offline' ? 'offline' : 'unavailable',
-      diagnosticsAvailability: 'unsupported',
+      currentPlayback: status === 'online' ? 'idle' : status === 'offline' ? 'offline' : 'unavailable',
+      healthAvailability,
+      storageHealth,
+      firmwareVersion: stringField(row, 'firmwareVersion', 'firmware'),
     },
-    capabilities: p0Capabilities(status),
+    capabilities: p0Capabilities(row, status),
     freshness: p0Freshness('complete'),
   });
 }
@@ -1731,6 +1763,7 @@ function p0AlertListItem(row: Record<string, unknown>, tenantId: string) {
     category: humanizeAlertLabel(category),
     occurredAt,
     evidence: {
+      state: row.hasPreview || row.hasClip ? 'available' : 'missing',
       availability: row.hasPreview || row.hasClip ? 'available' : 'empty',
       hasStill: row.hasPreview === true,
       hasClip: row.hasClip === true,
@@ -1790,7 +1823,7 @@ function p0RecordingDetail(row: Record<string, unknown>, tenantId: string, recor
       : {}),
     relationship: {
       cameraResourceId: summary.camera.resourceId,
-      relation: stringField(row, 'alertId') ? 'direct' : 'camera_time_window',
+      relation: stringField(row, 'alertId') ? 'alert_evidence' : 'none',
       alertId: stringField(row, 'alertId'),
     },
   });

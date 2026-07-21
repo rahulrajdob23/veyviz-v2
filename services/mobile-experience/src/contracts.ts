@@ -300,7 +300,7 @@ export const projectedCameraSchema = z
     siteId: optionalBoundedString,
     floorId: optionalBoundedString,
     zoneId: optionalBoundedString,
-    status: z.enum(['online', 'offline', 'degraded']),
+    status: z.enum(['online', 'offline', 'degraded', 'unknown']),
     updatedAt: optionalBoundedString,
   })
   .strict();

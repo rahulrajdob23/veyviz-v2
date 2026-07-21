@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   MobileAvailabilitySchema,
+  MobileAlertEvidenceStateSchema,
   MobileCameraDetailSchema,
   MobileDashboardResponseSchema,
   MobileAlertDetailSchema,
+  MobileDeliveryStateSchema,
+  MobileIdentitySchema,
   MobileRecordingDetailSchema,
+  MobileRecordingRelationshipSchema,
   MobileAnalyticsResponseSchema,
 } from '../dist/mobile-v1-p0.js';
 const at = '2026-07-20T10:00:00.000Z';
@@ -26,11 +30,12 @@ const capabilities = {
   reboot: false,
 };
 const state = {
-  registration: 'registered',
-  agentConnection: 'connected',
+  registrationStatus: 'registered',
+  agentConnection: 'online',
   sourceAvailability: 'available',
-  playback: 'playing',
-  diagnosticsAvailability: 'unsupported',
+  currentPlayback: 'playing',
+  healthAvailability: 'available',
+  storageHealth: 'healthy',
 };
 const camera = {
   identity,
@@ -42,6 +47,7 @@ const camera = {
 };
 const section = (availability, completeness, reasonCode) => ({
   availability,
+  completeness,
   returned: 0,
   displayed: 0,
   freshness: freshness(completeness, reasonCode),
@@ -51,6 +57,7 @@ test('complete P0 fixtures preserve canonical identity and human labels', () => 
   assert.equal(MobileCameraDetailSchema.parse(camera).identity.resourceId, 'cam-resource-1');
   const dashboard = {
     contractVersion: 'mobile.v1.p0',
+    generatedAt: at,
     scope: { tenantId: 'kgf-studio', siteId: 'site-1' },
     cameras: { ...section('available', 'complete'), total: 1, returned: 1, displayed: 1 },
     alerts: { ...section('empty', 'complete'), total: 0 },
@@ -98,6 +105,7 @@ test('alert and recording media accept only private Mobile proxy paths', () => {
     category: 'person',
     occurredAt: at,
     evidence: {
+      state: 'available',
       availability: 'available',
       hasStill: true,
       hasClip: false,
@@ -123,11 +131,49 @@ test('alert and recording media accept only private Mobile proxy paths', () => {
   };
   assert.equal(MobileRecordingDetailSchema.parse(recording).relationship.relation, 'direct');
 });
+test('unknown camera state stays unknown without firmware or diagnostics changing playback', () => {
+  const parsed = MobileCameraDetailSchema.parse({
+    ...camera,
+    state: {
+      registrationStatus: 'unknown',
+      agentConnection: 'unknown',
+      sourceAvailability: 'unknown',
+      currentPlayback: 'idle',
+      healthAvailability: 'unavailable',
+      storageHealth: 'unknown',
+    },
+  });
+  assert.equal(parsed.state.agentConnection, 'unknown');
+  assert.equal(parsed.state.currentPlayback, 'idle');
+  assert.equal(parsed.state.firmwareVersion, undefined);
+});
+
+test('dashboard distinguishes authoritative zero from a partial unknown total', () => {
+  const completeZero = {
+    contractVersion: 'mobile.v1.p0', generatedAt: at, scope: { tenantId: 'kgf-studio' },
+    cameras: { ...section('empty', 'complete'), total: 0 },
+    alerts: { ...section('empty', 'complete'), total: 0 },
+    recordings: { ...section('empty', 'complete'), total: 0 },
+  };
+  assert.equal(MobileDashboardResponseSchema.parse(completeZero).cameras.total, 0);
+  const partial = { ...completeZero, cameras: section('partial', 'partial', 'owner_page_incomplete') };
+  assert.equal(MobileDashboardResponseSchema.parse(partial).cameras.total, undefined);
+  assert.throws(() => MobileDashboardResponseSchema.parse({ ...completeZero, cameras: section('empty', 'complete') }));
+});
+
+test('identity, evidence, relationship, and delivery truth enums are strict', () => {
+  assert.throws(() => MobileIdentitySchema.parse({ resourceId: 'cam-1', cameraId: 'cam-1' }));
+  assert.equal(MobileAlertEvidenceStateSchema.parse('processing'), 'processing');
+  assert.equal(MobileRecordingRelationshipSchema.parse({ cameraResourceId: 'cam-r', relation: 'none' }).relation, 'none');
+  assert.equal(MobileDeliveryStateSchema.parse('test_only'), 'test_only');
+  assert.throws(() => MobileDeliveryStateSchema.parse('sent'));
+});
 
 test('strict schemas reject unknown fields, invalid counters, and missing tenant', () => {
   assert.throws(() => MobileCameraDetailSchema.parse({ ...camera, rawRtspUrl: 'rtsp://private' }));
   const invalid = {
     contractVersion: 'mobile.v1.p0',
+    generatedAt: at,
     scope: { tenantId: 'kgf-studio' },
     cameras: { ...section('available', 'complete'), total: 1, returned: 1, displayed: 2 },
     alerts: section('empty', 'complete'),

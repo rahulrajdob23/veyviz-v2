@@ -32,11 +32,20 @@ export const MobileIdentitySchema = z
     siteId: id.optional(),
     zoneId: id.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((value, context) => {
+    if (value.cameraId !== undefined && value.cameraId === value.resourceId) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'cameraId must remain distinct from canonical resourceId',
+        path: ['cameraId'],
+      });
+    }
+  });
 export const MobileDisplayLocationSchema = z
   .object({
     cameraName: label,
-    siteName: label,
+    siteName: label.optional(),
     floorName: label.optional(),
     zoneName: label.optional(),
   })
@@ -54,12 +63,12 @@ export const MobileCapabilitiesSchema = z
     lprExport: z.boolean().optional(),
   })
   .strict();
-const cameraState = z
+export const MobileCameraStateSchema = z
   .object({
-    registration: z.enum(['registered', 'unregistered', 'unknown']),
-    agentConnection: z.enum(['connected', 'disconnected', 'unknown']),
+    registrationStatus: z.enum(['registered', 'unregistered', 'unknown']),
+    agentConnection: z.enum(['online', 'offline', 'unknown']),
     sourceAvailability: z.enum(['available', 'unavailable', 'unknown']),
-    playback: z.enum([
+    currentPlayback: z.enum([
       'idle',
       'requesting',
       'connecting',
@@ -69,16 +78,16 @@ const cameraState = z
       'offline',
       'unavailable',
     ]),
-    diagnosticsAvailability: MobileAvailabilitySchema,
-    storageHealth: z.enum(['healthy', 'degraded', 'unavailable']).optional(),
-    firmware: label.optional(),
+    healthAvailability: z.enum(['available', 'partial', 'unavailable']),
+    storageHealth: z.enum(['healthy', 'warning', 'failed', 'unknown']),
+    firmwareVersion: label.optional(),
   })
   .strict();
 export const MobileCameraSummarySchema = z
   .object({
     identity: MobileIdentitySchema,
     location: MobileDisplayLocationSchema,
-    state: cameraState,
+    state: MobileCameraStateSchema,
     capabilities: MobileCapabilitiesSchema,
     freshness: MobileFreshnessSchema,
   })
@@ -97,8 +106,17 @@ export const MobileLiveTargetSchema = z
     reasonCode: reason.optional(),
   })
   .strict();
+export const MobileAlertEvidenceStateSchema = z.enum([
+  'available',
+  'processing',
+  'missing',
+  'expired',
+  'denied',
+  'unavailable',
+]);
 export const MobileAlertEvidenceSchema = z
   .object({
+    state: MobileAlertEvidenceStateSchema,
     availability: MobileAvailabilitySchema,
     hasStill: z.boolean(),
     hasClip: z.boolean(),
@@ -128,9 +146,20 @@ export const MobileRecordingRelationshipSchema = z
   .object({
     cameraResourceId: id,
     alertId: id.optional(),
-    relation: z.enum(['direct', 'camera_time_window']),
+    relation: z.enum(['direct', 'alert_evidence', 'camera_time_window', 'none']),
   })
   .strict();
+export const MobileDeliveryStateSchema = z.enum([
+  'test_only',
+  'queued',
+  'sending',
+  'submitted',
+  'delivered',
+  'read',
+  'retrying',
+  'failed',
+  'unknown',
+]);
 export const MobileRecordingSummarySchema = z
   .object({
     recordingId: id,
@@ -150,6 +179,7 @@ export const MobileRecordingDetailSchema = MobileRecordingSummarySchema.extend({
 const dashboardSection = z
   .object({
     availability: MobileAvailabilitySchema,
+    completeness: MobileCompletenessSchema,
     total: z.number().int().nonnegative().optional(),
     returned: z.number().int().nonnegative(),
     displayed: z.number().int().nonnegative(),
@@ -157,6 +187,12 @@ const dashboardSection = z
   })
   .strict()
   .superRefine((v, c) => {
+    if (v.completeness === 'complete' && v.total === undefined)
+      c.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'complete sections require an authoritative total',
+        path: ['total'],
+      });
     if (v.displayed > v.returned)
       c.addIssue({
         code: z.ZodIssueCode.custom,
@@ -173,6 +209,7 @@ const dashboardSection = z
 export const MobileDashboardResponseSchema = z
   .object({
     contractVersion: z.literal('mobile.v1.p0'),
+    generatedAt: iso,
     scope: MobileScopeSchema,
     cameras: dashboardSection,
     alerts: dashboardSection,
@@ -208,6 +245,7 @@ export type MobileFreshness = z.infer<typeof MobileFreshnessSchema>;
 export type MobileIdentity = z.infer<typeof MobileIdentitySchema>;
 export type MobileDisplayLocation = z.infer<typeof MobileDisplayLocationSchema>;
 export type MobileCapabilities = z.infer<typeof MobileCapabilitiesSchema>;
+export type MobileCameraState = z.infer<typeof MobileCameraStateSchema>;
 export type MobileDashboardResponse = z.infer<typeof MobileDashboardResponseSchema>;
 export type MobileCameraSummary = z.infer<typeof MobileCameraSummarySchema>;
 export type MobileCameraDetail = z.infer<typeof MobileCameraDetailSchema>;
@@ -218,4 +256,6 @@ export type MobileAlertEvidence = z.infer<typeof MobileAlertEvidenceSchema>;
 export type MobileRecordingSummary = z.infer<typeof MobileRecordingSummarySchema>;
 export type MobileRecordingDetail = z.infer<typeof MobileRecordingDetailSchema>;
 export type MobileRecordingRelationship = z.infer<typeof MobileRecordingRelationshipSchema>;
+export type MobileAlertEvidenceState = z.infer<typeof MobileAlertEvidenceStateSchema>;
+export type MobileDeliveryState = z.infer<typeof MobileDeliveryStateSchema>;
 export type MobileAnalyticsResponse = z.infer<typeof MobileAnalyticsResponseSchema>;
