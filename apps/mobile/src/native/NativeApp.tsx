@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -882,7 +882,7 @@ export function NativeApp() {
       } else {
         liveGridRestartRequiredRef.current = true;
       }
-      liveGridShutdownRef.current = stopAllLiveGrid().then(() => undefined);
+      liveGridShutdownRef.current = stopAllLiveGrid().then(() => void 0);
       traceMobileLiveLifecycle('lifecycle_epoch_started', {
         lifecycleSource: 'surface_shutdown',
         lifecycleEpoch: generation,
@@ -949,7 +949,7 @@ export function NativeApp() {
     setLiveGridRemoteStreams({});
     void Promise.allSettled([
       media.clearSession(),
-      stopAllLiveGrid(),
+      liveGridPool.stopAll(),
       evidenceMedia.clear(),
       thumbnailCache.clear(),
     ])
