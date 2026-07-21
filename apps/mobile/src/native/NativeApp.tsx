@@ -2911,6 +2911,7 @@ export function NativeApp() {
   function openActiveLiveHistory() {
     const surface = activeLiveSurface;
     if (!surface) return;
+    setNotice(null);
     if (detailRoute) {
       navigateFromDetail({
         tab: 'Recordings',
