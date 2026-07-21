@@ -1,8 +1,8 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import type { MobileDashboardResponse } from '@veyviz/mobile-runtime';
-import { api } from '../runtime';
+import { useFocusEffect, useRouter } from 'expo-router';
+import type { MobileDashboardResponse, MobileLiveTarget } from '@veyviz/mobile-runtime';
+import { api, liveCoordinator } from '../runtime';
 import { useMobileSession } from '../../src/providers/SessionProvider';
 import { useSelectedScope } from '../../src/providers/ScopeProvider';
 import {
@@ -11,10 +11,14 @@ import {
   dashboardSectionSummary,
   dashboardTotalLabel,
 } from '../../src/features/dashboard/dashboardPolicy';
+import { DashboardLivePreview } from '../../src/features/dashboard/live/DashboardLivePreview';
+import { selectDashboardLivePreview } from '../../src/features/dashboard/live/dashboardLivePreviewPolicy';
+import { liveCameraDestination } from '../../src/features/live/livePresentation';
+import { observeLiveStream } from '../../src/features/live/liveStreamStore';
 
 type DashboardState =
   | { status: 'loading' }
-  | { status: 'ready'; data: MobileDashboardResponse }
+  | { status: 'ready'; data: MobileDashboardResponse; preview?: MobileLiveTarget }
   | { status: 'error'; message: string };
 
 export default function DashboardScreen() {
@@ -22,24 +26,69 @@ export default function DashboardScreen() {
   const session = useMobileSession();
   const scope = useSelectedScope();
   const [state, setState] = React.useState<DashboardState>({ status: 'loading' });
+  const focused = React.useRef(false);
+  const previewRef = React.useRef<MobileLiveTarget | undefined>(undefined);
+  const requestGeneration = React.useRef(0);
+
+  const publishPreview = React.useCallback((preview?: MobileLiveTarget) => {
+    void liveCoordinator.setVisibleCameras(
+      'dashboard',
+      preview
+        ? [
+            {
+              camera: {
+                resourceId: preview.identity.resourceId,
+                cameraId: preview.identity.cameraId,
+                agentId: preview.identity.agentId,
+              },
+              onRemoteStreamUrl: observeLiveStream(preview.identity.resourceId),
+            },
+          ]
+        : [],
+    );
+  }, []);
 
   const load = React.useCallback(async () => {
+    const generation = ++requestGeneration.current;
+    previewRef.current = undefined;
+    if (focused.current) publishPreview();
     if (session.status !== 'authenticated' || !scope.siteId) {
       setState({ status: 'error', message: 'Select a site to load Dashboard data.' });
       return;
     }
     setState({ status: 'loading' });
-    const result = await api.getDashboard(session.session, scope.siteId);
-    if (!result.ok) {
-      setState({ status: 'error', message: dashboardFailureMessage(result.error) });
+    const currentSession = session.session;
+    const currentSiteId = scope.siteId;
+    const [dashboardResult, liveResult] = await Promise.all([
+      api.getDashboard(currentSession, currentSiteId),
+      api.getLiveGroups(currentSession, { siteId: currentSiteId }),
+    ]);
+    if (generation !== requestGeneration.current) return;
+    if (!dashboardResult.ok) {
+      setState({ status: 'error', message: dashboardFailureMessage(dashboardResult.error) });
+      if (focused.current) publishPreview();
       return;
     }
-    setState({ status: 'ready', data: result.data });
-  }, [scope.siteId, session]);
+    const preview = liveResult.ok ? selectDashboardLivePreview(liveResult.data) : undefined;
+    previewRef.current = preview;
+    setState({ status: 'ready', data: dashboardResult.data, ...(preview ? { preview } : {}) });
+    if (focused.current) publishPreview(preview);
+  }, [publishPreview, scope.siteId, session]);
 
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      focused.current = true;
+      publishPreview(previewRef.current);
+      return () => {
+        focused.current = false;
+        publishPreview();
+      };
+    }, [publishPreview]),
+  );
 
   if (state.status === 'loading') {
     return (
@@ -83,6 +132,13 @@ export default function DashboardScreen() {
           <Text style={styles.analyticsButtonText}>Analytics</Text>
         </Pressable>
       </View>
+
+      {state.preview ? (
+        <DashboardLivePreview
+          camera={state.preview}
+          onOpen={() => router.push(liveCameraDestination(state.preview!.identity.resourceId))}
+        />
+      ) : null}
 
       {data.onlineCameras ? (
         <DashboardCard
