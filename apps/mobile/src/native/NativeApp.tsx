@@ -4533,9 +4533,9 @@ export function NativeApp() {
           onClose={() => setFilterSheetOpen(false)}
           options={[
             { key: 'All', label: 'All recordings', icon: 'select-all' },
-            { key: 'Live', label: 'Live', icon: 'videocam' },
-            { key: 'Motion', label: 'Motion', icon: 'directions-run', tone: 'warning' },
-            { key: 'Offline', label: 'Offline', icon: 'videocam-off', tone: 'critical' },
+            { key: 'Available', label: 'Available', icon: 'play-circle' },
+            { key: 'Partial', label: 'Partial', icon: 'warning', tone: 'warning' },
+            { key: 'Unavailable', label: 'Unavailable', icon: 'videocam-off', tone: 'critical' },
           ]}
           sectionLabel="Recording state"
           selectedKey={recordingFilter}
@@ -5221,7 +5221,7 @@ function mapCameraDetail(
         id: alert.id,
         title: stringField(alert, 'title', 'name', 'type', 'typeKey') || 'Untitled alert',
         timestamp: formatTimestamp(stringField(alert, 'occurredAt', 'timestamp', 'createdAt')),
-        summary: summary ? `${alertStatus} Â· ${summary}` : alertStatus,
+        summary: summary ? `${alertStatus} · ${summary}` : alertStatus,
         tone:
           severity === 'critical'
             ? ('critical' as const)
@@ -5309,7 +5309,7 @@ function mapCameraDiagnostics(
         label: 'Resolution',
         value:
           stringField(camera, 'resolution') ||
-          (width !== undefined && height !== undefined ? `${width} Ãƒâ€” ${height}` : undefined),
+          (width !== undefined && height !== undefined ? `${width} × ${height}` : undefined),
       },
       { label: 'Frame rate', value: frameRate === undefined ? undefined : `${frameRate} fps` },
       {
@@ -5741,12 +5741,12 @@ function mapDashboard(data: OperationalData, cameraNames: Map<string, string>) {
     metrics: [
       {
         label: cameraDataKnown ? 'Online cams' : 'Camera status',
-        value: cameraDataKnown ? online : 'Ã¢â‚¬â€',
+        value: cameraDataKnown ? online : '—',
         tone: cameraDataKnown && needsAttention === 0 ? ('success' as const) : ('neutral' as const),
       },
       {
         label: cameraDataKnown ? 'Needs attention' : 'Unavailable',
-        value: cameraDataKnown ? needsAttention : 'Ã¢â‚¬â€',
+        value: cameraDataKnown ? needsAttention : '—',
         tone: cameraDataKnown && needsAttention > 0 ? ('warning' as const) : ('neutral' as const),
       },
       {
@@ -5755,7 +5755,7 @@ function mapDashboard(data: OperationalData, cameraNames: Map<string, string>) {
           ? dashboardMatchesSite
             ? (numberField(data.dashboard, 'activeAlerts') ?? activeAlerts.length)
             : activeAlerts.length
-          : 'Ã¢â‚¬â€',
+          : '—',
         tone: activeAlerts.length > 0 ? ('warning' as const) : ('neutral' as const),
       },
     ],
@@ -5816,7 +5816,7 @@ function mapAnalytics(data: OperationalData) {
     metrics: [
       {
         label: 'Alerts loaded',
-        value: data.availability.alerts ? String(data.alerts.length) : 'Ã¢â‚¬â€',
+        value: data.availability.alerts ? String(data.alerts.length) : '—',
         detail: data.availability.alerts
           ? `${activeAlerts.length} active in the current bounded result`
           : 'Alerts unavailable',
@@ -5824,7 +5824,7 @@ function mapAnalytics(data: OperationalData) {
       },
       {
         label: 'Cameras loaded',
-        value: data.availability.cameras ? String(data.cameras.length) : 'Ã¢â‚¬â€',
+        value: data.availability.cameras ? String(data.cameras.length) : '—',
         detail: data.availability.cameras
           ? 'Current site camera result; open Camera Analytics for status'
           : 'Camera status unavailable',
@@ -5832,7 +5832,7 @@ function mapAnalytics(data: OperationalData) {
       },
       {
         label: 'LNPR visits loaded',
-        value: data.availability.visits ? String(data.visits.length) : 'Ã¢â‚¬â€',
+        value: data.availability.visits ? String(data.visits.length) : '—',
         detail: data.availability.visits
           ? 'Current bounded result; not an all-visits total'
           : 'LNPR unavailable',

@@ -110,14 +110,6 @@ export function AlertsScreen(props: AlertsScreenProps) {
                 icon="bar-chart"
                 onPress={() => props.onTabPress?.('Analytics')}
               />
-              <HeaderAction
-                accessibilityLabel="Alert search is available in filters"
-                icon="search"
-              />
-              <HeaderAction
-                accessibilityLabel="Alert filters are available from the shared filter control"
-                icon="filter-list"
-              />
             </>
           }
         />

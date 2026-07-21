@@ -300,7 +300,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
           props.camera.label +
           ', ' +
           (offline
-            ? 'offline; open camera details for diagnostics'
+            ? 'offline; open authorized live view'
             : unavailable
               ? streamState.message || 'live preview unavailable'
               : statusLabel.toLowerCase())
