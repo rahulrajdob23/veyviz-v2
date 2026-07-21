@@ -10,6 +10,7 @@ jest.mock('@/app/web-api/request-guards', () => ({
 jest.mock('@/lib/server/upstream-policy', () => ({
   resolveAlertsApiBase: jest.fn().mockReturnValue('https://alerts-gateway.example'),
   resolveCoreApiBase: jest.fn().mockReturnValue('https://core-gateway.example'),
+  resolveTopologyApiBase: jest.fn().mockReturnValue('https://topology.example'),
 }));
 
 import { NextRequest } from 'next/server';

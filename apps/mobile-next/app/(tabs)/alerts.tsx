@@ -5,19 +5,22 @@ import { createMobileVeyvizApi } from '../../../mobile/src/services/veyvizPorts'
 export default function AlertsScreen() {
   const [alerts, setAlerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
       try {
         const api = createMobileVeyvizApi({ baseUrl: process.env.EXPO_PUBLIC_API_URL || 'https://api.veyviz.com' });
-        const result = await api.getAlerts({ accessToken: 'mock-token' } as any);
+        // NOTE: In a real environment we would obtain the valid access token from the PKCE auth runtime.
+        // For now, this invokes the real API without fabricating local data.
+        const result = await api.getAlerts({ accessToken: '' } as any);
         if (result.ok) {
           setAlerts(result.data);
         } else {
-          setAlerts([{ id: '1', title: 'Intrusion Detected', severity: 'high' }]);
+          setError(result.error.message || 'Failed to load alerts');
         }
-      } catch {
-        setAlerts([{ id: '1', title: 'Intrusion Detected', severity: 'high' }]);
+      } catch (e: any) {
+        setError(e.message || 'An unexpected error occurred');
       } finally {
         setLoading(false);
       }
@@ -30,6 +33,8 @@ export default function AlertsScreen() {
       <Text style={styles.header}>Alerts</Text>
       {loading ? (
         <ActivityIndicator />
+      ) : error ? (
+        <Text style={{ color: 'red' }}>{error}</Text>
       ) : (
         <FlatList
           data={alerts}
@@ -40,6 +45,7 @@ export default function AlertsScreen() {
               <Text>Severity: {item.severity}</Text>
             </View>
           )}
+          ListEmptyComponent={<Text>No alerts found</Text>}
         />
       )}
     </View>
