@@ -3,28 +3,11 @@ import { View, Button, Text, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 
-// Import our real implementations
-import {
-  NativePkceAuthRuntime,
-  createExpoPkceAuthorizationClient,
-  createPkceConfigFromEnv,
-} from '../../mobile/src/services/mobilePkceAuthRuntime';
-import { NativeMobileSessionRuntime, createExpoSecureSessionStorage } from '../../mobile/src/services/mobileSessionRuntime';
-import { createMobileVeyvizApi } from '../../mobile/src/services/veyvizPorts';
+// Import our real implementations from the shared shell runtime
+import { createPkceConfigFromEnv } from '@veyviz/mobile/src/services/mobilePkceAuthRuntime';
+import { authRuntime } from './runtime';
 
 WebBrowser.maybeCompleteAuthSession();
-
-// Setup the DI manually in the component for simplicity, since we just need to satisfy the token exchange requirement
-const api = createMobileVeyvizApi({ baseUrl: process.env.EXPO_PUBLIC_API_URL || 'https://api.veyviz.com' });
-const secureStorage = createExpoSecureSessionStorage();
-const sessionRuntime = new NativeMobileSessionRuntime({ api, secureStorage });
-const authorizationClient = createExpoPkceAuthorizationClient();
-
-const authRuntime = new NativePkceAuthRuntime({
-  api,
-  sessionRuntime,
-  authorizationClient,
-});
 
 export default function LoginScreen() {
   const router = useRouter();

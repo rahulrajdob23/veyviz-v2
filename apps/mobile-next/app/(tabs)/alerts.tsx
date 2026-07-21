@@ -1,6 +1,6 @@
 import { View, Text, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
 import { useEffect, useState } from 'react';
-import { createMobileVeyvizApi } from '../../../mobile/src/services/veyvizPorts';
+import { api, sessionRuntime } from '../runtime';
 
 export default function AlertsScreen() {
   const [alerts, setAlerts] = useState<any[]>([]);
@@ -10,10 +10,19 @@ export default function AlertsScreen() {
   useEffect(() => {
     const load = async () => {
       try {
-        const api = createMobileVeyvizApi({ baseUrl: process.env.EXPO_PUBLIC_API_URL || 'https://api.veyviz.com' });
-        // NOTE: In a real environment we would obtain the valid access token from the PKCE auth runtime.
-        // For now, this invokes the real API without fabricating local data.
-        const result = await api.getAlerts({ accessToken: '' } as any);
+        const session = await sessionRuntime.currentActiveToken();
+        if (!session) {
+          setError('Authentication required. Please login.');
+          setLoading(false);
+          return;
+        }
+
+        const result = await api.getAlerts({ 
+          accessToken: session.accessToken,
+          tenantId: session.tenantId,
+          siteIds: []
+        });
+        
         if (result.ok) {
           setAlerts(result.data);
         } else {

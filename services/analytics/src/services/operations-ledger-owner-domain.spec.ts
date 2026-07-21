@@ -964,12 +964,16 @@ describe('OperationsLedgerService', () => {
       },
     ]);
 
-    expect(deadLetterModel.create).toHaveBeenCalledWith(
+    expect(deadLetterModel.updateOne).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({
-        tenantId: 'tenant-1',
-        payload: expect.objectContaining({ eventId: 'ai-missing-calibration' }),
-        deadLetterReason: expect.stringContaining('missing calibrationVersion'),
+        $setOnInsert: expect.objectContaining({
+          tenantId: 'tenant-1',
+          payload: expect.objectContaining({ eventId: 'ai-missing-calibration' }),
+          deadLetterReason: expect.stringContaining('missing calibrationVersion'),
+        }),
       }),
+      expect.anything(),
     );
     expect(observationModel.updateOne).not.toHaveBeenCalled();
     expect(eventModel.bulkWrite).not.toHaveBeenCalled();
@@ -1054,12 +1058,16 @@ describe('OperationsLedgerService', () => {
       },
     ]);
 
-    expect(deadLetterModel.create).toHaveBeenCalledWith(
+    expect(deadLetterModel.updateOne).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({
-        tenantId: 'tenant-1',
-        payload: expect.objectContaining({ eventId: 'ai-stale-calibration' }),
-        deadLetterReason: expect.stringContaining('does not match an enabled operations area'),
+        $setOnInsert: expect.objectContaining({
+          tenantId: 'tenant-1',
+          payload: expect.objectContaining({ eventId: 'ai-stale-calibration' }),
+          deadLetterReason: expect.stringContaining('does not match an enabled operations area'),
+        }),
       }),
+      expect.anything(),
     );
     expect(observationModel.updateOne).not.toHaveBeenCalled();
     expect(eventModel.bulkWrite).not.toHaveBeenCalled();
@@ -1097,14 +1105,18 @@ describe('OperationsLedgerService', () => {
       },
     ]);
 
-    expect(deadLetterModel.create).toHaveBeenCalledWith(
+    expect(deadLetterModel.updateOne).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({
-        payload: expect.objectContaining({
-          eventId: 'ai-sensitive-dead-letter',
-          snapshotUrl: '[redacted]',
-          credentials: '[redacted]',
+        $setOnInsert: expect.objectContaining({
+          payload: expect.objectContaining({
+            eventId: 'ai-sensitive-dead-letter',
+            snapshotUrl: '[redacted]',
+            credentials: '[redacted]',
+          }),
         }),
       }),
+      { upsert: true },
     );
     expect(observationModel.updateOne).not.toHaveBeenCalled();
     expect(eventModel.bulkWrite).not.toHaveBeenCalled();
@@ -1696,7 +1708,7 @@ describe('OperationsLedgerService', () => {
       payload: { type: 'queue_data' },
     };
 
-    await service.publishAnalyticsEvents([envelope, { ...envelope }], { replayNow: false });
+    await service.publishAnalyticsEvents('tenant-1', [envelope, { ...envelope }], { replayNow: false });
 
     expect(outboxModel.updateOne).toHaveBeenCalledTimes(1);
     expect(outboxModel.updateOne).toHaveBeenCalledWith(
@@ -1760,20 +1772,24 @@ describe('OperationsLedgerService', () => {
       failed: 0,
     });
 
-    expect(deadLetterModel.create).toHaveBeenCalledWith(
+    expect(deadLetterModel.updateOne).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({
-        tenantId: 'tenant-1',
-        sourceStreamName: 'operations-ledger-outbox',
-        sourceMessageId: 'malformed-key',
-        deadLetterReason: expect.stringContaining('malformed'),
-        payload: expect.objectContaining({
-          eventId: 'malformed-event',
-          bearerToken: '[redacted]',
+        $setOnInsert: expect.objectContaining({
+          tenantId: 'tenant-1',
+          sourceStreamName: 'operations-ledger-outbox',
+          sourceMessageId: 'malformed-key',
+          deadLetterReason: expect.stringContaining('malformed'),
           payload: expect.objectContaining({
-            signedSnapshotUrl: '[redacted]',
+            eventId: 'malformed-event',
+            bearerToken: '[redacted]',
+            payload: expect.objectContaining({
+              signedSnapshotUrl: '[redacted]',
+            }),
           }),
         }),
       }),
+      { upsert: true },
     );
     expect(eventModel.bulkWrite).not.toHaveBeenCalled();
     expect(outboxModel.updateOne).toHaveBeenCalledWith(
@@ -1974,11 +1990,15 @@ describe('OperationsLedgerService', () => {
       failed: 0,
     });
 
-    expect(deadLetterModel.create).toHaveBeenCalledWith(
+    expect(deadLetterModel.updateOne).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({
-        tenantId: 'tenant-1',
-        deadLetterReason: expect.stringContaining('missing calibrationVersion'),
+        $setOnInsert: expect.objectContaining({
+          tenantId: 'tenant-1',
+          deadLetterReason: expect.stringContaining('missing calibrationVersion'),
+        }),
       }),
+      { upsert: true },
     );
     expect(eventModel.bulkWrite).not.toHaveBeenCalled();
     expect(outboxModel.updateOne).toHaveBeenCalledWith(
@@ -2066,12 +2086,16 @@ describe('OperationsLedgerService', () => {
 
     await service.replayOperationsLedgerOutbox({ tenantId: 'tenant-1' });
 
-    expect(deadLetterModel.create).toHaveBeenCalledWith(
+    expect(deadLetterModel.updateOne).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({
-        tenantId: 'tenant-1',
-        payload: expect.objectContaining({ eventId: 'restricted-stale-calibration' }),
-        deadLetterReason: expect.stringContaining('does not match an enabled operations area'),
+        $setOnInsert: expect.objectContaining({
+          tenantId: 'tenant-1',
+          payload: expect.objectContaining({ eventId: 'restricted-stale-calibration' }),
+          deadLetterReason: expect.stringContaining('does not match an enabled operations area'),
+        }),
       }),
+      { upsert: true },
     );
     expect(outboxModel.updateOne).toHaveBeenCalledWith(
       { tenantId: 'tenant-1', id: 'outbox-stale-calibration' },
@@ -2131,14 +2155,18 @@ describe('OperationsLedgerService', () => {
 
     await service.replayOperationsLedgerOutbox({ tenantId: 'tenant-1' });
 
-    expect(deadLetterModel.create).toHaveBeenCalledWith(
+    expect(deadLetterModel.updateOne).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({
-        payload: expect.objectContaining({
-          eventId: 'queue-sensitive-dead-letter',
-          snapshotUrl: '[redacted]',
-          credentials: '[redacted]',
+        $setOnInsert: expect.objectContaining({
+          payload: expect.objectContaining({
+            eventId: 'queue-sensitive-dead-letter',
+            snapshotUrl: '[redacted]',
+            credentials: '[redacted]',
+          }),
         }),
       }),
+      { upsert: true },
     );
   });
 
