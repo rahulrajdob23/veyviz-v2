@@ -19,6 +19,13 @@ export interface AlertDetailModel {
   readonly statusLabel: string;
   readonly completed: boolean;
   readonly cameraId?: string;
+  readonly cameraLabel?: string;
+  readonly recordingIntent?: {
+    readonly recordingId?: string;
+    readonly cameraResourceId: string;
+    readonly from: string;
+    readonly to: string;
+  };
   readonly occurredAt: string;
   readonly hasPreview: boolean;
   readonly hasClip: boolean;
@@ -95,7 +102,7 @@ export function AlertDetailScreen({
           </View>
           <View style={styles.feedLabel}>
             <VeyvizText color="textPrimary" variant="monoLabelSm" weight="700">
-              {alert.cameraId ?? 'CAMERA UNAVAILABLE'}
+              {alert.cameraLabel ?? 'CAMERA UNAVAILABLE'}
             </VeyvizText>
             <VeyvizText
               color={alert.hasPreview || alert.hasClip ? 'success' : 'textSecondary'}

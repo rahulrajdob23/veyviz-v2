@@ -15,6 +15,9 @@ test('media presentation adapters consume frozen P0 DTOs without generic field g
   assert.match(source, /alert\.evidence\.previewPath/);
   assert.match(source, /recording\.thumbnailPath/);
   assert.match(source, /recording\.relationship\.cameraResourceId/);
+  assert.match(source, /cameraId: alert\.camera\.resourceId/);
+  assert.match(source, /cameraLabel: alert\.location\.cameraName/);
+  assert.match(source, /recordingIntent: recordingIntentFromAlert\(alert\)/);
   assert.doesNotMatch(source, /Record<string, unknown>|\bas any\b|stringField\(/);
 });
 

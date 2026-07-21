@@ -254,6 +254,7 @@ type EvidenceTarget = {
   title: string;
   severity: 'critical' | 'high' | 'medium' | 'low';
   cameraId?: string;
+  recordingIntent?: AlertDetailModel['recordingIntent'];
   location: string;
   occurredAt: string;
   hasPreview: boolean;
@@ -270,6 +271,7 @@ function evidenceTargetFromDetail(data: DetailData | null): EvidenceTarget | und
       title: alert.title,
       severity: alert.severity,
       cameraId: alert.cameraId,
+      recordingIntent: alert.recordingIntent,
       location: alert.location,
       occurredAt: alert.occurredAt,
       hasPreview: alert.hasPreview,
@@ -3956,12 +3958,14 @@ export function NativeApp() {
             alert.cameraId ? () => void openEvidenceLive(alert.cameraId as string) : undefined
           }
           onOpenRecordings={
-            alert.cameraId
+            alert.recordingIntent
               ? () =>
                   navigateFromDetail({
                     tab: 'Recordings',
-                    cameraResourceId: alert.cameraId as string,
+                    cameraResourceId: alert.recordingIntent!.cameraResourceId,
                     siteId: selectedSiteRef.current ?? undefined,
+                    from: alert.recordingIntent!.from,
+                    to: alert.recordingIntent!.to,
                   })
               : undefined
           }

@@ -47,7 +47,11 @@ export function alertThumbnailReference(
   return alert.evidence.availability === 'available' &&
     alert.evidence.hasStill &&
     alert.evidence.previewPath
-    ? { owner: 'alerts', resourceId: alert.alertId, path: alert.evidence.previewPath as `/api/mobile/v1/${string}` }
+    ? {
+        owner: 'alerts',
+        resourceId: alert.alertId,
+        path: alert.evidence.previewPath as `/api/mobile/v1/${string}`,
+      }
     : undefined;
 }
 
@@ -62,7 +66,9 @@ export function alertDetailPresentation(
     severity: displaySeverity(alert.severity),
     statusLabel: displayStatus(alert.status),
     completed: alert.status !== 'open',
-    cameraId: alert.location.cameraName,
+    cameraId: alert.camera.resourceId,
+    cameraLabel: alert.location.cameraName,
+    recordingIntent: recordingIntentFromAlert(alert),
     occurredAt: formatTimestamp(alert.occurredAt),
     hasPreview: alert.evidence.availability === 'available' && alert.evidence.hasStill,
     hasClip: alert.evidence.availability === 'available' && alert.evidence.hasClip,
@@ -70,9 +76,7 @@ export function alertDetailPresentation(
     fields: [
       { label: 'Camera', value: alert.location.cameraName },
       { label: 'Site', value: alert.location.siteName },
-      ...(alert.location.floorName
-        ? [{ label: 'Floor', value: alert.location.floorName }]
-        : []),
+      ...(alert.location.floorName ? [{ label: 'Floor', value: alert.location.floorName }] : []),
       ...(alert.location.zoneName ? [{ label: 'Zone', value: alert.location.zoneName }] : []),
       { label: 'Category', value: alert.category },
     ],
@@ -92,7 +96,7 @@ export function evidenceViewerPresentation(alert: MobileAlertDetail): EvidenceVi
     alertId: alert.alertId,
     title: alert.title,
     severity: displaySeverity(alert.severity),
-    cameraId: alert.location.cameraName,
+    cameraId: alert.camera.resourceId,
     location: displayLocation(alert.location),
     occurredAt: formatTimestamp(alert.occurredAt),
     hasPreview: alert.evidence.availability === 'available' && alert.evidence.hasStill,
@@ -125,7 +129,11 @@ export function recordingThumbnailReference(
   recording: MobileRecordingSummary,
 ): MobilePrivateMediaReference | undefined {
   return recording.availability === 'available' && recording.thumbnailPath
-    ? { owner: 'recordings', resourceId: recording.recordingId, path: recording.thumbnailPath as `/api/mobile/v1/${string}` }
+    ? {
+        owner: 'recordings',
+        resourceId: recording.recordingId,
+        path: recording.thumbnailPath as `/api/mobile/v1/${string}`,
+      }
     : undefined;
 }
 
@@ -142,9 +150,7 @@ export function recordingDetailPresentation(
     ...(thumbnailUri ? { thumbnailUri } : {}),
     fields: [
       { label: 'Started', value: formatTimestamp(recording.startedAt) },
-      ...(recording.endedAt
-        ? [{ label: 'Ended', value: formatTimestamp(recording.endedAt) }]
-        : []),
+      ...(recording.endedAt ? [{ label: 'Ended', value: formatTimestamp(recording.endedAt) }] : []),
       { label: 'Site', value: recording.location.siteName },
     ],
   };
