@@ -2813,6 +2813,7 @@ export function NativeApp() {
 
   function selectOperationalTab(tab: Tab) {
     setUtilityRoute(null);
+    setNotice(null);
     navigateToOperationalTab(tab);
   }
 
@@ -2910,18 +2911,19 @@ export function NativeApp() {
   function openActiveLiveHistory() {
     const surface = activeLiveSurface;
     if (!surface) return;
-    closeFullscreenLive(false);
     if (detailRoute) {
       navigateFromDetail({
         tab: 'Recordings',
         cameraResourceId: surface.resourceId,
         siteId: selectedSiteRef.current ?? undefined,
       });
+      closeFullscreenLive(false);
       return;
     }
-    navigateToOperationalTab('Recordings');
     setRecordingSearch('');
     setRecordingCameraResourceId(surface.resourceId);
+    navigateToOperationalTab('Recordings');
+    closeFullscreenLive(false);
   }
 
   async function openSettings() {
