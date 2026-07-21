@@ -469,6 +469,11 @@ export const MobileV1AuthCodeSchema = z
       .min(43)
       .max(128)
       .regex(/^[A-Za-z0-9._~-]+$/),
+    nonce: z
+      .string()
+      .min(32)
+      .max(256)
+      .regex(/^[A-Za-z0-9._~-]+$/),
     redirectUri: z.string().trim().url().max(500),
     device: MobileDeviceSchema,
   })

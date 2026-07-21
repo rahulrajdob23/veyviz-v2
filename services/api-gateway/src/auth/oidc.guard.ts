@@ -72,6 +72,8 @@ const PUBLIC_PATHS = new Set([
   '/api/service-clients/bootstrap-cert',
   '/api/mobile/v1/auth/config',
   '/api/mobile/v1/auth/login',
+  '/api/mobile/v1/auth/exchange',
+  '/api/mobile/v1/auth/login-internal',
   '/api/mobile/v1/auth/refresh',
 ]);
 const INTERNAL_BYPASS_PATHS = new Set([

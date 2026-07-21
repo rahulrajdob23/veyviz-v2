@@ -1,0 +1,1301 @@
+import {
+  MobileApiClient,
+  MobileApiResult,
+  mobileLocalFailure,
+  mobileUnsupported,
+  UNCONFIGURED_API_BASE_URL,
+} from './mobileApiClient';
+import {
+  CanonicalAccess,
+  CanonicalAlert,
+  CanonicalAlertAggregate,
+  CanonicalAlertDetail,
+  CanonicalCamera,
+  CanonicalDashboard,
+  CanonicalLprVisit,
+  CanonicalPin,
+  CanonicalPreferences,
+  CanonicalRecord,
+  CanonicalRecording,
+  CanonicalRecordingDetail,
+  CanonicalSite,
+  CanonicalZone,
+  canonicalId,
+  canonicalRows,
+  withCanonicalId,
+} from './canonicalModels';
+import { CanonicalDeviceLocalState, CanonicalLocalStore } from './canonicalLocalState';
+
+export type AuthSession = {
+  accessToken: string;
+  refreshToken?: string;
+  expiresAt?: string;
+  sessionId?: string;
+  deviceId?: string;
+  tenantId?: string;
+  principalId?: string;
+  authMode?: 'pkce' | 'native-credential';
+};
+
+export type MobileDeviceInfo = {
+  deviceId: string;
+  platform: 'ios' | 'android';
+  appVersion: string;
+  osVersion?: string;
+  pushToken?: string;
+};
+
+export type MobileAuthorizationCodeInput = {
+  code: string;
+  codeVerifier: string;
+  nonce: string;
+  redirectUri: string;
+  tenantId?: string;
+  device: MobileDeviceInfo;
+};
+
+export type MobileRefreshInput = {
+  tenantId: string;
+  refreshToken: string;
+  sessionId: string;
+  deviceId: string;
+  authMode?: 'pkce' | 'native-credential';
+};
+
+export type MobileTenantDiscovery = {
+  tenants: Array<{ tenantId: string; displayLabel: string }>;
+};
+
+export type MobileAuthConfig = {
+  tenantId: string;
+  issuer: string;
+  clientId: string;
+  redirectUri: string;
+  scopes: string[];
+  pkceMethod: 'S256';
+};
+
+export type MobileQuery = Record<string, string | number | boolean | undefined | null>;
+
+export type MobileAnalyticsWindow = '24h' | '7d' | '30d';
+export type MobileAnalyticsStatus = 'available' | 'partial' | 'unavailable';
+
+export type MobileAnalyticsMetric = {
+  key: string;
+  value: number | string;
+  unit?: string;
+};
+
+export type MobileAnalyticsPoint = {
+  key: string | number;
+  values: Record<string, number>;
+};
+
+export type MobileAnalyticsBucket = {
+  key: string;
+  value: number;
+  category?: string;
+};
+
+export type MobileAnalyticsCamera = {
+  id: string;
+  name?: string;
+  status: 'online' | 'offline' | 'degraded';
+  siteId?: string;
+  floorId?: string;
+  zoneId?: string;
+  updatedAt?: string;
+};
+
+export type MobileAnalyticsSection = {
+  status: MobileAnalyticsStatus;
+  reason?: string;
+  metrics: MobileAnalyticsMetric[];
+  points: MobileAnalyticsPoint[];
+  buckets: MobileAnalyticsBucket[];
+  cameras: MobileAnalyticsCamera[];
+};
+
+export type MobileAnalyticsResponse = {
+  generatedAt: string;
+  scope: {
+    tenantId: string;
+    siteId: string | null;
+    cameraIds: string[];
+    window: MobileAnalyticsWindow;
+    from: string;
+    to: string;
+  };
+  sections: {
+    overview: MobileAnalyticsSection;
+    alerts: MobileAnalyticsSection;
+    cameras: MobileAnalyticsSection;
+    occupancy: MobileAnalyticsSection;
+    lpr: MobileAnalyticsSection;
+  };
+};
+export type MobileAlertFilters = {
+  severity?: string;
+  status?: string;
+  type?: string;
+  category?: string;
+  search?: string;
+  floorId?: string;
+  zoneId?: string;
+  cameraId?: string;
+  from?: number;
+  to?: number;
+  order?: 'occurredAt_desc' | 'occurredAt_asc';
+};
+
+export type MobileRecordingFilters = {
+  siteId?: string;
+  cameraId?: string;
+  from?: number;
+  to?: number;
+  page?: number;
+  limit?: number;
+};
+
+export type MobileAcknowledgeInput = {
+  idempotencyKey: string;
+  note?: string;
+};
+
+export type MobileLiveCameraTarget = {
+  resourceId: string;
+  agentId: string;
+  cameraId: string;
+};
+
+export type MobileStreamTokenInput = {
+  quality?: 'auto' | 'sd' | 'hd';
+  ttlSeconds?: number;
+};
+
+export type MobileWhepSessionDescriptor = {
+  resourceId?: string;
+  agentId?: string;
+  cameraId: string;
+  transport: 'whep';
+  variant: 'sd' | 'sd_h264';
+  whepEndpoint: string;
+  streamToken: string;
+  expiresAt?: string;
+  expiresInSec?: number;
+  compatibilityLease?: {
+    leaseId: string;
+    expiresAt: string;
+    renewAfterMs: number;
+  };
+};
+
+export type MobileSdPreviewTicket = {
+  ticket: string;
+  expiresInMs: number;
+};
+
+export type MobileRecordingExportInput = {
+  idempotencyKey: string;
+  format?: 'mp4' | 'zip';
+  includeWatermark?: boolean;
+};
+
+export type MobileRecordingPlaybackInput = {
+  playbackVariant?: 'mp4-proxy';
+  ttlSeconds?: number;
+};
+
+export type MobileRecordingExportDownloadInput = {
+  ttlSeconds?: number;
+};
+
+export type MobilePreferencesInput = CanonicalPreferences;
+export type MobilePinInput = CanonicalPin;
+
+export type MobileLnprTriageInput = {
+  decision:
+    | 'denied_entry'
+    | 'authorized_once'
+    | 'authorized_by_manager'
+    | 'false_read'
+    | 'escalated'
+    | 'resolved';
+  note?: string;
+  idempotencyKey?: string;
+  /** @deprecated NativeApp must migrate to note + durable idempotencyKey. */
+  approvalNote?: string;
+};
+
+export type MobileLnprFilters = {
+  floorId?: string;
+  zoneId?: string;
+  cameraId?: string;
+  from?: number;
+  to?: number;
+  disposition?: string;
+  search?: string;
+  plateText?: string;
+  order?: 'occurredAt_desc' | 'occurredAt_asc';
+};
+
+export type MobileLnprTriageReceipt = {
+  visitId: string;
+  status: 'recorded';
+  replayed: boolean;
+  occurredAt: string;
+};
+
+export type MobileNotificationTarget = {
+  resourceType: 'alert' | 'camera' | 'recording' | 'lnpr' | 'report-delivery';
+  resourceId: string;
+};
+
+export type MobileNotificationResolution = {
+  notification: MobileNotification;
+  target: MobileNotificationTarget | null;
+};
+
+export type MobileNotification = {
+  id: string;
+  type: 'alert' | 'camera' | 'recording' | 'lnpr' | 'report-delivery';
+  tenantId?: string;
+  title: string;
+  message: string;
+  source: string;
+  resource: MobileNotificationTarget;
+  scope: {
+    cameraId: string | null;
+    siteId?: string | null;
+    floorId?: string | null;
+    zoneId?: string | null;
+  };
+  category: string;
+  occurredAt?: string;
+  expiresAt?: string;
+  severity: string;
+  read: boolean;
+  readAt?: string | null;
+};
+
+export type VeyvizApiPorts = {
+  discoverTenants(input: { email: string }): Promise<MobileApiResult<MobileTenantDiscovery>>;
+  getAuthConfig(tenantId: string): Promise<MobileApiResult<MobileAuthConfig>>;
+  signIn(input: {
+    tenantId: string;
+    email?: string;
+    operatorId?: string;
+    password: string;
+    device: MobileDeviceInfo;
+  }): Promise<MobileApiResult<AuthSession>>;
+  exchangeAuthorizationCode(
+    input: MobileAuthorizationCodeInput,
+  ): Promise<MobileApiResult<AuthSession>>;
+  refreshSession(input: MobileRefreshInput): Promise<MobileApiResult<AuthSession>>;
+  logout(session: AuthSession): Promise<MobileApiResult<unknown>>;
+  logoutAll(session: AuthSession, exceptCurrent?: boolean): Promise<MobileApiResult<unknown>>;
+  me(session: AuthSession): Promise<MobileApiResult<CanonicalAccess>>;
+  getPreferences(session: AuthSession): Promise<MobileApiResult<CanonicalPreferences>>;
+  updatePreferences(
+    session: AuthSession,
+    input: MobilePreferencesInput,
+  ): Promise<MobileApiResult<CanonicalPreferences>>;
+  listPins(session: AuthSession, query?: MobileQuery): Promise<MobileApiResult<CanonicalPin[]>>;
+  upsertPin(session: AuthSession, input: MobilePinInput): Promise<MobileApiResult<CanonicalPin>>;
+  deletePin(
+    session: AuthSession,
+    input: Pick<MobilePinInput, 'targetType' | 'targetId'>,
+  ): Promise<MobileApiResult<unknown>>;
+  listSites(session: AuthSession, query?: MobileQuery): Promise<MobileApiResult<CanonicalSite[]>>;
+  listZones(session: AuthSession): Promise<MobileApiResult<CanonicalZone[]>>;
+  selectSite(session: AuthSession, siteId: string): Promise<MobileApiResult<CanonicalPreferences>>;
+  getDashboard(session: AuthSession, siteId?: string): Promise<MobileApiResult<CanonicalDashboard>>;
+  getAnalytics(
+    session: AuthSession,
+    siteId: string,
+    window: MobileAnalyticsWindow,
+    signal?: AbortSignal,
+  ): Promise<MobileApiResult<MobileAnalyticsResponse>>;
+  getAlerts(
+    session: AuthSession,
+    siteId?: string,
+    page?: number,
+    filters?: MobileAlertFilters,
+  ): Promise<MobileApiResult<CanonicalAlert[]>>;
+  getAlertAggregate(
+    session: AuthSession,
+    siteId?: string,
+    filters?: MobileAlertFilters,
+  ): Promise<MobileApiResult<CanonicalAlertAggregate>>;
+  getAlertDetail(
+    session: AuthSession,
+    alertId: string,
+  ): Promise<MobileApiResult<CanonicalAlertDetail>>;
+  acknowledgeAlert(
+    session: AuthSession,
+    alertId: string,
+    input: MobileAcknowledgeInput,
+  ): Promise<MobileApiResult<unknown>>;
+  getCameras(session: AuthSession, siteId?: string): Promise<MobileApiResult<CanonicalCamera[]>>;
+  getLiveGroups(
+    session: AuthSession,
+    query?: MobileQuery,
+  ): Promise<MobileApiResult<CanonicalCamera[]>>;
+  getCameraDetail(
+    session: AuthSession,
+    cameraId: string,
+  ): Promise<MobileApiResult<CanonicalCamera>>;
+  requestStreamToken(
+    session: AuthSession,
+    target: string | MobileLiveCameraTarget,
+    input?: MobileStreamTokenInput,
+  ): Promise<MobileApiResult<MobileWhepSessionDescriptor>>;
+  requestSdPreviewTicket(
+    session: AuthSession,
+    input: { agentId: string; cameraId: string },
+  ): Promise<MobileApiResult<MobileSdPreviewTicket>>;
+  getLnprVisits(
+    session: AuthSession,
+    siteId?: string,
+    page?: number,
+    filters?: MobileLnprFilters,
+  ): Promise<MobileApiResult<CanonicalLprVisit[]>>;
+  getLnprVisitDetail(
+    session: AuthSession,
+    visitId: string,
+  ): Promise<MobileApiResult<CanonicalLprVisit>>;
+  getVehicleHistory(
+    session: AuthSession,
+    visitId: string,
+    query?: MobileQuery,
+  ): Promise<MobileApiResult<CanonicalLprVisit[]>>;
+  searchVehicleHistoryByPlate(
+    session: AuthSession,
+    plateText: string,
+    query?: MobileLnprFilters & { page?: number; limit?: number; siteId?: string },
+  ): Promise<MobileApiResult<CanonicalLprVisit[]>>;
+  triageLnprHit(
+    session: AuthSession,
+    hitId: string,
+    input: MobileLnprTriageInput,
+  ): Promise<MobileApiResult<MobileLnprTriageReceipt>>;
+  getRecordings(
+    session: AuthSession,
+    siteIdOrFilters?: string | MobileRecordingFilters,
+    pageOrFilters?: number | MobileRecordingFilters,
+  ): Promise<MobileApiResult<CanonicalRecording[]>>;
+  getRecordingDetail(
+    session: AuthSession,
+    recordingId: string,
+  ): Promise<MobileApiResult<CanonicalRecordingDetail>>;
+  requestRecordingPlaybackToken(
+    session: AuthSession,
+    recordingId: string,
+    input?: MobileRecordingPlaybackInput,
+  ): Promise<MobileApiResult<unknown>>;
+  startExport(
+    session: AuthSession,
+    recordingId: string,
+    input: MobileRecordingExportInput,
+  ): Promise<MobileApiResult<unknown>>;
+  getExportStatus(
+    session: AuthSession,
+    recordingId: string,
+    exportId: string,
+  ): Promise<MobileApiResult<unknown>>;
+  requestRecordingExportDownloadToken(
+    session: AuthSession,
+    recordingId: string,
+    exportId: string,
+    input?: MobileRecordingExportDownloadInput,
+  ): Promise<MobileApiResult<unknown>>;
+  listNotifications(
+    session: AuthSession,
+    query?: MobileQuery,
+  ): Promise<MobileApiResult<MobileNotification[]>>;
+  markNotificationsRead(
+    session: AuthSession,
+    notificationIds: string[],
+  ): Promise<MobileApiResult<unknown>>;
+  markAllNotificationsRead(
+    session: AuthSession,
+    cutoff?: string,
+  ): Promise<MobileApiResult<unknown>>;
+  resolveNotification(
+    session: AuthSession,
+    notificationId: string,
+  ): Promise<MobileApiResult<MobileNotificationResolution>>;
+  listDevices(session: AuthSession, limit?: number): Promise<MobileApiResult<unknown[]>>;
+  registerDevice(session: AuthSession, device: MobileDeviceInfo): Promise<MobileApiResult<unknown>>;
+  unregisterDevice(session: AuthSession, deviceId: string): Promise<MobileApiResult<unknown>>;
+  listAdminAudit(session: AuthSession, limit?: number): Promise<MobileApiResult<CanonicalRecord[]>>;
+};
+
+export type MobileVeyvizApiOptions = {
+  baseUrl: string;
+  fetchImpl?: typeof fetch;
+  requestTimeoutMs?: number;
+  maxGetRetries?: number;
+  retryBackoffMs?: number;
+  sleepImpl?: (delayMs: number) => Promise<void>;
+  localStore?: CanonicalLocalStore;
+};
+
+const DEFAULT_PAGE_LIMIT = 50;
+const MAX_PAGE_LIMIT = 50;
+
+export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizApiPorts {
+  const localState = new CanonicalDeviceLocalState(options.localStore);
+  const publicClient = createClient(options);
+  const clientFor = (session: AuthSession) =>
+    createClient({ ...options, accessToken: session.accessToken });
+
+  const local = async <T>(
+    session: AuthSession,
+    operation: (tenantId: string, principalId: string) => Promise<T>,
+  ): Promise<MobileApiResult<T>> => {
+    const tenantId = session.tenantId?.trim();
+    const principalId = session.principalId?.trim() || session.sessionId?.trim();
+    if (!tenantId || !principalId || principalId.length > 256) {
+      return mobileLocalFailure(
+        'A tenant- and principal-bound session is required for device-local mobile state.',
+      );
+    }
+    try {
+      return { ok: true, data: await operation(tenantId, principalId), meta: {} };
+    } catch {
+      return mobileLocalFailure('Device-local mobile state could not be persisted.');
+    }
+  };
+
+  const cameras = (session: AuthSession, siteId?: string) =>
+    mapRows<CanonicalCamera>(
+      clientFor(session).request(
+        withQuery('/api/mobile/v1/cameras', {
+          page: 1,
+          limit: MAX_PAGE_LIMIT,
+          siteId: clean(siteId),
+        }),
+      ),
+    );
+
+  const alerts = (
+    session: AuthSession,
+    siteId?: string,
+    page = 1,
+    filters: MobileAlertFilters = {},
+  ) =>
+    mapRows<CanonicalAlert>(
+      clientFor(session).request(
+        withQuery('/api/mobile/v1/alerts', {
+          page: boundedInteger(page, 1, 1, 10_000),
+          limit: DEFAULT_PAGE_LIMIT,
+          siteId: clean(siteId),
+          ...mobileAlertQuery(filters),
+        }),
+      ),
+    );
+
+  return {
+    discoverTenants: (input) =>
+      publicClient.request<MobileTenantDiscovery>('/api/mobile/v1/auth/config', {
+        method: 'POST',
+        body: { email: input.email.trim().toLowerCase() },
+        retry: false,
+      }),
+    getAuthConfig: (tenantId) =>
+      publicClient.request<MobileAuthConfig>(
+        withQuery('/api/mobile/v1/auth/config', {
+          tenantId: requireIdentifier(tenantId),
+        }),
+        { retry: false },
+      ),
+    signIn: (input) =>
+      publicClient.request<AuthSession>('/api/mobile/v1/auth/login-internal', {
+        method: 'POST',
+        body: {
+          tenantId: input.tenantId,
+          ...(input.email ? { email: input.email.trim().toLowerCase() } : {}),
+          ...(input.operatorId ? { operatorId: input.operatorId.trim() } : {}),
+          password: input.password,
+          device: input.device,
+        },
+        retry: false,
+      }),
+    exchangeAuthorizationCode: (input) =>
+      publicClient.request<AuthSession>('/api/mobile/v1/auth/exchange', {
+        method: 'POST',
+        body: input,
+        retry: false,
+      }),
+    refreshSession: (input) =>
+      publicClient.request<AuthSession>('/api/mobile/v1/auth/refresh', {
+        method: 'POST',
+        body: input,
+        retry: false,
+      }),
+    logout: (session) =>
+      clientFor(session).request('/api/mobile/v1/auth/logout', {
+        method: 'POST',
+        body: { mode: 'session' },
+        retry: false,
+      }),
+    logoutAll: (session, exceptCurrent = false) =>
+      clientFor(session).request('/api/mobile/v1/auth/logout', {
+        method: 'POST',
+        body: { mode: exceptCurrent ? 'others' : 'all' },
+        retry: false,
+      }),
+    me: (session) => clientFor(session).request<CanonicalAccess>('/api/mobile/v1/me'),
+    getPreferences: (session) =>
+      clientFor(session).request<CanonicalPreferences>('/api/mobile/v1/preferences'),
+    updatePreferences: (session, input) =>
+      clientFor(session).request<CanonicalPreferences>('/api/mobile/v1/preferences', {
+        method: 'POST',
+        body: {
+          mutationId: preferenceMutationId(),
+          ...preferenceRevision(input),
+          notificationPrefs: preferenceNotificationPatch(input.notificationPrefs),
+        },
+        retry: false,
+      }),
+    listPins: (session, query) =>
+      local(session, (tenantId, principalId) =>
+        localState.pins(
+          tenantId,
+          principalId,
+          isPinType(query?.targetType) ? query.targetType : undefined,
+        ),
+      ),
+    upsertPin: (session, input) =>
+      local(session, (tenantId, principalId) => localState.upsertPin(tenantId, principalId, input)),
+    deletePin: (session, input) =>
+      local(session, (tenantId, principalId) => localState.deletePin(tenantId, principalId, input)),
+    listSites: (session) =>
+      mapRows<CanonicalSite>(clientFor(session).request<unknown>('/api/mobile/v1/sites')),
+    listZones: (session) =>
+      mapRows<CanonicalZone>(clientFor(session).request<unknown>('/api/zones')),
+    selectSite: (session, siteId) =>
+      clientFor(session).request<CanonicalPreferences>('/api/mobile/v1/preferences/site', {
+        method: 'POST',
+        body: {
+          mutationId: preferenceMutationId(),
+          siteId: requireIdentifier(siteId),
+        },
+        retry: false,
+      }),
+    // The owner-provided snapshot is the bounded dashboard aggregation.
+    getDashboard: (session, siteId) =>
+      clientFor(session).request<CanonicalDashboard>(
+        withQuery('/api/mobile/v1/dashboard', { siteId: clean(siteId) }),
+      ),
+    getAnalytics: (session, siteId, window, signal) =>
+      mapAnalyticsResponse(
+        clientFor(session).request<unknown>(
+          withQuery('/api/mobile/v1/analytics', {
+            siteId: requireIdentifier(siteId),
+            window,
+          }),
+          { signal },
+        ),
+      ),
+    getAlerts: alerts,
+    getAlertAggregate: (session, siteId, filters = {}) =>
+      clientFor(session).request<CanonicalAlertAggregate>(
+        withQuery('/api/mobile/v1/alerts/aggregate', {
+          page: 1,
+          limit: 1,
+          siteId: clean(siteId),
+          ...mobileAlertQuery(filters),
+        }),
+      ),
+    getAlertDetail: (session, alertId) =>
+      mapSingle(
+        clientFor(session).request(
+          `/api/mobile/v1/alerts/${encodeURIComponent(requireIdentifier(alertId))}`,
+        ),
+        'alert',
+        alertId,
+      ),
+    acknowledgeAlert: (session, alertId, input) =>
+      clientFor(session).request(
+        `/api/mobile/v1/alerts/${encodeURIComponent(requireIdentifier(alertId))}/acknowledge`,
+        { method: 'POST', body: input, retry: false },
+      ),
+    getCameras: cameras,
+    getLiveGroups: (session, query) =>
+      mapRows<CanonicalCamera>(
+        clientFor(session).request(
+          withQuery('/api/mobile/v1/live/cameras', {
+            siteId: clean(query?.siteId),
+          }),
+        ),
+      ),
+    getCameraDetail: async (session, cameraId) => {
+      const id = requireIdentifier(cameraId);
+      const result = await mapRows<CanonicalCamera>(
+        clientFor(session).request(
+          withQuery('/api/mobile/v1/cameras', { page: 1, limit: 1, cameraId: id }),
+        ),
+      );
+      if (!result.ok) return result;
+      const camera = result.data.find((row) => canonicalId(row) === id);
+      return camera ? { ok: true, data: camera, meta: result.meta } : notFound('camera', id);
+    },
+    requestStreamToken: (session, target, input = {}) => {
+      const identity =
+        typeof target === 'string'
+          ? { cameraId: requireIdentifier(target) }
+          : {
+              resourceId: requireIdentifier(target.resourceId),
+              agentId: requireIdentifier(target.agentId),
+              cameraId: requireIdentifier(target.cameraId),
+            };
+      if (input.quality === 'hd') {
+        return Promise.resolve(
+          mobileUnsupported('WHEP_HD', 'Native mobile live view supports SD streams only.'),
+        );
+      }
+      return clientFor(session).request<MobileWhepSessionDescriptor>(
+        '/api/mobile/v1/live/sessions',
+        {
+          method: 'POST',
+          body: {
+            ...identity,
+            ...(input.quality ? { quality: input.quality } : {}),
+          },
+          retry: false,
+        },
+      );
+    },
+    requestSdPreviewTicket: (session, input) =>
+      clientFor(session).request<MobileSdPreviewTicket>('/api/mobile/v1/live/preview-tickets', {
+        method: 'POST',
+        body: {
+          agentId: requireIdentifier(input.agentId),
+          cameraId: requireIdentifier(input.cameraId),
+        },
+        retry: false,
+      }),
+    getLnprVisits: (session, siteId, page = 1, filters = {}) =>
+      mapRows<CanonicalLprVisit>(
+        clientFor(session).request('/api/mobile/v1/lpr/visits/search', {
+          method: 'POST',
+          body: {
+            page: boundedInteger(page, 1, 1, 10_000),
+            limit: DEFAULT_PAGE_LIMIT,
+            siteId: clean(siteId),
+            ...mobileLnprQuery(filters),
+          },
+          retry: false,
+        }),
+      ),
+    getLnprVisitDetail: (session, visitId) =>
+      mapSingle<CanonicalLprVisit>(
+        clientFor(session).request(
+          `/api/mobile/v1/lpr/visits/${encodeURIComponent(requireIdentifier(visitId))}`,
+        ),
+        'visit',
+        visitId,
+      ),
+    getVehicleHistory: (session, visitId, query = {}) =>
+      mapRows<CanonicalLprVisit>(
+        clientFor(session).request(
+          `/api/mobile/v1/lpr/visits/${encodeURIComponent(requireIdentifier(visitId))}/history`,
+          {
+            method: 'POST',
+            body: {
+              page: boundedInteger(query?.page, 1, 1, 10_000),
+              limit: boundedInteger(query?.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
+              siteId: clean(query?.siteId),
+              floorId: clean(query?.floorId),
+              zoneId: clean(query?.zoneId),
+              cameraId: clean(query?.cameraId),
+              from: optionalNonnegativeInteger(query?.from as number | undefined),
+              to: optionalNonnegativeInteger(query?.to as number | undefined),
+              order: query?.order === 'occurredAt_asc' ? 'occurredAt_asc' : 'occurredAt_desc',
+            },
+            retry: false,
+          },
+        ),
+      ),
+    searchVehicleHistoryByPlate: (session, plateText, query = {}) =>
+      mapRows<CanonicalLprVisit>(
+        clientFor(session).request('/api/mobile/v1/lpr/plates/history', {
+          method: 'POST',
+          body: {
+            page: boundedInteger(query.page, 1, 1, 10_000),
+            limit: boundedInteger(query.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
+            siteId: clean(query.siteId),
+            ...mobileLnprQuery(query),
+            plateText: requirePlateSearch(plateText),
+          },
+          retry: false,
+        }),
+      ),
+    triageLnprHit: (session, hitId, input) =>
+      clientFor(session).request<MobileLnprTriageReceipt>(
+        `/api/mobile/v1/lpr/hits/${encodeURIComponent(requireIdentifier(hitId))}/triage`,
+        {
+          method: 'POST',
+          body: {
+            decision: input.decision,
+            note: clean(input.note) ?? clean(input.approvalNote),
+            idempotencyKey: requireIdempotencyKey(input.idempotencyKey),
+          },
+          retry: false,
+        },
+      ),
+    getRecordings: (session, siteIdOrFilters, pageOrFilters) => {
+      const filters = recordingFilters(siteIdOrFilters, pageOrFilters);
+      return mapRows<CanonicalRecording>(
+        clientFor(session).request(
+          withQuery('/api/mobile/v1/recordings', {
+            page: boundedInteger(filters.page, 1, 1, 10_000),
+            limit: boundedInteger(filters.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
+            siteId: clean(filters.siteId),
+            cameraId: clean(filters.cameraId),
+            from: optionalNonnegativeInteger(filters.from),
+            to: optionalNonnegativeInteger(filters.to),
+          }),
+        ),
+      );
+    },
+    getRecordingDetail: async (session, recordingId) => {
+      const id = requireIdentifier(recordingId);
+      const result = await mapSingle<CanonicalRecording>(
+        clientFor(session).request(`/api/mobile/v1/recordings/${encodeURIComponent(id)}`),
+        'recording',
+        id,
+      );
+      if (!result.ok) return result;
+      const encoded = encodeURIComponent(id);
+      return {
+        ok: true,
+        data: {
+          recording: result.data,
+          media: {
+            clipPath: `/api/mobile/v1/recordings/${encoded}/clip`,
+            thumbnailPath: `/api/mobile/v1/recordings/${encoded}/thumbnail`,
+          },
+          ...(result.data.p0 ? { p0: result.data.p0 } : {}),
+        },
+        meta: result.meta,
+      };
+    },
+    requestRecordingPlaybackToken: async (_session, recordingId) => ({
+      ok: true,
+      data: {
+        recordingId: requireIdentifier(recordingId),
+        status: 'ready',
+        playbackVariant: 'mp4-proxy',
+      },
+      meta: {},
+    }),
+    startExport: (session, recordingId, input) =>
+      clientFor(session).request(
+        `/api/mobile/v1/recordings/${encodeURIComponent(requireIdentifier(recordingId))}/exports`,
+        { method: 'POST', body: input, retry: false },
+      ),
+    getExportStatus: (session, _recordingId, exportId) =>
+      clientFor(session).request(
+        `/api/mobile/v1/recording-exports/${encodeURIComponent(requireIdentifier(exportId))}`,
+      ),
+    requestRecordingExportDownloadToken: async () => unsupportedExport(),
+    listNotifications: (session, query = {}) =>
+      mapNotificationRows(
+        clientFor(session).request(
+          withQuery('/api/mobile/v1/notifications', {
+            cursor: clean(query.cursor),
+            limit: boundedInteger(query.limit, 25, 1, 50),
+          }),
+        ),
+      ),
+    markNotificationsRead: (session, notificationIds) => {
+      const ids = Array.from(new Set(notificationIds.map(requireNotificationId))).slice(0, 100);
+      return clientFor(session).request('/api/mobile/v1/notifications/read', {
+        method: 'POST',
+        body: { notificationIds: ids },
+        retry: false,
+      });
+    },
+    markAllNotificationsRead: (session, cutoff) => {
+      const normalizedCutoff = clean(cutoff);
+      return clientFor(session).request('/api/mobile/v1/notifications/read-all', {
+        method: 'POST',
+        body: normalizedCutoff ? { cutoff: normalizedCutoff } : {},
+        retry: false,
+      });
+    },
+    resolveNotification: (session, notificationId) =>
+      clientFor(session).request<MobileNotificationResolution>(
+        '/api/mobile/v1/notifications/resolve',
+        {
+          method: 'POST',
+          body: { notificationId: requireNotificationId(notificationId) },
+          retry: false,
+        },
+      ),
+    listDevices: (session, limit) =>
+      mapRows<CanonicalRecord>(
+        clientFor(session).request(
+          withQuery('/api/mobile/v1/devices', {
+            limit: boundedInteger(limit, 20, 1, 50),
+          }),
+        ),
+        false,
+      ),
+    registerDevice: (session, device) =>
+      clientFor(session).request('/api/mobile/v1/devices', {
+        method: 'POST',
+        body: device,
+        retry: false,
+      }),
+    unregisterDevice: (session, deviceId) =>
+      clientFor(session).request(
+        `/api/mobile/v1/devices/${encodeURIComponent(requireIdentifier(deviceId))}/unregister`,
+        { method: 'POST', body: {}, retry: false },
+      ),
+    listAdminAudit: (session, limit) =>
+      mapRows<CanonicalRecord>(
+        clientFor(session).request(
+          withQuery('/api/iam/audit', {
+            limit: boundedInteger(limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
+          }),
+        ),
+        false,
+      ),
+  };
+}
+
+export function createVeyvizApiFromEnv(
+  options: Partial<MobileVeyvizApiOptions> = {},
+): VeyvizApiPorts {
+  return createMobileVeyvizApi({
+    baseUrl: options.baseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? UNCONFIGURED_API_BASE_URL,
+    fetchImpl: options.fetchImpl,
+    requestTimeoutMs: options.requestTimeoutMs,
+    maxGetRetries: options.maxGetRetries,
+    retryBackoffMs: options.retryBackoffMs,
+    sleepImpl: options.sleepImpl,
+    localStore: options.localStore,
+  });
+}
+
+/** @deprecated Use createMobileVeyvizApi or createVeyvizApiFromEnv. */
+export function createUnwiredVeyvizApi(): VeyvizApiPorts {
+  return createVeyvizApiFromEnv();
+}
+
+function createClient(options: MobileVeyvizApiOptions & { accessToken?: string }) {
+  return new MobileApiClient({
+    baseUrl: options.baseUrl,
+    accessToken: options.accessToken,
+    fetchImpl: options.fetchImpl,
+    requestTimeoutMs: options.requestTimeoutMs,
+    maxGetRetries: options.maxGetRetries,
+    retryBackoffMs: options.retryBackoffMs,
+    sleepImpl: options.sleepImpl,
+  });
+}
+
+async function mapAnalyticsResponse(
+  pending: Promise<MobileApiResult<unknown>>,
+): Promise<MobileApiResult<MobileAnalyticsResponse>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const data = parseMobileAnalyticsResponse(result.data);
+  if (data) return { ok: true, data, meta: result.meta };
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_ANALYTICS_CONTRACT_INVALID',
+      message: 'The analytics response did not match the approved mobile contract.',
+      retryable: true,
+      status: 502,
+    },
+    meta: result.meta,
+  };
+}
+
+export function parseMobileAnalyticsResponse(value: unknown): MobileAnalyticsResponse | undefined {
+  const root = objectRecord(value);
+  const scope = objectRecord(root?.scope);
+  const sections = objectRecord(root?.sections);
+  if (!root || !scope || !sections || !validIsoDate(root.generatedAt)) return undefined;
+  const tenantId = boundedString(scope.tenantId, 256);
+  const siteId = scope.siteId === null ? null : boundedString(scope.siteId, 256);
+  const window = scope.window;
+  const cameraIds = boundedStringArray(scope.cameraIds, 2_000, 256);
+  if (
+    !tenantId ||
+    siteId === undefined ||
+    !isAnalyticsWindow(window) ||
+    !cameraIds ||
+    !validIsoDate(scope.from) ||
+    !validIsoDate(scope.to)
+  )
+    return undefined;
+  const overview = parseAnalyticsSection(sections.overview);
+  const alerts = parseAnalyticsSection(sections.alerts);
+  const cameras = parseAnalyticsSection(sections.cameras);
+  const occupancy = parseAnalyticsSection(sections.occupancy);
+  const lpr = parseAnalyticsSection(sections.lpr);
+  if (!overview || !alerts || !cameras || !occupancy || !lpr) return undefined;
+  return {
+    generatedAt: root.generatedAt as string,
+    scope: {
+      tenantId,
+      siteId,
+      cameraIds,
+      window,
+      from: scope.from as string,
+      to: scope.to as string,
+    },
+    sections: { overview, alerts, cameras, occupancy, lpr },
+  };
+}
+
+function parseAnalyticsSection(value: unknown): MobileAnalyticsSection | undefined {
+  const row = objectRecord(value);
+  if (!row || !isAnalyticsStatus(row.status)) return undefined;
+  const reason = row.reason === undefined ? undefined : boundedString(row.reason, 160);
+  if (row.reason !== undefined && !reason) return undefined;
+  if (!Array.isArray(row.metrics) || row.metrics.length > 32) return undefined;
+  if (!Array.isArray(row.points) || row.points.length > 366) return undefined;
+  if (!Array.isArray(row.buckets) || row.buckets.length > 100) return undefined;
+  if (!Array.isArray(row.cameras) || row.cameras.length > 100) return undefined;
+  const metrics = row.metrics.map(parseAnalyticsMetric);
+  const points = row.points.map(parseAnalyticsPoint);
+  const buckets = row.buckets.map(parseAnalyticsBucket);
+  const cameras = row.cameras.map(parseAnalyticsCamera);
+  if ([...metrics, ...points, ...buckets, ...cameras].some((item) => !item)) return undefined;
+  return {
+    status: row.status,
+    ...(reason ? { reason } : {}),
+    metrics: metrics as MobileAnalyticsMetric[],
+    points: points as MobileAnalyticsPoint[],
+    buckets: buckets as MobileAnalyticsBucket[],
+    cameras: cameras as MobileAnalyticsCamera[],
+  };
+}
+
+function parseAnalyticsMetric(value: unknown): MobileAnalyticsMetric | undefined {
+  const row = objectRecord(value);
+  const key = boundedString(row?.key, 80);
+  const metricValue = row?.value;
+  const unit = row?.unit === undefined ? undefined : boundedString(row.unit, 40);
+  if (!key || (typeof metricValue !== 'string' && !finiteNumber(metricValue))) return undefined;
+  if (typeof metricValue === 'string' && !boundedString(metricValue, 160)) return undefined;
+  if (row?.unit !== undefined && !unit) return undefined;
+  return { key, value: metricValue as number | string, ...(unit ? { unit } : {}) };
+}
+
+function parseAnalyticsPoint(value: unknown): MobileAnalyticsPoint | undefined {
+  const row = objectRecord(value);
+  const key = row?.key;
+  const values = objectRecord(row?.values);
+  if ((typeof key !== 'number' && !boundedString(key, 80)) || !values) return undefined;
+  const entries = Object.entries(values);
+  if (entries.length > 8 || entries.some(([, item]) => !finiteNumber(item))) return undefined;
+  return {
+    key: key as string | number,
+    values: Object.fromEntries(entries) as Record<string, number>,
+  };
+}
+
+function parseAnalyticsBucket(value: unknown): MobileAnalyticsBucket | undefined {
+  const row = objectRecord(value);
+  const key = boundedString(row?.key, 160);
+  const category = row?.category === undefined ? undefined : boundedString(row.category, 80);
+  if (!key || !finiteNumber(row?.value) || (row?.category !== undefined && !category))
+    return undefined;
+  return { key, value: row.value as number, ...(category ? { category } : {}) };
+}
+
+function parseAnalyticsCamera(value: unknown): MobileAnalyticsCamera | undefined {
+  const row = objectRecord(value);
+  const id = boundedString(row?.id, 256);
+  const status = row?.status;
+  if (!id || !['online', 'offline', 'degraded'].includes(String(status))) return undefined;
+  const optional = (key: string) =>
+    row?.[key] === undefined ? undefined : boundedString(row[key], 256);
+  const name = optional('name');
+  const siteId = optional('siteId');
+  const floorId = optional('floorId');
+  const zoneId = optional('zoneId');
+  const updatedAt =
+    row?.updatedAt === undefined
+      ? undefined
+      : validIsoDate(row.updatedAt)
+        ? (row.updatedAt as string)
+        : undefined;
+  if (
+    (row?.name !== undefined && !name) ||
+    (row?.siteId !== undefined && !siteId) ||
+    (row?.floorId !== undefined && !floorId) ||
+    (row?.zoneId !== undefined && !zoneId) ||
+    (row?.updatedAt !== undefined && !updatedAt)
+  )
+    return undefined;
+  return {
+    id,
+    status: status as MobileAnalyticsCamera['status'],
+    ...(name ? { name } : {}),
+    ...(siteId ? { siteId } : {}),
+    ...(floorId ? { floorId } : {}),
+    ...(zoneId ? { zoneId } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
+  };
+}
+
+function objectRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function boundedString(value: unknown, maximum: number): string | undefined {
+  return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maximum
+    ? value.trim()
+    : undefined;
+}
+
+function boundedStringArray(value: unknown, maximumItems: number, maximumLength: number) {
+  if (!Array.isArray(value) || value.length > maximumItems) return undefined;
+  const strings = value.map((item) => boundedString(item, maximumLength));
+  return strings.every(Boolean) ? (strings as string[]) : undefined;
+}
+
+function validIsoDate(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
+}
+
+function finiteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isAnalyticsStatus(value: unknown): value is MobileAnalyticsStatus {
+  return value === 'available' || value === 'partial' || value === 'unavailable';
+}
+
+function isAnalyticsWindow(value: unknown): value is MobileAnalyticsWindow {
+  return value === '24h' || value === '7d' || value === '30d';
+}
+async function mapRows<T extends CanonicalRecord>(
+  pending: Promise<MobileApiResult<unknown>>,
+  requireIds = true,
+): Promise<MobileApiResult<T[]>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const rows = canonicalRows<T>(result.data);
+  const data = requireIds
+    ? rows.map(withCanonicalId).filter((row): row is T & { id: string } => Boolean(row))
+    : rows;
+  const p0Rows = Array.isArray(result.meta?.p0) ? result.meta.p0 : [];
+  const p0ById = new Map<string, unknown>();
+  for (const value of p0Rows) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+    const p0Row = value as Record<string, unknown>;
+    const id =
+      clean(String(p0Row.alertId ?? '')) ||
+      clean(String(p0Row.recordingId ?? '')) ||
+      clean(String(p0Row.cameraId ?? ''));
+    if (id) p0ById.set(id, value);
+  }
+  const enriched = data.map((row) => {
+    const p0 = p0ById.get(String(row.id ?? ''));
+    return p0 ? ({ ...row, mobileP0: p0 } as T) : row;
+  });
+  return { ok: true, data: enriched, meta: result.meta };
+}
+
+async function mapNotificationRows(
+  pending: Promise<MobileApiResult<unknown>>,
+): Promise<MobileApiResult<MobileNotification[]>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const data = canonicalRows<MobileNotification>(result.data);
+  const envelope =
+    result.data && typeof result.data === 'object' && !Array.isArray(result.data)
+      ? (result.data as Record<string, unknown>)
+      : {};
+  const nextCursor = clean(envelope.nextCursor);
+  return {
+    ok: true,
+    data,
+    meta: { ...result.meta, ...(nextCursor ? { nextCursor } : {}) },
+  };
+}
+
+async function mapSingle<T extends CanonicalRecord>(
+  pending: Promise<MobileApiResult<unknown>>,
+  resource: string,
+  id: string,
+): Promise<MobileApiResult<T>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const row = withCanonicalId(result.data as T);
+  return row ? { ok: true, data: row, meta: result.meta } : notFound(resource, id);
+}
+
+function mobileAlertQuery(filters: MobileAlertFilters): MobileQuery {
+  return {
+    severity: clean(filters.severity),
+    status: clean(filters.status),
+    type: clean(filters.type),
+    category: clean(filters.category),
+    search: clean(filters.search),
+    floorId: clean(filters.floorId),
+    zoneId: clean(filters.zoneId),
+    cameraId: clean(filters.cameraId),
+    from: optionalNonnegativeInteger(filters.from),
+    to: optionalNonnegativeInteger(filters.to),
+    order: filters.order,
+  };
+}
+
+function mobileLnprQuery(filters: MobileLnprFilters): MobileQuery {
+  return {
+    floorId: clean(filters.floorId),
+    zoneId: clean(filters.zoneId),
+    cameraId: clean(filters.cameraId),
+    from: optionalNonnegativeInteger(filters.from),
+    to: optionalNonnegativeInteger(filters.to),
+    disposition: clean(filters.disposition),
+    search: clean(filters.search),
+    plateText: clean(filters.plateText),
+    order: filters.order === 'occurredAt_asc' ? 'occurredAt_asc' : 'occurredAt_desc',
+  };
+}
+
+function requirePlateSearch(value: string) {
+  const normalized = clean(value);
+  if (!normalized || normalized.length > 32) {
+    throw new Error('A bounded plate search value is required.');
+  }
+  return normalized;
+}
+
+function requireIdempotencyKey(value: string | undefined) {
+  const normalized = clean(value);
+  if (!normalized || normalized.length < 16 || normalized.length > 128) {
+    throw new Error('A durable LNPR triage idempotency key is required.');
+  }
+  return normalized;
+}
+
+function recordingFilters(
+  siteIdOrFilters?: string | MobileRecordingFilters,
+  pageOrFilters?: number | MobileRecordingFilters,
+): MobileRecordingFilters {
+  const siteFilters =
+    typeof siteIdOrFilters === 'string' ? { siteId: siteIdOrFilters } : (siteIdOrFilters ?? {});
+  const pageFilters =
+    typeof pageOrFilters === 'number' ? { page: pageOrFilters } : (pageOrFilters ?? {});
+  return { ...siteFilters, ...pageFilters };
+}
+
+function optionalNonnegativeInteger(value?: number) {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
+}
+
+function withQuery(path: string, query: MobileQuery = {}) {
+  const params = Object.entries(query)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .join('&');
+  return params ? `${path}?${params}` : path;
+}
+
+function clean(value: unknown) {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function requireIdentifier(value: string) {
+  const normalized = clean(value);
+  if (!normalized) throw new Error('A non-empty canonical identifier is required.');
+  return normalized;
+}
+
+function requireNotificationId(value: string) {
+  const normalized = clean(value);
+  if (!normalized || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(normalized)) {
+    throw new Error('A valid opaque notification identifier is required.');
+  }
+  return normalized;
+}
+
+function boundedInteger(value: unknown, fallback: number, minimum: number, maximum: number) {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed)
+    ? Math.min(maximum, Math.max(minimum, Math.floor(parsed)))
+    : fallback;
+}
+
+function epochMillis(value: unknown) {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.floor(value);
+  const numeric = Number(value);
+  if (Number.isFinite(numeric)) return Math.floor(numeric);
+  const parsed = Date.parse(String(value));
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function preferenceMutationId() {
+  return `preference-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function preferenceRevision(input: MobilePreferencesInput) {
+  const revision = (input as MobilePreferencesInput & { revision?: unknown }).revision;
+  return typeof revision === 'number' && Number.isInteger(revision) && revision >= 0
+    ? { expectedRevision: revision }
+    : {};
+}
+
+function preferenceNotificationPatch(value: Record<string, unknown> | undefined) {
+  const source = value ?? {};
+  const patch: Record<string, boolean | 'sd'> = {};
+  for (const key of [
+    'criticalAlerts',
+    'systemUpdates',
+    'lnprHits',
+    'backgroundPush',
+    'autoStartLive',
+  ]) {
+    if (typeof source[key] === 'boolean') patch[key] = source[key] as boolean;
+  }
+  if (source.defaultCameraQuality === 'sd') patch.defaultCameraQuality = 'sd';
+  if (Object.keys(patch).length === 0) {
+    throw new Error('At least one supported mobile notification preference is required.');
+  }
+  return patch;
+}
+
+function isPinType(value: unknown): value is CanonicalPin['targetType'] {
+  return ['camera', 'site', 'floor', 'zone'].includes(String(value));
+}
+
+function notFound<T>(resource: string, id: string): MobileApiResult<T> {
+  return {
+    ok: false,
+    error: {
+      code: 'HTTP_404',
+      message: `Canonical ${resource} ${id} was not found in the bounded result.`,
+      retryable: false,
+      status: 404,
+    },
+    meta: {},
+  };
+}
+
+function unsupportedOidcExchange(): MobileApiResult<AuthSession> {
+  return mobileUnsupported(
+    'NATIVE_OIDC_EXCHANGE',
+    'Native OIDC authorization-code exchange is not configured.',
+  );
+}
+
+function unsupportedExport<T>(): MobileApiResult<T> {
+  return mobileUnsupported('EXPORT_JOBS', 'Canonical recording export jobs are not available.');
+}

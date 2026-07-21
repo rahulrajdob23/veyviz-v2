@@ -1,9 +1,10 @@
 import {
   NativePkceAuthRuntime,
   createExpoPkceAuthorizationClient,
-} from '@veyviz/mobile/src/services/mobilePkceAuthRuntime';
-import { NativeMobileSessionRuntime, createExpoSecureSessionStorage } from '@veyviz/mobile/src/services/mobileSessionRuntime';
-import { createMobileVeyvizApi } from '@veyviz/mobile/src/services/veyvizPorts';
+  NativeMobileSessionRuntime,
+  createExpoSecureSessionStorage,
+  createMobileVeyvizApi,
+} from '@veyviz/mobile-runtime';
 
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || process.env.EXPO_PUBLIC_API_URL?.trim();
 

@@ -142,6 +142,8 @@ function isSensitiveMobileAuthPath(path: string): boolean {
   return (
     path === '/api/mobile/v1/auth/config' ||
     path === '/api/mobile/v1/auth/login' ||
+    path === '/api/mobile/v1/auth/exchange' ||
+    path === '/api/mobile/v1/auth/login-internal' ||
     path === '/api/mobile/v1/auth/refresh'
   );
 }

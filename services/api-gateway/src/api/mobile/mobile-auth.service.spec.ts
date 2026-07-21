@@ -241,12 +241,14 @@ describe('MobileAuthService', () => {
         aud: ['hub-api'],
         azp: 'hub-mobile',
         scope: 'openid profile',
+        nonce: 'n'.repeat(32),
       },
     });
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
         access_token: accessToken,
+        id_token: 'signed.id.token',
         refresh_token: 'refresh-token-value',
         expires_in: 300,
         refresh_expires_in: 3600,
@@ -258,6 +260,7 @@ describe('MobileAuthService', () => {
       tenantId: 'kgf',
       code: 'authorization-code',
       codeVerifier: 'a'.repeat(43),
+      nonce: 'n'.repeat(32),
       redirectUri: 'veyviz://auth/callback',
       device: {
         deviceId: 'device-identifier-1234',
@@ -300,6 +303,7 @@ describe('MobileAuthService', () => {
         tenantId: 'kgf',
         code: 'authorization-code',
         codeVerifier: 'a'.repeat(43),
+        nonce: 'n'.repeat(32),
         redirectUri: 'veyviz://auth/callback',
         device: {
           deviceId: 'device-identifier-1234',
@@ -378,6 +382,7 @@ describe('MobileAuthService', () => {
         tenantId: 'other',
         code: 'authorization-code',
         codeVerifier: 'a'.repeat(43),
+        nonce: 'n'.repeat(32),
         redirectUri: 'veyviz://auth/callback',
         device: {
           deviceId: 'device-identifier-1234',
@@ -392,6 +397,7 @@ describe('MobileAuthService', () => {
         tenantId: 'kgf',
         code: 'authorization-code',
         codeVerifier: 'a'.repeat(43),
+        nonce: 'n'.repeat(32),
         redirectUri: 'evil://auth/callback',
         device: {
           deviceId: 'device-identifier-1234',
@@ -414,12 +420,14 @@ describe('MobileAuthService', () => {
         aud: ['other-api'],
         azp: 'hub-web',
         scope: 'openid profile',
+        nonce: 'n'.repeat(32),
       },
     });
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
         access_token: 'signed.jwt.value',
+        id_token: 'signed.id.token',
         refresh_token: 'refresh-token-value',
       }),
     }) as typeof fetch;
@@ -430,6 +438,7 @@ describe('MobileAuthService', () => {
         tenantId: 'kgf',
         code: 'authorization-code',
         codeVerifier: 'a'.repeat(43),
+        nonce: 'n'.repeat(32),
         redirectUri: 'veyviz://auth/callback',
         device: {
           deviceId: 'device-identifier-1234',
@@ -437,7 +446,7 @@ describe('MobileAuthService', () => {
           appVersion: '1.0.0',
         },
       }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toMatchObject({ message: 'mobile authentication failed' });
   });
 
   it('rejects a token whose signature cannot be verified', async () => {
@@ -450,6 +459,7 @@ describe('MobileAuthService', () => {
       ok: true,
       json: async () => ({
         access_token: 'unsigned.jwt.value',
+        id_token: 'unsigned.id.value',
         refresh_token: 'refresh-token-value',
       }),
     }) as typeof fetch;
@@ -460,6 +470,7 @@ describe('MobileAuthService', () => {
         tenantId: 'kgf',
         code: 'authorization-code',
         codeVerifier: 'a'.repeat(43),
+        nonce: 'n'.repeat(32),
         redirectUri: 'veyviz://auth/callback',
         device: {
           deviceId: 'device-identifier-1234',
@@ -467,7 +478,7 @@ describe('MobileAuthService', () => {
           appVersion: '1.0.0',
         },
       }),
-    ).rejects.toMatchObject({ message: 'mobile identity response invalid' });
+    ).rejects.toMatchObject({ message: 'mobile authentication failed' });
   });
 
   it('fails closed when IAM cannot confirm session termination', async () => {

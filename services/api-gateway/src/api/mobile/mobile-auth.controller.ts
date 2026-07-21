@@ -12,12 +12,16 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
+  MobileV1AuthCodeInput,
+  MobileV1AuthCodeSchema,
   MobileV1AuthConfigQuery,
   MobileV1AuthConfigQuerySchema,
   MobileV1AuthLoginInput,
   MobileV1AuthLoginSchema,
   MobileV1AuthRefreshInput,
   MobileV1AuthRefreshSchema,
+  MobileV1NativeCredentialInput,
+  MobileV1NativeCredentialSchema,
   MobileV1LogoutInput,
   MobileV1LogoutSchema,
   MobileV1TenantDiscoveryInput,
@@ -50,6 +54,23 @@ const mobileDiscoveryAvailabilityGuard: CanActivate = {
   },
 };
 
+const internalNativeCredentialGuard: CanActivate = {
+  canActivate() {
+    const routeEnabled =
+      String(process.env.MOBILE_INTERNAL_NATIVE_CREDENTIAL_ROUTE_ENABLED ?? '')
+        .trim()
+        .toLowerCase() === 'true';
+    const brokerEnabled =
+      String(process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED ?? '')
+        .trim()
+        .toLowerCase() === 'true';
+    if (!routeEnabled || !brokerEnabled) {
+      throw new NotFoundException('mobile_auth_route_unavailable');
+    }
+    return true;
+  },
+};
+
 @ApiTags('mobile-auth')
 @Controller('api/mobile/v1/auth')
 export class MobileAuthController {
@@ -77,6 +98,35 @@ export class MobileAuthController {
     return mobileEnvelope(await this.mobileAuth.discoverTenants(body), req);
   }
 
+  @Post('exchange')
+  @UseGuards(MobileAvailabilityGuard)
+  @Header('Cache-Control', 'no-store')
+  async exchange(
+    @Body(new ZodValidationPipe(MobileV1AuthCodeSchema))
+    body: MobileV1AuthCodeInput,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileAuth.exchangeAuthorizationCode(body),
+      req,
+    );
+  }
+
+  @Post('login-internal')
+  @UseGuards(MobileAvailabilityGuard, internalNativeCredentialGuard)
+  @Header('Cache-Control', 'no-store')
+  async internalLogin(
+    @Body(new ZodValidationPipe(MobileV1NativeCredentialSchema))
+    body: MobileV1NativeCredentialInput,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileAuth.loginWithNativeCredential(body),
+      req,
+    );
+  }
+
+  // Compatibility route retained for existing accepted clients.
   @Post('login')
   @UseGuards(MobileAvailabilityGuard)
   @Header('Cache-Control', 'no-store')

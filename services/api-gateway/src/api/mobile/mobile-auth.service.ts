@@ -89,8 +89,12 @@ export class MobileAuthService {
 
   login(input: MobileV1AuthLoginInput) {
     return 'code' in input
-      ? this.exchangeCode(input)
-      : this.loginWithCredentials(input);
+      ? this.exchangeAuthorizationCode(input)
+      : this.loginWithNativeCredential(input);
+  }
+
+  exchangeAuthorizationCode(input: MobileV1AuthCodeInput) {
+    return this.exchangeCode(input);
   }
 
   async exchangeCode(input: MobileV1AuthCodeInput) {
@@ -103,14 +107,26 @@ export class MobileAuthService {
       code_verifier: input.codeVerifier,
       redirect_uri: input.redirectUri,
     });
+    const idTokenSubject = await this.verifyAuthorizationIdToken(
+      token,
+      input.tenantId,
+      this.clientId(),
+      input.nonce,
+    );
     return this.sessionFromToken(
       token,
       input.tenantId,
       input.device.deviceId,
       this.clientId(),
       'pkce',
+      idTokenSubject,
     );
   }
+
+  loginWithNativeCredential(input: MobileV1NativeCredentialInput) {
+    return this.loginWithCredentials(input);
+  }
+
   async loginWithCredentials(input: MobileV1NativeCredentialInput) {
     if (process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED !== 'true') {
       throw new ServiceUnavailableException(
@@ -259,12 +275,47 @@ export class MobileAuthService {
     return token;
   }
 
+  private async verifyAuthorizationIdToken(
+    token: KeycloakTokenResponse,
+    expectedTenantId: string,
+    expectedClientId: string,
+    expectedNonce: string,
+  ) {
+    if (!token.id_token) {
+      throw new UnauthorizedException('mobile authentication failed');
+    }
+    const issuer = this.publicIssuer(expectedTenantId);
+    const verification = await this.jwtVerifier.verifyAssertion({
+      token: token.id_token,
+      issuer,
+      audience: expectedClientId,
+      jwksUrl: `${issuer}/protocol/openid-connect/certs`,
+      allowedAlgorithms: ['RS256'],
+      expectedTokenUse: 'id',
+    });
+    if (!verification.ok) {
+      throw new UnauthorizedException('mobile authentication failed');
+    }
+    const claims = verification.payload;
+    const subject = typeof claims.sub === 'string' ? claims.sub.trim() : '';
+    if (
+      !subject ||
+      claims.iss !== issuer ||
+      claims.nonce !== expectedNonce ||
+      (typeof claims.azp === 'string' && claims.azp !== expectedClientId)
+    ) {
+      throw new UnauthorizedException('mobile authentication failed');
+    }
+    return subject;
+  }
+
   private async sessionFromToken(
     token: KeycloakTokenResponse,
     expectedTenantId: string,
     deviceId: string,
     expectedClientId: string,
     authMode: 'pkce' | 'native-credential',
+    expectedSubject?: string,
   ) {
     const verification = await this.jwtVerifier.verifyAssertion({
       token: token.access_token!,
@@ -296,7 +347,9 @@ export class MobileAuthService {
       typeof claims.sub !== 'string' ||
       !claims.sub.trim() ||
       !audience.includes('hub-api') ||
-      authorizedParty !== expectedClientId
+      authorizedParty !== expectedClientId ||
+      (expectedSubject !== undefined &&
+        claims.sub.trim() !== expectedSubject)
     ) {
       throw new ForbiddenException('mobile identity token scope mismatch');
     }
@@ -414,14 +467,23 @@ export class MobileAuthService {
   }
 
   private clientId() {
-    return process.env.MOBILE_OIDC_CLIENT_ID?.trim() || 'hub-mobile';
+    const value = process.env.MOBILE_OIDC_CLIENT_ID?.trim();
+    if (!value || !/^[A-Za-z0-9._-]{1,200}$/.test(value)) {
+      throw new ServiceUnavailableException(
+        'mobile identity client configuration invalid',
+      );
+    }
+    return value;
   }
 
   private nativeClientId() {
-    return (
-      process.env.MOBILE_OIDC_NATIVE_CLIENT_ID?.trim() ||
-      'hub-mobile-native-direct'
-    );
+    const value = process.env.MOBILE_OIDC_NATIVE_CLIENT_ID?.trim();
+    if (!value || !/^[A-Za-z0-9._-]{1,200}$/.test(value)) {
+      throw new ServiceUnavailableException(
+        'mobile identity client configuration invalid',
+      );
+    }
+    return value;
   }
 
   private nativeClientSecret() {
@@ -448,7 +510,7 @@ export class MobileAuthService {
 
   private redirectUris() {
     const values = String(
-      process.env.MOBILE_OIDC_REDIRECT_URIS ?? 'veyviz://auth/callback',
+      process.env.MOBILE_OIDC_REDIRECT_URIS ?? '',
     )
       .split(',')
       .map((value) => value.trim())

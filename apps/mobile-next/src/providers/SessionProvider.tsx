@@ -1,0 +1,113 @@
+import React from 'react';
+import { AppState } from 'react-native';
+import type { AuthSession } from '@veyviz/mobile-runtime';
+import { sessionRuntime } from '../../app/runtime';
+
+export type MobileSessionFailure = 'offline' | 'expired' | 'restore-failed';
+
+export type MobileSessionState =
+  | { status: 'loading'; session: null; error: null; failure: null }
+  | { status: 'signed-out'; session: null; error: null; failure: null }
+  | { status: 'authenticated'; session: AuthSession; error: null; failure: null }
+  | { status: 'error'; session: AuthSession | null; error: string; failure: MobileSessionFailure };
+
+export type MobileSessionContextValue = MobileSessionState & {
+  reload(): Promise<void>;
+  signOut(): Promise<void>;
+};
+
+const SessionContext = React.createContext<MobileSessionContextValue | null>(null);
+
+export function SessionProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = React.useState<MobileSessionState>({
+    status: 'loading',
+    session: null,
+    error: null,
+    failure: null,
+  });
+
+  const restore = React.useCallback(async (source: 'launch' | 'foreground') => {
+    setState({
+      status: 'loading',
+      session: null,
+      error: null,
+      failure: null,
+    });
+
+    const result =
+      source === 'foreground'
+        ? await sessionRuntime.bootstrapForForeground()
+        : await sessionRuntime.bootstrapForLaunch();
+
+    if (result.status === 'authenticated') {
+      setState({ status: 'authenticated', session: result.session, error: null, failure: null });
+      return;
+    }
+    if (result.status === 'signed-out') {
+      setState({ status: 'signed-out', session: null, error: null, failure: null });
+      return;
+    }
+
+    setState({
+      status: 'error',
+      session: result.session,
+      error: userSafeSessionMessage(result.error.code),
+      failure: sessionFailure(result.error.code),
+    });
+  }, []);
+
+  const reload = React.useCallback(() => restore('launch'), [restore]);
+
+  React.useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  React.useEffect(() => {
+    let previous = AppState.currentState;
+    const subscription = AppState.addEventListener('change', (next) => {
+      const returningToForeground = previous !== 'active' && next === 'active';
+      previous = next;
+      if (returningToForeground) void restore('foreground');
+    });
+    return () => subscription.remove();
+  }, [restore]);
+
+  const signOut = React.useCallback(async () => {
+    await sessionRuntime.logoutCurrentSession();
+    setState({ status: 'signed-out', session: null, error: null, failure: null });
+  }, []);
+
+  return <SessionContext.Provider value={{ ...state, reload, signOut }}>{children}</SessionContext.Provider>;
+}
+
+export function useMobileSession() {
+  const value = React.useContext(SessionContext);
+  if (!value) throw new Error('useMobileSession must be used within SessionProvider.');
+  return value;
+}
+
+function sessionFailure(code: string): MobileSessionFailure {
+  if (code === 'MOBILE_UPSTREAM_UNAVAILABLE' || code === 'NETWORK_ERROR' || code === 'HTTP_503') {
+    return 'offline';
+  }
+  if (
+    code === 'MOBILE_SESSION_EXPIRED' ||
+    code === 'MOBILE_INVALID_AUTH_SESSION' ||
+    code === 'MOBILE_AUTHORITY_MISMATCH' ||
+    code === 'HTTP_401' ||
+    code === 'HTTP_403'
+  ) {
+    return 'expired';
+  }
+  return 'restore-failed';
+}
+
+function userSafeSessionMessage(code: string) {
+  if (sessionFailure(code) === 'offline') {
+    return 'Veyviz could not verify your session. Check your connection and retry.';
+  }
+  if (sessionFailure(code) === 'expired') {
+    return 'Your session has expired. Sign in again to continue.';
+  }
+  return 'Your session could not be restored. Please sign in again.';
+}

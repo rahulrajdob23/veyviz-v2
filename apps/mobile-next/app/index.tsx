@@ -1,5 +1,5 @@
-import { Redirect } from 'expo-router';
+import { BootstrapGate } from '../src/navigation/BootstrapGate';
 
 export default function Index() {
-  return <Redirect href="/login" />;
+  return <BootstrapGate />;
 }

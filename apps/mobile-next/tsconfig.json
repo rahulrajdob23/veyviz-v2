@@ -3,9 +3,11 @@
   "compilerOptions": {
     "strict": true,
     "jsx": "react-jsx",
-    "types": ["react", "react-native"],
+    "baseUrl": ".",
+    "types": ["react", "react-native", "node"],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@veyviz/mobile-runtime": ["../../libs/mobile-runtime/src/index.ts"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]

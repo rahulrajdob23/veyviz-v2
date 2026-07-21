@@ -4,14 +4,16 @@ import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
 
-import { createPkceConfigFromEnv } from '@veyviz/mobile/src/services/mobilePkceAuthRuntime';
-import { getOrCreateMobileDeviceInfo } from '@veyviz/mobile/src/services/mobileDeviceIdentity';
+import { createPkceConfigFromEnv, getOrCreateMobileDeviceInfo } from '@veyviz/mobile-runtime';
 import { authRuntime, secureStorage } from './runtime';
+import { useMobileSession } from '../src/providers/SessionProvider';
+import { pkceConfigurationError, userSafePkceFailure } from '../src/auth/pkceLoginPolicy';
 
 WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { reload } = useMobileSession();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -27,30 +29,45 @@ export default function LoginScreen() {
       });
       const config = createPkceConfigFromEnv(deviceInfo);
 
-      if (!config.issuer || !config.clientId || !config.redirectUri || !config.tenantId) {
-        setErrorMsg('Veyviz sign-in is not configured. Contact your administrator.');
+      const configurationError = pkceConfigurationError(config);
+      if (configurationError) {
+        setErrorMsg(configurationError);
         return;
       }
 
       const result = await authRuntime.startLogin(config);
 
       if (result.ok) {
-        router.replace('/(tabs)/dashboard');
+        await reload();
+        router.replace('/tenant');
       } else {
-        setErrorMsg(result.error.message);
+        setErrorMsg(userSafePkceFailure(result.error) ?? '');
       }
-    } catch (error: unknown) {
-      setErrorMsg(error instanceof Error ? error.message : 'Login failed');
+    } catch {
+      setErrorMsg('Sign-in could not be completed. Try again.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCancel = async () => {
+    await authRuntime.cancelPendingLogin();
+    setErrorMsg('');
+    setLoading(false);
   };
 
   return (
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
       <Text style={{ marginBottom: 20 }}>Welcome to Veyviz</Text>
       {errorMsg ? <Text style={{ color: 'red', marginBottom: 10 }}>{errorMsg}</Text> : null}
-      {loading ? <ActivityIndicator size="large" /> : <Button title="Login" onPress={handleLogin} />}
+      {loading ? (
+        <>
+          <ActivityIndicator size="large" />
+          <Button title="Cancel sign-in" onPress={handleCancel} />
+        </>
+      ) : (
+        <Button title="Sign in" onPress={handleLogin} />
+      )}
     </View>
   );
 }
