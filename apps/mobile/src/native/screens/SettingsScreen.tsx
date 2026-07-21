@@ -69,6 +69,7 @@ export interface SettingsScreenProps {
   readonly sessions?: readonly MobileSettingsSession[];
   readonly securityCapabilities?: MobileSettingsSecurityCapabilities;
   readonly appVersionLabel?: string;
+  readonly onOpenNotificationHistory?: () => void;
   readonly onHelp?: () => void;
   readonly onManageSecurity?: () => void;
   readonly busy?: boolean;
@@ -200,7 +201,11 @@ function SettingsHome({
               ? 'Background and in-app notification options'
               : 'In-app notification history available'
           }
-          onPress={() => open('notifications')}
+          onPress={
+            mobilePushAvailable(props)
+              ? () => open('notifications')
+              : props.onOpenNotificationHistory
+          }
         />
         <ScreenRow
           icon="video-settings"
@@ -385,24 +390,24 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
       ) : null}
       {props.notificationCategoryControlsAvailable ? (
         <>
-      <ScreenCard>
-        <ScreenSectionTitle title="LNPR events" icon="directions-car" />
-        <ToggleRow
-          label="License plate recognition triggers"
-          value={props.preferences.lnprHits}
-          disabled={props.busy || !props.notificationCategoryControlsAvailable}
-          onValueChange={(value) => update('lnprHits', value)}
-        />
-      </ScreenCard>
-      <ScreenCard>
-        <ScreenSectionTitle title="System updates" icon="system-update" />
-        <ToggleRow
-          label="System update notifications"
-          value={props.preferences.systemUpdates}
-          disabled={props.busy || !props.notificationCategoryControlsAvailable}
-          onValueChange={(value) => update('systemUpdates', value)}
-        />
-      </ScreenCard>
+          <ScreenCard>
+            <ScreenSectionTitle title="LNPR events" icon="directions-car" />
+            <ToggleRow
+              label="License plate recognition triggers"
+              value={props.preferences.lnprHits}
+              disabled={props.busy || !props.notificationCategoryControlsAvailable}
+              onValueChange={(value) => update('lnprHits', value)}
+            />
+          </ScreenCard>
+          <ScreenCard>
+            <ScreenSectionTitle title="System updates" icon="system-update" />
+            <ToggleRow
+              label="System update notifications"
+              value={props.preferences.systemUpdates}
+              disabled={props.busy || !props.notificationCategoryControlsAvailable}
+              onValueChange={(value) => update('systemUpdates', value)}
+            />
+          </ScreenCard>
         </>
       ) : null}
       {mobilePushAvailable(props) ? (

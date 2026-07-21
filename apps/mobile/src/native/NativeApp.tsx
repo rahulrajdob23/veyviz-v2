@@ -4208,6 +4208,7 @@ export function NativeApp() {
           onSectionChange={setSettingsSection}
           deviceLabel={`Current ${Platform.OS === 'ios' ? 'iOS' : 'Android'} device`}
           onBack={() => setUtilityRoute(null)}
+          onOpenNotificationHistory={openNotificationCenter}
           onChangeSite={() => void changeAuthorizedSite()}
           onClearCache={() => void clearLocalCache()}
           onPrivacy={() => void openProductPage('/en/legal/docs?document=privacy_policy')}
