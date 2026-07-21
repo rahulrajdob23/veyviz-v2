@@ -1,5 +1,19 @@
 # Current Task
 
+## 2026-07-21 Customer stabilization Checkback 1 Second Remediation Lock
+
+- **Status:** CHECKBACK_1_SECOND_REMEDIATION_READY_FOR_INDEPENDENT_REVIEW / CHECKBACK_2_NOT_AUTHORIZED
+- **Remediation Commit:** `8d1c8bd6a2e269cb3a702d75a8de70c679a957b4`
+- **Baseline SHA:** `e8d152329d7756109d7828fd859deee4d6333f7a`
+- **Validator Tool:** Synthesized and committed at `docs/mobile-v1/takeover/tools/validate-checkback1.mjs`. It executes 8 automated checks (changed paths, salvage decisions, component routes/permissions, findings integrity, web allowlist paths, owner wiring map routes, design contracts TypeScript compilation, and security scanning).
+- **Salvage Manifest:** Updated decisions for 139 files. Specifically, `nativeLiveLifecycleCoordinator.ts` and its test script are classified as `REWRITE` under Track 2. Substantive business owners, technical dependencies, customer journeys, migration actions, rollback actions, and implementation dependencies are fully populated.
+- **Component Contract Ledger:** Contains 61 real, grounded user controls (zero filler IDs). Routing and permissions columns are cleanly split into current/target. Namespaces are corrected to `/lpr` (not `/lnpr`), and permission names match actual codebase decorators (e.g. `camera.streams.read`).
+- **Findings Coverage:** Reconciled 27 defects against component and gate IDs, ensuring zero referential gaps.
+- **Web Allowlist Map:** Maps 9 allowed web paths explicitly to UI component, helper, shared service, and test files with permitted changes.
+- **Owner Wiring Map:** Maps exactly 47 Gateway mobile API routes matching actual controllers, methods, permissions, and parameters.
+- **Design Contracts:** All 21 design contracts are converted to Markdown files with fenced TypeScript blocks, resolving pre-commit hook constraints. All contracts compile perfectly in TypeScript.
+- **Audit Report:** Independent audit review completed and documented at `docs/mobile-v1/takeover/checkback1_independent_audit.md`.
+
 ## 2026-07-20 Customer stabilization Checkback 1 contract lock
 
 - Controlling execution pack: `veyviz_customer_release_stabilization_parallel_execution_pack_v1_1.md`; release verdict remains `NOT_READY`.

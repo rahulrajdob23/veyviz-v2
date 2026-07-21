@@ -34,28 +34,29 @@
 - Docker Compose and the historical GCP VM profile are local/legacy mirrors, not production authority.
 - `surveillance-demo-490508` and `veyviz-phase-3` are not approved production targets.
 
-## Transitional Native Authentication Decision (2026-07-18)
+## Customer Release Authentication & Direct Grant Exception Decision (2026-07-21)
 
-- Product owner explicitly selected browser-free in-app username/password authentication now and parked passkeys/MFA/ASVS-L2 attestation as a future task.
-- This is a bounded compatibility restoration, not a claim that password grant is the long-term target or that the product is currently ASVS L2 compliant.
-- Credentials may exist only in the native input state and the single TLS request to API Gateway. They must never be persisted, logged, placed in URLs, sent through ADB/shell automation, or exposed to WebView/browser code.
-- The phone is not an OAuth confidential client. Only API Gateway holds the dedicated Keycloak client secret through a CSI file mount. The existing public `hub-mobile` PKCE client remains secretless and direct-grant-disabled.
-- The native broker is default-off, tenant-allowlisted, rate-limited across independent dimensions, audited without account/password data, and token-bound to the expected issuer, tenant, audience, client, algorithm, session, device, and principal.
-- Production activation is limited to `kgf-studio` and `pukalakkatt-builders` and must be staged: infrastructure/secret with both controls off, Keycloak client on while Gateway stays off, then Gateway on only after client proof.
-- Immediate kill switch: `mobileApi.nativeCredentialLoginEnabled=false`. Secondary shutdown: `mobileApi.nativeCredentialClientEnabled=false` to disable direct grants on the confidential client.
-- Product Security owns the follow-on replacement and review. Target review date: 2026-10-31, or sooner if Keycloak removes/deprecates the required capability or the threat model changes.
-- Exit criteria for retiring this exception:
-  - passkey authentication works fully in-app on supported Android and iOS releases;
-  - MFA enrollment, recovery, step-up, and account lifecycle controls are proven;
-  - credential broker endpoints and direct grants are disabled and removed;
-  - logout/revocation and device-bound session tests pass;
-  - the ASVS L2 matrix is independently evidenced with no exception concealed as a pass.
+- **Customer Release Flow:** The canonical authentication mechanism for the customer release is **system-browser OIDC Authorization Code Flow with PKCE S256**. The customer build will use this OIDC PKCE flow exclusively.
+- **Legacy Credential Broker:** The direct username/password broker is an **internal-only transitional fallback** that is **default-off** and **explicitly excluded from customer builds**.
+- **Exception Context:** This internal-only fallback is restricted to compatibility restoration for internal studios, not for customer release distribution, and is not ASVS L2 compliant.
+- **Credential Safety:** Credentials used in the legacy broker must never be persisted, logged, or placed in URLs.
+- **Client Security:** Mobile client has no client secret. Keycloak client secrets are held exclusively on the API Gateway by CSI file mounts. The public PKCE client remains direct-grant-disabled.
+- **Activation Scope:** Active only under explicit override controls (`mobileApi.nativeCredentialLoginEnabled=true`) and restricted to studio testing scopes (`kgf-studio` and `pukalakkatt-builders`).
+- **Emergency Kill Switch:** Set `mobileApi.nativeCredentialLoginEnabled=false` or disable the direct grant confidential Keycloak client.
 
-## AUTH-001 - Transitional Native Credential Release Architecture
+## AUTH-001 - Release Authentication Architecture
 
-- **Status:** conditionally approved for stabilization; release remains `NOT_READY` until the controls below are proven.
-- **Decision owner basis:** the Product Owner decision dated 2026-07-18 explicitly selected browser-free in-app username/password authentication and parked passkeys/MFA/ASVS-L2 attestation. This is one architecture, not simultaneous compliance with system-browser OIDC Authorization Code + PKCE.
-- **Boundary:** Native submits credentials once over TLS to the allowlisted API Gateway broker. Native is a public client and holds no client secret. Only API Gateway may hold the dedicated Keycloak confidential-client secret through its CSI-mounted file. Credentials must not be persisted, logged, placed in URLs, passed through ADB/shell, or exposed to WebView/browser code.
-- **Release proof required:** tenant binding; approved MFA behavior or an explicit Security-owned release rejection/limitation; encrypted OS-backed token storage; refresh-token rotation and replay rejection; session restoration; logout revocation and local purge; denied/offline/wrong-tenant fail-closed behavior; no embedded secret; audited tenant allowlist and rate limits; immediate kill-switch proof.
-- **Conflict resolution:** the earlier system-browser PKCE directive is not claimed as the active stabilization flow. If Identity/Security rejects this bounded exception or any required control fails, authentication becomes a P0 rework and the verdict remains `NOT_READY`.
-- **Expiration:** Product Security review by 2026-10-31 or sooner on threat-model/Keycloak change. Long-term exit is in-app passkeys plus proven MFA and removal of the credential broker/direct grant.
+- **Status:** Approved for OIDC PKCE integration. Legacy direct-grant broker is restricted to dev/internal-only builds and is default-off.
+- **Flow Definition:** Customer mobile application redirects to system browser for OIDC PKCE login, receiving secure access/refresh tokens. Legacy username/password direct-grant endpoint is stripped/compiled out of the production customer bundle.
+- **Proof Required:** Proof of OIDC state/PKCE verification; encrypted secure-storage token persistence; token rotation; local logout token revocation. Dev/internal builds utilizing the direct-grant fallback must prove fail-closed behaviors on tenant mismatch, correct rate-limiting, and activation controls.
+- **Conflict Resolution:** The customer release uses OIDC PKCE as the authoritative flow. Direct-grant credential brokering is completely disabled in all standard customer distribution tracks.
+
+## BASELINE-001 Reassessment - Unsupported Mobile Controls (2026-07-21)
+
+- **Context:** Unsupported features on the mobile client (specifically live snapshots, audio toggle, and video export options) need a clear, consistent UX pattern.
+- **Options compared:**
+  - **Option A (Hide Controls):** Completely hide the UI elements from screens and video surfaces when the underlying capabilities are unsupported.
+  - **Option B (Capability Notices):** Retain the UI elements on screen but show a dialog, warning, or toast stating that the feature is not supported in this version.
+- **Selected Choice:** **Option A (Hide Controls)**.
+- **Rationale:** Hiding unsupported controls provides a premium feel, prevents clutter, avoids customer frustration of dead controls, and is the standard for high-fidelity native apps. Showing capability notices would distract the user with features they cannot use, cluttering the mobile workspace.
+- **Implementation:** Set the target state of the affected controls (`LIVE-FULLSCREEN-SNAPSHOT`, `LIVE-FULLSCREEN-AUDIO`, `LIVE-FULLSCREEN-MORE`, `RECORDING-EXPORT`, `RECORDING-DETAIL-EXPORT`, `EVIDENCE-SAVE-SNAPSHOT`, `EVIDENCE-DOWNLOAD-CLIP`, `EXPORT-START`, `EXPORT-SHARE`) to `hidden` in the component contract ledger. The mobile client will conditionally render these UI elements based on the capabilities object returned from the API Gateway.

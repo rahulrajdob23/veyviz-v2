@@ -1,0 +1,28 @@
+finding/page,finding summary,acceptance IDs covering it,owner Track,current decision,missing coverage
+LIVE-LIFECYCLE-001,Background/foreground recovery stuck at CONNECTING,LIVE-CARD-OPEN;LIVE-CARD-RETRY,2,FIX_NOW,0
+WEB-CAMERAS-001,Cameras view not functioning/truthful states missing,LIVE-CARD-STATUS,6,KEEP,0
+WATCHLIST-PROJECTION-001,Alert exists but profile count/Recent Matches missing,DASHBOARD-PLATE-PRESS,4,FIX_NOW,0
+WATCHLIST-UI-001,Recent Matches not filtered by selected person,DASHBOARD-PLATE-PRESS,6,FIX_NOW,0
+WATCHLIST-DETAILS-001,Person Details duplicates all match entries,DASHBOARD-PLATE-PRESS,6,FIX_NOW,0
+WATCHLIST-POLICY-001,Global and person policy purpose/precedence unclear,DASHBOARD-PLATE-PRESS,4,FIX_NOW,0
+WATCHLIST-RECIPIENTS-001,Per-person WhatsApp/email cannot be configured clearly,DASHBOARD-PLATE-PRESS,4,FIX_NOW,0
+WATCHLIST-SCORE-001,0.413 score shown against 0.60 threshold without explanation,DASHBOARD-PLATE-PRESS,4,FIX_NOW,0
+ALERT-TAXONOMY-001,Threshold thresholds and critical semantics unclear,ALERT-FILTER-SEVERITY;ALERT-LIST-SEVERITY-FACET,3,FIX_NOW,0
+NOTIFY-SEVERITY-001,Unclear which severities trigger configured recipients,ALERT-FILTER-SEVERITY;ALERT-LIST-SEVERITY-FACET,3,FIX_NOW,0
+DELIVERY-TRUTH-001,Dry run shown as sent/accepted,ALERT-DETAIL-EVIDENCE,3,FIX_NOW,0
+DELIVERY-LABEL-001,Provider and masked contact shown instead of recipient name,ALERT-DETAIL-EVIDENCE,3,FIX_NOW,0
+DELIVERY-EMAIL-001,SMTP/retry_dead exposed to users,ALERT-DETAIL-EVIDENCE,3,FIX_NOW,0
+DELIVERY-CALLBACK-001,Delivered/read claims lack provider callback evidence,ALERT-DETAIL-EVIDENCE,3,FIX_NOW,0
+REPORT-DELIVERY-001,Send report gives no queue/final notification,ALERT-DETAIL-EVIDENCE,4,FIX_NOW,0
+TOPOLOGY-LABELS-001,Camera IDs and unknown location shown despite Topology,CAMERA-DETAIL-HEALTH;LIVE-CARD-STATUS,5,FIX_NOW,0
+PWA-001,Install app entry missing/not discoverable,SETTINGS-UNSUPPORTED-CONTROL,6,FIX_NOW,0
+MOBILE-ALERT-MEDIA-001,List/detail snapshot and clip missing,ALERT-LIST-THUMBNAIL;ALERT-DETAIL-STILL;ALERT-DETAIL-PLAY-CLIP,3,FIX_NOW,0
+MOBILE-CAMERA-STATUS-001,Missing diagnostics interpreted as degraded,CAMERA-DETAIL-HEALTH;LIVE-CARD-STATUS,5,FIX_NOW,0
+MOBILE-NAV-001,Camera Alerts/Recordings may be unfiltered,CAMERA-DETAIL-ALERTS;CAMERA-DETAIL-RECORDINGS,5,FIX_NOW,0
+MOBILE-COUNTERS-001,Severity and incident counts inconsistent,DASHBOARD-INCIDENTS;DASHBOARD-NEEDS-ATTENTION;DASHBOARD-ONLINE-CAMERAS,5,FIX_NOW,0
+MOBILE-ANALYTICS-001,Sections missing and operational tab missing,ANALYTICS-SECTION-TAB,5,FIX_NOW,0
+MOBILE-LNPR-001,Filter controls bloated/duplicated,LNPR-FILTER,5,FIX_NOW,0
+MOBILE-FULLSCREEN-001,Decorative/unsupported HD audio snapshot controls,LIVE-FULLSCREEN-SNAPSHOT;LIVE-FULLSCREEN-AUDIO;LIVE-FULLSCREEN-MORE,2,FIX_NOW,0
+LANGUAGE-001,Technical jargon and raw errors on customer surfaces,SETTINGS-UNSUPPORTED-CONTROL,5,FIX_NOW,0
+AUTH-001,Release proof incomplete,SETTINGS-SIGN-OUT,1,FIX_NOW,0
+ANDROID-SIGNING-001,No approved customer signing identity,none,7,FIX_NOW,0

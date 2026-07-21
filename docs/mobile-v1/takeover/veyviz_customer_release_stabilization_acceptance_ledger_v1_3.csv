@@ -1,0 +1,28 @@
+Gate ID,Area,Observed defect,Owner lane,Required implementation,Required evidence,Current status
+LIVE-LIFECYCLE-001,Mobile Live,Background/foreground recovery stuck at CONNECTING,Lane 2,Instrument first; one lifecycle coordinator; same-APK Puk/KGF proof,"10 Home cycles, 5 lock cycles, 5 Recents cycles, Wi-Fi recovery, 30-minute runs",FAIL
+WEB-CAMERAS-001,Web Site Topology,Cameras view not functioning/truthful states missing,Lane 6,Truthful loading/empty/denied/error; HD_AI owner readback,Rendered KGF/Puk and wrong-tenant proof,OPEN
+WATCHLIST-PROJECTION-001,Watchlist backend,Alert exists but profile count/Recent Matches missing,Lane 1,"Durable projection, retry, idempotency, reconciliation","Real event, outage recovery, Web refresh <10s",OPEN
+WATCHLIST-UI-001,Web Watchlist,Recent Matches not filtered by selected person,Lane 6,Row selects person; right panel filters; kebab opens details,Person A/B selection and live update tests,OPEN
+WATCHLIST-DETAILS-001,Web Watchlist,Person Details duplicates all match entries,Lane 6,Remove match history from dialog; keep management actions,UI behavioural test,OPEN
+WATCHLIST-POLICY-001,Watchlist policy,Global and person policy purpose/precedence unclear,Lanes 0/1/6,Explicit inherit/custom/mute modes and recipient modes,Full policy matrix,OPEN
+WATCHLIST-RECIPIENTS-001,Watchlist policy,Per-person WhatsApp/email cannot be configured clearly,Lanes 0/1/6,"Recipient IDs, labels, inherit/add/replace/mute",Save/reload and delivery resolution proof,OPEN
+WATCHLIST-SCORE-001,Watchlist matching,0.413 score shown against 0.60 threshold without explanation,Lanes 0/1,"Persist score, applied threshold, revisions and decision","Boundary, scale mismatch and historical threshold tests",OPEN
+ALERT-TAXONOMY-001,Alert taxonomy,Threshold thresholds and critical semantics unclear,Lanes 0/1/6,Rename Severity bands; document Critical policy rule,Validation and UI tests,OPEN
+NOTIFY-SEVERITY-001,Alert notifications,Unclear which severities trigger configured recipients,Lanes 0/1/6,Explicit notifyOnSeverities with backward-compatible all default,Per-severity routing matrix,OPEN
+DELIVERY-TRUTH-001,Alert delivery,Dry run shown as sent/accepted,Lanes 0/3/6,Test-only state; submitted/delivered/read separation,"Dry run, provider acceptance and callback tests",OPEN
+DELIVERY-LABEL-001,Alert delivery UI,Provider and masked contact shown instead of recipient name,Lanes 0/3/6,Recipient label snapshot in delivery proof,Label and legacy fallback tests,OPEN
+DELIVERY-EMAIL-001,Alert delivery UI,SMTP/retry_dead exposed to users,Lanes 3/6,User-safe failed/retrying wording; support details only,Retry exhaustion rendered proof,OPEN
+DELIVERY-CALLBACK-001,Provider integration,Delivered/read claims lack provider callback evidence,Lane 3,Authenticated idempotent provider lifecycle callback,Tenant-safe callback canary,OPEN
+REPORT-DELIVERY-001,Reports,Send report gives no queue/final notification,Lanes 3/6,"Job ID, toast, status route, final notification",Queue/success/failure/reload/idempotency tests,OPEN
+TOPOLOGY-LABELS-001,Alerts/Watchlist UI,Camera IDs and unknown location shown despite Topology,Lanes 0/1/6,Canonical ID enrichment to camera/site/floor/zone labels,Exact tuple and missing-label tests,OPEN
+PWA-001,Web PWA,Install app entry missing/not discoverable,Lane 6,Persistent install entry and explicit states,Desktop/Android/dismissed/installed proof,OPEN
+MOBILE-ALERT-MEDIA-001,Mobile Alerts,List/detail snapshot and clip missing,Lane 3,Private thumbnail/still/clip path and cache,Real snapshot/clip device proof,OPEN
+MOBILE-CAMERA-STATUS-001,Mobile Camera,Missing diagnostics interpreted as degraded,Lanes 0/4,Independent status fields; unknown is not degraded,Missing firmware/diagnostics with Live proof,OPEN
+MOBILE-NAV-001,Mobile navigation,Camera Alerts/Recordings may be unfiltered,Lanes 0/3/4,Typed canonical camera/time query,API and device filtered result proof,OPEN
+MOBILE-COUNTERS-001,Mobile Dashboard/Alerts,Severity and incident counts inconsistent,Lanes 0/4,Stable facets; total/recent/displayed separation,Component and device proof,OPEN
+MOBILE-ANALYTICS-001,Mobile Analytics,Sections missing and wrong operational tab selected,Lanes 0/5,Dashboard-owned analytics workspace and section selector,Navigation/window/capability proof,OPEN
+MOBILE-LNPR-001,Mobile LNPR,Filter controls bloated/duplicated,Lane 5,Search + filter + sort; fly-in sheet,Phone usability proof,OPEN
+MOBILE-FULLSCREEN-001,Mobile Fullscreen Live,"Decorative/unsupported HD, audio, snapshot, More controls",Lanes 2/4,Capability-driven real controls only,Rendered controls and action proof,OPEN
+LANGUAGE-001,Product-wide UX,Technical jargon and raw errors on customer surfaces,Lanes 5/6/7,Customer-language audit; Support Details pattern,String scan and journey review,OPEN
+AUTH-001,Mobile authentication,Release proof incomplete,Lanes 0/7,Tenant/MFA/storage/rotation/restore/logout negatives,Full AUTH evidence pack,OPEN
+ANDROID-SIGNING-001,Release,No approved customer signing identity,Lane 7,Approved long-lived signing channel,Certificate hash and signed artifact proof,BLOCKED
