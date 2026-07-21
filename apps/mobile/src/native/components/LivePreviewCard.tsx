@@ -60,6 +60,12 @@ let livePreviewOwnerSequence = 0;
 const NativeRtcView = resolveNativeRtcView();
 
 export function LivePreviewCard(props: LivePreviewCardProps) {
+  const onStartStreamPreviewRef = useRef(props.onStartStreamPreview);
+  const onStopStreamPreviewRef = useRef(props.onStopStreamPreview);
+  const cameraRef = useRef(props.camera);
+  onStartStreamPreviewRef.current = props.onStartStreamPreview;
+  onStopStreamPreviewRef.current = props.onStopStreamPreview;
+  cameraRef.current = props.camera;
   const [streamUrl, setStreamUrl] = useState<string>();
   const renderedStreamUrl = props.externalStreamUrl || streamUrl;
   const ownerIdRef = useRef(`live-card-${++livePreviewOwnerSequence}`);
@@ -93,6 +99,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     props.activePreview && previewMode === 'live' && !offline && Boolean(props.camera.agentId);
   const mountedRef = useRef(false);
   const streamPreviewActiveRef = useRef(streamPreviewActive);
+  const hasStreamPreviewStarter = Boolean(props.onStartStreamPreview);
   const cameraResourceIdRef = useRef(props.camera.id);
   streamPreviewActiveRef.current = streamPreviewActive;
   cameraResourceIdRef.current = props.camera.id;
@@ -151,15 +158,15 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
   }, [attempt, waitingForFirstFrame]);
 
   useEffect(() => {
-    if (!streamPreviewActive || !props.onStartStreamPreview) {
+    const startStreamPreview = onStartStreamPreviewRef.current;
+    if (!streamPreviewActive || !startStreamPreview) {
       setStreamUrl(undefined);
       setStreamState({ status: 'idle' });
       return;
     }
     let active = true;
     setStreamState({ status: 'connecting' });
-    void props
-      .onStartStreamPreview(props.camera, acceptRemoteStream, ownerIdRef.current)
+    void startStreamPreview(cameraRef.current, acceptRemoteStream, ownerIdRef.current)
       .then((result) => {
         if (!active) return;
         if (result.ok) {
@@ -186,20 +193,25 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     return () => {
       active = false;
       setStreamUrl(undefined);
-      void props.onStopStreamPreview?.(props.camera, ownerIdRef.current);
     };
   }, [
     attempt,
+    acceptRemoteStream,
+    hasStreamPreviewStarter,
     offline,
-    props.activePreview,
     props.camera.agentId,
     props.camera.cameraId,
     props.camera.id,
-    props.onStartStreamPreview,
-    acceptRemoteStream,
-    props.onStopStreamPreview,
     streamPreviewActive,
   ]);
+
+  useEffect(() => {
+    if (!streamPreviewActive) return;
+    const ownedCamera = cameraRef.current;
+    return () => {
+      void onStopStreamPreviewRef.current?.(ownedCamera, ownerIdRef.current);
+    };
+  }, [streamPreviewActive, props.camera.agentId, props.camera.cameraId, props.camera.id]);
 
   const previewOff = previewMode === 'off';
   const statusLabel = offline

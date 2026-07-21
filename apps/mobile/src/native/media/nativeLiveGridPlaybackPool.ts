@@ -55,8 +55,9 @@ type RuntimeInput = {
 };
 type Slot = {
   generation: number;
+  starting?: Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
   camera: GridCameraIdentity;
-  onRemoteStreamUrl: (url: string | undefined) => void;
+  observers: Set<(url: string | undefined) => void>;
   runtime?: NativeMobileWhepSessionRuntime;
   state: NativeLiveGridState;
   attempt: number;
@@ -96,33 +97,43 @@ export class NativeLiveGridPlaybackPool {
       delay?: (ms: number) => Promise<void>;
     },
   ) {}
-  async start(
+  start(
     camera: GridCameraIdentity,
     onRemoteStreamUrl: (url: string | undefined) => void,
   ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
     const cameraId = camera.cameraId?.trim(),
       key = gridKey(camera);
-    if (!cameraId || !key) return error('Select an authorized camera first.');
-    await this.stop(camera, 'session_replaced');
+    if (!cameraId || !key) return Promise.resolve(error('Select an authorized camera first.'));
+    const existing = this.active.get(key);
+    if (existing) {
+      existing.observers.add(onRemoteStreamUrl);
+      if (existing.remoteStreamUrl) this.deliver(onRemoteStreamUrl, existing.remoteStreamUrl);
+      if (existing.starting) return existing.starting;
+      if (existing.recovering) return existing.recovering;
+      if (existing.state === 'playing') {
+        return Promise.resolve({
+          ok: true as const,
+          data: { cameraId, status: 'connected' as const },
+          meta: {},
+        });
+      }
+      return this.startSlot(key, existing);
+    }
     const maximum = Math.max(1, Math.min(8, this.options.maxSessions ?? DEFAULT_MAX_SESSIONS));
     if (this.active.size >= maximum) {
       const oldest = this.active.entries().next().value as [string, Slot] | undefined;
-      if (oldest) await this.remove(oldest[0], oldest[1], 'preview_budget_evicted');
+      if (oldest) void this.remove(oldest[0], oldest[1], 'preview_budget_evicted');
     }
     const slot: Slot = {
       generation: ++this.generation,
       camera,
-      onRemoteStreamUrl,
+      observers: new Set([onRemoteStreamUrl]),
       state: 'idle',
       attempt: 0,
       startedAt: Date.now(),
     };
     this.active.set(key, slot);
-    const initial = await this.connect(key, slot);
-    if (slot.recovering) return slot.recovering;
-    if (initial.ok || this.active.get(key) !== slot) return initial;
-    const reason = classify(initial, slot.lastStage);
-    return RETRYABLE.has(reason) ? this.recover(key, slot, reason) : initial;
+    return this.startSlot(key, slot);
   }
   async stop(camera: GridCameraIdentity, reason: NativeLiveGridStopReason = 'offscreen') {
     const key = gridKey(camera);
@@ -165,7 +176,7 @@ export class NativeLiveGridPlaybackPool {
       onRemoteStreamUrl: (url) => {
         slot.remoteStreamUrl = url;
         if (this.current(key, slot, generation) && slot.runtime === runtime) {
-          slot.onRemoteStreamUrl(url);
+          this.broadcast(slot, url);
           this.emit(slot, slot.state, undefined, slot.lastStage);
         }
       },
@@ -197,7 +208,7 @@ export class NativeLiveGridPlaybackPool {
     if (!started.ok || !this.current(key, slot, generation)) {
       if (slot.runtime === runtime) slot.runtime = undefined;
       await runtime.dispose();
-      slot.onRemoteStreamUrl(undefined);
+      this.broadcast(slot, undefined);
       if (this.active.get(key) === slot) {
         const reason = started.ok ? 'session_replaced' : classify(started, slot.lastStage);
         this.emit(
@@ -208,7 +219,7 @@ export class NativeLiveGridPlaybackPool {
       }
       return started.ok ? error('The live preview was superseded.') : started;
     }
-    if (slot.remoteStreamUrl) slot.onRemoteStreamUrl(slot.remoteStreamUrl);
+    if (slot.remoteStreamUrl) this.broadcast(slot, slot.remoteStreamUrl);
     this.emit(slot, 'playing');
     return { ok: true, data: { cameraId, status: 'connected' }, meta: started.meta };
   }
@@ -232,7 +243,7 @@ export class NativeLiveGridPlaybackPool {
     slot.generation += 1;
     await this.dispose(slot);
     slot.remoteStreamUrl = undefined;
-    slot.onRemoteStreamUrl(undefined);
+    this.broadcast(slot, undefined);
     const maximum = Math.max(
       0,
       Math.min(5, this.options.maxRecoveryAttempts ?? DEFAULT_MAX_RECOVERY_ATTEMPTS),
@@ -285,7 +296,7 @@ export class NativeLiveGridPlaybackPool {
     slot.generation++;
     await this.dispose(slot);
     slot.remoteStreamUrl = undefined;
-    slot.onRemoteStreamUrl(undefined);
+    this.broadcast(slot, undefined);
     this.emit(slot, PAUSED.has(reason) ? 'paused' : 'idle', reason);
   }
   private async dispose(slot: Slot) {
@@ -295,6 +306,33 @@ export class NativeLiveGridPlaybackPool {
   }
   private current(key: string, slot: Slot, generation: number) {
     return this.active.get(key) === slot && slot.generation === generation;
+  }
+  private startSlot(
+    key: string,
+    slot: Slot,
+  ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
+    let task!: Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
+    task = (async () => {
+      const initial = await this.connect(key, slot);
+      if (slot.recovering) return slot.recovering;
+      if (initial.ok || this.active.get(key) !== slot) return initial;
+      const reason = classify(initial, slot.lastStage);
+      return RETRYABLE.has(reason) ? this.recover(key, slot, reason) : initial;
+    })().finally(() => {
+      if (slot.starting === task) slot.starting = undefined;
+    });
+    slot.starting = task;
+    return task;
+  }
+  private broadcast(slot: Slot, url: string | undefined) {
+    slot.observers.forEach((observer) => this.deliver(observer, url));
+  }
+  private deliver(observer: (url: string | undefined) => void, url: string | undefined) {
+    try {
+      observer(url);
+    } catch {
+      // A detached view observer cannot break the shared camera session.
+    }
   }
   private emit(
     slot: Slot,

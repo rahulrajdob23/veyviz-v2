@@ -760,6 +760,29 @@ test('Live foreground recovery awaits shutdown and directly restarts current vis
   assert.match(source, /liveGridShutdownRef\.current = stopAllLiveGrid\(\)\.then/);
   assert.match(source, /void liveGridShutdownRef\.current\.then/);
   assert.match(source, /generation !== liveGridLifecycleGenerationRef\.current/);
+  assert.match(source, /const liveGridRestartRequiredRef = useRef\(false\)/);
+  assert.match(
+    source,
+    /const activeTabRef = useRef\(activeTab\);\s*activeTabRef\.current = activeTab;/,
+  );
+  assert.match(
+    source,
+    /live_shutdown_started[\s\S]*activeTab: activeTabRef\.current[\s\S]*live_shutdown_completed[\s\S]*activeTab: activeTabRef\.current/,
+  );
+  assert.match(source, /\}, \[liveGridPool, liveGridStopArbiter\]\);/);
+  assert.match(
+    source,
+    /if \(appIsActiveRef\.current\) \{[\s\S]*liveGridRestartRequiredRef\.current = false;[\s\S]*visibleLiveGridCamerasRef\.current = \[\];[\s\S]*\} else \{\s*liveGridRestartRequiredRef\.current = true;/,
+  );
+  assert.match(
+    source,
+    /else if \(!wasActive && liveGridSurfaceActive\) \{\s*if \(!liveGridRestartRequiredRef\.current\) \{\s*liveGridVisibilityFrozenRef\.current = false;\s*return;\s*\}\s*liveGridRestartRequiredRef\.current = false;[\s\S]*void liveGridShutdownRef\.current\.then/,
+  );
+  assert.equal(
+    Array.from(source.matchAll(/liveGridRestartRequiredRef\.current = true/g)).length,
+    1,
+  );
+  assert.equal(Array.from(source.matchAll(/visible_camera_restart_requested/g)).length, 1);
   assert.match(source, /visibleLiveGridCamerasRef\.current/);
   assert.match(source, /startLiveGridPreview\([\s\S]*live-lifecycle-coordinator:/);
   assert.match(
@@ -796,7 +819,15 @@ test('Live foreground recovery awaits shutdown and directly restarts current vis
   );
   assert.match(
     livePreviewCardSource,
-    /return \(\) => \{[\s\S]*onStopStreamPreview\?\.\(props\.camera, ownerIdRef\.current\)/,
+    /onStartStreamPreviewRef\.current = props\.onStartStreamPreview;[\s\S]*onStopStreamPreviewRef\.current = props\.onStopStreamPreview;[\s\S]*cameraRef\.current = props\.camera;/,
+  );
+  assert.match(
+    livePreviewCardSource,
+    /void startStreamPreview[\s\S]*return \(\) => \{\s*active = false;\s*setStreamUrl\(undefined\);\s*\};[\s\S]*useEffect\(\(\) => \{\s*if \(!streamPreviewActive\) return;\s*const ownedCamera = cameraRef\.current;[\s\S]*onStopStreamPreviewRef\.current\?\.\(ownedCamera, ownerIdRef\.current\)/,
+  );
+  assert.doesNotMatch(
+    livePreviewCardSource,
+    /\[[^\]]*props\.onStartStreamPreview[^\]]*\]|\[[^\]]*props\.onStopStreamPreview[^\]]*\]/,
   );
   assert.doesNotMatch(source, /liveGridLifecycleEpoch/);
   assert.match(source, /visible_camera_restart_requested/);

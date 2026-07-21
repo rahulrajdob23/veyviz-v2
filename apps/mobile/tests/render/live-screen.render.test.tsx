@@ -1,7 +1,11 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 
-import { LiveScreen, calculateLiveGridLayout } from '../../src/native/screens/LiveScreen';
+import {
+  LiveScreen,
+  calculateLiveGridLayout,
+  reduceLiveViewablePreviewKeys,
+} from '../../src/native/screens/LiveScreen';
 
 jest.mock('../../src/native/hooks/useNativeSdPreview', () => ({
   useNativeSdPreview: () => ({ status: 'idle' }),
@@ -21,6 +25,19 @@ describe('LiveScreen rendered interactions', () => {
     expect(calculateLiveGridLayout(390, 1.5).columnCount).toBe(1);
     expect(calculateLiveGridLayout(768, 1.5).columnCount).toBe(2);
     expect(calculateLiveGridLayout(1180, 1).columnCount).toBe(4);
+  });
+
+  it('reduces transient and changed viewability reports without render churn', () => {
+    const current = new Set(['camera-a', 'camera-b']);
+    const identical = new Set(['camera-a', 'camera-b']);
+    const transientEmpty = new Set<string>();
+    const trueEmpty = new Set<string>();
+    const changed = new Set(['camera-b', 'camera-c']);
+
+    expect(reduceLiveViewablePreviewKeys(current, identical, 2)).toBe(current);
+    expect(reduceLiveViewablePreviewKeys(current, transientEmpty, 2)).toBe(current);
+    expect(reduceLiveViewablePreviewKeys(current, trueEmpty, 0)).toBe(trueEmpty);
+    expect(reduceLiveViewablePreviewKeys(current, changed, 3)).toBe(changed);
   });
 
   it('clears camera search through an accessible deterministic control', () => {
@@ -281,7 +298,8 @@ it('restores an in-memory stream handle into a replacement card without logging 
   telemetry.mockRestore();
 });
 it('releases active card ownership through its exact owner-scoped cleanup', async () => {
-  const onStopStreamPreview = jest.fn();
+  const firstStopStreamPreview = jest.fn();
+  const secondStopStreamPreview = jest.fn();
   const startResult = Promise.resolve({
     ok: true as const,
     data: { cameraId: 'cam-1', status: 'connected' as const },
@@ -309,41 +327,46 @@ it('releases active card ownership through its exact owner-scoped cleanup', asyn
     <LiveScreen
       embedded
       onStartStreamPreview={firstStart}
-      onStopStreamPreview={onStopStreamPreview}
+      onStopStreamPreview={firstStopStreamPreview}
       previewMode="live"
       scopeLabel="Test site"
       zones={zones}
     />,
   );
+  const equivalentZones = zones.map((zone) => ({
+    ...zone,
+    cameras: zone.cameras.map((camera) => ({ ...camera })),
+  }));
   await act(async () => {});
   result.rerender(
     <LiveScreen
       embedded
       onStartStreamPreview={secondStart}
-      onStopStreamPreview={onStopStreamPreview}
+      onStopStreamPreview={secondStopStreamPreview}
       previewMode="live"
       scopeLabel="Test site"
-      zones={zones}
+      zones={equivalentZones}
     />,
   );
   await act(async () => {});
-  expect(onStopStreamPreview).toHaveBeenLastCalledWith(
-    expect.objectContaining({ id: 'resource-1' }),
-    expect.stringMatching(/^live-card-/),
-  );
+  expect(firstStart).toHaveBeenCalledTimes(1);
+  expect(secondStart).not.toHaveBeenCalled();
+  expect(firstStopStreamPreview).not.toHaveBeenCalled();
+  expect(secondStopStreamPreview).not.toHaveBeenCalled();
 
   result.rerender(
     <LiveScreen
       embedded
       onStartStreamPreview={secondStart}
-      onStopStreamPreview={onStopStreamPreview}
+      onStopStreamPreview={secondStopStreamPreview}
       previewMode="off"
       scopeLabel="Test site"
       zones={zones}
     />,
   );
   await act(async () => {});
-  expect(onStopStreamPreview).toHaveBeenLastCalledWith(
+  expect(secondStopStreamPreview).toHaveBeenCalledTimes(1);
+  expect(secondStopStreamPreview).toHaveBeenLastCalledWith(
     expect.objectContaining({ id: 'resource-1' }),
     expect.stringMatching(/^live-card-/),
   );
@@ -353,7 +376,7 @@ it('releases active card ownership through its exact owner-scoped cleanup', asyn
     <LiveScreen
       embedded
       onStartStreamPreview={firstStart}
-      onStopStreamPreview={onStopStreamPreview}
+      onStopStreamPreview={firstStopStreamPreview}
       previewMode="live"
       scopeLabel="Test site"
       zones={zones}
@@ -361,7 +384,8 @@ it('releases active card ownership through its exact owner-scoped cleanup', asyn
   );
   await act(async () => {});
   activeUnmount.unmount();
-  expect(onStopStreamPreview).toHaveBeenLastCalledWith(
+  expect(firstStopStreamPreview).toHaveBeenCalledTimes(1);
+  expect(firstStopStreamPreview).toHaveBeenLastCalledWith(
     expect.objectContaining({ id: 'resource-1' }),
     expect.stringMatching(/^live-card-/),
   );

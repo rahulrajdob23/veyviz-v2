@@ -491,6 +491,7 @@ export function NativeApp() {
   const liveGridShutdownRef = useRef<Promise<void>>(Promise.resolve());
   const visibleLiveGridCamerasRef = useRef<readonly LiveCamera[]>([]);
   const liveGridVisibilityFrozenRef = useRef(false);
+  const liveGridRestartRequiredRef = useRef(false);
   const [appIsActive, setAppIsActive] = useState(AppState.currentState === 'active');
   const [privateThumbnailUris, setPrivateThumbnailUris] = useState<Record<string, string>>({});
   const alertFilterStateRef = useRef({
@@ -527,6 +528,8 @@ export function NativeApp() {
   const discoveryRequestGenerationRef = useRef(0);
   const tabHistoryRef = useRef<Tab[]>([]);
   const detailRequestRef = useRef(0);
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
   const detailReturnUtilityRef = useRef<UtilityRoute | null>(null);
   const detailReturnRouteRef = useRef<DetailRoute | null>(null);
   const liveSurfaceRequestRef = useRef(0);
@@ -831,7 +834,7 @@ export function NativeApp() {
   const stopAllLiveGrid = useCallback(async () => {
     traceMobileLiveLifecycle('live_shutdown_started', {
       lifecycleSource: 'native_app',
-      activeTab,
+      activeTab: activeTabRef.current,
       appActive: appIsActiveRef.current,
       shutdownState: 'started',
     });
@@ -840,7 +843,7 @@ export function NativeApp() {
     await liveGridPool.stopAll();
     traceMobileLiveLifecycle('live_shutdown_completed', {
       lifecycleSource: 'native_app',
-      activeTab,
+      activeTab: activeTabRef.current,
       appActive: appIsActiveRef.current,
       shutdownState: 'completed',
     });
@@ -871,8 +874,11 @@ export function NativeApp() {
     if (wasActive && !liveGridSurfaceActive) {
       const generation = ++liveGridLifecycleGenerationRef.current;
       if (appIsActiveRef.current) {
+        liveGridRestartRequiredRef.current = false;
         visibleLiveGridCamerasRef.current = [];
         liveGridVisibilityFrozenRef.current = false;
+      } else {
+        liveGridRestartRequiredRef.current = true;
       }
       liveGridShutdownRef.current = stopAllLiveGrid().then(() => undefined);
       traceMobileLiveLifecycle('lifecycle_epoch_started', {
@@ -882,6 +888,12 @@ export function NativeApp() {
         surfaceActive: false,
       });
     } else if (!wasActive && liveGridSurfaceActive) {
+      if (!liveGridRestartRequiredRef.current) {
+        liveGridVisibilityFrozenRef.current = false;
+        return;
+      }
+      liveGridRestartRequiredRef.current = false;
+
       const generation = ++liveGridLifecycleGenerationRef.current;
       void liveGridShutdownRef.current.then(() => {
         if (

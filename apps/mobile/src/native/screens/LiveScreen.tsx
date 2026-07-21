@@ -113,6 +113,21 @@ export function calculateLiveGridLayout(width: number, fontScale = 1): LiveGridL
   return { cardWidth, columnCount, contentWidth };
 }
 
+export function reduceLiveViewablePreviewKeys(
+  current: ReadonlySet<string>,
+  next: ReadonlySet<string>,
+  eligiblePreviewKeyCount: number,
+): ReadonlySet<string> {
+  if (next.size === 0 && eligiblePreviewKeyCount > 0) return current;
+  if (next.size !== current.size) return next;
+  let changed = false;
+  next.forEach((key) => {
+    if (!current.has(key)) changed = true;
+  });
+  if (changed) return next;
+  return current;
+}
+
 export function LiveScreen(props: LiveScreenProps) {
   const { fontScale, width } = useWindowDimensions();
   const { cardWidth, columnCount } = calculateLiveGridLayout(width, fontScale);
@@ -128,6 +143,7 @@ export function LiveScreen(props: LiveScreenProps) {
   const previewBudget = width >= 600 ? TABLET_PREVIEW_BUDGET : PHONE_PREVIEW_BUDGET;
   const previewBudgetRef = useRef(previewBudget);
   previewBudgetRef.current = previewBudget;
+  const eligiblePreviewKeyCountRef = useRef(0);
   const viewabilityConfig = useRef({
     // Measure coverage of the viewport, not percentage of the row. RTC first-frame
     // layout growth can make a still-visible sole row less than 60% visible and
@@ -147,7 +163,9 @@ export function LiveScreen(props: LiveScreenProps) {
         }
         if (next.size >= previewBudgetRef.current) break;
       }
-      setActivePreviewKeys(next);
+      setActivePreviewKeys((current) =>
+        reduceLiveViewablePreviewKeys(current, next, eligiblePreviewKeyCountRef.current),
+      );
     },
   ).current;
 
@@ -204,6 +222,14 @@ export function LiveScreen(props: LiveScreenProps) {
     data: chunk(zone.cameras, columnCount),
   }));
   const pinnedSolePreviewKey = soleEligiblePreviewKey(sections);
+  eligiblePreviewKeyCountRef.current = sections.reduce(
+    (count, section) =>
+      count +
+      section.data
+        .flatMap(camerasFromRow)
+        .filter((camera) => camera.status !== 'offline' && Boolean(camera.agentId?.trim())).length,
+    0,
+  );
   return (
     <View style={styles.screen}>
       {!props.embedded ? (

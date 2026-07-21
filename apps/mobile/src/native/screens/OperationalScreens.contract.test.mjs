@@ -93,7 +93,10 @@ test('dashboard and operational counts describe complete active scope', async ()
   assert.match(app, /vehicle events loaded/);
   assert.match(app, /mergeCanonicalRows/);
   assert.match(dashboard, /VIEW ALL \(\{props\.feedCount\}\)/);
-  assert.match(dashboard, /dashboardCountPresentation\(\{ total: props\.feedCount, returned: props\.feedReturnedCount/);
+  assert.match(
+    dashboard,
+    /dashboardCountPresentation\(\{ total: props\.feedCount, returned: props\.feedReturnedCount/,
+  );
   assert.match(dashboard, /feedCounts\.label\.toUpperCase\(\)/);
   assert.match(dashboard, /incidentCounts\.label\.toUpperCase\(\)/);
   assert.match(dashboard, /props\.incidentCount/);
@@ -292,6 +295,13 @@ test('live grid, fullscreen, and diagnostics expose production UI contracts with
   ]);
 
   assert.match(live, /previewMode\?: LivePreviewMode/);
+  assert.match(
+    live,
+    /reduceLiveViewablePreviewKeys\(current, next, eligiblePreviewKeyCountRef\.current\)/,
+  );
+  assert.match(live, /next\.size === 0 && eligiblePreviewKeyCount > 0/);
+  assert.match(live, /if \(!current\.has\(key\)\) changed = true/);
+  assert.doesNotMatch(live, /setTimeout[\s\S]{0,160}activePreviewKeys/);
   assert.match(live, /onPreviewModeChange\?: \(mode: LivePreviewMode\)/);
   assert.match(live, /compareOptionalOrder\(left\.displayOrder, right\.displayOrder\)/);
   assert.match(live, /cameraRow: \{ alignItems: 'flex-start'/);
