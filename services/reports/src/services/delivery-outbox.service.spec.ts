@@ -232,6 +232,7 @@ describe('Reports DeliveryOutboxService durable worker', () => {
     expect(persisted.idempotencyKey).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(persisted.idempotencyKey).not.toContain('ops@example.com');
     expect(persisted.providerRequestKey).toMatch(/^veyviz-[a-f0-9]{64}$/);
+    expect(persisted).not.toHaveProperty('deliveryState');
   });
 
   it('atomically claims due work, records acceptance, and prunes the payload', async () => {
@@ -288,6 +289,7 @@ describe('Reports DeliveryOutboxService durable worker', () => {
         $set: expect.objectContaining({
           status: 'sent',
           providerAcceptanceState: 'accepted',
+          deliveryState: 'accepted',
         }),
         $unset: expect.objectContaining({ payload: '' }),
       }),

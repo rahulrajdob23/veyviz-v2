@@ -467,7 +467,6 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       idempotencyKey,
       providerRequestKey: this.providerRequestKey(idempotencyKey),
       providerAcceptanceState: 'not_started',
-      deliveryState: 'submitted',
       dryRun: false,
       payload:
         input.payload && typeof input.payload === 'object' ? input.payload : {},
@@ -616,6 +615,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
               lastAttemptAt: now,
               lastProviderStatus: 'accepted',
               providerAcceptanceState: 'accepted',
+              deliveryState: 'accepted',
               payloadSummary: summarizeDeliveryPayload(job.payload),
               updatedAt: now,
             },
