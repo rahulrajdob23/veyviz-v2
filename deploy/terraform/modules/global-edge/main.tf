@@ -268,7 +268,7 @@ resource "google_certificate_manager_certificate" "browser_admin" {
     domains = var.browser_admin_domains
   }
 
-  depends_on = [google_project_service.required]
+  depends_on = [google_project_service.required, google_dns_managed_zone.edge]
 }
 
 resource "google_certificate_manager_certificate" "browser_admin_rotation" {
@@ -1079,6 +1079,25 @@ resource "google_compute_firewall" "lb_to_negs" {
   depends_on = [google_project_service.required]
 }
 
+resource "google_dns_managed_zone" "edge" {
+  count = var.create_dns_managed_zone ? 1 : 0
+
+  project    = var.gcp_project_id
+  name       = var.dns_managed_zone
+  dns_name   = var.dns_managed_zone_dns_name
+  visibility = "public"
+
+  lifecycle {
+    prevent_destroy = true
+    precondition {
+      condition     = var.dns_managed_zone != null && var.dns_managed_zone_dns_name != null
+      error_message = "create_dns_managed_zone requires dns_managed_zone and dns_managed_zone_dns_name."
+    }
+  }
+
+  depends_on = [google_project_service.required]
+}
+
 resource "google_dns_record_set" "edge" {
   for_each = local.dns_records
 
@@ -1089,5 +1108,5 @@ resource "google_dns_record_set" "edge" {
   ttl          = var.dns_ttl
   rrdatas      = [each.value]
 
-  depends_on = [google_project_service.required]
+  depends_on = [google_project_service.required, google_dns_managed_zone.edge]
 }

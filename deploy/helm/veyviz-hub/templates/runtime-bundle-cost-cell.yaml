@@ -567,42 +567,6 @@ rules:
       - patch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  annotations:
-    veyviz.io/gitops-entrypoint: env-cost-cell
-    veyviz.io/scaffold: 'true'
-    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
-  labels:
-    app.kubernetes.io/component: platform-core
-    app.kubernetes.io/name: topology-service
-    app.kubernetes.io/part-of: veyviz-hub
-    gitops.veyviz.com/environment: prod
-    gitops.veyviz.com/scope: environment
-    veyviz.io/capability-pack: platform-core
-    veyviz.io/cost-cell: e2-standard-2
-    veyviz.io/service-pack: platform-core
-  name: topology-service-runtime-config
-rules:
-  - apiGroups:
-      - ''
-    resourceNames:
-      - runtime-config-request
-      - runtime-config-status
-    resources:
-      - configmaps
-    verbs:
-      - get
-      - patch
-      - update
-  - apiGroups:
-      - ''
-    resources:
-      - configmaps
-    verbs:
-      - create
----
-apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   annotations:
@@ -625,31 +589,6 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: runtime-config-controller
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  annotations:
-    veyviz.io/gitops-entrypoint: env-cost-cell
-    veyviz.io/scaffold: 'true'
-    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
-  labels:
-    app.kubernetes.io/component: platform-core
-    app.kubernetes.io/name: topology-service
-    app.kubernetes.io/part-of: veyviz-hub
-    gitops.veyviz.com/environment: prod
-    gitops.veyviz.com/scope: environment
-    veyviz.io/capability-pack: platform-core
-    veyviz.io/cost-cell: e2-standard-2
-    veyviz.io/service-pack: platform-core
-  name: topology-service-runtime-config
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: topology-service-runtime-config
-subjects:
-  - kind: ServiceAccount
-    name: topology-service
 ---
 apiVersion: v1
 data:
@@ -1840,8 +1779,6 @@ data:
   REDIS_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-redis-port") | quote }}
   REDIS_ROLE: cache-derived-registry-and-short-lived-coordination
   REDIS_TLS_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-redis-tls-mode") | quote }}
-  RUNTIME_CONFIG_K8S_REQUEST_CONFIGMAP: runtime-config-request
-  RUNTIME_CONFIG_K8S_STATUS_CONFIGMAP: runtime-config-status
   RUNTIME_CONFIG_OWNER_BASE_URL: http://runtime-config-controller:4012
   RUNTIME_CONFIG_REFRESH_BACKEND: owner
   RUNTIME_CONFIG_REFRESH_MODE: enforce
@@ -9806,7 +9743,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-topology-service-config: sha256:70122590c793bb61f76ee67477f7274f6432e2d6249ed99c30a4ab08c813271b
+        checksum.veyviz.com/configmap-topology-service-config: sha256:5104ae9b77d936c40cfb9da942f3685656c9b4a3f31fa53bdd9a095f90163c00
         checksum.veyviz.com/secretproviderclass-topology-service-secret-manager-owner-v2: sha256:aa7ad8ee9d0b27fd9e199e343096974512f0e4d54eec1c510aed863171ffdfae
       labels:
         app.kubernetes.io/component: platform-core
@@ -9819,13 +9756,9 @@ spec:
         veyviz.io/service-pack: platform-core
     spec:
 {{ include "veyviz-hub.criticalScheduling" (dict "root" . "name" "topology-service") | nindent 6 }}
-      automountServiceAccountToken: true
+      automountServiceAccountToken: false
       containers:
         - env:
-            - name: POD_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
             - name: TOPOLOGY_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: REDIS_URL_FILE

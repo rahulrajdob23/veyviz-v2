@@ -4,15 +4,16 @@ locals {
     environment = var.environment
   }
 
-  network_self_link                      = var.create_network ? google_compute_network.this[0].self_link : data.google_compute_network.existing[0].self_link
-  network_name                           = var.create_network ? google_compute_network.this[0].name : data.google_compute_network.existing[0].name
-  node_service_account_id                = coalesce(var.node_service_account_id, substr("${var.cluster_name}-node", 0, 30))
-  private_service_access_name            = coalesce(var.private_service_access_name, "${var.cluster_name}-private-services")
-  release_signing_location               = coalesce(var.release_signing_location, var.region)
-  cloud_build_release_service_account_id = coalesce(var.cloud_build_release_service_account_id, substr("${var.cluster_name}-release-build", 0, 30))
-  cloud_build_release_source_bucket_name = coalesce(var.cloud_build_release_source_bucket_name, "${var.gcp_project_id}-cloudbuild-release-source")
-  cloud_build_release_member             = "serviceAccount:${google_service_account.release_build.email}"
-  cloud_build_service_agent_member       = "serviceAccount:service-${data.google_project.current.number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+  network_self_link                        = var.create_network ? google_compute_network.this[0].self_link : data.google_compute_network.existing[0].self_link
+  network_name                             = var.create_network ? google_compute_network.this[0].name : data.google_compute_network.existing[0].name
+  node_service_account_id                  = coalesce(var.node_service_account_id, substr("${var.cluster_name}-node", 0, 30))
+  private_service_access_name              = coalesce(var.private_service_access_name, "${var.cluster_name}-private-services")
+  release_signing_location                 = coalesce(var.release_signing_location, var.region)
+  cloud_build_release_service_account_id   = coalesce(var.cloud_build_release_service_account_id, substr("${var.cluster_name}-release-build", 0, 30))
+  cloud_build_release_source_bucket_name   = coalesce(var.cloud_build_release_source_bucket_name, "${var.gcp_project_id}-cloudbuild-release-source")
+  cloud_build_release_evidence_bucket_name = coalesce(var.cloud_build_release_evidence_bucket_name, "${var.gcp_project_id}-release-evidence")
+  cloud_build_release_member               = "serviceAccount:${google_service_account.release_build.email}"
+  cloud_build_service_agent_member         = "serviceAccount:service-${data.google_project.current.number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 
   required_services = toset([
     "artifactregistry.googleapis.com",
@@ -108,6 +109,36 @@ resource "google_storage_bucket" "release_build_source" {
 resource "google_storage_bucket_iam_member" "release_build_source_reader" {
   bucket = google_storage_bucket.release_build_source.name
   role   = "roles/storage.objectViewer"
+  member = local.cloud_build_release_member
+}
+
+resource "google_storage_bucket" "release_evidence" {
+  project                     = var.gcp_project_id
+  name                        = local.cloud_build_release_evidence_bucket_name
+  location                    = var.region
+  force_destroy               = false
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  labels                      = local.common_labels
+
+  versioning {
+    enabled = true
+  }
+
+  retention_policy {
+    retention_period = 31536000
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_storage_bucket_iam_member" "release_build_evidence_writer" {
+  bucket = google_storage_bucket.release_evidence.name
+  role   = "roles/storage.objectCreator"
   member = local.cloud_build_release_member
 }
 

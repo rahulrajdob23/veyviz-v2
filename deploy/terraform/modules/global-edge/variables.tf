@@ -115,9 +115,21 @@ variable "browser_admin_rate_limit_interval_sec" {
   default     = 60
 }
 
+variable "create_dns_managed_zone" {
+  type        = bool
+  description = "Create the public Cloud DNS zone instead of using an existing managed zone."
+  default     = false
+}
+
 variable "dns_managed_zone" {
   type        = string
   description = "Optional Cloud DNS managed zone name for A records. Leave null when authoritative DNS is outside GCP."
+  default     = null
+}
+
+variable "dns_managed_zone_dns_name" {
+  type        = string
+  description = "Authoritative DNS suffix, with trailing dot, when create_dns_managed_zone is true."
   default     = null
 }
 

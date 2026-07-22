@@ -22,6 +22,10 @@ output "cloud_build_release_source_staging_dir" {
   description = "Terraform-owned GCS prefix used to stage source for release builds."
   value       = var.create_gke_foundation ? module.foundation[0].cloud_build_release_source_staging_dir : null
 }
+output "cloud_build_release_evidence_bucket" {
+  description = "Terraform-owned versioned bucket that retains release SBOM, provenance, and vulnerability evidence."
+  value       = var.create_gke_foundation ? module.foundation[0].cloud_build_release_evidence_bucket : null
+}
 
 output "managed_certificate_names" {
   description = "Certificate Manager certificate names polled after the external DNS handoff."

@@ -38,7 +38,7 @@ spec:
         workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-topology-service@<project-id>.iam.gserviceaccount.com
     spec:
       serviceAccountName: topology-service
-      automountServiceAccountToken: true
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -52,10 +52,7 @@ spec:
             - configMapRef:
                 name: topology-service-config
           env:
-            - name: POD_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
+
             - name: TOPOLOGY_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: REDIS_URL_FILE

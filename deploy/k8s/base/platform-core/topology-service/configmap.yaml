@@ -45,8 +45,6 @@ data:
   SECRET_MOUNT_PATH: /run/secrets/veyviz
   SECRETS_DELIVERY_MODE: csi-file-mount
   WORKLOAD_IDENTITY_REQUIRED: 'true'
-  RUNTIME_CONFIG_K8S_REQUEST_CONFIGMAP: runtime-config-request
-  RUNTIME_CONFIG_K8S_STATUS_CONFIGMAP: runtime-config-status
   RUNTIME_CONFIG_OWNER_BASE_URL: http://runtime-config-controller:4012
   RUNTIME_CONFIG_REFRESH_BACKEND: owner
   RUNTIME_CONFIG_REFRESH_MODE: enforce

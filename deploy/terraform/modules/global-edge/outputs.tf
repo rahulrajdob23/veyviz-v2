@@ -26,6 +26,11 @@ output "backend_services" {
   }
 }
 
+output "dns_name_servers" {
+  description = "Authoritative name servers when this module creates the public Cloud DNS zone."
+  value       = try(google_dns_managed_zone.edge[0].name_servers, [])
+}
+
 output "ingest_forwarding_rule" {
   description = "Strict-mTLS ingest HTTPS forwarding rule name."
   value       = try(google_compute_global_forwarding_rule.ingest[0].name, null)

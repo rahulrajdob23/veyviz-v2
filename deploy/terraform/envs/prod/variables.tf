@@ -225,6 +225,11 @@ variable "cloud_build_release_source_bucket_name" {
   description = "Globally unique bucket name for release source archives consumed by the custom Cloud Build service account."
   default     = null
 }
+variable "cloud_build_release_evidence_bucket_name" {
+  type        = string
+  description = "Globally unique versioned bucket name for retained release SBOM, provenance, and vulnerability evidence."
+  default     = null
+}
 
 variable "create_global_edge" {
   type        = bool
@@ -413,9 +418,21 @@ variable "edge_browser_admin_rate_limit_interval_sec" {
   default     = 60
 }
 
+variable "edge_create_dns_managed_zone" {
+  type        = bool
+  description = "Create the public Cloud DNS zone for a portable greenfield target."
+  default     = false
+}
+
 variable "edge_dns_managed_zone" {
   type        = string
   description = "Optional Cloud DNS managed zone name for hub/idp-admin/ingest A records. Leave null while DNS is authoritative outside GCP."
+  default     = null
+}
+
+variable "edge_dns_managed_zone_dns_name" {
+  type        = string
+  description = "Authoritative DNS suffix, with trailing dot, when edge_create_dns_managed_zone is true."
   default     = null
 }
 

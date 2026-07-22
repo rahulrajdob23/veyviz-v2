@@ -56,3 +56,7 @@ output "cloud_build_release_source_staging_dir" {
   description = "Terraform-owned GCS prefix used to stage source for release builds."
   value       = "gs://${google_storage_bucket.release_build_source.name}/source"
 }
+output "cloud_build_release_evidence_bucket" {
+  description = "Terraform-owned versioned bucket that retains release SBOM, provenance, and vulnerability evidence."
+  value       = google_storage_bucket.release_evidence.name
+}

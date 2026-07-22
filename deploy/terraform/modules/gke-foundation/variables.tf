@@ -96,6 +96,11 @@ variable "cloud_build_release_source_bucket_name" {
   description = "Globally unique bucket name for release source archives consumed by the custom Cloud Build service account."
   default     = null
 }
+variable "cloud_build_release_evidence_bucket_name" {
+  type        = string
+  description = "Globally unique versioned bucket name for retained release SBOM, provenance, and vulnerability evidence."
+  default     = null
+}
 
 variable "environment" {
   type = string
