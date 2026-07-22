@@ -141,6 +141,11 @@ resource "google_storage_bucket_iam_member" "release_build_evidence_writer" {
   role   = "roles/storage.objectCreator"
   member = local.cloud_build_release_member
 }
+resource "google_storage_bucket_iam_member" "release_build_evidence_reader" {
+  bucket = google_storage_bucket.release_evidence.name
+  role   = "roles/storage.objectViewer"
+  member = local.cloud_build_release_member
+}
 
 resource "google_kms_key_ring" "release_signing" {
   count = var.release_signing_enabled ? 1 : 0
