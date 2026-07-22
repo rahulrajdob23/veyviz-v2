@@ -21,13 +21,21 @@ test('media presentation adapters consume frozen P0 DTOs without generic field g
   assert.doesNotMatch(source, /Record<string, unknown>|\bas any\b|stringField\(/);
 });
 
-test('typed navigation carries direct recording or bounded camera/time relationship', async () => {
+test('typed navigation carries every owner-defined recording relationship', async () => {
   const source = await readFile(adapterUrl, 'utf8');
   assert.match(source, /recordingId\?: string/);
+  assert.match(source, /alertId\?: string/);
   assert.match(source, /cameraResourceId: string/);
   assert.match(source, /from: string/);
   assert.match(source, /to: string/);
-  assert.match(source, /'direct' \| 'camera_time_window'/);
+  assert.match(source, /'direct' \| 'alert_evidence' \| 'camera_time_window' \| 'none'/);
+});
+
+test('optional location and recording fields are omitted instead of fabricated', async () => {
+  const source = await readFile(adapterUrl, 'utf8');
+  assert.match(source, /alert\.location\.siteName\s*\?/);
+  assert.match(source, /siteName\s*\? \[\{ label: 'Site'/);
+  assert.doesNotMatch(source, /Unknown site|Selected site|Unknown location/);
 });
 
 test('unsupported media actions and developer placeholders are absent from customer screens', async () => {
@@ -42,5 +50,5 @@ test('unsupported media actions and developer placeholders are absent from custo
   assert.doesNotMatch(combined, /SLA Countdown|Phase 2/);
   assert.doesNotMatch(combined, /REQUEST ACCESS \(UNAVAILABLE\)/);
   assert.match(sources[0], /props\.onOpenRecordings \? \(/);
-  assert.match(sources[2], /onExport \? <ActionButton/);
+  assert.match(sources[2], /\{onExport \? \(\s*<ActionButton/);
 });

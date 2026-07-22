@@ -58,15 +58,21 @@ requireEqual(
   true,
 );
 
-requireEqual('Production URL scheme', appConfig.expo?.scheme, 'veyviz');
+requireEqual('Preview URL scheme', appConfig.expo?.scheme, 'veyviz-next-preview');
 requireEqual('Android backup policy', appConfig.expo?.android?.allowBackup, false);
-requireEqual('Production Android package', appConfig.expo?.android?.package, 'ai.veyviz.mobile.v1');
-requireEqual('Production iOS bundle', appConfig.expo?.ios?.bundleIdentifier, 'ai.veyviz.mobile.v1');
 requireEqual(
-  'Production iOS associated domain',
-  appConfig.expo?.ios?.associatedDomains?.[0],
-  'applinks:app.veyviz.com',
+  'Preview Android package',
+  appConfig.expo?.android?.package,
+  'ai.veyviz.mobile.next.preview',
 );
+requireEqual(
+  'Preview iOS bundle',
+  appConfig.expo?.ios?.bundleIdentifier,
+  'ai.veyviz.mobile.next.preview',
+);
+if (appConfig.expo?.ios?.associatedDomains?.length) {
+  failures.push('Preview app must not claim production associated domains.');
+}
 
 const notificationIntent = appConfig.expo?.android?.intentFilters?.find(
   (intent) =>
@@ -81,8 +87,8 @@ const notificationIntent = appConfig.expo?.android?.intentFilters?.find(
         entry.pathPrefix === '/mobile/notifications',
     ),
 );
-if (!notificationIntent) {
-  failures.push('Android must retain the verified production notification app link.');
+if (notificationIntent) {
+  failures.push('Preview app must not claim the production notification app link.');
 }
 
 for (const plugin of [
@@ -131,8 +137,9 @@ if (/VeyvizLiveTrace|traceLifecycle/u.test(androidSecuritySource)) {
 
 requireEqual('EAS committed-source gate', easConfig.cli?.requireCommit, true);
 requireEqual('EAS version authority', easConfig.cli?.appVersionSource, 'remote');
-requireEqual('Production EAS distribution', easConfig.build?.production?.distribution, 'store');
-requireEqual('Production EAS version increment', easConfig.build?.production?.autoIncrement, true);
+if (easConfig.build?.production || easConfig.submit?.production) {
+  failures.push('Preview app must not expose a production build or submission profile.');
+}
 requireEqual('Preview EAS distribution', easConfig.build?.preview?.distribution, 'internal');
 requireEqual(
   'Development iOS simulator profile',
@@ -150,7 +157,7 @@ for (const [profileName, profile] of Object.entries(easConfig.build ?? {})) {
   requireEqual(
     `${profileName} tenant-bound callback`,
     profile.env?.EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS,
-    'veyviz://auth/callback',
+    'veyviz-next-preview://auth/callback',
   );
 }
 if (
@@ -233,6 +240,6 @@ if (failures.length > 0) {
 
 console.log(
   `Android RC configuration is aligned with Expo SDK ${appPackage.dependencies.expo}; ` +
-    `production identity, deep links, privacy/security plugins, unsigned EAS profiles, and ` +
+    `preview-only identity, no production app links, privacy/security plugins, and ` +
     `pnpm virtual-store paths capped at ${maxVirtualStoreLength} characters are verified.`,
 );

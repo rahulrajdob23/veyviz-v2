@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Veyviz Mobile",
-    "slug": "veyviz-mobile-app-v1",
+    "name": "Veyviz Mobile Next Preview",
+    "slug": "veyviz-mobile-next-preview",
     "version": "0.1.0",
     "orientation": "default",
     "icon": "./assets/branding/app-icon.png",
-    "scheme": "veyviz",
+    "scheme": "veyviz-next-preview",
     "newArchEnabled": false,
     "userInterfaceStyle": "dark",
     "splash": {
@@ -15,33 +15,18 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ai.veyviz.mobile.v1",
-      "icon": "./assets/branding/app-icon.png",
-      "associatedDomains": ["applinks:app.veyviz.com"]
+      "bundleIdentifier": "ai.veyviz.mobile.next.preview",
+      "icon": "./assets/branding/app-icon.png"
     },
     "android": {
-      "package": "ai.veyviz.mobile.v1",
+      "package": "ai.veyviz.mobile.next.preview",
       "allowBackup": false,
       "icon": "./assets/branding/app-icon.png",
       "versionCode": 60,
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",
         "backgroundColor": "#F5F7FA"
-      },
-      "intentFilters": [
-        {
-          "action": "VIEW",
-          "autoVerify": true,
-          "data": [
-            {
-              "scheme": "https",
-              "host": "app.veyviz.com",
-              "pathPrefix": "/mobile/notifications"
-            }
-          ],
-          "category": ["BROWSABLE", "DEFAULT"]
-        }
-      ]
+      }
     },
     "web": {
       "bundler": "metro"

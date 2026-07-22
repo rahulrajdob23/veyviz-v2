@@ -19,10 +19,11 @@ export type MobilePrivateMediaReference = {
 
 export type MobileRecordingNavigationIntent = {
   readonly recordingId?: string;
+  readonly alertId?: string;
   readonly cameraResourceId: string;
   readonly from: string;
   readonly to: string;
-  readonly relationship: 'direct' | 'camera_time_window';
+  readonly relationship: 'direct' | 'alert_evidence' | 'camera_time_window' | 'none';
 };
 
 export function alertListPresentation(
@@ -75,7 +76,9 @@ export function alertDetailPresentation(
     ...(previewUri ? { previewUri } : {}),
     fields: [
       { label: 'Camera', value: alert.location.cameraName },
-      { label: 'Site', value: alert.location.siteName },
+      ...(alert.location.siteName
+        ? [{ label: 'Site', value: alert.location.siteName }]
+        : []),
       ...(alert.location.floorName ? [{ label: 'Floor', value: alert.location.floorName }] : []),
       ...(alert.location.zoneName ? [{ label: 'Zone', value: alert.location.zoneName }] : []),
       { label: 'Category', value: alert.category },
@@ -146,6 +149,8 @@ export function recordingDetailPresentation(
   recording: MobileRecordingDetail,
   thumbnailUri?: string,
 ): RecordingDetailModel {
+  const endedAt = recording.endedAt;
+  const siteName = recording.location.siteName;
   return {
     id: recording.recordingId,
     title: `${recording.location.cameraName} recording`,
@@ -155,8 +160,8 @@ export function recordingDetailPresentation(
     ...(thumbnailUri ? { thumbnailUri } : {}),
     fields: [
       { label: 'Started', value: formatTimestamp(recording.startedAt) },
-      ...(recording.endedAt ? [{ label: 'Ended', value: formatTimestamp(recording.endedAt) }] : []),
-      { label: 'Site', value: recording.location.siteName },
+      ...(endedAt ? [{ label: 'Ended', value: formatTimestamp(endedAt) }] : []),
+      ...(siteName ? [{ label: 'Site', value: siteName }] : []),
     ],
   };
 }
@@ -182,6 +187,7 @@ export function recordingIntentFromDetail(
 ): MobileRecordingNavigationIntent {
   return {
     recordingId: recording.recordingId,
+    ...(recording.relationship.alertId ? { alertId: recording.relationship.alertId } : {}),
     cameraResourceId: recording.relationship.cameraResourceId,
     from: recording.startedAt,
     to: recording.endedAt ?? recording.startedAt,

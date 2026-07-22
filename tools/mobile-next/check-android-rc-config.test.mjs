@@ -30,11 +30,24 @@ test('focused gate owns security, deep-link, privacy, and signing-material check
     'utf8',
   );
   assert.match(source, /Android backup policy/);
-  assert.match(source, /verified production notification app link/);
+  assert.match(source, /Preview app must not claim the production notification app link/);
   assert.match(
     source,
     /EAS configuration must not embed credentials or fabricated signing material/,
   );
+});
+
+test('mobile-next is isolated from the customer application identity', () => {
+  const app = require(resolve(appRoot, 'app.json'));
+  const eas = require(resolve(appRoot, 'eas.json'));
+  assert.equal(app.expo.name, 'Veyviz Mobile Next Preview');
+  assert.equal(app.expo.scheme, 'veyviz-next-preview');
+  assert.equal(app.expo.android.package, 'ai.veyviz.mobile.next.preview');
+  assert.equal(app.expo.ios.bundleIdentifier, 'ai.veyviz.mobile.next.preview');
+  assert.equal(app.expo.android.intentFilters, undefined);
+  assert.equal(app.expo.ios.associatedDomains, undefined);
+  assert.equal(eas.build.production, undefined);
+  assert.equal(eas.submit, undefined);
 });
 
 test('app config states the backup policy and references only owned plugins', () => {
@@ -68,7 +81,7 @@ test('Android plugin disables backup, cleartext, screenshots, and unused WebRTC 
       'uses-permission': [{ $: { 'android:name': 'android.permission.CAMERA' } }],
     },
     mainActivity:
-      'package ai.veyviz.mobile.v1\n\nclass MainActivity {\n  fun onCreate(savedInstanceState: Any?) {\n    super.onCreate(savedInstanceState)\n  }\n}\n',
+      'package ai.veyviz.mobile.next.preview\n\nclass MainActivity {\n  fun onCreate(savedInstanceState: Any?) {\n    super.onCreate(savedInstanceState)\n  }\n}\n',
   });
 
   const application = result.manifest.application[0].$;
