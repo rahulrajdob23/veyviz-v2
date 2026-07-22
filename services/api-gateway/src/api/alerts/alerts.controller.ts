@@ -15,6 +15,7 @@ import { RequirePermission } from '../../auth/permissions.decorator';
 import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
 import { z } from 'zod';
+import { readProviderCallbackEnvelope } from '../../common/provider-callback-transport';
 
 const NotificationRoutingSchema = z.object({
   recipients: z
@@ -54,6 +55,13 @@ type DeliveryQueryInput = z.infer<typeof DeliveryQuerySchema>;
 @Controller('api/alerts')
 export class AlertsController {
   constructor(private readonly alertsService: AlertsService) {}
+
+  @Post('provider-delivery-callbacks/v1')
+  providerDeliveryCallback(@Req() req: Request) {
+    return this.alertsService.ingestProviderDeliveryCallback(
+      readProviderCallbackEnvelope(req),
+    );
+  }
 
   @Get()
   @Roles('admin', 'viewer')

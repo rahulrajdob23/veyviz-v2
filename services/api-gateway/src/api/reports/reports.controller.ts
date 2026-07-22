@@ -25,6 +25,7 @@ import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
 import type { RequestUser } from '../../auth/types';
+import { readProviderCallbackEnvelope } from '../../common/provider-callback-transport';
 
 const MAX_REPORT_WINDOW_MS = 366 * 24 * 60 * 60 * 1000;
 const MAX_TEMPLATE_METADATA_KEYS = 20;
@@ -259,6 +260,13 @@ export class ReportsController {
     private readonly reports: ReportsService,
     private readonly reportSettings: ReportSettingsService,
   ) {}
+
+  @Post('provider-delivery-callbacks/v1')
+  providerDeliveryCallback(@Req() req: Request) {
+    return this.reports.ingestProviderDeliveryCallback(
+      readProviderCallbackEnvelope(req),
+    );
+  }
 
   @Post('/run')
   @RequirePermission('report.jobs.execute')

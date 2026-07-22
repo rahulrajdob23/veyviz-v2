@@ -39,6 +39,12 @@ type InternalMessage = {
   [key: string]: unknown;
 };
 
+type ProviderCallbackEnvelope = {
+  rawBody: string;
+  signature: string;
+  timestamp: string;
+};
+
 @Injectable()
 export class AlertsService {
   private readonly alertsClient: ClientProxy;
@@ -52,6 +58,15 @@ export class AlertsService {
       hostEnvKeys: ['ALERTS_SERVICE_HOST'],
       portEnvKeys: ['ALERTS_SERVICE_PORT'],
     });
+  }
+
+  ingestProviderDeliveryCallback(input: ProviderCallbackEnvelope) {
+    return firstValueFrom(
+      this.alertsClient.send(
+        { cmd: 'alerts.notification-deliveries.callback.ingest.v1' },
+        this.withInternalToken(input),
+      ),
+    );
   }
 
   async create(dto: AlertCreateInput, tenantId: string) {

@@ -25,6 +25,12 @@ type InternalMessage = {
   locale?: AppLocale;
 };
 
+type ProviderCallbackEnvelope = {
+  rawBody: string;
+  signature: string;
+  timestamp: string;
+};
+
 export type ReportRunDeliveryPayload = {
   email?: {
     enabled?: boolean;
@@ -106,6 +112,15 @@ export class ReportsService {
       hostEnvKeys: ['REPORTS_SERVICE_HOST', 'REPORTS_HOST'],
       portEnvKeys: ['REPORTS_SERVICE_PORT', 'REPORTS_PORT'],
     });
+  }
+
+  ingestProviderDeliveryCallback(input: ProviderCallbackEnvelope) {
+    return firstValueFrom(
+      this.alertsClient.send(
+        { cmd: 'reports.notification-deliveries.callback.ingest.v1' },
+        this.withInternalToken(input),
+      ),
+    );
   }
 
   private withInternalToken<T extends Record<string, unknown>>(payload: T) {

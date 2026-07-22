@@ -26,6 +26,7 @@ import {
   createRateLimitMiddleware,
 } from './common/rate-limit.middleware';
 import { createSdpBodyParser } from './common/sdp-body-parser';
+import { PROVIDER_CALLBACK_MAX_BYTES } from './common/provider-callback-transport';
 
 extendZodWithOpenApi(z);
 patchNestJsSwagger();
@@ -85,6 +86,17 @@ async function bootstrap() {
   });
 
   app.use(createRateLimitMiddleware());
+
+  app.use(
+    [
+      '/api/alerts/provider-delivery-callbacks/v1',
+      '/api/reports/provider-delivery-callbacks/v1',
+    ],
+    bodyParser.raw({
+      type: 'application/json',
+      limit: PROVIDER_CALLBACK_MAX_BYTES,
+    }),
+  );
 
   const bodyLimit = process.env.API_BODY_LIMIT ?? '20mb';
   app.use(createSdpBodyParser());
