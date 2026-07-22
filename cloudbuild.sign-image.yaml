@@ -180,9 +180,30 @@ steps:
       - storage
       - cp
       - ${_SBOM_PREDICATE}
+      - gs://${_EVIDENCE_BUCKET}/${_EVIDENCE_PREFIX}/image-sbom.cdx.json
+      - --if-generation-match=0
+
+  - id: export-provenance-evidence
+    name: ${_CLOUD_SDK_IMAGE}
+    waitFor: ['cosign-attest-provenance']
+    entrypoint: gcloud
+    args:
+      - storage
+      - cp
       - ${_PROVENANCE_PREDICATE}
+      - gs://${_EVIDENCE_BUCKET}/${_EVIDENCE_PREFIX}/image-provenance.json
+      - --if-generation-match=0
+
+  - id: export-vulnerability-evidence
+    name: ${_CLOUD_SDK_IMAGE}
+    waitFor: ['cosign-attest-provenance']
+    entrypoint: gcloud
+    args:
+      - storage
+      - cp
       - ${_VULNERABILITY_REPORT}
-      - gs://${_EVIDENCE_BUCKET}/${_EVIDENCE_PREFIX}/
+      - gs://${_EVIDENCE_BUCKET}/${_EVIDENCE_PREFIX}/image-vulnerabilities.json
+      - --if-generation-match=0
 
   - id: cosign-verify
     name: ${_COSIGN_IMAGE}
