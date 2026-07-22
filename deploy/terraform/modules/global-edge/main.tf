@@ -104,6 +104,16 @@ locals {
     ]) : item.key => item
   }
 
+
+  # Backend group is a required TypeSet key. Construct its canonical URL from
+  # stable inputs so Terraform does not use a provider-computed self_link while
+  # expanding the backend set. The data lookup remains the fail-fast existence
+  # check for every declared NEG.
+  neg_group_self_links = {
+    for key, lookup in local.neg_lookups :
+    key => "https://www.googleapis.com/compute/v1/projects/${var.gcp_project_id}/zones/${lookup.zone}/networkEndpointGroups/${lookup.neg_name}"
+  }
+
   browser_backend_services = var.enable_browser_admin_edge ? {
     for service_key in ["web", "keycloak", "api-core", "api-alerts", "signaling", "mqtt-bridge"] :
     "browser-${service_key}" => {
@@ -628,7 +638,7 @@ resource "google_compute_backend_service" "edge" {
     for_each = var.backend_neg_zones
 
     content {
-      group                 = data.google_compute_network_endpoint_group.backend["${each.value.service_key}:${backend.value}"].self_link
+      group                 = local.neg_group_self_links["${each.value.service_key}:${backend.value}"]
       balancing_mode        = "RATE"
       max_rate_per_endpoint = var.backend_max_rate_per_endpoint
     }
