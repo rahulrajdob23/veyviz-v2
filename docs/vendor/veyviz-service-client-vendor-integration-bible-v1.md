@@ -47,10 +47,12 @@ Known tenant identifiers in this deployment:
 | -------------------------------- | ---------------------- |
 | KGF Studio / Full Screen Cinemas | `kgf-studio`           |
 | Pukalakkatt Builders             | `pukalakkatt-builders` |
-| Indian Oil Corp                  | `indian-oil-corp`      |
+| Sparemate                        | `indian-oil-corp`      |
 | Bhive Workspace                  | `bhive-workspace`      |
 
-Plain English: use the exact tenant ID. Do not invent display-name variants such as `KGF`, `kgf`, `pukalakkatt`, or `bhive`.
+Plain English: use the exact tenant ID. Display names are not identifiers: Sparemate
+continues to use `indian-oil-corp`. Do not invent identifier variants such as `KGF`,
+`kgf`, `pukalakkatt`, `sparemate`, or `bhive`.
 
 ### 4.1 Current KGF Vendor Values
 

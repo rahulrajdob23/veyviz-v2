@@ -828,7 +828,7 @@ tenantCatalog:
         iam: true
         settings: true
     - realm: indian-oil-corp
-      displayName: Chengannur Indian Oil Pump
+      displayName: Sparemate
       discovery:
         emails:
           - indianoil@veyviz.com
@@ -986,7 +986,7 @@ keycloakBootstrap:
   lnprDeniedUsername: kgf-studio-lnpr-denied@veyviz.com
   extraRealms:
     - realm: indian-oil-corp
-      displayName: Indian Oil Corp Pump Site
+      displayName: Sparemate
       adminUsername: indianoilcorp-admin@veyviz.com
       viewerUsername: indianoilcorp-viewer@veyviz.com
       lnprDeniedUsername: indianoilcorp-lnpr-denied@veyviz.com
