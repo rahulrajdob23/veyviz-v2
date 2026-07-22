@@ -580,8 +580,14 @@ function refreshSessionMatchesAuthority(previous: AuthSession, next: AuthSession
     next.tenantId === previous.tenantId &&
     next.deviceId === previous.deviceId &&
     next.sessionId === previous.sessionId &&
-    next.principalId === previous.principalId
+    next.principalId === previous.principalId &&
+    normalizedAuthMode(next.authMode) === normalizedAuthMode(previous.authMode)
   );
+}
+
+function normalizedAuthMode(authMode: AuthSession['authMode']) {
+  // Legacy sessions without an explicit mode were issued by the PKCE flow.
+  return authMode ?? 'pkce';
 }
 
 function accessMatchesSession(session: AuthSession, access: { principalIds?: unknown }) {
