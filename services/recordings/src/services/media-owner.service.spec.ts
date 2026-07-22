@@ -26,7 +26,7 @@ describe('RecordingsMediaOwnerService', () => {
       service.createUploadUrl(
         {
           recordingId: 'recording-1',
-          camera: { id: 'cam-02' },
+          camera: { id: 'kgf-studio-ground-cam-02' },
           floor: { id: 'ground' },
           contentType: 'video/mp4',
           ttlSeconds: 180,
@@ -35,18 +35,18 @@ describe('RecordingsMediaOwnerService', () => {
       ),
     ).resolves.toMatchObject({
       bucket: 'recordings-bucket',
-      objectKey: 'tenants/kgf-studio/recordings/ground-cam-02/recording-1/clip.mp4',
+      objectKey: 'tenants/kgf-studio/recordings/kgf-studio-ground-cam-02/recording-1/clip.mp4',
       method: 'PUT',
       expiresInSeconds: 180,
     });
     expect(createSignedUploadUrl).toHaveBeenCalledWith(
       'recordings-bucket',
-      'tenants/kgf-studio/recordings/ground-cam-02/recording-1/clip.mp4',
+      'tenants/kgf-studio/recordings/kgf-studio-ground-cam-02/recording-1/clip.mp4',
       { contentType: 'video/mp4', ttlSeconds: 180 },
     );
   });
 
-  it('rejects short camera ids without owner-required floor context', async () => {
+  it('rejects short camera ids instead of constructing a resource identity', async () => {
     const service = new RecordingsMediaOwnerService({} as never);
     await expect(
       service.createUploadUrl(

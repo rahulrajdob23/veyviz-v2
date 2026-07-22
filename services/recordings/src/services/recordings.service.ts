@@ -25,6 +25,11 @@ type ScopedRecordingListQuery = RecordingListQuery & {
   cameraIds?: string[];
 };
 
+const THUMBNAIL_TIMEOUT_MS = 15_000;
+const THUMBNAIL_MAX_INPUT_BYTES = 64 * 1024 * 1024;
+const THUMBNAIL_MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
+const THUMBNAIL_MAX_STDERR_BYTES = 64 * 1024;
+
 @Injectable()
 export class RecordingsService {
   private readonly logger = new Logger(RecordingsService.name);
@@ -52,7 +57,7 @@ export class RecordingsService {
     if (!rawCameraId || !floorId || !zoneId) {
       throw new BadRequestException('camera.id, floor.id and zone.id are required');
     }
-    const cameraId = this.resolveCanonicalCameraId(rawCameraId, floorId);
+    const cameraId = this.requireCanonicalCameraResourceId(rawCameraId);
     if (dto.time?.start === undefined || dto.time?.end === undefined) {
       throw new BadRequestException('recording time start/end are required');
     }
@@ -83,6 +88,8 @@ export class RecordingsService {
           id: dto.recordingId,
           cameraId,
           cameraName: normalizeString(dto.camera?.name) ?? dto.camera.id,
+          siteId: normalizeId(dto.site?.id),
+          siteName: normalizeString(dto.site?.name),
           floorId,
           floorName: normalizeString(dto.floor?.name) ?? dto.floor.id,
           zoneId,
@@ -104,21 +111,23 @@ export class RecordingsService {
     return { id: doc?.id ?? dto.recordingId };
   }
 
-  private resolveCanonicalCameraId(cameraId: string, floorId: string) {
-    const normalizedCameraId = normalizeId(cameraId) ?? cameraId;
-    const normalizedFloorId = normalizeId(floorId) ?? floorId;
-    if (/^cam-[A-Za-z0-9]+$/i.test(normalizedCameraId)) {
-      return `${normalizedFloorId}-${normalizedCameraId}`;
+  private requireCanonicalCameraResourceId(input: string) {
+    const value = normalizeId(input);
+    if (!value || /^cam-[A-Za-z0-9]+$/i.test(value)) {
+      throw new BadRequestException('registered camera resourceId is required');
     }
-    return normalizedCameraId;
+    return value;
   }
 
-  async list(query: ScopedRecordingListQuery, tenantId?: string) {
-    const { page, limit, camera, cameraId, from, to } = query;
+  async list(query: ScopedRecordingListQuery, tenantId?: string, correlationId?: string) {
+    const { page, limit, camera, cameraId, cameraResourceId, siteId, from, to, order } = query;
     const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
 
-    const targetCamera = normalizeId(cameraId ?? camera);
+    const targetCamera = normalizeId(cameraResourceId ?? cameraId ?? camera);
     const filter: FilterQuery<RecordingEntity> = { tenantId: normalizedTenantId };
+
+    const normalizedSiteId = normalizeId(siteId);
+    if (normalizedSiteId) filter.siteId = normalizedSiteId;
 
     if (targetCamera && targetCamera !== 'all') {
       filter.cameraId = targetCamera;
@@ -129,32 +138,43 @@ export class RecordingsService {
       filter.cameraId = normalizedCameraIds.length > 0 ? { $in: normalizedCameraIds } : { $in: [] };
     }
 
-    if (from) {
-      filter.tEnd = {
-        ...(filter.tEnd as Record<string, unknown> | undefined),
-        $gte: from,
-      };
-    }
+    if (from !== undefined) filter.tEnd = { $gte: from };
+    if (to !== undefined) filter.tStart = { $lte: to };
 
-    if (to) {
-      filter.tStart = {
-        ...(filter.tStart as Record<string, unknown> | undefined),
-        $lte: to,
-      };
+    let pageResult;
+    try {
+      pageResult = await paginate<RecordingEntity>(this.recordingModel, {
+        page,
+        limit,
+        filter,
+        sort: { tStart: order === 'startedAt_asc' ? 1 : -1 },
+      });
+    } catch (error) {
+      this.logger.error(
+        JSON.stringify({
+          event: 'recordings.list.failed',
+          correlationId,
+          tenantId: normalizedTenantId,
+          cameraResourceId: targetCamera,
+          siteId: normalizedSiteId,
+          from,
+          to,
+          order: order ?? 'startedAt_desc',
+          errorClass: error instanceof Error ? error.name : 'UnknownError',
+        }),
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw new ServiceUnavailableException('recordings store is unavailable');
     }
-
-    const pageResult = await paginate<RecordingEntity>(this.recordingModel, {
-      page,
-      limit,
-      filter,
-      sort: { tStart: -1 },
-    });
 
     const data = pageResult.data
-      .filter((record) => (record as any).id || (record as any)._id)
-      .map((record) =>
-        this.toListItem(record as RecordingEntity & { _id?: Types.ObjectId }),
-      );
+      .filter((record) =>
+        Boolean(
+          (record as RecordingEntity & { _id?: Types.ObjectId }).id ||
+            (record as RecordingEntity & { _id?: Types.ObjectId })._id,
+        ),
+      )
+      .map((record) => this.toListItem(record as RecordingEntity & { _id?: Types.ObjectId }));
 
     return {
       data,
@@ -506,6 +526,8 @@ export class RecordingsService {
         '-hide_banner',
         '-loglevel',
         'error',
+        '-threads',
+        '1',
         '-i',
         'pipe:0',
         '-frames:v',
@@ -521,56 +543,83 @@ export class RecordingsService {
       const outputChunks: Buffer[] = [];
       const errorChunks: Buffer[] = [];
       const inputPipe = new PassThrough();
+      let inputBytes = 0;
+      let outputBytes = 0;
+      let errorBytes = 0;
       let settled = false;
 
-      const fail = (error: unknown) => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        const message = error instanceof Error ? error.message : String(error);
+      const timeout = setTimeout(
+        () => fail(new Error('thumbnail generation timed out')),
+        THUMBNAIL_TIMEOUT_MS,
+      );
+      timeout.unref();
+
+      const stop = () => {
+        clearTimeout(timeout);
         const readable = input as NodeJS.ReadableStream & { destroy?: (error?: Error) => void };
-        readable.destroy?.(error instanceof Error ? error : new Error(message));
+        readable.destroy?.();
         inputPipe.destroy();
         ffmpeg.stdin.destroy();
-        if (!ffmpeg.killed) {
-          ffmpeg.kill('SIGKILL');
-        }
-        reject(
-          new ServiceUnavailableException(
-            `recording thumbnail generation failed${message ? `: ${message}` : ''}`,
-          ),
+        if (!ffmpeg.killed) ffmpeg.kill('SIGKILL');
+      };
+
+      const fail = (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        stop();
+        this.logger.warn(
+          JSON.stringify({
+            event: 'recordings.thumbnail.failed',
+            reason: error instanceof Error ? error.message : 'unknown_error',
+            inputBytes,
+            outputBytes,
+            errorBytes,
+          }),
         );
+        reject(new ServiceUnavailableException('recording thumbnail generation failed'));
       };
 
       input.on('error', fail);
       inputPipe.on('error', fail);
+      inputPipe.on('data', (chunk: Buffer) => {
+        inputBytes += chunk.length;
+        if (inputBytes > THUMBNAIL_MAX_INPUT_BYTES)
+          fail(new Error('thumbnail input exceeds limit'));
+      });
       ffmpeg.stdin.on('error', (error: NodeJS.ErrnoException) => {
-        if (!settled && error.code !== 'EPIPE') {
-          fail(error);
-        }
+        if (!settled && error.code !== 'EPIPE') fail(error);
       });
       input.pipe(inputPipe).pipe(ffmpeg.stdin);
 
-      ffmpeg.stdout.on('data', (chunk: Buffer) => outputChunks.push(chunk));
-      ffmpeg.stderr.on('data', (chunk: Buffer) => errorChunks.push(chunk));
-      ffmpeg.on('error', fail);
-      ffmpeg.on('close', (code) => {
-        if (settled) {
+      ffmpeg.stdout.on('data', (chunk: Buffer) => {
+        outputBytes += chunk.length;
+        if (outputBytes > THUMBNAIL_MAX_OUTPUT_BYTES) {
+          fail(new Error('thumbnail output exceeds limit'));
           return;
         }
+        outputChunks.push(chunk);
+      });
+      ffmpeg.stderr.on('data', (chunk: Buffer) => {
+        errorBytes += chunk.length;
+        if (errorBytes > THUMBNAIL_MAX_STDERR_BYTES) {
+          fail(new Error('thumbnail diagnostics exceed limit'));
+          return;
+        }
+        errorChunks.push(chunk);
+      });
+      ffmpeg.on('error', fail);
+      ffmpeg.on('close', (code) => {
+        if (settled) return;
+        clearTimeout(timeout);
         const output = Buffer.concat(outputChunks);
         if (code === 0 && output.length > 0) {
           settled = true;
           resolve(output);
           return;
         }
-        settled = true;
-        const message = Buffer.concat(errorChunks).toString('utf8').trim();
-        reject(
-          new ServiceUnavailableException(
-            `recording thumbnail generation failed${message ? `: ${message}` : ''}`,
-          ),
+        const diagnostic = Buffer.concat(errorChunks).toString('utf8').trim();
+        fail(
+          new Error(diagnostic ? 'ffmpeg rejected media' : `ffmpeg exited ${code ?? 'unknown'}`),
         );
       });
     });

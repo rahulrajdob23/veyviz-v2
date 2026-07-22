@@ -5,7 +5,12 @@ import { RecordingsService } from './recordings.service';
 describe('RecordingsService tenant safety', () => {
   const makeService = (record: Record<string, unknown> | null = null) => {
     const exec = jest.fn().mockResolvedValue(record);
+    const rows = record ? [record] : [];
     const recordingModel = {
+      countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(rows.length) }),
+      find: jest.fn().mockReturnValue({
+        lean: () => ({ exec: jest.fn().mockResolvedValue(rows) }),
+      }),
       findOne: jest.fn().mockReturnValue({
         lean: () => ({ exec }),
       }),
@@ -56,15 +61,15 @@ describe('RecordingsService tenant safety', () => {
     await service.ingest(
       {
         recordingId: 'rec-1',
-        camera: { id: 'cam-1' },
+        camera: { id: 'floor-1-cam-1' },
         floor: { id: 'floor-1' },
         zone: { id: 'zone-1' },
         time: { start: 1, end: 2 },
         media: {
           bucket: 'recordings-bucket',
-          objectKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+          objectKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
           publicUrl:
-            'https://storage.googleapis.com/recordings-bucket/tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+            'https://storage.googleapis.com/recordings-bucket/tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
         },
       },
       ' tenant-a ',
@@ -74,15 +79,15 @@ describe('RecordingsService tenant safety', () => {
       { id: 'rec-1', tenantId: 'tenant-a' },
       expect.objectContaining({
         tenantId: 'tenant-a',
-        vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+        vaultKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
         publicUrl:
-          'https://storage.googleapis.com/recordings-bucket/tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+          'https://storage.googleapis.com/recordings-bucket/tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
       }),
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
   });
 
-  it('stores the canonical camera id when ingest uses a short camera id with floor context', async () => {
+  it('rejects short camera ids instead of constructing a canonical identity', async () => {
     const { service, recordingModel } = makeService({ id: 'recording-1' });
 
     await expect(
@@ -101,17 +106,9 @@ describe('RecordingsService tenant safety', () => {
         },
         'kgf-studio',
       ),
-    ).resolves.toEqual({ id: 'recording-1' });
+    ).rejects.toThrow('registered camera resourceId is required');
 
-    expect(recordingModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { id: 'recording-1', tenantId: 'kgf-studio' },
-      expect.objectContaining({
-        cameraId: 'full-screen-cinemas-ground-cam-02',
-        cameraName: 'Entrance Camera',
-        floorId: 'full-screen-cinemas-ground',
-      }),
-      expect.any(Object),
-    );
+    expect(recordingModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
   it('rejects recording ingest when the object key belongs outside the tenant scope', async () => {
@@ -121,13 +118,13 @@ describe('RecordingsService tenant safety', () => {
       service.ingest(
         {
           recordingId: 'rec-1',
-          camera: { id: 'cam-1' },
+          camera: { id: 'floor-1-cam-1' },
           floor: { id: 'floor-1' },
           zone: { id: 'zone-1' },
           time: { start: 1, end: 2 },
           media: {
             bucket: 'recordings-bucket',
-            objectKey: 'tenants/tenant-b/recordings/cam-1/rec-1.mp4',
+            objectKey: 'tenants/tenant-b/recordings/floor-1-cam-1/rec-1.mp4',
           },
         },
         'tenant-a',
@@ -143,15 +140,15 @@ describe('RecordingsService tenant safety', () => {
       service.ingest(
         {
           recordingId: 'rec-1',
-          camera: { id: 'cam-1' },
+          camera: { id: 'floor-1-cam-1' },
           floor: { id: 'floor-1' },
           zone: { id: 'zone-1' },
           time: { start: 1, end: 2 },
           media: {
             bucket: 'recordings-bucket',
-            objectKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+            objectKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
             publicUrl:
-              'https://storage.googleapis.com/recordings-bucket/tenants/tenant-b/recordings/cam-1/rec-1.mp4',
+              'https://storage.googleapis.com/recordings-bucket/tenants/tenant-b/recordings/floor-1-cam-1/rec-1.mp4',
           },
         },
         'tenant-a',
@@ -166,9 +163,9 @@ describe('RecordingsService tenant safety', () => {
       tenantId: 'tenant-a',
       cameraId: 'cam-1',
       storageBucket: 'recordings-bucket',
-      vaultKey: 'tenants/tenant-b/recordings/cam-1/rec-1.mp4',
+      vaultKey: 'tenants/tenant-b/recordings/floor-1-cam-1/rec-1.mp4',
       publicUrl:
-        'https://storage.googleapis.com/recordings-bucket/tenants/tenant-b/recordings/cam-1/rec-1.mp4',
+        'https://storage.googleapis.com/recordings-bucket/tenants/tenant-b/recordings/floor-1-cam-1/rec-1.mp4',
     });
 
     await expect(service.getSignedUrl('rec-1', 300, 'tenant-a')).rejects.toThrow(
@@ -184,10 +181,12 @@ describe('RecordingsService tenant safety', () => {
       tenantId: 'tenant-a',
       cameraId: 'cam-1',
       storageBucket: 'recordings-bucket',
-      vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+      vaultKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
     });
     storage.isEnabled.mockReturnValue(true);
-    storage.resolveObjectKey.mockResolvedValue('tenants/tenant-b/recordings/cam-1/rec-1.mp4');
+    storage.resolveObjectKey.mockResolvedValue(
+      'tenants/tenant-b/recordings/floor-1-cam-1/rec-1.mp4',
+    );
 
     await expect(service.getSignedUrl('rec-1', 300, 'tenant-a')).rejects.toThrow(
       /outside tenant scope/i,
@@ -201,7 +200,7 @@ describe('RecordingsService tenant safety', () => {
       tenantId: 'tenant-a',
       cameraId: 'cam-1',
       storageBucket: 'recordings-bucket',
-      vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+      vaultKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
     });
 
     await expect(service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'])).resolves.toEqual({
@@ -209,13 +208,13 @@ describe('RecordingsService tenant safety', () => {
       tenantId: 'tenant-a',
       cameraId: 'cam-1',
       bucket: 'recordings-bucket',
-      objectKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+      objectKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
       contentType: 'video/mp4',
       fileName: 'rec-1.mp4',
     });
     expect(storage.resolveObjectKey).toHaveBeenCalledWith(
       'recordings-bucket',
-      'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+      'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
     );
   });
 
@@ -353,9 +352,11 @@ describe('RecordingsService tenant safety', () => {
       tenantId: 'tenant-a',
       cameraId: 'cam-1',
       storageBucket: 'recordings-bucket',
-      vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+      vaultKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
     });
-    storage.resolveObjectKey.mockResolvedValue('tenants/tenant-b/recordings/cam-1/rec-1.mp4');
+    storage.resolveObjectKey.mockResolvedValue(
+      'tenants/tenant-b/recordings/floor-1-cam-1/rec-1.mp4',
+    );
 
     await expect(service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'])).rejects.toThrow(
       /outside tenant scope/i,
@@ -368,10 +369,12 @@ describe('RecordingsService tenant safety', () => {
       tenantId: 'tenant-a',
       cameraId: 'cam-1',
       storageBucket: 'recordings-bucket',
-      vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+      vaultKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
     });
     storage.isEnabled.mockReturnValue(true);
-    storage.resolveObjectKey.mockResolvedValue('tenants/tenant-b/recordings/cam-1/rec-1.mp4');
+    storage.resolveObjectKey.mockResolvedValue(
+      'tenants/tenant-b/recordings/floor-1-cam-1/rec-1.mp4',
+    );
 
     await expect(service.delete('rec-1', 'tenant-a')).rejects.toThrow(/outside tenant scope/i);
     expect(storage.deleteObject).not.toHaveBeenCalled();
@@ -390,7 +393,7 @@ describe('RecordingsService tenant safety', () => {
       zoneName: 'Zone 1',
       tStart: 1,
       tEnd: 2,
-      vaultKey: 'tenants/tenant-b/recordings/cam-1/rec-1.mp4',
+      vaultKey: 'tenants/tenant-b/recordings/floor-1-cam-1/rec-1.mp4',
     });
 
     const item = await service.getById('rec-1', 'tenant-a');
@@ -430,5 +433,55 @@ describe('RecordingsService tenant safety', () => {
       tenantId: 'tenant-b',
       _id: objectId,
     });
+  });
+
+  it('uses canonical camera, site, overlap, page, and order filters without ID construction', async () => {
+    const { service, recordingModel } = makeService({
+      id: 'rec-1',
+      tenantId: 'tenant-a',
+      cameraId: 'site-a-floor-1-cam-1',
+      siteId: 'site-a',
+      tStart: 120,
+      tEnd: 180,
+      vaultKey: 'tenants/tenant-a/recordings/site-a-floor-1-cam-1/rec-1.mp4',
+    });
+
+    await service.list(
+      {
+        page: 2,
+        limit: 10,
+        siteId: 'site-a',
+        cameraResourceId: 'site-a-floor-1-cam-1',
+        from: 100,
+        to: 200,
+        order: 'startedAt_asc',
+      },
+      'tenant-a',
+    );
+
+    const filter = {
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      cameraId: 'site-a-floor-1-cam-1',
+      tEnd: { $gte: 100 },
+      tStart: { $lte: 200 },
+    };
+    expect(recordingModel.countDocuments).toHaveBeenCalledWith(filter);
+    expect(recordingModel.find).toHaveBeenCalledWith(filter, undefined, {
+      skip: 10,
+      limit: 10,
+      sort: { tStart: 1 },
+    });
+  });
+
+  it('returns a stable unavailable error when the recordings database query fails', async () => {
+    const { service, recordingModel } = makeService();
+    recordingModel.countDocuments.mockReturnValue({
+      exec: jest.fn().mockRejectedValue(new Error('mongo connection closed')),
+    });
+
+    await expect(
+      service.list({ page: 1, limit: 20, order: 'startedAt_desc' }, 'tenant-a'),
+    ).rejects.toThrow('recordings store is unavailable');
   });
 });

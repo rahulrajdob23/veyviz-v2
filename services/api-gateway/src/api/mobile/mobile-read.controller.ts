@@ -41,6 +41,8 @@ import {
   MobileV1AlertAcknowledgeSchema,
   MobileV1RecordingExportInput,
   MobileV1RecordingExportSchema,
+  MobileV1RecordingQuery,
+  MobileV1RecordingQuerySchema,
   MobileV1PushDeviceInput,
   MobileV1PushDeviceSchema,
   MobileV1DeviceListQuery,
@@ -85,7 +87,12 @@ export class MobileReadController {
   @Header('Cache-Control', 'private, no-store, max-age=0')
   async preferences(@Tenant() tenantId: string, @Req() req: MobileRequest) {
     return mobileEnvelope(
-      await this.mobileRead.preferences(tenantId, req.user, requestIp(req), req.id),
+      await this.mobileRead.preferences(
+        tenantId,
+        req.user,
+        requestIp(req),
+        req.id,
+      ),
       req,
     );
   }
@@ -448,8 +455,8 @@ export class MobileReadController {
   @Header('Cache-Control', 'private, no-store, max-age=0')
   async recordings(
     @Tenant() tenantId: string,
-    @Query(new ZodValidationPipe(MobileV1ListQuerySchema))
-    query: MobileV1ListQuery,
+    @Query(new ZodValidationPipe(MobileV1RecordingQuerySchema))
+    query: MobileV1RecordingQuery,
     @Req() req: MobileRequest,
   ) {
     const result = await this.mobileRead.recordings(
@@ -595,7 +602,8 @@ export class MobileReadController {
   async lprVisitHistory(
     @Tenant() tenantId: string,
     @Param('id') id: string,
-    @Body(new ZodValidationPipe(MobileV1LprHistorySchema)) query: MobileV1LprHistoryInput,
+    @Body(new ZodValidationPipe(MobileV1LprHistorySchema))
+    query: MobileV1LprHistoryInput,
     @Req() req: MobileRequest,
   ) {
     const result = await this.mobileRead.lprVisitHistory(
@@ -619,7 +627,8 @@ export class MobileReadController {
   @Header('Cache-Control', 'private, no-store, max-age=0')
   async lprSearch(
     @Tenant() tenantId: string,
-    @Body(new ZodValidationPipe(MobileV1LprSearchSchema)) query: MobileV1LprSearchInput,
+    @Body(new ZodValidationPipe(MobileV1LprSearchSchema))
+    query: MobileV1LprSearchInput,
     @Req() req: MobileRequest,
   ) {
     const result = await this.mobileRead.lprSearch(
@@ -638,7 +647,8 @@ export class MobileReadController {
   @Header('Cache-Control', 'private, no-store, max-age=0')
   async lprPlateHistory(
     @Tenant() tenantId: string,
-    @Body(new ZodValidationPipe(MobileV1LprPlateHistorySchema)) query: MobileV1LprPlateHistoryInput,
+    @Body(new ZodValidationPipe(MobileV1LprPlateHistorySchema))
+    query: MobileV1LprPlateHistoryInput,
     @Req() req: MobileRequest,
   ) {
     const result = await this.mobileRead.lprPlateHistory(
@@ -658,7 +668,8 @@ export class MobileReadController {
   async lprTriage(
     @Tenant() tenantId: string,
     @Param('id') id: string,
-    @Body(new ZodValidationPipe(MobileV1LprTriageSchema)) input: MobileV1LprTriageInput,
+    @Body(new ZodValidationPipe(MobileV1LprTriageSchema))
+    input: MobileV1LprTriageInput,
     @Req() req: MobileRequest,
   ) {
     return mobileEnvelope(
@@ -712,8 +723,14 @@ function pageMeta(
       meta.aggregate && typeof meta.aggregate === 'object'
         ? meta.aggregate
         : undefined,
-    contractVersion: meta.contractVersion === 'mobile.v1.p0' ? meta.contractVersion : undefined,
+    contractVersion:
+      meta.contractVersion === 'mobile.v1.p0'
+        ? meta.contractVersion
+        : undefined,
     p0: Array.isArray(meta.p0) ? meta.p0 : undefined,
-    p0State: meta.p0State && typeof meta.p0State === 'object' ? meta.p0State : undefined,
+    p0State:
+      meta.p0State && typeof meta.p0State === 'object'
+        ? meta.p0State
+        : undefined,
   };
 }

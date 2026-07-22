@@ -19,6 +19,7 @@ export type MediaObject = {
 export type RecordingIngestInput = {
   recordingId: string;
   camera: RequiredReference;
+  site?: RequiredReference;
   floor: RequiredReference;
   zone: RequiredReference;
   time: {

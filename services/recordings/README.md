@@ -1,4 +1,4 @@
-﻿# Alerts Microservice (`services/alerts`)
+# Alerts Microservice (`services/alerts`)
 
 Everything you need to understand, run, and edit the alert-processing worker.
 
@@ -91,3 +91,17 @@ The Dockerfile accepts `HUSKY=0` and installs production dependencies only.
 - [pnpm filtering](https://pnpm.io/filtering) for workspace commands
 
 After edits, run `docker compose -f docker-compose.dev.yml up --build alerts api-gateway` to verify end-to-end messaging.
+
+## Recordings list 500 RCA
+
+A missing recording identifier is not a database-connectivity fix. The list path first runs
+`countDocuments()` and `find()` through the shared paginator; connection, discovery, or query
+failures at that boundary previously escaped as an unclassified HTTP/RPC 500 before row
+projection ran. Filtering rows without identifiers therefore could not repair that failure.
+
+The owner now records a bounded `recordings.list.failed` event with tenant, canonical camera
+scope, site/time/order filters, and error class, while returning the stable
+`recordings store is unavailable` service-unavailable state. It does not log media keys or
+credentials. Rows that reach projection without any persisted identifier remain a separate
+data-quality error. Runtime incident evidence must correlate the request ID with this owner
+event and Mongo health; source tests must not invent a production-specific Mongo cause.

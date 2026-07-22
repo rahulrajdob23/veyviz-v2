@@ -97,15 +97,9 @@ export class RecordingsMediaOwnerService {
 
   private resolveCameraId(dto: RecordingMediaUploadRequest) {
     if (!dto.camera?.id) return undefined;
-    const cameraId = this.requireSegment(dto.camera.id, 'cameraId');
-    const floorId = dto.floor?.id ? this.requireSegment(dto.floor.id, 'floorId') : undefined;
+    const cameraId = this.requireSegment(dto.camera.id, 'cameraResourceId');
     if (/^cam-[A-Za-z0-9]+$/i.test(cameraId)) {
-      if (!floorId) {
-        throw new BadRequestException(
-          'floor.id is required when recording upload uses a short camera.id',
-        );
-      }
-      return `${floorId}-${cameraId}`;
+      throw new BadRequestException('registered camera resourceId is required');
     }
     return cameraId;
   }

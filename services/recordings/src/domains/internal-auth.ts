@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 export type InternalMessage = {
   tenantId?: string;
   internalToken?: string;
+  correlationId?: string;
 };
 
 export function requireInternalServiceToken(
@@ -37,9 +38,7 @@ function getInternalServiceToken(serviceLabel: string): string {
   if (filePath) {
     const fileToken = readFileSync(filePath, 'utf8').trim();
     if (!fileToken) {
-      throw new Error(
-        `INTERNAL_SERVICE_TOKEN_FILE is empty for ${serviceLabel}.`,
-      );
+      throw new Error(`INTERNAL_SERVICE_TOKEN_FILE is empty for ${serviceLabel}.`);
     }
     return fileToken;
   }

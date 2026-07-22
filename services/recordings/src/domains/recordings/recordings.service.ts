@@ -10,6 +10,9 @@ type RecordingsListMessage = InternalMessage & {
     limit: number;
     camera?: string;
     cameraId?: string;
+    cameraResourceId?: string;
+    siteId?: string;
+    order?: 'startedAt_desc' | 'startedAt_asc';
     cameraIds?: string[];
     from?: number;
     to?: number;
@@ -54,11 +57,15 @@ export class RecordingsDomainService {
         limit: Number(payload.query?.limit ?? 50),
         camera: payload.query?.camera,
         cameraId: payload.query?.cameraId,
+        cameraResourceId: payload.query?.cameraResourceId,
+        siteId: payload.query?.siteId,
+        order: payload.query?.order,
         cameraIds: Array.isArray(payload.query?.cameraIds) ? payload.query.cameraIds : undefined,
         from: payload.query?.from,
         to: payload.query?.to,
       },
       tenantId,
+      payload.correlationId,
     );
   }
 

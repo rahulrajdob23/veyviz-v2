@@ -16,6 +16,12 @@ import {
   type MobileV1AlertAggregate,
   type MobileV1AlertQuery,
   type MobileV1ListQuery,
+  type MobileV1RecordingQuery,
+  type MobileAlertDetail,
+  type MobileAlertListItem,
+  type MobileCameraSummary,
+  type MobileDashboardResponse,
+  type MobileRecordingSummary,
   type MobileV1LprHistoryInput,
   type MobileV1LprPlateHistoryInput,
   type MobileV1LprQuery,
@@ -67,15 +73,52 @@ type MobilePermission =
   | 'lpr.visits.annotate'
   | 'watchlist.matches.read';
 
-type MobileListResult = {
+type MobileProjectionState = {
+  availability: 'available' | 'empty' | 'partial' | 'unavailable';
+  completeness: 'complete' | 'partial' | 'unavailable';
+  sourceCount: number;
+  projectedCount: number;
+  rejectedCount: number;
+  reasonCode?: string;
+};
+
+type MobileListResult<TP0 = unknown> = {
   rows: Record<string, unknown>[];
-  meta: Record<string, unknown>;
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    aggregate?: unknown;
+    contractVersion: 'mobile.v1.p0';
+    p0: TP0[];
+    p0State: MobileProjectionState;
+  };
+};
+
+type MobileRecordingListResult = {
+  rows: MobileRecordingSummary[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    contractVersion: 'mobile.v1.p0';
+    p0State: MobileProjectionState;
+  };
+};
+
+type MobileAlertDetailResult = Record<string, unknown> & {
+  contractVersion: 'mobile.v1.p0';
+  p0?: MobileAlertDetail;
+  p0State?: {
+    availability: 'unavailable';
+    reasonCode: 'owner_contract_incomplete';
+  };
 };
 
 type MobileDashboardResult = Record<string, unknown> & {
   warnings: string[];
+  p0: MobileDashboardResponse;
 };
-
 @Injectable()
 export class MobileExperienceClient implements OnModuleDestroy {
   private readonly client: ClientProxy;
@@ -254,7 +297,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.sendWithScope<MobileListResult>(
+    return this.sendWithScope<MobileListResult<MobileCameraSummary>>(
       MOBILE_EXPERIENCE_INTERNAL_COMMANDS.cameras,
       'camera.registry.read',
       tenantId,
@@ -272,7 +315,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.sendWithScope<MobileListResult>(
+    return this.sendWithScope<MobileListResult<MobileAlertListItem>>(
       MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alerts,
       'alerts.alerts.read',
       tenantId,
@@ -307,7 +350,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.sendWithScope(
+    return this.sendWithScope<MobileAlertDetailResult>(
       MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertDetail,
       'alerts.alerts.read',
       tenantId,
@@ -338,12 +381,12 @@ export class MobileExperienceClient implements OnModuleDestroy {
 
   async recordings(
     tenantId: string,
-    query: MobileV1ListQuery,
+    query: MobileV1RecordingQuery,
     user?: RequestUser,
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.sendWithScope<MobileListResult>(
+    return this.sendWithScope<MobileRecordingListResult>(
       MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordings,
       'recording.files.read',
       tenantId,

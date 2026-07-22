@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   MobileV1ListQuery,
+  MobileV1RecordingQuery,
   MobileV1AlertQuery,
   MobileV1AnalyticsQuery,
   MobileV1LprQuery,
@@ -52,7 +53,13 @@ export class MobileReadService {
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.experience.updatePreferences(tenantId, input, user, sourceIp, requestId);
+    return this.experience.updatePreferences(
+      tenantId,
+      input,
+      user,
+      sourceIp,
+      requestId,
+    );
   }
 
   selectPreferenceSite(
@@ -62,7 +69,13 @@ export class MobileReadService {
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.experience.selectPreferenceSite(tenantId, input, user, sourceIp, requestId);
+    return this.experience.selectPreferenceSite(
+      tenantId,
+      input,
+      user,
+      sourceIp,
+      requestId,
+    );
   }
 
   cameras(
@@ -92,7 +105,13 @@ export class MobileReadService {
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.experience.analytics(tenantId, query, user, sourceIp, requestId);
+    return this.experience.analytics(
+      tenantId,
+      query,
+      user,
+      sourceIp,
+      requestId,
+    );
   }
 
   alertAggregate(
@@ -133,7 +152,7 @@ export class MobileReadService {
 
   recordings(
     tenantId: string,
-    query: MobileV1ListQuery,
+    query: MobileV1RecordingQuery,
     user?: RequestUser,
     sourceIp?: string,
     requestId?: string,
@@ -248,7 +267,13 @@ export class MobileReadService {
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.experience.lprVisits(tenantId, query, user, sourceIp, requestId);
+    return this.experience.lprVisits(
+      tenantId,
+      query,
+      user,
+      sourceIp,
+      requestId,
+    );
   }
 
   lprPlateHistory(
@@ -258,7 +283,13 @@ export class MobileReadService {
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.experience.lprPlateHistory(tenantId, query, user, sourceIp, requestId);
+    return this.experience.lprPlateHistory(
+      tenantId,
+      query,
+      user,
+      sourceIp,
+      requestId,
+    );
   }
 
   lprTriage(
@@ -269,7 +300,14 @@ export class MobileReadService {
     sourceIp?: string,
     requestId?: string,
   ) {
-    return this.experience.lprTriage(tenantId, id, input, user, sourceIp, requestId);
+    return this.experience.lprTriage(
+      tenantId,
+      id,
+      input,
+      user,
+      sourceIp,
+      requestId,
+    );
   }
 
   dashboard(
