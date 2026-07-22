@@ -17,15 +17,14 @@ test('tenant discovery prevents Android autofill without adding credential field
   assert.doesNotMatch(tenant, /secureTextEntry|password|nativeCredential/i);
 });
 
-test('customer sign-in uses the discovered tenant and account with a native password field', () => {
+test('customer sign-in uses discovered tenant authority and has no customer password path', () => {
   const login = source('login.tsx');
   assert.match(login, /tenantDiscovery\.accountIdentifier/);
-  assert.match(login, /api\.signIn\(\{/);
-  assert.match(login, /password: submittedPassword/);
-  assert.match(login, /secureTextEntry/);
-  assert.match(login, /setPassword\(''\)/);
-  assert.match(login, /sessionRuntime\.saveSession\(result\.data\)/);
-  assert.doesNotMatch(login, /authRuntime\.startLogin|system browser/i);
+  assert.match(login, /api\.getAuthConfig\(tenantId\)/);
+  assert.match(login, /createTenantBoundPkceConfig/);
+  assert.match(login, /authRuntime\.startLogin\(config\)/);
+  assert.match(login, /System browser with PKCE/);
+  assert.doesNotMatch(login, /secureTextEntry|api\.signIn|submittedPassword|login-internal/i);
 });
 
 test('single-workspace discovery continues directly while multiple workspaces require a choice', () => {
@@ -40,12 +39,12 @@ test('authenticated sessions cannot regress to tenant discovery during sign-in n
   const tenant = source('tenant.tsx');
   assert.match(login, /mobileSession\.status === 'authenticated'[\s\S]*<Redirect href="\/" \/>/);
   assert.match(tenant, /mobileSession\.status === 'authenticated'[\s\S]*<Redirect href="\/" \/>/);
-  const postSaveNavigation = login.slice(
-    login.indexOf('await sessionRuntime.saveSession(result.data)'),
+  const postLoginNavigation = login.slice(
+    login.indexOf('await mobileSession.reload()'),
     login.indexOf("router.replace('/')") + "router.replace('/')".length,
   );
-  assert.match(postSaveNavigation, /mobileSession\.reload\(\)[\s\S]*router\.replace\('\/'\)/);
-  assert.doesNotMatch(postSaveNavigation, /tenantDiscovery\.clear\(\)/);
+  assert.match(postLoginNavigation, /mobileSession\.reload\(\)[\s\S]*router\.replace\('\/'\)/);
+  assert.doesNotMatch(postLoginNavigation, /tenantDiscovery\.clear\(\)/);
 });
 
 test('entry, scope and recovery routes use the shared Stitch-native UI layer', () => {

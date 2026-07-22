@@ -9,8 +9,8 @@ import {
   MobileV1AnalyticsQuerySchema,
   MobileV1LprHistorySchema,
   MobileV1ListQuerySchema,
+  MobileV1RecordingQuerySchema,
   MobileV1LprPlateHistorySchema,
-  MobileV1LprQuerySchema,
   MobileV1LprSearchSchema,
   MobileV1LprTriageSchema,
   MobileV1NotificationListQuerySchema,
@@ -196,7 +196,20 @@ const recordingMediaUploadSchema = internalRpcEnvelopeSchema.extend({
 });
 
 const recordingsListSchema = internalRpcEnvelopeSchema.extend({
-  query: z.record(z.unknown()),
+  query: z
+    .object({
+      page: z.number().int().min(1).max(10_000),
+      limit: z.number().int().min(1).max(100),
+      siteId: nonEmptyStringSchema.optional(),
+      cameraResourceId: nonEmptyStringSchema.optional(),
+      camera: nonEmptyStringSchema.optional(),
+      cameraId: nonEmptyStringSchema.optional(),
+      cameraIds: z.array(nonEmptyStringSchema).max(2_000).optional(),
+      from: z.number().int().nonnegative().optional(),
+      to: z.number().int().nonnegative().optional(),
+      order: z.enum(['startedAt_desc', 'startedAt_asc']).default('startedAt_desc'),
+    })
+    .strict(),
 });
 
 const recordingsRecordSchema = scopedEnvelopeSchema.extend({
@@ -291,6 +304,9 @@ const mobileExperienceListSchema = mobileExperienceBaseSchema.extend({
 });
 const mobileExperienceAlertsSchema = mobileExperienceBaseSchema.extend({
   query: MobileV1AlertQuerySchema,
+});
+const mobileExperienceRecordingsSchema = mobileExperienceBaseSchema.extend({
+  query: MobileV1RecordingQuerySchema,
 });
 const mobileExperienceLprListSchema = mobileExperienceBaseSchema.extend({
   query: MobileV1LprSearchSchema,
@@ -664,7 +680,7 @@ const payloadSchemas = {
     requestId: z.string().trim().min(1).max(200).optional(),
     userAgent: z.string().trim().min(1).max(500).optional(),
   }),
-  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordings]: mobileExperienceListSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordings]: mobileExperienceRecordingsSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingDetail]: mobileExperienceObjectSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRequest]: mobileExperienceBaseSchema.extend({
     recordingId: nonEmptyStringSchema,

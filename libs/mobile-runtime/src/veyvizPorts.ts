@@ -21,8 +21,6 @@ import {
   CanonicalPin,
   CanonicalPreferences,
   CanonicalRecord,
-  CanonicalRecording,
-  CanonicalRecordingDetail,
   CanonicalSite,
   CanonicalZone,
   canonicalId,
@@ -286,13 +284,6 @@ export type MobileNotification = {
 export type VeyvizApiPorts = {
   discoverTenants(input: { email: string }): Promise<MobileApiResult<MobileTenantDiscovery>>;
   getAuthConfig(tenantId: string): Promise<MobileApiResult<MobileAuthConfig>>;
-  signIn(input: {
-    tenantId: string;
-    email?: string;
-    operatorId?: string;
-    password: string;
-    device: MobileDeviceInfo;
-  }): Promise<MobileApiResult<AuthSession>>;
   exchangeAuthorizationCode(
     input: MobileAuthorizationCodeInput,
   ): Promise<MobileApiResult<AuthSession>>;
@@ -391,11 +382,8 @@ export type VeyvizApiPorts = {
     session: AuthSession,
     siteIdOrFilters?: string | MobileRecordingFilters,
     pageOrFilters?: number | MobileRecordingFilters,
-  ): Promise<MobileApiResult<CanonicalRecording[]>>;
-  getRecordingDetail(
-    session: AuthSession,
-    recordingId: string,
-  ): Promise<MobileApiResult<CanonicalRecordingDetail>>;
+  ): Promise<MobileApiResult<unknown[]>>;
+  getRecordingDetail(session: AuthSession, recordingId: string): Promise<MobileApiResult<unknown>>;
   requestRecordingPlaybackToken(
     session: AuthSession,
     recordingId: string,
@@ -518,18 +506,6 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         }),
         { retry: false },
       ),
-    signIn: (input) =>
-      publicClient.request<AuthSession>('/api/mobile/v1/auth/login', {
-        method: 'POST',
-        body: {
-          tenantId: input.tenantId,
-          ...(input.email ? { email: input.email.trim().toLowerCase() } : {}),
-          ...(input.operatorId ? { operatorId: input.operatorId.trim() } : {}),
-          password: input.password,
-          device: input.device,
-        },
-        retry: false,
-      }),
     exchangeAuthorizationCode: (input) =>
       publicClient.request<AuthSession>('/api/mobile/v1/auth/exchange', {
         method: 'POST',
@@ -758,41 +734,21 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       ),
     getRecordings: (session, siteIdOrFilters, pageOrFilters) => {
       const filters = recordingFilters(siteIdOrFilters, pageOrFilters);
-      return mapRows<CanonicalRecording>(
-        clientFor(session).request(
-          withQuery('/api/mobile/v1/recordings', {
-            page: boundedInteger(filters.page, 1, 1, 10_000),
-            limit: boundedInteger(filters.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
-            siteId: clean(filters.siteId),
-            cameraId: clean(filters.cameraId),
-            from: optionalNonnegativeInteger(filters.from),
-            to: optionalNonnegativeInteger(filters.to),
-          }),
-        ),
+      return clientFor(session).request<unknown[]>(
+        withQuery('/api/mobile/v1/recordings', {
+          page: boundedInteger(filters.page, 1, 1, 10_000),
+          limit: boundedInteger(filters.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
+          siteId: clean(filters.siteId),
+          cameraId: clean(filters.cameraId),
+          from: optionalNonnegativeInteger(filters.from),
+          to: optionalNonnegativeInteger(filters.to),
+        }),
       );
     },
-    getRecordingDetail: async (session, recordingId) => {
-      const id = requireIdentifier(recordingId);
-      const result = await mapSingle<CanonicalRecording>(
-        clientFor(session).request(`/api/mobile/v1/recordings/${encodeURIComponent(id)}`),
-        'recording',
-        id,
-      );
-      if (!result.ok) return result;
-      const encoded = encodeURIComponent(id);
-      return {
-        ok: true,
-        data: {
-          recording: result.data,
-          media: {
-            clipPath: `/api/mobile/v1/recordings/${encoded}/clip`,
-            thumbnailPath: `/api/mobile/v1/recordings/${encoded}/thumbnail`,
-          },
-          ...(result.data.p0 ? { p0: result.data.p0 } : {}),
-        },
-        meta: result.meta,
-      };
-    },
+    getRecordingDetail: (session, recordingId) =>
+      clientFor(session).request<unknown>(
+        `/api/mobile/v1/recordings/${encodeURIComponent(requireIdentifier(recordingId))}`,
+      ),
     requestRecordingPlaybackToken: async (_session, recordingId) => ({
       ok: true,
       data: {

@@ -122,17 +122,40 @@ test('partial, empty, denied, and unavailable remain distinct', () => {
         metrics: [],
         reasonCode: 'owner_timeout',
       },
-      watchlist: {
+      alerts: {
         availability: 'unavailable',
         completeness: 'unavailable',
         metrics: [],
         reasonCode: 'owner_unavailable',
+      },
+      cameras: {
+        availability: 'empty',
+        completeness: 'complete',
+        metrics: [],
+      },
+      occupancy: {
+        availability: 'unavailable',
+        completeness: 'unavailable',
+        metrics: [],
+        reasonCode: 'capability_disabled',
+      },
+      lpr: {
+        availability: 'denied',
+        completeness: 'unavailable',
+        metrics: [],
+        reasonCode: 'permission_denied',
       },
     },
   };
   assert.equal(
     MobileAnalyticsResponseSchema.parse(analytics).sections.overview.completeness,
     'partial',
+  );
+  assert.throws(() =>
+    MobileAnalyticsResponseSchema.parse({
+      ...analytics,
+      sections: { ...analytics.sections, watchlist: analytics.sections.overview },
+    }),
   );
 });
 

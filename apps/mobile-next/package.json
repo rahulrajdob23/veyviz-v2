@@ -13,7 +13,7 @@
     "lint": "tsc --noEmit",
     "test:unit": "jest --config jest.config.cjs --runInBand",
     "test:contracts": "node ../../tools/mobile-next/run-contract-tests.mjs",
-    "test:quality": "node --test --test-isolation=none ../../tools/mobile-next/*.test.mjs",
+    "test:quality": "node ../../tools/mobile-next/run-node-tests.mjs ../../tools/mobile-next/*.test.mjs",
     "test": "pnpm run test:contracts && pnpm run test:unit && pnpm run test:quality",
     "test:all": "pnpm run typecheck && pnpm run test && pnpm run check:no-release-mocks && pnpm run check:android-rc-config && pnpm run check:build-provenance",
     "check:no-release-mocks": "node ../../tools/mobile-next/check-no-release-mocks.mjs",

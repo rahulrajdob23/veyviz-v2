@@ -260,7 +260,15 @@ export const MobileAnalyticsResponseSchema = z
     contractVersion: z.literal('mobile.v1.p0'),
     scope: MobileScopeSchema,
     freshness: MobileFreshnessSchema,
-    sections: z.record(analyticsSection).refine((v) => Object.keys(v).length <= 16),
+    sections: z
+      .object({
+        overview: analyticsSection,
+        alerts: analyticsSection,
+        cameras: analyticsSection,
+        occupancy: analyticsSection,
+        lpr: analyticsSection,
+      })
+      .strict(),
   })
   .strict();
 export type MobileAvailability = z.infer<typeof MobileAvailabilitySchema>;

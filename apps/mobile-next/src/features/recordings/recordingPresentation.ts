@@ -4,20 +4,15 @@ import {
   type MobileRecordingDetail,
   type MobileRecordingSummary,
 } from '@veyviz/contracts';
-type OwnerRecording = Record<string, unknown> & { mobileP0?: unknown };
-type OwnerRecordingDetail = { p0?: unknown };
-
 export type RecordingWindow = 'all' | '24h' | '7d';
 
-export function recordingSummaryFromOwner(row: OwnerRecording): MobileRecordingSummary | null {
-  const parsed = MobileRecordingSummarySchema.safeParse(row.mobileP0);
+export function recordingSummaryFromOwner(row: unknown): MobileRecordingSummary | null {
+  const parsed = MobileRecordingSummarySchema.safeParse(row);
   return parsed.success ? parsed.data : null;
 }
 
-export function recordingDetailFromOwner(
-  detail: OwnerRecordingDetail,
-): MobileRecordingDetail | null {
-  const parsed = MobileRecordingDetailSchema.safeParse(detail.p0);
+export function recordingDetailFromOwner(detail: unknown): MobileRecordingDetail | null {
+  const parsed = MobileRecordingDetailSchema.safeParse(detail);
   return parsed.success ? parsed.data : null;
 }
 

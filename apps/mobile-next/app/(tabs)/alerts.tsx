@@ -26,8 +26,14 @@ import {
   locationLabel,
   toOwnerAlertFilters,
   updateFilterText,
+  updateFilterTime,
   type AlertFilterState,
 } from '../../src/features/alerts/alertPolicy';
+import {
+  buildAlertFilterReferences,
+  type AlertFilterOption,
+  type AlertFilterReferences,
+} from '../../src/features/alerts/alertFilterReferences';
 import {
   AlertTopBar,
   SeverityBadge,
@@ -52,6 +58,13 @@ export default function AlertsScreen() {
   }));
   const [draft, setDraft] = React.useState(filters);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [timeDraft, setTimeDraft] = React.useState({ from: '', to: '' });
+  const [timeError, setTimeError] = React.useState('');
+  const [filterReferences, setFilterReferences] = React.useState<AlertFilterReferences>({
+    floors: [],
+    zones: [],
+    cameras: [],
+  });
   const [state, setState] = React.useState<ScreenState>({ status: 'loading', alerts: [] });
   const [severityFacets, setSeverityFacets] = React.useState<{
     rows: Array<{ severity: string; count: number }>;
@@ -82,13 +95,15 @@ export default function AlertsScreen() {
       }
       const sequence = ++requestSequence.current;
       if (!refresh) setState((previous) => ({ status: 'loading', alerts: previous.alerts }));
-      const [rowsResult, aggregateResult] = await Promise.all([
+      const [rowsResult, aggregateResult, camerasResult, zonesResult] = await Promise.all([
         api.getAlerts(session.session, scope.siteId, 1, toOwnerAlertFilters(filters)),
         api.getAlertAggregate(
           session.session,
           scope.siteId,
           filtersForStableSeverityFacets(filters),
         ),
+        api.getCameras(session.session, scope.siteId),
+        api.listZones(session.session),
       ]);
       if (sequence !== requestSequence.current) return;
       if (!rowsResult.ok) {
@@ -97,6 +112,13 @@ export default function AlertsScreen() {
       }
       const parsed = parseAlertRows(rowsResult.data);
       setState({ status: 'ready', alerts: parsed.accepted, rejected: parsed.rejected });
+      setFilterReferences(
+        buildAlertFilterReferences(
+          camerasResult.ok ? camerasResult.data : [],
+          zonesResult.ok ? zonesResult.data : [],
+          scope.siteId,
+        ),
+      );
       setSeverityFacets(
         aggregateResult.ok
           ? { rows: aggregateResult.data.bySeverity, total: aggregateResult.data.total }
@@ -114,7 +136,21 @@ export default function AlertsScreen() {
   }, [load]);
 
   const apply = () => {
-    setFilters(draft);
+    const withFrom = updateFilterTime(draft, 'from', timeDraft.from);
+    const next = updateFilterTime(withFrom, 'to', timeDraft.to);
+    if (
+      (timeDraft.from.trim() && next.from === undefined) ||
+      (timeDraft.to.trim() && next.to === undefined)
+    ) {
+      setTimeError('Enter a valid start and end time.');
+      return;
+    }
+    if (next.from !== undefined && next.to !== undefined && next.from > next.to) {
+      setTimeError('Start time must be before end time.');
+      return;
+    }
+    setTimeError('');
+    setFilters(next);
     setFiltersOpen(false);
   };
 
@@ -124,6 +160,8 @@ export default function AlertsScreen() {
         filtersOpen={filtersOpen}
         onFilters={() => {
           setDraft(filters);
+          setTimeDraft({ from: editableTime(filters.from), to: editableTime(filters.to) });
+          setTimeError('');
           setFiltersOpen((open) => !open);
         }}
         subtitle={scope.sites.find((site) => site.id === scope.siteId)?.name ?? 'Selected site'}
@@ -180,6 +218,49 @@ export default function AlertsScreen() {
               setDraft((current) => updateFilterText(current, 'category', value))
             }
           />
+          <FilterChoices
+            label="Floor"
+            options={filterReferences.floors}
+            value={draft.floorId}
+            onSelect={(floorId) => setDraft((current) => ({ ...current, floorId }))}
+          />
+          <FilterChoices
+            label="Zone"
+            options={filterReferences.zones}
+            value={draft.zoneId}
+            onSelect={(zoneId) => setDraft((current) => ({ ...current, zoneId }))}
+          />
+          <FilterChoices
+            label="Camera"
+            options={filterReferences.cameras}
+            value={draft.cameraResourceId}
+            onSelect={(cameraResourceId) =>
+              setDraft((current) => ({ ...current, cameraResourceId }))
+            }
+          />
+          <View style={styles.timeRow}>
+            <FilterInput
+              label="From time"
+              placeholder="YYYY-MM-DDTHH:mm:ssZ"
+              value={timeDraft.from}
+              onChange={(from) => setTimeDraft((current) => ({ ...current, from }))}
+            />
+            <FilterInput
+              label="To time"
+              placeholder="YYYY-MM-DDTHH:mm:ssZ"
+              value={timeDraft.to}
+              onChange={(to) => setTimeDraft((current) => ({ ...current, to }))}
+            />
+          </View>
+          {timeError ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              accessibilityRole="alert"
+              style={styles.errorText}
+            >
+              {timeError}
+            </Text>
+          ) : null}
           <View style={styles.filterRow}>
             <Pressable
               accessibilityRole="button"
@@ -200,6 +281,8 @@ export default function AlertsScreen() {
               onPress={() => {
                 setDraft(DEFAULT_ALERT_FILTERS);
                 setFilters(DEFAULT_ALERT_FILTERS);
+                setTimeDraft({ from: '', to: '' });
+                setTimeError('');
                 setFiltersOpen(false);
               }}
               style={styles.choice}
@@ -310,17 +393,60 @@ function AlertCard(props: {
   );
 }
 
-function FilterInput(props: { label: string; value?: string; onChange(value: string): void }) {
+function FilterInput(props: {
+  label: string;
+  placeholder?: string;
+  value?: string;
+  onChange(value: string): void;
+}) {
   return (
     <TextInput
       accessibilityLabel={props.label}
       onChangeText={props.onChange}
-      placeholder={props.label}
+      placeholder={props.placeholder ?? props.label}
       placeholderTextColor="#64748b"
       style={styles.filterInput}
       value={props.value ?? ''}
     />
   );
+}
+
+function FilterChoices(props: {
+  label: string;
+  options: AlertFilterOption[];
+  value?: string;
+  onSelect(value: string | undefined): void;
+}) {
+  if (props.options.length === 0) return null;
+  return (
+    <View accessibilityLabel={`${props.label} filter`} style={styles.filterGroup}>
+      <Text style={styles.filterLabel}>{props.label}</Text>
+      <View style={styles.filterRow}>
+        {props.options.map((option) => {
+          const selected = option.id === props.value;
+          return (
+            <Pressable
+              key={option.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              onPress={() => props.onSelect(selected ? undefined : option.id)}
+              style={[styles.choice, selected && styles.choiceSelected]}
+            >
+              <Text numberOfLines={1} style={styles.choiceText}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function editableTime(timestamp?: number) {
+  if (timestamp === undefined) return '';
+  const value = new Date(timestamp);
+  return Number.isFinite(value.getTime()) ? value.toISOString() : '';
 }
 
 function singleParam(value?: string | string[]) {
@@ -372,7 +498,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     padding: 12,
   },
+  filterGroup: { gap: 6 },
+  filterLabel: { color: '#334155', fontSize: 12, fontWeight: '700' },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  timeRow: { flexDirection: 'row', gap: 8 },
   choice: {
     borderColor: '#cbd5e1',
     borderRadius: 8,
@@ -386,6 +515,7 @@ const styles = StyleSheet.create({
     borderColor: '#cbd5e1',
     borderRadius: 8,
     borderWidth: 1,
+    flex: 1,
     paddingHorizontal: 11,
     paddingVertical: 9,
   },

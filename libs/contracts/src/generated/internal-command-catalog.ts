@@ -27,6 +27,7 @@ export const INTERNAL_COMMANDS = [
   'alerts.list',
   'alerts.media_metadata',
   'alerts.media_upload_url',
+  'alerts.notification-deliveries.callback.ingest.v1',
   'alerts.notification-deliveries.callback.record',
   'alerts.notification-facts.ack',
   'alerts.notification-facts.claim',
@@ -247,6 +248,7 @@ export const INTERNAL_COMMANDS = [
   'redis-publisher-access.runtime-status',
   'report-settings.getEmails',
   'report-settings.setEmails',
+  'reports.notification-deliveries.callback.ingest.v1',
   'reports.notification-deliveries.callback.record',
   'reports.notification-facts.ack',
   'reports.notification-facts.claim',
@@ -272,6 +274,7 @@ export const INTERNAL_COMMANDS = [
   'watchlist.get',
   'watchlist.ingest_alert_match',
   'watchlist.list',
+  'watchlist.match_threshold.resolve',
   'watchlist.policy.get',
   'watchlist.policy.update',
   'watchlist.snapshot',
@@ -416,6 +419,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'alerts.media_upload_url',
     handlers: ['services/alerts/src/domains/media-owner.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.notification-deliveries.callback.ingest.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -1573,6 +1581,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/services/report-settings.service.ts'],
   },
   {
+    command: 'reports.notification-deliveries.callback.ingest.v1',
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'reports.notification-deliveries.callback.record',
     handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
@@ -1694,6 +1707,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'watchlist.list',
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'watchlist.match_threshold.resolve',
     handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },

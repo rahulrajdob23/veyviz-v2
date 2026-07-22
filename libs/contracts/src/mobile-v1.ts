@@ -17,6 +17,39 @@ export const MobileV1ListQuerySchema = z
 
 export type MobileV1ListQuery = z.infer<typeof MobileV1ListQuerySchema>;
 
+const MobileV1ResourceIdSchema = z.string().trim().min(1).max(256);
+
+export const MobileV1RecordingQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    siteId: MobileV1ResourceIdSchema.optional(),
+    cameraResourceId: MobileV1ResourceIdSchema.optional(),
+    // Temporary compatibility alias. It is treated as the canonical resource
+    // ID and is never combined with a floor, site, or display name.
+    cameraId: MobileV1ResourceIdSchema.optional(),
+    from: z.coerce.number().int().nonnegative().optional(),
+    to: z.coerce.number().int().nonnegative().optional(),
+    order: z.enum(['startedAt_desc', 'startedAt_asc']).default('startedAt_desc'),
+  })
+  .strict()
+  .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
+    message: 'from must be less than or equal to to',
+    path: ['from'],
+  })
+  .refine(
+    (value) =>
+      value.cameraResourceId === undefined ||
+      value.cameraId === undefined ||
+      value.cameraResourceId === value.cameraId,
+    {
+      message: 'cameraId alias must match cameraResourceId',
+      path: ['cameraId'],
+    },
+  );
+
+export type MobileV1RecordingQuery = z.infer<typeof MobileV1RecordingQuerySchema>;
+
 const MobileAlertFilterListSchema = z
   .string()
   .trim()
@@ -74,7 +107,7 @@ const MobileV1AnalyticsCameraSchema = z
   .object({
     id: z.string().trim().min(1).max(256),
     name: z.string().trim().min(1).max(256).optional(),
-    status: z.enum(['online', 'offline', 'degraded']),
+    status: z.enum(['online', 'offline', 'degraded', 'unknown']),
     siteId: z.string().trim().min(1).max(256).optional(),
     floorId: z.string().trim().min(1).max(256).optional(),
     zoneId: z.string().trim().min(1).max(256).optional(),

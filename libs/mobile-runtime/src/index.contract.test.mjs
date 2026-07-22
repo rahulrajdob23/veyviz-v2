@@ -23,7 +23,10 @@ test('exposes the complete supported native runtime boundary', () => {
 });
 
 test('does not define runtime fallback data or authentication defaults', () => {
-  assert.doesNotMatch(source, /mock-token|device-123|ABC-1234|Front Door Cam|tenantId\s*[:=]\s*['"]default['"]/i);
+  assert.doesNotMatch(
+    source,
+    /mock-token|device-123|ABC-1234|Front Door Cam|tenantId\s*[:=]\s*['"]default['"]/i,
+  );
 });
 
 test('runtime package and mobile-next have no legacy app dependency', () => {
@@ -43,6 +46,35 @@ test('runtime package and mobile-next have no legacy app dependency', () => {
   assert.equal(manifest.devDependencies?.['@veyviz/mobile'], undefined);
 });
 
+test('runtime package declares every native module it loads directly', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'));
+  for (const dependency of [
+    '@react-native-async-storage/async-storage',
+    'expo-auth-session',
+    'expo-crypto',
+    'expo-secure-store',
+    'expo-web-browser',
+    'react-native-webrtc',
+  ]) {
+    assert.equal(typeof manifest.dependencies?.[dependency], 'string', dependency);
+  }
+});
+
+test('customer runtime exposes only the public authorization-code exchange path', () => {
+  const ports = fs.readFileSync(path.join(packageRoot, 'src', 'veyvizPorts.ts'), 'utf8');
+  assert.match(ports, /\/api\/mobile\/v1\/auth\/exchange/);
+  assert.doesNotMatch(ports, /auth\/login|login-internal|\bsignIn\s*\(|password\s*:/i);
+});
+test('recording ports preserve direct typed BFF rows and detail bodies', () => {
+  const ports = fs.readFileSync(path.join(packageRoot, 'src', 'veyvizPorts.ts'), 'utf8');
+  const recordingBlock = ports.slice(
+    ports.indexOf('getRecordings: (session'),
+    ports.indexOf('requestRecordingPlaybackToken:'),
+  );
+  assert.match(recordingBlock, /request<unknown\[\]>/);
+  assert.match(recordingBlock, /request<unknown>/);
+  assert.doesNotMatch(recordingBlock, /mobileP0|\.p0|mapRows|mapSingle|CanonicalRecording/);
+});
 function walk(root) {
   return fs.readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
     const next = path.join(root, entry.name);

@@ -15,11 +15,16 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/index.contract.test.mjs src/live/liveTelemetry.contract.test.mjs src/live/liveInventory.contract.test.mjs src/live/liveLifecycleCoordinator.contract.test.mjs"
+    "test": "node ../../tools/mobile-next/run-node-tests.mjs src/index.contract.test.mjs src/mobilePkceAuthRuntime.test.mjs src/live/liveTelemetry.contract.test.mjs src/live/liveInventory.contract.test.mjs src/live/liveLifecycleCoordinator.contract.test.mjs"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
-    "@veyviz/contracts": "workspace:*"
+    "@veyviz/contracts": "workspace:*",
+    "expo-auth-session": "~7.0.11",
+    "expo-crypto": "~15.0.9",
+    "expo-secure-store": "~15.0.8",
+    "expo-web-browser": "~15.0.11",
+    "react-native-webrtc": "124.0.6"
   },
   "devDependencies": {
     "typescript": "^5.6.3"

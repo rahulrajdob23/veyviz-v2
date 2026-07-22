@@ -28,17 +28,15 @@ const summary = {
 };
 
 test('accepts only owner-provided typed recording summaries', () => {
-  assert.equal(
-    policy.recordingSummaryFromOwner({ id: 'rec-1', mobileP0: summary }).recordingId,
-    'rec-1',
-  );
+  assert.equal(policy.recordingSummaryFromOwner(summary).recordingId, 'rec-1');
   assert.equal(policy.recordingSummaryFromOwner({ id: 'rec-1', cameraId: 'floor-cam' }), null);
+  assert.equal(policy.recordingSummaryFromOwner({ mobileP0: summary }), null);
 });
 test('does not construct or infer canonical camera identity', () => {
   assert.equal(
     policy.recordingSummaryFromOwner({
-      id: 'rec-1',
-      mobileP0: { ...summary, camera: { cameraId: 'cam-1' } },
+      ...summary,
+      camera: { cameraId: 'cam-1' },
     }),
     null,
   );
@@ -56,14 +54,8 @@ test('accepts typed detail and exact owner relationship only', () => {
     clipPath: '/api/mobile/v1/recordings/rec-1/clip',
     relationship: { cameraResourceId: 'camera-resource-1', alertId: 'alert-1', relation: 'direct' },
   };
-  assert.equal(
-    policy.recordingDetailFromOwner({
-      recording: { id: 'rec-1' },
-      media: { clipPath: '', thumbnailPath: '' },
-      p0: detail,
-    }).relationship.alertId,
-    'alert-1',
-  );
+  assert.equal(policy.recordingDetailFromOwner(detail).relationship.alertId, 'alert-1');
+  assert.equal(policy.recordingDetailFromOwner({ p0: detail }), null);
 });
 test('private media URL refuses non-HTTPS and non-recording paths', () => {
   assert.equal(

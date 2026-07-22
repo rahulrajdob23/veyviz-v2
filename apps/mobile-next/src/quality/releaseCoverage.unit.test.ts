@@ -39,6 +39,11 @@ const section = {
   displayed: 1,
   freshness,
 };
+const analyticsSection = {
+  availability: 'available' as const,
+  completeness: 'complete' as const,
+  metrics: [],
+};
 const dashboardFixture = {
   contractVersion: 'mobile.v1.p0' as const,
   generatedAt: at,
@@ -108,7 +113,11 @@ describe('package-owned owner contract fixtures', () => {
         scope: { tenantId: 'tenant-a', siteId: 'site-a' },
         freshness,
         sections: {
-          overview: { availability: 'available', completeness: 'complete', metrics: [] },
+          overview: analyticsSection,
+          alerts: analyticsSection,
+          cameras: analyticsSection,
+          occupancy: analyticsSection,
+          lpr: analyticsSection,
         },
       }).sections.overview?.availability,
     ).toBe('available');

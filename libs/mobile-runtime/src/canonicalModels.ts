@@ -25,6 +25,7 @@ export type CanonicalCamera = CanonicalRecord & {
   cameraId?: string;
   siteId?: string;
   agentId?: string;
+  floorId?: string;
   zoneId?: string;
   name?: string;
 };
