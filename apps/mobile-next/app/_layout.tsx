@@ -18,6 +18,8 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="offline" />
             <Stack.Screen name="session-expired" />
+            <Stack.Screen name="notifications" />
+            <Stack.Screen name="settings" />
           </Stack>
         </ScopeProvider>
       </TenantProvider>

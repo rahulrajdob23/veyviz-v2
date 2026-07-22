@@ -1,6 +1,7 @@
 import { Button, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMobileSession } from '../src/providers/SessionProvider';
+import { purgeMobilePrivateState } from '../src/features/session/sessionPurge';
 
 export default function OfflineScreen() {
   const router = useRouter();
@@ -9,11 +10,19 @@ export default function OfflineScreen() {
     await session.reload();
     router.replace('/');
   };
+  const signOut = async () => {
+    await purgeMobilePrivateState();
+    await session.signOut();
+    router.replace('/tenant');
+  };
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Connection required</Text>
-      <Text style={styles.copy}>Veyviz could not confirm your session or site access. Reconnect and try again.</Text>
+      <Text style={styles.copy}>
+        Veyviz could not confirm your session or site access. Reconnect and try again.
+      </Text>
       <Button title="Retry" onPress={() => void retry()} />
+      <Button title="Sign out" onPress={() => void signOut()} />
     </View>
   );
 }

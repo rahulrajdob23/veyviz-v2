@@ -124,13 +124,32 @@ export default function DashboardScreen() {
             Updated {new Date(data.generatedAt).toLocaleString()}
           </Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push(dashboardDestination('analytics'))}
-          style={styles.analyticsButton}
-        >
-          <Text style={styles.analyticsButtonText}>Analytics</Text>
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            accessibilityLabel="Open Analytics"
+            accessibilityRole="button"
+            onPress={() => router.push(dashboardDestination('analytics'))}
+            style={styles.headerAction}
+          >
+            <Text style={styles.headerActionText}>📊</Text>
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Open notifications"
+            accessibilityRole="button"
+            onPress={() => router.push('/notifications')}
+            style={styles.headerAction}
+          >
+            <Text style={styles.headerActionText}>🔔</Text>
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Open Settings"
+            accessibilityRole="button"
+            onPress={() => router.push('/settings')}
+            style={styles.headerAction}
+          >
+            <Text style={styles.headerActionText}>⚙</Text>
+          </Pressable>
+        </View>
       </View>
 
       {state.preview ? (
@@ -205,13 +224,16 @@ const styles = StyleSheet.create({
   },
   header: { color: '#f8fafc', fontSize: 26, fontWeight: '700' },
   freshness: { color: '#94a3b8', fontSize: 12, marginTop: 4 },
-  analyticsButton: {
-    backgroundColor: '#1d4ed8',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+  headerActions: { flexDirection: 'row', gap: 7 },
+  headerAction: {
+    alignItems: 'center',
+    backgroundColor: '#172554',
+    borderRadius: 19,
+    height: 38,
+    justifyContent: 'center',
+    width: 38,
   },
-  analyticsButtonText: { color: '#fff', fontWeight: '600' },
+  headerActionText: { color: '#fff', fontSize: 17 },
   card: {
     backgroundColor: '#111c2f',
     borderColor: '#23314b',
