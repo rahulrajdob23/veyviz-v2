@@ -198,7 +198,9 @@ export async function validateProductionDayOneParity(options = {}) {
     }
   }
 
-  const prodOverlayText = await readText(root, 'deploy/k8s/overlays/env/prod/kustomization.yaml');
+  const prodOverlayText = (
+    await readText(root, 'deploy/k8s/overlays/env/prod/kustomization.yaml')
+  ).replace(/\r\n?/gu, '\n');
   for (const name of ['ingest-api', 'ingest-bootstrap']) {
     if (!prodOverlayText.includes(`kind: Deployment\n      metadata:\n        name: ${name}`)) {
       issues.push(issue('Kustomization/env-prod', 'missing-scaffold-ingest-delete-patch', `prod overlay must delete Deployment/${name}`));
@@ -211,21 +213,36 @@ export async function validateProductionDayOneParity(options = {}) {
     'ConfigMap/topology-service-config',
     'runtime-backend',
     topologyConfig?.data?.RUNTIME_CONFIG_REFRESH_BACKEND,
-    'k8s',
-    'topology-service must request runtime config refreshes through Kubernetes in GKE',
+    'owner',
+    'topology-service must request refreshes through the Runtime Config owner API',
   );
+  if (topologyConfig?.data?.RUNTIME_CONFIG_K8S_REQUEST_CONFIGMAP ||
+      topologyConfig?.data?.RUNTIME_CONFIG_K8S_STATUS_CONFIGMAP) {
+    issues.push(issue(
+      'ConfigMap/topology-service-config',
+      'stale-k8s-runtime-backend',
+      'owner-backed topology-service must not advertise direct Runtime Config ConfigMap ownership',
+    ));
+  }
   const topologyDeployment = await readFirstDoc(root, 'deploy/k8s/base/platform-core/topology-service/deployment.yaml');
   assertEqual(
     issues,
     'Deployment/topology-service',
     'service-account-token',
     topologyDeployment?.spec?.template?.spec?.automountServiceAccountToken,
-    true,
-    'topology-service needs a service-account token for the Kubernetes runtime-config backend',
+    false,
+    'owner-backed topology-service must not automount a Kubernetes API token',
   );
-  const topologyRbacDocs = await readDocs(root, 'deploy/k8s/base/platform-core/topology-service/runtime-config-rbac.yaml');
-  if (!topologyRbacDocs.some((doc) => doc?.kind === 'Role' && doc?.metadata?.name === 'topology-service-runtime-config')) {
-    issues.push(issue('topology-service/runtime-config-rbac.yaml', 'missing-runtime-rbac', 'topology-service runtime ConfigMap Role is missing'));
+  const topologyKustomization = await readText(
+    root,
+    'deploy/k8s/base/platform-core/topology-service/kustomization.yaml',
+  );
+  if (topologyKustomization.includes('runtime-config-rbac.yaml')) {
+    issues.push(issue(
+      'Kustomization/topology-service',
+      'stale-runtime-config-rbac',
+      'owner-backed topology-service must not deploy direct Runtime Config ConfigMap RBAC',
+    ));
   }
 
   const webConfig = await readFirstDoc(root, 'deploy/k8s/base/platform-core/web/configmap.yaml');

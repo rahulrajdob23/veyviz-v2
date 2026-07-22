@@ -11,7 +11,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | Metric | Count |
 | --- | --- |
 | Services | 25 |
-| MessagePattern commands | 282 |
+| MessagePattern commands | 285 |
 | Gateway direct client.send commands | 58 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
 | Shared Mongo default findings | 4 |
@@ -56,14 +56,14 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | --- | --- |
 | services/topology/src/domains/topology/topology.controller.ts | 40 |
 | services/mobile-experience/src/mobile-experience.controller.ts | 29 |
+| services/alerts/src/domains/alerts/alerts.controller.ts | 27 |
 | services/iam/src/iam.controller.ts | 27 |
-| services/alerts/src/domains/alerts/alerts.controller.ts | 26 |
 | services/operations-ledger/src/operations-ledger-command.controller.ts | 24 |
 | services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 22 |
 | services/analytics/src/domains/lpr/lpr.controller.ts | 17 |
-| services/reports/src/domains/reports/reports.controller.ts | 16 |
+| services/reports/src/domains/reports/reports.controller.ts | 17 |
+| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 14 |
 | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts | 13 |
-| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 13 |
 | services/lpr/src/domains/lpr-write.controller.ts | 8 |
 | services/recordings/src/domains/recording-exports/recording-exports.controller.ts | 8 |
 | services/lpr/src/domains/lpr-read.controller.ts | 7 |
@@ -107,6 +107,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | alerts.list | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.media_metadata | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.media_upload_url | services/alerts/src/domains/media-owner.controller.ts |
+| alerts.notification-deliveries.callback.ingest.v1 | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notification-deliveries.callback.record | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notification-facts.ack | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notification-facts.claim | services/alerts/src/domains/alerts/alerts.controller.ts |
@@ -331,6 +332,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | redis-publisher-access.runtime-status | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
 | report-settings.getEmails | services/reports/src/domains/reports/reports.controller.ts |
 | report-settings.setEmails | services/reports/src/domains/reports/reports.controller.ts |
+| reports.notification-deliveries.callback.ingest.v1 | services/reports/src/domains/reports/reports.controller.ts |
 | reports.notification-deliveries.callback.record | services/reports/src/domains/reports/reports.controller.ts |
 | reports.notification-facts.ack | services/reports/src/domains/reports/reports.controller.ts |
 | reports.notification-facts.claim | services/reports/src/domains/reports/reports.controller.ts |
@@ -356,6 +358,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | watchlist.get | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.ingest_alert_match | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.list | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
+| watchlist.match_threshold.resolve | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.policy.get | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.policy.update | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.snapshot | services/watchlist/src/domains/watchlist/watchlist.controller.ts |

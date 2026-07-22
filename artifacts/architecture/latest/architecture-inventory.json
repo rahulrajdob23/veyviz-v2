@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-22T03:56:24.780Z",
+  "generatedAt": "2026-07-22T11:50:06.123Z",
   "services": [
     {
       "id": "alerts",
@@ -270,6 +270,10 @@
     {
       "file": "services/alerts/src/domains/media-owner.controller.ts",
       "command": "alerts.media_upload_url"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.notification-deliveries.callback.ingest.v1"
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
@@ -1079,6 +1083,10 @@
     },
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
+      "command": "reports.notification-deliveries.callback.ingest.v1"
+    },
+    {
+      "file": "services/reports/src/domains/reports/reports.controller.ts",
       "command": "reports.notification-deliveries.callback.record"
     },
     {
@@ -1176,6 +1184,10 @@
     {
       "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
       "command": "watchlist.list"
+    },
+    {
+      "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "command": "watchlist.match_threshold.resolve"
     },
     {
       "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",

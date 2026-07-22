@@ -1,3 +1,12 @@
+## 2026-07-22 Source-grounded CRAFT v5 integration closure
+
+- **Authority:** `veyviz_source_grounded_craft_implementation_pack_v5.md` on the sole remote branch `codex/mobile-release-closure-integration-v1`.
+- **Verdict:** `NOT_READY`; no production deployment or customer signing is authorized.
+- **Source status:** Tasks 0-16 are integrated on this branch: rejected-candidate/no-mocks enforcement, supported native runtime boundary, session and tenant bootstrap, system-browser OIDC Authorization Code with PKCE, typed Mobile BFF contracts, Dashboard/Live/Camera/Alerts/Recordings/LNPR/Analytics/Notifications/Settings behavior, Watchlist durability and policy truth, provider/report delivery truth, bounded Web corrections, automated Android compile CI, and source-grounded greenfield deployment automation.
+- **Platform reproducibility:** all 109 Kustomize entry points render; the default and cost-cell generated Helm runtime bundles are exact byte matches; Terraform validates; the portable target renderer, project/state bootstrap, DNS/TLS proof, digest signing, SBOM, vulnerability, provenance, release-evidence retention, and rollback orchestration gates are source-owned and tested.
+- **Integrated proof:** Mobile Runtime 28/28 plus typecheck; Mobile Next 98 contract + 27 render/unit + 10 quality checks plus typecheck/no-mocks/config/provenance; Mobile Experience 94/94 plus build; API Gateway 620/620 plus build; Alerts 181/181 plus build; Watchlist 49/49 plus build; Recordings 104/104 plus build; Reports 138/138 plus build; Web production build; deployment config 400/400; deployment readiness schema; domain boundaries; current internal-command catalogue; and `git diff --check` all pass.
+- **Open release gates:** the tenant-isolation evidence consistency gate correctly rejects nine stale checked-in image digests. Refresh requires immutable Cloud Build outputs and Task 18 signing/evidence and must not be fabricated in source. Task 17 still requires one exact committed APK installed on Galaxy F22 with manually entered Pukalakkatt credentials first and the same-APK KGF, lifecycle, media, offline, denial, and tenant-negative matrix. Task 18 still requires an approved staging target/operator inputs, provider callback/HD_AI runtime configuration, immutable image build/sign/SBOM/provenance, Terraform plan, Helm diff, rollback proof, explicit production authorization, and approved Android customer signing identity. Task 19 cutover/removal is intentionally forbidden until Tasks 17-18 pass and an accepted rollback artifact exists.
+
 # Current Task
 
 ## 2026-07-21 Customer stabilization Checkback 1 Second Remediation Lock
@@ -11216,6 +11225,3 @@ liveCanaryEvidence.reportSmtpAuth` mapping.
 - Focused validation: Helm runtime chart 89/89, deployment config 19/19, Mongo authority validator pass, Helm lint/template pass, Kustomize render pass, `git diff --check` pass.
 - Do not regenerate runtime bundles yet: clean generation removes retained production overlays not represented in canonical Kustomize. RCA updated; source-to-generated reconciliation remains a reproducibility lane.
 - Next: commit this bounded deploy contract, run fresh Terraform plan, determine exact changed Cloud Build image set, then deploy only through Cloud Build/Terraform/Helm.
-
-- STATUS: AWAITING_PRODUCTION_AUTHORIZATION
-- Instructions: The mobile-next release is ready. Human operator, please run the production Helm chart deployment or merge the branch once you approve. Do NOT deploy to production Kubernetes automatically.

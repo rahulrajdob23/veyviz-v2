@@ -1,6 +1,41 @@
 # RCA Current Product Recurrence Audit
 
 Date: 2026-07-15
+## 2026-07-22 Source-To-Generated And Greenfield Portability Drift
+
+- Symptom: the checked-in Helm runtime bundles contained production wiring that
+  was not guaranteed to survive regeneration from the declared Kustomize
+  sources. The greenfield runner also embedded the current project and source
+  repository in several phases, so a successful deployment in `veyviz-product`
+  did not by itself prove that the same source could provision a new project.
+- Root causes: the exact-parity validator compared CRLF-normalized generated
+  output with byte-sensitive checked-in files, Topology's declared refresh
+  backend differed from the retained runtime bundle, and project bootstrap,
+  DNS ownership, release identities, evidence paths, and target inputs were not
+  represented by one validated target descriptor.
+- Repair: Topology's Kustomize source now declares the production backend, both
+  Helm bundles were regenerated from source, and the parity gate enforces exact
+  output for the default and cost-cell profiles across all 109 Kustomize entry
+  points. A target-profile renderer now produces validated Terraform backend,
+  tfvars, Helm values, and target metadata without writing secret values. A
+  separate protected project-bootstrap root creates the project and state
+  authority, while Terraform owns Cloud DNS and returns the parent-delegation
+  name servers. The deployment runner consumes that descriptor in every phase
+  and rejects dirty source, mutable image references, or missing evidence.
+- Supply-chain control: Cloud Build signs immutable image digests with KMS,
+  generates SBOM and provenance, scans the SBOM with a digest-pinned Grype
+  image, fails on critical findings, and exports all three evidence types to
+  the release bucket. The final Proof phase runs the product proof harness
+  against the exact candidate.
+- Human/external boundary: a new GCP account still requires authenticated
+  operator or Workload Identity authority, organization/folder/billing
+  authority, private provider and Tailscale inputs, and parent-domain NS
+  delegation when DNS is hosted outside the new project. These are external
+  authorities, not undocumented product-runtime repair steps.
+- Validation state: source, schema, Terraform, Helm, Kustomize, parity, and
+  supply-chain configuration gates pass locally. A clean-account execute run
+  and exact-candidate product proof remain release evidence and must not be
+  inferred from source validation.
 
 ## 2026-07-15 Greenfield Deployment Outcome
 

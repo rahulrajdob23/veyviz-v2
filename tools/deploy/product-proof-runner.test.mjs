@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  buildBoundRunEnvironment,
   buildProductProofPlan,
   formatPlan,
   normalizeChildEnv,
   resolveSpawnCommand,
+  validateCompletePlan,
   validateRunEnvironment,
 } from './product-proof-runner.mjs';
 
@@ -18,6 +20,41 @@ const BASE_ENV = {
   E2E_PROD_VIEWER_PASSWORD: 'viewer-password',
 };
 
+test('binds proof URLs and namespace to the selected deployment target', () => {
+  const env = buildBoundRunEnvironment(BASE_ENV, {
+    baseUrl: 'https://app.customer.example/',
+    namespace: 'customer-prod',
+  });
+
+  assert.equal(env.E2E_WEB_BASE_URL, 'https://app.customer.example');
+  assert.equal(env.RUNTIME_BASE_URL, 'https://app.customer.example');
+  assert.equal(env.RUNTIME_GATEWAY_HEALTH_URL, 'https://app.customer.example/api/healthz');
+  assert.equal(env.RUNTIME_LOGIN_URL, 'https://app.customer.example/login');
+  assert.equal(env.E2E_K8S_NAMESPACE, 'customer-prod');
+});
+
+test('complete proof fails closed when tenant or mutation entries are skipped', () => {
+  const incomplete = validateCompletePlan(buildProductProofPlan({
+    env: BASE_ENV,
+    allowMutationTests: false,
+  }));
+  assert.equal(incomplete.valid, false);
+  assert.ok(incomplete.skipped.includes('tenant-b-prod-matrix'));
+  assert.ok(incomplete.skipped.includes('live-device-mutation-matrix'));
+
+  const completeEnv = {
+    ...BASE_ENV,
+    E2E_TENANT_B: 'tenant-b',
+    E2E_TENANT_B_ADMIN_USERNAME: 'admin-b@example.test',
+    E2E_TENANT_B_ADMIN_PASSWORD: 'admin-b-password',
+    E2E_TENANT_B_VIEWER_USERNAME: 'viewer-b@example.test',
+    E2E_TENANT_B_VIEWER_PASSWORD: 'viewer-b-password',
+  };
+  assert.equal(validateCompletePlan(buildProductProofPlan({
+    env: completeEnv,
+    allowMutationTests: true,
+  })).valid, true);
+});
 test('requires live base URL, tenant, and admin/viewer credentials before run mode', () => {
   const validation = validateRunEnvironment({});
 

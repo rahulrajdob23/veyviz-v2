@@ -98,6 +98,29 @@ export function validateRunEnvironment(env = process.env) {
         : `Set required env before --run or --dry-run: ${missing.join(', ')}`,
   };
 }
+export function buildBoundRunEnvironment(env, { baseUrl, namespace } = {}) {
+  const result = { ...env };
+  if (baseUrl) {
+    const normalized = new URL(baseUrl).toString().replace(/\/$/u, '');
+    result.E2E_WEB_BASE_URL = normalized;
+    result.RUNTIME_BASE_URL = normalized;
+    result.RUNTIME_GATEWAY_HEALTH_URL = `${normalized}/api/healthz`;
+    result.RUNTIME_LOGIN_URL = `${normalized}/login`;
+  }
+  if (namespace) result.E2E_K8S_NAMESPACE = namespace;
+  return result;
+}
+
+export function validateCompletePlan(plan) {
+  const skipped = plan.entries.filter((entry) => entry.status !== 'run');
+  return {
+    valid: skipped.length === 0,
+    skipped: skipped.map((entry) => entry.id),
+    message: skipped.length === 0
+      ? ''
+      : `Complete product proof cannot skip: ${skipped.map((entry) => entry.id).join(', ')}`,
+  };
+}
 
 export function buildProductProofPlan({
   env = process.env,
@@ -379,6 +402,9 @@ function parseArgs(argv) {
     mode: 'dry-run',
     json: false,
     allowMutationTests: false,
+    requireComplete: false,
+    baseUrl: '',
+    namespace: '',
   };
 
   for (const arg of argv) {
@@ -387,6 +413,9 @@ function parseArgs(argv) {
     else if (arg === '--run') options.mode = 'run';
     else if (arg === '--json') options.json = true;
     else if (arg === '--allow-mutation-tests') options.allowMutationTests = true;
+    else if (arg === '--require-complete') options.requireComplete = true;
+    else if (arg.startsWith('--base-url=')) options.baseUrl = arg.slice('--base-url='.length);
+    else if (arg.startsWith('--namespace=')) options.namespace = arg.slice('--namespace='.length);
     else {
       throw new Error(`Unknown argument: ${arg}`);
     }
@@ -422,17 +451,26 @@ function readEnv(env, name) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
+  const runEnv = buildBoundRunEnvironment(process.env, options);
   const plan = buildProductProofPlan({
-    env: process.env,
-    allowMutationTests: options.allowMutationTests || process.env.E2E_PROD_MUTATION_TESTS === '1',
+    env: runEnv,
+    allowMutationTests: options.allowMutationTests || runEnv.E2E_PROD_MUTATION_TESTS === '1',
   });
 
   if (options.mode !== 'list') {
-    const validation = validateRunEnvironment(process.env);
+    const validation = validateRunEnvironment(runEnv);
     if (!validation.valid) {
       console.error(validation.message);
       process.exitCode = 2;
       return;
+    }
+    if (options.requireComplete) {
+      const completeness = validateCompletePlan(plan);
+      if (!completeness.valid) {
+        console.error(completeness.message);
+        process.exitCode = 2;
+        return;
+      }
     }
   }
 
@@ -443,7 +481,7 @@ async function main() {
   }
 
   if (options.mode === 'run') {
-    await runPlan(plan, process.env);
+    await runPlan(plan, runEnv);
   }
 }
 

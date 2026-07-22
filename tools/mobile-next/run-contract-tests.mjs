@@ -1,7 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../../apps/mobile-next/src/', import.meta.url)));
 const tests = collect(root)
@@ -9,18 +8,12 @@ const tests = collect(root)
   .sort();
 if (tests.length === 0) {
   console.error('No mobile-next contract/policy tests were discovered.');
-  process.exit(1);
+  process.exitCode = 1;
+} else {
+  for (const file of tests) {
+    await import(pathToFileURL(file).href);
+  }
 }
-
-const result = spawnSync(process.execPath, ['--test', '--test-isolation=none', ...tests], {
-  cwd: root,
-  stdio: 'inherit',
-});
-if (result.error) {
-  console.error(result.error.message);
-  process.exit(1);
-}
-process.exit(result.status ?? 1);
 
 function collect(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

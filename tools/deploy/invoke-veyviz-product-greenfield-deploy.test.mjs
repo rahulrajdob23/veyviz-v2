@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
+import { renderGreenfieldTargetProfile } from './render-greenfield-target-profile.mjs';
 
 const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
 const runbookPath = 'docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md';
@@ -89,12 +90,52 @@ test('orchestrator fixes the target and preserves the required stage order', () 
     "'Edge'",
     "'Dns'",
     "'Certificates'",
+    "'Proof'",
   ].map((stage) => source.indexOf(stage, source.indexOf('$phaseOrder =')));
   assert.deepEqual(
     stageOffsets,
     [...stageOffsets].sort((a, b) => a - b),
   );
   assert.ok(stageOffsets.every((offset) => offset >= 0));
+});
+
+test('greenfield provenance is bound to the current repository and complete declarative inputs', () => {
+  assert.match(source, /https:\/\/github\.com\/accumenbridge\/veyviz-mobile-app-v1\.git/);
+  assert.doesNotMatch(source, /veyviz_Phase2_k8s_tenant_provision_flow/);
+  assert.match(source, /deploy\\terraform\\bootstrap-state/);
+  assert.match(source, /-SourceUri \$buildSource\.remoteUrl/);
+  const signing = readFileSync('cloudbuild.sign-image.yaml', 'utf8');
+  assert.match(signing, /_SOURCE_URI: https:\/\/github\.com\/accumenbridge\/veyviz-mobile-app-v1\.git/);
+  assert.match(signing, /reproducible: false/);
+  assert.doesNotMatch(signing, /reproducible: true/);
+});
+
+test('portable target drives project creation and state bootstrap without fixed product names', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-portable-target-'));
+  try {
+    const profile = await renderGreenfieldTargetProfile({
+      config: {
+        projectId: 'customer-vision-prod', region: 'us-central1',
+        baseDomain: 'vision.example.org', managedZone: 'vision-prod',
+        operatorIamMember: 'group:platform@example.org', tailnetDomain: 'tailcustomer.ts.net',
+        projectName: 'Customer Vision Prod', billingAccountId: 'ABCDEF-123456-7890AB',
+        organizationId: '123456789012',
+      },
+      outputDirectory: directory,
+    });
+    const result = runScript([
+      '-Phase', 'BootstrapProject', '-DryRun', '-TargetProfilePath',
+      path.join(directory, 'target-profile.json'),
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /project=customer-vision-prod region=us-central1/);
+    assert.match(result.stdout, /PHASE BootstrapProject/);
+    assert.match(result.stdout, /bootstrap-project plan/);
+    assert.match(result.stdout, new RegExp(profile.projectBootstrapTfvarsPath.replace('.', '\\.')));
+    assert.doesNotMatch(result.stdout, /veyviz-tfstate-veyviz-product/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('orchestrator uses Terraform, Cloud Build, and digest-pinned Helm only', () => {
@@ -138,6 +179,8 @@ test('orchestrator uses Terraform, Cloud Build, and digest-pinned Helm only', ()
   assert.match(source, /if \(\$statusExitCode -ne 0\)/);
   assert.match(source, /'--atomic', '--wait', '--wait-for-jobs'/);
   assert.doesNotMatch(source, /\bkubectl\b/i);
+  assert.match(source, /BootstrapAuthorityStatePath/);
+  assert.match(source, /backend-config=path=\$bootstrapAuthorityStatePath/);
   assert.doesNotMatch(source, /(?:^|[\s'"`])docker(?:[\s'"`]|$)/im);
   assert.doesNotMatch(source, /gcloud[^\r\n]*(?:secrets versions access|dns record-sets)/i);
 });
@@ -166,6 +209,7 @@ test('dry run emits all stages in canonical order without invoking cloud tools',
     'Edge',
     'Dns',
     'Certificates',
+    'Proof',
   ].map((stage) => output.indexOf(`PHASE ${stage}`));
   assert.deepEqual(
     offsets,
@@ -193,6 +237,10 @@ test('dry run emits all stages in canonical order without invoking cloud tools',
   assert.match(output, /write redacted Helm convergence status .*helm-release-status\.json/);
   assert.doesNotMatch(output, /value-must-not-print/);
   assert.match(output, /certificate-manager certificates describe/);
+  assert.match(output, /product-proof-runner\.mjs --run/);
+  assert.match(output, /--base-url=https:\/\/app\.veyviz\.com/);
+  assert.match(output, /--namespace=veyviz-product/);
+  assert.match(output, /--allow-mutation-tests --require-complete/);
   assert.doesNotMatch(result.stderr, /value-must-not-print/);
 });
 
@@ -393,6 +441,9 @@ test('runtime retains redacted Helm convergence and incremental certificate evid
 test('release submissions use the Terraform-owned identity and safe proof artifacts', () => {
   assert.match(source, /--service-account=\$releaseServiceAccount/);
   assert.match(source, /--gcs-source-staging-dir=\$sourceStagingDir/);
+  assert.match(source, /cloud_build_release_evidence_bucket/);
+  assert.match(source, /-EvidenceBucket \$evidenceBucket/);
+  assert.doesNotMatch(source, /-EvidenceBucket \$releaseSourceBucket/);
   for (const configPath of [
     'cloudbuild.runtime-config-controller.yaml',
     'cloudbuild.redis-publisher-bridge.yaml',
@@ -408,6 +459,22 @@ test('release submissions use the Terraform-owned identity and safe proof artifa
   assert.match(source, /release-run\.json/);
   assert.match(source, /dns-handoff\.json/);
   assert.match(source, /certificate-status-proof\.json/);
+  assert.match(source, /dns-tls-proof\.json/);
+  assert.match(source, /verify-greenfield-dns-tls\.mjs/);
+  assert.match(source, /-not \$certificateEvidence\.complete/);
+  assert.match(source, /\$certificateEvidence\.runId -ne \$RunId/);
+  assert.match(source, /\$certificateEvidence\.sourceCommit -ne \$script:sourceProvenance\.commit/);
+  assert.match(source, /\$dnsTlsEvidence\.records\.app\.hostname -ne \$appDomain/);
+  assert.match(source, /--run-id', \$RunId/);
+  assert.match(source, /--source-commit', \$script:sourceProvenance\.commit/);
+  assert.match(source, /--config-digest', \$script:releaseConfigSnapshot\.digest/);
+  assert.match(source, /\$dnsTlsEvidence\.runId -ne \$RunId/);
+  assert.match(source, /\$dnsTlsEvidence\.records\.app\.expectedIp/);
+  assert.match(source, /\$dnsTlsEvidence\.tls\.app\.authorized/);
+  assert.match(source, /\$dnsTlsEvidence\.health\.url/);
+  assert.match(source, /AddHours\(-2\)/);
+  assert.equal(source.includes("ToLowerInvariant().TrimEnd([char]'.')"), true);
+  assert.match(source, /Sort-Object -Unique/);
   assert.match(
     source,
     /foreach \(\$group in @\('browser_admin', 'ingest'\)\)[\s\S]*?foreach \(\$certificateName in @\(\$certificateNames\.\$group\)\)/,
@@ -444,13 +511,15 @@ test('release submissions use the Terraform-owned identity and safe proof artifa
 test('runbook documents guarded execution, resume artifacts, DNS handoff, and rollback', () => {
   assert.match(runbook, /-Execute/);
   assert.match(runbook, /-DryRun/);
-  assert.match(runbook, /BootstrapState.*Foundation.*Builds.*Runtime.*Edge.*Dns.*Certificates/s);
+  assert.match(runbook, /BootstrapState.*Foundation.*Builds.*Runtime.*Edge.*Dns.*Certificates.*Proof/s);
   assert.match(runbook, /`-Phase All` is preview-only/);
   assert.doesNotMatch(runbook, /-Phase All `[\s\S]{0,100}-Execute/);
   assert.doesNotMatch(runbook, /-Phase Runtime,Edge,Dns `/);
   assert.match(runbook, /-Phase Certificates/);
+  assert.match(runbook, /-Phase Proof/);
   assert.match(runbook, /helm-release-status\.json/);
   assert.match(runbook, /certificate-status-proof\.json/);
+  assert.match(runbook, /versioned release-evidence bucket with a one-year retention policy/);
   assert.match(runbook, /create_global_edge=false/);
   assert.match(runbook, /create_global_edge=true/);
   assert.match(runbook, /mongodb\.auth\.phase=bootstrap/);

@@ -2,17 +2,22 @@ substitutions:
   _COSIGN_IMAGE: gcr.io/projectsigstore/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31
   _NODE_IMAGE: docker.io/library/node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
   _SYFT_IMAGE: docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23
+  _GRYPE_IMAGE: docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d
+  _CLOUD_SDK_IMAGE: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:5690e4ba4f96c2709edaaa2bc96ead50615fc1b55774e86dda78e50d801f7521
   _IMAGE_REF: REQUIRED_IMAGE_DIGEST_REF
   _KMS_KEY_REF: gcpkms://projects/veyviz-product/locations/asia-south1/keyRings/veyviz-product-release-signing/cryptoKeys/cosign-release-signing
-  _SOURCE_URI: https://github.com/accumenbridge/veyviz_Phase2_k8s_tenant_provision_flow.git
+  _SOURCE_URI: https://github.com/accumenbridge/veyviz-mobile-app-v1.git
   _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
   _ORIGIN_BUILD_ID: REQUIRED_ORIGIN_BUILD_ID
   _IMAGE_CLASSIFICATION: REQUIRED_IMAGE_CLASSIFICATION
   _MIRRORED_SOURCE: NONE
   _SBOM_PREDICATE: /workspace/image-sbom.cdx.json
   _PROVENANCE_PREDICATE: /workspace/image-provenance.json
+  _VULNERABILITY_REPORT: /workspace/image-vulnerabilities.json
   _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
   _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+  _EVIDENCE_BUCKET: REQUIRED_EVIDENCE_BUCKET
+  _EVIDENCE_PREFIX: REQUIRED_EVIDENCE_PREFIX
 
 serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
 
@@ -44,7 +49,14 @@ steps:
         test "${_SOURCE_REVISION}" != "REQUIRED_SOURCE_REVISION"
         test "${_ORIGIN_BUILD_ID}" != "REQUIRED_ORIGIN_BUILD_ID"
         test "${_RELEASE_CONFIG_DIGEST}" != "REQUIRED_RELEASE_CONFIG_DIGEST"
-        test "${_RELEASE_SERVICE_ACCOUNT}" = "projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com"
+        test "${_EVIDENCE_BUCKET}" != "REQUIRED_EVIDENCE_BUCKET"
+        test "${_EVIDENCE_PREFIX}" != "REQUIRED_EVIDENCE_PREFIX"
+        case "${_EVIDENCE_BUCKET}" in *[!a-z0-9._-]*|'') exit 2 ;; esac
+        case "${_EVIDENCE_PREFIX}" in /*|*..*|'') exit 2 ;; esac
+        case "${_RELEASE_SERVICE_ACCOUNT}" in
+          projects/${PROJECT_ID}/serviceAccounts/*@${PROJECT_ID}.iam.gserviceaccount.com) ;;
+          *) echo "release service account must belong to ${PROJECT_ID}" >&2; exit 2 ;;
+        esac
         case "${_IMAGE_CLASSIFICATION}" in
           first-party|mirrored-support) ;;
           *) echo "invalid _IMAGE_CLASSIFICATION" >&2; exit 2 ;;
@@ -59,9 +71,22 @@ steps:
       - -o
       - cyclonedx-json=${_SBOM_PREDICATE}
 
+  - id: scan-image-vulnerabilities
+    name: ${_GRYPE_IMAGE}
+    waitFor: ['generate-image-sbom']
+    env: ['GRYPE_CHECK_FOR_APP_UPDATE=false']
+    args:
+      - sbom:${_SBOM_PREDICATE}
+      - --output
+      - json
+      - --file
+      - ${_VULNERABILITY_REPORT}
+      - --fail-on
+      - critical
+
   - id: generate-provenance-predicate
     name: ${_NODE_IMAGE}
-    waitFor: ['generate-image-sbom']
+    waitFor: ['scan-image-vulnerabilities']
     entrypoint: node
     args:
       - -e
@@ -91,7 +116,7 @@ steps:
             buildInvocationId: process.env.BUILD_ID,
             buildStartedOn: new Date().toISOString(),
             completeness: { parameters: true, environment: true, materials: true },
-            reproducible: true,
+            reproducible: false,
           },
           materials,
         };
@@ -146,6 +171,18 @@ steps:
       - --type
       - slsaprovenance
       - ${_IMAGE_REF}
+
+  - id: export-release-evidence
+    name: ${_CLOUD_SDK_IMAGE}
+    waitFor: ['cosign-attest-provenance']
+    entrypoint: gcloud
+    args:
+      - storage
+      - cp
+      - ${_SBOM_PREDICATE}
+      - ${_PROVENANCE_PREDICATE}
+      - ${_VULNERABILITY_REPORT}
+      - gs://${_EVIDENCE_BUCKET}/${_EVIDENCE_PREFIX}/
 
   - id: cosign-verify
     name: ${_COSIGN_IMAGE}

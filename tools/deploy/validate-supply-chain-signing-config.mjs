@@ -44,10 +44,12 @@ export function validateSupplyChainSigningConfig({
   for (const id of [
     'validate-digest-ref',
     'generate-image-sbom',
+    'scan-image-vulnerabilities',
     'generate-provenance-predicate',
     'cosign-sign',
     'cosign-attest-sbom',
     'cosign-attest-provenance',
+    'export-release-evidence',
     'cosign-verify',
     'cosign-verify-sbom-attestation',
     'cosign-verify-provenance-attestation',
@@ -85,21 +87,65 @@ export function validateSupplyChainSigningConfig({
   }
   if (
     !cloudBuildText.includes('_SBOM_PREDICATE') ||
-    !cloudBuildText.includes('_PROVENANCE_PREDICATE')
+    !cloudBuildText.includes('_PROVENANCE_PREDICATE') ||
+    !cloudBuildText.includes('_VULNERABILITY_REPORT')
   ) {
-    issues.push('signing Cloud Build config must attest both SBOM and provenance predicates');
+    issues.push('signing Cloud Build config must create SBOM, provenance, and vulnerability evidence');
   }
   for (const required of [
     '_SOURCE_REVISION',
     '_ORIGIN_BUILD_ID',
     '_IMAGE_CLASSIFICATION',
     '_MIRRORED_SOURCE',
+    '_EVIDENCE_BUCKET',
+    '_EVIDENCE_PREFIX',
   ]) {
     if (!cloudBuildText.includes(required)) {
       issues.push(`signing Cloud Build config must bind ${required}`);
     }
   }
-  for (const imageKey of ['_COSIGN_IMAGE', '_NODE_IMAGE', '_SYFT_IMAGE']) {
+  if (
+    cloudBuildConfig?.substitutions?._SOURCE_URI !==
+    'https://github.com/accumenbridge/veyviz-mobile-app-v1.git'
+  ) {
+    issues.push('release signing provenance must identify the current source repository');
+  }
+  if (!/reproducible:\s*false/u.test(cloudBuildText)) {
+    issues.push(
+      'release signing provenance must not claim byte-for-byte reproducibility for non-hermetic builds',
+    );
+  }
+  if (/reproducible:\s*true/u.test(cloudBuildText)) {
+    issues.push('release signing provenance contains a false reproducible=true claim');
+  }
+  const vulnerabilityStep = cloudBuildConfig.steps?.find(
+    (candidate) => candidate.id === 'scan-image-vulnerabilities',
+  );
+  if (
+    !Array.isArray(vulnerabilityStep?.args) ||
+    !vulnerabilityStep.args.includes('--fail-on') ||
+    !vulnerabilityStep.args.includes('critical')
+  ) {
+    issues.push('signing Cloud Build config must fail closed on critical image vulnerabilities');
+  }
+  const evidenceStep = cloudBuildConfig.steps?.find(
+    (candidate) => candidate.id === 'export-release-evidence',
+  );
+  if (
+    evidenceStep?.entrypoint !== 'gcloud' ||
+    !Array.isArray(evidenceStep?.args) ||
+    !evidenceStep.args.includes('storage') ||
+    !evidenceStep.args.includes('cp')
+  ) {
+    issues.push('signing Cloud Build config must export SBOM and provenance evidence');
+  }
+  for (const imageKey of [
+    '_COSIGN_IMAGE',
+    '_NODE_IMAGE',
+    '_SYFT_IMAGE',
+    '_GRYPE_IMAGE',
+    '_CLOUD_SDK_IMAGE',
+  ]) {
     if (!/@sha256:[a-f0-9]{64}$/u.test(cloudBuildConfig?.substitutions?.[imageKey] ?? '')) {
       issues.push(`signing Cloud Build config must pin ${imageKey} by digest`);
     }
@@ -147,6 +193,14 @@ export function validateSupplyChainSigningConfig({
     ['roles/artifactregistry.writer', /roles\/artifactregistry\.writer/u],
     ['roles/logging.logWriter', /roles\/logging\.logWriter/u],
     ['roles/storage.objectViewer', /roles\/storage\.objectViewer/u],
+    ['roles/storage.objectCreator', /roles\/storage\.objectCreator/u],
+    [
+      'google_storage_bucket.release_evidence',
+      /resource\s+"google_storage_bucket"\s+"release_evidence"/u,
+    ],
+    ['release evidence versioning', /versioning\s*\{[\s\S]*enabled\s*=\s*true/u],
+    ['release evidence retention', /retention_policy\s*\{[\s\S]*retention_period\s*=\s*31536000/u],
+    ['release evidence prevent_destroy', /release_evidence[\s\S]*prevent_destroy\s*=\s*true/u],
   ];
   for (const [required, pattern] of terraformPatterns) {
     if (!pattern.test(terraformText)) {

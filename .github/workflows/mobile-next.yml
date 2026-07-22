@@ -7,6 +7,16 @@ on:
       - 'libs/mobile-runtime/**'
       - 'libs/contracts/**'
       - 'tools/mobile-next/**'
+      - 'services/mobile-experience/**'
+      - 'services/api-gateway/**'
+      - 'services/alerts/**'
+      - 'services/watchlist/**'
+      - 'services/recordings/**'
+      - 'services/reports/**'
+      - 'apps/web/**'
+      - 'tools/contracts/**'
+      - 'tools/regression/**'
+      - 'tools/security/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/mobile-next.yml'
   push:
@@ -16,6 +26,16 @@ on:
       - 'libs/mobile-runtime/**'
       - 'libs/contracts/**'
       - 'tools/mobile-next/**'
+      - 'services/mobile-experience/**'
+      - 'services/api-gateway/**'
+      - 'services/alerts/**'
+      - 'services/watchlist/**'
+      - 'services/recordings/**'
+      - 'services/reports/**'
+      - 'apps/web/**'
+      - 'tools/contracts/**'
+      - 'tools/regression/**'
+      - 'tools/security/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/mobile-next.yml'
 
@@ -39,4 +59,30 @@ jobs:
         env:
           VEYVIZ_EXPECTED_COMMIT_SHA: ${{ github.sha }}
           VEYVIZ_EXPECTED_BRANCH: ${{ github.event_name == 'push' && github.ref_name || '' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Assemble Android compile candidate (not customer signing)
+        run: |
+          pnpm --dir apps/mobile-next exec expo prebuild --platform android --clean --no-install
+          bash apps/mobile-next/android/gradlew --no-daemon :app:assembleDebug
+      - run: pnpm --filter @veyviz/mobile-experience run test
+      - run: pnpm --filter @veyviz/mobile-experience run build
+      - run: pnpm --filter @veyviz/api-gateway run test
+      - run: pnpm --filter @veyviz/api-gateway run build
+      - run: pnpm --filter @veyviz/alerts run test
+      - run: pnpm --filter @veyviz/alerts run build
+      - run: pnpm --filter @veyviz/watchlist run test
+      - run: pnpm --filter @veyviz/watchlist run build
+      - run: pnpm --filter @veyviz/recordings run test
+      - run: pnpm --filter @veyviz/recordings run build
+      - run: pnpm --filter @veyviz/reports run test
+      - run: pnpm --filter @veyviz/reports run build
+      - run: pnpm --filter @veyviz/web run build
+      - run: pnpm run check:domain-boundaries
+      - run: pnpm run contracts:check
+      - run: pnpm run check:tenant-isolation:static-gate
       - run: git diff --check

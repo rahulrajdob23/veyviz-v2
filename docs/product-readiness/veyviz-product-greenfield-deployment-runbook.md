@@ -4,7 +4,7 @@ Status: operator-controlled staged deployment for the dedicated `veyviz-product`
 project. This runbook does not itself authorize a rollout. Obtain the release
 approval and operator-owned credentials before using `-Execute`.
 
-## Fixed target
+## Default approved target
 
 - Project: `veyviz-product`
 - Region: `asia-south1`
@@ -14,12 +14,68 @@ approval and operator-owned credentials before using `-Execute`.
 - Terraform inputs: `deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json`
 - Product values: `deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`
 - Artifact Registry: `asia-south1-docker.pkg.dev/veyviz-product/veyviz`
+- Default application: `https://app.veyviz.com`
+- Default ingest: `https://ingest.veyviz.com`
 
-The orchestrator refuses target overrides. It uses Terraform for cloud state and
-resources, Cloud Build for first-party and approved external images, and Helm
-for cluster runtime mutation. No `kubectl` mutation, local image push, or local
-Docker build is part of this lane. No local Docker command is run.
+The default profile remains fixed to the approved production target. A new GCP
+project must use a generated, hash-bound target profile; command-line project
+overrides are not accepted. The orchestrator uses Terraform for project,
+state, IAM, DNS, edge, and cluster resources, Cloud Build for first-party and
+approved external images, and Helm for cluster runtime mutation. No `kubectl`
+mutation, local image push, or local Docker build is part of this lane.
+No `kubectl` mutation is permitted. No local Docker command is run.
 
+## Portable target generation
+
+The source repository is
+`https://github.com/accumenbridge/veyviz-mobile-app-v1.git`. Create a non-secret
+input outside Git and render the complete target profile outside Git:
+
+```json
+{
+  "projectId": "customer-vision-prod",
+  "projectName": "Customer Vision Production",
+  "billingAccountId": "ABCDEF-123456-7890AB",
+  "organizationId": "123456789012",
+  "region": "us-central1",
+  "baseDomain": "vision.example.org",
+  "managedZone": "vision-prod",
+  "operatorIamMember": "group:platform@example.org",
+  "tailnetDomain": "tailcustomer.ts.net"
+}
+```
+
+Use exactly one of `organizationId` or `folderId`. The renderer rejects secret
+fields and repository-local output, derives bounded GCP/Kubernetes names, and
+generates `project-bootstrap.tfvars.json`, backend configuration, production
+Terraform inputs, Helm values, and a SHA-256-bound `target-profile.json`.
+
+```powershell
+node tools/deploy/render-greenfield-target-profile.mjs ^
+  --config C:\secure\customer-greenfield.json ^
+  --output C:\secure\customer-greenfield-rendered
+
+node tools/deploy/render-greenfield-target-profile.mjs ^
+  --validate-profile C:\secure\customer-greenfield-rendered\target-profile.json
+```
+
+Pass `-TargetProfilePath` to every preview/execute invocation. If the project
+does not exist, first run the `BootstrapProject` Plan and ApplyApprovedPlan
+phase. It creates the billing-linked project and enables only the APIs needed
+to create the remote state bucket. Continue with `BootstrapState`, then the
+normal phases.
+
+The initiating identity is the only unavoidable seed authority: it needs
+Application Default Credentials or Workload Identity, project-creator on the
+selected organization/folder, billing-user on the billing account, and Service
+Usage/Cloud Resource Manager access in its quota project. Those permissions
+cannot be created from inside a project that does not yet exist. Product
+runtime resources require no console patching.
+
+Terraform creates the Cloud DNS zone and product records for generated
+profiles. If the base domain is registered or parent-hosted outside the target
+project, its owner must delegate the generated zone's name servers once. That
+is an external domain-authority prerequisite, not a product-runtime mutation.
 ## Prerequisites
 
 1. Confirm the branch/commit and rollout approval.
@@ -35,10 +91,12 @@ Docker build is part of this lane. No local Docker command is run.
    filesystem permissions to the operator account. Do not commit it, attach it
    to tickets, or place it in the run artifact directory.
 
-The Terraform state bootstrap uses the local state in
-`deploy/terraform/bootstrap-state` only to create the versioned, private
-`veyviz-tfstate-veyviz-product` bucket. Do not delete that local state after a
-successful bootstrap, and never delete the remote state bucket as rollback.
+The Terraform state bootstrap uses an explicit local backend outside every Git
+worktree. By default it is retained under the operator's Local Application Data
+`Veyviz/bootstrap-authority/<project>/terraform.tfstate`; a protected location
+can be supplied with `-BootstrapAuthorityStatePath`. Never place this authority
+state in Git, delete it during worktree cleanup, or delete the protected remote
+state bucket as rollback.
 
 ## Private input
 
@@ -191,14 +249,14 @@ powershell -NoProfile -ExecutionPolicy Bypass `
   -DryRun
 ```
 
-Review the fixed target, stage order, plan paths, Cloud Build substitutions,
+Review the resolved target, stage order, plan paths, Cloud Build substitutions,
 and Helm value order. A preview never calls the cloud or cluster tools.
 
 ## Execute
 
 `-Phase All` is preview-only. Execute exactly one phase per invocation so each
 Terraform plan can be reviewed and approved before its matching apply, and so
-DNS remains an explicit operator handoff. Reuse the previewed `RunId` throughout.
+DNS evidence remains explicit. Reuse the previewed `RunId` throughout.
 
 ```powershell
 # 1. Plan, review, and apply state bootstrap.
@@ -253,6 +311,11 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 powershell -NoProfile -ExecutionPolicy Bypass `
   -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
   -Phase Certificates -RunId $runId -Execute
+
+# 8. With operator-supplied admin/viewer environment variables, run authenticated proof.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Proof -RunId $runId -Execute
 ```
 
 The plan command prints the exact SHA-256 digest that must replace the matching
@@ -298,9 +361,13 @@ The phases are intentionally ordered:
 3. `Builds`: submit `cloudbuild.images.yaml` and
    `cloudbuild.external-images.yaml` to regional Cloud Build. The external
    build mirrors only the approved digest sources. Every first-party and
-   mirrored support image is then signed with the Terraform-owned KMS key and
-   receives verified CycloneDX SBOM and provenance attestations before Runtime
-   may consume its digest.
+   mirrored support image is then scanned from its CycloneDX SBOM and fails on
+   critical findings, signed with the Terraform-owned KMS key, and receives
+   verified SBOM and provenance attestations. The SBOM, provenance predicate,
+   and vulnerability report are exported to a separate Terraform-owned,
+   versioned release-evidence bucket with a one-year retention policy before
+   Runtime may consume the digest. The seven-day source-staging bucket is not
+   release evidence.
 4. `Runtime`: request only Terraform's non-sensitive `helm_runtime_values`
    output; generate runtime and digest-pinned image overlays; obtain GKE
    credentials; install the vendored Tailscale operator chart from the private
@@ -315,10 +382,16 @@ The phases are intentionally ordered:
 5. `Edge`: plan and apply Terraform again with `create_global_edge=true`, only
    after the Helm-owned standalone NEGs exist.
 6. `Dns`: read Terraform outputs and retain the required `A` record handoff for
-   `app.veyviz.com` and `ingest.veyviz.com`. It does not mutate DNS.
+   resolved application and ingest domains. Terraform owns the zone and records
+   for portable profiles; this phase records their evidence and does not patch them.
 7. `Certificates`: after the DNS handoff is applied, poll both Terraform-owned
-   managed certificates until they are `ACTIVE` and retain every completed
-   polling observation.
+   managed certificates until they are `ACTIVE`, verify parent NS delegation,
+   query every authoritative name server for the exact App/Ingest A records,
+   validate both TLS hostnames, and require App health. Proof refuses an old or
+   incomplete certificate/DNS artifact.
+8. `Proof`: bind the exact target App URL and Kubernetes namespace, require the
+   two-tenant and mutation/service-client scenarios, and reject every skipped
+   mandatory entry.
 
 Both Terraform applies receive the same private runtime override map. Omitting
 it from the edge apply could otherwise plan removal of operator-owned secret
@@ -377,6 +450,8 @@ Review `artifacts/deploy/veyviz-product-greenfield/<RunId>/`:
 - `edge.plan.json`
 - `dns-handoff.json`
 - `certificate-status-proof.json`
+- `dns-tls-proof.json`
+- `product-proof.log`
 
 The Terraform runtime artifact is intentionally scoped to
 `helm_runtime_values`; do not replace it with unrestricted
@@ -399,8 +474,9 @@ OS temporary directory only and removes them in `finally` blocks. The retained
 `*.plan.txt` files come from Terraform's redacted human-readable `show` output;
 do not replace them with copied binary plans or a retained rendered manifest.
 
-Record the two addresses from `dns-handoff.json` in the change ticket. DNS
-ownership is an explicit operator handoff; this script never runs `gcloud dns`.
+Record the resolved records and, for portable targets, Terraform-owned zone name
+servers from `dns-handoff.json` in the change ticket. Parent-zone delegation remains
+an external domain-owner responsibility when it is not already in place.
 
 ## Failure and rollback
 

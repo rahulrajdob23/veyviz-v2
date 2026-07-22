@@ -121,3 +121,39 @@ test('supply-chain signing validator rejects missing provenance generation', asy
   assert.equal(result.valid, false);
   assert.match(result.issues.join('\n'), /generate-provenance-predicate/);
 });
+
+test('supply-chain signing validator rejects missing exported predicate evidence', async () => {
+  const fixture = await checkedInFixture();
+  fixture.cloudBuildConfig.steps = fixture.cloudBuildConfig.steps.filter(
+    (step) => step.id !== 'export-release-evidence',
+  );
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /export-release-evidence|export SBOM and provenance/u);
+});
+test('supply-chain signing validator rejects missing critical vulnerability scan', async () => {
+  const fixture = await checkedInFixture();
+  fixture.cloudBuildConfig.steps = fixture.cloudBuildConfig.steps.filter(
+    (step) => step.id !== 'scan-image-vulnerabilities',
+  );
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /scan-image-vulnerabilities|critical image vulnerabilities/u);
+});
+
+test('supply-chain validator rejects an ephemeral release evidence store', async () => {
+  const fixture = await checkedInFixture();
+  fixture.foundationMain = fixture.foundationMain.replace(
+    /resource\s+"google_storage_bucket"\s+"release_evidence"[\s\S]*?\n\}\n/u,
+    '',
+  );
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /release_evidence|release evidence/u);
+});

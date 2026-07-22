@@ -14,6 +14,22 @@ steps:
         pnpm --filter @veyviz/mobile-runtime run test
         pnpm --filter @veyviz/mobile-runtime run typecheck
         pnpm --filter @veyviz/mobile-next run test:all
+        pnpm --filter @veyviz/mobile-experience run test
+        pnpm --filter @veyviz/mobile-experience run build
+        pnpm --filter @veyviz/api-gateway run test
+        pnpm --filter @veyviz/api-gateway run build
+        pnpm --filter @veyviz/alerts run test
+        pnpm --filter @veyviz/alerts run build
+        pnpm --filter @veyviz/watchlist run test
+        pnpm --filter @veyviz/watchlist run build
+        pnpm --filter @veyviz/recordings run test
+        pnpm --filter @veyviz/recordings run build
+        pnpm --filter @veyviz/reports run test
+        pnpm --filter @veyviz/reports run build
+        pnpm --filter @veyviz/web run build
+        pnpm run check:domain-boundaries
+        pnpm run contracts:check
+        pnpm run check:tenant-isolation:static-gate
         git diff --check
 options:
   logging: CLOUD_LOGGING_ONLY
