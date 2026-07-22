@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Button,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTenantDiscovery } from '../src/providers/TenantProvider';
+import {
+  ActionButton,
+  EntryScreen,
+  ScreenCard,
+  ScreenHeading,
+  SelectionCard,
+  TextField,
+  VeyvizText,
+  colors,
+  spacing,
+} from '../src/ui';
 
 export default function TenantScreen() {
   const router = useRouter();
@@ -23,56 +26,92 @@ export default function TenantScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Find your Veyviz account</Text>
-      <Text style={styles.copy}>
-        Enter your work email to see the accounts you are allowed to sign in to.
-      </Text>
-      <TextInput
-        accessibilityLabel="Work email"
-        autoCapitalize="none"
-        autoComplete="email"
-        editable={!loading}
-        keyboardType="email-address"
-        onChangeText={setEmail}
-        onSubmitEditing={() => void discover(email)}
-        placeholder="name@company.com"
-        returnKeyType="search"
-        style={styles.input}
-        value={email}
-      />
-      {loading ? (
-        <ActivityIndicator />
-      ) : (
-        <Button title="Find my account" onPress={() => void discover(email)} />
-      )}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {tenants.map((tenant) => (
-        <Pressable
-          accessibilityRole="button"
-          key={tenant.tenantId}
-          onPress={() => selectTenant(tenant.tenantId)}
-          style={[styles.row, selectedTenantId === tenant.tenantId && styles.selected]}
-        >
-          <Text style={styles.rowTitle}>{tenant.displayLabel}</Text>
-          <Text style={styles.rowHint}>
-            {selectedTenantId === tenant.tenantId ? 'Selected account' : 'Select account'}
-          </Text>
-        </Pressable>
-      ))}
-      {selectedTenantId ? <Button title="Continue to sign in" onPress={continueToSignIn} /> : null}
-    </View>
+    <EntryScreen>
+      <ScreenCard accent="primary">
+        <ScreenHeading
+          copy="Enter your work email to find the organizations you are allowed to access."
+          title="Find your workspace"
+        />
+        <TextField
+          accessibilityLabel="Work email"
+          autoCapitalize="none"
+          autoComplete="off"
+          autoCorrect={false}
+          editable={!loading}
+          errorMessage={error ?? undefined}
+          importantForAutofill="noExcludeDescendants"
+          keyboardType="email-address"
+          label="Work email"
+          onChangeText={setEmail}
+          onSubmitEditing={loading ? undefined : () => void discover(email)}
+          placeholder="name@company.com"
+          returnKeyType="search"
+          textContentType="none"
+          value={email}
+        />
+        <ActionButton
+          label="Find my account"
+          loading={loading}
+          onPress={() => void discover(email)}
+        />
+      </ScreenCard>
+
+      {tenants.length > 0 ? (
+        <ScreenCard>
+          <View style={styles.listHeading}>
+            <VeyvizText variant="label" tone="secondary" style={styles.uppercase}>
+              Authorized workspaces
+            </VeyvizText>
+            <VeyvizText tone="secondary">Select the workspace you want to open.</VeyvizText>
+          </View>
+          <View accessibilityLabel="Authorized workspaces" style={styles.workspaceList}>
+            {tenants.map((tenant) => (
+              <SelectionCard
+                key={tenant.tenantId}
+                onPress={() => selectTenant(tenant.tenantId)}
+                selected={selectedTenantId === tenant.tenantId}
+                subtitle={
+                  selectedTenantId === tenant.tenantId ? 'Selected account' : 'Select account'
+                }
+                title={tenant.displayLabel}
+              />
+            ))}
+          </View>
+          <ActionButton
+            disabled={!selectedTenantId}
+            label="Continue to secure sign-in"
+            onPress={continueToSignIn}
+          />
+        </ScreenCard>
+      ) : null}
+
+      <View style={styles.privacy}>
+        <View style={styles.lockMark} />
+        <VeyvizText tone="secondary" style={styles.privacyCopy}>
+          Your email is used only to locate authorized Veyviz workspaces. Authentication continues
+          in your system browser.
+        </VeyvizText>
+      </View>
+    </EntryScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, gap: 16, justifyContent: 'center', padding: 24 },
-  title: { fontSize: 24, fontWeight: '700' },
-  copy: { color: '#4b5563' },
-  input: { borderColor: '#9ca3af', borderRadius: 8, borderWidth: 1, padding: 12 },
-  error: { color: '#b91c1c' },
-  row: { borderColor: '#d1d5db', borderRadius: 8, borderWidth: 1, gap: 4, padding: 14 },
-  selected: { borderColor: '#2563eb', borderWidth: 2 },
-  rowTitle: { fontSize: 16, fontWeight: '600' },
-  rowHint: { color: '#4b5563', fontSize: 12 },
+  listHeading: { gap: spacing.xs },
+  uppercase: { letterSpacing: 0.6, textTransform: 'uppercase' },
+  workspaceList: { gap: spacing.sm },
+  privacy: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
+  lockMark: {
+    backgroundColor: colors.primary,
+    borderRadius: 2,
+    height: 16,
+    marginTop: 2,
+    width: 12,
+  },
+  privacyCopy: { flex: 1 },
 });

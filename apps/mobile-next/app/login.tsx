@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Button, Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
@@ -16,6 +16,15 @@ import {
   userSafeAuthConfigFailure,
   userSafePkceFailure,
 } from '../src/auth/pkceLoginPolicy';
+import {
+  ActionButton,
+  EntryScreen,
+  ScreenCard,
+  ScreenHeading,
+  VeyvizText,
+  colors,
+  spacing,
+} from '../src/ui';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -89,30 +98,86 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Secure sign-in</Text>
-      <Text style={styles.copy}>
-        Continue to {selectedTenant.displayLabel} using your system browser.
-      </Text>
-      {errorMsg ? <Text style={styles.error}>{errorMsg}</Text> : null}
-      {loading ? (
-        <>
-          <ActivityIndicator size="large" />
-          <Button title="Cancel sign-in" onPress={handleCancel} />
-        </>
-      ) : (
-        <>
-          <Button title="Continue to secure sign-in" onPress={() => void handleLogin()} />
-          <Button title="Use a different account" onPress={changeAccount} />
-        </>
-      )}
-    </View>
+    <EntryScreen>
+      <ScreenCard accent="primary">
+        <ScreenHeading
+          copy={`Continue to ${selectedTenant.displayLabel} using your system browser.`}
+          title="Secure sign-in"
+        />
+        <View accessibilityLabel="Selected workspace" style={styles.workspace}>
+          <View style={styles.workspaceMark} />
+          <View style={styles.workspaceCopy}>
+            <VeyvizText variant="label" tone="secondary" style={styles.uppercase}>
+              Selected workspace
+            </VeyvizText>
+            <VeyvizText variant="bodyLarge" style={styles.workspaceName}>
+              {selectedTenant.displayLabel}
+            </VeyvizText>
+          </View>
+        </View>
+        {errorMsg ? (
+          <VeyvizText accessibilityLiveRegion="polite" accessibilityRole="alert" tone="critical">
+            {errorMsg}
+          </VeyvizText>
+        ) : null}
+        {loading ? (
+          <>
+            <ActionButton label="Opening secure sign-in" loading />
+            <ActionButton
+              label="Cancel sign-in"
+              onPress={() => void handleCancel()}
+              variant="secondary"
+            />
+          </>
+        ) : (
+          <>
+            <ActionButton label="Continue to secure sign-in" onPress={() => void handleLogin()} />
+            <ActionButton label="Use a different account" onPress={changeAccount} variant="ghost" />
+          </>
+        )}
+      </ScreenCard>
+
+      <ScreenCard>
+        <VeyvizText variant="title">Protected browser authentication</VeyvizText>
+        <View style={styles.securityRow}>
+          <VeyvizText variant="label" tone="secondary">
+            PASSWORD ENTRY
+          </VeyvizText>
+          <VeyvizText variant="label">System browser only</VeyvizText>
+        </View>
+        <View style={styles.securityRow}>
+          <VeyvizText variant="label" tone="secondary">
+            MOBILE CLIENT
+          </VeyvizText>
+          <VeyvizText variant="label">PKCE S256</VeyvizText>
+        </View>
+      </ScreenCard>
+    </EntryScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, gap: 16, justifyContent: 'center', padding: 24 },
-  title: { fontSize: 28, fontWeight: '700' },
-  copy: { color: '#4b5563', lineHeight: 21 },
-  error: { color: '#b91c1c' },
+  workspace: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainerLow,
+    borderColor: colors.borderMuted,
+    borderRadius: 4,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minHeight: 62,
+    padding: spacing.sm,
+  },
+  workspaceMark: { backgroundColor: colors.success, borderRadius: 999, height: 10, width: 10 },
+  workspaceCopy: { flex: 1, gap: 2 },
+  workspaceName: { fontWeight: '600' },
+  uppercase: { letterSpacing: 0.6, textTransform: 'uppercase' },
+  securityRow: {
+    borderTopColor: colors.borderMuted,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+    paddingTop: spacing.sm,
+  },
 });

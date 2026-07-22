@@ -2,7 +2,11 @@ import React from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import * as Network from 'expo-network';
 import { liveCoordinator } from '../../../app/runtime';
-import { useMobileSession } from '../../providers/SessionProvider';
+import {
+  isTerminalSessionFailure,
+  useMobileSession,
+  type MobileSessionFailure,
+} from '../../providers/SessionProvider';
 
 /** Owns application/network transitions for the single shared Live coordinator. */
 export function LiveLifecycleBridge() {
@@ -35,11 +39,11 @@ export function LiveLifecycleBridge() {
       resumeAfterSessionRestore.current = false;
       void liveCoordinator.handleAppStateChange('active');
     }
-    if (session.status === 'signed-out') {
+    if (sessionRequiresLiveShutdown(session.status, session.failure)) {
       resumeAfterSessionRestore.current = false;
       void clearLiveOwnership();
     }
-  }, [session.status]);
+  }, [session.failure, session.status]);
 
   React.useEffect(() => {
     let mounted = true;
@@ -57,6 +61,16 @@ export function LiveLifecycleBridge() {
   }, []);
 
   return null;
+}
+
+export function sessionRequiresLiveShutdown(
+  status: 'loading' | 'signed-out' | 'authenticated' | 'error',
+  failure: MobileSessionFailure | null,
+) {
+  return (
+    status === 'signed-out' ||
+    (status === 'error' && failure !== null && isTerminalSessionFailure(failure))
+  );
 }
 
 async function clearLiveOwnership() {

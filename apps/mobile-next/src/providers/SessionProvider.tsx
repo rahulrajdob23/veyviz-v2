@@ -2,8 +2,14 @@ import React from 'react';
 import { AppState } from 'react-native';
 import type { AuthSession } from '@veyviz/mobile-runtime';
 import { sessionRuntime } from '../../app/runtime';
+import { purgeMobilePrivateState } from '../features/session/sessionPurge';
 
 export type MobileSessionFailure = 'offline' | 'expired' | 'restore-failed';
+
+export type TerminalSessionCleanupDependencies = Readonly<{
+  clearLocalAuthority(): Promise<unknown>;
+  purgeProtectedState(): Promise<unknown>;
+}>;
 
 export type MobileSessionState =
   | { status: 'loading'; session: null; error: null; failure: null }
@@ -48,12 +54,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    const failure = sessionFailure(result.error.code);
     setState({
       status: 'error',
-      session: result.session,
+      session: isTerminalSessionFailure(failure) ? null : result.session,
       error: userSafeSessionMessage(result.error.code),
-      failure: sessionFailure(result.error.code),
+      failure,
     });
+    await purgeTerminalSessionAuthority(failure);
   }, []);
 
   const reload = React.useCallback(() => restore('launch'), [restore]);
@@ -77,7 +85,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setState({ status: 'signed-out', session: null, error: null, failure: null });
   }, []);
 
-  return <SessionContext.Provider value={{ ...state, reload, signOut }}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={{ ...state, reload, signOut }}>
+      {children}
+    </SessionContext.Provider>
+  );
 }
 
 export function useMobileSession() {
@@ -86,7 +98,7 @@ export function useMobileSession() {
   return value;
 }
 
-function sessionFailure(code: string): MobileSessionFailure {
+export function sessionFailure(code: string): MobileSessionFailure {
   if (code === 'MOBILE_UPSTREAM_UNAVAILABLE' || code === 'NETWORK_ERROR' || code === 'HTTP_503') {
     return 'offline';
   }
@@ -100,6 +112,32 @@ function sessionFailure(code: string): MobileSessionFailure {
     return 'expired';
   }
   return 'restore-failed';
+}
+
+export function isTerminalSessionFailure(failure: MobileSessionFailure) {
+  return failure === 'expired' || failure === 'restore-failed';
+}
+
+export async function purgeTerminalSessionAuthority(
+  failure: MobileSessionFailure,
+  dependencies: TerminalSessionCleanupDependencies = productionTerminalCleanupDependencies(),
+) {
+  if (!isTerminalSessionFailure(failure)) return { complete: true, skipped: true } as const;
+  const results = await Promise.allSettled([
+    dependencies.clearLocalAuthority(),
+    dependencies.purgeProtectedState(),
+  ]);
+  return {
+    complete: results.every((result) => result.status === 'fulfilled'),
+    skipped: false,
+  } as const;
+}
+
+function productionTerminalCleanupDependencies(): TerminalSessionCleanupDependencies {
+  return {
+    clearLocalAuthority: () => sessionRuntime.clearLocalState(),
+    purgeProtectedState: () => purgeMobilePrivateState(),
+  };
 }
 
 function userSafeSessionMessage(code: string) {

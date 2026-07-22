@@ -16,16 +16,32 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ai.veyviz.mobile.v1",
-      "icon": "./assets/branding/app-icon.png"
+      "icon": "./assets/branding/app-icon.png",
+      "associatedDomains": ["applinks:app.veyviz.com"]
     },
     "android": {
       "package": "ai.veyviz.mobile.v1",
+      "allowBackup": false,
       "icon": "./assets/branding/app-icon.png",
       "versionCode": 57,
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",
         "backgroundColor": "#F5F7FA"
-      }
+      },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.veyviz.com",
+              "pathPrefix": "/mobile/notifications"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "bundler": "metro"
@@ -33,6 +49,10 @@
     "experiments": {
       "autolinkingModuleResolution": true
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      "./plugins/withIosPrivacyManifest",
+      "./plugins/withAndroidSecurity.js"
+    ]
   }
 }

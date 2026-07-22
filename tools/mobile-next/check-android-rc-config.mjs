@@ -12,9 +12,14 @@ const runtimePackage = await readJson(resolve(repoRoot, 'libs/mobile-runtime/pac
 const requireFromRuntime = createRequire(resolve(repoRoot, 'libs/mobile-runtime/package.json'));
 const appPackage = await readJson(resolve(appRoot, 'package.json'));
 const appConfig = await readJson(resolve(appRoot, 'app.json'));
+const easConfig = await readJson(resolve(appRoot, 'eas.json'));
 const bundledModules = await readJson(requireFromApp.resolve('expo/bundledNativeModules.json'));
 const metroSource = await readFile(resolve(appRoot, 'metro.config.cjs'), 'utf8');
 const npmrcSource = await readFile(resolve(repoRoot, '.npmrc'), 'utf8');
+const androidSecuritySource = await readFile(
+  resolve(appRoot, 'plugins/withAndroidSecurity.js'),
+  'utf8',
+);
 
 const failures = [];
 const requireEqual = (label, actual, expected) => {
@@ -47,6 +52,109 @@ requireEqual(
   appConfig.expo?.experiments?.autolinkingModuleResolution,
   true,
 );
+
+requireEqual('Production URL scheme', appConfig.expo?.scheme, 'veyviz');
+requireEqual('Android backup policy', appConfig.expo?.android?.allowBackup, false);
+requireEqual('Production Android package', appConfig.expo?.android?.package, 'ai.veyviz.mobile.v1');
+requireEqual('Production iOS bundle', appConfig.expo?.ios?.bundleIdentifier, 'ai.veyviz.mobile.v1');
+requireEqual(
+  'Production iOS associated domain',
+  appConfig.expo?.ios?.associatedDomains?.[0],
+  'applinks:app.veyviz.com',
+);
+
+const notificationIntent = appConfig.expo?.android?.intentFilters?.find(
+  (intent) =>
+    intent.action === 'VIEW' &&
+    intent.autoVerify === true &&
+    intent.category?.includes('BROWSABLE') &&
+    intent.category?.includes('DEFAULT') &&
+    intent.data?.some(
+      (entry) =>
+        entry.scheme === 'https' &&
+        entry.host === 'app.veyviz.com' &&
+        entry.pathPrefix === '/mobile/notifications',
+    ),
+);
+if (!notificationIntent) {
+  failures.push('Android must retain the verified production notification app link.');
+}
+
+for (const plugin of [
+  'expo-router',
+  './plugins/withIosPrivacyManifest',
+  './plugins/withAndroidSecurity.js',
+]) {
+  if (!appConfig.expo?.plugins?.includes(plugin)) {
+    failures.push(`Expo config must register ${plugin}.`);
+  }
+}
+
+await readFile(requireFromApp.resolve('expo/config-plugins'), 'utf8');
+for (const [pluginName, dependencyName] of [
+  ['@config-plugins/react-native-webrtc', '@config-plugins/react-native-webrtc'],
+  ['expo-notifications', 'expo-notifications'],
+]) {
+  if (
+    appConfig.expo?.plugins?.some(
+      (plugin) => (Array.isArray(plugin) ? plugin[0] : plugin) === pluginName,
+    ) &&
+    !appPackage.dependencies?.[dependencyName]
+  ) {
+    failures.push(`${pluginName} must not be configured without a direct app dependency.`);
+  }
+}
+
+for (const contract of [
+  /android:allowBackup'\] = 'false'/u,
+  /android:fullBackupContent'\] = 'false'/u,
+  /android:usesCleartextTraffic'\] = 'false'/u,
+  /WindowManager\.LayoutParams\.FLAG_SECURE/u,
+  /android\.permission\.CAMERA/u,
+  /android\.permission\.RECORD_AUDIO/u,
+  /android\.permission\.MODIFY_AUDIO_SETTINGS/u,
+  /android\.permission\.READ_EXTERNAL_STORAGE/u,
+  /android\.permission\.WRITE_EXTERNAL_STORAGE/u,
+]) {
+  if (!contract.test(androidSecuritySource)) {
+    failures.push(`Android security config is missing ${contract}.`);
+  }
+}
+if (/VeyvizLiveTrace|traceLifecycle/u.test(androidSecuritySource)) {
+  failures.push('Customer security config must not restore temporary lifecycle tracing.');
+}
+
+requireEqual('EAS committed-source gate', easConfig.cli?.requireCommit, true);
+requireEqual('EAS version authority', easConfig.cli?.appVersionSource, 'remote');
+requireEqual('Production EAS distribution', easConfig.build?.production?.distribution, 'store');
+requireEqual('Production EAS version increment', easConfig.build?.production?.autoIncrement, true);
+requireEqual('Preview EAS distribution', easConfig.build?.preview?.distribution, 'internal');
+requireEqual(
+  'Development iOS simulator profile',
+  easConfig.build?.['development-simulator']?.ios?.simulator,
+  true,
+);
+for (const [profileName, profile] of Object.entries(easConfig.build ?? {})) {
+  requireEqual(
+    `${profileName} export compliance declaration`,
+    profile.env?.VEYVIZ_IOS_USES_NON_EXEMPT_ENCRYPTION,
+    'false',
+  );
+  requireEqual(`${profileName} iOS image`, profile.ios?.image, 'sdk-54');
+  requireEqual(`${profileName} Android image`, profile.android?.image, 'sdk-54');
+  requireEqual(
+    `${profileName} tenant-bound callback`,
+    profile.env?.EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS,
+    'veyviz://auth/callback',
+  );
+}
+if (
+  /appleId|ascAppId|ascApiKey|password|privateKey|provisioningProfile|keystore|secret|token/iu.test(
+    JSON.stringify(easConfig),
+  )
+) {
+  failures.push('EAS configuration must not embed credentials or fabricated signing material.');
+}
 
 const rootGuardIndex = metroSource.search(
   /process\.env\.EXPO_NO_METRO_WORKSPACE_ROOT\s*=\s*['"]1['"]/u,
@@ -99,6 +207,7 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `Android RC configuration is aligned with Expo SDK ${appPackage.dependencies.expo}, ` +
-    `and pnpm virtual-store paths are capped at ${maxVirtualStoreLength} characters.`,
+  `Android RC configuration is aligned with Expo SDK ${appPackage.dependencies.expo}; ` +
+    `production identity, deep links, privacy/security plugins, unsigned EAS profiles, and ` +
+    `pnpm virtual-store paths capped at ${maxVirtualStoreLength} characters are verified.`,
 );

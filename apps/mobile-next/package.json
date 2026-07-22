@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
+    "@expo/vector-icons": "^15.0.3",
     "@veyviz/mobile-runtime": "workspace:*",
     "expo": "~54.0.36",
     "expo-application": "~7.0.8",

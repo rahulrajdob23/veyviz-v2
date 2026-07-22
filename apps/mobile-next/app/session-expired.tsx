@@ -1,29 +1,37 @@
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useMobileSession } from '../src/providers/SessionProvider';
 import { purgeMobilePrivateState } from '../src/features/session/sessionPurge';
+import { ActionButton, StateScreen } from '../src/ui';
 
 export default function SessionExpiredScreen() {
   const router = useRouter();
   const { error, signOut } = useMobileSession();
+  const [busy, setBusy] = useState(false);
   const signInAgain = async () => {
-    await purgeMobilePrivateState();
-    await signOut();
-    router.replace('/tenant');
+    setBusy(true);
+    try {
+      await purgeMobilePrivateState();
+      await signOut();
+      router.replace('/tenant');
+    } finally {
+      setBusy(false);
+    }
   };
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Sign in again</Text>
-      <Text style={styles.copy}>
-        {error ?? 'Your session is no longer valid. Private local data will be cleared.'}
-      </Text>
-      <Button title="Sign in" onPress={() => void signInAgain()} />
-    </View>
+    <StateScreen
+      busy={busy}
+      code="AUTH_SESSION_EXPIRED"
+      contextRows={[
+        ['Session', 'Expired'],
+        ['Private local data', 'Cleared before sign-in'],
+      ]}
+      contextTitle="Session protection"
+      message={error ?? 'Your session is no longer valid. Private local data will be cleared.'}
+      primaryAction={
+        <ActionButton label="Sign in again" loading={busy} onPress={() => void signInAgain()} />
+      }
+      title="Session expired"
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { alignItems: 'center', flex: 1, gap: 16, justifyContent: 'center', padding: 24 },
-  title: { fontSize: 24, fontWeight: '700' },
-  copy: { color: '#4b5563', textAlign: 'center' },
-});
