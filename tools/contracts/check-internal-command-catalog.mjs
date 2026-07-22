@@ -5,12 +5,12 @@ import {
   catalogPath,
   collectInternalCommandCatalog,
   renderInternalCommandCatalog,
-  repoRoot
+  repoRoot,
 } from './generate-internal-command-catalog.mjs';
 
 async function main() {
   const catalog = await collectInternalCommandCatalog();
-  const expected = renderInternalCommandCatalog(catalog);
+  const expected = await renderInternalCommandCatalog(catalog);
   const actual = await readFile(catalogPath, 'utf8').catch(() => '');
 
   if (actual !== expected) {

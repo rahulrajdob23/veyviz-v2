@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import { renderInternalCommandCatalog } from './generate-internal-command-catalog.mjs';
 
-test('renderInternalCommandCatalog renders command union and sources', () => {
-  const rendered = renderInternalCommandCatalog({
+test('renderInternalCommandCatalog renders command union and sources', async () => {
+  const rendered = await renderInternalCommandCatalog({
     commands: ['alerts.create', 'topology.cameras.list'],
     sources: [
       {

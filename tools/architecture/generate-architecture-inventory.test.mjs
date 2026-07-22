@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { buildArchitectureInventory, renderMarkdown } from './generate-architecture-inventory.mjs';
+import {
+  buildArchitectureInventory,
+  renderMarkdown,
+  writeArchitectureInventory,
+} from './generate-architecture-inventory.mjs';
 
 test('builds a stable architecture inventory from services, message contracts, and guardrail docs', async () => {
   const repoRoot = await makeFixtureRepo();
@@ -104,6 +108,21 @@ test('builds a stable architecture inventory from services, message contracts, a
   assert.match(markdown, /Runtime behavior unchanged/);
   assert.match(markdown, /External AI and service-client ingest contracts remain stable/);
   assert.match(markdown, /alerts.detail/);
+});
+
+test('preserves generatedAt when inventory content is unchanged', async () => {
+  const repoRoot = await makeFixtureRepo();
+  const outDir = path.join(repoRoot, 'artifacts/architecture/latest');
+  await writeArchitectureInventory(repoRoot, outDir);
+
+  const inventoryPath = path.join(outDir, 'architecture-inventory.json');
+  const first = JSON.parse(await readFile(inventoryPath, 'utf8'));
+  first.generatedAt = '2000-01-01T00:00:00.000Z';
+  await writeFile(inventoryPath, `${JSON.stringify(first, null, 2)}\n`, 'utf8');
+
+  await writeArchitectureInventory(repoRoot, outDir);
+  const second = JSON.parse(await readFile(inventoryPath, 'utf8'));
+  assert.equal(second.generatedAt, '2000-01-01T00:00:00.000Z');
 });
 
 async function makeFixtureRepo() {

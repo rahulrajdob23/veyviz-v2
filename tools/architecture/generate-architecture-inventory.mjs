@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { format, resolveConfig } from 'prettier';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultRepoRoot = path.resolve(__dirname, '..', '..');
@@ -40,11 +41,7 @@ export async function buildArchitectureInventory(repoRoot = defaultRepoRoot, opt
     generatedAt,
     services: await listWorkspaceServices(repoRoot),
     messagePatterns: await scanMessagePatterns(repoRoot, files, sharedCommandConstants),
-    gatewayClientSends: await scanGatewayClientSends(
-      repoRoot,
-      files,
-      sharedCommandConstants,
-    ),
+    gatewayClientSends: await scanGatewayClientSends(repoRoot, files, sharedCommandConstants),
     unsafeEnvFallbacks: await scanUnsafeEnvFallbacks(repoRoot, files),
     sharedMongoDefaults: await scanSharedMongoDefaults(repoRoot, files),
     loosePayloadTypes: await scanLoosePayloadTypes(repoRoot, files),
@@ -199,11 +196,24 @@ export async function writeArchitectureInventory(
   repoRoot = defaultRepoRoot,
   outDir = defaultOutDir,
 ) {
+  const jsonPath = path.join(outDir, 'architecture-inventory.json');
   const inventory = await buildArchitectureInventory(repoRoot);
+  const previousInventory = await readFile(jsonPath, 'utf8')
+    .then((content) => JSON.parse(content))
+    .catch(() => null);
+  if (
+    previousInventory?.generatedAt &&
+    JSON.stringify(withoutGeneratedAt(previousInventory)) ===
+      JSON.stringify(withoutGeneratedAt(inventory))
+  ) {
+    inventory.generatedAt = previousInventory.generatedAt;
+  }
+
   await mkdir(outDir, { recursive: true });
+  const prettierOptions = (await resolveConfig(jsonPath)) ?? {};
   await writeFile(
-    path.join(outDir, 'architecture-inventory.json'),
-    `${JSON.stringify(inventory, null, 2)}\n`,
+    jsonPath,
+    await format(JSON.stringify(inventory), { ...prettierOptions, filepath: jsonPath }),
     'utf8',
   );
   await writeFile(
@@ -213,6 +223,11 @@ export async function writeArchitectureInventory(
   );
 
   return { inventory, outDir };
+}
+
+function withoutGeneratedAt(inventory) {
+  const { generatedAt: _generatedAt, ...content } = inventory;
+  return content;
 }
 
 async function listWorkspaceServices(repoRoot) {

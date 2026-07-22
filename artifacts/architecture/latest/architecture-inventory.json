@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-22T03:48:38.037Z",
+  "generatedAt": "2026-07-22T03:56:24.780Z",
   "services": [
     {
       "id": "alerts",
@@ -262,10 +262,7 @@
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.ingest"
     },
-    {
-      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
-      "command": "alerts.list"
-    },
+    { "file": "services/alerts/src/domains/alerts/alerts.controller.ts", "command": "alerts.list" },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.media_metadata"
@@ -546,42 +543,18 @@
       "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
       "command": "forensics.searches.start"
     },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.allowed_cameras.resolve"
-    },
-    {
-      "file": "services/policy-audit/src/policy-audit.controller.ts",
-      "command": "iam.audit.list"
-    },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.allowed_cameras.resolve" },
+    { "file": "services/policy-audit/src/policy-audit.controller.ts", "command": "iam.audit.list" },
     {
       "file": "services/policy-audit/src/policy-audit.controller.ts",
       "command": "iam.audit.record"
     },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.bindings.delete"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.bindings.list"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.bindings.upsert"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.permissions.delete"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.permissions.list"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.permissions.resolve"
-    },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.bindings.delete" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.bindings.list" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.bindings.upsert" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.permissions.delete" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.permissions.list" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.permissions.resolve" },
     {
       "file": "services/iam/src/iam.controller.ts",
       "command": "iam.permissions.resolve_allowed_in_any_scope"
@@ -590,78 +563,30 @@
       "file": "services/iam/src/iam.controller.ts",
       "command": "iam.permissions.resolve_any_scope"
     },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.permissions.upsert"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.revocations.check"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.revocations.create"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.revocations.list"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.roles.delete"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.roles.list"
-    },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.permissions.upsert" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.revocations.check" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.revocations.create" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.revocations.list" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.roles.delete" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.roles.list" },
     {
       "file": "services/iam/src/iam.controller.ts",
       "command": "iam.roles.migrate-legacy-permissions"
     },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.roles.seed-built-in"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.roles.upsert"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.user-sessions.list"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.user-sessions.logout"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.user-sessions.logout-all"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.user-sessions.logout-own"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.users.delete"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.users.disable"
-    },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.roles.seed-built-in" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.roles.upsert" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.user-sessions.list" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.user-sessions.logout" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.user-sessions.logout-all" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.user-sessions.logout-own" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.delete" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.disable" },
     {
       "file": "services/iam/src/iam.controller.ts",
       "command": "iam.users.discover-tenants-by-email"
     },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.users.display-name.resolve"
-    },
-    {
-      "file": "services/iam/src/iam.controller.ts",
-      "command": "iam.users.list"
-    },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.display-name.resolve" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.list" },
     {
       "file": "services/device-identity/src/domain/device-identity.controller.ts",
       "command": "integration.subscription.active"
@@ -706,18 +631,9 @@
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "live.cameras"
     },
-    {
-      "file": "services/lpr/src/domains/lpr-read.controller.ts",
-      "command": "lpr.lnpr_events"
-    },
-    {
-      "file": "services/lpr/src/domains/lpr-read.controller.ts",
-      "command": "lpr.lnpr_stats"
-    },
-    {
-      "file": "services/lpr/src/domains/lpr-read.controller.ts",
-      "command": "lpr.purposes.list"
-    },
+    { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.lnpr_events" },
+    { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.lnpr_stats" },
+    { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.purposes.list" },
     {
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
       "command": "lpr.purposes.replace"
@@ -738,14 +654,8 @@
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
       "command": "lpr.vehicle_policies.upsert"
     },
-    {
-      "file": "services/lpr/src/domains/lpr-read.controller.ts",
-      "command": "lpr.visit_session"
-    },
-    {
-      "file": "services/lpr/src/domains/lpr-read.controller.ts",
-      "command": "lpr.visit_sessions"
-    },
+    { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.visit_session" },
+    { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.visit_sessions" },
     {
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
       "command": "lpr.visit_sessions.authority_flag"
@@ -762,10 +672,7 @@
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
       "command": "lpr.visit_sessions.visitor_log"
     },
-    {
-      "file": "services/lpr/src/domains/lpr-read.controller.ts",
-      "command": "lpr.visit_summary"
-    },
+    { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.visit_summary" },
     {
       "file": "services/mobile-experience/src/mobile-experience.controller.ts",
       "command": "mobile.v1.alerts.acknowledge"
@@ -1308,26 +1215,14 @@
     }
   ],
   "gatewayClientSends": [
-    {
-      "file": "services/api-gateway/src/api/agents/agents.service.ts",
-      "command": "agents.create"
-    },
-    {
-      "file": "services/api-gateway/src/api/agents/agents.service.ts",
-      "command": "agents.delete"
-    },
-    {
-      "file": "services/api-gateway/src/api/agents/agents.service.ts",
-      "command": "agents.health"
-    },
+    { "file": "services/api-gateway/src/api/agents/agents.service.ts", "command": "agents.create" },
+    { "file": "services/api-gateway/src/api/agents/agents.service.ts", "command": "agents.delete" },
+    { "file": "services/api-gateway/src/api/agents/agents.service.ts", "command": "agents.health" },
     {
       "file": "services/api-gateway/src/api/heartbeats/heartbeats.service.ts",
       "command": "agents.heartbeats.ingest"
     },
-    {
-      "file": "services/api-gateway/src/api/agents/agents.service.ts",
-      "command": "agents.list"
-    },
+    { "file": "services/api-gateway/src/api/agents/agents.service.ts", "command": "agents.list" },
     {
       "file": "services/api-gateway/src/api/topology/ai-rule-criteria.service.ts",
       "command": "ai-rule-criteria.activate"
@@ -1348,18 +1243,9 @@
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
       "command": "alerts.acknowledge"
     },
-    {
-      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
-      "command": "alerts.detail"
-    },
-    {
-      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
-      "command": "alerts.list"
-    },
-    {
-      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
-      "command": "alerts.stats"
-    },
+    { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.detail" },
+    { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.list" },
+    { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.stats" },
     {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
       "command": "alerts.stats"
@@ -1508,18 +1394,9 @@
       "file": "services/api-gateway/src/services/report-settings.service.ts",
       "command": "report-settings.setEmails"
     },
-    {
-      "file": "services/api-gateway/src/api/sites/sites.service.ts",
-      "command": "sites.delete"
-    },
-    {
-      "file": "services/api-gateway/src/api/sites/sites.service.ts",
-      "command": "sites.list"
-    },
-    {
-      "file": "services/api-gateway/src/api/sites/sites.service.ts",
-      "command": "sites.upsert"
-    },
+    { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.delete" },
+    { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.list" },
+    { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.upsert" },
     {
       "file": "services/api-gateway/src/api/topology/topology-sync.service.ts",
       "command": "topology.sync.changes"
@@ -1528,18 +1405,9 @@
       "file": "services/api-gateway/src/api/topology/topology-sync.service.ts",
       "command": "topology.sync.snapshot"
     },
-    {
-      "file": "services/api-gateway/src/api/zones/zones.service.ts",
-      "command": "zones.delete"
-    },
-    {
-      "file": "services/api-gateway/src/api/zones/zones.service.ts",
-      "command": "zones.list"
-    },
-    {
-      "file": "services/api-gateway/src/api/zones/zones.service.ts",
-      "command": "zones.upsert"
-    }
+    { "file": "services/api-gateway/src/api/zones/zones.service.ts", "command": "zones.delete" },
+    { "file": "services/api-gateway/src/api/zones/zones.service.ts", "command": "zones.list" },
+    { "file": "services/api-gateway/src/api/zones/zones.service.ts", "command": "zones.upsert" }
   ],
   "unsafeEnvFallbacks": [],
   "sharedMongoDefaults": [
