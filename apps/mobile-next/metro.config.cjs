@@ -1,18 +1,22 @@
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
+// Gradle passes Expo Router's physical pnpm entry relative to this app. Keep
+// Metro on the same root so the relative entry cannot escape the workspace.
+process.env.EXPO_NO_METRO_WORKSPACE_ROOT = '1';
+
 const projectRoot = __dirname;
 const workspaceRoot = path.resolve(projectRoot, '../..');
 const config = getDefaultConfig(projectRoot);
 
-// Resolve workspace packages from their package entrypoints, including the
-// local mobile-runtime boundary. Do not add route-local aliases to old app
-// implementation paths.
 config.watchFolders = [workspaceRoot];
-config.resolver.nodeModulesPaths = [
-  path.resolve(projectRoot, 'node_modules'),
-  path.resolve(workspaceRoot, 'node_modules'),
-];
-config.resolver.disableHierarchicalLookup = true;
+config.resolver = {
+  ...config.resolver,
+  unstable_enableSymlinks: true,
+  nodeModulesPaths: [
+    path.resolve(projectRoot, 'node_modules'),
+    path.resolve(workspaceRoot, 'node_modules'),
+  ],
+};
 
 module.exports = config;
