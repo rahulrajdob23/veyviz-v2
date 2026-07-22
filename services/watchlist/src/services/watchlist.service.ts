@@ -87,8 +87,8 @@ export class WatchlistService {
   }
 
   async listAlertMatchIds(tenantId: string, limit = 500) {
-    const matches = await this.store.listMatches(tenantId, limit);
-    return { alertIds: matches.map((match) => match.alertId ?? match.id).filter(Boolean) };
+    const alertIds = await this.store.listProjectedAlertIds(tenantId, limit);
+    return { alertIds };
   }
   async ingestAlertMatch(
     tenantId: string,
@@ -97,28 +97,42 @@ export class WatchlistService {
       watchlistPersonId: string;
       cameraResourceId: string;
       occurredAt: string;
-      similarity: number;
+      matchScore: number | null;
+      thresholdApplied: number | null;
+      thresholdSource: 'person' | 'global' | 'vendor' | 'unknown';
+      decision: 'matched' | 'below_threshold' | 'indeterminate';
+      profileRevision?: number;
+      matcherVersion?: string;
       evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
     },
   ) {
     const projectionStatus = await this.store.ingestAlertMatch(tenantId, params);
-    if (projectionStatus === 'target_unavailable') {
-      return {
-        accepted: false as const,
-        reasonCode: 'watchlist_projection_target_unavailable' as const,
-      };
-    }
-    if (projectionStatus === 'below_threshold' || projectionStatus === 'indeterminate') {
+    if (
+      projectionStatus === 'target_unavailable' ||
+      projectionStatus === 'projection_in_progress'
+    ) {
       return {
         accepted: false as const,
         reasonCode:
-          projectionStatus === 'below_threshold'
-            ? ('watchlist_similarity_below_threshold' as const)
-            : ('watchlist_historical_threshold_unavailable' as const),
+          projectionStatus === 'projection_in_progress'
+            ? ('watchlist_projection_in_progress' as const)
+            : ('watchlist_projection_target_unavailable' as const),
+      };
+    }
+    if (projectionStatus === 'below_threshold') {
+      return {
+        accepted: true as const,
         projectionStatus,
         sourceAlertId: params.alertId,
       };
     }
+    if (projectionStatus === 'indeterminate')
+      return {
+        accepted: false as const,
+        reasonCode: 'watchlist_historical_threshold_unavailable' as const,
+        projectionStatus,
+        sourceAlertId: params.alertId,
+      };
     return { accepted: true as const, projectionStatus, sourceAlertId: params.alertId };
   }
 

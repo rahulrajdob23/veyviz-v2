@@ -155,6 +155,7 @@ const INVENTORY_COPY = {
       noZonesForAgent: 'No zones registered for this agent yet.',
       loading: 'Loading cameras...',
       unavailable: 'Camera inventory unavailable:',
+      accessDenied: 'Your account does not have access to camera inventory.',
       empty: 'No cameras are registered for this tenant.',
       registerZones: 'Register zones',
       registerSiteHint: 'Register a site to attach cameras.',
@@ -168,6 +169,9 @@ const INVENTORY_COPY = {
       aiHdOfflineHint: 'AI HD policy will apply when the camera reconnects',
       applying: 'Applying...',
       updateFailed: 'Failed to update AI HD',
+      aiHdUpdated: 'AI HD policy updated',
+      aiHdConfirmed:
+        'Saved and confirmed by owner readback. Downstream publication status is not available here.',
       lnprLabel: 'LNPR monitor',
       lnprHint: 'Controls whether this camera is offered in the LNPR monitor and LNPR analytics.',
       lnprBadge: 'LNPR',
@@ -367,6 +371,8 @@ const INVENTORY_COPY = {
       unassigned: 'غير مخصّص',
       noZonesForAgent: 'لا توجد مناطق مسجلة لهذا الوكيل بعد.',
       loading: 'Loading cameras...',
+      accessDenied:
+        '\u0644\u0627 \u064a\u0645\u0644\u0643 \u062d\u0633\u0627\u0628\u0643 \u0635\u0644\u0627\u062d\u064a\u0629 \u0627\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u0645\u062e\u0632\u0648\u0646 \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627\u062a.',
       unavailable: 'Camera inventory unavailable:',
       empty: 'No cameras are registered for this tenant.',
       registerZones: 'تسجيل المناطق',
@@ -380,6 +386,9 @@ const INVENTORY_COPY = {
       aiHdToggleHint: 'تبديل AI HD',
       aiHdOfflineHint: 'سيتم تطبيق سياسة AI HD عند إعادة اتصال الكاميرا',
       applying: 'جارٍ التطبيق...',
+      aiHdUpdated:
+        '\u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0633\u064a\u0627\u0633\u0629 AI HD',
+      aiHdConfirmed: 'تم الحفظ والتأكيد من قراءة خدمة المالك. حالة النشر اللاحق غير متاحة هنا.',
       updateFailed: 'فشل تحديث AI HD',
       linkedRtsp: 'RTSP مرتبط',
       noRtsp: 'لا يوجد RTSP',

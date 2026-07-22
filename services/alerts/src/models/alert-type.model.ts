@@ -65,7 +65,11 @@ export class AlertTypeEntity {
   enabled?: boolean;
 
   @Prop({ type: Object })
-  notifications?: { whatsapp?: string[]; email?: string[] };
+  notifications?: {
+    whatsapp?: string[];
+    email?: string[];
+    notifyOnSeverities?: Array<'low' | 'medium' | 'high' | 'critical'>;
+  };
 
   @Prop({ index: true })
   policyOwner?: string;

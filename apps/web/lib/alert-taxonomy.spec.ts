@@ -9,6 +9,7 @@ import {
   humanizeAlertTypeKey,
   isAlertTypeInTaxonomy,
   mergeAlertTaxonomyWithDefaultEntries,
+  normalizeNotificationSeverities,
   resolveConfiguredAlertCategory,
   resolveAlertCategory,
   resolveAlertTypeDisplayLabel,
@@ -17,6 +18,13 @@ import {
 
 describe('alert taxonomy helpers', () => {
   const translate = (key: string) => `translated:${key}`;
+
+  it('normalizes only explicit owner-supported notification severities', () => {
+    expect(
+      normalizeNotificationSeverities(['critical', 'high', 'critical', 'unknown', ' HIGH ']),
+    ).toEqual(['critical', 'high']);
+    expect(normalizeNotificationSeverities(undefined)).toEqual([]);
+  });
 
   it('uses the translated built-in label when the saved label is unchanged', () => {
     const taxonomyByKey = buildAlertTaxonomyMap([

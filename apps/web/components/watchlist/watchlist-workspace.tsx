@@ -101,7 +101,7 @@ function matchCountLabel(count: number) {
   return `${count} match${count === 1 ? '' : 'es'}`;
 }
 
-function formatConfidence(value?: number) {
+function formatConfidence(value?: number | null) {
   if (typeof value !== 'number') {
     return 'Unscored';
   }
@@ -414,7 +414,9 @@ export default function WatchlistWorkspace() {
   const compactContextSurface = useCompactContextSurface();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const [selectedPersonId, setSelectedPersonId] = React.useState<string | null>(null);
-  const { people, matches, summary, loading, error, refetch } = useWatchlist({ personId: selectedPersonId });
+  const { people, matches, summary, loading, error, refetch } = useWatchlist({
+    personId: selectedPersonId,
+  });
   const watchlistReadable = hasAccess(access, WATCHLIST_READ_ACCESS);
   const canManageWatchlist =
     menuConfig.forensicsFeatures.watchlistManagement &&
@@ -1196,10 +1198,12 @@ export default function WatchlistWorkspace() {
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label>{/* i18n-check-ignore */}Severity thresholds (optional override)</Label>
+                <Label>{t('policy.severityThresholds')}</Label>
                 <div className="grid grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <Label htmlFor="watchlist-policy-threshold-low" className="text-xs">{/* i18n-check-ignore */}Low</Label>
+                    <Label htmlFor="watchlist-policy-threshold-low" className="text-xs">
+                      {t('policy.severityLow')}
+                    </Label>
                     <Input
                       id="watchlist-policy-threshold-low"
                       type="number"
@@ -1213,7 +1217,9 @@ export default function WatchlistWorkspace() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="watchlist-policy-threshold-medium" className="text-xs">{/* i18n-check-ignore */}Medium</Label>
+                    <Label htmlFor="watchlist-policy-threshold-medium" className="text-xs">
+                      {t('policy.severityMedium')}
+                    </Label>
                     <Input
                       id="watchlist-policy-threshold-medium"
                       type="number"
@@ -1227,7 +1233,9 @@ export default function WatchlistWorkspace() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="watchlist-policy-threshold-high" className="text-xs">{/* i18n-check-ignore */}High</Label>
+                    <Label htmlFor="watchlist-policy-threshold-high" className="text-xs">
+                      {t('policy.severityHigh')}
+                    </Label>
                     <Input
                       id="watchlist-policy-threshold-high"
                       type="number"

@@ -95,14 +95,17 @@ describe('Alert idempotency key', () => {
     expect(outbox.ensureEnqueued).toHaveBeenLastCalledWith(
       expect.objectContaining({
         tenantId: 'tenant-a',
-        eventType: 'alerts.watchlist.match.requested.v1',
+        eventType: 'alerts.watchlist.match.requested.v2',
         aggregateId: 'alert-existing-1',
         payload: {
           alertId: 'alert-existing-1',
           watchlistPersonId: 'person-1',
           cameraResourceId: 'camera-resource-1',
           occurredAt: '2026-07-20T00:00:00.000Z',
-          similarity: 0.88,
+          matchScore: 0.88,
+          thresholdApplied: null,
+          thresholdSource: 'unknown',
+          decision: 'indeterminate',
           evidenceState: 'still',
         },
       }),
@@ -145,6 +148,48 @@ describe('Alert idempotency key', () => {
     expect(storage.signObject).toHaveBeenCalledWith(
       'alerts-bucket',
       'tenants/tenant-a/alerts/alert-1.jpg',
+    );
+  });
+
+  it('persists a missing watchlist score as null and indeterminate', async () => {
+    const outbox = {
+      ensureEnqueued: jest.fn().mockResolvedValue({ created: true }),
+    };
+    const service = new AppService(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      outbox as any,
+    );
+
+    await (service as any).ensureAlertWorkflowEvents({
+      id: 'alert-without-score',
+      tenantId: 'tenant-a',
+      cameraId: 'camera-resource-1',
+      ts: Date.parse('2026-07-20T00:00:00.000Z'),
+      type: 'watchlist_match',
+      severity: 'high',
+      category: 'suspicious',
+      watchlistPersonId: 'person-1',
+      payload: {},
+    });
+
+    expect(outbox.ensureEnqueued).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        eventType: 'alerts.watchlist.match.requested.v2',
+        payload: expect.objectContaining({
+          alertId: 'alert-without-score',
+          matchScore: null,
+          thresholdApplied: null,
+          thresholdSource: 'unknown',
+          decision: 'indeterminate',
+        }),
+      }),
     );
   });
 

@@ -1,38 +1,94 @@
+export type CustomerDeliveryState =
+  | 'test_only'
+  | 'queued'
+  | 'sending'
+  | 'submitted'
+  | 'delivered'
+  | 'read'
+  | 'retrying'
+  | 'failed'
+  | 'unknown';
+
 export type CustomerDeliveryTruth = {
-  state?:
-    | 'queued'
-    | 'retrying'
-    | 'test_mode'
-    | 'submitted'
-    | 'accepted'
-    | 'delivered'
-    | 'read'
-    | 'failed'
-    | 'indeterminate';
+  state?: string;
+  status?: string;
   dryRun?: boolean;
+  providerMessageId?: string;
+  callbackEvidence?: {
+    authenticatedCallback?: boolean;
+    state?: string;
+  };
 };
 
-export function formatCustomerDeliveryTruth(delivery: CustomerDeliveryTruth) {
-  if (delivery.dryRun || delivery.state === 'test_mode') {
-    return 'Test mode — no message was sent';
+export function customerDeliveryState(delivery: CustomerDeliveryTruth): CustomerDeliveryState {
+  if (
+    delivery.dryRun ||
+    delivery.state === 'test_mode' ||
+    delivery.state === 'test_only' ||
+    delivery.providerMessageId?.startsWith('aisensy-dry-run:')
+  ) {
+    return 'test_only';
   }
-  switch (delivery.state) {
+  const state = delivery.state?.trim().toLowerCase();
+  const status = delivery.status?.trim().toLowerCase();
+  const callbackState = delivery.callbackEvidence?.state?.trim().toLowerCase();
+  if (
+    state === 'read' &&
+    callbackState === 'read' &&
+    delivery.callbackEvidence?.authenticatedCallback === true
+  ) {
+    return 'read';
+  }
+  if (
+    state === 'delivered' &&
+    callbackState === 'delivered' &&
+    delivery.callbackEvidence?.authenticatedCallback === true
+  ) {
+    return 'delivered';
+  }
+  if (state === 'queued' || status === 'queued') return 'queued';
+  if (state === 'sending' || status === 'sending') return 'sending';
+  if (state === 'retrying' || status === 'retry_scheduled') return 'retrying';
+  if (state === 'failed' || status === 'failed' || status === 'retry_dead') return 'failed';
+  if (state === 'submitted' || state === 'accepted' || status === 'sent') return 'submitted';
+  return 'unknown';
+}
+
+export function formatCustomerDeliveryTruth(delivery: CustomerDeliveryTruth) {
+  switch (customerDeliveryState(delivery)) {
+    case 'test_only':
+      return 'Test mode — no message was sent';
     case 'queued':
-      return 'Queued for sending';
-    case 'retrying':
-      return 'Retry scheduled';
+      return 'Waiting to send';
+    case 'sending':
+      return 'Sending';
     case 'submitted':
-      return 'Submitted — not yet delivered';
-    case 'accepted':
-      return 'Accepted for sending — delivery not confirmed';
+      return 'Submitted to messaging service';
     case 'delivered':
       return 'Delivered';
     case 'read':
       return 'Read';
+    case 'retrying':
+      return 'Will retry';
     case 'failed':
-      return 'Delivery failed';
-    case 'indeterminate':
-    default:
+      return 'Could not be sent';
+    case 'unknown':
       return 'Delivery status unavailable';
   }
+}
+
+export function customerRecipientLabel(delivery: {
+  channel?: string;
+  recipient?: { label?: string; maskedDestination?: string };
+  recipientMasked?: string;
+}) {
+  const channel =
+    delivery.channel === 'whatsapp'
+      ? 'WhatsApp'
+      : delivery.channel === 'email'
+        ? 'Email'
+        : 'Message';
+  const label = delivery.recipient?.label?.trim();
+  const destination = delivery.recipient?.maskedDestination ?? delivery.recipientMasked;
+  return [channel, label || destination || 'Recipient'].join(' — ');
 }

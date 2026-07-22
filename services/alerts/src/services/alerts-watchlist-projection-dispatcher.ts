@@ -4,10 +4,16 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { AlertsOutboxStore } from '../workflow/alerts-outbox.store';
+import {
+  AlertsOutboxStore,
+  type ClaimedAlertCreatedWorkflowEvent,
+} from '../workflow/alerts-outbox.store';
 import {
   ALERT_WATCHLIST_MATCH_REQUESTED_V1,
+  ALERT_WATCHLIST_MATCH_REQUESTED_V2,
   AlertWatchlistMatchRequestedV1Schema,
+  AlertWatchlistMatchRequestedV2Schema,
+  resolveAlertWatchlistMatchDecision,
 } from '../workflow/watchlist-match-projection.event';
 import { WatchlistEventsService } from './watchlist-events.service';
 
@@ -47,20 +53,40 @@ export class AlertsWatchlistProjectionDispatcher
       publishedCount = 0,
       failedCount = 0;
     try {
-      await this.outbox.recoverStaleClaimsByEventType(
+      const rows: ClaimedAlertCreatedWorkflowEvent[] = [];
+      for (const eventType of [
+        ALERT_WATCHLIST_MATCH_REQUESTED_V2,
         ALERT_WATCHLIST_MATCH_REQUESTED_V1,
-        now,
-        this.claimLeaseMs(),
-      );
-      const rows = await this.outbox.claimDueByEventType(
-        ALERT_WATCHLIST_MATCH_REQUESTED_V1,
-        this.batchSize(),
-        now,
-      );
+      ] as const) {
+        await this.outbox.recoverStaleClaimsByEventType(
+          eventType,
+          now,
+          this.claimLeaseMs(),
+        );
+        rows.push(
+          ...(await this.outbox.claimDueByEventType(
+            eventType,
+            this.batchSize(),
+            now,
+          )),
+        );
+      }
       claimedCount = rows.length;
       for (const row of rows) {
         try {
-          const event = AlertWatchlistMatchRequestedV1Schema.parse(row.payload);
+          const event =
+            row.eventType === ALERT_WATCHLIST_MATCH_REQUESTED_V2
+              ? AlertWatchlistMatchRequestedV2Schema.parse(row.payload)
+              : (() => {
+                  const legacy = AlertWatchlistMatchRequestedV1Schema.parse(
+                    row.payload,
+                  );
+                  return resolveAlertWatchlistMatchDecision({
+                    ...legacy,
+                    matchScore: legacy.similarity,
+                    eventThresholdSource: 'unknown',
+                  });
+                })();
           await this.watchlist.ingestAlertMatch(row.tenantId, event);
           const result = await this.outbox.markPublished(row, now);
           if (Number(result.modifiedCount ?? 0) !== 1)

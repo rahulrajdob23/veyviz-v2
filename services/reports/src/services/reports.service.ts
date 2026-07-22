@@ -2671,6 +2671,7 @@ export class ReportsService {
               sourceDomain: 'reports',
               sourceId,
               recipient,
+              recipientLabel: 'Report email recipient',
               channel: 'email',
               provider: 'smtp',
               idempotencyKey: buildDeliveryIdempotencyKey({
@@ -2802,6 +2803,7 @@ export class ReportsService {
               sourceDomain: 'reports',
               sourceId,
               recipient,
+              recipientLabel: 'Report email recipient',
               channel: 'email',
               provider: 'smtp',
               idempotencyKey: buildDeliveryIdempotencyKey({

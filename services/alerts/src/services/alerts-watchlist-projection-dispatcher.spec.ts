@@ -5,7 +5,7 @@ describe('AlertsWatchlistProjectionDispatcher', () => {
   const row = {
     _id: 'row-1',
     tenantId: 'tenant-a',
-    eventType: 'alerts.watchlist.match.requested.v1',
+    eventType: 'alerts.watchlist.match.requested.v2',
     aggregateId: 'alert-1',
     attemptCount: 1,
     maxAttempts: 8,
@@ -15,14 +15,21 @@ describe('AlertsWatchlistProjectionDispatcher', () => {
       watchlistPersonId: 'person-1',
       cameraResourceId: 'camera-1',
       occurredAt: now.toISOString(),
-      similarity: 0.8,
+      matchScore: 0.8,
+      thresholdApplied: 0.6,
+      thresholdSource: 'person',
+      decision: 'matched',
+      profileRevision: 4,
       evidenceState: 'still',
     },
   };
   function outbox() {
     return {
       recoverStaleClaimsByEventType: jest.fn(),
-      claimDueByEventType: jest.fn().mockResolvedValue([row]),
+      claimDueByEventType: jest
+        .fn()
+        .mockResolvedValueOnce([row])
+        .mockResolvedValueOnce([]),
       markPublished: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
       markFailed: jest.fn(),
     };
@@ -31,13 +38,11 @@ describe('AlertsWatchlistProjectionDispatcher', () => {
   it('publishes only after a valid idempotent downstream acknowledgement', async () => {
     const store = outbox();
     const watchlist = {
-      ingestAlertMatch: jest
-        .fn()
-        .mockResolvedValue({
-          accepted: true,
-          sourceAlertId: 'alert-1',
-          projectionStatus: 'already_projected',
-        }),
+      ingestAlertMatch: jest.fn().mockResolvedValue({
+        accepted: true,
+        sourceAlertId: 'alert-1',
+        projectionStatus: 'already_projected',
+      }),
     };
     const dispatcher = new AlertsWatchlistProjectionDispatcher(
       store as never,

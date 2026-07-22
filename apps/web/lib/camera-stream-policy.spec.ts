@@ -26,7 +26,14 @@ describe('camera stream policy readback', () => {
   it('PATCHes the canonical camera then accepts matching owner readback', async () => {
     const fetcher = jest
       .fn()
-      .mockResolvedValueOnce({ ok: true, status: 200 })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          cameraRecordId: 'tenant-site-agent-cam-01',
+          aiHdEnabled: true,
+        }),
+      })
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
@@ -54,7 +61,14 @@ describe('camera stream policy readback', () => {
     [
       'readback denial',
       [
-        { ok: true, status: 200 },
+        {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            cameraRecordId: 'tenant-site-agent-cam-01',
+            aiHdEnabled: true,
+          }),
+        },
         { ok: false, status: 403 },
       ],
       'Stream policy readback failed (403)',
@@ -62,7 +76,14 @@ describe('camera stream policy readback', () => {
     [
       'readback mismatch',
       [
-        { ok: true, status: 200 },
+        {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            cameraRecordId: 'tenant-site-agent-cam-01',
+            aiHdEnabled: true,
+          }),
+        },
         {
           ok: true,
           status: 200,
@@ -90,8 +111,8 @@ describe('camera inventory presentation', () => {
   it.each([
     [{ loading: true, error: null, count: 0 }, 'loading'],
     [{ loading: false, error: null, count: 0 }, 'empty'],
-    [{ loading: false, error: 'Request failed with status 403', count: 4 }, 'denied_or_failed'],
-    [{ loading: false, error: 'Request failed with status 503', count: 0 }, 'denied_or_failed'],
+    [{ loading: false, error: 'Request failed with status 403', count: 4 }, 'denied'],
+    [{ loading: false, error: 'Request failed with status 503', count: 0 }, 'unavailable'],
     [
       {
         loading: false,

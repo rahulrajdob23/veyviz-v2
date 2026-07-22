@@ -111,13 +111,13 @@ test('dry-run cannot claim provider lifecycle success', () => {
       eventId: 'e',
       tenantId: 't1',
       deliveryId: 'd1',
-      state: 'test_mode',
+      state: 'test_only',
       occurredAt: at,
       dryRun: true,
     }).state,
-    'test_mode',
+    'test_only',
   );
-  for (const state of ['submitted', 'accepted', 'delivered', 'read'])
+  for (const state of ['submitted', 'delivered', 'read'])
     assert.throws(() =>
       DeliveryProviderLifecycleEventSchema.parse({
         eventId: 'e',
@@ -135,7 +135,7 @@ test('dry-run cannot claim provider lifecycle success', () => {
       deliveryId: 'd1',
       channel: 'email',
       recipient,
-      state: 'test_mode',
+      state: 'test_only',
       dryRun: true,
       providerMessageId: 'fake',
     }),

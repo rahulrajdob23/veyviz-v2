@@ -22,6 +22,7 @@ export const AlertTypeNotificationsSchema = z
   .object({
     whatsapp: z.array(z.string()).optional(),
     email: z.array(z.string().email()).optional(),
+    notifyOnSeverities: z.array(SeveritySchema).max(4).optional(),
   })
   .partial()
   .optional();

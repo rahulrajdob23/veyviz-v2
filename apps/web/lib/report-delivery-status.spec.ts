@@ -1,10 +1,24 @@
 import {
+  formatReportJobState,
   pollDashboardReportDelivery,
   requestDashboardReport,
   resolveReportDeliveryVerdict,
 } from './report-delivery-status';
 
 describe('resolveReportDeliveryVerdict', () => {
+  describe('customer report lifecycle wording', () => {
+    it('covers generation, submission, delivery, retry, failure, and test-only truth', () => {
+      expect(formatReportJobState('generating')).toBe('Generating report');
+      expect(formatReportJobState('generated')).toBe('Report generated');
+      expect(formatReportJobState('submitting')).toBe('Sending report');
+      expect(formatReportJobState('submitted')).toBe('Submitted to messaging service');
+      expect(formatReportJobState('delivered')).toBe('Delivered');
+      expect(formatReportJobState('retrying')).toBe('Will retry');
+      expect(formatReportJobState('failed')).toBe('Could not be sent');
+      expect(formatReportJobState('test_only')).toBe('Test mode — no message was sent');
+    });
+  });
+
   it('keeps missing, queued, and sending deliveries pending', () => {
     expect(resolveReportDeliveryVerdict([])).toBe('pending');
     expect(resolveReportDeliveryVerdict([{ status: 'queued' }])).toBe('pending');
@@ -71,7 +85,7 @@ describe('dashboard Send Report lifecycle', () => {
     expect(onQueued).toHaveBeenCalledWith('report-123');
   });
 
-  it('exposes retrying before truthful submission', async () => {
+  it('notifies submission once and continues to authenticated delivery', async () => {
     const fetcher = jest
       .fn()
       .mockResolvedValueOnce({
@@ -83,6 +97,18 @@ describe('dashboard Send Report lifecycle', () => {
         ok: true,
         status: 200,
         json: async () => ({ data: [{ state: 'submitted' }] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [
+            {
+              state: 'delivered',
+              callbackEvidence: { authenticatedCallback: true, state: 'delivered' },
+            },
+          ],
+        }),
       });
     const wait = jest.fn().mockResolvedValue(undefined);
     const onRetrying = jest.fn();
@@ -100,13 +126,14 @@ describe('dashboard Send Report lifecycle', () => {
         onSubmitted,
         onDelivered,
       }),
-    ).resolves.toBe('submitted');
+    ).resolves.toBe('delivered');
 
     expect(wait).toHaveBeenNthCalledWith(1, 1_000, controller.signal);
     expect(wait).toHaveBeenNthCalledWith(2, 2_000, controller.signal);
+    expect(wait).toHaveBeenNthCalledWith(3, 2_000, controller.signal);
     expect(onRetrying).toHaveBeenCalledTimes(1);
     expect(onSubmitted).toHaveBeenCalledTimes(1);
-    expect(onDelivered).not.toHaveBeenCalled();
+    expect(onDelivered).toHaveBeenCalledTimes(1);
   });
 
   it('reports test mode without claiming a message was sent', async () => {
@@ -177,7 +204,7 @@ describe('dashboard Send Report lifecycle', () => {
     expect(onDelivered).not.toHaveBeenCalled();
   });
 
-  it('keeps a pending job tracked and treats legacy sent as submitted', async () => {
+  it('notifies legacy submission once and continues to terminal failure', async () => {
     const fetcher = jest
       .fn()
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ data: [] }) })
@@ -190,8 +217,15 @@ describe('dashboard Send Report lifecycle', () => {
         ok: true,
         status: 200,
         json: async () => ({ data: [{ status: 'sent' }] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: [{ status: 'retry_dead' }] }),
       });
     const wait = jest.fn().mockResolvedValue(undefined);
+    const onSubmitted = jest.fn();
+    const onFailed = jest.fn();
 
     await expect(
       pollDashboardReportDelivery('report-pending', {
@@ -199,9 +233,12 @@ describe('dashboard Send Report lifecycle', () => {
         signal: new AbortController().signal,
         delaysMs: [10, 20],
         wait,
+        onSubmitted,
+        onFailed,
       }),
-    ).resolves.toBe('submitted');
-    expect(wait.mock.calls.map(([delay]) => delay)).toEqual([10, 20, 20]);
+    ).resolves.toBe('failed');
+    expect(onSubmitted).toHaveBeenCalledTimes(1);
+    expect(onFailed).toHaveBeenCalledTimes(1);
   });
 
   it('stops an indefinitely pending tracker only after explicit abort', async () => {

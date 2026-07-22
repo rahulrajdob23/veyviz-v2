@@ -777,6 +777,81 @@ describe('Reports DeliveryOutboxService durable worker', () => {
     expect(result[0].failureReason).not.toContain('+15550001111');
   });
 
+  it('does not downgrade read when a delivered callback arrives out of order', async () => {
+    const { jobModel, service } = createHarness();
+    const readAt = new Date('2026-07-04T09:05:00.000Z');
+    jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(null));
+    jobModel.findOne.mockReturnValueOnce(
+      execResult(
+        claimedJob({
+          status: 'sent',
+          providerMessageId: 'provider-1',
+          deliveryState: 'read',
+          providerCallbackState: 'read',
+          providerCallbackAuthenticated: true,
+          providerCallbackKeyId: 'key-1',
+          providerReadAt: readAt,
+          providerDeliveredAt: readAt,
+        }),
+      ),
+    );
+
+    const proof = await service.recordAuthenticatedProviderCallback({
+      tenantId: 'tenant-a',
+      providerMessageId: 'provider-1',
+      state: 'delivered',
+      occurredAt: new Date('2026-07-04T09:00:00.000Z'),
+      callbackKeyId: 'key-1',
+    });
+
+    expect(proof.state).toBe('read');
+    expect(jobModel.findOneAndUpdate.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ providerCallbackState: { $ne: 'read' } }),
+    );
+  });
+
+  it.each(['delivered', 'read'] as const)(
+    'does not move %s callback evidence backwards',
+    async (state) => {
+      const { jobModel, service } = createHarness();
+      const currentAt = new Date('2026-07-04T09:10:00.000Z');
+      jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(null));
+      jobModel.findOne.mockReturnValueOnce(
+        execResult(
+          claimedJob({
+            status: 'sent',
+            providerMessageId: 'provider-1',
+            deliveryState: state,
+            providerCallbackState: state,
+            providerCallbackAuthenticated: true,
+            providerCallbackKeyId: 'key-1',
+            providerDeliveredAt: currentAt,
+            ...(state === 'read' ? { providerReadAt: currentAt } : {}),
+          }),
+        ),
+      );
+
+      const proof = await service.recordAuthenticatedProviderCallback({
+        tenantId: 'tenant-a',
+        providerMessageId: 'provider-1',
+        state,
+        occurredAt: new Date('2026-07-04T09:00:00.000Z'),
+        callbackKeyId: 'key-1',
+      });
+
+      expect(proof.state).toBe(state);
+      expect(proof.deliveredAt).toEqual(currentAt);
+      if (state === 'read') expect(proof.readAt).toEqual(currentAt);
+      expect(jobModel.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          providerMessageId: 'provider-1',
+          providerCallbackAuthenticated: true,
+        }),
+      );
+    },
+  );
+
   it('throws when resend payload was already pruned', async () => {
     const { service } = createHarness();
     const adapter = {

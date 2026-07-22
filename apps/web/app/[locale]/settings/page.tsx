@@ -39,10 +39,13 @@ import { PwaInstallEntry } from '@/components/pwa/pwa-install-entry';
 import { useAgents, useInventoryCameras, useSites, useWatchlist } from '@/hooks/use-mock-data';
 import {
   ALERT_CATEGORIES,
+  ALERT_SEVERITIES,
   countAlertCategories,
   mergeAlertTaxonomyWithDefaultEntries,
+  normalizeNotificationSeverities,
   resolveConfiguredAlertCategory,
   type AlertCategory,
+  type AlertSeverity,
 } from '@/lib/alert-taxonomy';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
@@ -1199,16 +1202,14 @@ function AlertTypesManager({
       notifications: {
         whatsapp: Array.from(new Set(nextWa)),
         email: Array.from(new Set(nextEmail)),
+        notifyOnSeverities: normalizeNotificationSeverities(row.notifications?.notifyOnSeverities),
       },
     };
   };
 
   const validateRow = (row: AlertTypeRow) => {
     const sanitized = sanitizeNotifications(row);
-    const parsed = alertTypeFormSchema.safeParse({
-      ...sanitized,
-      thresholds: sanitized.thresholds ?? { low: 0, medium: 50, high: 80 },
-    });
+    const parsed = alertTypeFormSchema.safeParse(sanitized);
     if (!parsed.success) {
       toast({
         title: t('manager.validationFailedTitle'),
@@ -1390,8 +1391,6 @@ function AlertTypesManager({
     visibleRows.find((r) => r.category === activeCategory) ??
     null;
 
-  const thresholdsFor = (row: AlertTypeRow) => row.thresholds ?? { low: 0, medium: 50, high: 80 };
-
   return (
     <section className="border-border/70 bg-card dark:bg-card/60 rounded-xl border p-6 shadow-sm">
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -1465,7 +1464,7 @@ function AlertTypesManager({
               .map((row) => {
                 const key = rowKey(row);
                 const isSelected = key === selectedId;
-                const thresholds = thresholdsFor(row);
+                const thresholds = row.thresholds;
                 const localizedLabel = localizeAlertTypeLabel(row, tAlertType);
                 const canDeleteRow = isCustomAlertType(row);
                 return (
@@ -1515,15 +1514,16 @@ function AlertTypesManager({
                         ) : null}
                       </div>
                     </div>
-                    <div className="text-muted-foreground text-xs">{row.key}</div>
                     <div className="mt-1 flex items-center gap-2 text-xs">
                       <Badge variant="secondary" className="uppercase">
                         {tDashboard(categoryLabelKey(row.category))}
                       </Badge>
                     </div>
                     <div className="text-muted-foreground mt-2 text-xs">
-                      {t('manager.thresholdsLabel')} {thresholds.low}/{thresholds.medium}/
-                      {thresholds.high}
+                      {t('manager.thresholdsLabel')}{' '}
+                      {thresholds
+                        ? `${thresholds.low}/${thresholds.medium}/${thresholds.high}`
+                        : t('manager.thresholdsNotConfigured')}
                     </div>
                     <div className="text-muted-foreground mt-1 text-xs">
                       {t('manager.scopeLabel')} {summarizeAlertScope(row.scope, t)}
@@ -1632,11 +1632,16 @@ function AlertTypeEditor({
 }) {
   const t = useTranslations('settings.alertTypes.editor');
   const tDashboard = useTranslations('dashboard');
-  const thresholds = row.thresholds ?? { low: 0, medium: 50, high: 80 };
-  const notificationSelection = row.notifications ?? { whatsapp: [], email: [] };
+  const thresholds = row.thresholds;
+  const notificationSelection = row.notifications ?? {
+    whatsapp: [],
+    email: [],
+    notifyOnSeverities: [],
+  };
   const normalizedNotificationSelection = {
     whatsapp: toStringArray(notificationSelection.whatsapp),
     email: toStringArray(notificationSelection.email),
+    notifyOnSeverities: normalizeNotificationSeverities(notificationSelection.notifyOnSeverities),
   };
 
   const toggleRecipient = (id: string, channel: 'whatsapp' | 'email') => {
@@ -1653,22 +1658,30 @@ function AlertTypeEditor({
     });
   };
 
+  const toggleNotificationSeverity = (severity: AlertSeverity) => {
+    const current = normalizedNotificationSelection.notifyOnSeverities;
+    const notifyOnSeverities = current.includes(severity)
+      ? current.filter((value) => value !== severity)
+      : [...current, severity];
+    onChange({
+      notifications: {
+        ...normalizedNotificationSelection,
+        notifyOnSeverities,
+      },
+    });
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-lg font-semibold">{translatedLabel}</h3>
-          <p className="text-muted-foreground text-xs">{row.key}</p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <Label>{t('label')}</Label>
           <Input value={row.label} onChange={(e) => onChange({ label: e.target.value })} />
-        </div>
-        <div className="space-y-2">
-          <Label>{t('key')}</Label>
-          <Input value={row.key} onChange={(e) => onChange({ key: e.target.value })} />
         </div>
         <div className="space-y-2">
           <Label>{t('defaultSeverity')}</Label>
@@ -1729,40 +1742,69 @@ function AlertTypeEditor({
 
       <div className="space-y-2">
         <Label>{t('thresholdsTitle')}</Label>
-        <div className="grid grid-cols-3 gap-2">
-          <Input
-            type="number"
-            min={0}
-            max={100}
-            value={thresholds.low}
-            onChange={(e) =>
-              onChange({ thresholds: { ...thresholds, low: Number(e.target.value) } })
-            }
-          />
-          <Input
-            type="number"
-            min={0}
-            max={100}
-            value={thresholds.medium}
-            onChange={(e) =>
-              onChange({ thresholds: { ...thresholds, medium: Number(e.target.value) } })
-            }
-          />
-          <Input
-            type="number"
-            min={0}
-            max={100}
-            value={thresholds.high}
-            onChange={(e) =>
-              onChange({ thresholds: { ...thresholds, high: Number(e.target.value) } })
-            }
-          />
-        </div>
-        <p className="text-muted-foreground text-xs">{t('thresholdsHelp')}</p>
+        {thresholds ? (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={thresholds.low}
+                onChange={(e) =>
+                  onChange({ thresholds: { ...thresholds, low: Number(e.target.value) } })
+                }
+              />
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={thresholds.medium}
+                onChange={(e) =>
+                  onChange({ thresholds: { ...thresholds, medium: Number(e.target.value) } })
+                }
+              />
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={thresholds.high}
+                onChange={(e) =>
+                  onChange({ thresholds: { ...thresholds, high: Number(e.target.value) } })
+                }
+              />
+            </div>
+            <p className="text-muted-foreground text-xs">{t('thresholdsHelp')}</p>
+          </>
+        ) : (
+          <p className="text-muted-foreground text-sm" role="status">
+            {t('thresholdsNotConfigured')}
+          </p>
+        )}
+        <p className="text-muted-foreground text-xs">{t('faceThresholdSeparate')}</p>
+        <p className="text-muted-foreground text-xs">{t('criticalSemantics')}</p>
       </div>
 
       <div className="space-y-2">
         <Label>{t('notificationRouting')}</Label>
+        <div className="space-y-1">
+          <p className="text-muted-foreground text-xs">{t('notificationSeverities')}</p>
+          <div className="flex flex-wrap gap-3">
+            {ALERT_SEVERITIES.map((severity) => (
+              <label key={severity} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={normalizedNotificationSelection.notifyOnSeverities.includes(severity)}
+                  onChange={() => toggleNotificationSeverity(severity)}
+                />
+                <span>{t(`severity.${severity}`)}</span>
+              </label>
+            ))}
+          </div>
+          <p className="text-muted-foreground text-xs">{t('notificationSeveritiesHelp')}</p>
+          {normalizedNotificationSelection.notifyOnSeverities.length === 0 ? (
+            <p className="text-xs text-amber-700">{t('noNotificationSeverities')}</p>
+          ) : null}
+        </div>
         <div className="space-y-1">
           <p className="text-muted-foreground text-xs">{t('whatsapp')}</p>
           <div className="flex flex-wrap gap-2">

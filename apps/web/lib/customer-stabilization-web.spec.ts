@@ -27,6 +27,16 @@ describe('customer stabilization Web lane contracts', () => {
     expect(provider).toContain('resolvePwaInstallAvailability');
   });
 
+  it('keeps alert severity thresholds distinct from explicit notification severities', () => {
+    const settings = read('app/[locale]/settings/page.tsx');
+    expect(settings).toContain('normalizeNotificationSeverities');
+    expect(settings).toContain('notifyOnSeverities');
+    expect(settings).toContain("t('thresholdsNotConfigured')");
+    expect(settings).not.toContain('<Input value={row.key}');
+    expect(settings).not.toContain('const thresholdsFor');
+    expect(settings).not.toContain('thresholds: sanitized.thresholds ??');
+  });
+
   it('does not turn camera registry denial into empty inventory and uses tested state/readback helpers', () => {
     const hook = read('hooks/use-mock-data.ts');
     const registry = hook.slice(

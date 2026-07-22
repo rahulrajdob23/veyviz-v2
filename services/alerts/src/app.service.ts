@@ -41,8 +41,9 @@ import { createAlertI18n } from './i18n/alert-i18n';
 import { createInternalTcpClient } from './common/internal-tcp-client';
 import { AlertsOutboxStore } from './workflow/alerts-outbox.store';
 import {
-  ALERT_WATCHLIST_MATCH_REQUESTED_V1,
-  type AlertWatchlistMatchRequestedV1,
+  ALERT_WATCHLIST_MATCH_REQUESTED_V2,
+  resolveAlertWatchlistMatchDecision,
+  type AlertWatchlistMatchRequestedV2,
 } from './workflow/watchlist-match-projection.event';
 
 type AlertCreateInput = {
@@ -451,6 +452,20 @@ export class AppService {
           ts: dto.ts,
         })
       : null;
+    if (watchlistPolicy?.person) {
+      const eventTimeThreshold = watchlistPolicy.person.similarityThreshold;
+      if (
+        Number.isFinite(eventTimeThreshold) &&
+        eventTimeThreshold >= 0 &&
+        eventTimeThreshold <= 1
+      ) {
+        payload.watchlistThresholdApplied = eventTimeThreshold;
+        payload.watchlistThresholdSource = 'person';
+      } else {
+        payload.watchlistThresholdApplied = null;
+        payload.watchlistThresholdSource = 'unknown';
+      }
+    }
     if (watchlistPolicy?.suppressed) {
       return this.suppressAlert({
         tenantId,
@@ -1710,32 +1725,38 @@ export class AppService {
       payload.watchlistHit === true ||
       payload.watchlist_match === true;
     if (!personId || !isWatchlist) return;
-    const rawSimilarity = Number(payload.similarity ?? payload.score ?? 0);
-    const similarity = Number.isFinite(rawSimilarity)
-      ? Math.max(0, Math.min(1, rawSimilarity))
-      : 0;
+    const similarity = normalizedWatchlistMatchScore(
+      payload.similarity ?? payload.score,
+    );
     const hasStill = Boolean(alert.snapshotUrl || alert.snapshotObjectKey);
     const hasClip = Boolean(
       alert.alertRecordingUrl || alert.alertRecordingObjectKey,
     );
-    const projection: AlertWatchlistMatchRequestedV1 = {
-      alertId,
-      watchlistPersonId: personId,
-      cameraResourceId: alert.cameraId,
-      occurredAt,
-      similarity,
-      evidenceState:
-        hasStill && hasClip
-          ? 'still_and_clip'
-          : hasStill
-            ? 'still'
-            : hasClip
-              ? 'clip'
-              : 'none',
-    };
+    const projection: AlertWatchlistMatchRequestedV2 =
+      resolveAlertWatchlistMatchDecision({
+        alertId,
+        watchlistPersonId: personId,
+        cameraResourceId: alert.cameraId,
+        occurredAt,
+        matchScore: similarity,
+        eventThreshold: finiteNumber(payload.watchlistThresholdApplied),
+        eventThresholdSource: watchlistThresholdSource(
+          payload.watchlistThresholdSource,
+        ),
+        vendorProfileRevision: nonnegativeInteger(payload.profileRevision),
+        matcherVersion: optionalString(payload.matcherVersion),
+        evidenceState:
+          hasStill && hasClip
+            ? 'still_and_clip'
+            : hasStill
+              ? 'still'
+              : hasClip
+                ? 'clip'
+                : 'none',
+      });
     await this.alertsOutbox.ensureEnqueued({
       tenantId: alert.tenantId,
-      eventType: ALERT_WATCHLIST_MATCH_REQUESTED_V1,
+      eventType: ALERT_WATCHLIST_MATCH_REQUESTED_V2,
       aggregateId: alertId,
       payload: projection,
     });
@@ -1750,29 +1771,38 @@ export class AppService {
       payload.watchlistHit === true ||
       payload.watchlist_match === true;
     if (!watchlistPersonId || !isWatchlistEvent) return;
-    const rawSimilarity = Number(payload.similarity ?? payload.score ?? 0);
+    const matchScore = normalizedWatchlistMatchScore(
+      payload.similarity ?? payload.score,
+    );
     const hasStill = Boolean(event.snapshotUrl);
     const hasClip =
       typeof payload.alertRecordingUrl === 'string' &&
       payload.alertRecordingUrl.length > 0;
     try {
-      await this.watchlistEvents.ingestAlertMatch(tenantId, {
-        alertId: event.id,
-        watchlistPersonId,
-        cameraResourceId: event.deviceId,
-        occurredAt: new Date(this.parseEventTs(event)).toISOString(),
-        similarity: Number.isFinite(rawSimilarity)
-          ? Math.max(0, Math.min(1, rawSimilarity))
-          : 0,
-        evidenceState:
-          hasStill && hasClip
-            ? 'still_and_clip'
-            : hasStill
-              ? 'still'
-              : hasClip
-                ? 'clip'
-                : 'none',
-      });
+      await this.watchlistEvents.ingestAlertMatch(
+        tenantId,
+        resolveAlertWatchlistMatchDecision({
+          alertId: event.id,
+          watchlistPersonId,
+          cameraResourceId: event.deviceId,
+          occurredAt: new Date(this.parseEventTs(event)).toISOString(),
+          matchScore,
+          eventThreshold: finiteNumber(payload.watchlistThresholdApplied),
+          eventThresholdSource: watchlistThresholdSource(
+            payload.watchlistThresholdSource,
+          ),
+          vendorProfileRevision: nonnegativeInteger(payload.profileRevision),
+          matcherVersion: optionalString(payload.matcherVersion),
+          evidenceState:
+            hasStill && hasClip
+              ? 'still_and_clip'
+              : hasStill
+                ? 'still'
+                : hasClip
+                  ? 'clip'
+                  : 'none',
+        }),
+      );
     } catch {
       this.logger.warn(
         `Low-latency watchlist projection deferred to durable outbox for alert ${event.id}`,
@@ -2430,4 +2460,38 @@ export class AppService {
     const parsedTs = Date.parse(event.createdAt);
     return Number.isFinite(parsedTs) ? parsedTs : Date.now();
   }
+}
+
+function finiteNumber(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
+function nonnegativeInteger(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+    ? value
+    : undefined;
+}
+
+function optionalString(value: unknown) {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function watchlistThresholdSource(value: unknown) {
+  return value === 'person' ||
+    value === 'global' ||
+    value === 'vendor' ||
+    value === 'unknown'
+    ? value
+    : undefined;
+}
+
+function normalizedWatchlistMatchScore(value: unknown): number | null {
+  return typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 1
+    ? value
+    : null;
 }

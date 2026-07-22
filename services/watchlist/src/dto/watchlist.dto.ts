@@ -32,8 +32,10 @@ export type WatchlistSubscriberInput = z.infer<typeof WatchlistSubscriberSchema>
 
 export const WatchlistPersonAlertPolicySchema = z.object({
   enabled: z.boolean().optional(),
+  recipientMode: z.enum(['inherit', 'add', 'replace', 'mute']).optional(),
   alertTypeKey: AlertTypeSchema.default('watchlist_match').optional(),
   severity: SeveritySchema.optional(),
+  notifyOnSeverities: z.array(SeveritySchema).max(4).optional(),
   scope: AlertTypeScopeSchema.optional(),
   schedule: AlertPolicyScheduleSchema.optional(),
   alertTags: AlertTagsSchema.optional(),
@@ -87,7 +89,7 @@ export type WatchlistListResponse = {
     cameraName: string;
     site: string;
     ts: string;
-    similarity: number;
+    similarity: number | null;
     snapshotUrl?: string;
   }>;
   summary?: {

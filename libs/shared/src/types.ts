@@ -102,7 +102,16 @@ export type AlertListItem = {
   watchlistPersonId?: string;
   payload: Record<string, unknown>;
   deliveryTruth?: {
-    state?: 'queued' | 'retrying' | 'test_mode' | 'submitted' | 'accepted' | 'delivered' | 'read' | 'failed' | 'indeterminate';
+    state?:
+      | 'queued'
+      | 'retrying'
+      | 'test_mode'
+      | 'submitted'
+      | 'accepted'
+      | 'delivered'
+      | 'read'
+      | 'failed'
+      | 'indeterminate';
     dryRun?: boolean;
   };
 };
@@ -217,6 +226,8 @@ export type WatchlistPersonAlertPolicy = {
   enabled?: boolean;
   alertTypeKey?: string;
   severity?: AlertSeverity;
+  recipientMode?: 'inherit' | 'add' | 'replace' | 'mute';
+  notifyOnSeverities?: AlertSeverity[];
   scope?: AlertTypeScope;
   schedule?: AlertPolicySchedule;
   alertTags?: string[];
@@ -248,9 +259,18 @@ export type WatchlistMatch = {
   cameraName: string;
   site: string;
   ts: string;
-  similarity: number;
+  similarity: number | null;
   snapshotUrl?: string;
   ackedAt?: string;
+  cameraResourceId?: string;
+  evidenceState?: 'none' | 'still' | 'clip' | 'still_and_clip';
+  matchScore?: number | null;
+  thresholdApplied?: number | null;
+  thresholdSource?: 'person' | 'global' | 'vendor' | 'unknown';
+  decision?: 'matched' | 'below_threshold' | 'indeterminate';
+  matchedAt?: string;
+  profileRevision?: number;
+  matcherVersion?: string;
   handledBy?: string;
 };
 

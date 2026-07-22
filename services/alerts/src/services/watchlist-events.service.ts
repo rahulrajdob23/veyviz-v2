@@ -12,13 +12,13 @@ import {
 import { existsSync, readFileSync } from 'node:fs';
 import type { WatchlistPerson } from '@veyviz/shared';
 import {
-  AlertWatchlistMatchRequestedV1Schema,
-  type AlertWatchlistMatchRequestedV1,
+  AlertWatchlistMatchRequestedV2Schema,
+  type AlertWatchlistMatchRequestedV2,
 } from '../workflow/watchlist-match-projection.event';
 import type { ConnectionOptions } from 'node:tls';
 import { firstValueFrom, timeout } from 'rxjs';
 
-type WatchlistIngestBody = AlertWatchlistMatchRequestedV1;
+type WatchlistIngestBody = AlertWatchlistMatchRequestedV2;
 
 @Injectable()
 export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
@@ -54,7 +54,7 @@ export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
     if (!this.client)
       throw new Error('watchlist projection client unavailable');
     const internalToken = readInternalServiceToken();
-    const event = AlertWatchlistMatchRequestedV1Schema.parse(body);
+    const event = AlertWatchlistMatchRequestedV2Schema.parse(body);
     const response = await firstValueFrom(
       this.client
         .send(

@@ -457,6 +457,29 @@ export class ReportsDomainService {
     return this.retryNotificationDeliveries(payload);
   }
 
+  async recordNotificationDeliveryCallback(
+    payload: InternalMessage & {
+      providerMessageId?: string;
+      state?: 'delivered' | 'read';
+      occurredAt?: string;
+      callbackKeyId?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const state = payload.state;
+    if (state !== 'delivered' && state !== 'read') {
+      throw new BadRequestException('state must be delivered or read');
+    }
+    return this.deliveryOutbox.recordAuthenticatedProviderCallback({
+      tenantId,
+      providerMessageId: this.requireText(payload.providerMessageId, 'providerMessageId'),
+      state,
+      occurredAt: new Date(this.requireText(payload.occurredAt, 'occurredAt')),
+      callbackKeyId: this.requireText(payload.callbackKeyId, 'callbackKeyId'),
+    });
+  }
+
   private requireTenant(payload: InternalMessage): string {
     const tenantId = payload?.tenantId?.trim();
     if (!tenantId) {

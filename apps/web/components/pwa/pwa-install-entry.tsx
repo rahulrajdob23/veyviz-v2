@@ -47,7 +47,7 @@ export function PwaInstallEntry({ compact = false }: { compact?: boolean }) {
     <div
       data-testid="pwa-persistent-install-entry"
       className={cn(
-        'border-border bg-card flex min-w-0 items-center gap-3 rounded-lg border p-3',
+        'border-border bg-card flex min-w-0 flex-wrap items-center gap-3 rounded-lg border p-3 sm:flex-nowrap',
         compact && 'mb-2 w-full',
       )}
     >
@@ -59,12 +59,24 @@ export function PwaInstallEntry({ compact = false }: { compact?: boolean }) {
         ) : null}
       </div>
       {installAvailability === 'prompt' ? (
-        <Button type="button" size="sm" onClick={() => void install()} disabled={installing}>
+        <Button
+          type="button"
+          size="sm"
+          className="shrink-0"
+          onClick={() => void install()}
+          disabled={installing}
+        >
           {t('installApp')}
         </Button>
       ) : null}
       {updateAvailable ? (
-        <Button type="button" size="sm" variant="outline" onClick={reloadForUpdate}>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="shrink-0"
+          onClick={reloadForUpdate}
+        >
           <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
           {t('updateReady')}
         </Button>

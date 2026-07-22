@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { AccessDeniedState } from '@/components/access-denied-state';
@@ -8,7 +8,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { Link } from '@/i18n/navigation';
-import { formatCustomerDeliveryTruth, type CustomerDeliveryTruth } from '@/lib/delivery-truth';
+import {
+  customerRecipientLabel,
+  formatCustomerDeliveryTruth,
+  type CustomerDeliveryTruth,
+} from '@/lib/delivery-truth';
+import {
+  formatReportJobState,
+  pollDashboardReportDelivery,
+  resolveReportDeliveryVerdict,
+} from '@/lib/report-delivery-status';
+import { useToast } from '@/hooks/use-toast';
 import {
   REPORT_EXECUTE_ACCESS,
   REPORT_SUMMARY_ACCESS,
@@ -30,6 +40,10 @@ type DeliveryProof = CustomerDeliveryTruth & {
   channel?: string;
   provider?: string;
   status?: string;
+  recipient?: {
+    label?: string;
+    maskedDestination?: string;
+  };
   recipientMasked?: string;
   providerMessageId?: string;
   acceptedAt?: string;
@@ -47,6 +61,7 @@ function toJson(value: unknown) {
 
 export default function ReportsPage() {
   const t = useTranslations('reports.page');
+  const { toast } = useToast();
   const { status } = useSession();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canAccessReports = hasAccess(access, REPORTS_NAV_ACCESS);
@@ -59,6 +74,8 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState<'run' | 'summary' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [responseText, setResponseText] = useState<string>('');
+  const [jobState, setJobState] = useState<string | null>(null);
+  const [lastRunMode, setLastRunMode] = useState<'run' | 'summary' | null>(null);
   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
@@ -84,12 +101,17 @@ export default function ReportsPage() {
       throw new Error('Unable to load report status (' + deliveryResponse.status + ')');
     }
     const deliveryPayload = (await deliveryResponse.json()) as { data?: DeliveryProof[] };
-    setDeliveries(Array.isArray(deliveryPayload.data) ? deliveryPayload.data : []);
+    const rows = Array.isArray(deliveryPayload.data) ? deliveryPayload.data : [];
+    setDeliveries(rows);
+    const verdict = resolveReportDeliveryVerdict(rows);
+    setJobState(verdict === 'pending' ? (sendEmail ? 'queued' : 'generated') : verdict);
+    return rows;
   };
 
   const post = async (
     path: '/web-api/reports/run' | '/web-api/reports/summary',
     mode: 'run' | 'summary',
+    overrideIdempotencyKey?: string,
   ) => {
     const matcher = mode === 'run' ? REPORT_EXECUTE_ACCESS : REPORT_SUMMARY_ACCESS;
     if (!canFetchProtectedFrontendData({ status, accessLoading, access, matcher })) {
@@ -97,11 +119,18 @@ export default function ReportsPage() {
     }
     setLoading(mode);
     setError(null);
+    setLastRunMode(mode);
+    if (mode === 'run') {
+      setJobState('generating');
+    }
     try {
       const res = await fetch(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...payload,
+          idempotencyKey: overrideIdempotencyKey ?? idempotencyKey,
+        }),
       });
       const text = await res.text();
       const parsed = text ? JSON.parse(text) : {};
@@ -117,12 +146,23 @@ export default function ReportsPage() {
         const normalizedReportId = reportId.trim();
         setReportId(normalizedReportId);
         await loadDeliveries(normalizedReportId);
+        toast({
+          title: t('reportCreatedTitle'),
+          description: sendEmail ? t('waitingToSend') : t('reportReady'),
+        });
       } else if (mode === 'run') {
         setReportId(null);
-        setDeliveries([]);
+        throw new Error('Report reference is missing');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t('requestFailed'));
+      if (mode === 'run') {
+        setJobState('failed');
+        toast({
+          title: t('reportFailedTitle'),
+          description: t('reportCreateFailed'),
+        });
+      }
     } finally {
       setLoading(null);
     }
@@ -130,6 +170,55 @@ export default function ReportsPage() {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
+  };
+
+  useEffect(() => {
+    if (!reportId || !sendEmail || lastRunMode !== 'run') return;
+    const controller = new AbortController();
+    void pollDashboardReportDelivery(reportId, {
+      signal: controller.signal,
+      fetcher: (input, init) => fetch(input, init),
+      onRetrying: () => setJobState('retrying'),
+      onTestMode: () => {
+        setJobState('test_only');
+        toast({
+          title: t('reportTestCompleted'),
+          description: t('testModeNoMessageSent'),
+        });
+      },
+      onSubmitted: () => {
+        setJobState('submitted');
+        toast({
+          title: t('reportSubmitted'),
+          description: t('submittedToMessagingService'),
+        });
+      },
+      onDelivered: () => {
+        setJobState('delivered');
+        toast({
+          title: t('reportDelivered'),
+          description: t('deliveryConfirmed'),
+        });
+      },
+      onFailed: () => {
+        setJobState('failed');
+        toast({
+          title: t('reportSendFailed'),
+          description: t('retryReportDescription'),
+        });
+      },
+    }).catch(() => {
+      if (!controller.signal.aborted) setJobState('unknown');
+    });
+    return () => controller.abort();
+  }, [lastRunMode, reportId, sendEmail, t, toast]);
+
+  const retryReport = () => {
+    const nextIdempotencyKey = crypto.randomUUID();
+    setIdempotencyKey(nextIdempotencyKey);
+    setReportId(null);
+    setDeliveries(null);
+    void post('/web-api/reports/run', 'run', nextIdempotencyKey);
   };
 
   if (status === 'loading' || accessLoading) {
@@ -236,6 +325,11 @@ export default function ReportsPage() {
               {t('reloadStatus')}
             </Button>
           ) : null}
+          {jobState === 'failed' && canRunReport ? (
+            <Button type="button" variant="outline" onClick={retryReport}>
+              {t('retryReport')}
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="ghost"
@@ -244,28 +338,36 @@ export default function ReportsPage() {
               setReportId(null);
               setDeliveries(null);
               setResponseText('');
+              setJobState(null);
             }}
           >
             {t('newRequest')}
           </Button>
         </div>
-        <p className="text-muted-foreground text-xs">
-          {t('requestId')}: <span className="font-mono">{idempotencyKey}</span>
-          {reportId ? (
-            <>
-              {' '}
-              {t('reportReference')}: <span className="font-mono">{reportId}</span>
-            </>
-          ) : null}
-        </p>
       </form>
 
-      <div className="bg-card rounded-xl border p-4">
-        <h2 className="mb-2 font-semibold">{t('lastResponse')}</h2>
-        <pre className="bg-muted/30 max-h-96 overflow-auto rounded-md p-3 text-xs">
+      {jobState ? (
+        <section className="bg-card rounded-xl border p-4" aria-live="polite">
+          <h2 className="mb-1 font-semibold">{t('reportStatus')}</h2>
+          <p className="text-muted-foreground text-sm">{formatReportJobState(jobState)}</p>
+        </section>
+      ) : null}
+
+      <details className="bg-card rounded-xl border p-4">
+        <summary className="cursor-pointer font-semibold">{t('supportDetails')}</summary>
+        <pre className="bg-muted/30 mt-3 max-h-96 overflow-auto rounded-md p-3 text-xs">
+          <p className="text-muted-foreground mt-3 text-xs">
+            {t('requestId')}: <span className="font-mono">{idempotencyKey}</span>
+            {reportId ? (
+              <>
+                {' '}
+                {t('reportReference')}: <span className="font-mono">{reportId}</span>
+              </>
+            ) : null}
+          </p>
           {responseText || t('emptyResponse')}
         </pre>
-      </div>
+      </details>
 
       <section className="bg-card rounded-xl border p-4">
         <h2 className="mb-2 font-semibold">{t('deliveryTitle')}</h2>
@@ -276,12 +378,8 @@ export default function ReportsPage() {
                 className="grid grid-cols-[minmax(120px,auto)_1fr] gap-3"
                 key={delivery.id ?? `${delivery.channel}-${delivery.recipientMasked}`}
               >
-                <dt className="text-muted-foreground">{delivery.channel || 'Message'}</dt>
-                <dd className="min-w-0 break-words">
-                  {[formatCustomerDeliveryTruth(delivery), delivery.recipientMasked]
-                    .filter(Boolean)
-                    .join(' - ')}
-                </dd>
+                <dt className="text-muted-foreground">{customerRecipientLabel(delivery)}</dt>
+                <dd className="min-w-0 break-words">{formatCustomerDeliveryTruth(delivery)}</dd>
               </div>
             ))}
           </dl>

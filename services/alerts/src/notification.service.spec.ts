@@ -494,4 +494,37 @@ describe('NotificationService provider secrets', () => {
     expect(warnings).not.toContain('twilio token');
     expect(warnings).not.toContain('smtp password');
   });
+
+  it('does not enqueue channels outside explicit notifyOnSeverities policy', async () => {
+    const service = new NotificationService({
+      get: (key: string) =>
+        ({
+          ALERTS_EMAIL_ENABLED: 'true',
+          SMTP_HOST: 'smtp.example.com',
+          SMTP_FROM: 'alerts@example.com',
+        })[key],
+    } as never) as unknown as {
+      notify: NotificationService['notify'];
+      logger: { verbose: jest.Mock };
+    };
+    service.logger = { verbose: jest.fn() };
+
+    await service.notify({
+      id: 'alert-policy-1',
+      type: 'intrusion',
+      severity: 'medium',
+      deviceId: 'cam-1',
+      createdAt: new Date().toISOString(),
+      notifications: {
+        email: ['ops@example.com'],
+        notifyOnSeverities: ['high', 'critical'],
+      },
+      payload: {},
+    } as never);
+
+    expect(mockSendMail).not.toHaveBeenCalled();
+    expect(service.logger.verbose).toHaveBeenCalledWith(
+      expect.stringContaining('skipped by explicit severity policy'),
+    );
+  });
 });

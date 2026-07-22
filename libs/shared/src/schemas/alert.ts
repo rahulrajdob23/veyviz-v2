@@ -25,6 +25,7 @@ export const alertEventSchema = z.object({
     .object({
       whatsapp: z.array(z.string()).optional(),
       email: z.array(z.string()).optional(),
+      notifyOnSeverities: z.array(SeveritySchema).max(4).optional(),
     })
     .optional(),
   locale: z.string().min(1).optional(),

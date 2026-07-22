@@ -89,7 +89,11 @@ export class AlertEntity {
   alertRecordingObjectKey?: string;
 
   @Prop({ type: Object })
-  notifications?: { whatsapp?: string[]; email?: string[] };
+  notifications?: {
+    whatsapp?: string[];
+    email?: string[];
+    notifyOnSeverities?: Array<'low' | 'medium' | 'high' | 'critical'>;
+  };
 
   @Prop({ type: Map, of: Object })
   payload?: Record<string, unknown>;

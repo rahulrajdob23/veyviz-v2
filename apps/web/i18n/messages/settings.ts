@@ -128,6 +128,7 @@ export const SETTINGS_MESSAGES = {
           customAlertLabel: 'Custom alert',
           categorySwitcher: 'Category',
           thresholdsLabel: 'Thresholds',
+          thresholdsNotConfigured: 'Not configured',
           scopeLabel: 'Scope',
           dialogTitle: 'Alert type',
           close: 'Close',
@@ -153,9 +154,18 @@ export const SETTINGS_MESSAGES = {
           defaultSeverity: 'Default severity',
           description: 'Description',
           descriptionPlaceholder: 'Describe when this alert type should be raised.',
-          thresholdsTitle: 'Threshold thresholds',
-          thresholdsHelp:
-            'Use values from 0 to 100 to separate low, medium, and high severity bands.',
+          thresholdsTitle: 'Severity thresholds',
+          thresholdsHelp: 'These values classify Low, Medium, and High severity bands.',
+          thresholdsNotConfigured: 'Not configured. No threshold values are being assumed.',
+          faceThresholdSeparate:
+            'Face-match confidence is configured separately in Watchlist policy.',
+          criticalSemantics:
+            'Critical is an explicit severity above High; it is not inferred from the High numeric threshold.',
+          notificationSeverities: 'Send notifications for severities',
+          notificationSeveritiesHelp:
+            'Only explicitly selected severities can be sent to configured channels.',
+          noNotificationSeverities:
+            'No severities selected. Notifications for this alert type will not be sent.',
           notificationRouting: 'Notification routing',
           whatsapp: 'WhatsApp',
           email: 'Email',
@@ -320,6 +330,7 @@ export const SETTINGS_MESSAGES = {
           customAlertLabel: 'تنبيه مخصص',
           categorySwitcher: 'الفئة',
           thresholdsLabel: 'الحدود',
+          thresholdsNotConfigured: 'غير مكوّن',
           scopeLabel: 'النطاق',
           dialogTitle: 'نوع التنبيه',
           close: 'إغلاق',
@@ -349,9 +360,17 @@ export const SETTINGS_MESSAGES = {
           defaultSeverity: 'الخطورة الافتراضية',
           description: 'الوصف',
           descriptionPlaceholder: 'اشرح متى يجب إطلاق هذا النوع من التنبيه.',
-          thresholdsTitle: 'حدود العتبات',
-          thresholdsHelp:
-            'استخدم قيمًا من 0 إلى 100 للفصل بين مستويات الخطورة المنخفضة والمتوسطة والمرتفعة.',
+          thresholdsTitle: 'حدود الخطورة',
+          thresholdsHelp: 'تصنف هذه القيم مستويات الخطورة المنخفضة والمتوسطة والمرتفعة.',
+          thresholdsNotConfigured: 'غير مكوّن. لن يتم افتراض أي قيم للحدود.',
+          faceThresholdSeparate: 'يتم إعداد درجة مطابقة الوجه بشكل منفصل في سياسة قائمة المراقبة.',
+          criticalSemantics:
+            'حرج مستوى صريح أعلى من مرتفع، ولا يتم استنتاجه من الحد الرقمي المرتفع.',
+          notificationSeverities: 'إرسال إشعارات لمستويات الخطورة',
+          notificationSeveritiesHelp:
+            'يمكن إرسال المستويات المحددة صراحة فقط إلى القنوات المكوّنة.',
+          noNotificationSeverities:
+            'لم يتم تحديد أي مستوى. لن ترسل إشعارات لهذا النوع من التنبيهات.',
           notificationRouting: 'توجيه الإشعارات',
           whatsapp: 'واتساب',
           email: 'البريد الإلكتروني',

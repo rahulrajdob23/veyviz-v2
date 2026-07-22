@@ -295,6 +295,13 @@ export class NotificationService {
   async notify(alert: TenantScopedAlertEvent) {
     const tasks: Promise<unknown>[] = [];
     const view = this.createAlertViewModel(alert);
+    const notifyOnSeverities = alert.notifications?.notifyOnSeverities;
+    if (notifyOnSeverities && !notifyOnSeverities.includes(alert.severity)) {
+      this.logger.verbose(
+        `Alert notification skipped by explicit severity policy severity=${alert.severity}`,
+      );
+      return;
+    }
 
     const whatsappRecipients = alert.notifications?.whatsapp ?? [];
     if (
@@ -385,6 +392,7 @@ export class NotificationService {
             sourceDomain: 'alerts',
             sourceId: alert.id,
             recipient: stableRecipient,
+            recipientLabel: 'Alert WhatsApp recipient',
             channel: 'whatsapp',
             provider: activeWhatsappProvider,
             idempotencyKey: buildDeliveryIdempotencyKey({
@@ -462,6 +470,7 @@ export class NotificationService {
             sourceDomain: 'alerts',
             sourceId: alert.id,
             recipient: to,
+            recipientLabel: 'Alert email recipient',
             channel: 'email',
             provider: 'smtp',
             idempotencyKey: buildDeliveryIdempotencyKey({

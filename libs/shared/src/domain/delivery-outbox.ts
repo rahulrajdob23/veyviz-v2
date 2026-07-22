@@ -47,6 +47,58 @@ export const DELIVERY_PROVIDERS = ['smtp', 'twilio', 'aisensy', 'expo'] as const
 
 export type DeliveryProvider = (typeof DELIVERY_PROVIDERS)[number];
 
+export const CUSTOMER_DELIVERY_STATES = [
+  'test_only',
+  'queued',
+  'sending',
+  'submitted',
+  'delivered',
+  'read',
+  'retrying',
+  'failed',
+  'unknown',
+] as const;
+
+export type CustomerDeliveryState = (typeof CUSTOMER_DELIVERY_STATES)[number];
+
+export type DeliveryProofStateInput = {
+  status?: string;
+  deliveryState?: string;
+  dryRun?: boolean;
+  providerMessageId?: string;
+  providerAcceptanceState?: string;
+  providerDeliveredAt?: Date | string;
+  providerReadAt?: Date | string;
+  providerCallbackAuthenticated?: boolean;
+  providerCallbackState?: string;
+};
+
+/** Maps owner persistence to customer truth. Provider submission is never delivery. */
+export function toCustomerDeliveryState(job: DeliveryProofStateInput): CustomerDeliveryState {
+  if (job.dryRun || job.providerMessageId?.startsWith('aisensy-dry-run:')) return 'test_only';
+  const status = job.status?.trim().toLowerCase();
+  const persisted = job.deliveryState?.trim().toLowerCase();
+  const callbackState = job.providerCallbackState?.trim().toLowerCase();
+  const authenticatedCallback = job.providerCallbackAuthenticated === true;
+
+  if (authenticatedCallback && callbackState === 'read' && Boolean(job.providerReadAt))
+    return 'read';
+  if (authenticatedCallback && callbackState === 'delivered' && Boolean(job.providerDeliveredAt))
+    return 'delivered';
+  if (status === 'queued') return 'queued';
+  if (status === 'sending') return 'sending';
+  if (status === 'retry_scheduled') return 'retrying';
+  if (status === 'retry_dead' || status === 'failed' || persisted === 'failed') return 'failed';
+  if (
+    status === 'sent' ||
+    persisted === 'submitted' ||
+    persisted === 'accepted' ||
+    job.providerAcceptanceState?.trim().toLowerCase() === 'accepted'
+  )
+    return 'submitted';
+  return 'unknown';
+}
+
 export const DELIVERY_SOURCE_DOMAINS = ['alerts', 'reports'] as const;
 
 export type DeliverySourceDomain = (typeof DELIVERY_SOURCE_DOMAINS)[number];

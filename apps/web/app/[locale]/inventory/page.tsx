@@ -530,6 +530,10 @@ function AuthorizedInventoryPage({
         ),
       );
       await refetchCameras();
+      toast({
+        title: copy.cameras.aiHdUpdated,
+        description: copy.cameras.aiHdConfirmed,
+      });
     } catch (error) {
       // Rollback on failure
       setCameras((prev) =>
@@ -770,7 +774,14 @@ function AuthorizedInventoryPage({
                 <div className="text-muted-foreground rounded-lg border p-4 text-sm">
                   {copy.cameras.loading}
                 </div>
-              ) : cameraPresentationState === 'denied_or_failed' ? (
+              ) : cameraPresentationState === 'denied' ? (
+                <div
+                  role="alert"
+                  className="border-destructive/40 text-destructive rounded-lg border p-4 text-sm"
+                >
+                  {copy.cameras.accessDenied}
+                </div>
+              ) : cameraPresentationState === 'unavailable' ? (
                 <div
                   role="alert"
                   className="border-destructive/40 text-destructive rounded-lg border p-4 text-sm"

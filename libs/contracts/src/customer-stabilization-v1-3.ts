@@ -89,7 +89,7 @@ export const DeliveryProviderLifecycleEventSchema = z
     eventId: id,
     tenantId: id,
     deliveryId: id,
-    state: z.enum(['test_mode', 'submitted', 'accepted', 'delivered', 'read', 'rejected']),
+    state: z.enum(['test_only', 'submitted', 'delivered', 'read', 'rejected']),
     occurredAt: instant,
     dryRun: z.boolean().default(false),
     providerMessageId: id.optional(),
@@ -98,17 +98,17 @@ export const DeliveryProviderLifecycleEventSchema = z
   })
   .strict()
   .superRefine((v, c) => {
-    if (v.dryRun && v.state !== 'test_mode')
+    if (v.dryRun && v.state !== 'test_only')
       c.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['state'],
-        message: 'dry-run must remain test_mode',
+        message: 'dry-run must remain test_only',
       });
-    if (v.state === 'test_mode' && !v.dryRun)
+    if (v.state === 'test_only' && !v.dryRun)
       c.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['dryRun'],
-        message: 'test_mode requires dryRun',
+        message: 'test_only requires dryRun',
       });
     if (v.dryRun && v.providerMessageId)
       c.addIssue({
@@ -134,15 +134,15 @@ export const DeliveryProofV2Schema = z
     channel: z.enum(['email', 'whatsapp']),
     recipient: ResolvedNotificationRecipientSnapshotSchema,
     state: z.enum([
+      'test_only',
       'queued',
+      'sending',
       'retrying',
-      'test_mode',
       'submitted',
-      'accepted',
       'delivered',
       'read',
       'failed',
-      'indeterminate',
+      'unknown',
     ]),
     dryRun: z.boolean().default(false),
     providerMessageId: id.optional(),
@@ -154,17 +154,17 @@ export const DeliveryProofV2Schema = z
   })
   .strict()
   .superRefine((v, c) => {
-    if (v.dryRun && v.state !== 'test_mode')
+    if (v.dryRun && v.state !== 'test_only')
       c.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['state'],
         message: 'dry-run cannot represent provider delivery',
       });
-    if (v.state === 'test_mode' && !v.dryRun)
+    if (v.state === 'test_only' && !v.dryRun)
       c.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['dryRun'],
-        message: 'test_mode requires dryRun',
+        message: 'test_only requires dryRun',
       });
     if (
       v.dryRun &&
@@ -196,13 +196,14 @@ export const ReportDeliveryStatusSchema = z
     tenantId: id,
     state: z.enum([
       'queued',
-      'preparing',
-      'sending',
-      'test_mode',
+      'generating',
+      'generated',
+      'submitting',
       'submitted',
       'delivered',
       'failed',
       'retrying',
+      'test_only',
     ]),
     dryRun: z.boolean().default(false),
     recipient: ResolvedNotificationRecipientSnapshotSchema,
@@ -213,17 +214,17 @@ export const ReportDeliveryStatusSchema = z
   })
   .strict()
   .superRefine((v, c) => {
-    if (v.dryRun && v.state !== 'test_mode')
+    if (v.dryRun && v.state !== 'test_only')
       c.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['state'],
         message: 'dry-run report cannot be submitted/delivered',
       });
-    if (v.state === 'test_mode' && !v.dryRun)
+    if (v.state === 'test_only' && !v.dryRun)
       c.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['dryRun'],
-        message: 'test_mode requires dryRun',
+        message: 'test_only requires dryRun',
       });
     if (
       v.state === 'delivered' &&

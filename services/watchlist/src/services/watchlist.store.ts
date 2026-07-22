@@ -1,8 +1,4 @@
-import {
-  decideWatchlistMatch,
-  resolveWatchlistPolicy,
-  type RecipientMode,
-} from './watchlist-match-decision';
+import { resolveWatchlistPolicy, type RecipientMode } from './watchlist-match-decision';
 import {
   GoneException,
   Injectable,
@@ -67,6 +63,12 @@ const resolveWatchlistRedisUrl = () =>
 const PERSON_INDEX_KEY = 'watchlist:persons';
 const MATCH_LIST_KEY = 'watchlist:matches';
 const POLICY_KEY = 'watchlist:policy';
+const RELEASE_MATCH_PROJECTION_CLAIM_LUA = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  return redis.call('DEL', KEYS[1])
+end
+return 0
+`;
 const SUBSCRIBER_KEY = 'watchlist:subscribers';
 const SYNC_CLIENT_INDEX_KEY = 'watchlist:sync:clients';
 
@@ -209,7 +211,10 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       );
       const safeLimit = Math.max(1, Math.min(500, Math.trunc(limit) || 100));
       const rows = await matchModel
-        .find({ tenantId })
+        .find({
+          tenantId,
+          $or: [{ 'match.decision': 'matched' }, { 'match.decision': { $exists: false } }],
+        })
         .sort({ occurredAt: -1, createdAt: -1 })
         .limit(safeLimit)
         .lean()
@@ -224,6 +229,27 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     return entries
       .map((entry) => this.safeParse<WatchlistMatch>(entry))
       .filter((item): item is WatchlistMatch => Boolean(item));
+  }
+  async listProjectedAlertIds(tenantId: string, limit = 500): Promise<string[]> {
+    const safeLimit = Math.max(1, Math.min(500, Math.trunc(limit) || 500));
+    if (this.matchModel || this.requiresMongoAuthority()) {
+      const matchModel = this.requireMongoModel(
+        this.matchModel,
+        'listProjectedAlertIds',
+        WatchlistMatchEntity.name,
+      );
+      const rows = await matchModel
+        .find({ tenantId })
+        .sort({ occurredAt: -1 })
+        .limit(safeLimit)
+        .select({ matchId: 1, _id: 0 })
+        .lean()
+        .exec();
+      return rows.map((row) => row.matchId).filter((id): id is string => Boolean(id));
+    }
+    const redis = this.requireRedis('listProjectedAlertIds');
+    const ids = await redis.smembers(this.matchProjectionIdsKey(tenantId));
+    return ids.slice(0, safeLimit);
   }
 
   async createPerson(
@@ -487,6 +513,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       .lpush(this.matchListKey(tenantId), payload)
       .ltrim(this.matchListKey(tenantId), 0, 499)
       .exec();
+    await redis.sadd(this.matchProjectionIdsKey(tenantId), match.alertId ?? match.id);
+
     await this.updateLastSeen(tenantId, match.personId, match.ts);
   }
 
@@ -557,73 +585,115 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       watchlistPersonId: string;
       cameraResourceId: string;
       occurredAt: string;
-      similarity: number;
+      matchScore: number | null;
+      thresholdApplied: number | null;
+      thresholdSource: 'person' | 'global' | 'vendor' | 'unknown';
+      decision: 'matched' | 'below_threshold' | 'indeterminate';
+      profileRevision?: number;
+      matcherVersion?: string;
       evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
     },
   ): Promise<
-    'projected' | 'already_projected' | 'target_unavailable' | 'below_threshold' | 'indeterminate'
+    | 'projected'
+    | 'already_projected'
+    | 'projection_in_progress'
+    | 'target_unavailable'
+    | 'below_threshold'
+    | 'indeterminate'
   > {
-    const person = await this.getPerson(tenantId, params.watchlistPersonId);
-    if (!person || person.id !== params.watchlistPersonId) {
-      return 'target_unavailable';
+    const projectionClaimToken = randomUUID();
+    const projectionRedis = this.requireRedis('ingestAlertMatch');
+    const projectionClaimed = await projectionRedis.set(
+      this.matchProjectionClaimKey(tenantId, params.alertId),
+      projectionClaimToken,
+      'PX',
+      30_000,
+      'NX',
+    );
+    if (projectionClaimed !== 'OK') {
+      const authoritative = await this.findMatchByAlertId(tenantId, params.alertId);
+      return authoritative ? 'already_projected' : 'projection_in_progress';
     }
-    const existing = await this.findMatchByAlertId(tenantId, params.alertId);
-    if (existing) return 'already_projected';
-    const decidedAt = new Date().toISOString();
-    const thresholdRevision = person.updatedAt
-      ? `person:${person.id}:${person.updatedAt}`
-      : person.createdAt
-        ? `person:${person.id}:${person.createdAt}`
-        : undefined;
-    const decisionEvidence = decideWatchlistMatch({
-      tenantId,
-      alertId: params.alertId,
-      watchlistPersonId: params.watchlistPersonId,
-      score: params.similarity,
-      threshold: person.similarityThreshold,
-      thresholdRevision,
-      decidedAt,
-    });
-    if (decisionEvidence.decision !== 'accepted') return decisionEvidence.decision;
-    const globalPolicy = await this.getPolicy(tenantId);
-    const personPolicy = person.alertPolicy as
-      | ({
-          notifications?: { email?: string[]; whatsapp?: string[] };
-          recipientMode?: RecipientMode;
-          enabled?: boolean;
-        } & Record<string, unknown>)
-      | undefined;
-    const resolvedPolicy = resolveWatchlistPolicy({
-      tenantId,
-      watchlistPersonId: person.id,
-      policyRevision: thresholdRevision ?? 'historical-policy-unavailable',
-      mode: personPolicy?.recipientMode,
-      notificationsEnabled: globalPolicy?.enabled !== false && personPolicy?.enabled !== false,
-      globalNotifications: globalPolicy?.notifications,
-      personNotifications: personPolicy?.notifications,
-      resolvedAt: decidedAt,
-    });
-    const match: WatchlistMatch & {
-      cameraResourceId: string;
-      evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
-      decisionEvidence: typeof decisionEvidence;
-      resolvedPolicy: typeof resolvedPolicy;
-    } = {
-      id: params.alertId,
-      alertId: params.alertId,
-      personId: params.watchlistPersonId,
-      cameraId: params.cameraResourceId,
-      cameraResourceId: params.cameraResourceId,
-      cameraName: params.cameraResourceId,
-      site: 'unknown',
-      ts: params.occurredAt,
-      similarity: params.similarity,
-      evidenceState: params.evidenceState,
-      decisionEvidence,
-      resolvedPolicy,
-    };
-    await this.recordMatch(tenantId, match);
-    return 'projected';
+    try {
+      const person = await this.getPerson(tenantId, params.watchlistPersonId);
+      if (!person || person.id !== params.watchlistPersonId) {
+        await this.releaseMatchProjectionClaim(tenantId, params.alertId, projectionClaimToken);
+        return 'target_unavailable';
+      }
+      const existing = await this.findMatchByAlertId(tenantId, params.alertId);
+      if (existing) {
+        await this.releaseMatchProjectionClaim(tenantId, params.alertId, projectionClaimToken);
+        return 'already_projected';
+      }
+      const globalPolicy = await this.getPolicy(tenantId);
+      const personPolicy = person.alertPolicy as
+        | ({
+            notifications?: { email?: string[]; whatsapp?: string[] };
+            recipientMode?: RecipientMode;
+            enabled?: boolean;
+            notifyOnSeverities?: Array<'low' | 'medium' | 'high' | 'critical'>;
+          } & Record<string, unknown>)
+        | undefined;
+      const recordedAt = new Date().toISOString();
+      const resolvedPolicy = resolveWatchlistPolicy({
+        tenantId,
+        watchlistPersonId: person.id,
+        policyRevision:
+          params.profileRevision !== undefined
+            ? `profile:${params.profileRevision}`
+            : 'event-profile-revision-unavailable',
+        mode: personPolicy?.recipientMode,
+        notificationsEnabled: globalPolicy?.enabled !== false && personPolicy?.enabled !== false,
+        globalNotifications: globalPolicy?.notifications,
+        personNotifications: personPolicy?.notifications,
+        severities: personPolicy?.notifyOnSeverities,
+        resolvedAt: recordedAt,
+      });
+      const match: WatchlistMatch & { resolvedPolicy: typeof resolvedPolicy } = {
+        id: params.alertId,
+        alertId: params.alertId,
+        personId: params.watchlistPersonId,
+        cameraId: params.cameraResourceId,
+        cameraResourceId: params.cameraResourceId,
+        cameraName: params.cameraResourceId,
+        site: 'unknown',
+        ts: params.occurredAt,
+        similarity: params.matchScore,
+        matchScore: params.matchScore,
+        thresholdApplied: params.thresholdApplied,
+        thresholdSource: params.thresholdSource,
+        decision: params.decision,
+        matchedAt: params.decision === 'matched' ? params.occurredAt : undefined,
+        profileRevision: params.profileRevision,
+        matcherVersion: params.matcherVersion,
+        evidenceState: params.evidenceState,
+        resolvedPolicy,
+      };
+      if (params.decision !== 'matched') {
+        await this.recordDecision(tenantId, match);
+        await this.releaseMatchProjectionClaim(tenantId, params.alertId, projectionClaimToken);
+        return params.decision;
+      }
+      await this.recordMatch(tenantId, match);
+      await this.releaseMatchProjectionClaim(tenantId, params.alertId, projectionClaimToken);
+      return 'projected';
+    } catch (error) {
+      await this.releaseMatchProjectionClaim(tenantId, params.alertId, projectionClaimToken);
+      throw error;
+    }
+  }
+
+  private async recordDecision(tenantId: string, match: WatchlistMatch) {
+    await this.persistMatchAuthority(tenantId, match);
+    const redis = this.requireRedis('recordDecision');
+    await redis.sadd(this.matchProjectionIdsKey(tenantId), match.alertId ?? match.id);
+    await redis.set(this.matchDecisionKey(tenantId, match.id), JSON.stringify(match), 'NX');
+  }
+
+  private async releaseMatchProjectionClaim(tenantId: string, alertId: string, token: string) {
+    const redis = this.requireRedis('releaseMatchProjectionClaim');
+    const key = this.matchProjectionClaimKey(tenantId, alertId);
+    await redis.eval(RELEASE_MATCH_PROJECTION_CLAIM_LUA, 1, key, token);
   }
 
   private async findMatchByAlertId(tenantId: string, alertId: string) {
@@ -636,6 +706,11 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       return matchModel.findOne({ tenantId, matchId: alertId }).lean().exec();
     }
     const redis = this.requireRedis('findMatchByAlertId');
+    const decision = await redis.get(this.matchDecisionKey(tenantId, alertId));
+    const parsedDecision = this.safeParse<WatchlistMatch>(decision);
+    if (parsedDecision && (parsedDecision.alertId === alertId || parsedDecision.id === alertId)) {
+      return parsedDecision;
+    }
     const entries = await redis.lrange(this.matchListKey(tenantId), 0, 499);
     return entries.find((entry) => this.safeParse<WatchlistMatch>(entry)?.id === alertId);
   }
@@ -1034,6 +1109,16 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
 
   private matchListKey(tenantId: string) {
     return this.tenantKey(tenantId, MATCH_LIST_KEY);
+  }
+  private matchDecisionKey(tenantId: string, alertId: string) {
+    return this.tenantKey(tenantId, `watchlist:match-decision:${alertId}`);
+  }
+  private matchProjectionIdsKey(tenantId: string) {
+    return this.tenantKey(tenantId, 'watchlist:match-projection-ids');
+  }
+
+  private matchProjectionClaimKey(tenantId: string, alertId: string) {
+    return this.tenantKey(tenantId, `watchlist:match-projection-claim:${alertId}`);
   }
 
   private subscriberKey(tenantId: string) {

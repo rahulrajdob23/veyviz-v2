@@ -1,7 +1,9 @@
 import { DEFAULT_ALERT_TYPES, type AlertTaxonomyEntry } from '@veyviz/shared';
 
 export const ALERT_CATEGORIES = ['operational', 'suspicious'] as const;
+export const ALERT_SEVERITIES = ['low', 'medium', 'high', 'critical'] as const;
 export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
+export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
 export type ConfiguredAlertCategorySource = 'persisted' | 'starter' | 'operational_default';
 
 export type AlertTypeOption = {
@@ -22,6 +24,19 @@ function normalizeAlertTypeLabel(value?: string | null) {
 
 export function normalizeAlertTypeKey(value?: string | null) {
   return value?.trim().toLowerCase() ?? '';
+}
+
+export function normalizeNotificationSeverities(
+  values: readonly string[] | null | undefined,
+): AlertSeverity[] {
+  const allowed = new Set<string>(ALERT_SEVERITIES);
+  return Array.from(
+    new Set(
+      (values ?? [])
+        .map((value) => value.trim().toLowerCase())
+        .filter((value): value is AlertSeverity => allowed.has(value)),
+    ),
+  );
 }
 
 export function normalizeAlertCategoryKey(value?: string | null): AlertCategory | string {

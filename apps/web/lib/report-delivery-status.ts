@@ -8,6 +8,32 @@ export type ReportDeliveryProof = {
   };
 };
 
+export function formatReportJobState(state: string) {
+  switch (state) {
+    case 'queued':
+      return 'Waiting to generate';
+    case 'generating':
+      return 'Generating report';
+    case 'generated':
+      return 'Report generated';
+    case 'submitting':
+      return 'Sending report';
+    case 'submitted':
+      return 'Submitted to messaging service';
+    case 'delivered':
+      return 'Delivered';
+    case 'test_only':
+    case 'test_mode':
+      return 'Test mode — no message was sent';
+    case 'retrying':
+      return 'Will retry';
+    case 'failed':
+      return 'Could not be sent';
+    default:
+      return 'Report status unavailable';
+  }
+}
+
 export type ReportDeliveryVerdict =
   | 'pending'
   | 'retrying'
@@ -121,6 +147,7 @@ export async function pollDashboardReportDelivery(
   ];
   const wait = input.wait ?? waitForReportPollDelay;
   let retryNoticeShown = false;
+  let submittedNoticeShown = false;
   if (delaysMs.length === 0) throw new Error('At least one report polling delay is required');
 
   for (let attempt = 0; ; attempt += 1) {
@@ -149,8 +176,9 @@ export async function pollDashboardReportDelivery(
       return verdict;
     }
     if (verdict === 'submitted') {
-      input.onSubmitted?.();
-      return verdict;
+      if (!submittedNoticeShown) input.onSubmitted?.();
+      submittedNoticeShown = true;
+      continue;
     }
     if (verdict === 'delivered') {
       input.onDelivered?.();

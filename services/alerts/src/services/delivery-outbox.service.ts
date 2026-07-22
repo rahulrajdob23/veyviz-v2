@@ -20,6 +20,7 @@ import {
   maskDeliveryRecipient,
   sanitizeDeliveryProofText,
   summarizeDeliveryPayload,
+  toCustomerDeliveryState,
   DELIVERY_JOB_STATUSES,
   DELIVERY_RESEND_STATUSES,
   DELIVERY_RETRY_MUTATION_STATUSES,
@@ -38,6 +39,7 @@ export type EnqueueDeliveryJobInput = {
   sourceDomain: DeliverySourceDomain;
   sourceId: string;
   recipient: string;
+  recipientLabel?: string;
   channel: DeliveryChannel;
   provider: DeliveryProvider;
   idempotencyKey: string;
@@ -61,6 +63,14 @@ export type ListDeliveryJobsInput = {
   status?: DeliveryJobStatus;
   channel?: DeliveryChannel;
   provider?: DeliveryProvider;
+};
+
+export type AuthenticatedProviderDeliveryCallbackInput = {
+  tenantId: string;
+  providerMessageId: string;
+  state: 'delivered' | 'read';
+  occurredAt: Date;
+  callbackKeyId: string;
 };
 
 export type ResendDeliveryJobInput = {
@@ -252,6 +262,97 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     return { ...this.toPlain(record), status: 'queued' as DeliveryJobStatus };
   }
 
+  async recordAuthenticatedProviderCallback(
+    input: AuthenticatedProviderDeliveryCallbackInput,
+  ) {
+    const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
+    const providerMessageId = this.requireNonEmpty(
+      input.providerMessageId,
+      'providerMessageId',
+    );
+    const callbackKeyId = this.requireNonEmpty(
+      input.callbackKeyId,
+      'callbackKeyId',
+    );
+    if (
+      !(input.occurredAt instanceof Date) ||
+      !Number.isFinite(input.occurredAt.getTime())
+    ) {
+      throw new BadRequestException('occurredAt must be a valid timestamp');
+    }
+    const set: Record<string, unknown> = {
+      deliveryState: input.state,
+      providerCallbackState: input.state,
+      providerCallbackAuthenticated: true,
+      providerCallbackKeyId: callbackKeyId,
+      lastProviderStatus: input.state,
+      updatedAt: input.occurredAt,
+    };
+    if (input.state === 'delivered') set.providerDeliveredAt = input.occurredAt;
+    if (input.state === 'read') {
+      set.providerReadAt = input.occurredAt;
+      set.providerDeliveredAt = input.occurredAt;
+    }
+    const freshnessFilter =
+      input.state === 'read'
+        ? {
+            $and: [
+              {
+                $or: [
+                  { providerReadAt: { $exists: false } },
+                  { providerReadAt: { $lt: input.occurredAt } },
+                ],
+              },
+              {
+                $or: [
+                  { providerDeliveredAt: { $exists: false } },
+                  { providerDeliveredAt: { $lte: input.occurredAt } },
+                ],
+              },
+            ],
+          }
+        : {
+            $or: [
+              { providerDeliveredAt: { $exists: false } },
+              { providerDeliveredAt: { $lt: input.occurredAt } },
+            ],
+          };
+    const updated = await this.exec(
+      this.jobModel.findOneAndUpdate(
+        {
+          tenantId,
+          providerMessageId,
+          dryRun: { $ne: true },
+          status: 'sent',
+          ...(input.state === 'delivered'
+            ? { providerCallbackState: { $ne: 'read' } }
+            : {}),
+          ...freshnessFilter,
+        },
+        { $set: set },
+        { new: true },
+      ),
+    );
+    if (!updated) {
+      const currentCallback = await this.exec(
+        this.jobModel.findOne({
+          tenantId,
+          providerMessageId,
+          dryRun: { $ne: true },
+          status: 'sent',
+          providerCallbackAuthenticated: true,
+        }),
+      );
+      if (currentCallback) {
+        return this.toDeliveryProof(this.toPlain(currentCallback));
+      }
+      throw new NotFoundException(
+        'delivery job not found for tenant and provider message',
+      );
+    }
+    return this.toDeliveryProof(this.toPlain(updated));
+  }
+
   async processDueJobs(now = new Date()) {
     if (this.draining) return { processed: 0 };
     this.draining = true;
@@ -356,6 +457,11 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       recipientHash,
       recipientMasked: maskDeliveryRecipient(recipient),
       recipientResolvedAt: now,
+      recipientLabel:
+        sanitizeDeliveryProofText(input.recipientLabel).slice(0, 120) ||
+        (input.channel === 'whatsapp'
+          ? 'WhatsApp recipient'
+          : 'Email recipient'),
       channel: input.channel,
       provider: input.provider,
       idempotencyKey,
@@ -797,6 +903,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   private toDeliveryProof(record: DeliveryJobRecord) {
     return {
       id: String(record._id ?? ''),
+      deliveryId: String(record._id ?? ''),
       tenantId: record.tenantId,
       sourceDomain: record.sourceDomain,
       sourceId: record.sourceId,
@@ -805,7 +912,11 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       recipient: {
         recipientId: record.recipientHash,
         channel: record.channel,
-        label: record.recipientMasked,
+        label:
+          record.recipientLabel ||
+          (record.channel === 'whatsapp'
+            ? 'WhatsApp recipient'
+            : 'Email recipient'),
         maskedDestination: record.recipientMasked,
         resolvedAt: (
           record.recipientResolvedAt ?? record.createdAt
@@ -817,22 +928,26 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       providerMessageId: record.providerMessageId,
       providerAcceptanceState: record.providerAcceptanceState,
       contractVersion: 'delivery.v2',
-      state: record.dryRun
-        ? 'test mode'
-        : record.lastProviderStatus === 'delivered'
-          ? 'delivered'
-          : record.lastProviderStatus === 'read'
-            ? 'read'
-            : record.status === 'sent'
-              ? 'submitted'
-              : record.status === 'retry_scheduled'
-                ? 'retrying'
-                : record.status === 'retry_dead'
-                  ? 'failed'
-                  : record.status === 'sending'
-                    ? 'queued'
-                    : record.status,
+      state: toCustomerDeliveryState(record),
       dryRun: Boolean(record.dryRun),
+      submittedAt: record.acceptedAt,
+      deliveredAt: record.providerDeliveredAt,
+      readAt: record.providerReadAt,
+      callbackEvidence: record.providerCallbackAuthenticated
+        ? {
+            state: record.providerCallbackState,
+            eventId: `provider-callback:${record.providerMessageId}:${record.providerCallbackState}`,
+            tenantId: record.tenantId,
+            deliveryId: String(record._id ?? ''),
+            occurredAt: (
+              record.providerReadAt ?? record.providerDeliveredAt
+            )?.toISOString?.(),
+            dryRun: false,
+            providerMessageId: record.providerMessageId,
+            authenticatedCallback: true,
+            callbackKeyId: record.providerCallbackKeyId,
+          }
+        : undefined,
       attemptCount: record.attemptCount,
       maxAttempts: record.maxAttempts,
       retryAfter: record.retryAfter,

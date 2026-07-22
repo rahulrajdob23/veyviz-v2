@@ -4,11 +4,11 @@ const at = '2026-07-21T00:00:00.000Z';
 
 describe('watchlist closure decision and policy matrix', () => {
   it.each([
-    ['inherit', 1, ['tenant-a:email:global@example.com']],
-    ['add', 2, ['tenant-a:email:global@example.com', 'tenant-a:email:person@example.com']],
-    ['replace', 1, ['tenant-a:email:person@example.com']],
-    ['mute', 0, []],
-  ] as const)('resolves %s precedence', (mode, count, ids) => {
+    ['inherit', 1],
+    ['add', 2],
+    ['replace', 1],
+    ['mute', 0],
+  ] as const)('resolves %s precedence', (mode, count) => {
     const result = resolveWatchlistPolicy({
       tenantId: 'tenant-a',
       watchlistPersonId: 'person-1',
@@ -20,7 +20,11 @@ describe('watchlist closure decision and policy matrix', () => {
       resolvedAt: at,
     });
     expect(result.recipients).toHaveLength(count);
-    expect(result.recipients.map((entry) => entry.recipientId)).toEqual(ids);
+    expect(result.recipients.every((entry) => entry.recipientId.startsWith('recipient:'))).toBe(
+      true,
+    );
+    expect(new Set(result.recipients.map((entry) => entry.recipientId)).size).toBe(count);
+    expect(JSON.stringify(result)).not.toContain('global@example.com');
     expect(
       result.recipients.every((entry) => !entry.maskedDestination.includes('person@example.com')),
     ).toBe(true);
@@ -106,6 +110,15 @@ describe('watchlist closure decision and policy matrix', () => {
       globalNotifications: { whatsapp: ['+919999000000'] },
       resolvedAt: at,
     });
-    expect(result.recipients[0].recipientId.startsWith('tenant-b:')).toBe(true);
+    expect(JSON.stringify(result)).not.toContain('+919999000000');
+    const otherTenant = resolveWatchlistPolicy({
+      tenantId: 'tenant-a',
+      watchlistPersonId: 'p',
+      policyRevision: '1',
+      notificationsEnabled: true,
+      globalNotifications: { whatsapp: ['+919999000000'] },
+      resolvedAt: at,
+    });
+    expect(result.recipients[0].recipientId).not.toBe(otherTenant.recipients[0].recipientId);
   });
 });

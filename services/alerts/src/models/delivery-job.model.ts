@@ -35,6 +35,9 @@ export class DeliveryJobEntity {
   @Prop({ required: true })
   recipientResolvedAt!: Date;
 
+  @Prop({ required: true })
+  recipientLabel!: string;
+
   @Prop({ required: true, enum: DELIVERY_CHANNELS, index: true })
   channel!: DeliveryChannel;
 
@@ -81,13 +84,36 @@ export class DeliveryJobEntity {
   providerAcceptanceState?: string;
 
   @Prop({
-    enum: ['test_mode', 'submitted', 'accepted', 'failed', 'indeterminate'],
+    enum: [
+      'test_mode',
+      'submitted',
+      'accepted',
+      'delivered',
+      'read',
+      'failed',
+      'indeterminate',
+    ],
     index: true,
   })
   deliveryState?: string;
 
   @Prop({ default: false })
   dryRun?: boolean;
+
+  @Prop({ index: true })
+  providerDeliveredAt?: Date;
+
+  @Prop({ index: true })
+  providerReadAt?: Date;
+
+  @Prop({ default: false })
+  providerCallbackAuthenticated?: boolean;
+
+  @Prop({ enum: ['delivered', 'read'], index: true })
+  providerCallbackState?: 'delivered' | 'read';
+
+  @Prop()
+  providerCallbackKeyId?: string;
 
   @Prop({ index: true })
   providerRequestKey?: string;

@@ -87,7 +87,11 @@ import {
   formatAiRuleAlertSummary,
 } from '@/lib/ai-rule-alert-summary';
 import { selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
-import { formatCustomerDeliveryTruth, type CustomerDeliveryTruth } from '@/lib/delivery-truth';
+import {
+  customerRecipientLabel,
+  formatCustomerDeliveryTruth,
+  type CustomerDeliveryTruth,
+} from '@/lib/delivery-truth';
 import { useRegisterContextPanel } from '@/components/layout/context-panel';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
@@ -115,6 +119,10 @@ type DeliveryProof = CustomerDeliveryTruth & {
   provider?: string;
   status?: string;
   recipientMasked?: string;
+  recipient?: {
+    label?: string;
+    maskedDestination?: string;
+  };
   providerMessageId?: string;
   acceptedAt?: string;
   failedAt?: string;
@@ -1688,12 +1696,17 @@ export default function AlertsPage() {
                           </span>
                           {/* Summary — hidden on mobile */}
                           <span
-                            className="text-muted-foreground hidden flex-col justify-center min-w-0 md:flex"
+                            className="text-muted-foreground hidden min-w-0 flex-col justify-center md:flex"
                             title={alert.payloadShort || undefined}
                           >
-                            <span className="truncate">{alert.payloadShort || alert.typeLabel}</span>
+                            <span className="truncate">
+                              {alert.payloadShort || alert.typeLabel}
+                            </span>
                             {alert.deliveryTruth && (
-                              <Badge variant="secondary" className="border-indigo-500/30 text-indigo-400 mt-0.5 w-fit text-[10px]">
+                              <Badge
+                                variant="secondary"
+                                className="mt-0.5 w-fit border-indigo-500/30 text-[10px] text-indigo-400"
+                              >
                                 {formatCustomerDeliveryTruth(alert.deliveryTruth)}
                               </Badge>
                             )}
@@ -1908,11 +1921,11 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
                         className="contents"
                         key={delivery.id ?? `${delivery.channel}-${delivery.recipientMasked}`}
                       >
-                        <dt className="text-muted-foreground">{delivery.channel || 'Message'}</dt>
+                        <dt className="text-muted-foreground">
+                          {customerRecipientLabel(delivery)}
+                        </dt>
                         <dd className="text-foreground min-w-0 break-words">
-                          {[formatCustomerDeliveryTruth(delivery), delivery.recipientMasked]
-                            .filter(Boolean)
-                            .join(' - ')}
+                          {formatCustomerDeliveryTruth(delivery)}
                         </dd>
                       </div>
                     ))}

@@ -560,6 +560,39 @@ export class AlertsDomainService {
     return this.retryNotificationDeliveries(payload);
   }
 
+  async recordNotificationDeliveryCallback(
+    payload: InternalMessage & {
+      providerMessageId?: string;
+      state?: 'delivered' | 'read';
+      occurredAt?: string;
+      callbackKeyId?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const state = payload.state;
+    if (state !== 'delivered' && state !== 'read') {
+      throw new BadRequestException('state must be delivered or read');
+    }
+    return this.deliveryOutbox.recordAuthenticatedProviderCallback({
+      tenantId,
+      providerMessageId: this.requireString(
+        payload.providerMessageId,
+        'providerMessageId',
+        512,
+      ),
+      state,
+      occurredAt: new Date(
+        this.requireString(payload.occurredAt, 'occurredAt', 80),
+      ),
+      callbackKeyId: this.requireString(
+        payload.callbackKeyId,
+        'callbackKeyId',
+        200,
+      ),
+    });
+  }
+
   async outboxHealth(payload: InternalMessage) {
     requireInternalServiceToken(payload);
     return this.requireAlertsOutbox().readDispatcherHealth();

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type {
   ResolvedNotificationRecipientSnapshot,
   WatchlistMatchDecisionEvidence,
@@ -83,7 +84,7 @@ function recipients(
 ): ResolvedNotificationRecipientSnapshot[] {
   return (['email', 'whatsapp'] as const).flatMap((channel) =>
     (source?.[channel] ?? []).map((destination) => ({
-      recipientId: `${tenantId}:${channel}:${destination}`,
+      recipientId: opaqueRecipientId(tenantId, channel, destination),
       channel,
       label: channel === 'email' ? 'Email recipient' : 'WhatsApp recipient',
       maskedDestination: mask(destination),
@@ -94,6 +95,13 @@ function recipients(
 
 function dedupe(values: ResolvedNotificationRecipientSnapshot[]) {
   return Array.from(new Map(values.map((value) => [value.recipientId, value])).values());
+}
+
+function opaqueRecipientId(tenantId: string, channel: 'email' | 'whatsapp', destination: string) {
+  const digest = createHash('sha256')
+    .update(`${tenantId}\u0000${channel}\u0000${destination.trim()}`)
+    .digest('hex');
+  return `recipient:${digest.slice(0, 32)}`;
 }
 
 function mask(value: string) {

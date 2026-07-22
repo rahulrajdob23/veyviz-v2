@@ -376,22 +376,23 @@ describe('WatchlistStore sync views', () => {
       exec: jest.fn().mockResolvedValue([]),
     };
     const redis = {
-      get: jest
-        .fn()
-        .mockResolvedValue(
-          JSON.stringify({
-            id: personId,
-            name: 'Person',
-            riskLevel: 'high',
-            enabled: true,
-            createdAt: '2026-07-09T00:00:00.000Z',
-            similarityThreshold: 0.45,
-            photoCount: 1,
-            attachments: [],
-          }),
-        ),
+      get: jest.fn().mockResolvedValue(
+        JSON.stringify({
+          id: personId,
+          name: 'Person',
+          riskLevel: 'high',
+          enabled: true,
+          createdAt: '2026-07-09T00:00:00.000Z',
+          similarityThreshold: 0.45,
+          photoCount: 1,
+          attachments: [],
+        }),
+      ),
       lrange: jest.fn().mockResolvedValue([]),
       set: jest.fn().mockResolvedValue('OK'),
+      sadd: jest.fn().mockResolvedValue(1),
+      del: jest.fn().mockResolvedValue(1),
+      eval: jest.fn().mockResolvedValue(1),
       multi: jest.fn().mockReturnValue(pipeline),
     };
     const store = new WatchlistStore();
@@ -401,9 +402,13 @@ describe('WatchlistStore sync views', () => {
       store.ingestAlertMatch('tenant-a', {
         alertId: 'alert-1',
         watchlistPersonId: personId,
-        cameraResourceId: 'pukalakkatt-builders-edappally-cam-01',
+        cameraResourceId: 'tenant-a-site-a-agent-a-cam-01',
         occurredAt: '2026-07-09T06:18:31.518Z',
-        similarity: 0.6,
+        matchScore: 0.6,
+        thresholdApplied: 0.45,
+        thresholdSource: 'person',
+        decision: 'matched',
+        profileRevision: 7,
         evidenceState: 'still',
       }),
     ).resolves.toBe('projected');
@@ -413,8 +418,68 @@ describe('WatchlistStore sync views', () => {
     );
   });
 
+  it('persists a missing score only as an indeterminate audit record', async () => {
+    const personId = 'person-indeterminate';
+    const lpush = jest.fn();
+    const redis = {
+      get: jest.fn().mockResolvedValue(
+        JSON.stringify({
+          id: personId,
+          name: 'Person',
+          riskLevel: 'high',
+          enabled: true,
+          createdAt: '2026-07-09T00:00:00.000Z',
+          similarityThreshold: 0.6,
+          photoCount: 1,
+          attachments: [],
+        }),
+      ),
+      set: jest.fn().mockResolvedValue('OK'),
+      eval: jest.fn().mockResolvedValue(1),
+      sadd: jest.fn().mockResolvedValue(1),
+      lrange: jest.fn().mockResolvedValue([]),
+      multi: jest.fn(() => ({
+        lpush: (...args: unknown[]) => {
+          lpush(...args);
+          return this;
+        },
+      })),
+    };
+    const store = new WatchlistStore();
+    (store as any).redis = redis;
+    (store as any).ready = true;
+
+    await expect(
+      store.ingestAlertMatch('tenant-a', {
+        alertId: 'alert-without-score',
+        watchlistPersonId: personId,
+        cameraResourceId: 'camera-1',
+        occurredAt: '2026-07-09T06:18:31.518Z',
+        matchScore: null,
+        thresholdApplied: 0.6,
+        thresholdSource: 'person',
+        decision: 'indeterminate',
+        evidenceState: 'still',
+      }),
+    ).resolves.toBe('indeterminate');
+    await expect(store.listMatches('tenant-a')).resolves.toEqual([]);
+    expect(lpush).not.toHaveBeenCalled();
+    expect(redis.set).toHaveBeenCalledWith(
+      'tenant:tenant-a:watchlist:match-decision:alert-without-score',
+      expect.stringContaining('"matchScore":null'),
+      'NX',
+    );
+  });
+
   it('rejects a direct person id absent from the requested tenant without writing', async () => {
-    const redis = { get: jest.fn().mockResolvedValue(null), multi: jest.fn() };
+    const redis = {
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue('OK'),
+      del: jest.fn().mockResolvedValue(1),
+      eval: jest.fn().mockResolvedValue(1),
+      lrange: jest.fn().mockResolvedValue([]),
+      multi: jest.fn(),
+    };
     const store = new WatchlistStore();
     (store as any).redis = redis;
     (store as any).ready = true;
@@ -424,7 +489,10 @@ describe('WatchlistStore sync views', () => {
         watchlistPersonId: 'person-from-another-tenant',
         cameraResourceId: 'cam-1',
         occurredAt: '2026-07-09T06:18:31.518Z',
-        similarity: 0.6,
+        matchScore: 0.6,
+        thresholdApplied: 0.45,
+        thresholdSource: 'person',
+        decision: 'matched',
         evidenceState: 'none',
       }),
     ).resolves.toBe('target_unavailable');
@@ -438,6 +506,9 @@ describe('WatchlistStore sync views', () => {
       lrange: jest
         .fn()
         .mockResolvedValue([JSON.stringify({ id: 'alert-1', alertId: 'alert-1', personId })]),
+      set: jest.fn().mockResolvedValue('OK'),
+      del: jest.fn().mockResolvedValue(1),
+      eval: jest.fn().mockResolvedValue(1),
       multi: jest.fn(),
     };
     const store = new WatchlistStore();
@@ -449,12 +520,140 @@ describe('WatchlistStore sync views', () => {
         watchlistPersonId: personId,
         cameraResourceId: 'cam-1',
         occurredAt: '2026-07-09T06:18:31.518Z',
-        similarity: 0.6,
+        matchScore: 0.6,
+        thresholdApplied: 0.45,
+        thresholdSource: 'person',
+        decision: 'matched',
         evidenceState: 'none',
       }),
     ).resolves.toBe('already_projected');
     expect(redis.multi).not.toHaveBeenCalled();
   });
+  it('allows only one concurrent tenant and alert projection to write the match', async () => {
+    const personId = 'person-atomic';
+    const claimTokens = new Map<string, string>();
+    const matchRows: string[] = [];
+    const lpush = jest.fn((key: string, value: string) => {
+      matchRows.unshift(value);
+      return 1;
+    });
+    const pipeline = {
+      lpush: (key: string, value: string) => {
+        lpush(key, value);
+        return pipeline;
+      },
+      ltrim: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    };
+    const redis = {
+      get: jest.fn(async (key: string) => {
+        if (key.includes(`watchlist:person:${personId}`)) {
+          return JSON.stringify({
+            id: personId,
+            name: 'Person',
+            riskLevel: 'high',
+            enabled: true,
+            createdAt: '2026-07-09T00:00:00.000Z',
+            similarityThreshold: 0.6,
+            photoCount: 1,
+            attachments: [],
+          });
+        }
+        if (key.includes('match-projection-claim:')) return claimTokens.get(key) ?? null;
+        return null;
+      }),
+      set: jest.fn(async (key: string, value: string, ...args: unknown[]) => {
+        if (key.includes('match-projection-claim:') && args.includes('NX')) {
+          if (claimTokens.has(key)) return null;
+          claimTokens.set(key, value);
+          return 'OK';
+        }
+        return 'OK';
+      }),
+      del: jest.fn(async (key: string) => (claimTokens.delete(key) ? 1 : 0)),
+      eval: jest.fn(async (_script: string, _keyCount: number, key: string, token: string) => {
+        if (claimTokens.get(key) !== token) {
+          return 0;
+        }
+        claimTokens.delete(key);
+        return 1;
+      }),
+      lrange: jest.fn(async () => [...matchRows]),
+      sadd: jest.fn().mockResolvedValue(1),
+      multi: jest.fn().mockReturnValue(pipeline),
+    };
+    const store = new WatchlistStore();
+    (store as any).redis = redis;
+    (store as any).ready = true;
+    const input = {
+      alertId: 'alert-atomic',
+      watchlistPersonId: personId,
+      cameraResourceId: 'camera-atomic',
+      occurredAt: '2026-07-09T06:18:31.518Z',
+      matchScore: 0.75,
+      thresholdApplied: 0.6,
+      thresholdSource: 'person' as const,
+      decision: 'matched' as const,
+      evidenceState: 'still' as const,
+    };
+
+    const statuses = await Promise.all([
+      store.ingestAlertMatch('tenant-a', input),
+      store.ingestAlertMatch('tenant-a', input),
+    ]);
+
+    expect(statuses).toContain('projected');
+    expect(statuses.filter((status) => status === 'projected')).toHaveLength(1);
+    expect(
+      statuses.some(
+        (status) => status === 'projection_in_progress' || status === 'already_projected',
+      ),
+    ).toBe(true);
+    expect(lpush).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let a stale projection owner delete a replacement claim', async () => {
+    const key = 'tenant:tenant-a:watchlist:match-projection-claim:alert-race';
+    const claims = new Map([[key, 'replacement-token']]);
+    const redis = {
+      eval: jest.fn(async (_script: string, keyCount: number, claimKey: string, token: string) => {
+        expect(keyCount).toBe(1);
+        if (claims.get(claimKey) !== token) {
+          return 0;
+        }
+        claims.delete(claimKey);
+        return 1;
+      }),
+    };
+    const store = new WatchlistStore();
+    (store as any).redis = redis;
+    (store as any).ready = true;
+
+    await (store as any).releaseMatchProjectionClaim(
+      'tenant-a',
+      'alert-race',
+      'expired-owner-token',
+    );
+    expect(claims.get(key)).toBe('replacement-token');
+
+    await (store as any).releaseMatchProjectionClaim('tenant-a', 'alert-race', 'replacement-token');
+    expect(claims.has(key)).toBe(false);
+    expect(redis.eval).toHaveBeenCalledTimes(2);
+    expect(redis.eval.mock.calls[0]?.[0]).toContain("redis.call('GET', KEYS[1])");
+    expect(redis.eval.mock.calls[0]?.[0]).toContain("redis.call('DEL', KEYS[1])");
+  });
+  it('reads tenant-scoped projected alert ids from the Redis projection index', async () => {
+    const redis = {
+      smembers: jest.fn().mockResolvedValue(['alert-1', 'alert-2']),
+    };
+    const store = new WatchlistStore();
+    (store as any).redis = redis;
+    (store as any).ready = true;
+
+    await expect(store.listProjectedAlertIds('tenant-a', 1)).resolves.toEqual(['alert-1']);
+    expect(redis.smembers).toHaveBeenCalledWith('tenant:tenant-a:watchlist:match-projection-ids');
+  });
+
   it('persists person alert policy but redacts notification recipients from AI sync snapshot', async () => {
     const redis = {
       zrevrange: jest.fn().mockResolvedValue(['person-1']),
