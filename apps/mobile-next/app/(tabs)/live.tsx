@@ -16,14 +16,18 @@ import { useSelectedScope } from '../../src/providers/ScopeProvider';
 import {
   canOpenLive,
   groupCamerasByZone,
-  liveAvailabilityLabel,
   liveCameraDestination,
   liveFailureMessage,
-  liveSourceStatusLabel,
   type LiveCameraGroup,
 } from '../../src/features/live/livePresentation';
 import { LiveVideoSurface } from '../../src/features/live/LiveVideoSurface';
 import { observeLiveStream } from '../../src/features/live/liveStreamStore';
+import {
+  LiveCameraTile,
+  LiveGridHeader,
+  LiveUnavailableSurface,
+  LiveZoneHeader,
+} from '../../src/ui/live/LiveGridPresentation';
 
 type LiveInventoryState =
   | { status: 'loading' }
@@ -71,6 +75,7 @@ export default function LiveTab() {
       };
     }, [publishVisible]),
   );
+
   React.useEffect(() => {
     if (inventory.status === 'ready') return;
     visibleCameras.current = [];
@@ -131,39 +136,36 @@ export default function LiveTab() {
       keyExtractor={(camera) => camera.identity.resourceId}
       onViewableItemsChanged={onViewableItemsChanged}
       renderItem={({ item: camera }) => (
-        <LiveCameraCard
+        <LiveCameraTile
           camera={camera}
-          onOpen={() => router.push(liveCameraDestination(camera.identity.resourceId))}
+          onOpen={
+            canOpenLive(camera)
+              ? () => router.push(liveCameraDestination(camera.identity.resourceId))
+              : undefined
+          }
+        >
+          {canOpenLive(camera) ? (
+            <LiveVideoSurface
+              cameraName={camera.location.cameraName}
+              cameraResourceId={camera.identity.resourceId}
+              style={styles.preview}
+            />
+          ) : (
+            <LiveUnavailableSurface camera={camera} />
+          )}
+        </LiveCameraTile>
+      )}
+      renderSectionHeader={({ section }) => (
+        <LiveZoneHeader
+          cameras={section.cameras}
+          floorName={section.floorName}
+          zoneName={section.zoneName}
         />
       )}
-      renderSectionHeader={({ section }) =>
-        section.zoneName || section.floorName ? (
-          <View style={styles.groupHeading}>
-            {section.zoneName ? <Text style={styles.groupTitle}>{section.zoneName}</Text> : null}
-            {section.floorName ? (
-              <Text style={styles.groupSubtitle}>{section.floorName}</Text>
-            ) : null}
-          </View>
-        ) : null
-      }
       sections={inventory.groups.map((group) => ({ ...group, data: group.cameras }))}
       stickySectionHeadersEnabled={false}
       style={styles.container}
-      ListHeaderComponent={
-        <View style={styles.headingRow}>
-          <View>
-            <Text style={styles.header}>Live</Text>
-            <Text style={styles.subtitle}>Cameras for the selected site</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void loadInventory()}
-            style={styles.refresh}
-          >
-            <Text style={styles.refreshText}>Refresh</Text>
-          </Pressable>
-        </View>
-      }
+      ListHeaderComponent={<LiveGridHeader onRefresh={() => void loadInventory()} />}
     />
   );
 }
@@ -197,116 +199,26 @@ function StateView({
   );
 }
 
-function LiveCameraCard({ camera, onOpen }: { camera: MobileLiveTarget; onOpen(): void }) {
-  const openable = canOpenLive(camera);
-  return (
-    <View accessibilityLabel={`Live camera ${camera.location.cameraName}`} style={styles.card}>
-      {openable ? (
-        <LiveVideoSurface
-          cameraName={camera.location.cameraName}
-          cameraResourceId={camera.identity.resourceId}
-          style={styles.preview}
-        />
-      ) : (
-        <View style={styles.preview}>
-          <Text style={styles.previewText}>{liveAvailabilityLabel(camera)}</Text>
-        </View>
-      )}
-      <View style={styles.cardBody}>
-        <View style={styles.cardHeading}>
-          <Text numberOfLines={1} style={styles.cameraName}>
-            {camera.location.cameraName}
-          </Text>
-          <Text style={camera.sourceStatus === 'online' ? styles.online : styles.status}>
-            {liveSourceStatusLabel(camera)}
-          </Text>
-        </View>
-        {camera.location.floorName || camera.location.zoneName ? (
-          <Text numberOfLines={1} style={styles.location}>
-            {[camera.location.floorName, camera.location.zoneName].filter(Boolean).join(' · ')}
-          </Text>
-        ) : null}
-        <Text style={styles.availability}>{liveAvailabilityLabel(camera)}</Text>
-        {openable ? (
-          <Pressable accessibilityRole="button" onPress={onOpen} style={styles.openButton}>
-            <Text style={styles.openButtonText}>Open Live</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: { backgroundColor: '#0b1220', flex: 1 },
+  container: { backgroundColor: '#111417', flex: 1 },
   content: { padding: 16, paddingBottom: 32 },
   centered: {
     alignItems: 'center',
-    backgroundColor: '#0b1220',
+    backgroundColor: '#111417',
     flex: 1,
     justifyContent: 'center',
     padding: 24,
   },
-  stateText: { color: '#94a3b8', marginTop: 10, textAlign: 'center' },
-  errorText: { color: '#fca5a5', fontSize: 16, textAlign: 'center' },
-  title: { color: '#f8fafc', fontSize: 20, fontWeight: '700' },
-  headingRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 18,
-  },
-  header: { color: '#f8fafc', fontSize: 28, fontWeight: '700' },
-  subtitle: { color: '#94a3b8', marginTop: 3 },
-  refresh: {
-    borderColor: '#3b82f6',
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  refreshText: { color: '#93c5fd', fontWeight: '600' },
+  stateText: { color: '#c0c7d4', marginTop: 10, textAlign: 'center' },
+  errorText: { color: '#f85149', fontSize: 16, textAlign: 'center' },
+  title: { color: '#e1e2e7', fontSize: 20, fontWeight: '700' },
   button: {
-    backgroundColor: '#2563eb',
-    borderRadius: 9,
+    backgroundColor: '#58a6ff',
+    borderRadius: 8,
     marginTop: 16,
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  buttonText: { color: '#fff', fontWeight: '700' },
-  group: { marginBottom: 18 },
-  groupHeading: { marginBottom: 8 },
-  groupTitle: { color: '#f8fafc', fontSize: 18, fontWeight: '700' },
-  groupSubtitle: { color: '#94a3b8', marginTop: 2 },
-  card: {
-    backgroundColor: '#111c2f',
-    borderColor: '#23314b',
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 12,
-    overflow: 'hidden',
-  },
-  preview: {
-    alignItems: 'center',
-    aspectRatio: 16 / 9,
-    backgroundColor: '#050a13',
-    justifyContent: 'center',
-    padding: 16,
-  },
-  previewText: { color: '#64748b', textAlign: 'center' },
-  cardBody: { padding: 14 },
-  cardHeading: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  cameraName: { color: '#f8fafc', flex: 1, fontSize: 17, fontWeight: '700', marginRight: 12 },
-  online: { color: '#86efac', fontSize: 12, fontWeight: '700' },
-  status: { color: '#cbd5e1', fontSize: 12, fontWeight: '600' },
-  location: { color: '#94a3b8', marginTop: 5 },
-  availability: { color: '#cbd5e1', fontSize: 12, marginTop: 8 },
-  openButton: {
-    alignItems: 'center',
-    backgroundColor: '#2563eb',
-    borderRadius: 9,
-    marginTop: 12,
-    paddingVertical: 11,
-  },
-  openButtonText: { color: '#fff', fontWeight: '700' },
+  buttonText: { color: '#003a6b', fontWeight: '700' },
+  preview: { flex: 1 },
 });
