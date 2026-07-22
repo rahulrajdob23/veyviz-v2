@@ -6,6 +6,10 @@ steps:
       - -ceu
       - |
         corepack enable
+        test -n "$COMMIT_SHA"
+        test "$BRANCH_NAME" = "codex/mobile-release-closure-integration-v1"
+        export VEYVIZ_EXPECTED_COMMIT_SHA="$COMMIT_SHA"
+        export VEYVIZ_EXPECTED_BRANCH="$BRANCH_NAME"
         pnpm install --frozen-lockfile
         pnpm --filter @veyviz/mobile-runtime run test
         pnpm --filter @veyviz/mobile-runtime run typecheck

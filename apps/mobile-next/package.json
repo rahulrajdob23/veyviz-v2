@@ -13,10 +13,12 @@
     "lint": "tsc --noEmit",
     "test:unit": "jest --config jest.config.cjs --runInBand",
     "test:contracts": "node ../../tools/mobile-next/run-contract-tests.mjs",
-    "test": "pnpm run test:contracts && pnpm run test:unit",
-    "test:all": "pnpm run typecheck && pnpm run test && pnpm run check:no-release-mocks && pnpm run check:android-rc-config",
+    "test:quality": "node --test --test-isolation=none ../../tools/mobile-next/*.test.mjs",
+    "test": "pnpm run test:contracts && pnpm run test:unit && pnpm run test:quality",
+    "test:all": "pnpm run typecheck && pnpm run test && pnpm run check:no-release-mocks && pnpm run check:android-rc-config && pnpm run check:build-provenance",
     "check:no-release-mocks": "node ../../tools/mobile-next/check-no-release-mocks.mjs",
-    "check:android-rc-config": "node ../../tools/mobile-next/check-android-rc-config.mjs"
+    "check:android-rc-config": "node ../../tools/mobile-next/check-android-rc-config.mjs",
+    "check:build-provenance": "node ../../tools/mobile-next/check-build-provenance.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

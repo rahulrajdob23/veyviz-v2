@@ -36,4 +36,7 @@ jobs:
       - run: pnpm --filter @veyviz/mobile-runtime run test
       - run: pnpm --filter @veyviz/mobile-runtime run typecheck
       - run: pnpm --filter @veyviz/mobile-next run test:all
+        env:
+          VEYVIZ_EXPECTED_COMMIT_SHA: ${{ github.sha }}
+          VEYVIZ_EXPECTED_BRANCH: ${{ github.event_name == 'push' && github.ref_name || '' }}
       - run: git diff --check
