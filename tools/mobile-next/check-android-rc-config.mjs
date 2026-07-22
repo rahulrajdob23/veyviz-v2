@@ -8,6 +8,8 @@ const appRoot = resolve(repoRoot, 'apps/mobile-next');
 const requireFromApp = createRequire(resolve(appRoot, 'package.json'));
 
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
+const runtimePackage = await readJson(resolve(repoRoot, 'libs/mobile-runtime/package.json'));
+const requireFromRuntime = createRequire(resolve(repoRoot, 'libs/mobile-runtime/package.json'));
 const appPackage = await readJson(resolve(appRoot, 'package.json'));
 const appConfig = await readJson(resolve(appRoot, 'app.json'));
 const bundledModules = await readJson(requireFromApp.resolve('expo/bundledNativeModules.json'));
@@ -30,6 +32,15 @@ for (const dependency of ['@expo/metro-runtime', 'expo-router', 'react-native-sc
     bundledModules[dependency],
   );
 }
+
+requireEqual(
+  'Async Storage mobile-runtime ownership',
+  runtimePackage.dependencies?.['@react-native-async-storage/async-storage'],
+  bundledModules['@react-native-async-storage/async-storage'],
+);
+await readJson(
+  requireFromRuntime.resolve('@react-native-async-storage/async-storage/package.json'),
+);
 
 requireEqual(
   'Expo autolinking/Metro module-resolution alignment',

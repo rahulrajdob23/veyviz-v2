@@ -458,6 +458,9 @@ importers:
 
   libs/mobile-runtime:
     dependencies:
+      '@react-native-async-storage/async-storage':
+        specifier: 2.2.0
+        version: 2.2.0(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))
       '@veyviz/contracts':
         specifier: workspace:*
         version: link:../contracts
