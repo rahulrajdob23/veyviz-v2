@@ -24,13 +24,30 @@ export type { MobileDeviceIdentityOptions } from './mobileDeviceIdentity';
 export { createMobileVeyvizApi } from './veyvizPorts';
 export type {
   AuthSession,
+  MobileAnalyticsBucket,
+  MobileAnalyticsCamera,
+  MobileAnalyticsMetric,
+  MobileAnalyticsPoint,
+  MobileAnalyticsResponse,
+  MobileAnalyticsSection,
+  MobileAnalyticsStatus,
+  MobileAnalyticsWindow,
   MobileDeviceInfo,
+  MobileNotification,
+  MobileNotificationResolution,
+  MobileNotificationTarget,
   MobileTenantDiscovery,
   MobileVeyvizApiOptions,
   VeyvizApiPorts,
 } from './veyvizPorts';
 
-export type { CanonicalPreferences, CanonicalSite } from './canonicalModels';
+export type {
+  CanonicalCamera,
+  CanonicalLprVisit,
+  CanonicalPreferences,
+  CanonicalSite,
+  CanonicalZone,
+} from './canonicalModels';
 export type { MobileDashboardResponse, MobileLiveTarget } from '@veyviz/contracts';
 
 export { NativeLiveGridPlaybackPool } from './nativeLiveGridPlaybackPool';
