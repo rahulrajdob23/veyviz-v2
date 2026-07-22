@@ -2,6 +2,8 @@ substitutions:
   _REGISTRY: asia-south1-docker.pkg.dev/veyviz-product/veyviz
   _TAG: manual
   _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
+  _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
+  _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
 
 serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
 
@@ -10,6 +12,15 @@ options:
   requestedVerifyOption: VERIFIED
 
 steps:
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: verify-release-provenance
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        test "${_SOURCE_REVISION}" != "REQUIRED_SOURCE_REVISION"
+        test "${_RELEASE_CONFIG_DIGEST}" != "REQUIRED_RELEASE_CONFIG_DIGEST"
+        test "${_RELEASE_SERVICE_ACCOUNT}" = "projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com"
   - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: reports-service
     env: ['DOCKER_BUILDKIT=1']
