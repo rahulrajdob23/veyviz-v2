@@ -192,6 +192,7 @@ locals {
     "${local.secret_prefix}-live-video-turn-static-auth-secret",
     "${local.secret_prefix}-live-video-ws-ticket-secret",
     "${local.secret_prefix}-mobile-notification-subscriber-token",
+    "${local.secret_prefix}-provider-delivery-callback-hmac-key",
     "${local.secret_prefix}-recordings-internal-service-token",
     "${local.secret_prefix}-reports-internal-service-token",
     "${local.secret_prefix}-redis-publisher-gateway-admin-password",

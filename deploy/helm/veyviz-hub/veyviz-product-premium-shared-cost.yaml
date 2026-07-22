@@ -745,6 +745,9 @@ runtimePlaceholders:
   report-summary-llm-model: gpt-4o-mini
   report-summary-llm-provider: openai
   report-email-enabled: 'false'
+  provider-delivery-callback-v1-enabled: 'false'
+  provider-delivery-callback-v1-key-id: veyviz-provider-delivery-v1
+  provider-delivery-callback-v1-max-skew-seconds: '300'
   alerts-email-enabled: 'false'
   notification-delivery-retention-days: '180'
   alerts-twilio-enabled: 'false'

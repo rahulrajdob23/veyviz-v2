@@ -81,6 +81,8 @@ spec:
               value: /run/secrets/veyviz/TWILIO_AUTH_TOKEN
             - name: SMTP_PASSWORD_FILE
               value: /run/secrets/veyviz/SMTP_PASSWORD
+            - name: ALERTS_DELIVERY_CALLBACK_V1_SECRET_FILE
+              value: /run/secrets/veyviz/PROVIDER_DELIVERY_CALLBACK_HMAC_KEY
           ports:
             - name: tcp
               containerPort: 7001

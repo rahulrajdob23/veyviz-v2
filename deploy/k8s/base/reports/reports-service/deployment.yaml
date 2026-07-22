@@ -75,6 +75,8 @@ spec:
               value: /run/secrets/veyviz/SMTP_PASS
             - name: REPORT_SUMMARY_LLM_API_KEY_FILE
               value: /run/secrets/veyviz/REPORT_SUMMARY_LLM_API_KEY
+            - name: REPORTS_DELIVERY_CALLBACK_V1_SECRET_FILE
+              value: /run/secrets/veyviz/PROVIDER_DELIVERY_CALLBACK_HMAC_KEY
           ports:
             - name: tcp
               containerPort: 7001

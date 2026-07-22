@@ -866,6 +866,9 @@ runtimePlaceholders:
   report-arabic-font-path: ''
   report-email-enabled: 'false'
   report-email-to: ''
+  provider-delivery-callback-v1-enabled: 'false'
+  provider-delivery-callback-v1-key-id: veyviz-provider-delivery-v1
+  provider-delivery-callback-v1-max-skew-seconds: '300'
   alerts-email-enabled: 'false'
   alerts-twilio-enabled: 'false'
   alerts-notification-provider-mode: ''

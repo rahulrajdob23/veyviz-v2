@@ -1501,8 +1501,18 @@ function wrapOptionalProviderBindings(dumped, document) {
   const bindings = {
     'SecretProviderClass/alerts-service-secret-manager-placeholder': [
       ['-alerts-twilio-auth-token/versions/', 'alerts-twilio-enabled'],
+      [
+        '-provider-delivery-callback-hmac-key/versions/',
+        'provider-delivery-callback-v1-enabled',
+      ],
     ],
-    'Deployment/alerts-service': [['name: TWILIO_AUTH_TOKEN_FILE', 'alerts-twilio-enabled']],
+    'Deployment/alerts-service': [
+      ['name: TWILIO_AUTH_TOKEN_FILE', 'alerts-twilio-enabled'],
+      [
+        'name: ALERTS_DELIVERY_CALLBACK_V1_SECRET_FILE',
+        'provider-delivery-callback-v1-enabled',
+      ],
+    ],
     'SecretProviderClass/forensics-service-secret-manager-placeholder': [
       ['key: FORENSICS_PROCESSOR_BEARER_TOKEN', 'forensics-processor-enabled'],
       ['-forensics-processor-bearer-token/versions/', 'forensics-processor-enabled'],
@@ -1512,9 +1522,17 @@ function wrapOptionalProviderBindings(dumped, document) {
     ],
     'SecretProviderClass/reports-service-secret-manager-placeholder': [
       ['-reports-summary-llm-api-key/versions/', 'report-summary-llm-enabled'],
+      [
+        '-provider-delivery-callback-hmac-key/versions/',
+        'provider-delivery-callback-v1-enabled',
+      ],
     ],
     'Deployment/reports-service': [
       ['name: REPORT_SUMMARY_LLM_API_KEY_FILE', 'report-summary-llm-enabled'],
+      [
+        'name: REPORTS_DELIVERY_CALLBACK_V1_SECRET_FILE',
+        'provider-delivery-callback-v1-enabled',
+      ],
     ],
   }[bindingKey];
   if (!bindings) return dumped;

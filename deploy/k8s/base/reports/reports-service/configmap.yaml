@@ -26,6 +26,9 @@ data:
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
   NOTIFICATION_DELIVERY_RETENTION_DAYS: <notification-delivery-retention-days>
   REPORT_SETTINGS_AUTHORITY: managed-mongodb
+  REPORTS_DELIVERY_CALLBACK_V1_ENABLED: <provider-delivery-callback-v1-enabled>
+  REPORTS_DELIVERY_CALLBACK_V1_KEY_ID: <provider-delivery-callback-v1-key-id>
+  REPORTS_DELIVERY_CALLBACK_V1_MAX_SKEW_SECONDS: <provider-delivery-callback-v1-max-skew-seconds>
   REPORT_SOURCE_READ_AUTHORITY: managed-mongodb
   REPORT_OBJECT_POINTER_AUTHORITY: managed-mongodb
   REPORT_FILE_OBJECT_AUTHORITY: gcs

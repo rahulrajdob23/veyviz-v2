@@ -576,6 +576,9 @@ data:
   AISENSY_SEND_MEDIA_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-send-media-enabled") | quote }}
   AISENSY_SNAPSHOT_ALERT_CAMPAIGN: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-snapshot-alert-campaign") | quote }}
   AISENSY_SOURCE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-source") | quote }}
+  ALERTS_DELIVERY_CALLBACK_V1_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-enabled") | quote }}
+  ALERTS_DELIVERY_CALLBACK_V1_KEY_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-key-id") | quote }}
+  ALERTS_DELIVERY_CALLBACK_V1_MAX_SKEW_SECONDS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-max-skew-seconds") | quote }}
   ALERTS_EMAIL_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-email-enabled") | quote }}
   ALERTS_EVENT_CHANNEL: alerts:realtime
   ALERTS_HOST: 0.0.0.0
@@ -1612,6 +1615,9 @@ data:
   REPORT_SUMMARY_LLM_TIMEOUT_MS: '8000'
   REPORT_TENANT_CATALOG_JSON: {{ include "veyviz-hub.reportTenantCatalogJson" . | quote }}
   REPORT_WINDOW_MS: '86400000'
+  REPORTS_DELIVERY_CALLBACK_V1_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-enabled") | quote }}
+  REPORTS_DELIVERY_CALLBACK_V1_KEY_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-key-id") | quote }}
+  REPORTS_DELIVERY_CALLBACK_V1_MAX_SKEW_SECONDS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-max-skew-seconds") | quote }}
   REPORTS_HOST: 0.0.0.0
   REPORTS_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-mongodb-database") | quote }}
   REPORTS_PORT: '7001'
@@ -6911,8 +6917,8 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-alerts-service-config: sha256:72771488a08d5c2a70749bde2d877c2f450d5e53f4960d5e850521ed331bf23c
-        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:ee78399d8fb5ac07d37a36149d93bf88195852a207c82ea7271e3b8c3cef943f
+        checksum.veyviz.com/configmap-alerts-service-config: sha256:6e9a5e8e33c59ef91e79d9200c77352747d34650a3757fe0ee21610cc2bd3578
+        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:be401f1664fe6429486d6bde0a70be83bb942e1a52ebc6b6e91ae8522309aff4
       labels:
         app.kubernetes.io/component: alerts
         app.kubernetes.io/name: alerts-service
@@ -6954,6 +6960,10 @@ spec:
             {{ end }}
             - name: SMTP_PASSWORD_FILE
               value: /run/secrets/veyviz/SMTP_PASSWORD
+            {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-enabled")) "true" }}
+            - name: ALERTS_DELIVERY_CALLBACK_V1_SECRET_FILE
+              value: /run/secrets/veyviz/PROVIDER_DELIVERY_CALLBACK_HMAC_KEY
+            {{ end }}
           envFrom:
             - configMapRef:
                 name: alerts-service-config
@@ -9142,8 +9152,8 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-reports-service-config: sha256:8623de09532660953b4a5bb4b949961f35199bcbcdd938812c5d4ded750efde0
-        checksum.veyviz.com/secretproviderclass-reports-service-secret-manager-placeholder: sha256:4e627f34fb815e952619c5821a87448f95cfbf6d6a195e25634d5db603567906
+        checksum.veyviz.com/configmap-reports-service-config: sha256:1cd1434023f4358b1dc7bae89e6abde7315e617c8d77fa1da0e08da3e629bb28
+        checksum.veyviz.com/secretproviderclass-reports-service-secret-manager-placeholder: sha256:d22ddb642dda1fcf9f00f04347d6ad739d7521017c71f3a606f708b06e4ac08b
       labels:
         app.kubernetes.io/component: reports
         app.kubernetes.io/name: reports-service
@@ -9172,6 +9182,10 @@ spec:
             {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-summary-llm-enabled")) "true" }}
             - name: REPORT_SUMMARY_LLM_API_KEY_FILE
               value: /run/secrets/veyviz/REPORT_SUMMARY_LLM_API_KEY
+            {{ end }}
+            {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-enabled")) "true" }}
+            - name: REPORTS_DELIVERY_CALLBACK_V1_SECRET_FILE
+              value: /run/secrets/veyviz/PROVIDER_DELIVERY_CALLBACK_HMAC_KEY
             {{ end }}
           envFrom:
             - configMapRef:
@@ -11792,6 +11806,10 @@ spec:
         path: "AISENSY_API_CAMPAIGN_KEY"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-smtp-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "SMTP_PASSWORD"
+      {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-enabled")) "true" }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-provider-delivery-callback-hmac-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "PROVIDER_DELIVERY_CALLBACK_HMAC_KEY"
+      {{ end }}
   provider: gke
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "analytics")) "true" }}
@@ -12256,6 +12274,10 @@ spec:
       {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-summary-llm-enabled")) "true" }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-reports-summary-llm-api-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "REPORT_SUMMARY_LLM_API_KEY"
+      {{ end }}
+      {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-enabled")) "true" }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-provider-delivery-callback-hmac-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "PROVIDER_DELIVERY_CALLBACK_HMAC_KEY"
       {{ end }}
   provider: gke
 {{- end }}
