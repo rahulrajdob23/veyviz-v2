@@ -139,7 +139,7 @@ describe('MobileLiveService', () => {
     );
   });
 
-  it('preserves unknown source status and drops rows without canonical display identity', async () => {
+  it('preserves unknown source status and cameras whose resource and transport IDs share a value', async () => {
     const { service, live } = createService();
     live.listCameras.mockResolvedValue([
       {
@@ -161,13 +161,23 @@ describe('MobileLiveService', () => {
 
     const result = await service.listCameras('kgf', user, undefined, 'site-1');
 
-    expect(result).toHaveLength(1);
+    expect(result).toHaveLength(2);
     expect(result[0]).toEqual(
       expect.objectContaining({
         sourceStatus: 'unknown',
         availability: 'stale',
         reasonCode: 'live_status_unknown',
         capabilities: expect.objectContaining({ live: false }),
+      }),
+    );
+    expect(result[1]).toEqual(
+      expect.objectContaining({
+        identity: expect.objectContaining({
+          resourceId: 'camera-2',
+          cameraId: 'camera-2',
+          agentId: 'agent-1',
+        }),
+        location: expect.objectContaining({ cameraName: 'Same ID' }),
       }),
     );
   });

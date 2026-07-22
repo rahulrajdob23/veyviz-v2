@@ -33,16 +33,7 @@ export const MobileIdentitySchema = z
     floorId: id.optional(),
     zoneId: id.optional(),
   })
-  .strict()
-  .superRefine((value, context) => {
-    if (value.cameraId !== undefined && value.cameraId === value.resourceId) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'cameraId must remain distinct from canonical resourceId',
-        path: ['cameraId'],
-      });
-    }
-  });
+  .strict();
 export const MobileDisplayLocationSchema = z
   .object({
     cameraName: label,
@@ -105,16 +96,7 @@ export const MobileLiveIdentitySchema = z
     floorId: id.optional(),
     zoneId: id.optional(),
   })
-  .strict()
-  .superRefine((value, context) => {
-    if (value.cameraId === value.resourceId) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'cameraId must remain distinct from canonical resourceId',
-        path: ['cameraId'],
-      });
-    }
-  });
+  .strict();
 export const MobileLiveTargetSchema = z
   .object({
     identity: MobileLiveIdentitySchema,

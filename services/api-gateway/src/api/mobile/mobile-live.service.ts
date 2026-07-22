@@ -100,7 +100,6 @@ export class MobileLiveService {
       if (
         !resourceId ||
         !cameraId ||
-        resourceId === cameraId ||
         !agentId ||
         !cameraName
       )

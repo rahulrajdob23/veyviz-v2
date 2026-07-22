@@ -100,11 +100,12 @@ test('live target requires canonical, camera, and agent identities without fabri
       identity: { ...liveTarget.identity, agentId: undefined },
     }),
   );
-  assert.throws(() =>
+  assert.equal(
     MobileLiveTargetSchema.parse({
       ...liveTarget,
       identity: { ...liveTarget.identity, cameraId: liveTarget.identity.resourceId },
-    }),
+    }).identity.cameraId,
+    liveTarget.identity.resourceId,
   );
 });
 
@@ -234,7 +235,10 @@ test('dashboard distinguishes authoritative zero from a partial unknown total', 
 });
 
 test('identity, evidence, relationship, and delivery truth enums are strict', () => {
-  assert.throws(() => MobileIdentitySchema.parse({ resourceId: 'cam-1', cameraId: 'cam-1' }));
+  assert.deepEqual(
+    MobileIdentitySchema.parse({ resourceId: 'cam-1', cameraId: 'cam-1' }),
+    { resourceId: 'cam-1', cameraId: 'cam-1' },
+  );
   assert.equal(MobileAlertEvidenceStateSchema.parse('processing'), 'processing');
   assert.equal(
     MobileRecordingRelationshipSchema.parse({ cameraResourceId: 'cam-r', relation: 'none' })
