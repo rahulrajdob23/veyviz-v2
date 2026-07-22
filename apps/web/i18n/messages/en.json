@@ -607,6 +607,8 @@
       "reportSendFailed": "Report could not be sent",
       "retryReportDescription": "You can retry the report.",
       "retryReport": "Retry report",
+      "reportRetryingTitle": "Delivery retry queued",
+      "reportRetryingDescription": "The existing report will be submitted again; it will not be regenerated.",
       "reportStatus": "Report status",
       "supportDetails": "Support details"
     }
@@ -680,7 +682,13 @@
         "zone": "Zone",
         "supportDetails": "Support details",
         "cameraId": "Camera ID",
-        "thresholdRevision": "Threshold revision"
+        "thresholdRevision": "Threshold revision",
+        "matchThresholdPolicy": "Match threshold policy",
+        "useWatchlistDefault": "Use Watchlist default",
+        "useCustomPersonThreshold": "Use custom person threshold",
+        "customSimilarityThreshold": "Custom similarity threshold",
+        "thresholdSource": "Threshold source",
+        "matcherVersion": "Matcher version"
       },
       "people": {
         "title": "Watchlist people",

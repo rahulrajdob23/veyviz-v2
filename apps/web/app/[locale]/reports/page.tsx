@@ -213,12 +213,29 @@ export default function ReportsPage() {
     return () => controller.abort();
   }, [lastRunMode, reportId, sendEmail, t, toast]);
 
-  const retryReport = () => {
-    const nextIdempotencyKey = crypto.randomUUID();
-    setIdempotencyKey(nextIdempotencyKey);
-    setReportId(null);
-    setDeliveries(null);
-    void post('/web-api/reports/run', 'run', nextIdempotencyKey);
+  const retryReport = async () => {
+    if (!reportId) return;
+    setError(null);
+    setJobState('retrying');
+    try {
+      const response = await fetch(
+        '/web-api/reports/' + encodeURIComponent(reportId) + '/deliveries/retry',
+        { method: 'POST', headers: { Accept: 'application/json' } },
+      );
+      const text = await response.text();
+      const parsed = text ? JSON.parse(text) : {};
+      if (!response.ok) {
+        throw new Error(`Status ${response.status}: ${toJson(parsed)}`);
+      }
+      toast({
+        title: t('reportRetryingTitle'),
+        description: t('reportRetryingDescription'),
+      });
+      await loadDeliveries(reportId);
+    } catch (reason) {
+      setJobState('failed');
+      setError(reason instanceof Error ? reason.message : t('requestFailed'));
+    }
   };
 
   if (status === 'loading' || accessLoading) {

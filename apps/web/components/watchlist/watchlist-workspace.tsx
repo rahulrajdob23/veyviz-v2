@@ -73,8 +73,6 @@ import type {
 import { startWatchlistVisibleRefresh } from '@/lib/watchlist-visible-refresh';
 
 type WatchlistMatchEvidence = WatchlistMatch & {
-  appliedThreshold?: number;
-  thresholdRevision?: string;
   floorName?: string;
   zoneName?: string;
 };
@@ -327,7 +325,9 @@ function MatchContextContent({
                 {severityBandLabel(person.riskLevel)}
               </Badge>
             ) : null}
-            <Badge variant="outline">{formatConfidence(match.similarity)}</Badge>
+            <Badge variant="outline">
+              {formatConfidence(match.matchScore ?? match.similarity)}
+            </Badge>
             {match.ackedAt ? (
               <Badge variant="secondary">{t('status.acked')}</Badge>
             ) : (
@@ -350,11 +350,13 @@ function MatchContextContent({
         <span className="text-muted-foreground">{t('fields.detected')}</span>
         <span className="font-medium">{formatTimestamp(match.ts)}</span>
         <span className="text-muted-foreground">{t('fields.matchScore')}</span>
-        <span className="font-medium">{formatConfidence(match.similarity)}</span>
+        <span className="font-medium">
+          {formatConfidence(match.matchScore ?? match.similarity)}
+        </span>
         <span className="text-muted-foreground">{t('fields.historicalThreshold')}</span>
         <span className="font-medium">
-          {typeof evidence.appliedThreshold === 'number'
-            ? formatConfidence(evidence.appliedThreshold)
+          {typeof evidence.thresholdApplied === 'number'
+            ? formatConfidence(evidence.thresholdApplied)
             : t('fields.historicalThresholdMissing')}
         </span>
         {evidence.floorName ? (
@@ -380,10 +382,22 @@ function MatchContextContent({
         <dl className="mt-2 grid grid-cols-[110px_1fr] gap-2">
           <dt className="text-muted-foreground">{t('fields.cameraId')}</dt>
           <dd className="break-all">{match.cameraId}</dd>
-          {evidence.thresholdRevision ? (
+          {evidence.thresholdSource ? (
+            <>
+              <dt className="text-muted-foreground">{t('fields.thresholdSource')}</dt>
+              <dd>{evidence.thresholdSource}</dd>
+            </>
+          ) : null}
+          {evidence.profileRevision !== undefined ? (
             <>
               <dt className="text-muted-foreground">{t('fields.thresholdRevision')}</dt>
-              <dd>{evidence.thresholdRevision}</dd>
+              <dd>{evidence.profileRevision}</dd>
+            </>
+          ) : null}
+          {evidence.matcherVersion ? (
+            <>
+              <dt className="text-muted-foreground">{t('fields.matcherVersion')}</dt>
+              <dd>{evidence.matcherVersion}</dd>
             </>
           ) : null}
         </dl>
@@ -1058,7 +1072,9 @@ export default function WatchlistWorkspace() {
                     </p>
                     <span className="text-muted-foreground text-sm">{t('matches.face')}</span>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">{formatConfidence(match.similarity)}</Badge>
+                      <Badge variant="outline">
+                        {formatConfidence(match.matchScore ?? match.similarity)}
+                      </Badge>
                       {match.ackedAt ? (
                         <Badge variant="secondary">{t('status.acked')}</Badge>
                       ) : (

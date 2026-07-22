@@ -60,4 +60,16 @@ describe('customer stabilization Web lane contracts', () => {
     expect(editor).toContain('option.label');
     expect(editor).toContain('notifications:');
   });
+
+  it('retries durable report delivery without regenerating the report', () => {
+    const reports = read('app/[locale]/reports/page.tsx');
+    const retry = reports.slice(
+      reports.indexOf('const retryReport'),
+      reports.indexOf('if (status ===', reports.indexOf('const retryReport')),
+    );
+    expect(retry).toContain("'/web-api/reports/' +");
+    expect(retry).toContain("'/deliveries/retry'");
+    expect(retry).not.toContain("post('/web-api/reports/run'");
+    expect(retry).not.toContain('crypto.randomUUID()');
+  });
 });

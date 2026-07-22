@@ -15,7 +15,7 @@ export type WatchlistEditorSubmitValues = {
   name: string;
   riskLevel: WatchlistRiskLevel;
   enabled: boolean;
-  similarityThreshold: number;
+  similarityThreshold: number | null;
   notes?: string;
   tags: string[];
   alertPolicy?: WatchlistPersonAlertPolicy | null;

@@ -112,6 +112,7 @@ export default function WatchlistPersonEditorSheet({
   const [riskLevel, setRiskLevel] = React.useState<WatchlistRiskLevel>('high');
   const [enabled, setEnabled] = React.useState(true);
   const [similarityThreshold, setSimilarityThreshold] = React.useState(DEFAULT_THRESHOLD);
+  const [thresholdMode, setThresholdMode] = React.useState<'global' | 'person'>('global');
   const [notes, setNotes] = React.useState('');
   const [tags, setTags] = React.useState('');
   const [existingFaces, setExistingFaces] = React.useState<ExistingFaceDraft[]>([]);
@@ -146,6 +147,12 @@ export default function WatchlistPersonEditorSheet({
       setRiskLevel(person.riskLevel);
       setEnabled(person.enabled);
       setSimilarityThreshold(person.similarityThreshold?.toFixed(2) ?? DEFAULT_THRESHOLD);
+      setThresholdMode(
+        (person as WatchlistPerson & { similarityThresholdSource?: string })
+          .similarityThresholdSource === 'person'
+          ? 'person'
+          : 'global',
+      );
       setNotes(person.notes ?? '');
       setTags((person.tags ?? []).join(', '));
       setExistingFaces(
@@ -181,6 +188,7 @@ export default function WatchlistPersonEditorSheet({
     setRiskLevel('high');
     setEnabled(true);
     setSimilarityThreshold(DEFAULT_THRESHOLD);
+    setThresholdMode('global');
     setNotes('');
     setTags('');
     setExistingFaces([]);
@@ -298,7 +306,7 @@ export default function WatchlistPersonEditorSheet({
       name: trimmedName,
       riskLevel,
       enabled,
-      similarityThreshold: normalizedThreshold,
+      similarityThreshold: thresholdMode === 'global' ? null : normalizedThreshold,
       notes: notes.trim() || undefined,
       tags: submittedTags,
       alertPolicy,
@@ -349,7 +357,28 @@ export default function WatchlistPersonEditorSheet({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="watchlist-person-threshold">Similarity threshold</Label>
+              <Label htmlFor="watchlist-person-threshold-mode">
+                {t('fields.matchThresholdPolicy')}
+              </Label>
+              <Select
+                value={thresholdMode}
+                onValueChange={(value) => setThresholdMode(value as 'global' | 'person')}
+                disabled={!canManage || saving}
+              >
+                <SelectTrigger id="watchlist-person-threshold-mode">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="global">{t('fields.useWatchlistDefault')}</SelectItem>
+                  <SelectItem value="person">{t('fields.useCustomPersonThreshold')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="watchlist-person-threshold">
+                {t('fields.customSimilarityThreshold')}
+              </Label>
               <Input
                 id="watchlist-person-threshold"
                 type="number"
@@ -358,7 +387,7 @@ export default function WatchlistPersonEditorSheet({
                 step="0.01"
                 value={similarityThreshold}
                 onChange={(event) => setSimilarityThreshold(event.target.value)}
-                disabled={!canManage || saving}
+                disabled={!canManage || saving || thresholdMode === 'global'}
               />
             </div>
 
