@@ -22,7 +22,7 @@ import {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { reload } = useMobileSession();
+  const mobileSession = useMobileSession();
   const tenantDiscovery = useTenantDiscovery();
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -30,6 +30,8 @@ export default function LoginScreen() {
   const tenantId = tenantDiscovery.selectedTenantId;
   const selectedTenant = tenantDiscovery.tenants.find((tenant) => tenant.tenantId === tenantId);
   const accountIdentifier = tenantDiscovery.accountIdentifier;
+
+  if (mobileSession.status === 'authenticated') return <Redirect href="/" />;
 
   if (!tenantId || !selectedTenant || !accountIdentifier) return <Redirect href="/tenant" />;
 
@@ -74,8 +76,7 @@ export default function LoginScreen() {
         return;
       }
       await sessionRuntime.saveSession(result.data);
-      await reload();
-      tenantDiscovery.clear();
+      await mobileSession.reload();
       router.replace('/');
     } catch {
       await sessionRuntime.clearLocalState().catch(() => undefined);

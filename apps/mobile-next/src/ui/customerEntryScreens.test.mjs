@@ -35,6 +35,19 @@ test('single-workspace discovery continues directly while multiple workspaces re
   assert.match(tenant, /tenants\.map/);
 });
 
+test('authenticated sessions cannot regress to tenant discovery during sign-in navigation', () => {
+  const login = source('login.tsx');
+  const tenant = source('tenant.tsx');
+  assert.match(login, /mobileSession\.status === 'authenticated'[\s\S]*<Redirect href="\/" \/>/);
+  assert.match(tenant, /mobileSession\.status === 'authenticated'[\s\S]*<Redirect href="\/" \/>/);
+  const postSaveNavigation = login.slice(
+    login.indexOf('await sessionRuntime.saveSession(result.data)'),
+    login.indexOf("router.replace('/')") + "router.replace('/')".length,
+  );
+  assert.match(postSaveNavigation, /mobileSession\.reload\(\)[\s\S]*router\.replace\('\/'\)/);
+  assert.doesNotMatch(postSaveNavigation, /tenantDiscovery\.clear\(\)/);
+});
+
 test('entry, scope and recovery routes use the shared Stitch-native UI layer', () => {
   for (const route of [
     'tenant.tsx',

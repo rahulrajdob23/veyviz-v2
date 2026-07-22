@@ -23,7 +23,7 @@
       "package": "ai.veyviz.mobile.v1",
       "allowBackup": false,
       "icon": "./assets/branding/app-icon.png",
-      "versionCode": 58,
+      "versionCode": 59,
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",
         "backgroundColor": "#F5F7FA"

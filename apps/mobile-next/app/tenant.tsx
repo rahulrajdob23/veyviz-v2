@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
+import { useMobileSession } from '../src/providers/SessionProvider';
 import { useTenantDiscovery } from '../src/providers/TenantProvider';
 import {
   ActionButton,
@@ -16,6 +17,7 @@ import {
 
 export default function TenantScreen() {
   const router = useRouter();
+  const mobileSession = useMobileSession();
   const { status, tenants, selectedTenantId, error, discover, selectTenant } = useTenantDiscovery();
   const [email, setEmail] = useState('');
   const loading = status === 'loading';
@@ -25,6 +27,8 @@ export default function TenantScreen() {
       router.replace('/login');
     }
   }, [router, selectedTenantId, status, tenants.length]);
+
+  if (mobileSession.status === 'authenticated') return <Redirect href="/" />;
 
   const continueToSignIn = () => {
     if (!selectedTenantId) return;
