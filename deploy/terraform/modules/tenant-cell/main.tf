@@ -147,6 +147,13 @@ locals {
     "${local.secret_prefix}-tailscale-oauth-client-secret",
   ])
 
+  keycloak_realm_bootstrap_secret_names = toset(flatten([
+    for credentials in values(var.keycloak_realm_bootstrap_credentials) : [
+      credentials.admin_password_secret_name,
+      credentials.viewer_password_secret_name,
+    ]
+  ]))
+
   external_bucket_iam_role_bindings = {
     for binding in flatten([
       for bucket_name, roles in var.external_bucket_iam_bindings : [
@@ -162,7 +169,7 @@ locals {
     ]) : binding.key => binding
   }
 
-  random_runtime_secret_names = toset([
+  random_runtime_secret_names = setunion(toset([
     "${local.secret_prefix}-alerts-internal-service-token",
     "${local.secret_prefix}-analytics-internal-service-token",
     "${local.secret_prefix}-api-alerts-internal-service-token",
@@ -203,7 +210,7 @@ locals {
     "${local.secret_prefix}-watchlist-internal-service-token",
     "${local.secret_prefix}-web-nextauth-secret",
     "${local.secret_prefix}-web-oidc-client-secret",
-  ])
+  ]), local.keycloak_realm_bootstrap_secret_names)
 
   mongo_runtime_service_secret_values = local.mongo_authority_enabled && var.mongodb_authority_publish_service_uris ? {
     for name, authority in local.mongo_service_authorities :
@@ -1067,6 +1074,24 @@ check "operator_owned_runtime_secrets_are_not_randomly_generated" {
   assert {
     condition     = length(setintersection(local.operator_owned_runtime_secret_names, local.random_runtime_secret_names)) == 0
     error_message = "operator-owned runtime secrets must not appear in random_runtime_secret_names."
+  }
+}
+
+check "keycloak_realm_bootstrap_credentials_are_isolated" {
+  assert {
+    condition = (
+      (length(var.keycloak_realm_bootstrap_credentials) == 0 || var.manage_secret_material) &&
+      length(local.keycloak_realm_bootstrap_secret_names) == 2 * length(var.keycloak_realm_bootstrap_credentials) &&
+      alltrue([
+        for secret_name in local.keycloak_realm_bootstrap_secret_names :
+        contains(var.secret_names, secret_name) &&
+        !contains([
+          "${local.secret_prefix}-keycloak-bootstrap-admin-password",
+          "${local.secret_prefix}-keycloak-bootstrap-viewer-password",
+        ], secret_name)
+      ])
+    )
+    error_message = "Per-realm Keycloak bootstrap credentials require manage_secret_material=true, two unique declared Secret Manager secrets, and no reuse of the global bootstrap passwords."
   }
 }
 

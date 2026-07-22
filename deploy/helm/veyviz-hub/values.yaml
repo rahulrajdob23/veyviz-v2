@@ -222,6 +222,9 @@ tenant:
     settings: true
 
 tenantCatalog:
+  # Optional tenant.keycloak entries may reference distinct Secret Manager names
+  # with adminPasswordSecret, viewerPasswordSecret, and workloadServiceAccount.
+  # Both password references are required together; plaintext is never accepted here.
   defaultMenuConfig: {}
   tenants:
     - realm: veyviz-prod

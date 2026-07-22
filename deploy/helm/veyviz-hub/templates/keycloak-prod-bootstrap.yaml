@@ -31,9 +31,9 @@ data:
     const ssoSessionIdleTimeout = intEnv('KEYCLOAK_SSO_SESSION_IDLE_TIMEOUT_SECONDS', 28800);
     const ssoSessionMaxLifespan = intEnv('KEYCLOAK_SSO_SESSION_MAX_LIFESPAN_SECONDS', 28800);
     const bootstrapAdminUsername = requiredEnv('KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME');
-    const bootstrapAdminPassword = requiredEnv('KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD');
+    const bootstrapAdminPassword = requiredSecret('KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD');
     const bootstrapViewerUsername = requiredEnv('KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME');
-    const bootstrapViewerPassword = requiredEnv('KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD');
+    const bootstrapViewerPassword = requiredSecret('KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD');
     const bootstrapSharedViewerUsernames = listEnv('KEYCLOAK_BOOTSTRAP_SHARED_VIEWER_USERNAMES');
     const bootstrapDisabledViewerUsernames = listEnv('KEYCLOAK_BOOTSTRAP_DISABLED_VIEWER_USERNAMES');
     const bootstrapLnprDeniedUsername = env('KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME', '');
@@ -255,6 +255,11 @@ data:
         throw new Error(`${name} is required`);
       }
       return value;
+    }
+
+    function requiredSecret(name) {
+      const filePath = env(name + '_FILE', '');
+      return filePath ? readSecretFile(filePath) : requiredEnv(name);
     }
 
     function readSecretFile(path) {
@@ -1045,6 +1050,67 @@ spec:
 {{- end }}
 {{- end }}
 {{- range $realm, $realmConfig := $extraRealms }}
+{{- $realmSlug := $realm | lower | replace "_" "-" | trunc 40 | trimSuffix "-" }}
+{{- $adminPasswordSecret := default "" $realmConfig.adminPasswordSecret }}
+{{- $viewerPasswordSecret := default "" $realmConfig.viewerPasswordSecret }}
+{{- $hasDedicatedCredentials := or (ne $adminPasswordSecret "") (ne $viewerPasswordSecret "") }}
+{{- if and $hasDedicatedCredentials (or (eq $adminPasswordSecret "") (eq $viewerPasswordSecret "")) }}
+{{- fail (printf "Keycloak realm %s must configure both adminPasswordSecret and viewerPasswordSecret" $realm) }}
+{{- end }}
+{{- if and $hasDedicatedCredentials (eq $adminPasswordSecret $viewerPasswordSecret) }}
+{{- fail (printf "Keycloak realm %s must use distinct admin and viewer password secrets" $realm) }}
+{{- end }}
+{{- if and $hasDedicatedCredentials (or (not (regexMatch "^[A-Za-z0-9_-]+$" $adminPasswordSecret)) (not (regexMatch "^[A-Za-z0-9_-]+$" $viewerPasswordSecret))) }}
+{{- fail (printf "Keycloak realm %s contains an invalid Secret Manager secret name" $realm) }}
+{{- end }}
+{{- if and $hasDedicatedCredentials (ne (default "" $realmConfig.lnprDeniedUsername) "") }}
+{{- fail (printf "Keycloak realm %s cannot reuse the global LNPR-denied password with dedicated realm credentials" $realm) }}
+{{- end }}
+{{- $bootstrapServiceAccount := default (printf "keycloak-bootstrap-%s" $realmSlug) $realmConfig.workloadServiceAccount }}
+{{- $credentialProviderClass := printf "keycloak-bootstrap-%s-credentials" $realmSlug }}
+{{- if $hasDedicatedCredentials }}
+{{- $bootstrapGsa := include "veyviz-hub.gsaEmail" (dict "root" $ "name" $bootstrapServiceAccount) }}
+{{- if eq $bootstrapGsa "" }}
+{{- fail (printf "Keycloak realm %s dedicated credential service account %s is missing from workloadIdentity" $realm $bootstrapServiceAccount) }}
+{{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $bootstrapServiceAccount | quote }}
+  labels:
+    {{- include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: identity-bootstrap
+    security.veyviz.com/surface: realm-credential-delivery
+  annotations:
+    iam.gke.io/gcp-service-account: {{ $bootstrapGsa | quote }}
+    secrets.veyviz.com/no-live-secret-values: "true"
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: {{ $credentialProviderClass | quote }}
+  labels:
+    {{- include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: identity-bootstrap
+    security.veyviz.com/surface: realm-credential-delivery
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/no-live-secret-values: "true"
+    secrets.veyviz.com/provider: google-secret-manager
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "version") }}"
+        path: "INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "secret-prefix") }}-keycloak-mobile-native-direct-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "version") }}"
+        path: "KEYCLOAK_MOBILE_NATIVE_DIRECT_CLIENT_SECRET"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "project-id") }}/secrets/{{ $adminPasswordSecret }}/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "version") }}"
+        path: "KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "project-id") }}/secrets/{{ $viewerPasswordSecret }}/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" $ "name" "version") }}"
+        path: "KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD"
+{{- end }}
 ---
 apiVersion: batch/v1
 kind: Job
@@ -1066,7 +1132,7 @@ spec:
         {{- include "veyviz-hub.labels" $ | nindent 8 }}
         app.kubernetes.io/component: identity-bootstrap
     spec:
-      serviceAccountName: api-gateway-core
+      serviceAccountName: {{ ternary $bootstrapServiceAccount "api-gateway-core" $hasDedicatedCredentials | quote }}
       automountServiceAccountToken: false
       restartPolicy: Never
       securityContext:
@@ -1150,6 +1216,12 @@ spec:
                 secretKeyRef:
                   name: keycloak-runtime-secrets
                   key: KEYCLOAK_CLIENT_SECRET_E2E
+            {{- if $hasDedicatedCredentials }}
+            - name: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
+            - name: KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD
+            {{- else }}
             - name: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -1165,6 +1237,7 @@ spec:
                 secretKeyRef:
                   name: keycloak-runtime-secrets
                   key: KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD
+            {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -1192,6 +1265,6 @@ spec:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: api-gateway-core-secret-manager-owner-v2
+              secretProviderClass: {{ ternary $credentialProviderClass "api-gateway-core-secret-manager-owner-v2" $hasDedicatedCredentials | quote }}
 {{- end }}
 {{- end }}

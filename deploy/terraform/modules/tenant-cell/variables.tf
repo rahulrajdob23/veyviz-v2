@@ -262,6 +262,26 @@ variable "secret_access_bindings" {
   default = {}
 }
 
+variable "keycloak_realm_bootstrap_credentials" {
+  type = map(object({
+    admin_password_secret_name  = string
+    viewer_password_secret_name = string
+  }))
+  description = "Terraform-generated, per-realm Keycloak bootstrap credential Secret Manager names. Each realm must use distinct admin and viewer secrets declared in secret_names."
+  default     = {}
+
+  validation {
+    condition = alltrue([
+      for realm, credentials in var.keycloak_realm_bootstrap_credentials :
+      can(regex("^[a-z0-9][a-z0-9-]{0,62}$", realm)) &&
+      can(regex("^[a-zA-Z0-9_-]+$", credentials.admin_password_secret_name)) &&
+      can(regex("^[a-zA-Z0-9_-]+$", credentials.viewer_password_secret_name)) &&
+      credentials.admin_password_secret_name != credentials.viewer_password_secret_name
+    ])
+    error_message = "Each Keycloak bootstrap realm must use a valid realm id and two distinct Secret Manager secret names."
+  }
+}
+
 variable "bucket_iam_bindings" {
   type        = map(map(list(string)))
   description = "Bucket IAM role bindings for workload Google service accounts, keyed by bucket name, then IAM role."

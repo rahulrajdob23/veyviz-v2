@@ -1,4 +1,8 @@
-import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { of, throwError } from 'rxjs';
 import { verifyInternalServiceJwt } from '../../common/internal-service-jwt';
 import { ForensicsService } from './forensics.service';
@@ -180,5 +184,44 @@ describe('ForensicsService gateway adapter', () => {
     expect(callbackClaims.requestedBy).toEqual(
       expect.objectContaining({ sub: 'user-1', principalType: 'client' }),
     );
+  });
+
+  it('denies searches before owner dispatch when Forensics is disabled for the tenant', async () => {
+    const { service, send } = setup();
+    process.env.VV_TENANT_MENU_CONFIG_JSON = JSON.stringify({
+      sparemate: { topLevel: { forensics: false } },
+    });
+
+    await expect(
+      service.startSearch(
+        {
+          personIds: ['person-1'],
+          source: {
+            type: 'approvedUrl',
+            url: 'https://allowed.example/video',
+            cameraId: 'cam-1',
+          },
+        },
+        'sparemate',
+        user as never,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('denies callbacks before owner dispatch when Forensics is disabled for the tenant', async () => {
+    const { service, send } = setup();
+    process.env.VV_TENANT_MENU_CONFIG_JSON = JSON.stringify({
+      sparemate: { topLevel: { forensics: false } },
+    });
+
+    await expect(
+      service.handleCallback(
+        { searchId: 'search-1', taskId: 'task-1', status: 'done' },
+        'sparemate',
+        { ...user, principalType: 'client' } as never,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(send).not.toHaveBeenCalled();
   });
 });

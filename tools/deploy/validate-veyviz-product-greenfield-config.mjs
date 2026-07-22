@@ -9,12 +9,8 @@ import { EXTERNAL_IMAGES } from './generate-helm-image-values.mjs';
 import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
 
 export const PROJECT_ID = 'veyviz-product';
-export const TENANT_IDS = [
-  'bhive-workspace',
-  'indian-oil-corp',
-  'kgf-studio',
-  'pukalakkatt-builders',
-];
+export const TENANT_IDS = ['bhive-workspace', 'sparemate', 'kgf-studio', 'pukalakkatt-builders'];
+export const QUARANTINED_TENANT_IDS = ['indian-oil-corp'];
 
 const PROJECT_REGISTRY = `asia-south1-docker.pkg.dev/${PROJECT_ID}/veyviz`;
 const PROJECT_NAMESPACE = PROJECT_ID;
@@ -323,15 +319,111 @@ function validateHelm(helm, issues) {
   );
 
   const mobile = record(helm?.mobileApi);
-  for (const key of ['enabled', 'streamEnabled', 'recordingExportEnabled', 'lnprEnabled']) {
+  for (const key of [
+    'enabled',
+    'nativeCredentialClientEnabled',
+    'nativeCredentialLoginEnabled',
+    'streamEnabled',
+    'recordingExportEnabled',
+    'lnprEnabled',
+  ]) {
     requireEqual(mobile[key], true, `helm.mobileApi.${key}`, issues);
   }
   requireExactSet(mobile.allowedTenants, TENANT_IDS, 'helm.mobileApi.allowedTenants', issues);
+  requireExactSet(
+    mobile.nativeCredentialLoginAllowedTenants,
+    ['kgf-studio', 'pukalakkatt-builders', 'sparemate'],
+    'helm.mobileApi.nativeCredentialLoginAllowedTenants',
+    issues,
+  );
 
   const catalogTenants = Array.isArray(helm?.tenantCatalog?.tenants)
     ? helm.tenantCatalog.tenants.map((tenant) => tenant?.realm)
     : [];
   requireExactSet(catalogTenants, TENANT_IDS, 'helm.tenantCatalog.tenants[].realm', issues);
+
+  const sparemate = Array.isArray(helm?.tenantCatalog?.tenants)
+    ? helm.tenantCatalog.tenants.find((tenant) => tenant?.realm === 'sparemate')
+    : null;
+  requireEqual(
+    sparemate?.displayName,
+    'Sparemate',
+    'helm.tenantCatalog.sparemate.displayName',
+    issues,
+  );
+  requireExactSet(
+    sparemate?.discovery?.emails,
+    ['sparemate-admin@veyviz.com', 'sparemate-viewer@veyviz.com'],
+    'helm.tenantCatalog.sparemate.discovery.emails',
+    issues,
+  );
+  requireExactSet(
+    sparemate?.discovery?.emailDomains,
+    [],
+    'helm.tenantCatalog.sparemate.discovery.emailDomains',
+    issues,
+  );
+  for (const [key, expected] of Object.entries({
+    adminUsername: 'sparemate-admin@veyviz.com',
+    viewerUsername: 'sparemate-viewer@veyviz.com',
+    adminPasswordSecret: 'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-admin-password',
+    viewerPasswordSecret:
+      'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-viewer-password',
+    workloadServiceAccount: 'keycloak-bootstrap-sparemate',
+  })) {
+    requireEqual(
+      sparemate?.keycloak?.[key],
+      expected,
+      `helm.tenantCatalog.sparemate.keycloak.${key}`,
+      issues,
+    );
+  }
+  requireIncludes(
+    helm?.workloadIdentity?.deriveGoogleServiceAccounts,
+    'keycloak-bootstrap-sparemate',
+    'helm.workloadIdentity.deriveGoogleServiceAccounts',
+    issues,
+  );
+  for (const [key, expected] of Object.entries({
+    siteName: 'Sparemate',
+    siteLocation: 'sparemate-veyviz-product',
+    preparedFor: 'Sparemate Operations',
+    siteScope: 'pre-onboarding',
+  })) {
+    requireEqual(
+      sparemate?.report?.[key],
+      expected,
+      `helm.tenantCatalog.sparemate.report.${key}`,
+      issues,
+    );
+  }
+  for (const moduleName of [
+    'dashboard',
+    'alerts',
+    'watchlist',
+    'analytics',
+    'live',
+    'lnpr',
+    'recordings',
+    'siteTopology',
+    'iam',
+    'settings',
+  ]) {
+    requireEqual(
+      sparemate?.modules?.[moduleName],
+      true,
+      `helm.tenantCatalog.sparemate.modules.${moduleName}`,
+      issues,
+    );
+  }
+  for (const moduleName of ['operationsLedger', 'forensics']) {
+    requireEqual(
+      sparemate?.modules?.[moduleName],
+      false,
+      `helm.tenantCatalog.sparemate.modules.${moduleName}`,
+      issues,
+    );
+  }
 
   const keycloakTenants = [
     helm?.runtimePlaceholders?.['tenant-realm-overlay'],
@@ -340,6 +432,28 @@ function validateHelm(helm, issues) {
       : []),
   ];
   requireExactSet(keycloakTenants, TENANT_IDS, 'helm.keycloakBootstrap realms', issues);
+  const sparemateRealm = Array.isArray(helm?.keycloakBootstrap?.extraRealms)
+    ? helm.keycloakBootstrap.extraRealms.find((tenant) => tenant?.realm === 'sparemate')
+    : null;
+  requireEqual(
+    sparemateRealm?.displayName,
+    'Sparemate',
+    'helm.keycloakBootstrap.sparemate.displayName',
+    issues,
+  );
+  requireEqual(
+    sparemateRealm?.adminUsername,
+    'sparemate-admin@veyviz.com',
+    'helm.keycloakBootstrap.sparemate.adminUsername',
+    issues,
+  );
+  requireEqual(
+    sparemateRealm?.viewerUsername,
+    'sparemate-viewer@veyviz.com',
+    'helm.keycloakBootstrap.sparemate.viewerUsername',
+    issues,
+  );
+
   requireExactSet(
     String(helm?.runtimePlaceholders?.['keycloak-allowed-tenants-overlay'] ?? '')
       .split(',')
@@ -348,6 +462,24 @@ function validateHelm(helm, issues) {
     'helm.runtimePlaceholders.keycloak-allowed-tenants-overlay',
     issues,
   );
+  for (const quarantinedTenant of QUARANTINED_TENANT_IDS) {
+    for (const [pathName, activeTenants] of Object.entries({
+      'helm.mobileApi.allowedTenants': mobile.allowedTenants,
+      'helm.mobileApi.nativeCredentialLoginAllowedTenants':
+        mobile.nativeCredentialLoginAllowedTenants,
+      'helm.tenantCatalog.tenants[].realm': catalogTenants,
+      'helm.keycloakBootstrap realms': keycloakTenants,
+      'helm.runtimePlaceholders.keycloak-allowed-tenants-overlay': String(
+        helm?.runtimePlaceholders?.['keycloak-allowed-tenants-overlay'] ?? '',
+      )
+        .split(',')
+        .filter(Boolean),
+    })) {
+      if (Array.isArray(activeTenants) && activeTenants.includes(quarantinedTenant)) {
+        issues.push(`${pathName} must not activate quarantined tenant ${quarantinedTenant}`);
+      }
+    }
+  }
 
   validateBaseRuntimePlaceholders(helm, issues);
   validateProviderIsolation(helm, issues);

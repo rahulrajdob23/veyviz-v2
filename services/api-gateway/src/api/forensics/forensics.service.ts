@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
@@ -23,6 +24,7 @@ import {
   recordForensicsCallbackStatus,
   recordForensicsProcessorDisabled,
 } from '../../common/production-observability';
+import { resolveTenantForensicsConfig } from '../../config/tenant-menu-config';
 
 type PrincipalContext = {
   sub: string;
@@ -51,6 +53,7 @@ export class ForensicsService {
     sourceIp?: string,
   ): Promise<ForensicsSearchStatus> {
     const principal = this.requirePrincipal(user);
+    this.requireTenantForensics(tenantId, true);
     const payload = await this.withForensicsServiceJwt(
       {
         tenantId,
@@ -84,6 +87,7 @@ export class ForensicsService {
     sourceIp?: string,
   ): Promise<ForensicsSearchStatus> {
     const principal = this.requirePrincipal(user);
+    this.requireTenantForensics(tenantId, true);
     const payload = await this.withForensicsServiceJwt(
       {
         tenantId,
@@ -113,6 +117,7 @@ export class ForensicsService {
     sourceIp?: string,
   ): Promise<ForensicsSearchStatus> {
     const principal = this.requirePrincipal(user);
+    this.requireTenantForensics(tenantId, false);
     const payload = await this.withForensicsServiceJwt(
       {
         tenantId,
@@ -182,6 +187,16 @@ export class ForensicsService {
       sid: user.sid?.trim() || undefined,
       jti: user.jti?.trim() || undefined,
     };
+  }
+
+  private requireTenantForensics(
+    tenantId: string,
+    requireSearch: boolean,
+  ): void {
+    const config = resolveTenantForensicsConfig(process.env, tenantId);
+    if (!config.topLevelEnabled || (requireSearch && !config.searchEnabled)) {
+      throw new ForbiddenException('Forensics is disabled for this tenant.');
+    }
   }
 
   private extractPrincipal(

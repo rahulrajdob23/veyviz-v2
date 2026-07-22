@@ -29,6 +29,50 @@ const RUNTIME_KEYS = [
   'watchlist-redis-host',
 ];
 
+const SPAREMATE_TENANT = {
+  realm: 'sparemate',
+  displayName: 'Sparemate',
+  discovery: {
+    emails: ['sparemate-admin@veyviz.com', 'sparemate-viewer@veyviz.com'],
+    emailDomains: [],
+  },
+  keycloak: {
+    adminUsername: 'sparemate-admin@veyviz.com',
+    viewerUsername: 'sparemate-viewer@veyviz.com',
+    adminPasswordSecret: 'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-admin-password',
+    viewerPasswordSecret:
+      'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-viewer-password',
+    workloadServiceAccount: 'keycloak-bootstrap-sparemate',
+  },
+  report: {
+    siteName: 'Sparemate',
+    siteLocation: 'sparemate-veyviz-product',
+    preparedFor: 'Sparemate Operations',
+    siteScope: 'pre-onboarding',
+  },
+  modules: {
+    dashboard: true,
+    alerts: true,
+    watchlist: true,
+    analytics: true,
+    live: true,
+    lnpr: true,
+    recordings: true,
+    operationsLedger: false,
+    forensics: false,
+    siteTopology: true,
+    iam: true,
+    settings: true,
+  },
+};
+
+const SPAREMATE_REALM = {
+  realm: 'sparemate',
+  displayName: 'Sparemate',
+  adminUsername: 'sparemate-admin@veyviz.com',
+  viewerUsername: 'sparemate-viewer@veyviz.com',
+};
+
 function validInputs() {
   const runtimePlaceholders = Object.fromEntries(
     RUNTIME_KEYS.map((key) => [key, 'TERRAFORM_OUTPUT_REQUIRED']),
@@ -130,16 +174,26 @@ function validInputs() {
       terraformEdgeServices: { enabled: true },
       mobileApi: {
         enabled: true,
+        nativeCredentialClientEnabled: true,
+        nativeCredentialLoginEnabled: true,
+        nativeCredentialLoginAllowedTenants: ['kgf-studio', 'pukalakkatt-builders', 'sparemate'],
         streamEnabled: true,
         recordingExportEnabled: true,
         lnprEnabled: true,
         allowedTenants: [...TENANT_IDS],
       },
-      tenantCatalog: { tenants: TENANT_IDS.map((realm) => ({ realm })) },
+      tenantCatalog: {
+        tenants: TENANT_IDS.map((realm) =>
+          realm === 'sparemate' ? structuredClone(SPAREMATE_TENANT) : { realm },
+        ),
+      },
       keycloakBootstrap: {
-        extraRealms: TENANT_IDS.filter((realm) => realm !== 'kgf-studio').map((realm) => ({
-          realm,
-        })),
+        extraRealms: TENANT_IDS.filter((realm) => realm !== 'kgf-studio').map((realm) =>
+          realm === 'sparemate' ? structuredClone(SPAREMATE_REALM) : { realm },
+        ),
+      },
+      workloadIdentity: {
+        deriveGoogleServiceAccounts: ['keycloak-bootstrap-sparemate'],
       },
       runtimePlaceholders,
       imagePolicy: { requireDigestImages: true },
@@ -215,6 +269,33 @@ test('requires four exact tenant IDs across mobile, catalog, Keycloak, and runti
   assert.equal(result.issues.filter((issue) => issue.includes('must contain exactly')).length, 4);
 });
 
+test('requires the independent Sparemate contract and rejects Indian Oil activation', () => {
+  const inputs = validInputs();
+  const tenant = inputs.helm.tenantCatalog.tenants.find((entry) => entry.realm === 'sparemate');
+  tenant.displayName = 'Indian Oil Corporation';
+  tenant.discovery.emails = ['indianoil@veyviz.com'];
+  tenant.modules.operationsLedger = true;
+  tenant.keycloak.adminPasswordSecret = 'shared-bootstrap-password';
+  inputs.helm.mobileApi.allowedTenants.push('indian-oil-corp');
+  inputs.helm.mobileApi.nativeCredentialLoginAllowedTenants = [
+    'kgf-studio',
+    'pukalakkatt-builders',
+    'indian-oil-corp',
+  ];
+  inputs.helm.runtimePlaceholders['keycloak-allowed-tenants-overlay'] += ',indian-oil-corp';
+  inputs.helm.workloadIdentity.deriveGoogleServiceAccounts = [];
+
+  const result = validate(inputs);
+  assert.equal(result.valid, false);
+  assert.match(issueText(result), /sparemate\.displayName/);
+  assert.match(issueText(result), /sparemate\.discovery\.emails/);
+  assert.match(issueText(result), /sparemate\.modules\.operationsLedger/);
+  assert.match(issueText(result), /sparemate\.keycloak\.adminPasswordSecret/);
+  assert.match(issueText(result), /keycloak-bootstrap-sparemate/);
+  assert.match(issueText(result), /mobileApi\.nativeCredentialLoginAllowedTenants/);
+  assert.match(issueText(result), /quarantined tenant indian-oil-corp/);
+});
+
 test('requires Terraform grants for every Forensics materializer input', () => {
   const inputs = validInputs();
   inputs.tfvars.secret_access_bindings['veyviz-product-premium-cell-forensics-db-password'] = [
@@ -238,6 +319,7 @@ test('requires Terraform grants for every Forensics materializer input', () => {
 test('requires the complete mobile feature and exact app plus rollout node pools', () => {
   const inputs = validInputs();
   inputs.helm.mobileApi.enabled = false;
+  inputs.helm.mobileApi.nativeCredentialLoginEnabled = false;
   inputs.helm.mobileApi.recordingExportEnabled = false;
   inputs.tfvars.node_pools['app-e2'].machine_type = 'e2-standard-2';
   inputs.tfvars.node_pools['app-e2'].node_locations = ['asia-south1-a'];
@@ -257,6 +339,7 @@ test('requires the complete mobile feature and exact app plus rollout node pools
   const result = validate(inputs);
   assert.equal(result.valid, false);
   assert.match(issueText(result), /mobileApi\.enabled/);
+  assert.match(issueText(result), /nativeCredentialLoginEnabled/);
   assert.match(issueText(result), /recordingExportEnabled/);
   assert.match(issueText(result), /machine_type/);
   assert.match(issueText(result), /node_locations/);

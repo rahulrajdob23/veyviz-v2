@@ -41,18 +41,19 @@ Plain English: vendors should call the URLs inside their issued bootstrap bundle
 
 ## 4. Current Tenant Identifiers
 
-Known tenant identifiers in this deployment:
+Active tenant identifiers in this deployment:
 
 | Tenant                           | Tenant ID              |
 | -------------------------------- | ---------------------- |
 | KGF Studio / Full Screen Cinemas | `kgf-studio`           |
 | Pukalakkatt Builders             | `pukalakkatt-builders` |
-| Sparemate                        | `indian-oil-corp`      |
+| Sparemate                        | `sparemate`            |
 | Bhive Workspace                  | `bhive-workspace`      |
 
-Plain English: use the exact tenant ID. Display names are not identifiers: Sparemate
-continues to use `indian-oil-corp`. Do not invent identifier variants such as `KGF`,
-`kgf`, `pukalakkatt`, `sparemate`, or `bhive`.
+Plain English: use the exact tenant ID. Display names are not identifiers. Sparemate is
+an independent tenant whose ID is `sparemate`; it does not reuse the retired
+`indian-oil-corp` identity. Do not invent identifier variants such as `KGF`, `kgf`,
+`pukalakkatt`, or `bhive`.
 
 ### 4.1 Current KGF Vendor Values
 

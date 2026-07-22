@@ -57,6 +57,11 @@ const steps = [
     args: ['tools/security/audit-tenant-isolation-boundary.mjs'],
   },
   {
+    name: 'Sparemate active/retired tenant contract',
+    command: 'node',
+    args: ['tools/security/check-sparemate-tenant-isolation.mjs'],
+  },
+  {
     name: 'tenant data-plane boundary manifest gate',
     command: 'node',
     args: ['tools/security/check-tenant-data-plane-boundary.mjs'],

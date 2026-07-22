@@ -191,6 +191,7 @@ module "tenant_cell" {
   secret_access_bindings                          = var.secret_access_bindings
   secret_names                                    = var.secret_names
   secret_prefix                                   = var.secret_prefix
+  keycloak_realm_bootstrap_credentials            = var.keycloak_realm_bootstrap_credentials
   tenant_id                                       = var.tenant_id
   tenant_isolation_tier                           = var.tenant_isolation_tier
   turn_static_ip_name                             = var.turn_static_ip_name

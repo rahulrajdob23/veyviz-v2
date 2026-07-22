@@ -65,7 +65,7 @@ deviceIdentity:
 mobileApi:
   enabled: true
   allowedTenants:
-    - indian-oil-corp
+    - sparemate
     - kgf-studio
     - pukalakkatt-builders
     - bhive-workspace
@@ -74,6 +74,7 @@ mobileApi:
   nativeCredentialLoginAllowedTenants:
     - kgf-studio
     - pukalakkatt-builders
+    - sparemate
   streamEnabled: true
   recordingExportEnabled: true
   lnprEnabled: true
@@ -731,7 +732,7 @@ runtimePlaceholders:
   forensics-callback-client-id: ''
   forensics-callback-client-ids-by-tenant-json: '{}'
   forensics-approved-source-hosts: app.veyviz.com,ingest.veyviz.com
-  keycloak-allowed-tenants-overlay: kgf-studio,indian-oil-corp,bhive-workspace,pukalakkatt-builders
+  keycloak-allowed-tenants-overlay: kgf-studio,sparemate,bhive-workspace,pukalakkatt-builders
   neg-api-alerts-name: veyviz-product-ingest-api-gateway-alerts
   neg-api-core-name: veyviz-product-ingest-api-gateway-core
   neg-keycloak-name: veyviz-product-keycloak
@@ -827,16 +828,23 @@ tenantCatalog:
         siteTopology: true
         iam: true
         settings: true
-    - realm: indian-oil-corp
+    - realm: sparemate
       displayName: Sparemate
+      keycloak:
+        adminUsername: sparemate-admin@veyviz.com
+        viewerUsername: sparemate-viewer@veyviz.com
+        adminPasswordSecret: veyviz-product-premium-cell-keycloak-bootstrap-sparemate-admin-password
+        viewerPasswordSecret: veyviz-product-premium-cell-keycloak-bootstrap-sparemate-viewer-password
+        workloadServiceAccount: keycloak-bootstrap-sparemate
       discovery:
         emails:
-          - indianoil@veyviz.com
+          - sparemate-admin@veyviz.com
+          - sparemate-viewer@veyviz.com
         emailDomains: []
       report:
-        siteName: Indian Oil Corp Pump Site
-        siteLocation: indian-oil-corp-veyviz-product
-        preparedFor: Chengannur Indian Oil Pump Operations
+        siteName: Sparemate
+        siteLocation: sparemate-veyviz-product
+        preparedFor: Sparemate Operations
         siteScope: pre-onboarding
       modules:
         dashboard: true
@@ -985,11 +993,10 @@ keycloakBootstrap:
   viewerUsername: kgf-studio-user@veyviz.com
   lnprDeniedUsername: kgf-studio-lnpr-denied@veyviz.com
   extraRealms:
-    - realm: indian-oil-corp
+    - realm: sparemate
       displayName: Sparemate
-      adminUsername: indianoilcorp-admin@veyviz.com
-      viewerUsername: indianoilcorp-viewer@veyviz.com
-      lnprDeniedUsername: indianoilcorp-lnpr-denied@veyviz.com
+      adminUsername: sparemate-admin@veyviz.com
+      viewerUsername: sparemate-viewer@veyviz.com
     - realm: bhive-workspace
       displayName: Bhive Workspace Site
       adminUsername: bhive-workspace-admin@veyviz.com
@@ -1070,6 +1077,7 @@ workloadIdentity:
     - iam-service
     - iam-migration
     - keycloak
+    - keycloak-bootstrap-sparemate
     - lpr-service
     - legal-service
     - policy-audit-service
