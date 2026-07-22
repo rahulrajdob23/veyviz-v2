@@ -27,10 +27,13 @@ export const INTERNAL_COMMANDS = [
   'alerts.list',
   'alerts.media_metadata',
   'alerts.media_upload_url',
+  'alerts.notification-deliveries.callback.record',
   'alerts.notification-facts.ack',
   'alerts.notification-facts.claim',
   'alerts.notification-facts.fail',
   'alerts.notify',
+  'alerts.outbox.failed',
+  'alerts.outbox.health',
   'alerts.stats',
   'analytics.ai_rule_measurements.ingest',
   'analytics.camera_analytics',
@@ -244,6 +247,7 @@ export const INTERNAL_COMMANDS = [
   'redis-publisher-access.runtime-status',
   'report-settings.getEmails',
   'report-settings.setEmails',
+  'reports.notification-deliveries.callback.record',
   'reports.notification-facts.ack',
   'reports.notification-facts.claim',
   'reports.notification-facts.fail',
@@ -296,229 +300,162 @@ export type InternalCommandSource = {
 export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'agents.create',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/agents/agents.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/agents/agents.service.ts'],
   },
   {
     command: 'agents.delete',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/agents/agents.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/agents/agents.service.ts'],
   },
   {
     command: 'agents.health',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/agents/agents.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/agents/agents.service.ts'],
   },
   {
     command: 'agents.heartbeats.ingest',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/heartbeats/heartbeats.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/heartbeats/heartbeats.service.ts'],
   },
   {
     command: 'agents.list',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/agents/agents.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/agents/agents.service.ts'],
   },
   {
     command: 'agents.reference.touch',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'ai-rule-criteria.activate',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/ai-rule-criteria.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-criteria.service.ts'],
   },
   {
     command: 'ai-rule-criteria.active-for-calibration',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/ai-rule-criteria.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-criteria.service.ts'],
   },
   {
     command: 'ai-rule-criteria.list',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/ai-rule-criteria.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-criteria.service.ts'],
   },
   {
     command: 'ai-rule-measurements.validate',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/ai-rule-measurements.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
   },
   {
     command: 'alert-types.backfill',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alert-types.create',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alert-types.delete',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alert-types.list',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alert-types.load-defaults',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alert-types.update',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alert-types.upsert-owned-policy',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alerts.acknowledge',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/alerts/alerts.service.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
     command: 'alerts.create',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alerts.detail',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/alerts/alerts.service.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
     command: 'alerts.ingest',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alerts.list',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/alerts/alerts.service.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
     command: 'alerts.media_metadata',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alerts.media_upload_url',
-    handlers: [
-      'services/alerts/src/domains/media-owner.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/media-owner.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.notification-deliveries.callback.record',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alerts.notification-facts.ack',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alerts.notification-facts.claim',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alerts.notification-facts.fail',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alerts.notify',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.outbox.failed',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.outbox.health',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'alerts.stats',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [
       'services/api-gateway/src/api/alerts/alerts.service.ts',
       'services/api-gateway/src/api/analytics/analytics.service.ts',
@@ -526,699 +463,471 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'analytics.ai_rule_measurements.ingest',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/ai-rule-measurements.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
   },
   {
     command: 'analytics.camera_analytics',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/analytics/analytics.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.conversion',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/analytics/analytics.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.delete_perimeter',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/analytics/analytics.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.directory',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.floor_traffic',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.global_kpis',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.history',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/analytics/analytics.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.hot_cold_zones',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.infrastructure',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/analytics/analytics.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.kpis',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.leaderboards',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lnpr_events',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lnpr_stats',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_purposes.list',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_purposes.replace',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_recognitions.ingest',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_summary_facts.ingest',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_summary_facts.status',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_vehicle_policies.delete',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_vehicle_policies.list',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_vehicle_policies.upsert',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_visit_session',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_visit_sessions',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_visit_sessions.authority_flag',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_visit_sessions.decision',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_visit_sessions.rebuild',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_visit_sessions.visitor_log',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.lpr_visit_summary',
-    handlers: [
-      'services/analytics/src/domains/lpr/lpr.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.perimeters',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/analytics/analytics.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.queue_breaches',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.reset_camera',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/analytics/analytics.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.tree_grid',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'analytics.trends',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/analytics/analytics.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.unit_history',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/analytics/analytics.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'camera-calibration-frame.create',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/camera-calibration-frames.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/camera-calibration-frames.service.ts'],
   },
   {
     command: 'camera-calibration-frame.get',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/camera-calibration-frames.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/camera-calibration-frames.service.ts'],
   },
   {
     command: 'camera-calibration-frame.image',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/camera-calibration-frames.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/camera-calibration-frames.service.ts'],
   },
   {
     command: 'camera-calibration-readiness.get',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [
       'services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts',
     ],
   },
   {
     command: 'camera-calibration-readiness.ingest',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [
       'services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts',
     ],
   },
   {
     command: 'camera-calibration.delete',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'camera-calibration.draft.save',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'camera-calibration.get',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'camera-calibration.publish',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'cameras.delete',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/cameras/cameras.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/cameras/cameras.service.ts'],
   },
   {
     command: 'cameras.list',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/cameras/cameras.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/cameras/cameras.service.ts'],
   },
   {
     command: 'cameras.live-reference.resolve',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'cameras.registry',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/cameras/cameras.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/cameras/cameras.service.ts'],
   },
   {
     command: 'cameras.upsert',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/cameras/cameras.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/cameras/cameras.service.ts'],
   },
   {
     command: 'dashboard.events',
     handlers: [],
-    gatewaySenders: [
-      'services/api-gateway/src/api/dashboard/dashboard.service.ts',
-    ],
+    gatewaySenders: ['services/api-gateway/src/api/dashboard/dashboard.service.ts'],
   },
   {
     command: 'dashboard.history',
     handlers: [],
-    gatewaySenders: [
-      'services/api-gateway/src/api/dashboard/dashboard.service.ts',
-    ],
+    gatewaySenders: ['services/api-gateway/src/api/dashboard/dashboard.service.ts'],
   },
   {
     command: 'dashboard.snapshot',
     handlers: [],
-    gatewaySenders: [
-      'services/api-gateway/src/api/dashboard/dashboard.service.ts',
-    ],
+    gatewaySenders: ['services/api-gateway/src/api/dashboard/dashboard.service.ts'],
   },
   {
     command: 'device-identity.references.validate',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'device.bootstrap-token.issue',
-    handlers: [
-      'services/device-identity/src/device-identity-policy.controller.ts',
-    ],
+    handlers: ['services/device-identity/src/device-identity-policy.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'device.certificate.active',
-    handlers: [
-      'services/device-identity/src/device-identity-policy.controller.ts',
-    ],
+    handlers: ['services/device-identity/src/device-identity-policy.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'device.mappings.violations',
-    handlers: [
-      'services/device-identity/src/device-identity-policy.controller.ts',
-    ],
+    handlers: ['services/device-identity/src/device-identity-policy.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'features.create',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/features/features.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/features/features.service.ts'],
   },
   {
     command: 'features.delete',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/features/features.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/features/features.service.ts'],
   },
   {
     command: 'features.list',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/features/features.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/features/features.service.ts'],
   },
   {
     command: 'forensics.callbacks.ingest',
-    handlers: [
-      'services/forensics/src/domains/forensics/forensics.controller.ts',
-    ],
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'forensics.dependencies.execute',
-    handlers: [
-      'services/forensics/src/dependencies/dependency-facade.controller.ts',
-    ],
+    handlers: ['services/forensics/src/dependencies/dependency-facade.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'forensics.searches.get',
-    handlers: [
-      'services/forensics/src/domains/forensics/forensics.controller.ts',
-    ],
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'forensics.searches.start',
-    handlers: [
-      'services/forensics/src/domains/forensics/forensics.controller.ts',
-    ],
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.allowed_cameras.resolve',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.audit.list',
-    handlers: [
-      'services/policy-audit/src/policy-audit.controller.ts',
-    ],
+    handlers: ['services/policy-audit/src/policy-audit.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.audit.record',
-    handlers: [
-      'services/policy-audit/src/policy-audit.controller.ts',
-    ],
+    handlers: ['services/policy-audit/src/policy-audit.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.bindings.delete',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.bindings.list',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.bindings.upsert',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.permissions.delete',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.permissions.list',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.permissions.resolve',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.permissions.resolve_allowed_in_any_scope',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.permissions.resolve_any_scope',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.permissions.upsert',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.revocations.check',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/auth/revocations-resolver.service.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/auth/revocations-resolver.service.ts'],
   },
   {
     command: 'iam.revocations.create',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.revocations.list',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.roles.delete',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.roles.list',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.roles.migrate-legacy-permissions',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.roles.seed-built-in',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.roles.upsert',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.user-sessions.list',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.user-sessions.logout',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.user-sessions.logout-all',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.user-sessions.logout-own',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.users.delete',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.users.disable',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.users.discover-tenants-by-email',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.users.display-name.resolve',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'iam.users.list',
-    handlers: [
-      'services/iam/src/iam.controller.ts',
-    ],
+    handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'integration.subscription.active',
-    handlers: [
-      'services/device-identity/src/domain/device-identity.controller.ts',
-    ],
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -1255,326 +964,232 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'live_state.upsert',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/live/live-state.service.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/live/live-state.service.ts'],
   },
   {
     command: 'live.cameras',
-    handlers: [
-      'services/analytics/src/domains/analytics-core/analytics-core.controller.ts',
-    ],
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.lnpr_events',
-    handlers: [
-      'services/lpr/src/domains/lpr-read.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.lnpr_stats',
-    handlers: [
-      'services/lpr/src/domains/lpr-read.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.purposes.list',
-    handlers: [
-      'services/lpr/src/domains/lpr-read.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.purposes.replace',
-    handlers: [
-      'services/lpr/src/domains/lpr-write.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-write.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.recognitions.ingest',
-    handlers: [
-      'services/lpr/src/domains/lpr-write.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-write.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.vehicle_policies.delete',
-    handlers: [
-      'services/lpr/src/domains/lpr-write.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-write.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.vehicle_policies.list',
-    handlers: [
-      'services/lpr/src/domains/lpr-read.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.vehicle_policies.upsert',
-    handlers: [
-      'services/lpr/src/domains/lpr-write.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-write.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.visit_session',
-    handlers: [
-      'services/lpr/src/domains/lpr-read.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.visit_sessions',
-    handlers: [
-      'services/lpr/src/domains/lpr-read.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.visit_sessions.authority_flag',
-    handlers: [
-      'services/lpr/src/domains/lpr-write.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-write.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.visit_sessions.decision',
-    handlers: [
-      'services/lpr/src/domains/lpr-write.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-write.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.visit_sessions.rebuild',
-    handlers: [
-      'services/lpr/src/domains/lpr-write.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-write.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.visit_sessions.visitor_log',
-    handlers: [
-      'services/lpr/src/domains/lpr-write.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-write.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'lpr.visit_summary',
-    handlers: [
-      'services/lpr/src/domains/lpr-read.controller.ts',
-    ],
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.alerts.acknowledge',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.alerts.detail',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.alerts.list',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.analytics',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.cameras.list',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.capability.authorize',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.dashboard',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.lpr.plates.history',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.lpr.visits.detail',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.lpr.visits.history',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.lpr.visits.list',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.lpr.visits.triage',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.me',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.notifications.ingest',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.notifications.list',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.notifications.read',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.notifications.read_all',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.notifications.resolve',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.preferences.get',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.preferences.select_site',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.preferences.update',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.push_devices.list',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.push_devices.register',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.push_devices.unregister',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.recording_exports.read',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.recording_exports.request',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.recordings.detail',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.recordings.list',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'mobile.v1.sites.list',
-    handlers: [
-      'services/mobile-experience/src/mobile-experience.controller.ts',
-    ],
+    handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -1603,373 +1218,257 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'notification-routing.get',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/alerts/alerts.service.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
     command: 'notification-routing.set',
-    handlers: [
-      'services/alerts/src/domains/alerts/alerts.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/alerts/alerts.service.ts',
-    ],
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
     command: 'operations.ledger.analytics_events.publish',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.area_camera_mappings',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.areas',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.areas.upsert',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.calibration_published',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.camera_capabilities',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.camera_capabilities.update',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.contexts',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.contexts.create',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.contexts.update',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.events',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.events.review',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.evidence_health',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.exceptions.decision',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.exceptions.get',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.lpr_visit_decision.record',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.outbox.replay',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.report_data',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.reports.create',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.reports.get',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.rule_instances.create',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.rule_instances.update',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.rule_templates',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.rules',
-    handlers: [
-      'services/operations-ledger/src/operations-ledger-command.controller.ts',
-    ],
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'policy-audit.list',
-    handlers: [
-      'services/policy-audit/src/policy-audit.controller.ts',
-    ],
+    handlers: ['services/policy-audit/src/policy-audit.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'policy-audit.list-by-action',
-    handlers: [
-      'services/policy-audit/src/policy-audit.controller.ts',
-    ],
+    handlers: ['services/policy-audit/src/policy-audit.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'policy-audit.list-by-actions',
-    handlers: [
-      'services/policy-audit/src/policy-audit.controller.ts',
-    ],
+    handlers: ['services/policy-audit/src/policy-audit.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'policy-audit.record',
-    handlers: [
-      'services/policy-audit/src/policy-audit.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/auth/permissions-resolver.service.ts',
-    ],
+    handlers: ['services/policy-audit/src/policy-audit.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/auth/permissions-resolver.service.ts'],
   },
   {
     command: 'policy-audit.verify-chain',
-    handlers: [
-      'services/policy-audit/src/policy-audit.controller.ts',
-    ],
+    handlers: ['services/policy-audit/src/policy-audit.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'polygons.delete',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/polygons/polygons.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/polygons/polygons.service.ts'],
   },
   {
     command: 'polygons.list',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/polygons/polygons.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/polygons/polygons.service.ts'],
   },
   {
     command: 'polygons.replace',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/polygons/polygons.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/polygons/polygons.service.ts'],
   },
   {
     command: 'polygons.upsert',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/polygons/polygons.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/polygons/polygons.service.ts'],
   },
   {
     command: 'recordings.delete',
-    handlers: [
-      'services/recordings/src/domains/recordings/recordings.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.export.read',
-    handlers: [
-      'services/recordings/src/domains/recording-exports/recording-exports.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recording-exports/recording-exports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.export.request',
-    handlers: [
-      'services/recordings/src/domains/recording-exports/recording-exports.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recording-exports/recording-exports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.export.status',
-    handlers: [
-      'services/recordings/src/domains/recording-exports/recording-exports.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recording-exports/recording-exports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.export.worker.claim',
-    handlers: [
-      'services/recordings/src/domains/recording-exports/recording-exports.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recording-exports/recording-exports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.export.worker.complete',
-    handlers: [
-      'services/recordings/src/domains/recording-exports/recording-exports.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recording-exports/recording-exports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.export.worker.expire',
-    handlers: [
-      'services/recordings/src/domains/recording-exports/recording-exports.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recording-exports/recording-exports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.export.worker.fail',
-    handlers: [
-      'services/recordings/src/domains/recording-exports/recording-exports.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recording-exports/recording-exports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.export.worker.renew',
-    handlers: [
-      'services/recordings/src/domains/recording-exports/recording-exports.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recording-exports/recording-exports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.get',
-    handlers: [
-      'services/recordings/src/domains/recordings/recordings.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.ingest',
-    handlers: [
-      'services/recordings/src/domains/recordings/recordings.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.list',
-    handlers: [
-      'services/recordings/src/domains/recordings/recordings.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.media_metadata',
-    handlers: [
-      'services/recordings/src/domains/recordings/recordings.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.media_upload_url',
-    handlers: [
-      'services/recordings/src/domains/media-owner.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/media-owner.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.signed_url',
-    handlers: [
-      'services/recordings/src/domains/recordings/recordings.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'recordings.thumbnail_metadata',
-    handlers: [
-      'services/recordings/src/domains/recordings/recordings.controller.ts',
-    ],
+    handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -2065,265 +1564,182 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'report-settings.getEmails',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'report-settings.setEmails',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/services/report-settings.service.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/services/report-settings.service.ts'],
+  },
+  {
+    command: 'reports.notification-deliveries.callback.record',
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'reports.notification-facts.ack',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'reports.notification-facts.claim',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'reports.notification-facts.fail',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'reports.run',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'reports.send_attachment',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'reports.store_pdf',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'reports.summary',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'reports.template_data',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'reports.template_html',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'reports.upload',
-    handlers: [
-      'services/reports/src/domains/reports/reports.controller.ts',
-    ],
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'runtime-config.acl.device-identity-projection',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'sites.delete',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/sites/sites.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
   },
   {
     command: 'sites.list',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/sites/sites.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
   },
   {
     command: 'sites.upsert',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/sites/sites.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
   },
   {
     command: 'topology.iam-camera-references.list',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'topology.sync.changes',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/topology-sync.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/topology-sync.service.ts'],
   },
   {
     command: 'topology.sync.snapshot',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/topology/topology-sync.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/topology-sync.service.ts'],
   },
   {
     command: 'watchlist.alert_match_ids',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.changes',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.create',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.delete',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.get',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.ingest_alert_match',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.list',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.policy.get',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.policy.update',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.snapshot',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.sync-config.get',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.sync-config.upsert',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'watchlist.update',
-    handlers: [
-      'services/watchlist/src/domains/watchlist/watchlist.controller.ts',
-    ],
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'zones.delete',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/zones/zones.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/zones/zones.service.ts'],
   },
   {
     command: 'zones.list',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/zones/zones.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/zones/zones.service.ts'],
   },
   {
     command: 'zones.upsert',
-    handlers: [
-      'services/topology/src/domains/topology/topology.controller.ts',
-    ],
-    gatewaySenders: [
-      'services/api-gateway/src/api/zones/zones.service.ts',
-    ],
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/zones/zones.service.ts'],
   },
 ] as const satisfies readonly InternalCommandSource[];

@@ -10,8 +10,8 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 
 | Metric | Count |
 | --- | --- |
-| Services | 24 |
-| MessagePattern commands | 278 |
+| Services | 25 |
+| MessagePattern commands | 282 |
 | Gateway direct client.send commands | 58 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
 | Shared Mongo default findings | 4 |
@@ -34,6 +34,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | lpr | @veyviz/lpr | yes | yes |
 | mobile | @veyviz/mobile | no | no |
 | mobile-experience | @veyviz/mobile-experience | yes | yes |
+| mobile-next | @veyviz/mobile-next | no | no |
 | mqtt-bridge | @veyviz/mqtt-bridge | yes | no |
 | operations-ledger | @veyviz/operations-ledger | yes | yes |
 | policy-audit | @veyviz/policy-audit | yes | yes |
@@ -56,11 +57,11 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/topology/src/domains/topology/topology.controller.ts | 40 |
 | services/mobile-experience/src/mobile-experience.controller.ts | 29 |
 | services/iam/src/iam.controller.ts | 27 |
+| services/alerts/src/domains/alerts/alerts.controller.ts | 26 |
 | services/operations-ledger/src/operations-ledger-command.controller.ts | 24 |
-| services/alerts/src/domains/alerts/alerts.controller.ts | 23 |
 | services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 22 |
 | services/analytics/src/domains/lpr/lpr.controller.ts | 17 |
-| services/reports/src/domains/reports/reports.controller.ts | 15 |
+| services/reports/src/domains/reports/reports.controller.ts | 16 |
 | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts | 13 |
 | services/watchlist/src/domains/watchlist/watchlist.controller.ts | 13 |
 | services/lpr/src/domains/lpr-write.controller.ts | 8 |
@@ -106,10 +107,13 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | alerts.list | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.media_metadata | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.media_upload_url | services/alerts/src/domains/media-owner.controller.ts |
+| alerts.notification-deliveries.callback.record | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notification-facts.ack | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notification-facts.claim | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notification-facts.fail | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notify | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.outbox.failed | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.outbox.health | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.stats | services/alerts/src/domains/alerts/alerts.controller.ts |
 | analytics.ai_rule_measurements.ingest | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.camera_analytics | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
@@ -327,6 +331,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | redis-publisher-access.runtime-status | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
 | report-settings.getEmails | services/reports/src/domains/reports/reports.controller.ts |
 | report-settings.setEmails | services/reports/src/domains/reports/reports.controller.ts |
+| reports.notification-deliveries.callback.record | services/reports/src/domains/reports/reports.controller.ts |
 | reports.notification-facts.ack | services/reports/src/domains/reports/reports.controller.ts |
 | reports.notification-facts.claim | services/reports/src/domains/reports/reports.controller.ts |
 | reports.notification-facts.fail | services/reports/src/domains/reports/reports.controller.ts |

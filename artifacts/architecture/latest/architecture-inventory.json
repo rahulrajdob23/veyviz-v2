@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-20T11:12:48.762Z",
+  "generatedAt": "2026-07-22T03:48:38.037Z",
   "services": [
     {
       "id": "alerts",
@@ -77,6 +77,13 @@
       "packageName": "@veyviz/mobile-experience",
       "hasDockerfile": true,
       "hasMainTs": true
+    },
+    {
+      "id": "mobile-next",
+      "path": "apps/mobile-next",
+      "packageName": "@veyviz/mobile-next",
+      "hasDockerfile": false,
+      "hasMainTs": false
     },
     {
       "id": "mqtt-bridge",
@@ -269,6 +276,10 @@
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.notification-deliveries.callback.record"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.notification-facts.ack"
     },
     {
@@ -282,6 +293,14 @@
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.notify"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.outbox.failed"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.outbox.health"
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
@@ -1150,6 +1169,10 @@
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
       "command": "report-settings.setEmails"
+    },
+    {
+      "file": "services/reports/src/domains/reports/reports.controller.ts",
+      "command": "reports.notification-deliveries.callback.record"
     },
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
