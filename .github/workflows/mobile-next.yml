@@ -1,0 +1,39 @@
+name: mobile-next
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile-next/**'
+      - 'libs/mobile-runtime/**'
+      - 'libs/contracts/**'
+      - 'tools/mobile-next/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/mobile-next.yml'
+  push:
+    branches: ['codex/mobile-release-closure-integration-v1']
+    paths:
+      - 'apps/mobile-next/**'
+      - 'libs/mobile-runtime/**'
+      - 'libs/contracts/**'
+      - 'tools/mobile-next/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/mobile-next.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @veyviz/mobile-runtime run test
+      - run: pnpm --filter @veyviz/mobile-runtime run typecheck
+      - run: pnpm --filter @veyviz/mobile-next run test:all
+      - run: git diff --check

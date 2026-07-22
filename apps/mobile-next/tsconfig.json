@@ -4,7 +4,7 @@
     "strict": true,
     "jsx": "react-jsx",
     "baseUrl": ".",
-    "types": ["react", "react-native", "node"],
+    "types": ["react", "react-native", "node", "jest"],
     "paths": {
       "@/*": ["./*"],
       "@veyviz/mobile-runtime": ["../../libs/mobile-runtime/src/index.ts"],

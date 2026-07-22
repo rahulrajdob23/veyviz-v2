@@ -260,6 +260,12 @@ importers:
         specifier: 124.0.6
         version: 124.0.6(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))
     devDependencies:
+      '@testing-library/react-native':
+        specifier: 13.3.3
+        version: 13.3.3(jest@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react-test-renderer@19.1.0(react@19.1.0))(react@19.1.0)
+      '@types/jest':
+        specifier: 29.5.14
+        version: 29.5.14
       '@types/node':
         specifier: ^26.1.1
         version: 26.1.1
@@ -269,6 +275,15 @@ importers:
       babel-preset-expo:
         specifier: ~54.0.10
         version: 54.0.11(@babel/core@7.28.4)(@babel/runtime@7.29.2)(expo@54.0.35)(react-refresh@0.14.2)
+      jest:
+        specifier: 29.7.0
+        version: 29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3))
+      jest-expo:
+        specifier: 54.0.17
+        version: 54.0.17(@babel/core@7.28.4)(expo@54.0.35)(jest@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
+      react-test-renderer:
+        specifier: 19.1.0
+        version: 19.1.0(react@19.1.0)
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
