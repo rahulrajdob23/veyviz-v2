@@ -128,11 +128,24 @@ export type InventoryAgent = {
   capacity?: number;
 };
 
+export type StreamPolicyPublication = {
+  status: 'pending' | 'published';
+  attempts: number;
+  nextAttemptAt?: string;
+  publishedAt?: string;
+  failureCode?:
+    | 'downstream_unavailable'
+    | 'downstream_denied'
+    | 'downstream_rejected'
+    | 'downstream_publication_failed';
+};
+
 export type StreamPolicy = {
   sdEnabled?: boolean;
   aiHdEnabled?: boolean;
   version?: number;
   updatedAt?: number;
+  publication?: StreamPolicyPublication;
 };
 
 export type StreamRuntime = {

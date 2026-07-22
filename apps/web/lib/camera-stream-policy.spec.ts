@@ -126,3 +126,41 @@ describe('camera inventory presentation', () => {
     expect(resolveCameraInventoryPresentationState(input)).toBe(expected);
   });
 });
+
+describe('camera stream-policy publication truth', () => {
+  it('reads only the typed downstream publication metadata', () => {
+    expect(
+      readCameraStreamPolicy(
+        {
+          data: [
+            {
+              id: 'tenant-site-agent-cam-01',
+              streamPolicy: {
+                aiHdEnabled: true,
+                version: 4,
+                publication: {
+                  status: 'pending',
+                  attempts: 2,
+                  nextAttemptAt: '2026-07-22T00:01:00.000Z',
+                  failureCode: 'downstream_unavailable',
+                  rawFailure: 'https://private.example?token=secret',
+                },
+              },
+            },
+          ],
+        },
+        'tenant-site-agent-cam-01',
+      ),
+    ).toEqual({
+      id: 'tenant-site-agent-cam-01',
+      aiHdEnabled: true,
+      version: 4,
+      publication: {
+        status: 'pending',
+        attempts: 2,
+        nextAttemptAt: '2026-07-22T00:01:00.000Z',
+        failureCode: 'downstream_unavailable',
+      },
+    });
+  });
+});

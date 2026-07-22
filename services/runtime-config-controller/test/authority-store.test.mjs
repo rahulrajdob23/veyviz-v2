@@ -338,3 +338,43 @@ test('authority startup requeues the current snapshot stream policy for retained
   assert.equal(pending[0].aiHdEnabled, true);
   assert.equal(pending[0].version, 7);
 });
+
+test('stream-policy readback exposes current durable publication truth without raw failures', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'camera-policy-readback-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+  const record = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'camera-record-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+
+  await store.markStreamPolicyFailed(record, 'socket timeout https://private.example?token=secret');
+  const pending = await store.listCameraStreamPolicies('tenant-a');
+  assert.equal(pending[0].publication.status, 'pending');
+  assert.equal(pending[0].publication.attempts, 1);
+  assert.equal(pending[0].publication.failureCode, 'downstream_unavailable');
+  assert.doesNotMatch(JSON.stringify(pending[0]), /private|secret|token=/);
+
+  await store.markStreamPolicyPublished(record);
+  const published = await store.listCameraStreamPolicies('tenant-a');
+  assert.equal(published[0].publication.status, 'published');
+  assert.equal(published[0].publication.attempts, 1);
+  assert.equal(typeof published[0].publication.publishedAt, 'string');
+  assert.equal(published[0].publication.failureCode, undefined);
+});

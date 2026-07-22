@@ -48,6 +48,17 @@ type StreamPolicyCamera = {
     version?: number;
     updatedAt?: number;
     updatedBy?: string;
+    publication?: {
+      status: 'pending' | 'published';
+      attempts: number;
+      nextAttemptAt?: string;
+      publishedAt?: string;
+      failureCode?:
+        | 'downstream_unavailable'
+        | 'downstream_denied'
+        | 'downstream_rejected'
+        | 'downstream_publication_failed';
+    };
   };
   [key: string]: unknown;
 };

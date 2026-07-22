@@ -46,7 +46,7 @@ export interface RuntimeConfigAuthorityStore {
   publishSnapshot(input: RuntimeConfigSnapshotEnvelope): Promise<RuntimeConfigSnapshotWriteResult>;
   loadSnapshot(): Promise<RuntimeConfigTopologySnapshot>;
   setCameraStreamPolicy(input: CameraStreamPolicyWrite): Promise<CameraStreamPolicyRecord>;
-  listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyRecord[]>;
+  listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyReadRecord[]>;
   listPendingStreamPolicies(limit?: number): Promise<CameraStreamPolicyRecord[]>;
   markStreamPolicyPublished(record: CameraStreamPolicyRecord): Promise<void>;
   markStreamPolicyFailed(record: CameraStreamPolicyRecord, reason: string): Promise<void>;
@@ -69,6 +69,24 @@ export interface CameraStreamPolicyRecord {
   version: number;
   updatedAt: number;
   updatedBy: string;
+}
+
+export type StreamPolicyPublicationFailureCode =
+  | 'downstream_unavailable'
+  | 'downstream_denied'
+  | 'downstream_rejected'
+  | 'downstream_publication_failed';
+
+export interface CameraStreamPolicyPublication {
+  status: 'pending' | 'published';
+  attempts: number;
+  nextAttemptAt?: string;
+  publishedAt?: string;
+  failureCode?: StreamPolicyPublicationFailureCode;
+}
+
+export interface CameraStreamPolicyReadRecord extends CameraStreamPolicyRecord {
+  publication: CameraStreamPolicyPublication;
 }
 
 type RefreshStateDocument = Document & {
@@ -410,14 +428,28 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     throw new Error('runtime_config_stream_policy_version_conflict');
   }
 
-  async listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyRecord[]> {
+  async listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyReadRecord[]> {
     const normalizedTenantId = required(tenantId, 'tenantId');
-    const records = await this.db
-      .collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
-      .find({ tenantId: normalizedTenantId })
-      .sort({ cameraRecordId: 1 })
-      .toArray();
-    return records.map(({ _id: _documentId, ...record }) => record);
+    const [records, publicationRows] = await Promise.all([
+      this.db
+        .collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
+        .find({ tenantId: normalizedTenantId })
+        .sort({ cameraRecordId: 1 })
+        .toArray(),
+      this.db
+        .collection<StreamPolicyOutboxDocument>(STREAM_POLICY_OUTBOX_COLLECTION)
+        .find({ tenantId: normalizedTenantId })
+        .toArray(),
+    ]);
+    const publicationByPolicyVersion = new Map(
+      publicationRows.map((row) => [`${row.cameraRecordId}:${row.version}`, row]),
+    );
+    return records.map(({ _id: _documentId, ...record }) => ({
+      ...record,
+      publication: safePublicationState(
+        publicationByPolicyVersion.get(`${record.cameraRecordId}:${record.version}`),
+      ),
+    }));
   }
 
   async listPendingStreamPolicies(limit = 25): Promise<CameraStreamPolicyRecord[]> {
@@ -471,6 +503,45 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       },
     );
   }
+}
+
+function safePublicationState(row?: StreamPolicyOutboxDocument): CameraStreamPolicyPublication {
+  if (!row) {
+    return {
+      status: 'pending',
+      attempts: 0,
+      failureCode: 'downstream_publication_failed',
+    };
+  }
+  if (row.status === 'published') {
+    return {
+      status: 'published',
+      attempts: Math.max(0, row.attempts),
+      ...(row.publishedAt ? { publishedAt: row.publishedAt } : {}),
+    };
+  }
+  return {
+    status: 'pending',
+    attempts: Math.max(0, row.attempts),
+    ...(row.nextAttemptAt ? { nextAttemptAt: row.nextAttemptAt } : {}),
+    ...(row.lastFailureReason
+      ? { failureCode: publicationFailureCode(row.lastFailureReason) }
+      : {}),
+  };
+}
+
+function publicationFailureCode(reason: string): StreamPolicyPublicationFailureCode {
+  const normalized = reason.toLowerCase();
+  if (/timeout|timed out|unavailable|refused|disconnect|network|socket|dns/.test(normalized)) {
+    return 'downstream_unavailable';
+  }
+  if (/unauthori[sz]ed|forbidden|denied|token|credential/.test(normalized)) {
+    return 'downstream_denied';
+  }
+  if (/invalid|reject|malformed|payload|schema/.test(normalized)) {
+    return 'downstream_rejected';
+  }
+  return 'downstream_publication_failed';
 }
 
 function toRequest(state: RefreshStateDocument): RuntimeConfigRequest {

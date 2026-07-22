@@ -123,6 +123,7 @@ export function createHealthServer(state: HealthServerState): http.Server {
                 version: record.version,
                 updatedAt: record.updatedAt,
                 updatedBy: record.updatedBy,
+                publication: record.publication,
               },
             })),
           });

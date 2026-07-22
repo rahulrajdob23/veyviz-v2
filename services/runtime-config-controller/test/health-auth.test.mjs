@@ -61,6 +61,11 @@ test('camera stream-policy HTTP contract preserves the public camera response sh
           version: 10,
           updatedAt: 1710000000010,
           updatedBy: 'admin-1',
+          publication: {
+            status: 'published',
+            attempts: 1,
+            publishedAt: '2026-07-22T00:00:00.000Z',
+          },
         },
       ],
       setCameraStreamPolicy: async (input) => {
@@ -111,6 +116,11 @@ test('camera stream-policy HTTP contract preserves the public camera response sh
       version: 10,
       updatedAt: 1710000000010,
       updatedBy: 'admin-1',
+      publication: {
+        status: 'published',
+        attempts: 1,
+        publishedAt: '2026-07-22T00:00:00.000Z',
+      },
     },
   });
 

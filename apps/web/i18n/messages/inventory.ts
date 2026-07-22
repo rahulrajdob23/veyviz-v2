@@ -170,8 +170,16 @@ const INVENTORY_COPY = {
       applying: 'Applying...',
       updateFailed: 'Failed to update AI HD',
       aiHdUpdated: 'AI HD policy updated',
-      aiHdConfirmed:
-        'Saved and confirmed by owner readback. Downstream publication status is not available here.',
+      aiHdPublished: 'Saved and published to the downstream stream controller.',
+      aiHdPublicationPending:
+        'Saved. Downstream publication is pending and will retry automatically.',
+      aiHdPublicationFailed:
+        'Saved, but downstream publication failed and will retry automatically.',
+      aiHdPublicationUnknown: 'Saved. Downstream publication status is unavailable.',
+      aiHdPublishedBadge: 'Published',
+      aiHdPublicationPendingBadge: 'Publish pending',
+      aiHdPublicationFailedBadge: 'Publish failed',
+      aiHdPublicationUnknownBadge: 'Publish unknown',
       lnprLabel: 'LNPR monitor',
       lnprHint: 'Controls whether this camera is offered in the LNPR monitor and LNPR analytics.',
       lnprBadge: 'LNPR',
@@ -389,6 +397,16 @@ const INVENTORY_COPY = {
       aiHdUpdated:
         '\u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0633\u064a\u0627\u0633\u0629 AI HD',
       aiHdConfirmed: 'تم الحفظ والتأكيد من قراءة خدمة المالك. حالة النشر اللاحق غير متاحة هنا.',
+      aiHdPublished: 'Saved and published to the downstream stream controller.',
+      aiHdPublicationPending:
+        'Saved. Downstream publication is pending and will retry automatically.',
+      aiHdPublicationFailed:
+        'Saved, but downstream publication failed and will retry automatically.',
+      aiHdPublicationUnknown: 'Saved. Downstream publication status is unavailable.',
+      aiHdPublishedBadge: 'Published',
+      aiHdPublicationPendingBadge: 'Publish pending',
+      aiHdPublicationFailedBadge: 'Publish failed',
+      aiHdPublicationUnknownBadge: 'Publish unknown',
       updateFailed: 'فشل تحديث AI HD',
       linkedRtsp: 'RTSP مرتبط',
       noRtsp: 'لا يوجد RTSP',

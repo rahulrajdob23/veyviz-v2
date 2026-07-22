@@ -99,6 +99,11 @@ describe('CamerasService stream policy owner command', () => {
                 version: 10,
                 updatedAt: 1710000000010,
                 updatedBy: 'admin-1',
+                publication: {
+                  status: 'pending',
+                  attempts: 2,
+                  failureCode: 'downstream_unavailable',
+                },
               },
             },
           ],
@@ -114,7 +119,15 @@ describe('CamerasService stream policy owner command', () => {
     };
 
     expect(result.data[0].streamPolicy).toEqual(
-      expect.objectContaining({ aiHdEnabled: true, version: 10 }),
+      expect.objectContaining({
+        aiHdEnabled: true,
+        version: 10,
+        publication: {
+          status: 'pending',
+          attempts: 2,
+          failureCode: 'downstream_unavailable',
+        },
+      }),
     );
   });
 

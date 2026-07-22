@@ -525,14 +525,29 @@ function AuthorizedInventoryPage({
       setCameras((prev) =>
         prev.map((item) =>
           item.id === camera.id
-            ? { ...item, streamPolicy: { ...item.streamPolicy, aiHdEnabled: readback.aiHdEnabled } }
+            ? {
+                ...item,
+                streamPolicy: {
+                  ...item.streamPolicy,
+                  aiHdEnabled: readback.aiHdEnabled,
+                  version: readback.version,
+                  publication: readback.publication,
+                },
+              }
             : item,
         ),
       );
       await refetchCameras();
       toast({
         title: copy.cameras.aiHdUpdated,
-        description: copy.cameras.aiHdConfirmed,
+        description:
+          readback.publication?.status === 'published'
+            ? copy.cameras.aiHdPublished
+            : readback.publication?.failureCode
+              ? copy.cameras.aiHdPublicationFailed
+              : readback.publication?.status === 'pending'
+                ? copy.cameras.aiHdPublicationPending
+                : copy.cameras.aiHdPublicationUnknown,
       });
     } catch (error) {
       // Rollback on failure
@@ -2206,6 +2221,23 @@ function CameraRow({
   const [aiHdError, setAiHdError] = useState(false);
 
   const aiHdEnabled = camera.streamPolicy?.aiHdEnabled === true;
+  const aiHdPublication = camera.streamPolicy?.publication;
+  const aiHdPublicationLabel =
+    aiHdPublication?.status === 'published'
+      ? copy.cameras.aiHdPublishedBadge
+      : aiHdPublication?.failureCode
+        ? copy.cameras.aiHdPublicationFailedBadge
+        : aiHdPublication?.status === 'pending'
+          ? copy.cameras.aiHdPublicationPendingBadge
+          : copy.cameras.aiHdPublicationUnknownBadge;
+  const aiHdPublicationClass =
+    aiHdPublication?.status === 'published'
+      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+      : aiHdPublication?.failureCode
+        ? 'bg-red-500/15 text-red-400 border-red-500/30'
+        : aiHdPublication?.status === 'pending'
+          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+          : 'bg-muted text-muted-foreground border-border/50';
   // This is desired configuration, not a live transport action. Persist it
   // while a connector is offline so the runtime can apply it on reconnect.
   const canToggleAiHd = Boolean(onToggleAiHd);
@@ -2346,6 +2378,12 @@ function CameraRow({
               />
               <Badge variant="outline" className={cn('h-5 px-1.5 text-[10px]', aiHdBadgeClass)}>
                 {aiHdBadgeLabel}
+              </Badge>
+              <Badge
+                variant="outline"
+                className={cn('h-5 px-1.5 text-[10px]', aiHdPublicationClass)}
+              >
+                {aiHdPublicationLabel}
               </Badge>
             </div>
 

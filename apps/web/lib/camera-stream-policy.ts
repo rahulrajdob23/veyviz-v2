@@ -1,7 +1,20 @@
+export type CameraStreamPolicyPublicationReadback = {
+  status: 'pending' | 'published';
+  attempts: number;
+  nextAttemptAt?: string;
+  publishedAt?: string;
+  failureCode?:
+    | 'downstream_unavailable'
+    | 'downstream_denied'
+    | 'downstream_rejected'
+    | 'downstream_publication_failed';
+};
+
 export type CameraStreamPolicyReadback = {
   id: string;
   aiHdEnabled: boolean;
   version?: number;
+  publication?: CameraStreamPolicyPublicationReadback;
 };
 
 function rowsFromRegistry(payload: unknown): unknown[] {
@@ -15,6 +28,35 @@ function rowsFromRegistry(payload: unknown): unknown[] {
     if (Array.isArray(nested.items)) return nested.items;
   }
   return [];
+}
+
+function readPublication(value: unknown): CameraStreamPolicyPublicationReadback | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const row = value as Record<string, unknown>;
+  if (
+    (row.status !== 'pending' && row.status !== 'published') ||
+    !Number.isInteger(row.attempts) ||
+    Number(row.attempts) < 0
+  )
+    return undefined;
+  const attempts = Number(row.attempts);
+  const failureCode =
+    typeof row.failureCode === 'string' &&
+    [
+      'downstream_unavailable',
+      'downstream_denied',
+      'downstream_rejected',
+      'downstream_publication_failed',
+    ].includes(row.failureCode)
+      ? (row.failureCode as CameraStreamPolicyPublicationReadback['failureCode'])
+      : undefined;
+  return {
+    status: row.status,
+    attempts,
+    ...(typeof row.nextAttemptAt === 'string' ? { nextAttemptAt: row.nextAttemptAt } : {}),
+    ...(typeof row.publishedAt === 'string' ? { publishedAt: row.publishedAt } : {}),
+    ...(failureCode ? { failureCode } : {}),
+  };
 }
 
 export function readCameraStreamPolicy(
@@ -33,10 +75,12 @@ export function readCameraStreamPolicy(
       typeof streamPolicy.version === 'number' && Number.isInteger(streamPolicy.version)
         ? streamPolicy.version
         : undefined;
+    const publication = readPublication(streamPolicy.publication);
     return {
       id: canonicalCameraResourceId,
       aiHdEnabled: streamPolicy.aiHdEnabled === true,
       ...(version !== undefined ? { version } : {}),
+      ...(publication ? { publication } : {}),
     };
   }
   return null;
