@@ -3,6 +3,7 @@ import {
   MobileLiveTargetSchema,
   type MobileDashboardResponse,
   type MobileLiveTarget,
+  type MobileV1NativeCredentialInput,
 } from '@veyviz/contracts';
 import {
   MobileApiClient,
@@ -28,6 +29,8 @@ import {
   withCanonicalId,
 } from './canonicalModels';
 import { CanonicalDeviceLocalState, CanonicalLocalStore } from './canonicalLocalState';
+
+export type { MobileV1NativeCredentialInput } from '@veyviz/contracts';
 
 export type AuthSession = {
   accessToken: string;
@@ -284,6 +287,9 @@ export type MobileNotification = {
 export type VeyvizApiPorts = {
   discoverTenants(input: { email: string }): Promise<MobileApiResult<MobileTenantDiscovery>>;
   getAuthConfig(tenantId: string): Promise<MobileApiResult<MobileAuthConfig>>;
+  loginWithNativeCredential(
+    input: MobileV1NativeCredentialInput,
+  ): Promise<MobileApiResult<AuthSession>>;
   exchangeAuthorizationCode(
     input: MobileAuthorizationCodeInput,
   ): Promise<MobileApiResult<AuthSession>>;
@@ -506,6 +512,12 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         }),
         { retry: false },
       ),
+    loginWithNativeCredential: (input) =>
+      publicClient.request<AuthSession>('/api/mobile/v1/auth/login', {
+        method: 'POST',
+        body: input,
+        retry: false,
+      }),
     exchangeAuthorizationCode: (input) =>
       publicClient.request<AuthSession>('/api/mobile/v1/auth/exchange', {
         method: 'POST',

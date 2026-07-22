@@ -37,6 +37,7 @@ export type {
   MobileNotificationResolution,
   MobileNotificationTarget,
   MobileTenantDiscovery,
+  MobileV1NativeCredentialInput,
   MobileVeyvizApiOptions,
   VeyvizApiPorts,
 } from './veyvizPorts';

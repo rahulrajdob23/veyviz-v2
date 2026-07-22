@@ -17,16 +17,22 @@ test('tenant discovery prevents Android autofill without adding credential field
   assert.doesNotMatch(tenant, /secureTextEntry|password|nativeCredential/i);
 });
 
-test('customer sign-in uses discovered tenant authority and has no customer password path', () => {
+test('customer sign-in renders a native password form for the discovered workspace', () => {
   const login = source('login.tsx');
+  const form = readFileSync(
+    resolve(appRoot, '..', 'src', 'auth', 'NativeCredentialLoginForm.tsx'),
+    'utf8',
+  );
   assert.match(login, /tenantDiscovery\.accountIdentifier/);
-  assert.match(login, /api\.getAuthConfig\(tenantId\)/);
-  assert.match(login, /createTenantBoundPkceConfig/);
-  assert.match(login, /authRuntime\.startLogin\(config\)/);
-  assert.match(login, /System browser with PKCE/);
-  assert.doesNotMatch(login, /secureTextEntry|api\.signIn|submittedPassword|login-internal/i);
+  assert.match(login, /tenantDiscovery\.selectedTenantId/);
+  assert.match(form, /label="Password"/);
+  assert.match(form, /secureTextEntry/);
+  assert.match(form, /label="Sign In"/);
+  assert.match(login, /api\.loginWithNativeCredential/);
+  assert.match(form, /Secure in-app sign-in/);
+  assert.doesNotMatch(login, /authRuntime|startLogin|System browser|WebBrowser|openAuthSession/);
+  assert.doesNotMatch(form, /System browser|WebBrowser|openAuthSession/);
 });
-
 test('single-workspace discovery continues directly while multiple workspaces require a choice', () => {
   const tenant = source('tenant.tsx');
   assert.match(tenant, /tenants\.length === 1 && selectedTenantId/);
@@ -56,11 +62,21 @@ test('entry, scope and recovery routes use the shared Stitch-native UI layer', (
     'session-expired.tsx',
   ]) {
     const routeSource = source(route);
-    assert.match(routeSource, /from '\.\.\/src\/ui'/, `${route} must use the shared UI layer`);
+    if (route === 'login.tsx') {
+      assert.match(routeSource, /NativeCredentialLoginForm/);
+      assert.match(
+        readFileSync(
+          resolve(appRoot, '..', 'src', 'auth', 'NativeCredentialLoginForm.tsx'),
+          'utf8',
+        ),
+        /from '\.\.\/ui'/,
+      );
+    } else {
+      assert.match(routeSource, /from '\.\.\/src\/ui'/, `${route} must use the shared UI layer`);
+    }
     assert.doesNotMatch(routeSource, /\bButton\b/, `${route} must not use the stock native Button`);
   }
 });
-
 test('shared entry layout uses only the tracked mobile-next branding asset', () => {
   const primitives = readFileSync(resolve(uiRoot, 'ScreenPrimitives.tsx'), 'utf8');
   assert.match(primitives, /assets\/branding\/app-icon\.png/);

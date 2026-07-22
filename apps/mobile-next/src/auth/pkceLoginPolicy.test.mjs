@@ -134,28 +134,33 @@ test('tenant-bound PKCE config rejects response normalization and tenant guessin
   );
 });
 
-test('customer auth wiring discovers an account before tenant-bound system-browser PKCE sign-in', () => {
+test('customer auth wiring discovers an account before native credential sign-in', () => {
   const appRoot = path.resolve(currentDir, '../..');
   const tenantSource = fs.readFileSync(path.join(appRoot, 'app/tenant.tsx'), 'utf8');
   const loginSource = fs.readFileSync(path.join(appRoot, 'app/login.tsx'), 'utf8');
   const indexSource = fs.readFileSync(path.join(appRoot, 'app/index.tsx'), 'utf8');
+  const formSource = fs.readFileSync(
+    path.join(appRoot, 'src/auth/NativeCredentialLoginForm.tsx'),
+    'utf8',
+  );
 
   assert.match(indexSource, /session\.status === 'signed-out'[\s\S]*href="\/tenant"/);
   assert.match(tenantSource, /discover\(email\)/);
   assert.match(tenantSource, /router\.replace\('\/login'\)/);
   assert.match(loginSource, /tenantDiscovery\.selectedTenantId/);
   assert.match(loginSource, /tenantDiscovery\.accountIdentifier/);
-  assert.match(loginSource, /api\.getAuthConfig\(tenantId\)/);
-  assert.match(
+  assert.match(formSource, /secureTextEntry/);
+  assert.match(loginSource, /api\.loginWithNativeCredential\(/);
+  assert.match(loginSource, /sessionRuntime\.saveSession\(result\.data\)/);
+  assert.match(formSource, /clearPassword\(\)[\s\S]*props\.onSignIn\(submittedPassword\)/);
+  assert.match(formSource, /submittedPassword = ''[\s\S]*await pendingSignIn/);
+  assert.doesNotMatch(
     loginSource,
-    /createTenantBoundPkceConfig\(tenantId, configResult\.data, deviceInfo\)/,
+    /authRuntime|startLogin|openAuthSession|WebBrowser|System browser|getAuthConfig/,
   );
-  assert.match(loginSource, /authRuntime\.startLogin\(config\)/);
-  assert.match(loginSource, /System browser with PKCE/);
-  assert.doesNotMatch(loginSource, /secureTextEntry|api\.signIn|login-internal|submittedPassword/i);
-  assert.doesNotMatch(loginSource, /createPkceConfigFromEnv|EXPO_PUBLIC_MOBILE_TENANT_ID/);
+  assert.doesNotMatch(loginSource, /console\.|logger\.|setItemAsync\([^)]*password/i);
+  assert.doesNotMatch(formSource, /console\.|logger\.|WebBrowser|openAuthSession/i);
 });
-
 test('tenant selection cannot be supplied by a route parameter or a display label', () => {
   const appRoot = path.resolve(currentDir, '../..');
   const loginSource = fs.readFileSync(path.join(appRoot, 'app/login.tsx'), 'utf8');

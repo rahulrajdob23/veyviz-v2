@@ -60,10 +60,12 @@ test('runtime package declares every native module it loads directly', () => {
   }
 });
 
-test('customer runtime exposes only the public authorization-code exchange path', () => {
+test('customer runtime exposes the typed public native credential compatibility path', () => {
   const ports = fs.readFileSync(path.join(packageRoot, 'src', 'veyvizPorts.ts'), 'utf8');
-  assert.match(ports, /\/api\/mobile\/v1\/auth\/exchange/);
-  assert.doesNotMatch(ports, /auth\/login|login-internal|\bsignIn\s*\(|password\s*:/i);
+  assert.match(ports, /MobileV1NativeCredentialInput/);
+  assert.match(ports, /loginWithNativeCredential/);
+  assert.match(ports, /\/api\/mobile\/v1\/auth\/login/);
+  assert.doesNotMatch(ports, /login-internal|console\.|logger\./i);
 });
 test('recording ports preserve direct typed BFF rows and detail bodies', () => {
   const ports = fs.readFileSync(path.join(packageRoot, 'src', 'veyvizPorts.ts'), 'utf8');
