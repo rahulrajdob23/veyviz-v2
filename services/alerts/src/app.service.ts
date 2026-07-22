@@ -453,17 +453,35 @@ export class AppService {
         })
       : null;
     if (watchlistPolicy?.person) {
-      const eventTimeThreshold = watchlistPolicy.person.similarityThreshold;
-      if (
-        Number.isFinite(eventTimeThreshold) &&
-        eventTimeThreshold >= 0 &&
-        eventTimeThreshold <= 1
-      ) {
-        payload.watchlistThresholdApplied = eventTimeThreshold;
-        payload.watchlistThresholdSource = 'person';
-      } else {
-        payload.watchlistThresholdApplied = null;
-        payload.watchlistThresholdSource = 'unknown';
+      const suppliedThreshold = finiteNumber(payload.watchlistThresholdApplied);
+      const suppliedSource = watchlistThresholdSource(
+        payload.watchlistThresholdSource,
+      );
+      if (suppliedThreshold === undefined || suppliedSource === 'unknown') {
+        try {
+          const ownerThreshold =
+            await this.watchlistEvents.resolveMatchThreshold(
+              tenantId,
+              watchlistPolicy.person.id,
+            );
+          payload.watchlistThresholdApplied = ownerThreshold.resolved
+            ? ownerThreshold.thresholdApplied
+            : null;
+          payload.watchlistThresholdSource = ownerThreshold.resolved
+            ? ownerThreshold.thresholdSource
+            : 'unknown';
+          if (ownerThreshold.profileRevision !== undefined) {
+            payload.profileRevision = ownerThreshold.profileRevision;
+          }
+          if (!ownerThreshold.resolved) {
+            payload.watchlistReconciliationReason = ownerThreshold.reasonCode;
+          }
+        } catch {
+          payload.watchlistThresholdApplied = null;
+          payload.watchlistThresholdSource = 'unknown';
+          payload.watchlistReconciliationReason =
+            'watchlist_historical_threshold_unavailable';
+        }
       }
     }
     if (watchlistPolicy?.suppressed) {

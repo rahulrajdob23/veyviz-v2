@@ -54,6 +54,13 @@ export class WatchlistDomainController {
     return this.watchlistService.upsertSyncConfig(payload);
   }
 
+  @MessagePattern({ cmd: 'watchlist.match_threshold.resolve' })
+  resolveAlertMatchThreshold(
+    @Payload() payload: WatchlistControllerPayload<'resolveAlertMatchThreshold'>,
+  ) {
+    return this.watchlistService.resolveAlertMatchThreshold(payload);
+  }
+
   @MessagePattern({ cmd: 'watchlist.alert_match_ids' })
   listAlertMatchIds(@Payload() payload: WatchlistControllerPayload<'listAlertMatchIds'>) {
     return this.watchlistService.listAlertMatchIds(payload);

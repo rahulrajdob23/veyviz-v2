@@ -7,6 +7,7 @@ import {
 } from '../../services/report-settings.service';
 import { ReportsService } from '../../services/reports.service';
 import { DeliveryOutboxService } from '../../services/delivery-outbox.service';
+import { verifyProviderDeliveryCallbackV1 } from '../../services/provider-delivery-callback-v1';
 import {
   clamAvConfigFromEnv,
   scanBufferWithClamAv,
@@ -478,6 +479,18 @@ export class ReportsDomainService {
       occurredAt: new Date(this.requireText(payload.occurredAt, 'occurredAt')),
       callbackKeyId: this.requireText(payload.callbackKeyId, 'callbackKeyId'),
     });
+  }
+
+  async ingestNotificationDeliveryCallbackV1(
+    payload: InternalMessage & {
+      rawBody?: string;
+      signature?: string;
+      timestamp?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const callback = verifyProviderDeliveryCallbackV1(payload, 'REPORTS');
+    return this.deliveryOutbox.recordAuthenticatedProviderCallback(callback);
   }
 
   private requireTenant(payload: InternalMessage): string {

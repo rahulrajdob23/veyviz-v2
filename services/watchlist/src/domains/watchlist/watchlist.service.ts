@@ -116,6 +116,13 @@ export class WatchlistDomainService {
     return this.watchlist.upsertSyncConfig(tenantId, clientId, payload.body);
   }
 
+  async resolveAlertMatchThreshold(payload: WatchlistMessage) {
+    requireInternalServiceToken(payload);
+    const personId = payload.id?.trim();
+    if (!personId) throw new BadRequestException('id is required');
+    return this.watchlist.resolveAlertMatchThreshold(this.requireTenant(payload), personId);
+  }
+
   async listAlertMatchIds(payload: WatchlistMessage) {
     requireInternalServiceToken(payload);
     return this.watchlist.listAlertMatchIds(this.requireTenant(payload), payload.limit);

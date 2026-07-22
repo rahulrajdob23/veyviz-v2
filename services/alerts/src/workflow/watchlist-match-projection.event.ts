@@ -109,6 +109,7 @@ export function resolveAlertWatchlistMatchDecision(input: {
   person?: WatchlistPerson | null;
   eventThreshold?: number;
   eventThresholdSource?: AlertWatchlistMatchRequestedV2['thresholdSource'];
+  globalThreshold?: number;
   vendorThreshold?: number;
   vendorProfileRevision?: number;
   matcherVersion?: string;
@@ -124,16 +125,23 @@ export function resolveAlertWatchlistMatchDecision(input: {
     storedThreshold === undefined
       ? normalizedThreshold(input.person?.similarityThreshold)
       : undefined;
+  const globalThreshold = normalizedThreshold(input.globalThreshold);
   const vendorThreshold = normalizedThreshold(input.vendorThreshold);
   const thresholdApplied =
-    storedThreshold ?? personThreshold ?? vendorThreshold ?? null;
+    storedThreshold ??
+    personThreshold ??
+    globalThreshold ??
+    vendorThreshold ??
+    null;
   const thresholdSource =
     storedSource ??
     (personThreshold !== undefined
       ? 'person'
-      : vendorThreshold !== undefined
-        ? 'vendor'
-        : 'unknown');
+      : globalThreshold !== undefined
+        ? 'global'
+        : vendorThreshold !== undefined
+          ? 'vendor'
+          : 'unknown');
   const matchScore = normalizedMatchScore(input.matchScore);
   return AlertWatchlistMatchRequestedV2Schema.parse({
     alertId: input.alertId,

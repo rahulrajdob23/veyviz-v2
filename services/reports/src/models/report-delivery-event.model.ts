@@ -13,10 +13,12 @@ export const REPORT_DELIVERY_EVENT_TYPES = [
   'reports.delivery.accepted.v1',
   'reports.delivery.retrying.v1',
   'reports.delivery.failed.v1',
+  'reports.delivery.delivered.v1',
+  'reports.delivery.read.v1',
 ] as const;
 
 export type ReportDeliveryEventType = (typeof REPORT_DELIVERY_EVENT_TYPES)[number];
-export type ReportDeliveryOutcome = 'accepted' | 'retrying' | 'failed';
+export type ReportDeliveryOutcome = 'accepted' | 'retrying' | 'failed' | 'delivered' | 'read';
 export type ReportDeliveryEventStatus = 'pending' | 'claimed' | 'published' | 'failed';
 
 export type PendingReportDeliveryEvent = {
@@ -43,7 +45,11 @@ export class ReportDeliveryEventEntity {
   @Prop({ required: true, enum: REPORT_DELIVERY_EVENT_TYPES, index: true })
   eventType!: ReportDeliveryEventType;
 
-  @Prop({ required: true, enum: ['accepted', 'retrying', 'failed'], index: true })
+  @Prop({
+    required: true,
+    enum: ['accepted', 'retrying', 'failed', 'delivered', 'read'],
+    index: true,
+  })
   outcome!: ReportDeliveryOutcome;
 
   @Prop({ required: true, index: true })

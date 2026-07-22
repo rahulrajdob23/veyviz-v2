@@ -94,6 +94,14 @@ export class ReportsDomainController {
     return this.reportsService.resendNotificationDeliveries(payload);
   }
 
+  @MessagePattern({ cmd: 'reports.notification-deliveries.callback.ingest.v1' })
+  ingestNotificationDeliveryCallbackV1(
+    @Payload()
+    payload: Parameters<ReportsDomainService['ingestNotificationDeliveryCallbackV1']>[0],
+  ) {
+    return this.reportsService.ingestNotificationDeliveryCallbackV1(payload);
+  }
+
   @MessagePattern({ cmd: 'reports.notification-deliveries.callback.record' })
   recordNotificationDeliveryCallback(
     @Payload() payload: Parameters<ReportsDomainService['recordNotificationDeliveryCallback']>[0],

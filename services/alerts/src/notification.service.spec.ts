@@ -415,6 +415,48 @@ describe('NotificationService provider secrets', () => {
     );
   });
 
+  it('persists the configured recipient label snapshot with the delivery job', async () => {
+    const deliveryOutbox = {
+      registerAdapter: jest.fn(),
+      enqueueAndSend: jest.fn().mockResolvedValue({ status: 'queued' }),
+    };
+    const routing = {
+      getSettings: jest.fn().mockResolvedValue({
+        recipients: [
+          {
+            id: 'security-manager',
+            label: 'Rahul, Security Manager',
+            contact: 'ops@example.com',
+            channel: 'email',
+          },
+        ],
+      }),
+    };
+    const service = new NotificationService(
+      configFrom({
+        ALERTS_EMAIL_ENABLED: 'true',
+        SMTP_HOST: 'smtp.example.com',
+      }),
+      deliveryOutbox as never,
+      routing as never,
+    );
+
+    await service.notify(
+      alertEvent({
+        tenantId: 'tenant-a',
+        notifications: { email: ['ops@example.com'] },
+      }),
+    );
+
+    expect(deliveryOutbox.enqueueAndSend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        recipientLabel: 'Rahul, Security Manager',
+      }),
+      expect.any(Object),
+    );
+  });
+
   it('fails closed in production instead of bypassing a missing durable outbox', async () => {
     const previousNodeEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';

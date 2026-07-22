@@ -417,6 +417,13 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       lastProviderStatus: input.state,
       updatedAt: input.occurredAt,
     };
+    set.pendingLifecycleEvent = this.lifecycleEvent(input.state, 0, input.occurredAt, {
+      providerAcceptanceState: 'accepted',
+      semantics:
+        input.state === 'read'
+          ? 'Recipient read confirmed by an authenticated provider callback'
+          : 'Recipient delivery confirmed by an authenticated provider callback',
+    });
     if (input.state === 'delivered') set.providerDeliveredAt = input.occurredAt;
     if (input.state === 'read') {
       set.providerReadAt = input.occurredAt;
@@ -975,7 +982,11 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         ? 'reports.delivery.accepted.v1'
         : outcome === 'retrying'
           ? 'reports.delivery.retrying.v1'
-          : 'reports.delivery.failed.v1';
+          : outcome === 'delivered'
+            ? 'reports.delivery.delivered.v1'
+            : outcome === 'read'
+              ? 'reports.delivery.read.v1'
+              : 'reports.delivery.failed.v1';
     return {
       eventId: randomUUID(),
       eventType,

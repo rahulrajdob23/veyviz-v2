@@ -20,6 +20,7 @@ import {
   summarizeSnapshotUrl,
 } from './observability/alerts-log-safety';
 import { DeliveryOutboxService } from './services/delivery-outbox.service';
+import { NotificationRoutingService } from './services/notification-routing.service';
 import {
   createNotificationDeliveryFailureMetric,
   notificationCorrelationId,
@@ -91,6 +92,8 @@ export class NotificationService {
     private readonly config: ConfigService,
     @Optional()
     private readonly deliveryOutbox?: DeliveryOutboxService,
+    @Optional()
+    private readonly notificationRouting?: NotificationRoutingService,
   ) {
     this.snapshotAllowedHosts = new Set(
       (this.config.get<string>('ALERT_SNAPSHOT_ALLOWED_HOSTS') ?? '')
@@ -269,6 +272,36 @@ export class NotificationService {
     return undefined;
   }
 
+  private async resolveRecipientLabels(tenantId: string | undefined) {
+    const labels = new Map<string, string>();
+    if (!tenantId || !this.notificationRouting) return labels;
+    try {
+      const settings = await this.notificationRouting.getSettings(tenantId);
+      for (const recipient of settings.recipients) {
+        labels.set(
+          this.recipientLabelKey(recipient.channel, recipient.contact),
+          recipient.label,
+        );
+      }
+    } catch {
+      this.logger.warn(
+        'Notification recipient labels are temporarily unavailable',
+      );
+    }
+    return labels;
+  }
+
+  private recipientLabelKey(
+    channel: 'email' | 'whatsapp',
+    destination: string,
+  ) {
+    const normalized = destination
+      .trim()
+      .toLowerCase()
+      .replace(/^whatsapp:/, '');
+    return `${channel}:${normalized}`;
+  }
+
   private resolveWhatsappProvider(
     twilioEnabled: boolean,
   ): WhatsappProviderName {
@@ -303,6 +336,8 @@ export class NotificationService {
       return;
     }
 
+    const tenantId = this.getAlertTenantId(alert);
+    const recipientLabels = await this.resolveRecipientLabels(tenantId);
     const whatsappRecipients = alert.notifications?.whatsapp ?? [];
     if (
       whatsappRecipients.length > 0 &&
@@ -311,7 +346,9 @@ export class NotificationService {
       this.logger.verbose(
         `WhatsApp alert queued ${summarizeRecipients('whatsapp', whatsappRecipients)} ${summarizeSnapshotUrl(alert.snapshotUrl)}`,
       );
-      tasks.push(this.sendWhatsapp(alert, whatsappRecipients, view));
+      tasks.push(
+        this.sendWhatsapp(alert, whatsappRecipients, view, recipientLabels),
+      );
     } else if (whatsappRecipients.length > 0) {
       this.logger.verbose(
         `WhatsApp alert skipped provider=disabled count=${whatsappRecipients.length}`,
@@ -334,7 +371,7 @@ export class NotificationService {
       this.logger.verbose(
         `Email alert queued ${summarizeRecipients('email', emailRecipients)} ${summarizeSnapshotUrl(alert.snapshotUrl)}`,
       );
-      tasks.push(this.sendEmail(alert, emailRecipients, view));
+      tasks.push(this.sendEmail(alert, emailRecipients, view, recipientLabels));
     }
 
     if (!tasks.length) {
@@ -348,6 +385,7 @@ export class NotificationService {
     alert: TenantScopedAlertEvent,
     recipients: string[],
     view: AlertViewModel,
+    recipientLabels: Map<string, string>,
   ) {
     const body = this.formatAlertText(view, 'whatsapp');
     const tenantId = this.getAlertTenantId(alert);
@@ -392,7 +430,10 @@ export class NotificationService {
             sourceDomain: 'alerts',
             sourceId: alert.id,
             recipient: stableRecipient,
-            recipientLabel: 'Alert WhatsApp recipient',
+            recipientLabel:
+              recipientLabels.get(
+                this.recipientLabelKey('whatsapp', stableRecipient),
+              ) ?? 'WhatsApp recipient',
             channel: 'whatsapp',
             provider: activeWhatsappProvider,
             idempotencyKey: buildDeliveryIdempotencyKey({
@@ -449,6 +490,7 @@ export class NotificationService {
     alert: TenantScopedAlertEvent,
     recipients: string[],
     view: AlertViewModel,
+    recipientLabels: Map<string, string>,
   ) {
     const snapshot = this.looksLikeUrl(alert.snapshotUrl)
       ? alert.snapshotUrl
@@ -470,7 +512,9 @@ export class NotificationService {
             sourceDomain: 'alerts',
             sourceId: alert.id,
             recipient: to,
-            recipientLabel: 'Alert email recipient',
+            recipientLabel:
+              recipientLabels.get(this.recipientLabelKey('email', to)) ??
+              'Email recipient',
             channel: 'email',
             provider: 'smtp',
             idempotencyKey: buildDeliveryIdempotencyKey({

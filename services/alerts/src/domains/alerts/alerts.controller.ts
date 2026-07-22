@@ -166,6 +166,14 @@ export class AlertsDomainController {
     return this.alertsService.recordNotificationDeliveryCallback(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.notification-deliveries.callback.ingest.v1' })
+  ingestNotificationDeliveryCallbackV1(
+    @Payload()
+    payload: AlertsControllerPayload<'ingestNotificationDeliveryCallbackV1'>,
+  ) {
+    return this.alertsService.ingestNotificationDeliveryCallbackV1(payload);
+  }
+
   @MessagePattern({ cmd: 'alerts.outbox.health' })
   outboxHealth(@Payload() payload: AlertsControllerPayload<'outboxHealth'>) {
     return this.alertsService.outboxHealth(payload);

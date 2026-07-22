@@ -14,6 +14,7 @@ import {
 import { AlertTaxonomyMaintenanceService } from '../../services/alert-taxonomy-maintenance.service';
 import { NotificationRoutingService } from '../../services/notification-routing.service';
 import { DeliveryOutboxService } from '../../services/delivery-outbox.service';
+import { verifyProviderDeliveryCallbackV1 } from '../../services/provider-delivery-callback-v1';
 import { AlertsMediaOwnerService } from '../../services/media-owner.service';
 import {
   requireInternalServiceToken,
@@ -591,6 +592,18 @@ export class AlertsDomainService {
         200,
       ),
     });
+  }
+
+  async ingestNotificationDeliveryCallbackV1(
+    payload: InternalMessage & {
+      rawBody?: string;
+      signature?: string;
+      timestamp?: string;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const callback = verifyProviderDeliveryCallbackV1(payload, 'ALERTS');
+    return this.deliveryOutbox.recordAuthenticatedProviderCallback(callback);
   }
 
   async outboxHealth(payload: InternalMessage) {

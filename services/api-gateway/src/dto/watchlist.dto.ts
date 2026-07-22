@@ -47,7 +47,7 @@ export const WatchlistCreateSchema = z.object({
   name: z.string().min(2),
   riskLevel: z.enum(['low', 'medium', 'high']),
   enabled: z.boolean().optional(),
-  similarityThreshold: z.number().min(0.1).max(0.99).optional(),
+  similarityThreshold: z.number().min(0.1).max(0.99).nullable().optional(),
   notes: z
     .string()
     .max(2_000)
@@ -65,7 +65,7 @@ export const WatchlistUpdateSchema = z.object({
   name: z.string().min(2).optional(),
   riskLevel: z.enum(['low', 'medium', 'high']).optional(),
   enabled: z.boolean().optional(),
-  similarityThreshold: z.number().min(0.1).max(0.99).optional(),
+  similarityThreshold: z.number().min(0.1).max(0.99).nullable().optional(),
   notes: z
     .string()
     .max(2_000)

@@ -86,6 +86,7 @@ describe('ReportsController', () => {
   const reports = {
     run: jest.fn(async () => ({ ok: true })),
     listDeliveries: jest.fn(async () => ({ data: [] })),
+    retryDeliveries: jest.fn(async () => ({ modifiedCount: 1 })),
     templateData: jest.fn(async () => ({ data: true })),
     templateHtml: jest.fn(async () => ({ html: '<html></html>' })),
     upload: jest.fn(async () => ({ ok: true })),
@@ -171,6 +172,12 @@ describe('ReportsController', () => {
         ReportsController.prototype.deliveries,
       ),
     ).toEqual(['report.summary.read']);
+    expect(
+      Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        ReportsController.prototype.retryDeliveries,
+      ),
+    ).toEqual(['report.jobs.execute']);
   });
 
   it('forwards explicit recipients without owning recipient policy', async () => {
@@ -259,5 +266,16 @@ describe('ReportsController', () => {
       provider: 'smtp',
       status: 'sent',
     });
+  });
+
+  it('retries delivery for the authenticated tenant without regenerating the report', async () => {
+    await expect(
+      controller.retryDeliveries('report-run-1', 'tenant-1'),
+    ).resolves.toEqual({ modifiedCount: 1 });
+    expect(reports.retryDeliveries).toHaveBeenCalledWith(
+      'tenant-1',
+      'report-run-1',
+    );
+    expect(reports.run).not.toHaveBeenCalled();
   });
 });

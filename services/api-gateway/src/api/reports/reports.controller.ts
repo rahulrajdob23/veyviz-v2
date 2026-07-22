@@ -354,6 +354,15 @@ export class ReportsController {
     });
   }
 
+  @Post('/:reportId/deliveries/retry')
+  @RequirePermission('report.jobs.execute')
+  retryDeliveries(
+    @Param('reportId') reportId: string,
+    @Tenant() tenantId: string,
+  ) {
+    return this.reports.retryDeliveries(tenantId, reportId);
+  }
+
   @Put('/recipients')
   @Roles('admin')
   @RequirePermission('report.recipients.configure')

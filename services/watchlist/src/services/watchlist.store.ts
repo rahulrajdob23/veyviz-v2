@@ -33,6 +33,10 @@ import { WatchlistPolicyEntity } from '../models/watchlist-policy.model';
 import { WatchlistSubscriberEntity } from '../models/watchlist-subscriber.model';
 import { WatchlistSyncConfigEntity } from '../models/watchlist-sync-config.model';
 
+type WatchlistPersonWithThresholdSource = WatchlistPerson & {
+  similarityThresholdSource?: 'global' | 'person';
+};
+
 type StoredFace = {
   id: string;
   label?: string;
@@ -77,7 +81,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WatchlistStore.name);
   private redis: Redis | null = null;
   private ready = false;
-  private readonly defaultThreshold = Number(process.env.WATCHLIST_THRESHOLD ?? '0.45');
+  private readonly defaultThreshold = this.readDefaultThreshold();
   private readonly durableAuthority = (process.env.WATCHLIST_DURABLE_AUTHORITY ?? '')
     .trim()
     .toLowerCase();
@@ -132,6 +136,20 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy() {
     await this.redis?.quit();
     this.ready = false;
+  }
+
+  private readDefaultThreshold() {
+    const parsed = Number(process.env.WATCHLIST_THRESHOLD ?? '0.45');
+    if (!Number.isFinite(parsed) || parsed < 0.1 || parsed > 0.99) {
+      throw new Error('WATCHLIST_THRESHOLD must be between 0.1 and 0.99');
+    }
+    return parsed;
+  }
+
+  private personThresholdRevision(person: WatchlistPerson) {
+    const updatedAt = person.updatedAt ?? person.createdAt;
+    const revision = Date.parse(updatedAt);
+    return Number.isFinite(revision) && revision >= 0 ? Math.trunc(revision) : undefined;
   }
 
   private requireRedis(operation: string): Redis {
@@ -274,7 +292,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         },
       };
     });
-    const person: WatchlistPerson = {
+    const person: WatchlistPersonWithThresholdSource = {
       id,
       name: input.name,
       riskLevel: input.riskLevel,
@@ -285,6 +303,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       lastSeenAt: undefined,
       notes: input.notes,
       similarityThreshold: input.similarityThreshold ?? this.defaultThreshold,
+      similarityThresholdSource: input.similarityThreshold == null ? 'global' : 'person',
       photoCount: attachments.length,
       attachments,
       alertPolicy: input.alertPolicy,
@@ -394,7 +413,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       };
     });
 
-    const person: WatchlistPerson = {
+    const person: WatchlistPersonWithThresholdSource = {
       ...existing,
       name: input.name ?? existing.name,
       riskLevel: input.riskLevel ?? existing.riskLevel,
@@ -404,7 +423,20 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       alertPolicy:
         input.alertPolicy === null ? undefined : (input.alertPolicy ?? existing.alertPolicy),
       updatedAt: nowIso,
-      similarityThreshold: input.similarityThreshold ?? existing.similarityThreshold,
+      similarityThreshold:
+        input.similarityThreshold === null
+          ? this.defaultThreshold
+          : (input.similarityThreshold ?? existing.similarityThreshold),
+      similarityThresholdSource:
+        input.similarityThreshold === null
+          ? 'global'
+          : input.similarityThreshold !== undefined
+            ? 'person'
+            : (
+                existing as WatchlistPerson & {
+                  similarityThresholdSource?: 'global' | 'person';
+                }
+              ).similarityThresholdSource,
       attachments,
       photoCount: attachments.length,
     };
@@ -561,6 +593,43 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     }
     const redis = this.requireRedis('addSubscriber');
     await redis.lpush(this.subscriberKey(tenantId), JSON.stringify(subscriber));
+  }
+
+  async resolveAlertMatchThreshold(tenantId: string, personId: string) {
+    const person = await this.getPerson(tenantId, personId);
+    if (!person || person.id !== personId) {
+      return {
+        resolved: false as const,
+        thresholdApplied: null,
+        thresholdSource: 'unknown' as const,
+        reasonCode: 'watchlist_person_not_found_or_wrong_tenant' as const,
+      };
+    }
+    const source = (
+      person as WatchlistPerson & {
+        similarityThresholdSource?: 'global' | 'person';
+      }
+    ).similarityThresholdSource;
+    const threshold = source === 'global' ? this.defaultThreshold : person.similarityThreshold;
+    if (
+      (source !== 'global' && source !== 'person') ||
+      !Number.isFinite(threshold) ||
+      threshold < 0 ||
+      threshold > 1
+    ) {
+      return {
+        resolved: false as const,
+        thresholdApplied: null,
+        thresholdSource: 'unknown' as const,
+        reasonCode: 'watchlist_historical_threshold_unavailable' as const,
+      };
+    }
+    return {
+      resolved: true as const,
+      thresholdApplied: threshold,
+      thresholdSource: source,
+      profileRevision: this.personThresholdRevision(person),
+    };
   }
 
   computeSummary(people: WatchlistPerson[], matches: WatchlistMatch[]): WatchlistSummary {

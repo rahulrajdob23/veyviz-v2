@@ -50,6 +50,51 @@ describe('WatchlistStore sync views', () => {
     ]);
   });
 
+  it('resolves only persisted person/global threshold provenance and fails closed for legacy rows', async () => {
+    const redis = { get: jest.fn() };
+    const store = new WatchlistStore();
+    (store as any).redis = redis;
+    (store as any).ready = true;
+
+    redis.get.mockResolvedValueOnce(
+      JSON.stringify({
+        id: 'person-global',
+        name: 'Global policy',
+        riskLevel: 'high',
+        enabled: true,
+        createdAt: '2026-07-22T10:00:00.000Z',
+        similarityThreshold: 0.45,
+        similarityThresholdSource: 'global',
+        photoCount: 1,
+      }),
+    );
+    await expect(
+      store.resolveAlertMatchThreshold('tenant-a', 'person-global'),
+    ).resolves.toMatchObject({
+      resolved: true,
+      thresholdApplied: 0.45,
+      thresholdSource: 'global',
+    });
+
+    redis.get.mockResolvedValueOnce(
+      JSON.stringify({
+        id: 'person-legacy',
+        name: 'Legacy row',
+        riskLevel: 'high',
+        enabled: true,
+        createdAt: '2026-07-22T10:00:00.000Z',
+        similarityThreshold: 0.45,
+        photoCount: 1,
+      }),
+    );
+    await expect(store.resolveAlertMatchThreshold('tenant-a', 'person-legacy')).resolves.toEqual({
+      resolved: false,
+      thresholdApplied: null,
+      thresholdSource: 'unknown',
+      reasonCode: 'watchlist_historical_threshold_unavailable',
+    });
+  });
+
   it('returns ordered delta changes with upserts and tombstones', async () => {
     const upsertPerson = {
       id: 'person-1',

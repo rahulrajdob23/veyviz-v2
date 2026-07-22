@@ -93,6 +93,47 @@ export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
       (value): value is string => typeof value === 'string' && value.length > 0,
     );
   }
+  async resolveMatchThreshold(tenantId: string, personId: string) {
+    if (!this.client) throw new Error('watchlist threshold client unavailable');
+    const response = await firstValueFrom(
+      this.client
+        .send(
+          { cmd: 'watchlist.match_threshold.resolve' },
+          {
+            tenantId,
+            internalToken: readInternalServiceToken(),
+            id: personId,
+          },
+        )
+        .pipe(timeout(this.timeoutMs)),
+    );
+    if (!response || typeof response !== 'object') {
+      throw new Error('watchlist threshold response invalid');
+    }
+    const result = response as {
+      resolved?: boolean;
+      thresholdApplied?: number | null;
+      thresholdSource?: 'person' | 'global' | 'unknown';
+      profileRevision?: number;
+      reasonCode?: string;
+    };
+    if (
+      result.resolved === true &&
+      typeof result.thresholdApplied === 'number' &&
+      (result.thresholdSource === 'person' ||
+        result.thresholdSource === 'global')
+    ) {
+      return result;
+    }
+    return {
+      resolved: false as const,
+      thresholdApplied: null,
+      thresholdSource: 'unknown' as const,
+      reasonCode:
+        result.reasonCode ?? 'watchlist_historical_threshold_unavailable',
+    };
+  }
+
   async getPerson(
     tenantId: string,
     id: string,

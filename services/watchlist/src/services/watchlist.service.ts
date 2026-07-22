@@ -86,6 +86,10 @@ export class WatchlistService {
     return { data: person };
   }
 
+  async resolveAlertMatchThreshold(tenantId: string, personId: string) {
+    return this.store.resolveAlertMatchThreshold(tenantId, personId);
+  }
+
   async listAlertMatchIds(tenantId: string, limit = 500) {
     const alertIds = await this.store.listProjectedAlertIds(tenantId, limit);
     return { alertIds };

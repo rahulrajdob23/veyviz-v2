@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -297,6 +301,27 @@ export class ReportsService {
       ),
     );
     return sanitizeDeliveryProofResponse(response);
+  }
+
+  async retryDeliveries(tenantId: string, sourceId: string) {
+    const normalizedSourceId = sourceId?.trim();
+    if (!normalizedSourceId) {
+      throw new BadRequestException('reportId is required');
+    }
+    return firstValueFrom(
+      this.alertsClient.send(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry },
+        this.withContractPayload(
+          API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry,
+          {
+            tenantId: this.requireTenant(tenantId),
+            sourceDomain: 'reports',
+            sourceId: normalizedSourceId,
+            locale: this.appI18n.currentLocale(),
+          },
+        ),
+      ),
+    );
   }
 
   private requireTenant(tenantId: string) {
