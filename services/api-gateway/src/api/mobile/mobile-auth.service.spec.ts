@@ -223,6 +223,127 @@ describe('MobileAuthService', () => {
     );
   });
 
+  it('uses the confidential client and dedicated tenant allowlist for native refresh', async () => {
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'true';
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS = 'kgf';
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_ID = 'hub-mobile-native-direct';
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'broker-secret';
+    jwtVerifier.verifyAssertion.mockResolvedValue({
+      ok: true,
+      protectedHeaderAlg: 'RS256',
+      payload: {
+        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        tenant_id: 'kgf',
+        sid: 'session-native',
+        sub: 'user-native',
+        aud: ['hub-api'],
+        azp: 'hub-mobile-native-direct',
+      },
+    });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        access_token: 'signed.jwt.value',
+        refresh_token: 'rotated-refresh-token',
+      }),
+    }) as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await expect(
+      service.refresh({
+        tenantId: 'kgf',
+        refreshToken: 'refresh-token-value',
+        sessionId: 'session-native',
+        deviceId: 'device-identifier-1234',
+        authMode: 'native-credential',
+      }),
+    ).resolves.toMatchObject({
+      tenantId: 'kgf',
+      authMode: 'native-credential',
+      refreshToken: 'rotated-refresh-token',
+    });
+    const request = (global.fetch as jest.Mock).mock.calls[0][1];
+    const body = new URLSearchParams(String(request.body));
+    expect(body.get('grant_type')).toBe('refresh_token');
+    expect(body.get('client_id')).toBe('hub-mobile-native-direct');
+    expect(body.get('client_secret')).toBe('broker-secret');
+  });
+
+  it('rejects native refresh outside its tenant allowlist before contacting identity', async () => {
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'true';
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS = 'kgf';
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_ID = 'hub-mobile-native-direct';
+    global.fetch = jest.fn() as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await expect(
+      service.refresh({
+        tenantId: 'pukalakkatt',
+        refreshToken: 'refresh-token-value',
+        sessionId: 'session-native',
+        deviceId: 'device-identifier-1234',
+        authMode: 'native-credential',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('requires the confidential-client secret file outside tests', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'true';
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS = 'kgf';
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_ID = 'hub-mobile-native-direct';
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'must-not-be-used';
+    delete process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE;
+    global.fetch = jest.fn() as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await expect(
+      service.loginWithCredentials({
+        tenantId: 'kgf',
+        email: 'alice@example.com',
+        password: 'secret',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }),
+    ).rejects.toMatchObject({ message: 'mobile identity service unavailable' });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('returns a generic failure and never logs the account, password, or client secret', async () => {
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'true';
+    process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS = 'kgf';
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_ID = 'hub-mobile-native-direct';
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'broker-secret';
+    global.fetch = jest.fn().mockResolvedValue({ ok: false }) as typeof fetch;
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+    const logger = { log: jest.fn(), warn: jest.fn() };
+    Object.defineProperty(service, 'logger', { value: logger });
+
+    await expect(
+      service.loginWithCredentials({
+        tenantId: 'kgf',
+        email: 'sensitive@example.com',
+        password: 'never-log-this-password',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android',
+          appVersion: '1.0.0',
+        },
+      }),
+    ).rejects.toMatchObject({ message: 'mobile authentication failed' });
+    const auditText = JSON.stringify([
+      ...logger.log.mock.calls,
+      ...logger.warn.mock.calls,
+    ]);
+    expect(auditText).not.toContain('sensitive@example.com');
+    expect(auditText).not.toContain('never-log-this-password');
+    expect(auditText).not.toContain('broker-secret');
+  });
+
   afterAll(() => {
     process.env = originalEnv;
     global.fetch = originalFetch;

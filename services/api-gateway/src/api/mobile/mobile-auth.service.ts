@@ -134,15 +134,7 @@ export class MobileAuthService {
       );
     }
     this.assertAllowedTenant(input.tenantId);
-    const allowedTenants = String(
-      process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS ?? '',
-    )
-      .split(',')
-      .map((value) => value.trim())
-      .filter(Boolean);
-    if (!allowedTenants.includes(input.tenantId)) {
-      throw new ForbiddenException('mobile tenant is not enabled');
-    }
+    this.assertNativeCredentialTenantEnabled(input.tenantId);
     const nativeClientId = this.nativeClientId();
     try {
       const token = await this.requestToken(
@@ -193,6 +185,9 @@ export class MobileAuthService {
       process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED !== 'true'
     ) {
       throw new UnauthorizedException('mobile authentication failed');
+    }
+    if (authMode === 'native-credential') {
+      this.assertNativeCredentialTenantEnabled(input.tenantId);
     }
     const token = await this.requestToken(
       input.tenantId,
@@ -381,6 +376,18 @@ export class MobileAuthService {
 
   private assertAllowedTenant(tenantId: string) {
     if (!this.allowedTenants().includes(tenantId)) {
+      throw new ForbiddenException('mobile tenant is not enabled');
+    }
+  }
+
+  private assertNativeCredentialTenantEnabled(tenantId: string) {
+    const allowedTenants = String(
+      process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS ?? '',
+    )
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (!allowedTenants.includes(tenantId)) {
       throw new ForbiddenException('mobile tenant is not enabled');
     }
   }
