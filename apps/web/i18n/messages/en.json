@@ -782,7 +782,23 @@
         "activeDays": "Policy active days",
         "alertTags": "Policy alert tags",
         "alertTagsPlaceholder": "VIP entrance, High risk",
-        "globalFallback": "This person uses the global watchlist fallback policy."
+        "recipientMode": "Recipients",
+        "recipientInherit": "Use global recipients",
+        "recipientAdd": "Add recipients",
+        "recipientReplace": "Replace global recipients",
+        "recipientMute": "Do not notify",
+        "recipientModeHelp": {
+          "inherit": "Use the recipients configured by the global watchlist policy.",
+          "add": "Notify global recipients and the selected people below.",
+          "replace": "Notify only the selected people below.",
+          "mute": "Create the match without sending a notification."
+        },
+        "whatsappRecipients": "WhatsApp recipients",
+        "emailRecipients": "Email recipients",
+        "noRecipients": "No named recipients are configured in Settings.",
+        "globalFallback": "This person uses the global watchlist fallback policy.",
+        "inheritingGlobalPolicy": "Inheriting global policy",
+        "globalFallbackDetail": "This person uses the workspace default alert configuration. Enable the override above to change it."
       },
       "toasts": {
         "created": {

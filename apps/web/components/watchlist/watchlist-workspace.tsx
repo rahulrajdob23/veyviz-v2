@@ -47,7 +47,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import WatchlistPersonEditorSheet from '@/components/watchlist/watchlist-person-editor-sheet';
+import WatchlistPersonEditorSheet, {
+  type WatchlistRecipientOption,
+} from '@/components/watchlist/watchlist-person-editor-sheet';
 import { AlertScopePicker } from '@/components/alerts/alert-scope-picker';
 import { WeekdaySelector, type WeekdayNumber } from '@/components/scheduling/weekday-selector';
 import {
@@ -80,6 +82,20 @@ type WatchlistMatchEvidence = WatchlistMatch & {
 type WatchlistAlertPolicyResponse = {
   data?: WatchlistAlertPolicy;
 };
+
+function normalizeRecipientOptions(value: unknown): WatchlistRecipientOption[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return [];
+    const record = entry as Record<string, unknown>;
+    const id = typeof record.id === 'string' ? record.id.trim() : '';
+    const label = typeof record.label === 'string' ? record.label.trim() : '';
+    const contact = typeof record.contact === 'string' ? record.contact.trim() : '';
+    const channel = record.channel;
+    if (!id || !label || !contact || (channel !== 'whatsapp' && channel !== 'email')) return [];
+    return [{ id, label, contact, channel }];
+  });
+}
 
 function severityTone(value: WatchlistRiskLevel) {
   if (value === 'high') return 'destructive' as const;
@@ -461,6 +477,28 @@ export default function WatchlistWorkspace() {
   const [deleteTarget, setDeleteTarget] = React.useState<WatchlistPerson | null>(null);
   const [watchlistQuery, setWatchlistQuery] = React.useState('');
   const [watchlistScope, setWatchlistScope] = React.useState('all');
+  const [recipientOptions, setRecipientOptions] = React.useState<WatchlistRecipientOption[]>([]);
+
+  React.useEffect(() => {
+    if (!canConfigureAlerting) {
+      setRecipientOptions([]);
+      return;
+    }
+    let cancelled = false;
+    void requestJson<{ recipients?: unknown }>('/web-api/alerts/notification-routing')
+      .then((payload) => {
+        if (!cancelled) setRecipientOptions(normalizeRecipientOptions(payload.recipients));
+      })
+      .catch((recipientError) => {
+        if (!cancelled) {
+          setRecipientOptions([]);
+          console.warn('Watchlist notification recipients load failed', recipientError);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canConfigureAlerting]);
 
   React.useEffect(() => {
     if (!watchlistReadable || typeof window === 'undefined') return;
@@ -1349,6 +1387,7 @@ export default function WatchlistWorkspace() {
           }}
           onSubmit={handleCreateOrUpdate}
           scopeOptions={{ sites, agents, cameras: inventoryCameras }}
+          recipientOptions={recipientOptions}
         />
 
         <Dialog

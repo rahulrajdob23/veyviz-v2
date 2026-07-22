@@ -58,6 +58,13 @@ type ExistingFaceDraft = {
   remove: boolean;
 };
 
+export type WatchlistRecipientOption = {
+  id: string;
+  label: string;
+  contact: string;
+  channel: 'whatsapp' | 'email';
+};
+
 type WatchlistPersonEditorSheetProps = {
   open: boolean;
   mode: 'create' | 'edit';
@@ -69,6 +76,7 @@ type WatchlistPersonEditorSheetProps = {
     agents: AlertScopeAgentOption[];
     cameras: AlertScopeCameraOption[];
   };
+  recipientOptions: WatchlistRecipientOption[];
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: WatchlistEditorSubmitValues) => Promise<void> | void;
 };
@@ -95,6 +103,7 @@ export default function WatchlistPersonEditorSheet({
   saving = false,
   canManage,
   scopeOptions,
+  recipientOptions,
   onOpenChange,
   onSubmit,
 }: WatchlistPersonEditorSheetProps) {
@@ -119,6 +128,11 @@ export default function WatchlistPersonEditorSheet({
   const [policyEnd, setPolicyEnd] = React.useState(DEFAULT_POLICY_END);
   const [policyDays, setPolicyDays] = React.useState<WeekdayNumber[]>(WATCHLIST_POLICY_DAYS);
   const [policyTags, setPolicyTags] = React.useState('');
+  const [policyRecipientMode, setPolicyRecipientMode] = React.useState<
+    'inherit' | 'add' | 'replace' | 'mute'
+  >('inherit');
+  const [policyWhatsapp, setPolicyWhatsapp] = React.useState<string[]>([]);
+  const [policyEmail, setPolicyEmail] = React.useState<string[]>([]);
 
   const isEdit = mode === 'edit';
   const faceCount = existingFaces.filter((face) => !face.remove).length + newFaces.length;
@@ -157,6 +171,9 @@ export default function WatchlistPersonEditorSheet({
       setPolicyEnd(firstWindow?.end ?? DEFAULT_POLICY_END);
       setPolicyDays(normalizeWatchlistPolicyDays(firstWindow?.days));
       setPolicyTags(joinCommaList(policy?.alertTags));
+      setPolicyRecipientMode(policy?.recipientMode ?? 'inherit');
+      setPolicyWhatsapp(policy?.notifications?.whatsapp ?? []);
+      setPolicyEmail(policy?.notifications?.email ?? []);
       return;
     }
 
@@ -179,6 +196,9 @@ export default function WatchlistPersonEditorSheet({
     setPolicyEnd(DEFAULT_POLICY_END);
     setPolicyDays(WATCHLIST_POLICY_DAYS);
     setPolicyTags('');
+    setPolicyRecipientMode('inherit');
+    setPolicyWhatsapp([]);
+    setPolicyEmail([]);
   }, [isEdit, open, person]);
 
   const handleFiles = async (files: FileList | null) => {
@@ -218,6 +238,15 @@ export default function WatchlistPersonEditorSheet({
     !faceCount ||
     (isEdit && existingFaces.every((face) => face.remove) && newFaces.length === 0);
 
+  const togglePolicyRecipient = (option: WatchlistRecipientOption) => {
+    const update = option.channel === 'whatsapp' ? setPolicyWhatsapp : setPolicyEmail;
+    update((current) =>
+      current.includes(option.contact)
+        ? current.filter((contact) => contact !== option.contact)
+        : [...current, option.contact],
+    );
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedName = name.trim();
@@ -252,6 +281,14 @@ export default function WatchlistPersonEditorSheet({
             ],
           },
           alertTags: policyAlertTags.length ? policyAlertTags : undefined,
+          recipientMode: policyRecipientMode,
+          notifications:
+            policyRecipientMode !== 'add' && policyRecipientMode !== 'replace'
+              ? undefined
+              : {
+                  whatsapp: policyWhatsapp,
+                  email: policyEmail,
+                },
         }
       : isEdit && person?.alertPolicy
         ? null
@@ -411,6 +448,73 @@ export default function WatchlistPersonEditorSheet({
                     </div>
                   </div>
 
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="watchlist-person-policy-recipient-mode">
+                      {t('personPolicy.recipientMode')}
+                    </Label>
+                    <Select
+                      value={policyRecipientMode}
+                      onValueChange={(value) =>
+                        setPolicyRecipientMode(value as 'inherit' | 'add' | 'replace' | 'mute')
+                      }
+                      disabled={!canManage || saving}
+                    >
+                      <SelectTrigger id="watchlist-person-policy-recipient-mode">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="inherit">
+                          {t('personPolicy.recipientInherit')}
+                        </SelectItem>
+                        <SelectItem value="add">{t('personPolicy.recipientAdd')}</SelectItem>
+                        <SelectItem value="replace">
+                          {t('personPolicy.recipientReplace')}
+                        </SelectItem>
+                        <SelectItem value="mute">{t('personPolicy.recipientMute')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-muted-foreground text-xs">
+                      {t(`personPolicy.recipientModeHelp.${policyRecipientMode}`)}
+                    </p>
+                  </div>
+
+                  {policyRecipientMode === 'add' || policyRecipientMode === 'replace' ? (
+                    <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+                      {(['whatsapp', 'email'] as const).map((channel) => {
+                        const options = recipientOptions.filter(
+                          (option) => option.channel === channel,
+                        );
+                        const selected = channel === 'whatsapp' ? policyWhatsapp : policyEmail;
+                        return (
+                          <fieldset key={channel} className="space-y-2 rounded-lg border p-3">
+                            <legend className="px-1 text-sm font-medium">
+                              {channel === 'whatsapp'
+                                ? t('personPolicy.whatsappRecipients')
+                                : t('personPolicy.emailRecipients')}
+                            </legend>
+                            {options.length ? (
+                              options.map((option) => (
+                                <label key={option.id} className="flex items-center gap-2 text-sm">
+                                  <input
+                                    type="checkbox"
+                                    checked={selected.includes(option.contact)}
+                                    onChange={() => togglePolicyRecipient(option)}
+                                    disabled={!canManage || saving}
+                                  />
+                                  <span>{option.label}</span>
+                                </label>
+                              ))
+                            ) : (
+                              <p className="text-muted-foreground text-xs">
+                                {t('personPolicy.noRecipients')}
+                              </p>
+                            )}
+                          </fieldset>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+
                   <div className="space-y-2">
                     <Label htmlFor="watchlist-person-policy-alert-type">
                       {t('personPolicy.alertType')}
@@ -524,13 +628,15 @@ export default function WatchlistPersonEditorSheet({
                   </div>
                 </div>
               ) : (
-                <div className="rounded-lg border bg-muted/30 p-4 text-center space-y-2">
-                  <Badge variant="secondary" className="mb-1">{/* i18n-check-ignore */}Inheriting Global Policy</Badge>
+                <div className="bg-muted/30 space-y-2 rounded-lg border p-4 text-center">
+                  <Badge variant="secondary" className="mb-1">
+                    {t('personPolicy.inheritingGlobalPolicy')}
+                  </Badge>
                   <p className="text-muted-foreground text-sm">
                     {t('personPolicy.globalFallback')}
                   </p>
                   <p className="text-muted-foreground text-xs">
-                    {/* i18n-check-ignore */}This person will use the workspace default alert configuration. Toggle the switch above to override it.
+                    {t('personPolicy.globalFallbackDetail')}
                   </p>
                 </div>
               )}

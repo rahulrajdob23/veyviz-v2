@@ -50,4 +50,14 @@ describe('customer stabilization Web lane contracts', () => {
     expect(inventory).toContain('{copy.cameras.unavailable} {camerasError}');
     expect(inventory).toContain('camera.streamPolicy?.aiHdEnabled === true');
   });
+
+  it('exposes owner-backed person recipient modes using named Settings recipients', () => {
+    const workspace = read('components/watchlist/watchlist-workspace.tsx');
+    const editor = read('components/watchlist/watchlist-person-editor-sheet.tsx');
+    expect(workspace).toContain("'/web-api/alerts/notification-routing'");
+    expect(workspace).toContain('normalizeRecipientOptions');
+    expect(editor).toContain("'inherit' | 'add' | 'replace' | 'mute'");
+    expect(editor).toContain('option.label');
+    expect(editor).toContain('notifications:');
+  });
 });
