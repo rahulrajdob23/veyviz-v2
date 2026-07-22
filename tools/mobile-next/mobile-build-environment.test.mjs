@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveBuildEnvironment } from './build-android-candidate.mjs';
+import { resolveBuildEnvironment, resolveExecutionOptions } from './build-android-candidate.mjs';
 
 const head = 'a'.repeat(40);
 const config = {
@@ -49,5 +49,20 @@ test('fails before assembly when the endpoint or provenance is absent or unsafe'
         head: 'short',
       }),
     /absolute HTTPS API origin/u,
+  );
+});
+
+test('uses the Windows command interpreter only for trusted script shims', () => {
+  assert.deepEqual(
+    resolveExecutionOptions({ command: 'pnpm.cmd', cwd: 'app', platform: 'win32' }),
+    { cwd: 'app', shell: true },
+  );
+  assert.deepEqual(
+    resolveExecutionOptions({ command: 'gradlew.bat', cwd: 'android', platform: 'win32' }),
+    { cwd: 'android', shell: true },
+  );
+  assert.deepEqual(
+    resolveExecutionOptions({ command: 'pnpm', cwd: 'app', platform: 'linux' }),
+    { cwd: 'app', shell: false },
   );
 });

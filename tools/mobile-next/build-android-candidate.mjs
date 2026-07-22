@@ -45,12 +45,18 @@ function argument(name, fallback) {
   return process.argv.find((entry) => entry.startsWith(prefix))?.slice(prefix.length) ?? fallback;
 }
 
+export function resolveExecutionOptions({ command, cwd, platform = process.platform }) {
+  return {
+    cwd,
+    shell: platform === 'win32' && /\.(?:cmd|bat)$/iu.test(command),
+  };
+}
+
 function execute(command, args, env, cwd = repoRoot) {
   const result = spawnSync(command, args, {
-    cwd,
+    ...resolveExecutionOptions({ command, cwd }),
     env: { ...process.env, ...env },
     stdio: 'inherit',
-    shell: false,
   });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
@@ -93,10 +99,11 @@ function main() {
   );
 
   const gradleTask = `:app:assemble${variant[0].toUpperCase()}${variant.slice(1)}`;
+  const androidRoot = resolve(appRoot, 'android');
   if (process.platform === 'win32') {
-    execute(resolve(appRoot, 'android/gradlew.bat'), ['--no-daemon', gradleTask], env, appRoot);
+    execute(resolve(androidRoot, 'gradlew.bat'), ['--no-daemon', gradleTask], env, androidRoot);
   } else {
-    execute('bash', [resolve(appRoot, 'android/gradlew'), '--no-daemon', gradleTask], env, appRoot);
+    execute('bash', [resolve(androidRoot, 'gradlew'), '--no-daemon', gradleTask], env, androidRoot);
   }
 }
 
