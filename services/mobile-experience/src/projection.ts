@@ -1,7 +1,10 @@
 import { RpcException } from '@nestjs/microservices';
 import {
+  ownerAlertRowSchema,
+  ownerCameraRowSchema,
   ownerListResponseSchema,
   ownerObjectResponseSchema,
+  ownerRecordingRowSchema,
   projectedAlertSchema,
   projectedCameraSchema,
   projectedRecordingSchema,
@@ -60,74 +63,111 @@ export function projectSite(row: Record<string, unknown>) {
   });
 }
 
-export function projectCamera(row: Record<string, unknown>) {
-  const health = asRecord(row.health) ?? asRecord(row.streamRuntime) ?? {};
+export function projectCamera(value: unknown) {
+  const row = ownerCameraRowSchema.parse(value);
+  const health = row.health ?? row.streamRuntime;
   const rawStatus = (
-    stringField(health, 'status', 'state') ??
-    stringField(row, 'status', 'state') ??
+    health?.status ??
+    health?.state ??
+    row.status ??
+    row.state ??
     'unknown'
   ).toLowerCase();
-  const status =
-    rawStatus.includes('offline') ? 'offline'
-    : rawStatus.includes('online') || rawStatus.includes('healthy') ? 'online'
-    : rawStatus.includes('degraded') || rawStatus.includes('warning') ? 'degraded'
-    : 'unknown';
+  const status = rawStatus.includes('offline')
+    ? 'offline'
+    : rawStatus.includes('online') || rawStatus.includes('healthy')
+      ? 'online'
+      : rawStatus.includes('degraded') || rawStatus.includes('warning')
+        ? 'degraded'
+        : 'unknown';
   return projectedCameraSchema.parse({
+    tenantId: row.tenantId,
     // `cameraId` is an edge-local short identifier. It must never be promoted to
     // the canonical camera resource identity expected by Mobile contracts.
-    id: stringField(row, 'id', '_id', 'registryId'),
-    name: stringField(row, 'name', 'displayName', 'label'),
-    siteId: stringField(row, 'siteId', 'site'),
-    floorId: stringField(row, 'floorId'),
-    zoneId: stringField(row, 'zoneId'),
+    id: row.id ?? row._id ?? row.registryId,
+    cameraId: row.cameraId,
+    name: row.name ?? row.displayName ?? row.label,
+    siteId: row.siteId ?? row.site,
+    siteName: row.siteName ?? row.siteLabel,
+    floorId: row.floorId,
+    floorName: row.floorName ?? row.floorLabel,
+    agentId: row.agentId ?? row.floorId,
+    zoneId: row.zoneId,
+    zoneName: row.zoneName ?? row.zoneLabel,
     status,
-    updatedAt: stringField(health, 'updatedAt') ?? stringField(row, 'updatedAt'),
+    updatedAt: health?.updatedAt ?? row.updatedAt,
+    registrationStatus: row.registrationStatus,
+    healthAvailability: row.healthAvailability,
+    storageHealth: row.storageHealth,
+    firmwareVersion: row.firmwareVersion ?? row.firmware,
+    capabilities: row.capabilities,
   });
 }
 
-export function projectAlert(row: Record<string, unknown>) {
-  const acknowledgement = asRecord(row.acknowledgement);
-  const id = stringField(row, 'id', '_id', 'alertId');
+export function projectAlert(value: unknown) {
+  const row = ownerAlertRowSchema.parse(value);
+  const id = row.id ?? row._id ?? row.alertId;
+  const hasPreview = Boolean(row.snapshotUrl || row.previewObjectRef);
+  const hasClip = Boolean(row.alertRecordingUrl || row.clipObjectRef);
   return projectedAlertSchema.parse({
+    tenantId: row.tenantId,
     id,
-    title: stringField(row, 'title', 'name', 'type', 'typeKey'),
-    severity: (stringField(row, 'severity', 'level') ?? 'unknown').toLowerCase(),
-    status: (stringField(row, 'status', 'state') ?? 'open').toLowerCase(),
-    cameraId: stringField(row, 'cameraId'),
-    cameraName: stringField(row, 'cameraName'),
-    siteId: stringField(row, 'siteId'),
-    floorId: stringField(row, 'floorId'),
-    zoneId: stringField(row, 'zoneId'),
+    title: row.title ?? row.name ?? row.type ?? row.typeKey,
+    category: row.category ?? row.type ?? row.typeKey,
+    description: row.description ?? row.message,
+    recordingId: row.recordingId,
+    severity: (row.severity ?? row.level ?? 'unknown').toLowerCase(),
+    status: (row.status ?? row.state ?? 'open').toLowerCase(),
+    cameraId: row.cameraId,
+    cameraResourceId: row.cameraResourceId,
+    cameraName: row.cameraName,
+    siteId: row.siteId,
+    siteName: row.siteName,
+    floorId: row.floorId,
+    floorName: row.floorName,
+    zoneId: row.zoneId,
+    zoneName: row.zoneName,
     occurredAt: timestampField(row, 'occurredAt', 'timestamp', 'createdAt', 'ts'),
     acknowledgedAt:
       timestampField(row, 'acknowledgedAt') ??
-      (acknowledgement
-        ? timestampField(acknowledgement, 'acknowledgedAt')
-        : undefined),
-    hasPreview: Boolean(row.snapshotUrl || row.previewObjectRef),
-    hasClip: Boolean(row.alertRecordingUrl || row.clipObjectRef),
-    snapshotUrl: (row.snapshotUrl || row.previewObjectRef) ? `/api/mobile/v1/alerts/${encodeURIComponent(id || '')}/preview` : undefined,
-    alertRecordingUrl: (row.alertRecordingUrl || row.clipObjectRef) ? `/api/mobile/v1/alerts/${encodeURIComponent(id || '')}/clip` : undefined,
+      (row.acknowledgement ? timestampField(row.acknowledgement, 'acknowledgedAt') : undefined),
+    hasPreview,
+    hasClip,
+    snapshotUrl: hasPreview
+      ? `/api/mobile/v1/alerts/${encodeURIComponent(id || '')}/preview`
+      : undefined,
+    alertRecordingUrl: hasClip
+      ? `/api/mobile/v1/alerts/${encodeURIComponent(id || '')}/clip`
+      : undefined,
   });
 }
-
-export function projectRecording(row: Record<string, unknown>) {
-  const id = stringField(row, 'id', '_id', 'recordingId');
-  const proxyUrl = id ? `/api/mobile/v1/recordings/${encodeURIComponent(id)}/clip` : undefined;
+export function projectRecording(value: unknown) {
+  const row = ownerRecordingRowSchema.parse(value);
+  const id = row.id;
+  const cameraResourceId = row.cameraResourceId ?? row.cameraId;
+  const edgeCameraId = row.edgeCameraId;
+  const proxyUrl = `/api/mobile/v1/recordings/${encodeURIComponent(id)}/clip`;
   return projectedRecordingSchema.parse({
     id,
-    cameraId: stringField(row, 'cameraId'),
-    cameraName: stringField(row, 'cameraName'),
-    startedAt: stringField(row, 'startedAt', 'startTime', 'createdAt'),
-    endedAt: stringField(row, 'endedAt', 'endTime'),
-    durationSeconds: numberField(row, 'durationSeconds', 'duration'),
-    status: stringField(row, 'status'),
-    hasClip: Boolean(row.objectRef || row.storageRef || row.clipObjectRef || row.signedUrl || row.publicUrl),
-    signedUrl: (row.signedUrl || row.publicUrl) ? proxyUrl : undefined,
-    publicUrl: (row.signedUrl || row.publicUrl) ? proxyUrl : undefined,
+    alertId: row.alertId,
+    cameraResourceId,
+    cameraId: edgeCameraId ?? cameraResourceId,
+    cameraName: row.cameraName,
+    siteId: row.siteId,
+    siteName: row.siteName,
+    floorId: row.floorId,
+    floorName: row.floorName,
+    zoneId: row.zoneId,
+    zoneName: row.zoneName,
+    startedAt: new Date(row.tStart).toISOString(),
+    endedAt: new Date(row.tEnd).toISOString(),
+    durationSeconds: row.durationSeconds,
+    status: row.status,
+    hasClip: row.hasMedia,
+    signedUrl: row.hasMedia ? proxyUrl : undefined,
+    publicUrl: row.hasMedia ? proxyUrl : undefined,
   });
 }
-
 export function projectExportJob(value: unknown, tenantId: string) {
   const parsed = ownerObjectResponseSchema.parse(value);
   const row = asRecord(responseData(parsed)) ?? asRecord(parsed) ?? {};
@@ -146,17 +186,10 @@ export function projectExportJob(value: unknown, tenantId: string) {
   };
 }
 
-export function projectLprVisit(
-  row: Record<string, unknown>,
-  detail = false,
-  fullPlate = false,
-) {
+export function projectLprVisit(row: Record<string, unknown>, detail = false, fullPlate = false) {
   const base = {
     id: stringField(row, 'id', '_id', 'visitId', 'sessionId'),
-    plateText: mobilePlate(
-      stringField(row, 'plateText', 'plate', 'licensePlate'),
-      fullPlate,
-    ),
+    plateText: mobilePlate(stringField(row, 'plateText', 'plate', 'licensePlate'), fullPlate),
     cameraId: stringField(row, 'cameraId'),
     siteId: stringField(row, 'siteId'),
     floorId: stringField(row, 'floorId'),
@@ -224,10 +257,7 @@ export function numberField(record: Record<string, unknown>, ...keys: string[]) 
   return undefined;
 }
 
-export function timestampField(
-  record: Record<string, unknown>,
-  ...keys: string[]
-) {
+export function timestampField(record: Record<string, unknown>, ...keys: string[]) {
   for (const key of keys) {
     const value = record[key];
     if (typeof value === 'string' && value.trim()) return value.trim();
@@ -344,7 +374,6 @@ function opaqueRelationRef(value: unknown) {
 function isRecord(value: Record<string, unknown> | undefined): value is Record<string, unknown> {
   return Boolean(value);
 }
-
 
 function mobilePlate(value: string | undefined, fullPlate: boolean) {
   if (!value) return undefined;

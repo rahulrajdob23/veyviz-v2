@@ -9,6 +9,7 @@ import {
   MobileV1AlertQuerySchema,
   MobileV1AnalyticsQuerySchema,
   MobileV1NotificationListQuerySchema,
+  MobileV1RecordingQuerySchema,
   MobileV1NotificationsReadAllSchema,
   MobileV1PreferencesUpdateSchema,
   MobileV1SelectedSiteUpdateSchema,
@@ -17,6 +18,8 @@ import { z, ZodError } from 'zod';
 
 const boundedString = z.string().trim().min(1).max(256);
 const optionalBoundedString = boundedString.optional();
+const optionalOwnerDescription = z.string().trim().min(1).max(4_000).optional();
+const optionalOwnerRef = z.string().trim().min(1).max(2_048).optional();
 const stringList = z.array(boundedString).max(2_000);
 
 export const mobilePrincipalSchema = z
@@ -75,6 +78,9 @@ export const mobileListRequestSchema = z
   .strict();
 export const mobileAlertsRequestSchema = z
   .object({ ...requestBaseShape, query: MobileV1AlertQuerySchema.default({}) })
+  .strict();
+export const mobileRecordingsRequestSchema = z
+  .object({ ...requestBaseShape, query: MobileV1RecordingQuerySchema.default({}) })
   .strict();
 export const mobileAnalyticsRequestSchema = z
   .object({ ...requestBaseShape, query: MobileV1AnalyticsQuerySchema })
@@ -177,6 +183,7 @@ export type MobileLprQuery = z.infer<typeof mobileLprQuerySchema>;
 export type MobileBaseRequest = z.infer<typeof mobileBaseRequestSchema>;
 export type MobileListRequest = z.infer<typeof mobileListRequestSchema>;
 export type MobileAlertsRequest = z.infer<typeof mobileAlertsRequestSchema>;
+export type MobileRecordingsRequest = z.infer<typeof mobileRecordingsRequestSchema>;
 export type MobileAnalyticsRequest = z.infer<typeof mobileAnalyticsRequestSchema>;
 export type MobileLprListRequest = z.infer<typeof mobileLprListRequestSchema>;
 export type MobileLprHistoryRequest = z.infer<typeof mobileLprHistoryRequestSchema>;
@@ -185,15 +192,9 @@ export type MobileLprTriageRequest = z.infer<typeof mobileLprTriageRequestSchema
 export type MobileObjectRequest = z.infer<typeof mobileObjectRequestSchema>;
 export type MobileAlertAcknowledgeRequest = z.infer<typeof mobileAlertAcknowledgeRequestSchema>;
 export type MobileRecordingExportRequest = z.infer<typeof mobileRecordingExportRequestSchema>;
-export type MobileNotificationIngestRequest = z.infer<
-  typeof mobileNotificationIngestRequestSchema
->;
-export type MobileNotificationsListRequest = z.infer<
-  typeof mobileNotificationsListRequestSchema
->;
-export type MobileNotificationsReadRequest = z.infer<
-  typeof mobileNotificationsReadRequestSchema
->;
+export type MobileNotificationIngestRequest = z.infer<typeof mobileNotificationIngestRequestSchema>;
+export type MobileNotificationsListRequest = z.infer<typeof mobileNotificationsListRequestSchema>;
+export type MobileNotificationsReadRequest = z.infer<typeof mobileNotificationsReadRequestSchema>;
 export type MobileNotificationsReadAllRequest = z.infer<
   typeof mobileNotificationsReadAllRequestSchema
 >;
@@ -201,9 +202,7 @@ export type MobileNotificationResolveRequest = z.infer<
   typeof mobileNotificationResolveRequestSchema
 >;
 export type MobilePreferencesGetRequest = z.infer<typeof mobilePreferencesGetRequestSchema>;
-export type MobilePreferencesUpdateRequest = z.infer<
-  typeof mobilePreferencesUpdateRequestSchema
->;
+export type MobilePreferencesUpdateRequest = z.infer<typeof mobilePreferencesUpdateRequestSchema>;
 export type MobilePreferencesSelectSiteRequest = z.infer<
   typeof mobilePreferencesSelectSiteRequestSchema
 >;
@@ -293,41 +292,190 @@ export const projectedSiteSchema = z
     groupId: optionalBoundedString,
   })
   .strict();
-export const projectedCameraSchema = z
+const ownerCapabilitiesSchema = z
   .object({
-    id: optionalBoundedString,
-    name: optionalBoundedString,
-    siteId: optionalBoundedString,
-    floorId: optionalBoundedString,
-    zoneId: optionalBoundedString,
-    status: z.enum(['online', 'offline', 'degraded', 'unknown']),
+    live: z.boolean().optional(),
+    qualitySelection: z.boolean().optional(),
+    snapshot: z.boolean().optional(),
+    recordings: z.boolean().optional(),
+    audio: z.boolean().optional(),
+    diagnostics: z.boolean().optional(),
+    reboot: z.boolean().optional(),
+  })
+  .passthrough();
+const ownerCameraHealthSchema = z
+  .object({
+    status: optionalBoundedString,
+    state: optionalBoundedString,
     updatedAt: optionalBoundedString,
   })
+  .passthrough();
+export const ownerCameraRowSchema = z
+  .object({
+    tenantId: optionalBoundedString,
+    id: optionalBoundedString,
+    _id: optionalBoundedString,
+    registryId: optionalBoundedString,
+    cameraId: optionalBoundedString,
+    name: optionalBoundedString,
+    displayName: optionalBoundedString,
+    label: optionalBoundedString,
+    siteId: optionalBoundedString,
+    site: optionalBoundedString,
+    siteName: optionalBoundedString,
+    siteLabel: optionalBoundedString,
+    floorId: optionalBoundedString,
+    agentId: optionalBoundedString,
+    floorName: optionalBoundedString,
+    floorLabel: optionalBoundedString,
+    zoneId: optionalBoundedString,
+    zoneName: optionalBoundedString,
+    zoneLabel: optionalBoundedString,
+    status: optionalBoundedString,
+    state: optionalBoundedString,
+    health: ownerCameraHealthSchema.optional(),
+    streamRuntime: ownerCameraHealthSchema.optional(),
+    updatedAt: optionalBoundedString,
+    registrationStatus: optionalBoundedString,
+    healthAvailability: optionalBoundedString,
+    storageHealth: optionalBoundedString,
+    firmwareVersion: optionalBoundedString,
+    firmware: optionalBoundedString,
+    capabilities: ownerCapabilitiesSchema.optional(),
+  })
+  .passthrough();
+export const projectedCameraSchema = z
+  .object({
+    tenantId: optionalBoundedString,
+    id: optionalBoundedString,
+    cameraId: optionalBoundedString,
+    name: optionalBoundedString,
+    siteId: optionalBoundedString,
+    siteName: optionalBoundedString,
+    floorId: optionalBoundedString,
+    floorName: optionalBoundedString,
+    agentId: optionalBoundedString,
+    zoneId: optionalBoundedString,
+    zoneName: optionalBoundedString,
+    status: z.enum(['online', 'offline', 'degraded', 'unknown']),
+    updatedAt: optionalBoundedString,
+    registrationStatus: optionalBoundedString,
+    healthAvailability: optionalBoundedString,
+    storageHealth: optionalBoundedString,
+    firmwareVersion: optionalBoundedString,
+    capabilities: ownerCapabilitiesSchema.optional(),
+  })
   .strict();
+export type ProjectedCamera = z.infer<typeof projectedCameraSchema>;
+const ownerAcknowledgementSchema = z
+  .object({ acknowledgedAt: z.union([boundedString, z.date()]).optional() })
+  .passthrough();
+export const ownerAlertRowSchema = z
+  .object({
+    tenantId: optionalBoundedString,
+    id: optionalBoundedString,
+    _id: optionalBoundedString,
+    alertId: optionalBoundedString,
+    title: optionalBoundedString,
+    name: optionalBoundedString,
+    type: optionalBoundedString,
+    typeKey: optionalBoundedString,
+    category: optionalBoundedString,
+    description: optionalOwnerDescription,
+    message: optionalOwnerDescription,
+    severity: optionalBoundedString,
+    level: optionalBoundedString,
+    status: optionalBoundedString,
+    state: optionalBoundedString,
+    cameraId: optionalBoundedString,
+    cameraResourceId: optionalBoundedString,
+    cameraName: optionalBoundedString,
+    siteId: optionalBoundedString,
+    siteName: optionalBoundedString,
+    floorId: optionalBoundedString,
+    floorName: optionalBoundedString,
+    zoneId: optionalBoundedString,
+    zoneName: optionalBoundedString,
+    agentId: optionalBoundedString,
+    occurredAt: z.union([boundedString, z.number().finite(), z.date()]).optional(),
+    timestamp: z.union([boundedString, z.number().finite(), z.date()]).optional(),
+    createdAt: z.union([boundedString, z.number().finite(), z.date()]).optional(),
+    ts: z.union([boundedString, z.number().finite(), z.date()]).optional(),
+    acknowledgedAt: z.union([boundedString, z.number().finite(), z.date()]).optional(),
+    acknowledgement: ownerAcknowledgementSchema.optional(),
+    snapshotUrl: optionalOwnerRef,
+    previewObjectRef: optionalOwnerRef,
+    alertRecordingUrl: optionalOwnerRef,
+    clipObjectRef: optionalOwnerRef,
+    recordingId: optionalBoundedString,
+  })
+  .passthrough();
 export const projectedAlertSchema = z
   .object({
+    tenantId: optionalBoundedString,
     id: optionalBoundedString,
     title: optionalBoundedString,
+    category: optionalBoundedString,
+    description: optionalOwnerDescription,
+    recordingId: optionalBoundedString,
     severity: boundedString,
     status: boundedString,
     cameraId: optionalBoundedString,
+    cameraResourceId: optionalBoundedString,
     cameraName: optionalBoundedString,
     siteId: optionalBoundedString,
+    siteName: optionalBoundedString,
     floorId: optionalBoundedString,
+    floorName: optionalBoundedString,
     zoneId: optionalBoundedString,
+    zoneName: optionalBoundedString,
     occurredAt: optionalBoundedString,
     acknowledgedAt: optionalBoundedString,
     hasPreview: z.boolean(),
     hasClip: z.boolean(),
-    snapshotUrl: optionalBoundedString,
-    alertRecordingUrl: optionalBoundedString,
+    snapshotUrl: optionalOwnerRef,
+    alertRecordingUrl: optionalOwnerRef,
   })
   .strict();
+export type ProjectedAlert = z.infer<typeof projectedAlertSchema>;
+export const ownerRecordingRowSchema = z
+  .object({
+    id: boundedString,
+    recordingId: optionalBoundedString,
+    alertId: optionalBoundedString,
+    tenantId: boundedString,
+    cameraId: boundedString,
+    cameraResourceId: optionalBoundedString,
+    edgeCameraId: optionalBoundedString,
+    cameraName: optionalBoundedString,
+    siteId: optionalBoundedString,
+    siteName: optionalBoundedString,
+    floorId: optionalBoundedString,
+    floorName: optionalBoundedString,
+    zoneId: optionalBoundedString,
+    zoneName: optionalBoundedString,
+    tStart: z.number().finite().nonnegative(),
+    tEnd: z.number().finite().nonnegative(),
+    durationSeconds: z.number().finite().nonnegative().optional(),
+    status: optionalBoundedString,
+    hasMedia: z.boolean(),
+    signedUrl: optionalBoundedString,
+    publicUrl: optionalBoundedString,
+  })
+  .passthrough();
 export const projectedRecordingSchema = z
   .object({
     id: optionalBoundedString,
+    alertId: optionalBoundedString,
+    cameraResourceId: optionalBoundedString,
     cameraId: optionalBoundedString,
     cameraName: optionalBoundedString,
+    siteId: optionalBoundedString,
+    siteName: optionalBoundedString,
+    floorId: optionalBoundedString,
+    floorName: optionalBoundedString,
+    zoneId: optionalBoundedString,
+    zoneName: optionalBoundedString,
     startedAt: optionalBoundedString,
     endedAt: optionalBoundedString,
     durationSeconds: z.number().finite().nonnegative().optional(),
@@ -337,6 +485,7 @@ export const projectedRecordingSchema = z
     publicUrl: optionalBoundedString,
   })
   .strict();
+export type ProjectedRecording = z.infer<typeof projectedRecordingSchema>;
 
 export function parseRequest<T>(schema: { parse(value: unknown): T }, value: unknown): T {
   try {

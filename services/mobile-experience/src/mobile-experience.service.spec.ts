@@ -88,6 +88,35 @@ describe('MobileExperienceService tenant-safe composition', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('marks a camera P0 row unavailable when canonical presentation fields are absent', async () => {
+    const { service } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return {
+          tenantId: 'tenant-a',
+          items: [
+            { tenantId: 'tenant-a', id: 'camera-a', cameraId: 'transport-a', status: 'online' },
+          ],
+        };
+      }
+      throw new Error(`unexpected ${owner}:${command}`);
+    });
+
+    const result = await service.cameras(
+      listRequest(principal({ allowedCameraIds: ['camera-a', 'transport-a'] })),
+    );
+
+    expect(result.rows).toHaveLength(1);
+    expect(result.meta.p0).toEqual([]);
+    expect(result.meta.p0State).toEqual(
+      expect.objectContaining({
+        availability: 'unavailable',
+        completeness: 'unavailable',
+        rejectedCount: 1,
+        reasonCode: 'owner_contract_incomplete',
+      }),
+    );
+  });
+
   it('does not treat an out-of-scope requested camera as unrestricted', async () => {
     const { service, send } = createService();
     const result = await service.alerts({
@@ -440,11 +469,29 @@ describe('MobileExperienceService tenant-safe composition', () => {
 
   it('passes explicit tenant and camera scope to the durable recordings owner', async () => {
     const { service, send } = createService(async () => ({
-      data: [{ id: 'rec-1', tenantId: 'tenant-a', cameraId: 'camera-a' }],
+      data: [
+        {
+          id: 'rec-1',
+          tenantId: 'tenant-a',
+          cameraId: 'camera-a',
+          cameraName: 'Camera A',
+          tStart: 1780000000000,
+          tEnd: 1780000060000,
+          hasMedia: true,
+        },
+      ],
       meta: { page: 1, limit: 20, total: 1 },
     }));
-    const result = await service.recordings(listRequest());
-    expect(result.rows).toEqual([expect.objectContaining({ id: 'rec-1', cameraId: 'camera-a' })]);
+    const result = await service.recordings({
+      ...listRequest(),
+      query: { page: 1, limit: 20, order: 'startedAt_desc' },
+    });
+    expect(result.rows).toEqual([
+      expect.objectContaining({
+        recordingId: 'rec-1',
+        camera: expect.objectContaining({ resourceId: 'camera-a' }),
+      }),
+    ]);
     expect(send).toHaveBeenCalledWith(
       'recordings',
       'recordings.list',
@@ -460,6 +507,10 @@ describe('MobileExperienceService tenant-safe composition', () => {
       id: 'rec-51',
       tenantId: 'tenant-a',
       cameraId: 'camera-a',
+      cameraName: 'Camera A',
+      tStart: 1780000000000,
+      tEnd: 1780000060000,
+      hasMedia: true,
       status: 'ready',
     }));
 
@@ -501,6 +552,10 @@ describe('MobileExperienceService tenant-safe composition', () => {
               id: 'rec-1',
               tenantId: 'tenant-a',
               cameraId: 'camera-a',
+              cameraName: 'Camera A',
+              tStart: 1780000000000,
+              tEnd: 1780000060000,
+              hasMedia: true,
               status: 'ready',
             },
           ],
@@ -703,8 +758,24 @@ describe('MobileExperienceService tenant-safe composition', () => {
       if (owner === 'recordings') {
         return {
           data: [
-            { id: 'recording-site-a', tenantId: 'tenant-a', cameraId: 'transport-site-a' },
-            { id: 'recording-site-b', tenantId: 'tenant-a', cameraId: 'transport-site-b' },
+            {
+              id: 'recording-site-a',
+              tenantId: 'tenant-a',
+              cameraId: 'transport-site-a',
+              cameraName: 'Site A Camera',
+              tStart: 1780000000000,
+              tEnd: 1780000060000,
+              hasMedia: true,
+            },
+            {
+              id: 'recording-site-b',
+              tenantId: 'tenant-a',
+              cameraId: 'transport-site-b',
+              cameraName: 'Site B Camera',
+              tStart: 1780000000000,
+              tEnd: 1780000060000,
+              hasMedia: true,
+            },
           ],
           meta: { page: 1, limit: 5, total: 2 },
         };

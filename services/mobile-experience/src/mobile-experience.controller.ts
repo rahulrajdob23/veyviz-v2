@@ -5,6 +5,7 @@ import {
   mobileAlertAcknowledgeRequestSchema,
   mobileAnalyticsRequestSchema,
   mobileAlertsRequestSchema,
+  mobileRecordingsRequestSchema,
   mobileBaseRequestSchema,
   mobileCapabilityRequestSchema,
   mobileListRequestSchema,
@@ -76,7 +77,7 @@ export class MobileExperienceController {
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordings })
   recordings(@Payload() payload: unknown) {
-    const request = authenticated(mobileListRequestSchema, payload);
+    const request = authenticated(mobileRecordingsRequestSchema, payload);
     return this.experience.recordings(request);
   }
 
@@ -136,9 +137,7 @@ export class MobileExperienceController {
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.analytics })
   analytics(@Payload() payload: unknown) {
-    return this.experience.analytics(
-      authenticated(mobileAnalyticsRequestSchema, payload),
-    );
+    return this.experience.analytics(authenticated(mobileAnalyticsRequestSchema, payload));
   }
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.pushDevicesList })
@@ -199,9 +198,7 @@ export class MobileExperienceController {
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesGet })
   preferencesGet(@Payload() payload: unknown) {
-    return this.experience.preferences(
-      authenticated(mobilePreferencesGetRequestSchema, payload),
-    );
+    return this.experience.preferences(authenticated(mobilePreferencesGetRequestSchema, payload));
   }
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.preferencesUpdate })
