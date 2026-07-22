@@ -6,6 +6,7 @@ type TenantState = {
   status: 'idle' | 'loading' | 'ready' | 'error';
   tenants: MobileTenantDiscovery['tenants'];
   selectedTenantId: string | null;
+  accountIdentifier: string | null;
   error: string | null;
 };
 
@@ -22,22 +23,36 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     status: 'idle',
     tenants: [],
     selectedTenantId: null,
+    accountIdentifier: null,
     error: null,
   });
 
   const discover = React.useCallback(async (email: string) => {
     const normalizedEmail = email.trim();
     if (!normalizedEmail) {
-      setState({ status: 'error', tenants: [], selectedTenantId: null, error: 'Enter your work email address.' });
+      setState({
+        status: 'error',
+        tenants: [],
+        selectedTenantId: null,
+        accountIdentifier: null,
+        error: 'Enter your work email address.',
+      });
       return;
     }
-    setState({ status: 'loading', tenants: [], selectedTenantId: null, error: null });
+    setState({
+      status: 'loading',
+      tenants: [],
+      selectedTenantId: null,
+      accountIdentifier: normalizedEmail.toLowerCase(),
+      error: null,
+    });
     const result = await api.discoverTenants({ email: normalizedEmail });
     if (!result.ok) {
       setState({
         status: 'error',
         tenants: [],
         selectedTenantId: null,
+        accountIdentifier: normalizedEmail.toLowerCase(),
         error: userSafeTenantMessage(result.error.code),
       });
       return;
@@ -47,6 +62,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       status: 'ready',
       tenants,
       selectedTenantId: tenants.length === 1 ? tenants[0]!.tenantId : null,
+      accountIdentifier: normalizedEmail.toLowerCase(),
       error: tenants.length === 0 ? 'No Veyviz tenant is available for this email address.' : null,
     });
   }, []);
@@ -62,10 +78,20 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   );
 
   const clear = React.useCallback(() => {
-    setState({ status: 'idle', tenants: [], selectedTenantId: null, error: null });
+    setState({
+      status: 'idle',
+      tenants: [],
+      selectedTenantId: null,
+      accountIdentifier: null,
+      error: null,
+    });
   }, []);
 
-  return <TenantContext.Provider value={{ ...state, discover, selectTenant, clear }}>{children}</TenantContext.Provider>;
+  return (
+    <TenantContext.Provider value={{ ...state, discover, selectTenant, clear }}>
+      {children}
+    </TenantContext.Provider>
+  );
 }
 
 export function useTenantDiscovery() {

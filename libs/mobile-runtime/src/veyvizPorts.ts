@@ -519,7 +519,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         { retry: false },
       ),
     signIn: (input) =>
-      publicClient.request<AuthSession>('/api/mobile/v1/auth/login-internal', {
+      publicClient.request<AuthSession>('/api/mobile/v1/auth/login', {
         method: 'POST',
         body: {
           tenantId: input.tenantId,

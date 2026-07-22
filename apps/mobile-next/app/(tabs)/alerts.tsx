@@ -28,6 +28,12 @@ import {
   updateFilterText,
   type AlertFilterState,
 } from '../../src/features/alerts/alertPolicy';
+import {
+  AlertTopBar,
+  SeverityBadge,
+  SeveritySummary,
+  alertPalette,
+} from '../../src/ui/alerts/AlertPresentationPrimitives';
 
 type ScreenState =
   | { status: 'loading'; alerts: MobileAlertListItem[] }
@@ -114,24 +120,15 @@ export default function AlertsScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <View>
-          <Text style={styles.header}>Alerts</Text>
-          <Text style={styles.scopeText}>
-            {scope.sites.find((site) => site.id === scope.siteId)?.name ?? 'Selected site'}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            setDraft(filters);
-            setFiltersOpen((open) => !open);
-          }}
-          style={styles.filterButton}
-        >
-          <Text style={styles.filterButtonText}>{filtersOpen ? 'Close' : 'Filters'}</Text>
-        </Pressable>
-      </View>
+      <AlertTopBar
+        filtersOpen={filtersOpen}
+        onFilters={() => {
+          setDraft(filters);
+          setFiltersOpen((open) => !open);
+        }}
+        subtitle={scope.sites.find((site) => site.id === scope.siteId)?.name ?? 'Selected site'}
+        title="Alerts"
+      />
 
       <TextInput
         accessibilityLabel="Search alerts"
@@ -145,34 +142,11 @@ export default function AlertsScreen() {
         value={filters.search ?? ''}
       />
 
-      <FlatList
-        horizontal
-        data={[{ severity: 'all', count: severityFacets.total }, ...severityFacets.rows]}
-        keyExtractor={(item) => item.severity}
-        renderItem={({ item }) => {
-          const selected =
-            item.severity === 'all' ? !filters.severity : filters.severity === item.severity;
-          return (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() =>
-                setFilters((current) => ({
-                  ...current,
-                  severity: item.severity === 'all' ? undefined : item.severity,
-                }))
-              }
-              style={[styles.facet, selected && styles.facetSelected]}
-            >
-              <Text style={[styles.facetText, selected && styles.facetTextSelected]}>
-                {humanize(item.severity)}
-                {item.count === undefined ? null : <> {item.count}</>}
-              </Text>
-            </Pressable>
-          );
-        }}
-        showsHorizontalScrollIndicator={false}
-        style={styles.facets}
+      <SeveritySummary
+        onSelect={(severity) => setFilters((current) => ({ ...current, severity }))}
+        rows={severityFacets.rows}
+        selected={filters.severity}
+        total={severityFacets.total}
       />
 
       {filtersOpen ? (
@@ -300,7 +274,7 @@ function AlertCard(props: {
     <Pressable accessibilityRole="button" onPress={props.onPress} style={styles.card}>
       {preview && props.session ? (
         <PrivateAlertImage
-          accessibilityLabel={`${props.alert.title} evidence thumbnail`}
+          accessibilityLabel={`${props.alert.title} protected evidence thumbnail`}
           alertId={props.alert.alertId}
           path={preview.path}
           session={props.session}
@@ -320,9 +294,7 @@ function AlertCard(props: {
           <Text numberOfLines={2} style={styles.title}>
             {props.alert.title}
           </Text>
-          <Text style={[styles.severity, severityStyle(props.alert.severity)]}>
-            {props.alert.severity.toUpperCase()}
-          </Text>
+          <SeverityBadge severity={props.alert.severity} />
         </View>
         <Text style={styles.camera}>{props.alert.location.cameraName}</Text>
         {locationLabel(props.alert) ? (
@@ -357,18 +329,9 @@ function singleParam(value?: string | string[]) {
 function humanize(value: string) {
   return value.replace(/[_-]+/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
 }
-function severityStyle(severity: MobileAlertListItem['severity']) {
-  return severity === 'critical'
-    ? styles.critical
-    : severity === 'high'
-      ? styles.high
-      : severity === 'medium'
-        ? styles.medium
-        : styles.low;
-}
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc', paddingHorizontal: 16, paddingTop: 14 },
+  container: { flex: 1, backgroundColor: alertPalette.background },
   headerRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   header: { color: '#0f172a', fontSize: 27, fontWeight: '800' },
   scopeText: { color: '#64748b', marginTop: 2 },

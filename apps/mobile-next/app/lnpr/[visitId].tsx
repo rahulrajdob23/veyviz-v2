@@ -1,5 +1,5 @@
-import { LnprDetailScreen } from '../../src/features/lnpr/LnprDetailScreen';
+import { LnprDetailExperience } from '../../src/ui/lnpr/LnprDetailExperience';
 
 export default function LnprVisitRoute() {
-  return <LnprDetailScreen />;
+  return <LnprDetailExperience />;
 }

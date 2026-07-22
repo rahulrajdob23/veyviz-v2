@@ -1,54 +1,49 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
 import * as Application from 'expo-application';
 import * as Device from 'expo-device';
 
 import { getOrCreateMobileDeviceInfo } from '@veyviz/mobile-runtime';
-import { api, authRuntime, secureStorage } from './runtime';
+import { api, secureStorage, sessionRuntime } from './runtime';
 import { useMobileSession } from '../src/providers/SessionProvider';
 import { useTenantDiscovery } from '../src/providers/TenantProvider';
-import {
-  createTenantBoundPkceConfig,
-  pkceConfigurationError,
-  userSafeAuthConfigFailure,
-  userSafePkceFailure,
-} from '../src/auth/pkceLoginPolicy';
 import {
   ActionButton,
   EntryScreen,
   ScreenCard,
   ScreenHeading,
+  TextField,
   VeyvizText,
   colors,
   spacing,
 } from '../src/ui';
 
-WebBrowser.maybeCompleteAuthSession();
-
 export default function LoginScreen() {
   const router = useRouter();
   const { reload } = useMobileSession();
   const tenantDiscovery = useTenantDiscovery();
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const tenantId = tenantDiscovery.selectedTenantId;
   const selectedTenant = tenantDiscovery.tenants.find((tenant) => tenant.tenantId === tenantId);
+  const accountIdentifier = tenantDiscovery.accountIdentifier;
 
-  if (!tenantId || !selectedTenant) return <Redirect href="/tenant" />;
+  if (!tenantId || !selectedTenant || !accountIdentifier) return <Redirect href="/tenant" />;
 
   const handleLogin = async () => {
     setLoading(true);
     setErrorMsg('');
+    const submittedPassword = password;
+    setPassword('');
+    if (!submittedPassword) {
+      setErrorMsg('Enter your password.');
+      setLoading(false);
+      return;
+    }
     try {
-      const configResult = await api.getAuthConfig(tenantId);
-      if (!configResult.ok) {
-        setErrorMsg(userSafeAuthConfigFailure(configResult.error.code));
-        return;
-      }
-
       const deviceInfo = await getOrCreateMobileDeviceInfo({
         secureStorage,
         platform: Platform.OS === 'android' ? 'android' : 'ios',
@@ -56,39 +51,38 @@ export default function LoginScreen() {
           Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? 'unknown',
         osVersion: String(Device.osVersion ?? Platform.Version),
       });
-      const config = createTenantBoundPkceConfig(tenantId, configResult.data, deviceInfo);
-
-      const configurationError = pkceConfigurationError(config);
-      if (configurationError) {
-        setErrorMsg(configurationError);
+      const result = await api.signIn({
+        tenantId,
+        email: accountIdentifier,
+        password: submittedPassword,
+        device: deviceInfo,
+      });
+      if (!result.ok) {
+        setErrorMsg(credentialFailureMessage(result.error.code));
         return;
       }
-
-      // NativePkceAuthRuntime opens Expo AuthSession in the system browser/custom tab.
-      // No password or authorization code is accepted by this screen.
-      const result = await authRuntime.startLogin(config);
-      if (result.ok) {
-        await reload();
-        tenantDiscovery.clear();
-        router.replace('/');
-      } else {
-        setErrorMsg(userSafePkceFailure(result.error) ?? '');
+      const authority = await api.me(result.data);
+      if (
+        !authority.ok ||
+        result.data.tenantId !== tenantId ||
+        result.data.deviceId !== deviceInfo.deviceId ||
+        !result.data.principalId ||
+        !authority.data.principalIds.includes(result.data.principalId)
+      ) {
+        await sessionRuntime.clearLocalState();
+        setErrorMsg('This account is not authorized for the selected workspace.');
+        return;
       }
-    } catch (error) {
-      if (error instanceof Error && error.message === 'MOBILE_AUTH_CONFIG_INVALID') {
-        setErrorMsg('Sign-in is not configured for the selected tenant.');
-      } else {
-        setErrorMsg('Sign-in could not be completed. Try again.');
-      }
+      await sessionRuntime.saveSession(result.data);
+      await reload();
+      tenantDiscovery.clear();
+      router.replace('/');
+    } catch {
+      await sessionRuntime.clearLocalState().catch(() => undefined);
+      setErrorMsg('Sign-in could not be completed. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleCancel = async () => {
-    await authRuntime.cancelPendingLogin();
-    setErrorMsg('');
-    setLoading(false);
   };
 
   const changeAccount = () => {
@@ -100,10 +94,7 @@ export default function LoginScreen() {
   return (
     <EntryScreen>
       <ScreenCard accent="primary">
-        <ScreenHeading
-          copy={`Continue to ${selectedTenant.displayLabel} using your system browser.`}
-          title="Secure sign-in"
-        />
+        <ScreenHeading copy={`Enter the password for ${accountIdentifier}.`} title="Welcome back" />
         <View accessibilityLabel="Selected workspace" style={styles.workspace}>
           <View style={styles.workspaceMark} />
           <View style={styles.workspaceCopy}>
@@ -115,45 +106,65 @@ export default function LoginScreen() {
             </VeyvizText>
           </View>
         </View>
+        <TextField
+          accessibilityLabel="Password"
+          autoCapitalize="none"
+          autoComplete="password"
+          autoCorrect={false}
+          editable={!loading}
+          label="Password"
+          onChangeText={setPassword}
+          onSubmitEditing={loading || !password ? undefined : () => void handleLogin()}
+          placeholder="Enter your password"
+          returnKeyType="done"
+          secureTextEntry
+          textContentType="password"
+          value={password}
+        />
         {errorMsg ? (
           <VeyvizText accessibilityLiveRegion="polite" accessibilityRole="alert" tone="critical">
             {errorMsg}
           </VeyvizText>
         ) : null}
-        {loading ? (
-          <>
-            <ActionButton label="Opening secure sign-in" loading />
-            <ActionButton
-              label="Cancel sign-in"
-              onPress={() => void handleCancel()}
-              variant="secondary"
-            />
-          </>
-        ) : (
-          <>
-            <ActionButton label="Continue to secure sign-in" onPress={() => void handleLogin()} />
-            <ActionButton label="Use a different account" onPress={changeAccount} variant="ghost" />
-          </>
-        )}
+        <ActionButton
+          disabled={!password}
+          label="Sign in"
+          loading={loading}
+          onPress={() => void handleLogin()}
+        />
+        <ActionButton label="Use a different account" onPress={changeAccount} variant="ghost" />
       </ScreenCard>
 
       <ScreenCard>
-        <VeyvizText variant="title">Protected browser authentication</VeyvizText>
+        <VeyvizText variant="title">Protected native sign-in</VeyvizText>
         <View style={styles.securityRow}>
           <VeyvizText variant="label" tone="secondary">
             PASSWORD ENTRY
           </VeyvizText>
-          <VeyvizText variant="label">System browser only</VeyvizText>
+          <VeyvizText variant="label">Cleared after submit</VeyvizText>
         </View>
         <View style={styles.securityRow}>
           <VeyvizText variant="label" tone="secondary">
-            MOBILE CLIENT
+            SESSION STORAGE
           </VeyvizText>
-          <VeyvizText variant="label">PKCE S256</VeyvizText>
+          <VeyvizText variant="label">Device protected</VeyvizText>
         </View>
       </ScreenCard>
     </EntryScreen>
   );
+}
+
+function credentialFailureMessage(code?: string) {
+  if (code === 'MOBILE_UNAUTHENTICATED' || code === 'HTTP_401') {
+    return 'The email or password is incorrect.';
+  }
+  if (code === 'MOBILE_FORBIDDEN' || code === 'HTTP_403') {
+    return 'This account is not authorized for the selected workspace.';
+  }
+  if (code === 'MOBILE_UPSTREAM_UNAVAILABLE' || code === 'NETWORK_ERROR' || code === 'HTTP_503') {
+    return 'Sign-in is temporarily unavailable. Check your connection and try again.';
+  }
+  return 'Sign-in could not be completed. Try again.';
 }
 
 const styles = StyleSheet.create({

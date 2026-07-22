@@ -16,6 +16,12 @@ import {
   type PrivateAlertMedia,
 } from '../../src/features/alerts/privateAlertMediaCache';
 import { alertFailureMessage, evidenceStateMessage } from '../../src/features/alerts/alertPolicy';
+import {
+  AlertMediaMessage,
+  AlertSection,
+  AlertTopBar,
+  alertPalette,
+} from '../../src/ui/alerts/AlertPresentationPrimitives';
 
 type EvidenceState =
   | { status: 'loading' }
@@ -96,31 +102,25 @@ export default function EvidenceScreen() {
   const nothingAvailable = !preview && !state.clip && !state.clipError;
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.container}>
-      <View style={styles.nav}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
-          <Text style={styles.link}>Back</Text>
-        </Pressable>
-        <View>
-          <Text style={styles.title}>Evidence</Text>
-          <Text style={styles.subtitle}>{state.alert.title}</Text>
-        </View>
-      </View>
+      <AlertTopBar
+        onBack={() => router.back()}
+        subtitle={state.alert.title}
+        title="Evidence Viewer"
+      />
       {preview && session.status === 'authenticated' ? (
-        <View>
-          <Text style={styles.sectionTitle}>Still image</Text>
+        <AlertSection title="Still evidence">
           <PrivateAlertImage
             accessibilityLabel={`${state.alert.title} still evidence`}
             alertId={state.alert.alertId}
             path={preview.path}
             session={session.session}
           />
-        </View>
+        </AlertSection>
       ) : null}
       {state.clip ? (
-        <View>
-          <Text style={styles.sectionTitle}>Video clip</Text>
+        <AlertSection title="Video evidence">
           <PrivateAlertVideo label={state.alert.title} uri={state.clip.uri} />
-        </View>
+        </AlertSection>
       ) : null}
       {state.clipError ? (
         <View style={styles.stateCard}>
@@ -131,11 +131,9 @@ export default function EvidenceScreen() {
         </View>
       ) : null}
       {nothingAvailable ? (
-        <View style={styles.stateCard}>
-          <Text style={styles.muted}>
-            {evidenceMessage ?? 'No evidence is available for this alert.'}
-          </Text>
-        </View>
+        <AlertMediaMessage
+          message={evidenceMessage ?? 'No evidence is available for this alert.'}
+        />
       ) : null}
       <Text style={styles.privacy}>
         Evidence is authorized for this session and stored only in the app-private temporary cache.
@@ -146,8 +144,8 @@ export default function EvidenceScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: '#050a13', flex: 1 },
-  content: { gap: 18, padding: 16, paddingBottom: 30 },
+  container: { backgroundColor: alertPalette.background, flex: 1 },
+  content: { gap: 18, paddingBottom: 30 },
   centered: {
     alignItems: 'center',
     backgroundColor: '#050a13',

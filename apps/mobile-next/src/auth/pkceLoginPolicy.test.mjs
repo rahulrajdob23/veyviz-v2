@@ -134,7 +134,7 @@ test('tenant-bound PKCE config rejects response normalization and tenant guessin
   );
 });
 
-test('customer auth wiring discovers an account before loading its exact tenant config', () => {
+test('customer auth wiring discovers an account before tenant-bound credential sign-in', () => {
   const appRoot = path.resolve(currentDir, '../..');
   const tenantSource = fs.readFileSync(path.join(appRoot, 'app/tenant.tsx'), 'utf8');
   const loginSource = fs.readFileSync(path.join(appRoot, 'app/login.tsx'), 'utf8');
@@ -143,17 +143,13 @@ test('customer auth wiring discovers an account before loading its exact tenant 
   assert.match(indexSource, /session\.status === 'signed-out'[\s\S]*href="\/tenant"/);
   assert.match(tenantSource, /discover\(email\)/);
   assert.match(tenantSource, /router\.replace\('\/login'\)/);
-  assert.match(loginSource, /api\.getAuthConfig\(tenantId\)/);
-  assert.match(
-    loginSource,
-    /createTenantBoundPkceConfig\(tenantId, configResult\.data, deviceInfo\)/,
-  );
-  assert.match(loginSource, /authRuntime\.startLogin\(config\)/);
+  assert.match(loginSource, /tenantDiscovery\.selectedTenantId/);
+  assert.match(loginSource, /tenantDiscovery\.accountIdentifier/);
+  assert.match(loginSource, /api\.signIn\(\{/);
+  assert.match(loginSource, /secureTextEntry/);
+  assert.match(loginSource, /setPassword\(''\)/);
   assert.doesNotMatch(loginSource, /createPkceConfigFromEnv|EXPO_PUBLIC_MOBILE_TENANT_ID/);
-  assert.doesNotMatch(
-    loginSource,
-    /api\.signIn|secureTextEntry|['"]\/api\/mobile\/v1\/auth\/login-internal['"]/i,
-  );
+  assert.doesNotMatch(loginSource, /authRuntime\.startLogin|system browser|login-internal/i);
 });
 
 test('tenant selection cannot be supplied by a route parameter or a display label', () => {

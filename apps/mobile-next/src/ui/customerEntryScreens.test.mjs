@@ -17,13 +17,22 @@ test('tenant discovery prevents Android autofill without adding credential field
   assert.doesNotMatch(tenant, /secureTextEntry|password|nativeCredential/i);
 });
 
-test('customer sign-in remains tenant-bound system-browser PKCE', () => {
+test('customer sign-in uses the discovered tenant and account with a native password field', () => {
   const login = source('login.tsx');
-  assert.match(login, /createTenantBoundPkceConfig/);
-  assert.match(login, /authRuntime\.startLogin\(config\)/);
-  assert.match(login, /system browser/i);
-  assert.match(login, /PKCE S256/);
-  assert.doesNotMatch(login, /<TextInput|secureTextEntry|nativeCredential|api\.login/i);
+  assert.match(login, /tenantDiscovery\.accountIdentifier/);
+  assert.match(login, /api\.signIn\(\{/);
+  assert.match(login, /password: submittedPassword/);
+  assert.match(login, /secureTextEntry/);
+  assert.match(login, /setPassword\(''\)/);
+  assert.match(login, /sessionRuntime\.saveSession\(result\.data\)/);
+  assert.doesNotMatch(login, /authRuntime\.startLogin|system browser/i);
+});
+
+test('single-workspace discovery continues directly while multiple workspaces require a choice', () => {
+  const tenant = source('tenant.tsx');
+  assert.match(tenant, /tenants\.length === 1 && selectedTenantId/);
+  assert.match(tenant, /router\.replace\('\/login'\)/);
+  assert.match(tenant, /tenants\.map/);
 });
 
 test('entry, scope and recovery routes use the shared Stitch-native UI layer', () => {

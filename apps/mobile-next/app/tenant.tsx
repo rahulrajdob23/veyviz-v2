@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTenantDiscovery } from '../src/providers/TenantProvider';
@@ -20,6 +20,12 @@ export default function TenantScreen() {
   const [email, setEmail] = useState('');
   const loading = status === 'loading';
 
+  useEffect(() => {
+    if (status === 'ready' && tenants.length === 1 && selectedTenantId) {
+      router.replace('/login');
+    }
+  }, [router, selectedTenantId, status, tenants.length]);
+
   const continueToSignIn = () => {
     if (!selectedTenantId) return;
     router.replace('/login');
@@ -29,8 +35,8 @@ export default function TenantScreen() {
     <EntryScreen>
       <ScreenCard accent="primary">
         <ScreenHeading
-          copy="Enter your work email to find the organizations you are allowed to access."
-          title="Find your workspace"
+          copy="Enter your work email to continue to secure sign-in."
+          title="Sign in to Veyviz"
         />
         <TextField
           accessibilityLabel="Work email"
@@ -49,11 +55,7 @@ export default function TenantScreen() {
           textContentType="none"
           value={email}
         />
-        <ActionButton
-          label="Find my account"
-          loading={loading}
-          onPress={() => void discover(email)}
-        />
+        <ActionButton label="Continue" loading={loading} onPress={() => void discover(email)} />
       </ScreenCard>
 
       {tenants.length > 0 ? (
@@ -62,7 +64,9 @@ export default function TenantScreen() {
             <VeyvizText variant="label" tone="secondary" style={styles.uppercase}>
               Authorized workspaces
             </VeyvizText>
-            <VeyvizText tone="secondary">Select the workspace you want to open.</VeyvizText>
+            <VeyvizText tone="secondary">
+              This account can access more than one workspace.
+            </VeyvizText>
           </View>
           <View accessibilityLabel="Authorized workspaces" style={styles.workspaceList}>
             {tenants.map((tenant) => (
@@ -88,8 +92,8 @@ export default function TenantScreen() {
       <View style={styles.privacy}>
         <View style={styles.lockMark} />
         <VeyvizText tone="secondary" style={styles.privacyCopy}>
-          Your email is used only to locate authorized Veyviz workspaces. Authentication continues
-          in your system browser.
+          Your email is used only to locate the Veyviz account authority that can verify your
+          sign-in.
         </VeyvizText>
       </View>
     </EntryScreen>

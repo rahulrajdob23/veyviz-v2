@@ -20,6 +20,13 @@ import {
   locationLabel,
   relatedRecordingDestination,
 } from '../../src/features/alerts/alertPolicy';
+import {
+  AlertMediaMessage,
+  AlertSection,
+  AlertTopBar,
+  SeverityBadge,
+  alertPalette,
+} from '../../src/ui/alerts/AlertPresentationPrimitives';
 
 type DetailState =
   | { status: 'loading' }
@@ -113,18 +120,15 @@ export default function AlertDetailScreen() {
   const recording = relatedRecordingDestination(alert);
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.container}>
-      <View style={styles.nav}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
-          <Text style={styles.link}>Back</Text>
-        </Pressable>
-        <Text style={styles.navTitle}>Alert Detail</Text>
-      </View>
+      <AlertTopBar
+        onBack={() => router.back()}
+        subtitle={alert.location.cameraName}
+        title="Alert Detail"
+      />
       <View style={styles.headerCard}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>{alert.title}</Text>
-          <Text style={[styles.badge, severityStyle(alert.severity)]}>
-            {alert.severity.toUpperCase()}
-          </Text>
+          <SeverityBadge severity={alert.severity} />
         </View>
         <Text style={styles.status}>
           {humanize(alert.status)} / {formatAlertTime(alert.occurredAt)}
@@ -138,9 +142,7 @@ export default function AlertDetailScreen() {
           session={session.session}
         />
       ) : evidenceMessage ? (
-        <View style={styles.evidenceState}>
-          <Text style={styles.muted}>{evidenceMessage}</Text>
-        </View>
+        <AlertMediaMessage message={evidenceMessage} />
       ) : null}
       {(alert.evidence.hasStill || alert.evidence.hasClip) &&
       alert.evidence.state === 'available' ? (
@@ -152,16 +154,16 @@ export default function AlertDetailScreen() {
           <Text style={styles.primaryText}>View evidence</Text>
         </Pressable>
       ) : null}
-      <Section title="Location">
+      <AlertSection title="Location">
         <Row label="Camera" value={alert.location.cameraName} />
         {alert.location.siteName ? <Row label="Site" value={alert.location.siteName} /> : null}
         {alert.location.floorName ? <Row label="Floor" value={alert.location.floorName} /> : null}
         {alert.location.zoneName ? <Row label="Zone" value={alert.location.zoneName} /> : null}
-      </Section>
+      </AlertSection>
       {alert.description ? (
-        <Section title="Details">
+        <AlertSection title="Details">
           <Text style={styles.body}>{alert.description}</Text>
-        </Section>
+        </AlertSection>
       ) : null}
       <Pressable
         accessibilityRole="button"
@@ -218,14 +220,6 @@ function StateView(props: { loading?: boolean; message: string; onRetry?(): void
     </View>
   );
 }
-function Section(props: { title: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{props.title}</Text>
-      {props.children}
-    </View>
-  );
-}
 function Row(props: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -237,19 +231,10 @@ function Row(props: { label: string; value: string }) {
 function humanize(value: string) {
   return value.replace(/[_-]+/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
 }
-function severityStyle(severity: MobileAlertDetail['severity']) {
-  return severity === 'critical'
-    ? styles.critical
-    : severity === 'high'
-      ? styles.high
-      : severity === 'medium'
-        ? styles.medium
-        : styles.low;
-}
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: '#f8fafc', flex: 1 },
-  content: { gap: 13, padding: 16, paddingBottom: 32 },
+  container: { backgroundColor: alertPalette.background, flex: 1 },
+  content: { gap: 13, paddingBottom: 32 },
   centered: { alignItems: 'center', flex: 1, gap: 14, justifyContent: 'center', padding: 24 },
   nav: { alignItems: 'center', flexDirection: 'row', gap: 16 },
   navTitle: { color: '#0f172a', fontSize: 20, fontWeight: '800' },
@@ -262,8 +247,8 @@ const styles = StyleSheet.create({
     padding: 15,
   },
   titleRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 10 },
-  title: { color: '#0f172a', flex: 1, fontSize: 23, fontWeight: '800' },
-  status: { color: '#64748b', marginTop: 8 },
+  title: { color: alertPalette.text, flex: 1, fontSize: 23, fontWeight: '800' },
+  status: { color: alertPalette.muted, marginTop: 8 },
   badge: {
     borderRadius: 12,
     fontSize: 10,
@@ -285,8 +270,8 @@ const styles = StyleSheet.create({
     padding: 18,
   },
   section: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: alertPalette.surface,
+    borderColor: alertPalette.border,
     borderRadius: 12,
     borderWidth: 1,
     gap: 9,
@@ -296,7 +281,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   label: { color: '#64748b' },
   value: { color: '#0f172a', flex: 1, fontWeight: '600', marginLeft: 18, textAlign: 'right' },
-  body: { color: '#334155', lineHeight: 21 },
+  body: { color: alertPalette.text, lineHeight: 21 },
   timelineDot: { backgroundColor: '#2563eb', borderRadius: 5, height: 10, width: 10 },
   primary: { alignItems: 'center', backgroundColor: '#2563eb', borderRadius: 10, padding: 13 },
   primaryText: { color: '#fff', fontWeight: '800' },

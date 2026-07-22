@@ -1,5 +1,5 @@
-import { LnprListScreen } from '../../src/features/lnpr/LnprListScreen';
+import { LnprListExperience } from '../../src/ui/lnpr/LnprListExperience';
 
 export default function LnprScreen() {
-  return <LnprListScreen />;
+  return <LnprListExperience />;
 }
