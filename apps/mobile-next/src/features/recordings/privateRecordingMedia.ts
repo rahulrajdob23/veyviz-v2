@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import type { AuthSession } from '@veyviz/mobile-runtime';
+import { mobileBuildConfig } from '../../config/mobileBuildConfig';
 import { privateMediaCacheKey, privateMediaUrl } from './recordingPresentation';
 
 const PRIVATE_RECORDING_CACHE = 'veyviz-private-recordings/';
@@ -10,9 +11,7 @@ export async function downloadPrivateRecordingMedia(input: {
   path: string;
   session: AuthSession;
 }) {
-  const configuredBase =
-    process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || process.env.EXPO_PUBLIC_API_URL?.trim();
-  if (!configuredBase || !FileSystem.cacheDirectory) {
+  if (!FileSystem.cacheDirectory) {
     throw new Error('Private recording media is unavailable on this device.');
   }
   const tenantId = input.session.tenantId?.trim();
@@ -27,7 +26,7 @@ export async function downloadPrivateRecordingMedia(input: {
   const destination = `${directory}${privateMediaCacheKey(cacheIdentity, input.kind)}`;
   await FileSystem.deleteAsync(destination, { idempotent: true });
   const result = await FileSystem.downloadAsync(
-    privateMediaUrl(configuredBase, input.path),
+    privateMediaUrl(mobileBuildConfig.apiBaseUrl, input.path),
     destination,
     {
       headers: {

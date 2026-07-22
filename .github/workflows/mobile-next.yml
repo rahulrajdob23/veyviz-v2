@@ -66,9 +66,7 @@ jobs:
       - uses: android-actions/setup-android@v3
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Assemble Android compile candidate (not customer signing)
-        run: |
-          pnpm --dir apps/mobile-next exec expo prebuild --platform android --clean --no-install
-          bash apps/mobile-next/android/gradlew --no-daemon :app:assembleDebug
+        run: pnpm --filter @veyviz/mobile-next run build:android:candidate -- --profile=preview --variant=debug
       - run: pnpm --filter @veyviz/mobile-experience run test
       - run: pnpm --filter @veyviz/mobile-experience run build
       - run: pnpm --filter @veyviz/api-gateway run test

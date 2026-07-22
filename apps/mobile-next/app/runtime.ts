@@ -7,15 +7,9 @@ import {
   createExpoSecureSessionStorage,
   createMobileVeyvizApi,
 } from '@veyviz/mobile-runtime';
+import { mobileBuildConfig } from '@/src/config/mobileBuildConfig';
 
-const apiBaseUrl =
-  process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || process.env.EXPO_PUBLIC_API_URL?.trim();
-
-if (!apiBaseUrl) {
-  throw new Error('EXPO_PUBLIC_API_BASE_URL must be configured for the mobile application.');
-}
-
-export const api = createMobileVeyvizApi({ baseUrl: apiBaseUrl });
+export const api = createMobileVeyvizApi({ baseUrl: mobileBuildConfig.apiBaseUrl });
 export const secureStorage = createExpoSecureSessionStorage();
 export const sessionRuntime = new NativeMobileSessionRuntime({ api, secureStorage });
 export const authorizationClient = createExpoPkceAuthorizationClient();

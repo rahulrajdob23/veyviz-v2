@@ -16,6 +16,11 @@ const easConfig = await readJson(resolve(appRoot, 'eas.json'));
 const bundledModules = await readJson(requireFromApp.resolve('expo/bundledNativeModules.json'));
 const metroSource = await readFile(resolve(appRoot, 'metro.config.cjs'), 'utf8');
 const npmrcSource = await readFile(resolve(repoRoot, '.npmrc'), 'utf8');
+const dynamicConfigSource = await readFile(resolve(appRoot, 'app.config.js'), 'utf8');
+const androidBuildSource = await readFile(
+  resolve(repoRoot, 'tools/mobile-next/build-android-candidate.mjs'),
+  'utf8',
+);
 const androidSecuritySource = await readFile(
   resolve(appRoot, 'plugins/withAndroidSecurity.js'),
   'utf8',
@@ -154,6 +159,26 @@ if (
   )
 ) {
   failures.push('EAS configuration must not embed credentials or fabricated signing material.');
+}
+for (const contract of [
+  /EXPO_PUBLIC_API_BASE_URL/u,
+  /VEYVIZ_MOBILE_BUILD_COMMIT_SHA/u,
+  /VEYVIZ_MOBILE_BUILD_PROFILE/u,
+  /absolute HTTPS origin/u,
+]) {
+  if (!contract.test(dynamicConfigSource)) {
+    failures.push(`Dynamic Expo config is missing the release input contract ${contract}.`);
+  }
+}
+for (const contract of [
+  /resolveBuildEnvironment/u,
+  /VEYVIZ_MOBILE_BUILD_COMMIT_SHA/u,
+  /expo['",\s]+prebuild/u,
+  /assemble\$\{variant/u,
+]) {
+  if (!contract.test(androidBuildSource)) {
+    failures.push(`Android candidate builder is missing ${contract}.`);
+  }
 }
 
 const rootGuardIndex = metroSource.search(

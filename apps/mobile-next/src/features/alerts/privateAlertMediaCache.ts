@@ -1,4 +1,5 @@
 import type { AuthSession } from '@veyviz/mobile-runtime';
+import { mobileBuildConfig } from '../../config/mobileBuildConfig';
 type MobileApiResult<T> =
   | { ok: true; data: T; meta: Record<string, unknown> }
   | {
@@ -176,8 +177,7 @@ export class PrivateAlertMediaCache {
 }
 
 export const privateAlertMediaCache = new PrivateAlertMediaCache({
-  apiBaseUrl:
-    process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || process.env.EXPO_PUBLIC_API_URL?.trim() || '',
+  apiBaseUrl: mobileBuildConfig.apiBaseUrl,
   fileSystemLoader: async () =>
     (await import('expo-file-system/legacy')) as unknown as FileSystemPort,
 });
