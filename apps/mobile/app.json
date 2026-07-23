@@ -35,7 +35,7 @@
     "android": {
       "package": "ai.veyviz.mobile.v1",
       "icon": "./assets/branding/app-icon.png",
-      "versionCode": 64,
+      "versionCode": 65,
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",
         "backgroundColor": "#F5F7FA"
