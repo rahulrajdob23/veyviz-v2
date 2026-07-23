@@ -101,6 +101,14 @@ test('dashboard and operational counts describe complete active scope', async ()
   assert.match(dashboard, /incidentCounts\.label\.toUpperCase\(\)/);
   assert.match(dashboard, /props\.incidentCount/);
   assert.match(dashboard, /<DashboardRtcView/);
+  assert.match(
+    dashboard,
+    /<View style=\{styles\.feedMedia\}[\s\S]*?<\/View>\s*<View style=\{styles\.feedLabel\}/,
+  );
+  const feedLabelStyle = dashboard.match(/feedLabel: \{[\s\S]*?\n  \},/)?.[0] ?? '';
+  assert.ok(feedLabelStyle);
+  assert.doesNotMatch(feedLabelStyle, /position: 'absolute'/);
+  assert.match(feedLabelStyle, /borderTopWidth: 1/);
   assert.match(dashboard, /onStartFeedPreview/);
   assert.match(dashboard, /const startPreviewRef = useRef\(onStartPreview\)/);
   assert.match(dashboard, /const stopPreviewRef = useRef\(onStopPreview\)/);

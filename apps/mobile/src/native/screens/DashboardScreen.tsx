@@ -213,27 +213,32 @@ function DashboardFeedCard({
       onPress={() => onPress?.(feed)}
       style={[styles.feed, compact && styles.feedCompact]}
     >
-      {streamUrl && DashboardRtcView ? (
-        <DashboardRtcView
-          mirror={false}
-          objectFit="cover"
-          streamURL={streamUrl}
-          style={styles.feedImage}
-          zOrder={1}
-        />
-      ) : feed.thumbnailUri ? (
-        <Image
-          source={{ uri: feed.thumbnailUri }}
-          accessibilityLabel={`${feed.cameraLabel} live view`}
-          style={styles.feedImage}
-        />
-      ) : (
-        <View accessibilityLabel={`${feed.cameraLabel} live camera`} style={styles.feedPlaceholder}>
-          <MaterialIcon name={playback.icon} size={40} tone={playback.tone} />
-          <Text style={styles.feedHint}>{playback.label}</Text>
-        </View>
-      )}
-      <View style={styles.feedLabel}>
+      <View style={styles.feedMedia} testID={`dashboard.feed.media.${feed.id}`}>
+        {streamUrl && DashboardRtcView ? (
+          <DashboardRtcView
+            mirror={false}
+            objectFit="cover"
+            streamURL={streamUrl}
+            style={styles.feedImage}
+            zOrder={1}
+          />
+        ) : feed.thumbnailUri ? (
+          <Image
+            source={{ uri: feed.thumbnailUri }}
+            accessibilityLabel={`${feed.cameraLabel} live view`}
+            style={styles.feedImage}
+          />
+        ) : (
+          <View
+            accessibilityLabel={`${feed.cameraLabel} live camera`}
+            style={styles.feedPlaceholder}
+          >
+            <MaterialIcon name={playback.icon} size={40} tone={playback.tone} />
+            <Text style={styles.feedHint}>{playback.label}</Text>
+          </View>
+        )}
+      </View>
+      <View style={styles.feedLabel} testID={`dashboard.feed.info.${feed.id}`}>
         <View style={[styles.feedStatusDot, !feed.online && styles.feedStatusOffline]} />
         <Text style={styles.feedLabelText} numberOfLines={1}>
           {feed.cameraLabel}
@@ -730,12 +735,13 @@ const styles = StyleSheet.create({
   feedRow: { flexDirection: 'row', gap: 10 },
   feed: {
     flex: 1,
-    aspectRatio: 1.7,
     backgroundColor: colors.surfaceContainer,
     borderRadius: radii.lg,
+    minWidth: 0,
     overflow: 'hidden',
   },
   feedCompact: { flex: 0, width: '100%' },
+  feedMedia: { aspectRatio: 16 / 9, overflow: 'hidden', width: '100%' },
   feedImage: { width: '100%', height: '100%' },
   feedPlaceholder: {
     alignItems: 'center',
@@ -751,16 +757,14 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   feedLabel: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
     alignItems: 'center',
-    backgroundColor: colors.scrim,
+    borderTopColor: colors.borderMuted,
+    borderTopWidth: 1,
     flexDirection: 'row',
     gap: 6,
-    maxWidth: '85%',
+    minHeight: dimensions.minimumTouchTarget,
     paddingHorizontal: 8,
-    paddingVertical: 5,
+    paddingVertical: 8,
   },
   feedLabelText: {
     color: colors.textPrimary,
