@@ -109,6 +109,7 @@ export class NativeMediaCoordinator {
 
   async startLive(
     target: string | MobileLiveCameraTarget,
+    surfaceId?: string,
   ): Promise<MobileApiResult<NativeMediaActionState>> {
     const cameraId = typeof target === 'string' ? target.trim() : target.cameraId.trim();
     if (!safeId(cameraId)) return validationError('Select an authorized camera first.');
@@ -119,6 +120,7 @@ export class NativeMediaCoordinator {
       cameraId,
       resourceId: exact?.resourceId.trim(),
       agentId: exact?.agentId.trim(),
+      surfaceId,
       quality: 'sd',
     });
     return result.ok ? action('connected', 'Live SD session connected.') : result;

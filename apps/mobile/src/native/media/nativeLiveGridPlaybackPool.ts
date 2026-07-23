@@ -172,7 +172,7 @@ export class NativeLiveGridPlaybackPool {
       }
       return error('Sign in is required before starting a live preview.');
     }
-    const descriptor = await this.descriptor(slot.camera, session);
+    const descriptor = await this.descriptor(slot.camera, session, generation);
     if (!this.current(key, slot, generation)) return error('The live preview was superseded.');
     if (!descriptor.ok) {
       this.emit(slot, descriptor.error.retryable ? 'offline' : 'unavailable', classify(descriptor));
@@ -289,7 +289,7 @@ export class NativeLiveGridPlaybackPool {
     if (this.active.get(key) === slot) this.emit(slot, 'unavailable', 'recovery_exhausted');
     return last;
   }
-  private descriptor(camera: GridCameraIdentity, session: AuthSession) {
+  private descriptor(camera: GridCameraIdentity, session: AuthSession, generation: number) {
     return this.options.api.requestStreamToken(
       session,
       {
@@ -297,7 +297,10 @@ export class NativeLiveGridPlaybackPool {
         agentId: camera.agentId ?? '',
         cameraId: camera.cameraId.trim(),
       },
-      { quality: 'sd' },
+      {
+        quality: 'sd',
+        surfaceId: `mobile-grid:${camera.cameraId.trim()}:${generation}`,
+      },
     );
   }
   private runtime(input: RuntimeInput) {

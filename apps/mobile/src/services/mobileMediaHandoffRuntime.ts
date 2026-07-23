@@ -1,4 +1,4 @@
-﻿import type { MobileApiResult } from './mobileApiClient';
+import type { MobileApiResult } from './mobileApiClient';
 import type {
   NativeMediaResourceType,
   NativeMediaSelectionRuntime,
@@ -88,6 +88,7 @@ export type LivePlaybackInput = {
   cameraId: string;
   resourceId?: string;
   agentId?: string;
+  surfaceId?: string;
   quality?: 'auto' | 'sd' | 'hd';
   ttlSeconds?: number;
 };
@@ -249,10 +250,12 @@ export class NativeMobileMediaHandoffRuntime {
         : cameraId;
     let descriptor = await this.api.requestStreamToken(session.data, exactTarget, {
       quality: 'sd',
+      surfaceId: input.surfaceId,
     });
     if (!descriptor.ok && descriptor.error.retryable) {
       descriptor = await this.api.requestStreamToken(session.data, exactTarget, {
         quality: 'sd',
+        surfaceId: input.surfaceId,
       });
     }
     if (!descriptor.ok) return descriptor;

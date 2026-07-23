@@ -38,6 +38,7 @@ const MobileWhepSessionSchema = z
     cameraId: z.string().trim().min(1).max(255),
     agentId: z.string().trim().min(1).max(160).optional(),
     resourceId: z.string().trim().min(1).max(255).optional(),
+    surfaceId: z.string().trim().min(1).max(160).optional(),
     quality: z.enum(['auto', 'sd']).optional(),
   })
   .strict();
@@ -122,7 +123,12 @@ export class MobileLiveController {
         tenantId,
         req.user,
         requestIp(req),
-        { cameraId: input.cameraId, agentId: input.agentId, resourceId: input.resourceId },
+        {
+          cameraId: input.cameraId,
+          agentId: input.agentId,
+          resourceId: input.resourceId,
+          surfaceId: input.surfaceId,
+        },
       ),
       req,
     );

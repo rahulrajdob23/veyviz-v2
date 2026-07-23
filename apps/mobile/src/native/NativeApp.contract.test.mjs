@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
@@ -213,7 +213,10 @@ test('native coordinator delegates detail media controls to secure native runtim
 
   assert.match(source, /void startFullscreenLive\(detailRoute\.id\)/);
   assert.match(source, /const target = requireLiveCameraTarget\(dataState, identity\)/);
-  assert.match(source, /const result = await media\.startLive\(target\)/);
+  assert.match(
+    source,
+    /const result = await media\.startLive\(\s*target,\s*`mobile-fullscreen:\$\{surface\.cameraId\}:\$\{requestId\}`/,
+  );
   assert.match(source, /media\.prepareRecordingPlayback\(detailRoute\.id\)/);
   assert.match(source, /function openExportFlow\(\)/);
   assert.match(source, /media\.exportOrDownloadRecording\(current\.recordingId\)/);
@@ -449,9 +452,8 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes('const target = requireLiveCameraTarget(dataState, identity)'));
   assert.match(
     source,
-    /setActiveLiveSurface\(\{ \.\.\.surface, sessionState: 'connecting' \}\);[\s\S]*await stopAllLiveGrid\(\);[\s\S]*const result = await media\.startLive\(target\)/,
+    /setActiveLiveSurface\(\{ \.\.\.surface, sessionState: 'connecting' \}\);[\s\S]*const result = await media\.startLive\([\s\S]*mobile-fullscreen:[\s\S]*await stopAllLiveGrid\(\)/,
   );
-  assert.ok(source.includes('const result = await media.startLive(target)'));
   assert.ok(source.includes('void startFullscreenLive(cameraId)'));
   assert.ok(source.includes('onCameraPress={(camera) => input.onStartLive(camera.id)}'));
   assert.ok(source.includes('setRecordingCameraResourceId(surface.resourceId)'));
@@ -465,7 +467,9 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes('setActiveLiveSurface(null)'));
   assert.ok(source.includes('activeLiveSurface ? ('));
   assert.ok(
-    source.includes('livePreviewEnabled: appIsActive && !activeLiveSurface && !remoteStreamUrl'),
+    source.includes(
+      "livePreviewEnabled: appIsActive && activeLiveSurface?.sessionState !== 'live'",
+    ),
   );
   assert.match(
     source,

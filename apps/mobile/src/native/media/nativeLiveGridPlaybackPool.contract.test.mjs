@@ -16,11 +16,13 @@ const descriptor = (n, id = camera.cameraId) => ({
 function harness({ maxSessions = 6, callbackDuringFactory = false } = {}) {
   const events = [],
     descriptors = [],
+    descriptorRequests = [],
     runtimes = [];
   let sessionLoads = 0;
   const pool = new NativeLiveGridPlaybackPool({
     api: {
-      requestStreamToken: async (_session, identity) => {
+      requestStreamToken: async (_session, identity, input) => {
+        descriptorRequests.push(input);
         descriptors.push(descriptor(descriptors.length + 1, identity.cameraId));
         return ok(descriptors.at(-1));
       },
@@ -63,6 +65,7 @@ function harness({ maxSessions = 6, callbackDuringFactory = false } = {}) {
     pool,
     events,
     descriptors,
+    descriptorRequests,
     runtimes,
     get sessionLoads() {
       return sessionLoads;
@@ -82,6 +85,7 @@ test('same-camera callers join one starting and playing slot', async () => {
 
   assert.equal(h.sessionLoads, 1);
   assert.equal(h.descriptors.length, 1);
+  assert.match(h.descriptorRequests[0].surfaceId, /^mobile-grid:camera-1:\d+$/);
   assert.equal(h.runtimes.length, 1);
   assert.equal(h.runtimes[0].starts.length, 1);
   assert.ok(firstUrls.some(Boolean));

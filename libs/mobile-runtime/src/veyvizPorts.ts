@@ -177,6 +177,7 @@ export type MobileLiveCameraTarget = {
 export type MobileStreamTokenInput = {
   quality?: 'auto' | 'sd' | 'hd';
   ttlSeconds?: number;
+  surfaceId?: string;
 };
 
 export type MobileWhepSessionDescriptor = {
@@ -661,6 +662,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           body: {
             ...identity,
             ...(input.quality ? { quality: input.quality } : {}),
+            ...(input.surfaceId ? { surfaceId: requireIdentifier(input.surfaceId) } : {}),
           },
           retry: false,
         },

@@ -44,6 +44,7 @@ type MobileLiveTargetRequest = {
   cameraId: string;
   agentId?: string;
   resourceId?: string;
+  surfaceId?: string;
 };
 
 type WhepTarget = {
@@ -97,13 +98,7 @@ export class MobileLiveService {
       const cameraId = camera.cameraId?.trim();
       const agentId = camera.agentId?.trim();
       const cameraName = camera.name?.trim();
-      if (
-        !resourceId ||
-        !cameraId ||
-        !agentId ||
-        !cameraName
-      )
-        return [];
+      if (!resourceId || !cameraId || !agentId || !cameraName) return [];
       const status = camera.status?.trim().toLowerCase();
       const sourceStatus =
         status === 'online'
@@ -184,7 +179,11 @@ export class MobileLiveService {
               agentId: target.agentId,
               cameraId: target.cameraId,
               ttlSec: 90,
-              surfaceId: `mobile:${target.cameraId}`,
+              surfaceId:
+                typeof requestedTarget === 'string'
+                  ? `mobile:${target.cameraId}`
+                  : requestedTarget.surfaceId?.trim() ||
+                    `mobile:${target.cameraId}`,
               tabId: 'native',
               reason: 'native_h264_compatibility',
             },
@@ -508,12 +507,6 @@ export class MobileLiveService {
 function nativePlaybackVariant(camera: LiveCameraRow): 'sd' | 'sd_h264' {
   const codec = camera.streamCapabilities?.sd?.codec?.trim().toLowerCase();
   return codec === 'h265' || codec === 'hevc' ? 'sd_h264' : 'sd';
-}
-
-function finiteNonNegative(value: unknown) {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-    ? value
-    : 0;
 }
 
 async function readBoundedResponseBody(response: Response, limit: number) {

@@ -2885,17 +2885,13 @@ export function NativeApp() {
     setActiveLiveSurface({ ...surface, sessionState: 'connecting' });
     setBusy(true);
     try {
-      // Grid and fullscreen compatibility requests currently share a server-side
-      // idempotency identity for the same user and camera. Release every grid
-      // owner before requesting the fullscreen descriptor so delayed grid
-      // teardown cannot delete the lease backing the new fullscreen session.
-      await stopAllLiveGrid();
-      if (
-        requestId !== liveSurfaceRequestRef.current ||
-        !sameSessionScope(activeSessionRef.current, currentSession)
-      )
-        return;
-      const result = await media.startLive(target);
+      // Each native playback owner has a distinct compatibility lease. Keep the
+      // grid owner alive until fullscreen renders its first frame so H265
+      // cameras do not cold-start the H264 transcoder during the handoff.
+      const result = await media.startLive(
+        target,
+        `mobile-fullscreen:${surface.cameraId}:${requestId}`,
+      );
       if (
         requestId !== liveSurfaceRequestRef.current ||
         !sameSessionScope(activeSessionRef.current, currentSession)
@@ -2911,6 +2907,7 @@ export function NativeApp() {
       setActiveLiveSurface((current) =>
         current?.resourceId === surface.resourceId ? { ...current, sessionState: 'live' } : current,
       );
+      await stopAllLiveGrid();
       setNotice(result.data.message);
     } catch {
       if (
@@ -4315,7 +4312,7 @@ export function NativeApp() {
     onRequestLivePreviewTicket: requestLivePreviewTicket,
     onStartLiveGridPreview: startLiveGridPreview,
     onStopLiveGridPreview: stopLiveGridPreview,
-    livePreviewEnabled: appIsActive && !activeLiveSurface && !remoteStreamUrl,
+    livePreviewEnabled: appIsActive && activeLiveSurface?.sessionState !== 'live',
     liveGridPlaybackEvents,
     livePreviewMode,
     liveGridRemoteStreams,

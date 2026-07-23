@@ -167,14 +167,16 @@ export class NativeLiveGridPlaybackPool {
       }
       return error('Sign in is required before starting a live preview.');
     }
-    const descriptor = await this.descriptor(slot.camera, session);
+    const descriptor = await this.descriptor(slot.camera, session, generation);
     if (!this.current(key, slot, generation)) return error('The live preview was superseded.');
     if (!descriptor.ok) {
       this.emit(slot, descriptor.error.retryable ? 'offline' : 'unavailable', classify(descriptor));
       return descriptor;
     }
     const cameraId = slot.camera.cameraId.trim();
+    // Factory callbacks can run synchronously before the assignment completes.
     let runtime!: NativeMobileWhepSessionRuntime;
+    // eslint-disable-next-line prefer-const
     runtime = this.runtime({
       onRemoteStreamUrl: (url) => {
         slot.remoteStreamUrl = url;
@@ -281,7 +283,7 @@ export class NativeLiveGridPlaybackPool {
     this.trace('recovery_failed', slot, 'recovery_exhausted');
     return last;
   }
-  private async descriptor(camera: GridCameraIdentity, session: AuthSession) {
+  private async descriptor(camera: GridCameraIdentity, session: AuthSession, generation: number) {
     const slot = Array.from(this.active.values()).find((candidate) => candidate.camera === camera);
     if (slot) this.trace('stream_descriptor_requested', slot);
     const result = await this.options.api.requestStreamToken(
@@ -291,7 +293,10 @@ export class NativeLiveGridPlaybackPool {
         agentId: camera.agentId ?? '',
         cameraId: camera.cameraId.trim(),
       },
-      { quality: 'sd' },
+      {
+        quality: 'sd',
+        surfaceId: `mobile-grid:${camera.cameraId.trim()}:${generation}`,
+      },
     );
     if (slot && result.ok) this.trace('stream_descriptor_received', slot);
     return result;
@@ -330,8 +335,7 @@ export class NativeLiveGridPlaybackPool {
     key: string,
     slot: Slot,
   ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
-    let task!: Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
-    task = (async () => {
+    const task = (async () => {
       const initial = await this.connect(key, slot);
       if (slot.recovering) return slot.recovering;
       if (initial.ok || this.active.get(key) !== slot) return initial;

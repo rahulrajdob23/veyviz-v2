@@ -841,7 +841,7 @@ test('requests an SD-only WHEP descriptor through the mobile gateway', async () 
   const result = await api.requestStreamToken(
     session,
     { resourceId: 'resource-1', agentId: 'agent-1', cameraId: 'camera-1' },
-    { quality: 'sd' },
+    { quality: 'sd', surfaceId: 'mobile-fullscreen:camera-1:7' },
   );
   const hd = await api.requestStreamToken(session, 'camera-1', { quality: 'hd' });
 
@@ -863,6 +863,7 @@ test('requests an SD-only WHEP descriptor through the mobile gateway', async () 
         agentId: 'agent-1',
         cameraId: 'camera-1',
         quality: 'sd',
+        surfaceId: 'mobile-fullscreen:camera-1:7',
       },
     },
   ]);

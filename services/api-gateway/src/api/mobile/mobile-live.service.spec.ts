@@ -292,15 +292,19 @@ describe('MobileLiveService', () => {
       },
     ]);
 
-    const result = await service.issueWhepSession(
-      'kgf',
-      user,
-      '203.0.113.10',
-      'camera-1',
-    );
+    const result = await service.issueWhepSession('kgf', user, '203.0.113.10', {
+      resourceId: 'camera-1',
+      agentId: 'agent-1',
+      cameraId: 'camera-1',
+      surfaceId: 'mobile-fullscreen:camera-1:7',
+    });
 
     expect(sdH264Leases.createLease).toHaveBeenCalledWith(
-      expect.objectContaining({ agentId: 'agent-1', cameraId: 'camera-1' }),
+      expect.objectContaining({
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        surfaceId: 'mobile-fullscreen:camera-1:7',
+      }),
       'kgf',
       user,
       '203.0.113.10',
