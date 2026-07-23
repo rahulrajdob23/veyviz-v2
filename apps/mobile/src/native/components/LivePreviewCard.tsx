@@ -56,7 +56,6 @@ declare const require: (specifier: string) => {
   }>;
 };
 
-let livePreviewOwnerSequence = 0;
 const NativeRtcView = resolveNativeRtcView();
 
 export function LivePreviewCard(props: LivePreviewCardProps) {
@@ -68,7 +67,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
   cameraRef.current = props.camera;
   const [streamUrl, setStreamUrl] = useState<string>();
   const renderedStreamUrl = props.externalStreamUrl || streamUrl;
-  const ownerIdRef = useRef(`live-card-${++livePreviewOwnerSequence}`);
+  const ownerIdRef = useRef(`live-card:${props.camera.id}`);
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
   const [streamState, setStreamState] = useState<{
@@ -350,6 +349,16 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
           <View accessibilityLabel="Open camera fullscreen" style={styles.fullscreenGlyph}>
             <MaterialIcon name="fullscreen" size={18} tone="white" />
           </View>
+        </View>
+        <View style={styles.footer}>
+          <VeyvizText
+            color="textPrimary"
+            numberOfLines={3}
+            style={styles.cameraLabel}
+            variant="monoLabelSm"
+          >
+            {props.camera.label}
+          </VeyvizText>
           <View style={styles.status}>
             <View
               style={[
@@ -367,16 +376,6 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
               {statusLabel}
             </VeyvizText>
           </View>
-        </View>
-        <View style={styles.footer}>
-          <VeyvizText
-            color="white"
-            numberOfLines={3}
-            style={styles.cameraLabel}
-            variant="monoLabelSm"
-          >
-            {props.camera.label}
-          </VeyvizText>
         </View>
       </Pressable>
       {offline || (unavailable && !missingTransportIdentity && streamState.retryable !== false) ? (
@@ -445,15 +444,16 @@ const styles = StyleSheet.create({
   },
   emptyMessage: { maxWidth: '88%', textAlign: 'center' },
   footer: {
-    backgroundColor: colors.scrim,
-    bottom: 0,
-    left: 0,
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainer,
+    borderTopColor: colors.borderMuted,
+    borderTopWidth: borders.hairline,
+    flexDirection: 'row',
+    gap: spacing.stackSm,
+    justifyContent: 'space-between',
     minHeight: dimensions.minimumTouchTarget,
     paddingHorizontal: spacing.stackSm,
-    paddingRight: dimensions.minimumTouchTarget,
     paddingVertical: spacing.stackSm,
-    position: 'absolute',
-    right: 0,
   },
   cameraLabel: { flex: 1, minWidth: 0 },
   fullscreenGlyph: {
@@ -468,18 +468,12 @@ const styles = StyleSheet.create({
   },
   status: {
     alignItems: 'center',
-    backgroundColor: colors.scrim,
-    borderRadius: radii.default,
     flexDirection: 'row',
     flexShrink: 1,
     gap: spacing.xs,
-    maxWidth: '72%',
+    justifyContent: 'flex-end',
+    maxWidth: '44%',
     minHeight: 24,
-    paddingHorizontal: spacing.stackSm,
-    paddingVertical: spacing.unit,
-    position: 'absolute',
-    right: spacing.stackSm,
-    top: spacing.stackSm,
   },
   statusDot: { borderRadius: 4, flexShrink: 0, height: 8, width: 8 },
   criticalDot: { backgroundColor: colors.critical },

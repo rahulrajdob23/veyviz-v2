@@ -141,6 +141,12 @@ export class NativeLiveGridPlaybackPool {
     const slot = this.active.get(key);
     if (slot) await this.remove(key, slot, reason);
   }
+  async stopByResourceId(cameraResourceId: string, reason: NativeLiveGridStopReason = 'offscreen') {
+    const entry = Array.from(this.active.entries()).find(
+      ([, slot]) => slot.camera.resourceId === cameraResourceId,
+    );
+    if (entry) await this.remove(entry[0], entry[1], reason);
+  }
   async stopAll(reason: NativeLiveGridStopReason = 'app_backgrounded') {
     const entries = Array.from(this.active.entries());
     this.active.clear();

@@ -2802,6 +2802,19 @@ export function NativeApp() {
   function navigateToOperationalTab(tab: Tab) {
     if (tab === 'Live') setError(null);
     if (tab !== activeTab) tabHistoryRef.current.push(activeTab);
+    const previewSurfaceHandoff =
+      (activeTab === 'Dashboard' && tab === 'Live') ||
+      (activeTab === 'Live' && tab === 'Dashboard');
+    if (previewSurfaceHandoff) {
+      const handoffOwner = `preview-surface-handoff:${activeTab}->${tab}`;
+      liveGridStopArbiter.handoff(handoffOwner, (cameraResourceId) =>
+        liveGridPool.stopByResourceId(cameraResourceId),
+      );
+      traceMobileLiveLifecycle('preview_surface_handoff_started', {
+        lifecycleSource: `tab_navigation:${activeTab}->${tab}`,
+        activeTab: tab,
+      });
+    }
     setActiveTab(tab);
   }
 

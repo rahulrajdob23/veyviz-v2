@@ -49,4 +49,34 @@ describe('NativeLiveGridStopArbiter', () => {
     expect(stop).not.toHaveBeenCalled();
     expect(arbiter.size()).toBe(0);
   });
+
+  it('claims the target surface before old-screen cleanup and preserves reclaimed cameras', () => {
+    const arbiter = new NativeLiveGridStopArbiter(750, 2_000);
+    const stop = jest.fn();
+    arbiter.claim('resource-1', 'dashboard-card:resource-1');
+
+    arbiter.handoff('preview-surface-handoff:Dashboard->Live', stop);
+    arbiter.schedule('resource-1', 'dashboard-card:resource-1', stop);
+    jest.advanceTimersByTime(1_500);
+    arbiter.claim('resource-1', 'live-card:resource-1');
+    jest.runAllTimers();
+
+    expect(stop).not.toHaveBeenCalled();
+    expect(arbiter.size()).toBe(0);
+  });
+
+  it('releases a handoff camera when the target surface does not reclaim it', () => {
+    const arbiter = new NativeLiveGridStopArbiter(750, 2_000);
+    const stop = jest.fn();
+    arbiter.claim('resource-1', 'live-card:resource-1');
+
+    arbiter.handoff('preview-surface-handoff:Live->Dashboard', stop);
+    jest.advanceTimersByTime(1_999);
+    expect(stop).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledWith('resource-1');
+    expect(arbiter.size()).toBe(0);
+  });
 });
