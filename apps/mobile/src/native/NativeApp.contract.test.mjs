@@ -447,6 +447,10 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes("return { resourceId: '', cameraId: '', agentId: '' }"));
   assert.ok(source.includes('async function startFullscreenLive(identity: string)'));
   assert.ok(source.includes('const target = requireLiveCameraTarget(dataState, identity)'));
+  assert.match(
+    source,
+    /setActiveLiveSurface\(\{ \.\.\.surface, sessionState: 'connecting' \}\);[\s\S]*await stopAllLiveGrid\(\);[\s\S]*const result = await media\.startLive\(target\)/,
+  );
   assert.ok(source.includes('const result = await media.startLive(target)'));
   assert.ok(source.includes('void startFullscreenLive(cameraId)'));
   assert.ok(source.includes('onCameraPress={(camera) => input.onStartLive(camera.id)}'));
@@ -459,7 +463,14 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes("setActiveLiveSurface({ ...surface, sessionState: 'connecting' })"));
   assert.ok(source.includes("? { ...current, sessionState: 'live' }"));
   assert.ok(source.includes('setActiveLiveSurface(null)'));
-  assert.ok(source.includes('remoteStreamUrl ? ('));
+  assert.ok(source.includes('activeLiveSurface ? ('));
+  assert.ok(
+    source.includes('livePreviewEnabled: appIsActive && !activeLiveSurface && !remoteStreamUrl'),
+  );
+  assert.match(
+    source,
+    /locationLabel: camera[\s\S]*stringField\(camera, 'siteName'\)[\s\S]*stringField\(camera, 'floorName'\)[\s\S]*stringField\(camera, 'zoneName'\)/,
+  );
 });
 
 test('customer camera detail hides diagnostics and uses exact camera intents', async () => {

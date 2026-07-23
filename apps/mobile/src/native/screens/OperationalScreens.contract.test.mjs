@@ -324,9 +324,12 @@ test('live grid, fullscreen, and diagnostics expose production UI contracts with
   assert.match(fullscreen, /sessionState\?: NativeLiveSessionState/);
   assert.match(fullscreen, /BackHandler\.addEventListener\('hardwareBackPress'/);
   assert.match(fullscreen, /onTeardown\?: \(\) => void/);
-  assert.match(fullscreen, /accessibilityLabel="Live playback position"/);
-  assert.match(fullscreen, /props\.onSnapshot \? <FullscreenControl/);
-  assert.match(fullscreen, /props\.onOpenHistory \? <FullscreenControl/);
+  assert.match(fullscreen, /<Modal[\s\S]*presentationStyle="fullScreen"/);
+  assert.match(fullscreen, /accessibilityLabel="Live stream status"/);
+  assert.doesNotMatch(fullscreen, /accessibilityLabel="Live playback position"/);
+  assert.doesNotMatch(fullscreen, /position: 'absolute'[\s\S]*liveStatus/);
+  assert.match(fullscreen, /props\.onSnapshot \? \([\s\S]*<FullscreenControl/);
+  assert.match(fullscreen, /props\.onOpenHistory \? \([\s\S]*<FullscreenControl/);
   assert.doesNotMatch(fullscreen, /Snapshot unavailable/);
   assert.doesNotMatch(fullscreen, /Audio unavailable/);
 

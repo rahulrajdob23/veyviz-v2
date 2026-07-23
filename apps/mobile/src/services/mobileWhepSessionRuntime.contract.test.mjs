@@ -643,7 +643,7 @@ test('native WHEP keeps a healthy stream while retrying one transient lease netw
     renew: async () => {
       renewAttempt += 1;
       if (renewAttempt === 1) throw new Error('transient network interruption');
-      return new Response(null, { status: 204 });
+      return Response.json({ leaseId: 'sdh_renewable', state: 'active' });
     },
   });
 
@@ -694,6 +694,31 @@ test('native WHEP fails closed without retrying a denied compatibility lease', a
   assert.equal(runtime.hasActiveSession(), false);
   assert.deepEqual(JSON.parse(JSON.stringify(events)), [
     { outcome: 'failed', attempt: 1, reason: 'http_403' },
+  ]);
+  assert.deepEqual(stopReasons, ['lease_renewal_failed']);
+});
+
+test('native WHEP rejects HTTP 200 when the compatibility lease is no longer active', async () => {
+  const events = [];
+  const stopReasons = [];
+  const { runtime, compatibleStream } = renewableRuntime({
+    events,
+    stopReasons,
+    renew: async () => Response.json({ leaseId: 'sdh_renewable', state: 'missing' }),
+  });
+
+  assert.equal(
+    (await runtime.startLiveSession({ session, cameraId: 'camera-1', stream: compatibleStream }))
+      .ok,
+    true,
+  );
+  clearTimeout(runtime.active.compatibilityRenewTimer);
+  runtime.active.compatibilityRenewTimer = undefined;
+  await runtime.renewCompatibilityLease(runtime.active);
+
+  assert.equal(runtime.hasActiveSession(), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(events)), [
+    { outcome: 'failed', attempt: 1, reason: 'invalid_state' },
   ]);
   assert.deepEqual(stopReasons, ['lease_renewal_failed']);
 });

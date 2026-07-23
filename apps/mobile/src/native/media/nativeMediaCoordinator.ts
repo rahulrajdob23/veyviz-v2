@@ -12,8 +12,16 @@ import {
   createExpoRecordingPlaybackRuntimeFromEnv,
   type PrivateRecordingVideoSource,
 } from '../../services/mobileRecordingPlaybackRuntime';
-import type { NativeMobileSessionRuntime, NativeSecureStorage } from '../../services/mobileSessionRuntime';
-import { createNativeWhepSessionRuntimeFromEnv, type MobileWhepStage, type MobileWhepStopReason } from '../../services/mobileWhepSessionRuntime';
+import type {
+  NativeMobileSessionRuntime,
+  NativeSecureStorage,
+} from '../../services/mobileSessionRuntime';
+import {
+  createNativeWhepSessionRuntimeFromEnv,
+  type MobileCompatibilityLeaseRenewalEvent,
+  type MobileWhepStage,
+  type MobileWhepStopReason,
+} from '../../services/mobileWhepSessionRuntime';
 import type { MobileLiveCameraTarget, VeyvizApiPorts } from '../../services/veyvizPorts';
 
 export type NativeMediaActionState = {
@@ -105,10 +113,8 @@ export class NativeMediaCoordinator {
     const cameraId = typeof target === 'string' ? target.trim() : target.cameraId.trim();
     if (!safeId(cameraId)) return validationError('Select an authorized camera first.');
     const exact = typeof target === 'string' ? undefined : target;
-    if (
-      exact &&
-      (!safeId(exact.resourceId) || !safeId(exact.agentId) || !safeId(exact.cameraId))
-    ) return validationError('The authorized camera transport identity is incomplete.');
+    if (exact && (!safeId(exact.resourceId) || !safeId(exact.agentId) || !safeId(exact.cameraId)))
+      return validationError('The authorized camera transport identity is incomplete.');
     const result = await this.media.prepareLivePlayback({
       cameraId,
       resourceId: exact?.resourceId.trim(),
@@ -142,7 +148,9 @@ export class NativeMediaCoordinator {
         this.pendingExportKeys.set(normalizedId, idempotencyKey);
       }
       if (!(await this.persistExportRecovery({ recordingId: normalizedId, idempotencyKey }))) {
-        return validationError('Secure export recovery could not be initialized. Retry before starting the export.');
+        return validationError(
+          'Secure export recovery could not be initialized. Retry before starting the export.',
+        );
       }
       const started = await this.media.startRecordingExport({
         recordingId: normalizedId,
@@ -156,8 +164,12 @@ export class NativeMediaCoordinator {
         return validationError('The recording export response was invalid.');
       }
       this.activeExport = { recordingId: normalizedId, exportId };
-      if (!(await this.persistExportRecovery({ recordingId: normalizedId, idempotencyKey, exportId }))) {
-        return validationError('The export started, but secure recovery could not be saved. Keep this screen open and retry status.');
+      if (
+        !(await this.persistExportRecovery({ recordingId: normalizedId, idempotencyKey, exportId }))
+      ) {
+        return validationError(
+          'The export started, but secure recovery could not be saved. Keep this screen open and retry status.',
+        );
       }
       this.pendingExportKeys.delete(normalizedId);
       return this.finishOrReportExport(started.data);
@@ -187,9 +199,7 @@ export class NativeMediaCoordinator {
       }
     }
 
-    return validationError(
-      'Complete the authorized recording export before sharing this footage.',
-    );
+    return validationError('Complete the authorized recording export before sharing this footage.');
   }
 
   handleAppStateChange(state: 'active' | 'background' | 'inactive') {
@@ -224,8 +234,13 @@ export class NativeMediaCoordinator {
   }) {
     if (!this.recovery) return true;
     const scope = await this.exportScope();
-    if (!scope || !safeId(input.recordingId) || !safeRecoveryKey(input.idempotencyKey) ||
-        (input.exportId !== undefined && !safeId(input.exportId))) return false;
+    if (
+      !scope ||
+      !safeId(input.recordingId) ||
+      !safeRecoveryKey(input.idempotencyKey) ||
+      (input.exportId !== undefined && !safeId(input.exportId))
+    )
+      return false;
     try {
       await this.recovery.storage.setItemAsync(
         EXPORT_RECOVERY_KEY,
@@ -321,6 +336,7 @@ export function createNativeMediaCoordinator(input: {
   onRecordingPlaybackSource(source: PrivateRecordingVideoSource | undefined): void;
   onLiveStage?(stage: MobileWhepStage): void;
   onLiveStopReason?(reason: MobileWhepStopReason): void;
+  onLiveCompatibilityLeaseRenewal?(event: MobileCompatibilityLeaseRenewalEvent): void;
   secureStorage: NativeSecureStorage;
 }) {
   const selections = new NativeMediaSelectionRuntime({ nonceFactory: nativeNonce });
@@ -331,6 +347,7 @@ export function createNativeMediaCoordinator(input: {
     }),
     onStage: input.onLiveStage,
     onStopReason: input.onLiveStopReason,
+    onCompatibilityLeaseRenewal: input.onLiveCompatibilityLeaseRenewal,
   });
   const media = new NativeMobileMediaHandoffRuntime({
     api: input.api,
@@ -342,7 +359,10 @@ export function createNativeMediaCoordinator(input: {
     ),
     exportDownloadRuntime: exportDownloads,
   });
-  return new NativeMediaCoordinator(media, selections, { sessions: input.sessions, storage: input.secureStorage });
+  return new NativeMediaCoordinator(media, selections, {
+    sessions: input.sessions,
+    storage: input.secureStorage,
+  });
 }
 
 function nativeNonce() {

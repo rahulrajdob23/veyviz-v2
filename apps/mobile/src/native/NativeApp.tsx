@@ -680,6 +680,17 @@ export function NativeApp() {
             : current,
         );
       },
+      onLiveCompatibilityLeaseRenewal: (event) => {
+        const current = activeLiveSurfaceRef.current;
+        traceMobileLiveLifecycle('fullscreen_compatibility_lease', {
+          lifecycleSource: 'fullscreen_whep',
+          canonicalCameraResourceId: current?.resourceId,
+          shortCameraId: current?.cameraId,
+          playbackCurrent: current?.sessionState,
+          reason: event.reason ?? event.outcome,
+          retryCount: event.attempt,
+        });
+      },
       onLiveStopReason: (reason) => {
         const current = activeLiveSurfaceRef.current;
         if (!current || !appIsActiveRef.current) return;
@@ -2874,6 +2885,16 @@ export function NativeApp() {
     setActiveLiveSurface({ ...surface, sessionState: 'connecting' });
     setBusy(true);
     try {
+      // Grid and fullscreen compatibility requests currently share a server-side
+      // idempotency identity for the same user and camera. Release every grid
+      // owner before requesting the fullscreen descriptor so delayed grid
+      // teardown cannot delete the lease backing the new fullscreen session.
+      await stopAllLiveGrid();
+      if (
+        requestId !== liveSurfaceRequestRef.current ||
+        !sameSessionScope(activeSessionRef.current, currentSession)
+      )
+        return;
       const result = await media.startLive(target);
       if (
         requestId !== liveSurfaceRequestRef.current ||
@@ -3982,7 +4003,7 @@ export function NativeApp() {
           previewState={evidencePreviewState}
           previewUri={evidencePreviewUri}
         />
-        {remoteStreamUrl ? (
+        {activeLiveSurface ? (
           <NativeLiveVideoSurface
             cameraLabel={activeLiveSurface?.cameraLabel}
             locationLabel={activeLiveSurface?.locationLabel}
@@ -4095,7 +4116,7 @@ export function NativeApp() {
             },
           })
         )}
-        {remoteStreamUrl ? (
+        {activeLiveSurface ? (
           <NativeLiveVideoSurface
             cameraLabel={activeLiveSurface?.cameraLabel}
             locationLabel={activeLiveSurface?.locationLabel}
@@ -4294,7 +4315,7 @@ export function NativeApp() {
     onRequestLivePreviewTicket: requestLivePreviewTicket,
     onStartLiveGridPreview: startLiveGridPreview,
     onStopLiveGridPreview: stopLiveGridPreview,
-    livePreviewEnabled: appIsActive && !remoteStreamUrl,
+    livePreviewEnabled: appIsActive && !activeLiveSurface && !remoteStreamUrl,
     liveGridPlaybackEvents,
     livePreviewMode,
     liveGridRemoteStreams,
@@ -4550,7 +4571,7 @@ export function NativeApp() {
           visible={filterSheetOpen}
         />
       ) : null}
-      {remoteStreamUrl ? (
+      {activeLiveSurface ? (
         <NativeLiveVideoSurface
           cameraLabel={activeLiveSurface?.cameraLabel}
           locationLabel={activeLiveSurface?.locationLabel}
@@ -5079,9 +5100,9 @@ function liveSurfaceIdentity(
     cameraLabel: camera?.name || camera?.id || identity,
     locationLabel: camera
       ? [
-          stringField(camera, 'siteId'),
-          stringField(camera, 'floorId'),
-          stringField(camera, 'zoneId'),
+          stringField(camera, 'siteName'),
+          stringField(camera, 'floorName'),
+          stringField(camera, 'zoneName'),
         ]
           .filter(Boolean)
           .join(' / ') || 'Selected site'

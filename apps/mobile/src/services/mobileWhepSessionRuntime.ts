@@ -60,7 +60,7 @@ export type MobileWhepStopReason =
 export type MobileCompatibilityLeaseRenewalEvent = Readonly<{
   outcome: 'renewed' | 'retrying' | 'failed';
   attempt: number;
-  reason?: 'network_error' | `http_${number}`;
+  reason?: 'network_error' | 'invalid_state' | `http_${number}`;
 }>;
 
 export type NativeMobileWhepSessionRuntimeOptions = {
@@ -501,6 +501,16 @@ export class NativeMobileWhepSessionRuntime {
         );
         return;
       }
+      const payload = await response.json().catch(() => undefined);
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        (payload as { state?: unknown }).state !== 'active' ||
+        (payload as { leaseId?: unknown }).leaseId !== active.compatibilityLeaseId
+      ) {
+        await this.handleCompatibilityRenewalFailure(active, 'invalid_state', false);
+        return;
+      }
       const attempt = active.compatibilityRenewFailures + 1;
       active.compatibilityRenewFailures = 0;
       this.options.onCompatibilityLeaseRenewal?.({ outcome: 'renewed', attempt });
@@ -512,7 +522,7 @@ export class NativeMobileWhepSessionRuntime {
 
   private async handleCompatibilityRenewalFailure(
     active: ActiveSession,
-    reason: 'network_error' | `http_${number}`,
+    reason: 'network_error' | 'invalid_state' | `http_${number}`,
     retryable: boolean,
   ) {
     if (this.active !== active) return;
