@@ -346,9 +346,6 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
               ) : null}
             </View>
           )}
-          <View accessibilityLabel="Open camera fullscreen" style={styles.fullscreenGlyph}>
-            <MaterialIcon name="fullscreen" size={18} tone="white" />
-          </View>
         </View>
         <View style={styles.footer}>
           <VeyvizText
@@ -375,6 +372,9 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
             <VeyvizText color={statusTone} numberOfLines={1} variant="micro" weight="700">
               {statusLabel}
             </VeyvizText>
+          </View>
+          <View accessibilityLabel="Open camera fullscreen" style={styles.fullscreenGlyph}>
+            <MaterialIcon name="fullscreen" size={18} tone="primary" />
           </View>
         </View>
       </Pressable>
@@ -458,13 +458,10 @@ const styles = StyleSheet.create({
   cameraLabel: { flex: 1, minWidth: 0 },
   fullscreenGlyph: {
     alignItems: 'center',
-    bottom: spacing.stackSm,
+    flexShrink: 0,
     height: 32,
     justifyContent: 'center',
-    position: 'absolute',
-    right: spacing.stackSm,
     width: 32,
-    zIndex: 2,
   },
   status: {
     alignItems: 'center',

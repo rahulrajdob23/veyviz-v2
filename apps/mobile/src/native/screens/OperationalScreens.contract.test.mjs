@@ -320,6 +320,12 @@ test('live grid, fullscreen, and diagnostics expose production UI contracts with
   assert.match(card, /streamState\.status === 'unavailable' \|\| !props\.onStartStreamPreview/);
   assert.doesNotMatch(card, /SECURE PREVIEW CONNECTING/);
 
+  const mediaEnd = card.indexOf('<View style={styles.footer}>');
+  const footerEnd = card.indexOf('</Pressable>', mediaEnd);
+  assert.ok(mediaEnd > card.indexOf('<View style={styles.mediaFrame}>'));
+  assert.doesNotMatch(card.slice(0, mediaEnd), /styles\.fullscreenGlyph/);
+  assert.match(card.slice(mediaEnd, footerEnd), /styles\.fullscreenGlyph/);
+
   assert.match(fullscreen, /cameraLabel\?: string/);
   assert.match(fullscreen, /sessionState\?: NativeLiveSessionState/);
   assert.match(fullscreen, /BackHandler\.addEventListener\('hardwareBackPress'/);
