@@ -885,10 +885,6 @@ export function NativeApp() {
         surfaceActive: false,
       });
     } else if (!wasActive && liveGridSurfaceActive) {
-      if (!liveGridRestartRequiredRef.current) {
-        liveGridVisibilityFrozenRef.current = false;
-        return;
-      }
       liveGridRestartRequiredRef.current = false;
 
       const generation = ++liveGridLifecycleGenerationRef.current;

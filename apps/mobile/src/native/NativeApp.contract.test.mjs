@@ -782,7 +782,11 @@ test('Live surface recovery awaits shutdown and directly restarts current visibl
   );
   assert.match(
     source,
-    /else if \(!wasActive && liveGridSurfaceActive\) \{\s*if \(!liveGridRestartRequiredRef\.current\) \{\s*liveGridVisibilityFrozenRef\.current = false;\s*return;\s*\}\s*liveGridRestartRequiredRef\.current = false;[\s\S]*void liveGridShutdownRef\.current\.then/,
+    /else if \(!wasActive && liveGridSurfaceActive\) \{\s*liveGridRestartRequiredRef\.current = false;[\s\S]*void liveGridShutdownRef\.current\.then/,
+  );
+  assert.doesNotMatch(
+    source,
+    /if \(!liveGridRestartRequiredRef\.current\) \{\s*liveGridVisibilityFrozenRef\.current = false;\s*return;/,
   );
   assert.equal(
     Array.from(source.matchAll(/liveGridRestartRequiredRef\.current = true/g)).length,
