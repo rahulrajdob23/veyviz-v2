@@ -875,13 +875,8 @@ export function NativeApp() {
     });
     if (wasActive && !liveGridSurfaceActive) {
       const generation = ++liveGridLifecycleGenerationRef.current;
-      if (appIsActiveRef.current) {
-        liveGridRestartRequiredRef.current = false;
-        visibleLiveGridCamerasRef.current = [];
-        liveGridVisibilityFrozenRef.current = false;
-      } else {
-        liveGridRestartRequiredRef.current = true;
-      }
+      liveGridRestartRequiredRef.current = true;
+      liveGridVisibilityFrozenRef.current = true;
       liveGridShutdownRef.current = stopAllLiveGrid().then(() => void 0);
       traceMobileLiveLifecycle('lifecycle_epoch_started', {
         lifecycleSource: 'surface_shutdown',

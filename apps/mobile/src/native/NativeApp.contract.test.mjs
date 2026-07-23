@@ -451,7 +451,10 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes('void startFullscreenLive(cameraId)'));
   assert.ok(source.includes('onCameraPress={(camera) => input.onStartLive(camera.id)}'));
   assert.ok(source.includes('setRecordingCameraResourceId(surface.resourceId)'));
-  assert.doesNotMatch(source, /setRecordingSearch\(surface\.cameraLabel \|\| surface\.resourceId\)/);
+  assert.doesNotMatch(
+    source,
+    /setRecordingSearch\(surface\.cameraLabel \|\| surface\.resourceId\)/,
+  );
   assert.ok(source.includes('void openEvidenceLive(alert.cameraId as string)'));
   assert.ok(source.includes("setActiveLiveSurface({ ...surface, sessionState: 'connecting' })"));
   assert.ok(source.includes("? { ...current, sessionState: 'live' }"));
@@ -754,7 +757,7 @@ test('dashboard cannot report optimal health while a required owner is incomplet
   assert.match(source, /ownerReportsDegraded \|\| needsAttention > 0/);
 });
 
-test('Live foreground recovery awaits shutdown and directly restarts current visible cameras once', async () => {
+test('Live surface recovery awaits shutdown and directly restarts current visible cameras once', async () => {
   const [source, liveScreenSource, livePreviewCardSource] = await Promise.all([
     readFile(sourceUrl, 'utf8'),
     readFile(liveScreenUrl, 'utf8'),
@@ -775,7 +778,7 @@ test('Live foreground recovery awaits shutdown and directly restarts current vis
   assert.match(source, /\}, \[liveGridPool, liveGridStopArbiter\]\);/);
   assert.match(
     source,
-    /if \(appIsActiveRef\.current\) \{[\s\S]*liveGridRestartRequiredRef\.current = false;[\s\S]*visibleLiveGridCamerasRef\.current = \[\];[\s\S]*\} else \{\s*liveGridRestartRequiredRef\.current = true;/,
+    /if \(wasActive && !liveGridSurfaceActive\) \{[\s\S]*liveGridRestartRequiredRef\.current = true;[\s\S]*liveGridVisibilityFrozenRef\.current = true;[\s\S]*liveGridShutdownRef\.current = stopAllLiveGrid/,
   );
   assert.match(
     source,
@@ -809,7 +812,7 @@ test('Live foreground recovery awaits shutdown and directly restarts current vis
     source,
     /const retainedVisibleCameras = visibleLiveGridCamerasRef\.current;[\s\S]*for \(const camera of retainedVisibleCameras\)[\s\S]*startLiveGridPreview\([\s\S]*liveGridVisibilityFrozenRef\.current = false;/,
   );
-  assert.match(
+  assert.doesNotMatch(
     source,
     /if \(appIsActiveRef\.current\) \{[\s\S]*visibleLiveGridCamerasRef\.current = \[\];[\s\S]*liveGridVisibilityFrozenRef\.current = false;/,
   );
