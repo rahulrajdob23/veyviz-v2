@@ -449,6 +449,12 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes('function requireLiveCameraTarget('));
   assert.ok(source.includes("return { resourceId: '', cameraId: '', agentId: '' }"));
   assert.ok(source.includes('async function startFullscreenLive(identity: string)'));
+  assert.ok(source.includes('const currentSession = activeSessionRef.current'));
+  assert.match(
+    source,
+    /startFullscreenLiveRef\.current = startFullscreenLive;[\s\S]*const restart = startFullscreenLiveRef\.current;[\s\S]*void restart\(current\.resourceId\)/,
+  );
+  assert.doesNotMatch(source, /void startFullscreenLive\(current\.resourceId\)/);
   assert.ok(source.includes('const target = requireLiveCameraTarget(dataState, identity)'));
   assert.match(
     source,

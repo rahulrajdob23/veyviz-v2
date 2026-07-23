@@ -555,6 +555,7 @@ export function NativeApp() {
   const appIsActiveRef = useRef(appIsActive);
   appIsActiveRef.current = appIsActive;
   const liveRecoveryAttemptsRef = useRef(0);
+  const startFullscreenLiveRef = useRef<((identity: string) => Promise<void>) | null>(null);
   const pausedLiveSurfaceRef = useRef<ActiveLiveSurface | null>(null);
   const liveGridPoolRef = useRef<NativeLiveGridPlaybackPool | null>(null);
   const [liveGridPlaybackEvents, setLiveGridPlaybackEvents] = useState<
@@ -661,6 +662,7 @@ export function NativeApp() {
     closeDetail();
     void inspectResource(target.resourceType, target.resourceId, returnUtility ?? undefined);
   }, [pendingNavigationTarget, session?.accessToken]);
+  startFullscreenLiveRef.current = startFullscreenLive;
   if (!mediaRef.current) {
     mediaRef.current = createNativeMediaCoordinator({
       api: dependencies.api,
@@ -711,11 +713,13 @@ export function NativeApp() {
         });
         setTimeout(
           () => {
+            const restart = startFullscreenLiveRef.current;
             if (
+              restart &&
               appIsActiveRef.current &&
               activeLiveSurfaceRef.current?.resourceId === current.resourceId
             )
-              void startFullscreenLive(current.resourceId);
+              void restart(current.resourceId);
           },
           Math.min(3000, 500 * liveRecoveryAttemptsRef.current),
         );
@@ -2875,7 +2879,7 @@ export function NativeApp() {
   }
 
   async function startFullscreenLive(identity: string) {
-    const currentSession = session;
+    const currentSession = activeSessionRef.current;
     if (!currentSession) return;
     const target = requireLiveCameraTarget(dataState, identity);
     const surface = liveSurfaceIdentity(dataState, identity, target);
