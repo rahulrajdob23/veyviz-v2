@@ -39,8 +39,29 @@ export type WhepSessionState = {
   transport: 'whep';
 };
 
-export type MobileWhepStage = 'requesting_ice' | 'creating_peer' | 'creating_offer' | 'negotiating' | 'attaching_track' | 'waiting_first_frame' | 'playing' | 'stopped';
-export type MobileWhepStopReason = 'peer_disconnected' | 'peer_failed' | 'lease_renewal_failed' | 'stream_token_expired' | 'first_frame_timeout' | 'network_unavailable' | 'camera_source_unavailable' | 'permission_denied';
+export type MobileWhepStage =
+  | 'requesting_ice'
+  | 'creating_peer'
+  | 'creating_offer'
+  | 'negotiating'
+  | 'attaching_track'
+  | 'waiting_first_frame'
+  | 'playing'
+  | 'stopped';
+export type MobileWhepStopReason =
+  | 'peer_disconnected'
+  | 'peer_failed'
+  | 'lease_renewal_failed'
+  | 'stream_token_expired'
+  | 'first_frame_timeout'
+  | 'network_unavailable'
+  | 'camera_source_unavailable'
+  | 'permission_denied';
+export type MobileCompatibilityLeaseRenewalEvent = Readonly<{
+  outcome: 'renewed' | 'retrying' | 'failed';
+  attempt: number;
+  reason?: 'network_error' | `http_${number}`;
+}>;
 
 export type NativeMobileWhepSessionRuntimeOptions = {
   baseUrl: string;
@@ -50,8 +71,11 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   videoPlayback?: NativeVideoPlaybackAdapter;
   startupTimeoutMs?: number;
   cleanupTimeoutMs?: number;
+  compatibilityRenewMaxRetries?: number;
+  compatibilityRenewRetryBaseMs?: number;
   onStage?: (stage: MobileWhepStage) => void;
   onStopReason?: (reason: MobileWhepStopReason) => void;
+  onCompatibilityLeaseRenewal?: (event: MobileCompatibilityLeaseRenewalEvent) => void;
 };
 
 export type StartLiveWhepSessionInput = {
@@ -91,6 +115,7 @@ type ActiveSession = {
   compatibilityLeaseId?: string;
   compatibilityRenewAfterMs?: number;
   compatibilityRenewTimer?: ReturnType<typeof setTimeout>;
+  compatibilityRenewFailures: number;
 };
 
 export class NativeMobileWhepSessionRuntime {
@@ -165,10 +190,7 @@ export class NativeMobileWhepSessionRuntime {
     let stage = 'network credentials';
     this.options.onStage?.('requesting_ice');
     try {
-      const iceServers = await this.fetchIceServers(
-        input.session.accessToken,
-        controller.signal,
-      );
+      const iceServers = await this.fetchIceServers(input.session.accessToken, controller.signal);
       ensureCurrent();
       if (!iceServers.ok) throw new Error('network credentials unavailable');
 
@@ -272,6 +294,7 @@ export class NativeMobileWhepSessionRuntime {
         connectionFailureUnsubscribe,
         compatibilityLeaseId: descriptor.data.compatibilityLease?.leaseId,
         compatibilityRenewAfterMs: descriptor.data.compatibilityLease?.renewAfterMs,
+        compatibilityRenewFailures: 0,
       };
       this.scheduleCompatibilityRenewal(this.active);
       this.options.onStage?.('playing');
@@ -446,10 +469,13 @@ export class NativeMobileWhepSessionRuntime {
     };
   }
 
-  private scheduleCompatibilityRenewal(active: ActiveSession) {
+  private scheduleCompatibilityRenewal(active: ActiveSession, retryAfterMs?: number) {
     if (!active.compatibilityLeaseId || !active.compatibilityRenewAfterMs) return;
-    const delayMs = Math.max(5_000, Math.min(active.compatibilityRenewAfterMs, 60_000));
+    if (active.compatibilityRenewTimer) clearTimeout(active.compatibilityRenewTimer);
+    const delayMs =
+      retryAfterMs ?? Math.max(5_000, Math.min(active.compatibilityRenewAfterMs, 60_000));
     active.compatibilityRenewTimer = setTimeout(() => {
+      active.compatibilityRenewTimer = undefined;
       void this.renewCompatibilityLease(active);
     }, delayMs);
   }
@@ -468,15 +494,42 @@ export class NativeMobileWhepSessionRuntime {
         },
       );
       if (!response.ok) {
-        this.options.onStopReason?.('lease_renewal_failed');
-        await this.stopLiveSession();
+        await this.handleCompatibilityRenewalFailure(
+          active,
+          `http_${response.status}`,
+          isRetryableRenewalStatus(response.status),
+        );
         return;
       }
+      const attempt = active.compatibilityRenewFailures + 1;
+      active.compatibilityRenewFailures = 0;
+      this.options.onCompatibilityLeaseRenewal?.({ outcome: 'renewed', attempt });
       this.scheduleCompatibilityRenewal(active);
     } catch {
-      this.options.onStopReason?.('lease_renewal_failed');
-      await this.stopLiveSession();
+      await this.handleCompatibilityRenewalFailure(active, 'network_error', true);
     }
+  }
+
+  private async handleCompatibilityRenewalFailure(
+    active: ActiveSession,
+    reason: 'network_error' | `http_${number}`,
+    retryable: boolean,
+  ) {
+    if (this.active !== active) return;
+    const attempt = ++active.compatibilityRenewFailures;
+    const maximumRetries = Math.max(0, Math.min(3, this.options.compatibilityRenewMaxRetries ?? 2));
+    if (retryable && attempt <= maximumRetries) {
+      this.options.onCompatibilityLeaseRenewal?.({ outcome: 'retrying', attempt, reason });
+      const baseMs = Math.max(
+        250,
+        Math.min(2_000, this.options.compatibilityRenewRetryBaseMs ?? 750),
+      );
+      this.scheduleCompatibilityRenewal(active, Math.min(5_000, baseMs * attempt));
+      return;
+    }
+    this.options.onCompatibilityLeaseRenewal?.({ outcome: 'failed', attempt, reason });
+    this.options.onStopReason?.('lease_renewal_failed');
+    await this.stopLiveSession();
   }
 
   private async releaseCompatibilityLease(
@@ -612,6 +665,10 @@ function safeDiagnosticMessage(value: unknown) {
     .replace(/https?:\/\/\S+/gi, '[url]')
     .replace(/[A-Za-z0-9_-]{24,}/g, '[redacted]')
     .slice(0, 160);
+}
+
+function isRetryableRenewalStatus(status: number) {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
 }
 
 export function createNativeWhepSessionRuntimeFromEnv(

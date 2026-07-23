@@ -3,6 +3,7 @@ import { createReactNativeWebRtcVideoAdapter } from '../../services/mobileReactN
 import type { NativeMobileSessionRuntime } from '../../services/mobileSessionRuntime';
 import {
   createNativeWhepSessionRuntimeFromEnv,
+  type MobileCompatibilityLeaseRenewalEvent,
   type MobileWhepSessionDescriptor,
   type MobileWhepStage,
   type MobileWhepStopReason,
@@ -52,6 +53,7 @@ type RuntimeInput = {
   onRemoteStreamUrl: (url: string | undefined) => void;
   onStage: (stage: MobileWhepStage) => void;
   onStopReason: (reason: MobileWhepStopReason) => void;
+  onCompatibilityLeaseRenewal: (event: MobileCompatibilityLeaseRenewalEvent) => void;
 };
 type Slot = {
   generation: number;
@@ -196,6 +198,19 @@ export class NativeLiveGridPlaybackPool {
         if (this.current(key, slot, generation) && slot.runtime === runtime)
           void this.recover(key, slot, reason);
       },
+      onCompatibilityLeaseRenewal: (event) => {
+        if (!this.current(key, slot, generation) || slot.runtime !== runtime) return;
+        traceMobileLiveLifecycle(`compatibility_lease_${event.outcome}`, {
+          poolGeneration: slot.generation,
+          sessionAttemptId: `grid-${slot.generation}-${slot.attempt}`,
+          canonicalCameraResourceId: slot.camera.resourceId,
+          shortCameraId: slot.camera.cameraId,
+          agentId: slot.camera.agentId,
+          playbackCurrent: slot.state,
+          reason: event.reason,
+          retryCount: event.attempt,
+        });
+      },
     });
     slot.runtime = runtime;
     if (!valid(descriptor.data, cameraId)) {
@@ -294,6 +309,7 @@ export class NativeLiveGridPlaybackPool {
         }),
         onStage: input.onStage,
         onStopReason: input.onStopReason,
+        onCompatibilityLeaseRenewal: input.onCompatibilityLeaseRenewal,
       })
     );
   }

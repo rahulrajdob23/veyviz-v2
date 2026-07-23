@@ -230,13 +230,12 @@ test('native WHEP tears down an active session when the peer disconnects', async
     },
   });
 
-  assert.equal((await runtime.startLiveSession({ session, cameraId: 'camera-1', stream })).ok, true);
+  assert.equal(
+    (await runtime.startLiveSession({ session, cameraId: 'camera-1', stream })).ok,
+    true,
+  );
   failureListener?.('disconnected');
-  for (
-    let attempt = 0;
-    attempt < 20 && calls.at(-1)?.init.method !== 'DELETE';
-    attempt += 1
-  ) {
+  for (let attempt = 0; attempt < 20 && calls.at(-1)?.init.method !== 'DELETE'; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
   assert.equal(runtime.hasActiveSession(), false);
@@ -492,7 +491,6 @@ test('native WHEP releases an unused H264 lease without creating a peer', async 
   assert.deepEqual(JSON.parse(calls[0].init.body), { reason: 'route_changed' });
 });
 
-
 test('native WHEP closes local media before bounded remote cleanup completes', async () => {
   const events = [];
   let remoteListener;
@@ -518,11 +516,15 @@ test('native WHEP closes local media before bounded remote cleanup completes', a
       detachRemoteStream: async () => events.push('detach'),
     },
     fetchImpl: async (_url, init) => {
-      if (init.method === 'GET') return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      if (init.method === 'GET')
+        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
       if (init.method === 'POST') {
         return new Response('v=0\r\n', {
           status: 201,
-          headers: { location: '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd/whep/session-hang' },
+          headers: {
+            location:
+              '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd/whep/session-hang',
+          },
         });
       }
       events.push('remote-delete-start');
@@ -530,7 +532,10 @@ test('native WHEP closes local media before bounded remote cleanup completes', a
     },
   });
 
-  assert.equal((await runtime.startLiveSession({ session, cameraId: 'camera-1', stream })).ok, true);
+  assert.equal(
+    (await runtime.startLiveSession({ session, cameraId: 'camera-1', stream })).ok,
+    true,
+  );
   const startedAt = Date.now();
   assert.equal((await runtime.stopLiveSession()).ok, true);
   assert.ok(Date.now() - startedAt < 250);
@@ -555,14 +560,140 @@ test('native WHEP releases compatibility demand when ICE or WebRTC startup fails
     createPeerConnection: () => null,
     fetchImpl: async (url, init) => {
       calls.push({ url: String(url), init });
-      if (init.method === 'GET') return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      if (init.method === 'GET')
+        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
       return new Response('', { status: 204 });
     },
   });
 
-  const result = await runtime.startLiveSession({ session, cameraId: 'camera-1', stream: compatibleStream });
+  const result = await runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: compatibleStream,
+  });
   assert.equal(result.ok, false);
   assert.equal(calls.at(-1).init.method, 'DELETE');
   assert.ok(calls.at(-1).url.endsWith('/compatibility-leases/sdh_early_failure'));
   assert.equal(runtime.hasActiveSession(), false);
+});
+
+function renewableRuntime({ renew, events, stopReasons }) {
+  let remoteListener;
+  const compatibleStream = {
+    ...stream,
+    variant: 'sd_h264',
+    whepEndpoint: '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep',
+    compatibilityLease: {
+      leaseId: 'sdh_renewable',
+      expiresAt: new Date(Date.now() + 90_000).toISOString(),
+      renewAfterMs: 45_000,
+    },
+  };
+  const peer = {
+    createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    setLocalDescription: async () => {},
+    getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    waitForIceGatheringComplete: async () => {},
+    setRemoteDescription: async () => remoteListener?.({ id: 'renewable-stream' }),
+    subscribeToRemoteStream: (listener) => {
+      remoteListener = listener;
+      return () => {};
+    },
+    waitForRenderableMedia: async () => {},
+    close: async () => {},
+  };
+  const runtime = new module.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://app.veyviz.com',
+    compatibilityRenewMaxRetries: 2,
+    compatibilityRenewRetryBaseMs: 250,
+    createPeerConnection: () => peer,
+    videoPlayback: {
+      attachRemoteStream: async () => {},
+      detachRemoteStream: async () => {},
+    },
+    onCompatibilityLeaseRenewal: (event) => events.push(event),
+    onStopReason: (reason) => stopReasons.push(reason),
+    fetchImpl: async (_url, init) => {
+      if (init.method === 'GET') {
+        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      }
+      if (init.method === 'POST') {
+        return new Response('v=0\r\n', {
+          status: 201,
+          headers: {
+            location:
+              '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep/session-renew',
+          },
+        });
+      }
+      if (init.method === 'PATCH') return renew();
+      return new Response('', { status: 204 });
+    },
+  });
+  return { runtime, compatibleStream };
+}
+
+test('native WHEP keeps a healthy stream while retrying one transient lease network failure', async () => {
+  const events = [];
+  const stopReasons = [];
+  let renewAttempt = 0;
+  const { runtime, compatibleStream } = renewableRuntime({
+    events,
+    stopReasons,
+    renew: async () => {
+      renewAttempt += 1;
+      if (renewAttempt === 1) throw new Error('transient network interruption');
+      return new Response(null, { status: 204 });
+    },
+  });
+
+  assert.equal(
+    (await runtime.startLiveSession({ session, cameraId: 'camera-1', stream: compatibleStream }))
+      .ok,
+    true,
+  );
+  clearTimeout(runtime.active.compatibilityRenewTimer);
+  runtime.active.compatibilityRenewTimer = undefined;
+  await runtime.renewCompatibilityLease(runtime.active);
+
+  assert.equal(runtime.hasActiveSession(), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(events)), [
+    { outcome: 'retrying', attempt: 1, reason: 'network_error' },
+  ]);
+  assert.deepEqual(stopReasons, []);
+
+  clearTimeout(runtime.active.compatibilityRenewTimer);
+  runtime.active.compatibilityRenewTimer = undefined;
+  await runtime.renewCompatibilityLease(runtime.active);
+  assert.equal(runtime.hasActiveSession(), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(events.at(-1))), {
+    outcome: 'renewed',
+    attempt: 2,
+  });
+  await runtime.stopLiveSession();
+});
+
+test('native WHEP fails closed without retrying a denied compatibility lease', async () => {
+  const events = [];
+  const stopReasons = [];
+  const { runtime, compatibleStream } = renewableRuntime({
+    events,
+    stopReasons,
+    renew: async () => new Response('', { status: 403 }),
+  });
+
+  assert.equal(
+    (await runtime.startLiveSession({ session, cameraId: 'camera-1', stream: compatibleStream }))
+      .ok,
+    true,
+  );
+  clearTimeout(runtime.active.compatibilityRenewTimer);
+  runtime.active.compatibilityRenewTimer = undefined;
+  await runtime.renewCompatibilityLease(runtime.active);
+
+  assert.equal(runtime.hasActiveSession(), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(events)), [
+    { outcome: 'failed', attempt: 1, reason: 'http_403' },
+  ]);
+  assert.deepEqual(stopReasons, ['lease_renewal_failed']);
 });
