@@ -877,6 +877,7 @@ export function NativeApp() {
     (activeTab === 'Live' || activeTab === 'Dashboard') &&
     !utilityRoute &&
     !detailRoute &&
+    !activeLiveSurface &&
     appIsActive;
   const liveGridSurfaceActiveRef = useRef(false);
   useEffect(() => {
@@ -4312,7 +4313,7 @@ export function NativeApp() {
     onRequestLivePreviewTicket: requestLivePreviewTicket,
     onStartLiveGridPreview: startLiveGridPreview,
     onStopLiveGridPreview: stopLiveGridPreview,
-    livePreviewEnabled: appIsActive && activeLiveSurface?.sessionState !== 'live',
+    livePreviewEnabled: appIsActive && !activeLiveSurface,
     liveGridPlaybackEvents,
     livePreviewMode,
     liveGridRemoteStreams,

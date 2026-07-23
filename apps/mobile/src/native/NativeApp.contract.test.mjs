@@ -466,11 +466,7 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes("? { ...current, sessionState: 'live' }"));
   assert.ok(source.includes('setActiveLiveSurface(null)'));
   assert.ok(source.includes('activeLiveSurface ? ('));
-  assert.ok(
-    source.includes(
-      "livePreviewEnabled: appIsActive && activeLiveSurface?.sessionState !== 'live'",
-    ),
-  );
+  assert.ok(source.includes('livePreviewEnabled: appIsActive && !activeLiveSurface'));
   assert.match(
     source,
     /locationLabel: camera[\s\S]*stringField\(camera, 'siteName'\)[\s\S]*stringField\(camera, 'floorName'\)[\s\S]*stringField\(camera, 'zoneName'\)/,
@@ -780,7 +776,12 @@ test('Live surface recovery awaits shutdown and directly restarts current visibl
   ]);
   assert.match(
     source,
-    /stage === 'tabs' &&\s*\(activeTab === 'Live' \|\| activeTab === 'Dashboard'\) &&\s*!utilityRoute &&\s*!detailRoute &&\s*appIsActive/,
+    /stage === 'tabs' &&\s*\(activeTab === 'Live' \|\| activeTab === 'Dashboard'\) &&\s*!utilityRoute &&\s*!detailRoute &&\s*!activeLiveSurface &&\s*appIsActive/,
+  );
+  assert.match(source, /livePreviewEnabled: appIsActive && !activeLiveSurface/);
+  assert.doesNotMatch(
+    source,
+    /livePreviewEnabled: appIsActive && activeLiveSurface\?\.sessionState !== 'live'/,
   );
   assert.doesNotMatch(
     source,
