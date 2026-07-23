@@ -862,7 +862,11 @@ export function NativeApp() {
     [stopAllLiveGrid],
   );
   const liveGridSurfaceActive =
-    stage === 'tabs' && activeTab === 'Live' && !utilityRoute && !detailRoute && appIsActive;
+    stage === 'tabs' &&
+    (activeTab === 'Live' || activeTab === 'Dashboard') &&
+    !utilityRoute &&
+    !detailRoute &&
+    appIsActive;
   const liveGridSurfaceActiveRef = useRef(false);
   useEffect(() => {
     const wasActive = liveGridSurfaceActiveRef.current;

@@ -763,6 +763,14 @@ test('Live surface recovery awaits shutdown and directly restarts current visibl
     readFile(liveScreenUrl, 'utf8'),
     readFile(livePreviewCardUrl, 'utf8'),
   ]);
+  assert.match(
+    source,
+    /stage === 'tabs' &&\s*\(activeTab === 'Live' \|\| activeTab === 'Dashboard'\) &&\s*!utilityRoute &&\s*!detailRoute &&\s*appIsActive/,
+  );
+  assert.doesNotMatch(
+    source,
+    /stage === 'tabs' && activeTab === 'Live' && !utilityRoute && !detailRoute && appIsActive/,
+  );
   assert.match(source, /liveGridShutdownRef\.current = stopAllLiveGrid\(\)\.then/);
   assert.match(source, /void liveGridShutdownRef\.current\.then/);
   assert.match(source, /generation !== liveGridLifecycleGenerationRef\.current/);
