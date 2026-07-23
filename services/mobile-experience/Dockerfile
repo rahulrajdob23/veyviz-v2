@@ -29,6 +29,12 @@ RUN pnpm --filter @veyviz/mobile-experience deploy --prod /out \
   && /usr/local/bin/prune-node-runtime /out
 
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
+RUN apk add --no-cache \
+      'libcrypto3=3.5.7-r0' \
+      'libssl3=3.5.7-r0' \
+  && rm -rf /usr/local/lib/node_modules/npm \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx
+
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder --chown=10001:10001 /out ./

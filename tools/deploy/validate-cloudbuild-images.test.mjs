@@ -118,3 +118,14 @@ test('Cloud Build and Docker ignore generated proof workspaces', async () => {
     }
   }
 });
+
+test('Mobile Experience runtime pins fixed OpenSSL libraries and excludes npm tooling', async () => {
+  const dockerfile = await fs.readFile('services/mobile-experience/Dockerfile', 'utf8');
+
+  assert.match(dockerfile, /FROM node@sha256:[a-f0-9]{64} AS runner/u);
+  assert.match(dockerfile, /libcrypto3=3\.5\.7-r0/u);
+  assert.match(dockerfile, /libssl3=3\.5\.7-r0/u);
+  assert.match(dockerfile, /rm -rf \/usr\/local\/lib\/node_modules\/npm/u);
+  assert.match(dockerfile, /rm -f \/usr\/local\/bin\/npm \/usr\/local\/bin\/npx/u);
+  assert.doesNotMatch(dockerfile, /FROM node:(?:latest|\d|alpine)/u);
+});
