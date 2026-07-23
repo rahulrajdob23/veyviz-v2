@@ -179,6 +179,78 @@ test('native WHEP fails closed when track attachment has no renderable media evi
   assert.equal(closed, 1);
 });
 
+test('native WHEP preserves a dedicated first-frame window after slow compatibility negotiation', async () => {
+  let remoteListener;
+  let renderableTimeoutMs = 0;
+  const peer = {
+    createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    setLocalDescription: async () => {},
+    getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    waitForIceGatheringComplete: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    },
+    setRemoteDescription: async () => {
+      await remoteListener?.({ id: 'late-compatible-stream' });
+    },
+    subscribeToRemoteStream: (listener) => {
+      remoteListener = listener;
+      return () => {};
+    },
+    waitForRenderableMedia: async (timeoutMs) => {
+      renderableTimeoutMs = timeoutMs;
+    },
+    close: async () => {},
+  };
+  const runtime = new module.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://app.veyviz.com',
+    startupTimeoutMs: 2_000,
+    firstFrameTimeoutMs: 1_000,
+    createPeerConnection: () => peer,
+    videoPlayback: {
+      attachRemoteStream: async () => {},
+      detachRemoteStream: async () => {},
+    },
+    fetchImpl: async (_url, init) => {
+      if (init.method === 'GET') {
+        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      }
+      if (init.method === 'POST') {
+        return new Response('v=0\r\n', {
+          status: 201,
+          headers: {
+            location:
+              '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep/session-late-frame',
+          },
+        });
+      }
+      return new Response('', { status: 204 });
+    },
+  });
+
+  const result = await runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: {
+      ...stream,
+      variant: 'sd_h264',
+      whepEndpoint: '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep',
+      compatibilityLease: {
+        leaseId: 'sdh_late_frame',
+        expiresAt: new Date(Date.now() + 90_000).toISOString(),
+        renewAfterMs: 45_000,
+      },
+    },
+  });
+
+  assert.equal(result.ok, true);
+  assert.ok(
+    renderableTimeoutMs >= 900,
+    `expected a dedicated frame window, got ${renderableTimeoutMs}`,
+  );
+  assert.ok(renderableTimeoutMs <= 1_000);
+  await runtime.handleNavigationAway();
+});
+
 test('native WHEP tears down an active session when the peer disconnects', async () => {
   const calls = [];
   let remoteListener;

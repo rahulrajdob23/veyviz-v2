@@ -70,6 +70,7 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   createPeerConnection?: (iceServers?: MobileIceServer[]) => NativeWhepPeerAdapter | null;
   videoPlayback?: NativeVideoPlaybackAdapter;
   startupTimeoutMs?: number;
+  firstFrameTimeoutMs?: number;
   cleanupTimeoutMs?: number;
   compatibilityRenewMaxRetries?: number;
   compatibilityRenewRetryBaseMs?: number;
@@ -118,6 +119,10 @@ type ActiveSession = {
   compatibilityRenewFailures: number;
 };
 
+const DEFAULT_STARTUP_TIMEOUT_MS = 30_000;
+const MAX_STARTUP_TIMEOUT_MS = 45_000;
+const DEFAULT_FIRST_FRAME_TIMEOUT_MS = 15_000;
+
 export class NativeMobileWhepSessionRuntime {
   private readonly fetchImpl: typeof fetch;
   private readonly createPeerConnection: (
@@ -148,8 +153,14 @@ export class NativeMobileWhepSessionRuntime {
     const controller = new AbortController();
     const pending: PendingSession = { generation, controller };
     this.pending = pending;
-    const timeoutMs = Math.max(1_000, Math.min(this.options.startupTimeoutMs ?? 15_000, 15_000));
-    const startupDeadline = Date.now() + timeoutMs;
+    const timeoutMs = Math.max(
+      1_000,
+      Math.min(this.options.startupTimeoutMs ?? DEFAULT_STARTUP_TIMEOUT_MS, MAX_STARTUP_TIMEOUT_MS),
+    );
+    const firstFrameTimeoutMs = Math.max(
+      1_000,
+      Math.min(this.options.firstFrameTimeoutMs ?? DEFAULT_FIRST_FRAME_TIMEOUT_MS, timeoutMs),
+    );
     let rejectStartup: ((error: Error) => void) | undefined;
     const startupFailed = new Promise<never>((_resolve, reject) => {
       rejectStartup = reject;
@@ -158,10 +169,15 @@ export class NativeMobileWhepSessionRuntime {
     pending.cancel = (reason = 'mobile WHEP startup was cancelled') => {
       rejectStartup?.(new Error(reason));
     };
-    const timeout = setTimeout(() => {
-      controller.abort();
-      pending.cancel?.('mobile WHEP startup timed out');
-    }, timeoutMs);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const armTimeout = (delayMs: number, reason: string) => {
+      if (timeout) clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        controller.abort();
+        pending.cancel?.(reason);
+      }, delayMs);
+    };
+    armTimeout(timeoutMs, 'mobile WHEP negotiation timed out');
     const ensureCurrent = () => {
       if (
         controller.signal.aborted ||
@@ -175,7 +191,7 @@ export class NativeMobileWhepSessionRuntime {
     const endpoint = this.resolveEndpoint(descriptor.data.whepEndpoint);
     if (!endpoint) {
       if (this.pending === pending) this.pending = undefined;
-      clearTimeout(timeout);
+      if (timeout) clearTimeout(timeout);
       await this.releaseCompatibilityLease(
         input.session.accessToken,
         descriptor.data.compatibilityLease?.leaseId,
@@ -272,13 +288,11 @@ export class NativeMobileWhepSessionRuntime {
       ensureCurrent();
       stage = 'renderable video';
       this.options.onStage?.('waiting_first_frame');
+      armTimeout(firstFrameTimeoutMs, 'mobile WHEP first frame timed out');
       if (!peer.waitForRenderableMedia) {
         throw new Error('native WebRTC renderability evidence unavailable');
       }
-      await Promise.race([
-        peer.waitForRenderableMedia(Math.max(1, startupDeadline - Date.now())),
-        startupFailed,
-      ]);
+      await Promise.race([peer.waitForRenderableMedia(firstFrameTimeoutMs), startupFailed]);
       ensureCurrent();
 
       const sessionId = sessionEndpoint.split('/').filter(Boolean).at(-1) || 'whep';
@@ -332,7 +346,7 @@ export class NativeMobileWhepSessionRuntime {
               : 'Mobile live video could not be started.',
           );
     } finally {
-      clearTimeout(timeout);
+      if (timeout) clearTimeout(timeout);
     }
   }
   async patchLiveSession(
