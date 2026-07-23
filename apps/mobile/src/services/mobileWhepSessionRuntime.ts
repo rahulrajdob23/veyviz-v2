@@ -501,12 +501,11 @@ export class NativeMobileWhepSessionRuntime {
         );
         return;
       }
-      const payload = await response.json().catch(() => undefined);
+      const payload = compatibilityLeaseRenewalData(await response.json().catch(() => undefined));
       if (
         !payload ||
-        typeof payload !== 'object' ||
-        (payload as { state?: unknown }).state !== 'active' ||
-        (payload as { leaseId?: unknown }).leaseId !== active.compatibilityLeaseId
+        payload.state !== 'active' ||
+        payload.leaseId !== active.compatibilityLeaseId
       ) {
         await this.handleCompatibilityRenewalFailure(active, 'invalid_state', false);
         return;
@@ -679,6 +678,17 @@ function safeDiagnosticMessage(value: unknown) {
 
 function isRetryableRenewalStatus(status: number) {
   return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+function compatibilityLeaseRenewalData(value: unknown) {
+  const envelope = objectRecord(value);
+  return objectRecord(envelope?.data) ?? envelope;
+}
+
+function objectRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
 export function createNativeWhepSessionRuntimeFromEnv(

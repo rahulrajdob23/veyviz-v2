@@ -643,7 +643,10 @@ test('native WHEP keeps a healthy stream while retrying one transient lease netw
     renew: async () => {
       renewAttempt += 1;
       if (renewAttempt === 1) throw new Error('transient network interruption');
-      return Response.json({ leaseId: 'sdh_renewable', state: 'active' });
+      return Response.json({
+        data: { leaseId: 'sdh_renewable', state: 'active' },
+        meta: { generatedAt: '2026-07-23T19:00:00.000Z' },
+      });
     },
   });
 

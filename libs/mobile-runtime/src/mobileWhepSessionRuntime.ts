@@ -1,7 +1,6 @@
 import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
 import type {
   MobileIceServer,
-  NativeRemoteMediaStream,
   NativeVideoPlaybackAdapter,
   NativeWebRtcVideoAdapter,
   NativeWhepPeerAdapter,
@@ -495,6 +494,16 @@ export class NativeMobileWhepSessionRuntime {
         await this.stopLiveSession();
         return;
       }
+      const payload = compatibilityLeaseRenewalData(await response.json().catch(() => undefined));
+      if (
+        !payload ||
+        payload.state !== 'active' ||
+        payload.leaseId !== active.compatibilityLeaseId
+      ) {
+        this.options.onStopReason?.('lease_renewal_failed');
+        await this.stopLiveSession();
+        return;
+      }
       this.scheduleCompatibilityRenewal(active);
     } catch {
       this.options.onStopReason?.('lease_renewal_failed');
@@ -635,6 +644,17 @@ function safeDiagnosticMessage(value: unknown) {
     .replace(/https?:\/\/\S+/gi, '[url]')
     .replace(/[A-Za-z0-9_-]{24,}/g, '[redacted]')
     .slice(0, 160);
+}
+
+function compatibilityLeaseRenewalData(value: unknown) {
+  const envelope = objectRecord(value);
+  return objectRecord(envelope?.data) ?? envelope;
+}
+
+function objectRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
 export function createNativeWhepSessionRuntimeFromEnv(
