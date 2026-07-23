@@ -771,6 +771,19 @@ test('Live surface recovery awaits shutdown and directly restarts current visibl
     source,
     /stage === 'tabs' && activeTab === 'Live' && !utilityRoute && !detailRoute && appIsActive/,
   );
+  assert.match(
+    source,
+    /setLivePreviewMode\(settingsPreferencesFrom\(preferences\)\.autoStartLive \? 'live' : 'off'\)/,
+  );
+  assert.doesNotMatch(
+    source,
+    /setLivePreviewMode\(settingsPreferencesFrom\(preferences\)\.autoStartLive \? 'live' : 'data-saver'\)/,
+  );
+  assert.match(source, /`dashboard-card:\$\{feed\.id\}`/);
+  assert.match(
+    source,
+    /previewEnabled=\{input\.livePreviewEnabled && input\.livePreviewMode === 'live'\}/,
+  );
   assert.match(source, /liveGridShutdownRef\.current = stopAllLiveGrid\(\)\.then/);
   assert.match(source, /void liveGridShutdownRef\.current\.then/);
   assert.match(source, /generation !== liveGridLifecycleGenerationRef\.current/);

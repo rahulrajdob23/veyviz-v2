@@ -167,7 +167,9 @@ function DashboardFeedCard({
   compact: boolean;
 }) {
   const [streamUrl, setStreamUrl] = useState<string>();
-  const [previewStatus, setPreviewStatus] = useState<'idle' | 'connecting' | 'unavailable'>('idle');
+  const [previewStatus, setPreviewStatus] = useState<
+    'idle' | 'connecting' | 'paused' | 'unavailable'
+  >('idle');
   const startPreviewRef = useRef(onStartPreview);
   const stopPreviewRef = useRef(onStopPreview);
   startPreviewRef.current = onStartPreview;
@@ -179,7 +181,7 @@ function DashboardFeedCard({
     const startPreview = startPreviewRef.current;
     if (!previewEnabled || !canOpenLive || !feed.agentId || !startPreview) {
       setStreamUrl(undefined);
-      setPreviewStatus('idle');
+      setPreviewStatus(!previewEnabled && canOpenLive ? 'paused' : 'idle');
       return;
     }
     let active = true;
@@ -243,13 +245,14 @@ function DashboardFeedCard({
 
 export function dashboardFeedPlaybackPresentation(
   feed: Pick<DashboardFeed, 'online' | 'playbackState' | 'playbackReason'>,
-  localState: 'idle' | 'connecting' | 'unavailable' = 'idle',
+  localState: 'idle' | 'connecting' | 'paused' | 'unavailable' = 'idle',
 ): { label: string; icon: string; tone: 'primary' | 'warning' | 'critical' } {
   const state = feed.playbackState;
   if (state === 'playing') return { label: 'LIVE', icon: 'play-circle-outline', tone: 'primary' };
   if (state === 'recovering') return { label: 'RECONNECTING', icon: 'refresh', tone: 'warning' };
   if (state === 'requesting' || state === 'connecting' || localState === 'connecting')
     return { label: 'CONNECTING LIVE', icon: 'play-circle-outline', tone: 'primary' };
+  if (localState === 'paused') return { label: 'PREVIEW OFF', icon: 'pause', tone: 'warning' };
   if (state === 'paused') return { label: 'PREVIEW PAUSED', icon: 'pause', tone: 'warning' };
   if (state === 'offline')
     return { label: 'CAMERA OFFLINE', icon: 'videocam-off', tone: 'critical' };

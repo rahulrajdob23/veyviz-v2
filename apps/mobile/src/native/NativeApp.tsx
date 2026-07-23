@@ -1064,9 +1064,8 @@ export function NativeApp() {
     return () => cancelAnalyticsRequest();
   }, [utilityRoute, session?.sessionId, selectedSiteId, analyticsWindow, stage]);
   useEffect(() => {
-    if (activeTab !== 'Live') return;
-    setLivePreviewMode(settingsPreferencesFrom(preferences).autoStartLive ? 'live' : 'data-saver');
-  }, [activeTab, preferences.notificationPrefs]);
+    setLivePreviewMode(settingsPreferencesFrom(preferences).autoStartLive ? 'live' : 'off');
+  }, [preferences.notificationPrefs]);
 
   useEffect(() => {
     if (!session || !selectedSiteId || stage !== 'tabs') return;
@@ -4922,20 +4921,24 @@ function renderTab(input: {
             status: feed.online ? 'live' : 'offline',
           },
           onRemoteStreamUrl,
+          `dashboard-card:${feed.id}`,
         )
       }
       onStopFeedPreview={(feed) =>
-        input.onStopLiveGridPreview({
-          id: feed.id,
-          cameraId: feed.cameraId,
-          agentId: feed.agentId,
-          label: feed.cameraLabel,
-          status: feed.online ? 'live' : 'offline',
-        })
+        input.onStopLiveGridPreview(
+          {
+            id: feed.id,
+            cameraId: feed.cameraId,
+            agentId: feed.agentId,
+            label: feed.cameraLabel,
+            status: feed.online ? 'live' : 'offline',
+          },
+          `dashboard-card:${feed.id}`,
+        )
       }
       onTabPress={input.onTabPress}
       onViewAllFeeds={() => input.onTabPress('Live')}
-      previewEnabled={input.livePreviewEnabled}
+      previewEnabled={input.livePreviewEnabled && input.livePreviewMode === 'live'}
       scopeLabel={input.scopeLabel}
     />
   );

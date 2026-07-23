@@ -79,6 +79,9 @@ describe('truthful Live and Dashboard presentation', () => {
         playbackReason: 'permission_denied',
       }),
     ).toMatchObject({ label: 'LIVE ACCESS UNAVAILABLE', tone: 'critical' });
+    expect(dashboardFeedPlaybackPresentation({ online: true }, 'paused')).toMatchObject({
+      label: 'PREVIEW OFF',
+    });
     expect(dashboardFeedPlaybackPresentation({ online: false })).toMatchObject({
       label: 'STATUS UNKNOWN',
       tone: 'warning',
