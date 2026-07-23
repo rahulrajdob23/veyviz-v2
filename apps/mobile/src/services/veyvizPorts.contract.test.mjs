@@ -188,11 +188,35 @@ function responseFor(url, body) {
     return json({
       data: [
         {
-          id: 'camera-1',
-          cameraId: 'cam-01',
-          agentId: 'agent-1',
-          siteId: 'site-1',
-          status: 'online',
+          identity: {
+            resourceId: 'camera-1',
+            cameraId: 'cam-01',
+            agentId: 'agent-1',
+            siteId: 'site-1',
+            floorId: 'floor-1',
+            zoneId: 'zone-1',
+          },
+          location: {
+            cameraName: 'Gate camera',
+            siteName: 'Site one',
+            floorName: 'Ground floor',
+            zoneName: 'Entrance',
+          },
+          sourceStatus: 'online',
+          availability: 'available',
+          capabilities: {
+            live: true,
+            qualitySelection: false,
+            snapshot: false,
+            recordings: false,
+            audio: false,
+            diagnostics: false,
+            reboot: false,
+          },
+          freshness: {
+            generatedAt: '2026-07-23T00:00:00.000Z',
+            completeness: 'complete',
+          },
         },
       ],
     });
@@ -450,6 +474,10 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   assert.equal(analytics.ok && analytics.data.scope.window, '7d');
   assert.equal(analytics.ok && analytics.data.sections.alerts.buckets[0].key, 'critical');
   assert.equal(live.ok && live.data[0].status, 'online');
+  assert.equal(live.ok && live.data[0].id, 'camera-1');
+  assert.equal(live.ok && live.data[0].name, 'Gate camera');
+  assert.equal(live.ok && live.data[0].agentId, 'agent-1');
+  assert.equal(live.ok && live.data[0].zoneId, 'zone-1');
   assert.equal(camera.ok && camera.data.id, 'camera-1');
   assert.equal(
     JSON.stringify(alerts.ok && alerts.data.map((row) => row.id)),

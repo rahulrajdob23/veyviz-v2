@@ -623,7 +623,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       ),
     getCameras: cameras,
     getLiveGroups: (session, query) =>
-      mapRows<CanonicalCamera>(
+      mapMobileLiveTargets(
         clientFor(session).request(
           withQuery('/api/mobile/v1/live/cameras', {
             siteId: clean(query?.siteId),
@@ -1107,6 +1107,91 @@ async function mapRows<T extends CanonicalRecord>(
     return p0 ? ({ ...row, mobileP0: p0 } as T) : row;
   });
   return { ok: true, data: enriched, meta: result.meta };
+}
+
+async function mapMobileLiveTargets(
+  pending: Promise<MobileApiResult<unknown>>,
+): Promise<MobileApiResult<CanonicalCamera[]>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const rows = canonicalRows<CanonicalRecord>(result.data);
+  const data = rows.map(parseMobileLiveTarget);
+  if (data.some((row) => !row)) {
+    return {
+      ok: false,
+      error: {
+        code: 'MOBILE_LIVE_CONTRACT_INVALID',
+        message: 'The live camera response did not match the approved mobile contract.',
+        retryable: true,
+        status: 502,
+      },
+      meta: result.meta,
+    };
+  }
+  return {
+    ok: true,
+    data: data as CanonicalCamera[],
+    meta: result.meta,
+  };
+}
+
+function parseMobileLiveTarget(value: unknown): CanonicalCamera | undefined {
+  const row = objectRecord(value);
+  const identity = objectRecord(row?.identity);
+  const location = objectRecord(row?.location);
+  const capabilities = objectRecord(row?.capabilities);
+  const freshness = objectRecord(row?.freshness);
+  if (!row || !identity || !location || !capabilities || !freshness) return undefined;
+  const resourceId = boundedString(identity?.resourceId, 256);
+  const cameraId = boundedString(identity?.cameraId, 256);
+  const agentId = boundedString(identity?.agentId, 256);
+  const cameraName = boundedString(location?.cameraName, 256);
+  const sourceStatus = row?.sourceStatus;
+  const availability = row?.availability;
+  const completeness = freshness?.completeness;
+  if (
+    !resourceId ||
+    !cameraId ||
+    !agentId ||
+    !cameraName ||
+    (sourceStatus !== 'online' && sourceStatus !== 'offline' && sourceStatus !== 'unknown') ||
+    !['available', 'empty', 'partial', 'unavailable', 'unsupported', 'denied', 'stale'].includes(
+      String(availability),
+    ) ||
+    !capabilities ||
+    !['live', 'qualitySelection', 'snapshot', 'recordings', 'audio', 'diagnostics', 'reboot'].every(
+      (key) => typeof capabilities[key] === 'boolean',
+    ) ||
+    !freshness ||
+    !validIsoDate(freshness.generatedAt) ||
+    !['complete', 'partial', 'unavailable'].includes(String(completeness))
+  )
+    return undefined;
+  const displayOrder =
+    typeof row.displayOrder === 'number' &&
+    Number.isInteger(row.displayOrder) &&
+    row.displayOrder >= 0
+      ? row.displayOrder
+      : undefined;
+  return {
+    id: resourceId,
+    resourceId,
+    cameraId,
+    agentId,
+    siteId: boundedString(identity.siteId, 256),
+    floorId: boundedString(identity.floorId, 256),
+    zoneId: boundedString(identity.zoneId, 256),
+    name: cameraName,
+    siteName: boundedString(location.siteName, 256),
+    floorName: boundedString(location.floorName, 256),
+    zoneName: boundedString(location.zoneName, 256),
+    status: sourceStatus,
+    availability,
+    capabilities,
+    freshness,
+    displayOrder,
+    reasonCode: boundedString(row.reasonCode, 80),
+  };
 }
 
 async function mapNotificationRows(
