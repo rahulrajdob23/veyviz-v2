@@ -188,6 +188,7 @@ class MemoryMediaMtx implements WebRtcReaderControl {
     { id: string; protocol?: 'rtsp' | 'webrtc'; path?: string; createdAt?: number }
   >();
   kicks: string[] = [];
+  listOmissions = new Set<string>();
   fail = false;
 
   async terminateExact(idValue: string) {
@@ -198,7 +199,14 @@ class MemoryMediaMtx implements WebRtcReaderControl {
   }
 
   async listAll() {
-    return [...this.sessions.values()];
+    return [...this.sessions.values()].filter((row) => !this.listOmissions.has(row.id));
+  }
+
+  async getExact(idValue: string, protocol: 'rtsp' | 'webrtc' = 'webrtc') {
+    if (this.fail) throw new Error('control unavailable');
+    const row = this.sessions.get(idValue);
+    if (!row || (row.protocol ?? 'webrtc') !== protocol) return null;
+    return row;
   }
 }
 
@@ -755,6 +763,36 @@ describe('ViewerReaderAuthority', () => {
     assert.equal(healthy.renewed, 1);
     assert.equal(store.records.get(id(1))?.expiresAt, now + 60_000);
     assert.equal(store.renewAttempts, 1);
+  });
+
+  it('confirms exact RTSP presence before cleaning a registry entry missed by a non-atomic catalogue snapshot', async () => {
+    const store = new MemoryStore();
+    const media = new MemoryMediaMtx();
+    const authority = new ViewerReaderAuthority(store, media, { now: () => NOW });
+    await authority.register(
+      registration(1, {
+        protocol: 'rtsp',
+        clientSurface: 'machine',
+        principalType: 'client',
+      }),
+    );
+    media.sessions.set(id(1), {
+      id: id(1),
+      protocol: 'rtsp',
+      path: 'tenants/tenant-a/agents/agent-a/camera-a/sd',
+    });
+    media.listOmissions.add(id(1));
+
+    const result = await authority.reconcile();
+
+    assert.deepEqual(result, {
+      discovered: 1,
+      cleanedRegistry: 0,
+      selected: 0,
+      terminated: 0,
+      renewed: 0,
+    });
+    assert.equal(store.records.get(id(1))?.state, 'active');
   });
 
   it('reconciles untracked exact UUIDs only after creation grace', async () => {

@@ -105,20 +105,60 @@ export class MediaMtxReaderControl {
 
   async listAll(): Promise<MediaMtxWebRtcSession[]> {
     const found = new Map<string, MediaMtxWebRtcSession>();
-    for (const protocol of ['webrtc', 'rtsp'] as const) {
-      const sessions = await this.listProtocol(protocol);
-      for (const session of sessions) {
-        found.set(`${protocol}:${session.id}`, session);
-      }
+    const sessions = [...(await this.listProtocol('webrtc')), ...(await this.listRtspReaders())];
+    for (const session of sessions) {
+      found.set(`${session.protocol}:${session.id}`, session);
     }
     return [...found.values()];
   }
 
-  private async listProtocol(protocol: 'rtsp' | 'webrtc'): Promise<MediaMtxWebRtcSession[]> {
-    const found = new Map<string, MediaMtxWebRtcSession>();
+  private async listRtspReaders(): Promise<MediaMtxWebRtcSession[]> {
+    // MediaMTX HTTP authentication identifies an RTSP connection, while the
+    // RTSP session catalogue uses a different UUID. Join the two catalogues so
+    // reconciliation retains the callback/registry connection UUID and never
+    // mistakes a publisher for an untracked reader.
+    const sessions = await this.listRows('rtspsessions');
+    const readers = new Map<string, MediaMtxWebRtcSession>();
+    for (const row of sessions) {
+      if (
+        String(row.state ?? '')
+          .trim()
+          .toLowerCase() !== 'read'
+      )
+        continue;
+      const session = parseSession(row, 'rtsp');
+      readers.set(session.id, session);
+    }
+
+    const connections = await this.listRows('rtspconns');
+    return connections.flatMap((row) => {
+      const sessionId = optionalUuid(row.session);
+      const reader = sessionId ? readers.get(sessionId) : undefined;
+      if (!reader) return [];
+      const connection = parseSession(row, 'rtsp');
+      return [
+        {
+          ...connection,
+          ...(reader.path ? { path: reader.path } : {}),
+          ...(connection.createdAt === undefined && reader.createdAt !== undefined
+            ? { createdAt: reader.createdAt }
+            : {}),
+        },
+      ];
+    });
+  }
+
+  private async listProtocol(protocol: 'webrtc'): Promise<MediaMtxWebRtcSession[]> {
+    return (await this.listRows(family(protocol))).map((row) => parseSession(row, protocol));
+  }
+
+  private async listRows(
+    resource: 'rtspconns' | 'rtspsessions' | 'webrtcsessions',
+  ): Promise<Array<Record<string, unknown>>> {
+    const found = new Map<string, Record<string, unknown>>();
     for (let page = 0; page < this.maxPages; page += 1) {
       const response = await this.request(
-        `/v3/${family(protocol)}/list?page=${page}&itemsPerPage=${this.pageSize}`,
+        `/v3/${resource}/list?page=${page}&itemsPerPage=${this.pageSize}`,
         'GET',
       );
       if (!response.ok) throw unavailable(response.status);
@@ -129,17 +169,8 @@ export class MediaMtxReaderControl {
       };
       const rows = Array.isArray(payload.items) ? payload.items : [];
       for (const row of rows) {
-        if (
-          protocol === 'rtsp' &&
-          row &&
-          typeof row === 'object' &&
-          !Array.isArray(row) &&
-          String((row as Record<string, unknown>).state ?? '').toLowerCase() !== 'read'
-        ) {
-          continue;
-        }
-        const parsed = parseSession(row, protocol);
-        found.set(parsed.id, parsed);
+        const parsed = record(row);
+        found.set(exactUuid(parsed.id), parsed);
       }
       const pageCount = Number(payload.pageCount);
       if (Number.isInteger(pageCount) && pageCount >= 0 && page + 1 >= pageCount) break;
@@ -238,7 +269,27 @@ function parseSession(
 }
 
 function family(protocol: 'rtsp' | 'webrtc') {
-  return protocol === 'rtsp' ? 'rtspsessions' : 'webrtcsessions';
+  // RTSP auth callbacks carry connection UUIDs, not RTSP session UUIDs.
+  return protocol === 'rtsp' ? 'rtspconns' : 'webrtcsessions';
+}
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ViewerAuthorityError(
+      503,
+      'MediaMTX returned an invalid reader object',
+      'mediamtx_reader_identity_invalid',
+    );
+  }
+  return value as Record<string, unknown>;
+}
+
+function optionalUuid(value: unknown) {
+  try {
+    return exactUuid(value);
+  } catch {
+    return undefined;
+  }
 }
 
 function validBaseUrl(value: string) {

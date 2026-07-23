@@ -24,7 +24,7 @@ describe('MediaMtxReaderControl', () => {
       if (previous === undefined) delete process.env.MEDIA_MTX_CONTROL_API_BASE;
       else process.env.MEDIA_MTX_CONTROL_API_BASE = previous;
     }
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 3);
     assert.equal(
       calls.every((url) => url.startsWith('http://mediamtx:9997/')),
       true,
@@ -57,6 +57,35 @@ describe('MediaMtxReaderControl', () => {
     );
     assert.equal(
       calls.some((call) => call.includes('/rtspsessions/')),
+      false,
+    );
+  });
+
+  it('terminates RTSP readers by their authenticated connection UUID', async () => {
+    const calls: string[] = [];
+    const control = new MediaMtxReaderControl({
+      baseUrl: 'https://mediamtx:9997',
+      fetch: async (input, init) => {
+        const url = String(input);
+        calls.push(`${init?.method}:${url}`);
+        if (url.includes('/kick/')) return new Response('', { status: 200 });
+        if (url.includes('/get/')) return new Response('', { status: 404 });
+        throw new Error('unexpected request');
+      },
+    });
+
+    const result = await control.terminateExact(id(7), 'rtsp');
+    assert.deepEqual(result, { confirmedAbsent: true, attempts: 1 });
+    assert.equal(
+      calls.some((call) => call.endsWith(`/v3/rtspconns/kick/${id(7)}`)),
+      true,
+    );
+    assert.equal(
+      calls.some((call) => call.endsWith(`/v3/rtspconns/get/${id(7)}`)),
+      true,
+    );
+    assert.equal(
+      calls.some((call) => call.includes('/rtspsessions/kick/')),
       false,
     );
   });
@@ -102,8 +131,71 @@ describe('MediaMtxReaderControl', () => {
 
     const result = await control.listAll();
     assert.equal(result.length, 150);
-    assert.deepEqual(pageCalls, [0, 1, 0, 1]);
+    assert.deepEqual(pageCalls, [0, 1, 0, 1, 0, 1]);
     assert.equal(result[149]?.id, id(150));
+  });
+
+  it('joins RTSP reader sessions to authenticated connection identities and excludes publishers', async () => {
+    const readerSessionId = id(201);
+    const publisherSessionId = id(202);
+    const readerConnectionId = id(301);
+    const publisherConnectionId = id(302);
+    const control = new MediaMtxReaderControl({
+      baseUrl: 'https://mediamtx:9997',
+      fetch: async (input) => {
+        const url = String(input);
+        if (url.includes('/webrtcsessions/list')) {
+          return new Response(JSON.stringify({ items: [], itemCount: 0, pageCount: 1 }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        if (url.includes('/rtspsessions/list')) {
+          return new Response(
+            JSON.stringify({
+              items: [
+                {
+                  id: readerSessionId,
+                  state: 'read',
+                  path: 'tenants/a/agents/x/cam-1/sd',
+                },
+                {
+                  id: publisherSessionId,
+                  state: 'publish',
+                  path: 'tenants/a/agents/x/cam-1/sd_h264',
+                },
+              ],
+              itemCount: 2,
+              pageCount: 1,
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          );
+        }
+        if (url.includes('/rtspconns/list')) {
+          return new Response(
+            JSON.stringify({
+              items: [
+                { id: readerConnectionId, session: readerSessionId },
+                { id: publisherConnectionId, session: publisherSessionId },
+              ],
+              itemCount: 2,
+              pageCount: 1,
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          );
+        }
+        throw new Error(`unexpected request: ${url}`);
+      },
+    });
+
+    const result = await control.listAll();
+    assert.deepEqual(result, [
+      {
+        id: readerConnectionId,
+        protocol: 'rtsp',
+        path: 'tenants/a/agents/x/cam-1/sd',
+      },
+    ]);
   });
 
   it('fails when MediaMTX returns a different identity for an exact get', async () => {

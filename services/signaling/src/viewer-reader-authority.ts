@@ -33,6 +33,7 @@ export type WebRtcReaderControl = {
     protocol?: 'rtsp' | 'webrtc',
   ): Promise<{ confirmedAbsent: true; attempts: number }>;
   listAll(): Promise<WebRtcControlSession[]>;
+  getExact(id: string, protocol?: 'rtsp' | 'webrtc'): Promise<WebRtcControlSession | null>;
 };
 
 type AuthorityOptions = {
@@ -300,7 +301,14 @@ export class ViewerReaderAuthority {
     const active = await this.store.listActive(this.recoveryLimit);
     let cleanedRegistry = 0;
     for (const record of active) {
-      if (!remoteIds.has(`${record.protocol}:${record.mediaSessionId}`)) {
+      const remoteKey = `${record.protocol}:${record.mediaSessionId}`;
+      if (!remoteIds.has(remoteKey)) {
+        const exact = await this.mediaMtx.getExact(record.mediaSessionId, record.protocol);
+        if (exact) {
+          remote.push(exact);
+          remoteIds.add(remoteKey);
+          continue;
+        }
         await this.store.markTerminated(
           record.mediaSessionId,
           record.tenantId,
