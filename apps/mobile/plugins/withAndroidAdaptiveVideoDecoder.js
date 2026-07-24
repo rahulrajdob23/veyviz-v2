@@ -57,10 +57,15 @@ import ${mediaPackage}.VeyvizAdaptiveVideoDecoderFactory;
 `,
         );
         contents = contents.replace(
-          'super.onCreate();',
-          `super.onCreate();
+          /(public class MainApplication[^{]*\{)/,
+          `$1
+  {
+    // Package/React host fields can initialize before Application.onCreate().
+    // Install the decoder factory first so WebRTC advertises the same codecs
+    // that it can actually decode.
     WebRTCModuleOptions.getInstance().videoDecoderFactory =
-        new VeyvizAdaptiveVideoDecoderFactory(EglUtils.getRootEglBaseContext());`,
+        new VeyvizAdaptiveVideoDecoderFactory(EglUtils.getRootEglBaseContext());
+  }`,
         );
       }
       if (!contents.includes('VeyvizMediaCapabilitiesPackage')) {
@@ -87,10 +92,15 @@ import ${mediaPackage}.VeyvizAdaptiveVideoDecoderFactory
 `,
         );
         contents = contents.replace(
-          'super.onCreate()',
-          `super.onCreate()
+          /(class MainApplication[^{]*\{)/,
+          `$1
+  init {
+    // Package/React host properties initialize before Application.onCreate().
+    // Install the decoder factory first so WebRTC advertises the same codecs
+    // that it can actually decode.
     WebRTCModuleOptions.getInstance().videoDecoderFactory =
-      VeyvizAdaptiveVideoDecoderFactory(EglUtils.getRootEglBaseContext())`,
+      VeyvizAdaptiveVideoDecoderFactory(EglUtils.getRootEglBaseContext())
+  }`,
         );
       }
       if (!contents.includes('VeyvizMediaCapabilitiesPackage')) {
