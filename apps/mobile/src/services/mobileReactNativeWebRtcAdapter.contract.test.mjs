@@ -3,7 +3,8 @@ import test from 'node:test';
 import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 const module = loadServiceModule('mobileReactNativeWebRtcAdapter.ts');
-const { detectNativeVideoPlaybackCapabilities } = module;
+const { detectNativeVideoPlaybackCapabilities, detectNegotiatedNativeVideoPlaybackCapabilities } =
+  module;
 
 test('reports codecs from the installed native receiver without handset or tenant rules', () => {
   const capabilities = detectNativeVideoPlaybackCapabilities(() => ({
@@ -22,15 +23,92 @@ test('reports codecs from the installed native receiver without handset or tenan
     },
   }));
 
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(capabilities)),
-    {
-      transport: 'webrtc',
-      videoCodecs: ['h265', 'h264'],
-      adaptiveDecoderFallback: true,
-    },
+  assert.deepEqual(JSON.parse(JSON.stringify(capabilities)), {
+    transport: 'webrtc',
+    videoCodecs: ['h265', 'h264'],
+    adaptiveDecoderFallback: true,
+  });
+  assert.equal(
+    detectNativeVideoPlaybackCapabilities(() => ({})),
+    undefined,
   );
-  assert.equal(detectNativeVideoPlaybackCapabilities(() => ({})), undefined);
+});
+
+test('reports H265 only when the installed PeerConnection puts H265 in its real offer', async () => {
+  class CapabilityPeer {
+    addTransceiver(kind, init) {
+      assert.equal(kind, 'video');
+      assert.equal(init.direction, 'recvonly');
+    }
+    async createOffer() {
+      return {
+        type: 'offer',
+        sdp: [
+          'v=0',
+          'm=video 9 UDP/TLS/RTP/SAVPF 96 97',
+          'a=rtpmap:96 H265/90000',
+          'a=rtpmap:97 H264/90000',
+          '',
+        ].join('\r\n'),
+      };
+    }
+    close() {}
+  }
+  const capabilities = await detectNegotiatedNativeVideoPlaybackCapabilities({
+    webRtcModuleLoader: () => ({
+      RTCPeerConnection: CapabilityPeer,
+      RTCRtpReceiver: {
+        getCapabilities: () => ({ codecs: [{ mimeType: 'video/H264' }] }),
+      },
+    }),
+    nativeModuleLoader: () => ({
+      NativeModules: {
+        VeyvizMediaCapabilities: {
+          getVideoDecoderCapabilities: async () => ({
+            hardwareVideoCodecs: ['h265', 'h264'],
+            softwareVideoCodecs: ['h265', 'h264'],
+            maxDecodeWidth: 4096,
+            maxDecodeHeight: 2160,
+          }),
+        },
+      },
+    }),
+  });
+
+  assert.deepEqual(JSON.parse(JSON.stringify(capabilities)), {
+    transport: 'webrtc',
+    videoCodecs: ['h265', 'h264'],
+    adaptiveDecoderFallback: true,
+    hardwareVideoCodecs: ['h265', 'h264'],
+    softwareVideoCodecs: ['h265', 'h264'],
+    maxDecodeWidth: 4096,
+    maxDecodeHeight: 2160,
+  });
+});
+
+test('does not claim direct H265 when Android can decode it but WebRTC cannot negotiate it', async () => {
+  class H264OnlyPeer {
+    addTransceiver() {}
+    async createOffer() {
+      return { type: 'offer', sdp: 'v=0\r\na=rtpmap:96 H264/90000\r\n' };
+    }
+    close() {}
+  }
+  const capabilities = await detectNegotiatedNativeVideoPlaybackCapabilities({
+    webRtcModuleLoader: () => ({ RTCPeerConnection: H264OnlyPeer }),
+    nativeModuleLoader: () => ({
+      NativeModules: {
+        VeyvizMediaCapabilities: {
+          getVideoDecoderCapabilities: async () => ({
+            hardwareVideoCodecs: ['h265', 'h264'],
+          }),
+        },
+      },
+    }),
+  });
+
+  assert.equal(JSON.stringify(capabilities?.videoCodecs), JSON.stringify(['h264']));
+  assert.equal(JSON.stringify(capabilities?.hardwareVideoCodecs), JSON.stringify(['h265', 'h264']));
 });
 
 function fakeWebRtcModule() {

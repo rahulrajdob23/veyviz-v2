@@ -25,6 +25,9 @@ export type MobileWhepSessionDescriptor = {
   streamToken: string;
   expiresAt?: string;
   expiresInSec?: number;
+  codec?: 'h265' | 'h264' | 'unknown';
+  selectionReason?: 'direct_source_codec' | 'h264_compatibility';
+  decoderFallback?: 'hardware_then_software' | 'none';
   compatibilityLease?: {
     leaseId: string;
     expiresAt: string;
@@ -122,6 +125,8 @@ type ActiveSession = {
 const DEFAULT_STARTUP_TIMEOUT_MS = 30_000;
 const MAX_STARTUP_TIMEOUT_MS = 45_000;
 const DEFAULT_FIRST_FRAME_TIMEOUT_MS = 15_000;
+const COMPATIBILITY_STARTUP_TIMEOUT_MS = 45_000;
+const COMPATIBILITY_FIRST_FRAME_TIMEOUT_MS = 30_000;
 
 export class NativeMobileWhepSessionRuntime {
   private readonly fetchImpl: typeof fetch;
@@ -153,14 +158,17 @@ export class NativeMobileWhepSessionRuntime {
     const controller = new AbortController();
     const pending: PendingSession = { generation, controller };
     this.pending = pending;
-    const timeoutMs = Math.max(
-      1_000,
-      Math.min(this.options.startupTimeoutMs ?? DEFAULT_STARTUP_TIMEOUT_MS, MAX_STARTUP_TIMEOUT_MS),
-    );
-    const firstFrameTimeoutMs = Math.max(
-      1_000,
-      Math.min(this.options.firstFrameTimeoutMs ?? DEFAULT_FIRST_FRAME_TIMEOUT_MS, timeoutMs),
-    );
+    const compatibilitySession = descriptor.data.variant === 'sd_h264';
+    const requestedStartupTimeoutMs =
+      this.options.startupTimeoutMs ??
+      (compatibilitySession ? COMPATIBILITY_STARTUP_TIMEOUT_MS : DEFAULT_STARTUP_TIMEOUT_MS);
+    const timeoutMs = Math.max(1_000, Math.min(requestedStartupTimeoutMs, MAX_STARTUP_TIMEOUT_MS));
+    const requestedFirstFrameTimeoutMs =
+      this.options.firstFrameTimeoutMs ??
+      (compatibilitySession
+        ? COMPATIBILITY_FIRST_FRAME_TIMEOUT_MS
+        : DEFAULT_FIRST_FRAME_TIMEOUT_MS);
+    const firstFrameTimeoutMs = Math.max(1_000, Math.min(requestedFirstFrameTimeoutMs, timeoutMs));
     let rejectStartup: ((error: Error) => void) | undefined;
     const startupFailed = new Promise<never>((_resolve, reject) => {
       rejectStartup = reject;
@@ -324,20 +332,24 @@ export class NativeMobileWhepSessionRuntime {
       };
     } catch (caught) {
       const cancelled = controller.signal.aborted || this.operationGeneration !== generation;
+      const caughtMessage = diagnosticMessage(caught);
       if (typeof __DEV__ !== 'undefined' && __DEV__) {
-        const message = caught instanceof Error ? caught.message.slice(0, 160) : 'unknown error';
-        console.warn(`Veyviz WHEP negotiation failed: ${message}`);
+        console.warn(`Veyviz WHEP negotiation failed: ${caughtMessage.slice(0, 160)}`);
       }
+      const preserveCompatibilityLease =
+        compatibilitySession && caughtMessage.toLowerCase().includes('first frame');
       if (this.pending === pending) this.pending = undefined;
       unsubscribe?.();
       connectionFailureUnsubscribe?.();
       if (peer) await closePeer(peer);
       if (!cancelled) await this.videoPlayback.detachRemoteStream();
-      await this.releaseCompatibilityLease(
-        input.session.accessToken,
-        descriptor.data.compatibilityLease?.leaseId,
-        'playback_failed',
-      );
+      if (!preserveCompatibilityLease) {
+        await this.releaseCompatibilityLease(
+          input.session.accessToken,
+          descriptor.data.compatibilityLease?.leaseId,
+          'playback_failed',
+        );
+      }
       return cancelled
         ? unavailable('Mobile live video startup was cancelled or timed out.')
         : unavailable(
@@ -682,8 +694,20 @@ function summarizeIceCandidates(sdp: string) {
   return candidates.length ? Array.from(new Set(candidates)).join(',') : 'none';
 }
 
+function diagnosticMessage(value: unknown) {
+  if (
+    value &&
+    typeof value === 'object' &&
+    'message' in value &&
+    typeof value.message === 'string'
+  ) {
+    return value.message;
+  }
+  return 'unknown error';
+}
+
 function safeDiagnosticMessage(value: unknown) {
-  const message = value instanceof Error ? value.message : 'unknown error';
+  const message = diagnosticMessage(value);
   return message
     .replace(/https?:\/\/\S+/gi, '[url]')
     .replace(/[A-Za-z0-9_-]{24,}/g, '[redacted]')

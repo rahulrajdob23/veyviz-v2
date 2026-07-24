@@ -45,6 +45,10 @@ type MobilePlaybackCapabilities = {
   transport: 'webrtc';
   videoCodecs: MobileVideoCodec[];
   adaptiveDecoderFallback: boolean;
+  hardwareVideoCodecs?: MobileVideoCodec[];
+  softwareVideoCodecs?: MobileVideoCodec[];
+  maxDecodeWidth?: number;
+  maxDecodeHeight?: number;
 };
 
 type MobileLiveTargetRequest = {
@@ -537,7 +541,9 @@ function nativePlaybackSelection(
   reason: 'direct_source_codec' | 'h264_compatibility';
   direct: boolean;
 } {
-  const sourceCodec = normalizeSourceCodec(camera.streamCapabilities?.sd?.codec);
+  const sourceCodec = normalizeSourceCodec(
+    camera.streamCapabilities?.sd?.codec,
+  );
 
   // Legacy clients retain the previous H.265 compatibility behavior.
   if (!client) {
@@ -586,7 +592,9 @@ function nativePlaybackSelection(
   );
 }
 
-function normalizeSourceCodec(codec: string | undefined): 'h265' | 'h264' | 'unknown' {
+function normalizeSourceCodec(
+  codec: string | undefined,
+): 'h265' | 'h264' | 'unknown' {
   const value = codec?.trim().toLowerCase();
   if (value === 'h265' || value === 'hevc') return 'h265';
   if (value === 'h264' || value === 'avc') return 'h264';

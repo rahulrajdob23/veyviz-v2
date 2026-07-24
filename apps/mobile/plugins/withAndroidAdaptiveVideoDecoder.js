@@ -31,6 +31,14 @@ module.exports = function withAndroidAdaptiveVideoDecoder(config) {
         path.join(mediaDir, 'VeyvizAdaptiveVideoDecoderFactory.java'),
         adaptiveDecoderFactorySource(mediaPackage),
       );
+      fs.writeFileSync(
+        path.join(mediaDir, 'VeyvizMediaCapabilitiesModule.java'),
+        mediaCapabilitiesModuleSource(mediaPackage),
+      );
+      fs.writeFileSync(
+        path.join(mediaDir, 'VeyvizMediaCapabilitiesPackage.java'),
+        mediaCapabilitiesPackageSource(mediaPackage),
+      );
       return androidConfig;
     },
   ]);
@@ -38,39 +46,66 @@ module.exports = function withAndroidAdaptiveVideoDecoder(config) {
   return withMainApplication(config, (androidConfig) => {
     const language = androidConfig.modResults.language;
     let contents = androidConfig.modResults.contents;
-    if (contents.includes('VeyvizAdaptiveVideoDecoderFactory')) {
-      return androidConfig;
-    }
     if (language === 'java') {
-      contents = contents.replace(
-        /(package [^;]+;\s*)/,
-        `$1
+      if (!contents.includes('VeyvizAdaptiveVideoDecoderFactory')) {
+        contents = contents.replace(
+          /(package [^;]+;\s*)/,
+          `$1
 import com.oney.WebRTCModule.EglUtils;
 import com.oney.WebRTCModule.WebRTCModuleOptions;
 import ${mediaPackage}.VeyvizAdaptiveVideoDecoderFactory;
 `,
-      );
-      contents = contents.replace(
-        'super.onCreate();',
-        `super.onCreate();
+        );
+        contents = contents.replace(
+          'super.onCreate();',
+          `super.onCreate();
     WebRTCModuleOptions.getInstance().videoDecoderFactory =
         new VeyvizAdaptiveVideoDecoderFactory(EglUtils.getRootEglBaseContext());`,
-      );
+        );
+      }
+      if (!contents.includes('VeyvizMediaCapabilitiesPackage')) {
+        contents = contents.replace(
+          /(package [^;]+;\s*)/,
+          `$1
+import ${mediaPackage}.VeyvizMediaCapabilitiesPackage;
+`,
+        );
+        contents = contents.replace(
+          /(List<ReactPackage> packages = new PackageList\(this\)\.getPackages\(\);)/,
+          `$1
+      packages.add(new VeyvizMediaCapabilitiesPackage());`,
+        );
+      }
     } else {
-      contents = contents.replace(
-        /(package [^\n]+\n)/,
-        `$1
+      if (!contents.includes('VeyvizAdaptiveVideoDecoderFactory')) {
+        contents = contents.replace(
+          /(package [^\n]+\n)/,
+          `$1
 import com.oney.WebRTCModule.EglUtils
 import com.oney.WebRTCModule.WebRTCModuleOptions
 import ${mediaPackage}.VeyvizAdaptiveVideoDecoderFactory
 `,
-      );
-      contents = contents.replace(
-        'super.onCreate()',
-        `super.onCreate()
+        );
+        contents = contents.replace(
+          'super.onCreate()',
+          `super.onCreate()
     WebRTCModuleOptions.getInstance().videoDecoderFactory =
       VeyvizAdaptiveVideoDecoderFactory(EglUtils.getRootEglBaseContext())`,
-      );
+        );
+      }
+      if (!contents.includes('VeyvizMediaCapabilitiesPackage')) {
+        contents = contents.replace(
+          /(package [^\n]+\n)/,
+          `$1
+import ${mediaPackage}.VeyvizMediaCapabilitiesPackage
+`,
+        );
+        contents = contents.replace(
+          '// add(MyReactNativePackage())',
+          `// add(MyReactNativePackage())
+              add(VeyvizMediaCapabilitiesPackage())`,
+        );
+      }
     }
     androidConfig.modResults.contents = contents;
     return androidConfig;
@@ -154,6 +189,138 @@ public final class VeyvizAdaptiveVideoDecoderFactory
     codecs.addAll(Arrays.asList(hardware.getSupportedCodecs()));
     codecs.addAll(Arrays.asList(platformSoftware.getSupportedCodecs()));
     return codecs.toArray(new VideoCodecInfo[0]);
+  }
+}
+`;
+}
+
+function mediaCapabilitiesModuleSource(mediaPackage) {
+  return `package ${mediaPackage};
+
+import android.media.MediaCodecInfo;
+import android.media.MediaCodecList;
+import android.os.Build;
+import androidx.annotation.NonNull;
+import com.facebook.react.bridge.Arguments;
+import com.facebook.react.bridge.Promise;
+import com.facebook.react.bridge.ReactApplicationContext;
+import com.facebook.react.bridge.ReactContextBaseJavaModule;
+import com.facebook.react.bridge.ReactMethod;
+import com.facebook.react.bridge.WritableArray;
+import com.facebook.react.bridge.WritableMap;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Reports only bounded decoder facts. The JavaScript layer separately proves
+ * which codecs the installed WebRTC PeerConnection actually puts in its offer.
+ */
+public final class VeyvizMediaCapabilitiesModule extends ReactContextBaseJavaModule {
+  private static final int MAX_REPORTED_DIMENSION = 16384;
+
+  public VeyvizMediaCapabilitiesModule(ReactApplicationContext context) {
+    super(context);
+  }
+
+  @NonNull
+  @Override
+  public String getName() {
+    return "VeyvizMediaCapabilities";
+  }
+
+  @ReactMethod
+  public void getVideoDecoderCapabilities(Promise promise) {
+    try {
+      Set<String> hardware = new LinkedHashSet<>();
+      Set<String> software = new LinkedHashSet<>();
+      int maxWidth = 0;
+      int maxHeight = 0;
+      MediaCodecInfo[] codecInfos = new MediaCodecList(MediaCodecList.ALL_CODECS).getCodecInfos();
+      for (MediaCodecInfo codecInfo : codecInfos) {
+        if (codecInfo.isEncoder()) continue;
+        boolean softwareOnly = isSoftwareOnly(codecInfo);
+        for (String mimeType : codecInfo.getSupportedTypes()) {
+          String codec = normalizedCodec(mimeType);
+          if (codec == null) continue;
+          (softwareOnly ? software : hardware).add(codec);
+          try {
+            MediaCodecInfo.VideoCapabilities video =
+                codecInfo.getCapabilitiesForType(mimeType).getVideoCapabilities();
+            maxWidth =
+                Math.max(
+                    maxWidth,
+                    Math.min(MAX_REPORTED_DIMENSION, video.getSupportedWidths().getUpper()));
+            maxHeight =
+                Math.max(
+                    maxHeight,
+                    Math.min(MAX_REPORTED_DIMENSION, video.getSupportedHeights().getUpper()));
+          } catch (RuntimeException ignored) {
+            // A vendor codec may advertise a MIME type but reject capability inspection.
+          }
+        }
+      }
+
+      WritableMap result = Arguments.createMap();
+      result.putArray("hardwareVideoCodecs", toArray(hardware));
+      result.putArray("softwareVideoCodecs", toArray(software));
+      if (maxWidth > 0) result.putInt("maxDecodeWidth", maxWidth);
+      if (maxHeight > 0) result.putInt("maxDecodeHeight", maxHeight);
+      promise.resolve(result);
+    } catch (RuntimeException error) {
+      promise.reject(
+          "E_VEYVIZ_MEDIA_CAPABILITIES",
+          "Android decoder capabilities are unavailable.",
+          error);
+    }
+  }
+
+  private static WritableArray toArray(Set<String> values) {
+    WritableArray result = Arguments.createArray();
+    for (String value : values) result.pushString(value);
+    return result;
+  }
+
+  private static String normalizedCodec(String mimeType) {
+    String value = mimeType == null ? "" : mimeType.trim().toLowerCase(Locale.ROOT);
+    if ("video/hevc".equals(value) || "video/h265".equals(value)) return "h265";
+    if ("video/avc".equals(value) || "video/h264".equals(value)) return "h264";
+    return null;
+  }
+
+  private static boolean isSoftwareOnly(MediaCodecInfo codecInfo) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      return codecInfo.isSoftwareOnly();
+    }
+    String name = codecInfo.getName().toLowerCase(Locale.ROOT);
+    return name.startsWith("omx.google.")
+        || name.startsWith("c2.android.")
+        || name.startsWith("c2.google.");
+  }
+}
+`;
+}
+
+function mediaCapabilitiesPackageSource(mediaPackage) {
+  return `package ${mediaPackage};
+
+import com.facebook.react.ReactPackage;
+import com.facebook.react.bridge.NativeModule;
+import com.facebook.react.bridge.ReactApplicationContext;
+import com.facebook.react.uimanager.ViewManager;
+import java.util.Collections;
+import java.util.List;
+
+public final class VeyvizMediaCapabilitiesPackage implements ReactPackage {
+  @Override
+  public List<NativeModule> createNativeModules(ReactApplicationContext reactContext) {
+    return Collections.<NativeModule>singletonList(
+        new VeyvizMediaCapabilitiesModule(reactContext));
+  }
+
+  @Override
+  public List<ViewManager> createViewManagers(ReactApplicationContext reactContext) {
+    return Collections.emptyList();
   }
 }
 `;

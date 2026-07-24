@@ -18,6 +18,10 @@ export type MobileLiveTraceFields = Readonly<{
   remoteAttached?: boolean;
   visibleCameraCount?: number;
   visibilityFrozen?: boolean;
+  streamVariant?: string;
+  videoCodec?: string;
+  selectionReason?: string;
+  decoderFallback?: string;
 }>;
 export type MobileLiveTraceRecord = MobileLiveTraceFields &
   Readonly<{
@@ -62,6 +66,10 @@ export function traceMobileLiveLifecycle(event: string, fields: MobileLiveTraceF
     remoteAttached: fields.remoteAttached,
     visibleCameraCount: fields.visibleCameraCount,
     visibilityFrozen: fields.visibilityFrozen,
+    streamVariant: safeText(fields.streamVariant),
+    videoCodec: safeText(fields.videoCodec),
+    selectionReason: safeText(fields.selectionReason),
+    decoderFallback: safeText(fields.decoderFallback),
   };
   records.push(record);
   if (records.length > CAPACITY) records.splice(0, records.length - CAPACITY);

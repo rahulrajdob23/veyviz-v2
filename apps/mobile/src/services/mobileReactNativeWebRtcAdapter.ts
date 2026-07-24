@@ -42,13 +42,33 @@ type ReactNativeWebRtcModule = {
   };
 };
 
+type NativeDecoderCapabilitiesModule = {
+  NativeModules?: {
+    VeyvizMediaCapabilities?: {
+      getVideoDecoderCapabilities?(): Promise<{
+        videoCodecs?: unknown;
+        hardwareVideoCodecs?: unknown;
+        softwareVideoCodecs?: unknown;
+        maxDecodeWidth?: unknown;
+        maxDecodeHeight?: unknown;
+      }>;
+    };
+  };
+};
+
 export type NativeVideoPlaybackCapabilities = {
   transport: 'webrtc';
   videoCodecs: Array<'h265' | 'h264' | 'vp9' | 'vp8' | 'av1'>;
   adaptiveDecoderFallback: true;
+  hardwareVideoCodecs?: Array<'h265' | 'h264' | 'vp9' | 'vp8' | 'av1'>;
+  softwareVideoCodecs?: Array<'h265' | 'h264' | 'vp9' | 'vp8' | 'av1'>;
+  maxDecodeWidth?: number;
+  maxDecodeHeight?: number;
 };
 
 declare const require: (specifier: string) => unknown;
+
+let cachedNegotiatedCapabilities: Promise<NativeVideoPlaybackCapabilities | undefined> | undefined;
 
 /**
  * Reads codec support from the native WebRTC receiver. This is deliberately
@@ -78,6 +98,90 @@ export function detectNativeVideoPlaybackCapabilities(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Probes the actual receive-only SDP offer produced by the installed WebRTC
+ * runtime. Android MediaCodec support by itself is not enough: H.265 is
+ * advertised only when the same PeerConnection stack can negotiate it.
+ */
+export function detectNegotiatedNativeVideoPlaybackCapabilities(
+  options: {
+    webRtcModuleLoader?: () => unknown;
+    nativeModuleLoader?: () => unknown;
+  } = {},
+): Promise<NativeVideoPlaybackCapabilities | undefined> {
+  if (!options.webRtcModuleLoader && !options.nativeModuleLoader) {
+    cachedNegotiatedCapabilities ??= probeNegotiatedCapabilities(
+      () => require('react-native-webrtc'),
+      () => require('react-native'),
+    );
+    return cachedNegotiatedCapabilities;
+  }
+  return probeNegotiatedCapabilities(
+    options.webRtcModuleLoader ?? (() => require('react-native-webrtc')),
+    options.nativeModuleLoader ?? (() => require('react-native')),
+  );
+}
+
+async function probeNegotiatedCapabilities(
+  webRtcModuleLoader: () => unknown,
+  nativeModuleLoader: () => unknown,
+): Promise<NativeVideoPlaybackCapabilities | undefined> {
+  const staticallyReported = detectNativeVideoPlaybackCapabilities(webRtcModuleLoader);
+  let offerCodecs: NativeVideoPlaybackCapabilities['videoCodecs'] = [];
+  let peer: NativePeerConnection | undefined;
+  try {
+    const module = asWebRtcModule(webRtcModuleLoader());
+    if (module?.RTCPeerConnection) {
+      peer = new module.RTCPeerConnection({ bundlePolicy: 'max-bundle', iceServers: [] });
+      peer.addTransceiver?.('video', { direction: 'recvonly' });
+      const offer = await peer.createOffer({
+        offerToReceiveAudio: false,
+        offerToReceiveVideo: true,
+      });
+      offerCodecs = codecsFromOffer(offer.sdp);
+    }
+  } catch {
+    offerCodecs = [];
+  } finally {
+    peer?.close();
+  }
+
+  // Never claim H.265 from a decoder inventory alone. It must occur in the
+  // actual WebRTC offer that will be sent to MediaMTX.
+  const videoCodecs =
+    offerCodecs.length > 0
+      ? offerCodecs
+      : (staticallyReported?.videoCodecs ?? []).filter((codec) => codec !== 'h265');
+  if (videoCodecs.length === 0) return undefined;
+
+  const native = await readNativeDecoderCapabilities(nativeModuleLoader);
+  return {
+    transport: 'webrtc',
+    videoCodecs,
+    adaptiveDecoderFallback: true,
+    ...(native.hardwareVideoCodecs.length
+      ? { hardwareVideoCodecs: native.hardwareVideoCodecs }
+      : {}),
+    ...(native.softwareVideoCodecs.length
+      ? { softwareVideoCodecs: native.softwareVideoCodecs }
+      : {}),
+    ...(native.maxDecodeWidth ? { maxDecodeWidth: native.maxDecodeWidth } : {}),
+    ...(native.maxDecodeHeight ? { maxDecodeHeight: native.maxDecodeHeight } : {}),
+  };
+}
+
+function codecsFromOffer(sdp: string | undefined) {
+  const codecs: NativeVideoPlaybackCapabilities['videoCodecs'] = [];
+  const pattern = /^a=rtpmap:\d+\s+([^/\s]+)\//gim;
+  const value = String(sdp ?? '');
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(value)) !== null) {
+    const codec = normalizeVideoCodec(`video/${match[1]}`);
+    if (codec && !codecs.includes(codec)) codecs.push(codec);
+  }
+  return codecs;
 }
 
 /**
@@ -128,6 +232,48 @@ function normalizeVideoCodec(
   if (value === 'video/vp8') return 'vp8';
   if (value === 'video/av1' || value === 'video/av01') return 'av1';
   return undefined;
+}
+
+async function readNativeDecoderCapabilities(loader: () => unknown) {
+  const empty = {
+    hardwareVideoCodecs: [] as NativeVideoPlaybackCapabilities['videoCodecs'],
+    softwareVideoCodecs: [] as NativeVideoPlaybackCapabilities['videoCodecs'],
+    maxDecodeWidth: undefined as number | undefined,
+    maxDecodeHeight: undefined as number | undefined,
+  };
+  try {
+    const module = loader() as NativeDecoderCapabilitiesModule;
+    const value =
+      await module?.NativeModules?.VeyvizMediaCapabilities?.getVideoDecoderCapabilities?.();
+    if (!value || typeof value !== 'object') return empty;
+    const hardwareVideoCodecs = normalizeCodecArray(value.hardwareVideoCodecs);
+    const softwareVideoCodecs = normalizeCodecArray(value.softwareVideoCodecs);
+    return {
+      hardwareVideoCodecs,
+      softwareVideoCodecs,
+      maxDecodeWidth: positiveInteger(value.maxDecodeWidth),
+      maxDecodeHeight: positiveInteger(value.maxDecodeHeight),
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function normalizeCodecArray(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  const codecs: NativeVideoPlaybackCapabilities['videoCodecs'] = [];
+  for (const entry of value) {
+    const codec =
+      typeof entry === 'string'
+        ? normalizeVideoCodec(entry.includes('/') ? entry : `video/${entry}`)
+        : undefined;
+    if (codec && !codecs.includes(codec)) codecs.push(codec);
+  }
+  return codecs;
+}
+
+function positiveInteger(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
 function adaptPeer(
@@ -241,7 +387,7 @@ function adaptPeer(
       if (typeof peer.getStats !== 'function') {
         throw new Error('Native WebRTC renderability evidence is unavailable.');
       }
-      const deadline = Date.now() + Math.max(1, Math.min(timeoutMs, 15_000));
+      const deadline = Date.now() + Math.max(1, Math.min(timeoutMs, 45_000));
       let previousInboundBytes = 0;
       while (!closed && Date.now() <= deadline) {
         const failure = connectionFailureState(peer);

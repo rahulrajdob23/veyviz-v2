@@ -26,7 +26,7 @@ import {
 } from './canonicalModels';
 import { CanonicalDeviceLocalState, CanonicalLocalStore } from './canonicalLocalState';
 import {
-  detectNativeVideoPlaybackCapabilities,
+  detectNegotiatedNativeVideoPlaybackCapabilities,
   type NativeVideoPlaybackCapabilities,
 } from './mobileReactNativeWebRtcAdapter';
 
@@ -650,9 +650,9 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       const camera = result.data.find((row) => canonicalId(row) === id);
       return camera ? { ok: true, data: camera, meta: result.meta } : notFound('camera', id);
     },
-    requestStreamToken: (session, target, input = {}) => {
+    requestStreamToken: async (session, target, input = {}) => {
       const playbackCapabilities =
-        input.playbackCapabilities ?? detectNativeVideoPlaybackCapabilities();
+        input.playbackCapabilities ?? (await detectNegotiatedNativeVideoPlaybackCapabilities());
       const identity =
         typeof target === 'string'
           ? { cameraId: requireIdentifier(target) }

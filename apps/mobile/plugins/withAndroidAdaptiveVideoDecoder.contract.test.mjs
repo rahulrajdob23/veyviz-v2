@@ -14,5 +14,13 @@ test('Android decoder plugin installs truthful H265 hardware/software fallback',
   assert.match(source, /new VideoDecoderFallback\(fallback, primary\)/);
   assert.doesNotMatch(source, /new SoftwareVideoDecoderFactory/);
   assert.match(source, /WebRTCModuleOptions\.getInstance\(\)\.videoDecoderFactory/);
+  assert.match(source, /VeyvizMediaCapabilitiesModule/);
+  assert.match(source, /VeyvizMediaCapabilitiesPackage/);
+  assert.match(source, /new MediaCodecList\(MediaCodecList\.ALL_CODECS\)/);
+  assert.match(source, /codecInfo\.isSoftwareOnly\(\)/);
+  assert.match(source, /hardwareVideoCodecs/);
+  assert.match(source, /softwareVideoCodecs/);
+  assert.match(source, /maxDecodeWidth/);
+  assert.match(source, /maxDecodeHeight/);
   assert.doesNotMatch(source, /tenant|pukalakkatt|kgf|sparemate/i);
 });

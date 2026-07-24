@@ -85,7 +85,7 @@ test('same-camera callers join one starting and playing slot', async () => {
 
   assert.equal(h.sessionLoads, 1);
   assert.equal(h.descriptors.length, 1);
-  assert.match(h.descriptorRequests[0].surfaceId, /^mobile-grid:camera-1:\d+$/);
+  assert.equal(h.descriptorRequests[0].surfaceId, 'mobile-grid:camera-1');
   assert.equal(h.runtimes.length, 1);
   assert.equal(h.runtimes[0].starts.length, 1);
   assert.ok(firstUrls.some(Boolean));
@@ -191,6 +191,7 @@ test('peer disconnect reloads session descriptor and WHEP runtime', async () => 
     h.runtimes[0].starts[0].stream.streamToken,
     h.runtimes[1].starts[0].stream.streamToken,
   );
+  assert.equal(h.descriptorRequests[0].surfaceId, h.descriptorRequests[1].surfaceId);
   assert.ok(h.events.some((e) => e.state === 'recovering' && e.reason === 'peer_disconnected'));
   assert.equal(h.events.at(-1).state, 'playing');
   assert.ok(urls.includes(undefined));

@@ -48,6 +48,16 @@ const MobileWhepSessionSchema = z
           .min(1)
           .max(8),
         adaptiveDecoderFallback: z.boolean(),
+        hardwareVideoCodecs: z
+          .array(z.enum(['h265', 'h264', 'vp9', 'vp8', 'av1']))
+          .max(8)
+          .optional(),
+        softwareVideoCodecs: z
+          .array(z.enum(['h265', 'h264', 'vp9', 'vp8', 'av1']))
+          .max(8)
+          .optional(),
+        maxDecodeWidth: z.number().int().positive().max(16384).optional(),
+        maxDecodeHeight: z.number().int().positive().max(16384).optional(),
       })
       .strict()
       .optional(),

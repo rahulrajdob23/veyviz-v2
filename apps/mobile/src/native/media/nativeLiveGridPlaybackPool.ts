@@ -219,6 +219,18 @@ export class NativeLiveGridPlaybackPool {
       this.emit(slot, 'unavailable', 'camera_source_unavailable');
       return error('Mobile WHEP preview data is invalid.');
     }
+    traceMobileLiveLifecycle('codec_selected', {
+      poolGeneration: slot.generation,
+      sessionAttemptId: `grid-${slot.generation}-${slot.attempt}`,
+      canonicalCameraResourceId: slot.camera.resourceId,
+      shortCameraId: slot.camera.cameraId,
+      agentId: slot.camera.agentId,
+      playbackCurrent: slot.state,
+      streamVariant: descriptor.data.variant,
+      videoCodec: descriptor.data.codec,
+      selectionReason: descriptor.data.selectionReason,
+      decoderFallback: descriptor.data.decoderFallback,
+    });
     this.emit(slot, 'connecting');
     const started = await runtime.startLiveSession({
       session,
@@ -299,7 +311,7 @@ export class NativeLiveGridPlaybackPool {
       },
       {
         quality: 'sd',
-        surfaceId: `mobile-grid:${camera.cameraId.trim()}:${generation}`,
+        surfaceId: `mobile-grid:${camera.cameraId.trim()}`,
       },
     );
   }

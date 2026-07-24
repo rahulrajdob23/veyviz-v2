@@ -179,6 +179,74 @@ test('native WHEP fails closed when track attachment has no renderable media evi
   assert.equal(closed, 1);
 });
 
+test('native WHEP preserves one compatibility lease across a first-frame retry', async () => {
+  const calls = [];
+  let remoteListener;
+  let renderableTimeoutMs = 0;
+  const peer = {
+    createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    setLocalDescription: async () => {},
+    getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    waitForIceGatheringComplete: async () => {},
+    setRemoteDescription: async () => remoteListener?.({ id: 'compatibility-track' }),
+    subscribeToRemoteStream: (listener) => {
+      remoteListener = listener;
+      return () => {};
+    },
+    waitForRenderableMedia: async (timeoutMs) => {
+      renderableTimeoutMs = timeoutMs;
+      throw new Error('mobile WHEP first frame timed out');
+    },
+    close: async () => {},
+  };
+  const runtime = new module.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://app.veyviz.com',
+    createPeerConnection: () => peer,
+    videoPlayback: {
+      attachRemoteStream: async () => {},
+      detachRemoteStream: async () => {},
+    },
+    fetchImpl: async (url, init) => {
+      calls.push({ url: String(url), method: init.method });
+      if (init.method === 'GET') {
+        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      }
+      if (init.method === 'POST') {
+        return new Response('v=0\r\n', {
+          status: 201,
+          headers: {
+            location:
+              '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep/session-first-frame',
+          },
+        });
+      }
+      return new Response('', { status: 204 });
+    },
+  });
+
+  const result = await runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: {
+      ...stream,
+      variant: 'sd_h264',
+      whepEndpoint: '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep',
+      compatibilityLease: {
+        leaseId: 'sdh_stable_retry',
+        expiresAt: new Date(Date.now() + 90_000).toISOString(),
+        renewAfterMs: 45_000,
+      },
+    },
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(renderableTimeoutMs, 30_000);
+  assert.equal(
+    calls.some((call) => call.url.includes('/compatibility-leases/')),
+    false,
+  );
+});
+
 test('native WHEP preserves a dedicated first-frame window after slow compatibility negotiation', async () => {
   let remoteListener;
   let renderableTimeoutMs = 0;
