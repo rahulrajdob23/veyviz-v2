@@ -8348,8 +8348,10 @@ spec:
       veyviz.io/capability-pack: live-video
       veyviz.io/service-pack: live-video
   strategy:
-    rollingUpdate: null
-    type: Recreate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate
   template:
     metadata:
       annotations:
@@ -8468,8 +8470,10 @@ spec:
       veyviz.io/capability-pack: live-video
       veyviz.io/service-pack: live-video
   strategy:
-    rollingUpdate: null
-    type: Recreate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate
   template:
     metadata:
       annotations:
