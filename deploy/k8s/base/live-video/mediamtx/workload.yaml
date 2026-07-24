@@ -49,6 +49,7 @@ spec:
   revisionHistoryLimit: 2
   strategy:
     type: Recreate
+    rollingUpdate: null
   selector:
     matchLabels:
       app.kubernetes.io/name: mediamtx

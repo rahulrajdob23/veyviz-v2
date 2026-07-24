@@ -8436,6 +8436,7 @@ spec:
       veyviz.io/capability-pack: live-video
       veyviz.io/service-pack: live-video
   strategy:
+    rollingUpdate: null
     type: Recreate
   template:
     metadata:
@@ -8556,6 +8557,7 @@ spec:
       veyviz.io/capability-pack: live-video
       veyviz.io/service-pack: live-video
   strategy:
+    rollingUpdate: null
     type: Recreate
   template:
     metadata:
