@@ -1,9 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const {
-  withDangerousMod,
-  withMainApplication,
-} = require('expo/config-plugins');
+const { withDangerousMod, withMainApplication } = require('expo/config-plugins');
 
 module.exports = function withAndroidAdaptiveVideoDecoder(config) {
   const applicationId = config.android && config.android.package;
@@ -119,7 +116,6 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import org.webrtc.EglBase;
 import org.webrtc.HardwareVideoDecoderFactory;
-import org.webrtc.SoftwareVideoDecoderFactory;
 import org.webrtc.VideoCodecInfo;
 import org.webrtc.VideoDecoder;
 import org.webrtc.VideoDecoderFactory;
@@ -134,12 +130,10 @@ import org.webrtc.VeyvizSoftwareMediaCodecVideoDecoderFactory;
 public final class VeyvizAdaptiveVideoDecoderFactory
     implements VideoDecoderFactory {
   private final VideoDecoderFactory hardware;
-  private final VideoDecoderFactory bundledSoftware;
   private final VideoDecoderFactory platformSoftware;
 
   public VeyvizAdaptiveVideoDecoderFactory(@Nullable EglBase.Context context) {
     hardware = new HardwareVideoDecoderFactory(context);
-    bundledSoftware = new SoftwareVideoDecoderFactory();
     platformSoftware = new VeyvizSoftwareMediaCodecVideoDecoderFactory(context);
   }
 
@@ -147,10 +141,7 @@ public final class VeyvizAdaptiveVideoDecoderFactory
   @Override
   public VideoDecoder createDecoder(VideoCodecInfo codecInfo) {
     VideoDecoder primary = hardware.createDecoder(codecInfo);
-    VideoDecoder fallback = bundledSoftware.createDecoder(codecInfo);
-    if (fallback == null) {
-      fallback = platformSoftware.createDecoder(codecInfo);
-    }
+    VideoDecoder fallback = platformSoftware.createDecoder(codecInfo);
     if (primary != null && fallback != null) {
       return new VideoDecoderFallback(fallback, primary);
     }
@@ -160,7 +151,6 @@ public final class VeyvizAdaptiveVideoDecoderFactory
   @Override
   public VideoCodecInfo[] getSupportedCodecs() {
     LinkedHashSet<VideoCodecInfo> codecs = new LinkedHashSet<>();
-    codecs.addAll(Arrays.asList(bundledSoftware.getSupportedCodecs()));
     codecs.addAll(Arrays.asList(hardware.getSupportedCodecs()));
     codecs.addAll(Arrays.asList(platformSoftware.getSupportedCodecs()));
     return codecs.toArray(new VideoCodecInfo[0]);
