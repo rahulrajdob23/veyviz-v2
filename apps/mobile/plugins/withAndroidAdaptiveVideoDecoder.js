@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { withDangerousMod, withMainApplication } = require('expo/config-plugins');
 
+const H265_WEBRTC_ANDROID_COORDINATE = 'io.github.webrtc-sdk:android:144.7559.09';
+
 module.exports = function withAndroidAdaptiveVideoDecoder(config) {
   const applicationId = config.android && config.android.package;
   if (!applicationId || !/^[A-Za-z][A-Za-z0-9_.]+$/.test(applicationId)) {
@@ -18,6 +20,9 @@ module.exports = function withAndroidAdaptiveVideoDecoder(config) {
         'src',
         'main',
         'java',
+      );
+      installH265WebRtcRuntime(
+        path.join(androidConfig.modRequest.platformProjectRoot, 'build.gradle'),
       );
       const webrtcDir = path.join(javaRoot, 'org', 'webrtc');
       const mediaDir = path.join(javaRoot, ...mediaPackage.split('.'));
@@ -129,6 +134,30 @@ import ${mediaPackage}.VeyvizMediaCapabilitiesPackage
     return androidConfig;
   });
 };
+
+function installH265WebRtcRuntime(projectBuildGradlePath) {
+  const source = fs.readFileSync(projectBuildGradlePath, 'utf8');
+  if (source.includes(H265_WEBRTC_ANDROID_COORDINATE)) return;
+
+  // react-native-webrtc 124 uses the Jitsi M124 native runtime. Its Java
+  // decoder factory can be extended to advertise HEVC, but that native binary
+  // has no safe H.265 receive pipeline and crashes before Android MediaCodec is
+  // invoked. Keep the React Native bridge and substitute only the native
+  // runtime with a pinned build that explicitly includes H.265 support.
+  const h265RuntimeBlock = `
+
+// Veyviz direct HEVC receive runtime. Keep this exact version pinned: a
+// dynamic WebRTC native dependency would make device behavior unreproducible.
+allprojects {
+  configurations.configureEach {
+    resolutionStrategy.dependencySubstitution {
+      substitute module('org.jitsi:webrtc') using module('${H265_WEBRTC_ANDROID_COORDINATE}')
+    }
+  }
+}
+`;
+  fs.writeFileSync(projectBuildGradlePath, `${source.trimEnd()}${h265RuntimeBlock}`);
+}
 
 const softwareMediaCodecFactorySource = `package org.webrtc;
 
