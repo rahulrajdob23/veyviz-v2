@@ -25,6 +25,10 @@ import {
   withCanonicalId,
 } from './canonicalModels';
 import { CanonicalDeviceLocalState, CanonicalLocalStore } from './canonicalLocalState';
+import {
+  detectNativeVideoPlaybackCapabilities,
+  type NativeVideoPlaybackCapabilities,
+} from './mobileReactNativeWebRtcAdapter';
 
 export type AuthSession = {
   accessToken: string;
@@ -171,6 +175,7 @@ export type MobileStreamTokenInput = {
   quality?: 'auto' | 'sd' | 'hd';
   ttlSeconds?: number;
   surfaceId?: string;
+  playbackCapabilities?: NativeVideoPlaybackCapabilities;
 };
 
 export type MobileWhepSessionDescriptor = {
@@ -183,6 +188,9 @@ export type MobileWhepSessionDescriptor = {
   streamToken: string;
   expiresAt?: string;
   expiresInSec?: number;
+  codec?: 'h265' | 'h264' | 'unknown';
+  selectionReason?: 'direct_source_codec' | 'h264_compatibility';
+  decoderFallback?: 'hardware_then_software' | 'none';
   compatibilityLease?: {
     leaseId: string;
     expiresAt: string;
@@ -643,6 +651,8 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       return camera ? { ok: true, data: camera, meta: result.meta } : notFound('camera', id);
     },
     requestStreamToken: (session, target, input = {}) => {
+      const playbackCapabilities =
+        input.playbackCapabilities ?? detectNativeVideoPlaybackCapabilities();
       const identity =
         typeof target === 'string'
           ? { cameraId: requireIdentifier(target) }
@@ -664,6 +674,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
             ...identity,
             ...(input.quality ? { quality: input.quality } : {}),
             ...(input.surfaceId ? { surfaceId: requireIdentifier(input.surfaceId) } : {}),
+            ...(playbackCapabilities ? { playbackCapabilities } : {}),
           },
           retry: false,
         },

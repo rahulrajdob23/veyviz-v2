@@ -106,6 +106,10 @@ const HELM_VALUE_PLACEHOLDERS = new Map([
   ['operations-ledger-rollout-nonce', '.Values.operationsLedger.rolloutNonce'],
   ['api-gateway-rollout-nonce', '.Values.apiGateway.rolloutNonce'],
   ['api-rate-limit-enabled', '.Values.runtime.apiRateLimitEnabled'],
+  [
+    'live-transcoder-ownership-required',
+    '.Values.runtime.liveTranscoderOwnershipRequired',
+  ],
   ['api-rate-limit-limit', '.Values.runtime.apiRateLimitLimit'],
   ['api-rate-limit-ttl-ms', '.Values.runtime.apiRateLimitTtlMs'],
   ['rate-limit-trusted-proxy-hops', '.Values.runtime.rateLimitTrustedProxyHops'],

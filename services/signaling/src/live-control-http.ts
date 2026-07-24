@@ -84,6 +84,16 @@ export function createLiveControlRouter(
     );
   });
 
+  route(router, 'post', '/transcoder/claims', async (req) =>
+    service.claimTranscoderTargets(body(req)),
+  );
+  route(router, 'post', '/transcoder/claims/assert', async (req) =>
+    service.assertTranscoderTargetClaim(body(req)),
+  );
+  route(router, 'post', '/transcoder/claims/release', async (req) =>
+    service.releaseTranscoderTargets(body(req)),
+  );
+
   route(router, 'post', '/readiness', async (req) => {
     if (!mediaReadiness) {
       throw new Error('media readiness owner unavailable');

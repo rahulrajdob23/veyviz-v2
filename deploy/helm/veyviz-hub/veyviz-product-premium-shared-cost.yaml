@@ -147,6 +147,7 @@ deviceIdentityMigration:
 
 runtime:
   apiRateLimitLimit: '12000'
+  liveTranscoderOwnershipRequired: 'true'
   forensicsRunMigrations: true
   webAuthSessionRateLimitLimit: '12000'
   webBffRateLimitLimit: '12000'

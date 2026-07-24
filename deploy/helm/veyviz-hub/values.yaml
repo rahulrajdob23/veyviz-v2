@@ -285,6 +285,7 @@ runtime:
   authSessionJwtUpdateAgeSeconds: '300'
   authSessionLastSeenWriteIntervalSeconds: '60'
   apiRateLimitEnabled: 'true'
+  liveTranscoderOwnershipRequired: 'false'
   apiRateLimitLimit: '120'
   apiRateLimitTtlMs: '60000'
   rateLimitTrustedProxyHops: '1'

@@ -210,6 +210,9 @@ describe('MobileLiveService', () => {
       cameraId: 'camera-1',
       transport: 'whep',
       variant: 'sd',
+      codec: 'unknown',
+      selectionReason: 'direct_source_codec',
+      decoderFallback: 'none',
       whepEndpoint:
         '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd/whep',
       streamToken: 'short-lived-media-ticket',
@@ -334,6 +337,147 @@ describe('MobileLiveService', () => {
       },
     });
     expect(JSON.stringify(result)).not.toMatch(/targetPath|sourcePath/i);
+  });
+
+  it('passes H265 through directly when the phone advertises an H265 decoder', async () => {
+    const { service, live, sdH264Leases } = createService();
+    live.listCameras.mockResolvedValue([
+      {
+        id: 'camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        streamCapabilities: { sd: { codec: 'HEVC' } },
+      },
+    ]);
+
+    const result = await service.issueWhepSession('kgf', user, undefined, {
+      resourceId: 'camera-1',
+      agentId: 'agent-1',
+      cameraId: 'camera-1',
+      playbackCapabilities: {
+        transport: 'webrtc',
+        videoCodecs: ['h265', 'h264'],
+        adaptiveDecoderFallback: true,
+      },
+    });
+
+    expect(sdH264Leases.createLease).not.toHaveBeenCalled();
+    expect(live.issueRtspReadAccess).toHaveBeenCalledWith(
+      'kgf',
+      user,
+      undefined,
+      expect.objectContaining({ variant: 'sd', protocol: 'webrtc' }),
+    );
+    expect(result).toMatchObject({
+      variant: 'sd',
+      codec: 'h265',
+      selectionReason: 'direct_source_codec',
+      decoderFallback: 'hardware_then_software',
+      whepEndpoint:
+        '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd/whep',
+    });
+    expect(result).not.toHaveProperty('compatibilityLease');
+  });
+
+  it('passes H264 through directly without allocating a transcoder', async () => {
+    const { service, live, sdH264Leases } = createService();
+    live.listCameras.mockResolvedValue([
+      {
+        id: 'camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        streamCapabilities: { sd: { codec: 'H264' } },
+      },
+    ]);
+
+    const result = await service.issueWhepSession('kgf', user, undefined, {
+      resourceId: 'camera-1',
+      agentId: 'agent-1',
+      cameraId: 'camera-1',
+      playbackCapabilities: {
+        transport: 'webrtc',
+        videoCodecs: ['h264'],
+        adaptiveDecoderFallback: true,
+      },
+    });
+
+    expect(sdH264Leases.createLease).not.toHaveBeenCalled();
+    expect(live.issueRtspReadAccess).toHaveBeenCalledWith(
+      'kgf',
+      user,
+      undefined,
+      expect.objectContaining({ variant: 'sd', protocol: 'webrtc' }),
+    );
+    expect(result).toMatchObject({
+      variant: 'sd',
+      codec: 'h264',
+      selectionReason: 'direct_source_codec',
+      decoderFallback: 'none',
+    });
+  });
+
+  it('uses the shared H264 compatibility output when an H265 phone lacks H265', async () => {
+    const { service, live, sdH264Leases } = createService();
+    live.listCameras.mockResolvedValue([
+      {
+        id: 'camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        streamCapabilities: { sd: { codec: 'H265' } },
+      },
+    ]);
+
+    const result = await service.issueWhepSession('kgf', user, undefined, {
+      resourceId: 'camera-1',
+      agentId: 'agent-1',
+      cameraId: 'camera-1',
+      playbackCapabilities: {
+        transport: 'webrtc',
+        videoCodecs: ['h264'],
+        adaptiveDecoderFallback: true,
+      },
+    });
+
+    expect(sdH264Leases.createLease).toHaveBeenCalledTimes(1);
+    expect(live.issueRtspReadAccess).toHaveBeenCalledWith(
+      'kgf',
+      user,
+      undefined,
+      expect.objectContaining({ variant: 'sd_h264', protocol: 'webrtc' }),
+    );
+    expect(result).toMatchObject({
+      variant: 'sd_h264',
+      codec: 'h264',
+      selectionReason: 'h264_compatibility',
+      decoderFallback: 'none',
+    });
+  });
+
+  it('fails explicitly when the source and phone have no compatible video codec', async () => {
+    const { service, live, sdH264Leases } = createService();
+    live.listCameras.mockResolvedValue([
+      {
+        id: 'camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        streamCapabilities: { sd: { codec: 'H265' } },
+      },
+    ]);
+
+    await expect(
+      service.issueWhepSession('kgf', user, undefined, {
+        resourceId: 'camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        playbackCapabilities: {
+          transport: 'webrtc',
+          videoCodecs: ['vp8'],
+          adaptiveDecoderFallback: true,
+        },
+      }),
+    ).rejects.toThrow('no compatible mobile video codec');
+    expect(sdH264Leases.createLease).not.toHaveBeenCalled();
+    expect(live.issueRtspReadAccess).not.toHaveBeenCalled();
   });
 
   it('releases the compatibility lease when readiness fails', async () => {

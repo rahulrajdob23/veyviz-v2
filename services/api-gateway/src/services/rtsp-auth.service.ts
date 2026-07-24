@@ -45,6 +45,9 @@ type PublishGrant = {
   subject?: string;
   workloadKind?: 'live-transcoder';
   workloadSourceVariant?: 'sd' | 'hd_source';
+  transcoderOwnerId?: string;
+  transcoderClaimId?: string;
+  transcoderFence?: number;
 };
 
 type ReadGrant = {
@@ -90,6 +93,9 @@ type MediaMtxTokenClaims = JWTPayload & {
   workloadKind?: 'live-transcoder';
   workloadSourceVariant?: 'sd' | 'hd_source';
   workloadTargetVariant?: 'sd_h264' | 'hd_hevc';
+  transcoderOwnerId?: string;
+  transcoderClaimId?: string;
+  transcoderFence?: number;
 };
 
 type MediaMtxAuthRequest = {
@@ -205,6 +211,38 @@ export class RtspAuthService {
     ) {
       throw new ForbiddenException('invalid live transcoder workload grant');
     }
+    const hasAnyClaim = [
+      grant.transcoderOwnerId,
+      grant.transcoderClaimId,
+      grant.transcoderFence,
+    ].some((value) => value !== undefined);
+    const hasCompleteClaim =
+      Boolean(grant.transcoderOwnerId?.trim()) &&
+      Boolean(grant.transcoderClaimId?.trim()) &&
+      Number.isSafeInteger(grant.transcoderFence) &&
+      Number(grant.transcoderFence) > 0;
+    const ownershipRequired =
+      process.env.LIVE_TRANSCODER_OWNERSHIP_REQUIRED?.trim().toLowerCase() ===
+      'true';
+    if (
+      validTranscoderGrant &&
+      (hasAnyClaim !== hasCompleteClaim || (ownershipRequired && !hasCompleteClaim))
+    ) {
+      throw new ForbiddenException('current transcoder ownership is required');
+    }
+    if (validTranscoderGrant && hasCompleteClaim) {
+      if (!this.liveControl) {
+        throw new ServiceUnavailableException(
+          'live transcoder authorization authority unavailable',
+        );
+      }
+      await this.liveControl.assertTranscoderTargetClaim({
+        ownerId: grant.transcoderOwnerId!,
+        targetPath: path,
+        claimId: grant.transcoderClaimId!,
+        fence: grant.transcoderFence!,
+      });
+    }
     const key = await this.privateKeyPromise;
     const jwks = await this.jwksPromise;
     const kid = jwks.keys[0]?.kid;
@@ -219,6 +257,9 @@ export class RtspAuthService {
       variant: grant.variant,
       workloadKind: grant.workloadKind,
       workloadSourceVariant: grant.workloadSourceVariant,
+      transcoderOwnerId: grant.transcoderOwnerId,
+      transcoderClaimId: grant.transcoderClaimId,
+      transcoderFence: grant.transcoderFence,
       mediamtx_permissions: [{ action: 'publish', path }],
     };
 
@@ -649,6 +690,31 @@ export class RtspAuthService {
       claims.workloadSourceVariant === 'sd' ? 'sd_h264' : 'hd',
       claims.workloadSourceVariant,
     );
+    const ownershipRequired =
+      process.env.LIVE_TRANSCODER_OWNERSHIP_REQUIRED?.trim().toLowerCase() ===
+      'true';
+    const hasClaim =
+      Boolean(claims.transcoderOwnerId?.trim()) &&
+      Boolean(claims.transcoderClaimId?.trim()) &&
+      Number.isSafeInteger(claims.transcoderFence) &&
+      Number(claims.transcoderFence) > 0;
+    if (ownershipRequired && !hasClaim) {
+      throw new UnauthorizedException('current transcoder ownership is required');
+    }
+    if (hasClaim) {
+      await this.liveControl!.assertTranscoderTargetClaim({
+        ownerId: claims.transcoderOwnerId!,
+        targetPath: `tenants/${claims.tenant}/agents/${claims.agentId}/${claims.cameraId}/${claims.variant}`,
+        claimId: claims.transcoderClaimId!,
+        fence: claims.transcoderFence!,
+      });
+    } else if (
+      claims.transcoderOwnerId !== undefined ||
+      claims.transcoderClaimId !== undefined ||
+      claims.transcoderFence !== undefined
+    ) {
+      throw new UnauthorizedException('invalid transcoder ownership claims');
+    }
   }
 
   private async requireCurrentTranscoderDemand(

@@ -10,8 +10,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Thread
 from typing import Any
@@ -146,6 +147,8 @@ class Settings:
     ffmpeg_log_level: str
     stderr_tail_lines: int
     ca_cert_path: str
+    owner_id: str = ""
+    ownership_ttl_ms: int = 15_000
     max_workers: int = 2
     sd_h264_max_active_transcodes: int = 2
     sd_h264_target_fps: int = 0
@@ -228,6 +231,19 @@ class Settings:
             ca_cert_path=os.getenv(
                 "LIVE_TRANSCODER_CA_CERT_FILE", "/run/internal-http-pki/internal-http-ca.crt"
             ).strip(),
+            owner_id=(
+                re.sub(
+                    r"[^A-Za-z0-9._-]",
+                    "-",
+                    (
+                        os.getenv("LIVE_TRANSCODER_POD_UID", "").strip()
+                        or os.getenv("HOSTNAME", "").strip()
+                        or "live-transcoder"
+                    ),
+                )[:140]
+                + f".{uuid.uuid4().hex}"
+            ),
+            ownership_ttl_ms=max(5_000, min(60_000, env_int("LIVE_TRANSCODER_OWNERSHIP_TTL_MS", 15_000))),
             max_workers=max(1, env_int("LIVE_TRANSCODER_MAX_WORKERS", 2)),
             sd_h264_max_active_transcodes=env_transcode_capacity(
                 "SD_H264_MAX_ACTIVE_TRANSCODES",
@@ -249,15 +265,33 @@ class Settings:
 
 
 @dataclass(frozen=True)
+class TargetClaim:
+    source_path: str
+    target_path: str
+    owner_id: str
+    claim_id: str
+    fence: int
+    expires_at_ms: int
+    acquired: bool
+
+
+@dataclass(frozen=True)
 class SourceState:
     ready_paths: set[str]
     demand_paths: set[str]
     tracks_by_path: dict[str, list[str]]
+    claims_by_source: dict[str, TargetClaim] = field(default_factory=dict)
+    ownership_mode: str = "legacy"
     control_unavailable: bool = False
+
+    @property
+    def owned_paths(self) -> set[str]:
+        return set(self.claims_by_source)
 
 
 class ApiClient:
     def __init__(self, settings: Settings) -> None:
+        self._settings = settings
         self._base = settings.api_base
         self._token = settings.internal_token
         self._timeout = settings.http_timeout_sec
@@ -274,12 +308,44 @@ class ApiClient:
             )
             for path in paths
         ]
-        return self.source_state(entries).ready_paths
+        return self.source_state(entries, {}, set()).ready_paths
 
-    def source_state(self, entries: list[CameraEntry]) -> SourceState:
+    def source_state(
+        self,
+        entries: list[CameraEntry],
+        previous_claims: dict[str, TargetClaim] | None = None,
+        claim_ineligible_paths: set[str] | None = None,
+    ) -> SourceState:
+        previous_claims = previous_claims or {}
+        claim_ineligible_paths = claim_ineligible_paths or set()
+        coordinated_entries = [
+            entry
+            for entry in entries
+            if (
+                entry.tenant_id
+                and entry.agent_id
+                and entry.camera_id
+                and entry.target_path
+            )
+        ]
+        ownership_payload = (
+            {
+                "ownerId": self._settings.owner_id,
+                "claimTtlMs": self._settings.ownership_ttl_ms,
+                "totalLimit": min(100, self._settings.max_workers),
+                "sdH264Limit": min(100, self._settings.sd_h264_max_active_transcodes),
+                "previousClaims": [
+                    {"targetPath": claim.target_path, "claimId": claim.claim_id}
+                    for claim in previous_claims.values()
+                ],
+            }
+            if coordinated_entries
+            else {}
+        )
         payload = self._post_json(
             "/api/internal/live-transcoder/ready-sources",
             {
+                **ownership_payload,
                 "paths": [normalize_path(entry.source_path) for entry in entries],
                 "entries": [
                     {
@@ -288,15 +354,17 @@ class ApiClient:
                         "cameraId": entry.camera_id,
                         "sourcePath": normalize_path(entry.source_path),
                         "targetPath": normalize_path(entry.target_path),
+                        "claimEligible": entry.source_path not in claim_ineligible_paths,
                     }
-                    for entry in entries
-                    if entry.tenant_id and entry.agent_id and entry.camera_id
+                    for entry in coordinated_entries
                 ],
             },
         )
         data = payload.get("data", {})
         ready = data.get("readyPaths", [])
         demand = data.get("demandPaths", [])
+        ownership_mode = str(data.get("ownershipMode", "legacy")).strip().lower()
+        claims_payload = data.get("claims", [])
         tracks_payload = data.get("tracksByPath", {})
         ready_paths = {
             normalize_path(str(path))
@@ -308,6 +376,53 @@ class ApiClient:
             for path in demand
             if isinstance(demand, list) and isinstance(path, str) and path.strip()
         }
+        claims_by_source: dict[str, TargetClaim] = {}
+        if ownership_mode == "coordinated":
+            if not isinstance(claims_payload, list):
+                raise RuntimeError("invalid coordinated ownership response")
+            for raw_claim in claims_payload:
+                if not isinstance(raw_claim, dict):
+                    raise RuntimeError("invalid transcoder claim response")
+                source_path = normalize_path(str(raw_claim.get("sourcePath", "")))
+                target_path = normalize_path(str(raw_claim.get("targetPath", "")))
+                owner_id = str(raw_claim.get("ownerId", "")).strip()
+                claim_id = str(raw_claim.get("claimId", "")).strip()
+                try:
+                    fence = int(raw_claim.get("fence", 0))
+                    expires_at_ms = int(raw_claim.get("expiresAt", 0))
+                except (TypeError, ValueError):
+                    raise RuntimeError("invalid transcoder claim response")
+                if (
+                    not source_path
+                    or not target_path
+                    or owner_id != self._settings.owner_id
+                    or not claim_id
+                    or fence < 1
+                    or expires_at_ms <= 0
+                ):
+                    raise RuntimeError("invalid transcoder claim response")
+                claims_by_source[source_path] = TargetClaim(
+                    source_path=source_path,
+                    target_path=target_path,
+                    owner_id=owner_id,
+                    claim_id=claim_id,
+                    fence=fence,
+                    expires_at_ms=expires_at_ms,
+                    acquired=bool(raw_claim.get("acquired")),
+                )
+        else:
+            claims_by_source = {
+                normalize_path(entry.source_path): TargetClaim(
+                    source_path=normalize_path(entry.source_path),
+                    target_path=normalize_path(entry.target_path),
+                    owner_id="legacy",
+                    claim_id="legacy",
+                    fence=0,
+                    expires_at_ms=int(time.time() * 1000) + self._settings.ownership_ttl_ms,
+                    acquired=False,
+                )
+                for entry in entries
+            }
         tracks_by_path: dict[str, list[str]] = {}
         if isinstance(tracks_payload, dict):
             for path, tracks in tracks_payload.items():
@@ -324,11 +439,19 @@ class ApiClient:
         return SourceState(
             ready_paths=ready_paths,
             demand_paths=demand_paths,
+            claims_by_source=claims_by_source,
             tracks_by_path=tracks_by_path,
+            ownership_mode=ownership_mode,
             control_unavailable=bool(data.get("controlUnavailable")),
         )
 
-    def publish_ticket(self, entry: CameraEntry) -> dict[str, str]:
+    def publish_ticket(self, entry: CameraEntry, claim: TargetClaim | None = None) -> dict[str, str]:
+        claim_payload = {} if claim is None or claim.fence < 1 else {
+            "ownerId": claim.owner_id,
+            "claimId": claim.claim_id,
+            "fence": claim.fence,
+            "takeover": claim.acquired,
+        }
         payload = self._post_json(
             "/api/internal/live-transcoder/publish-ticket",
             {
@@ -337,6 +460,7 @@ class ApiClient:
                 "cameraId": entry.camera_id,
                 "sourcePath": entry.source_path,
                 "targetPath": entry.target_path,
+                **claim_payload,
             },
         )
         data = payload.get("data", {})
@@ -352,6 +476,21 @@ class ApiClient:
             "expiresAt": str(data.get("expiresAt", "")).strip(),
             "refreshAt": str(data.get("refreshAt", "")).strip(),
         }
+
+    def release_claims(self, claims: dict[str, TargetClaim]) -> None:
+        coordinated = [claim for claim in claims.values() if claim.fence > 0]
+        if not coordinated:
+            return
+        self._post_json(
+            "/api/internal/live-transcoder/release-claims",
+            {
+                "ownerId": self._settings.owner_id,
+                "claims": [
+                    {"targetPath": claim.target_path, "claimId": claim.claim_id}
+                    for claim in coordinated
+                ],
+            },
+        )
 
     def read_ticket(self, entry: CameraEntry) -> dict[str, str]:
         payload = self._post_json(
@@ -629,6 +768,8 @@ class WorkerState:
         self.stderr_thread: Thread | None = None
         self.exit_times: deque[float] = deque()
         self.circuit_open_until = 0.0
+        self.claim_id: str | None = None
+        self.claim_fence: int | None = None
 
     def running(self) -> bool:
         return self.process is not None and self.process.poll() is None
@@ -639,6 +780,8 @@ class WorkerState:
     def _reset_process_state(self) -> None:
         self.process = None
         self.current_transcode = None
+        self.claim_id = None
+        self.claim_fence = None
         self.stderr_thread = None
 
     def _start_stderr_reader(self, settings: Settings) -> None:
@@ -738,6 +881,7 @@ class WorkerState:
         settings: Settings,
         api: ApiClient,
         now: float,
+        claim: TargetClaim | None = None,
         source_tracks: list[str] | None = None,
         active_transcode_worker_count: int = 0,
         active_passthrough_worker_count: int = 0,
@@ -779,7 +923,7 @@ class WorkerState:
                     retryAt=self.next_retry_at,
                 )
                 return
-            ticket = api.publish_ticket(self.entry)
+            ticket = api.publish_ticket(self.entry, claim)
             publish_url = build_publish_url(
                 settings.publish_rtsp_base, ticket["path"], ticket["token"]
             )
@@ -797,6 +941,8 @@ class WorkerState:
                 stderr=subprocess.PIPE,
             )
             self.current_transcode = transcode
+            self.claim_id = claim.claim_id if claim and claim.fence > 0 else None
+            self.claim_fence = claim.fence if claim and claim.fence > 0 else None
             self._start_stderr_reader(settings)
             self.ready_since = now
             self.missing_since = None
@@ -818,6 +964,8 @@ class WorkerState:
                 pid=self.process.pid,
                 sourceReadExpiresAt=read_ticket.get("expiresAt", ""),
                 expiresAt=ticket.get("expiresAt", ""),
+                ownershipMode="coordinated" if claim and claim.fence > 0 else "legacy",
+                ownershipFence=claim.fence if claim and claim.fence > 0 else 0,
             )
         except (RuntimeError, subprocess.SubprocessError, OSError, json.JSONDecodeError) as exc:
             self.next_retry_at = now + settings.retry_backoff_sec
@@ -866,6 +1014,11 @@ def should_start_worker(
         return False
     if source_path not in source_state.ready_paths:
         return False
+    if (
+        source_state.ownership_mode == "coordinated"
+        and source_path not in source_state.owned_paths
+    ):
+        return False
     if worker.circuit_open(now):
         return False
     if worker.running():
@@ -882,6 +1035,8 @@ def run() -> None:
 
     api = ApiClient(settings)
     workers: dict[str, WorkerState] = {}
+    current_claims: dict[str, TargetClaim] = {}
+    claim_lease_deadline_ms = 0
     last_manifest_fingerprint = ""
     stop_requested = False
 
@@ -918,12 +1073,62 @@ def run() -> None:
         source_state = SourceState(ready_paths=set(), demand_paths=set(), tracks_by_path={})
         if manifest:
             try:
-                source_state = api.source_state(list(manifest.values()))
+                claim_ineligible_paths = {
+                    source_path
+                    for source_path, worker in workers.items()
+                    if worker.circuit_open(now)
+                }
+                source_state = api.source_state(
+                    list(manifest.values()),
+                    current_claims,
+                    claim_ineligible_paths,
+                )
+                current_claims = source_state.claims_by_source
+                claim_lease_deadline_ms = min(
+                    (claim.expires_at_ms for claim in current_claims.values()),
+                    default=int(time.time() * 1000) + settings.ownership_ttl_ms,
+                )
             except RuntimeError as exc:
                 log_event("live_transcoder_ready_sources_failed", error=str(exc))
+                source_state = SourceState(
+                    ready_paths=set(),
+                    demand_paths=set(),
+                    tracks_by_path={},
+                    claims_by_source=current_claims,
+                    ownership_mode="coordinated" if current_claims else "legacy",
+                    control_unavailable=True,
+                )
+
+        if (
+            source_state.control_unavailable
+            and current_claims
+            and int(time.time() * 1000) >= claim_lease_deadline_ms
+        ):
+            for worker in workers.values():
+                if worker.running():
+                    worker.stop("ownership_lease_expired")
+            current_claims = {}
+            log_event("live_transcoder_ownership_lease_expired")
 
         for source_path, entry in manifest.items():
             worker = workers.setdefault(source_path, WorkerState(entry))
+            claim = current_claims.get(source_path)
+            if source_state.ownership_mode == "coordinated":
+                if claim is None:
+                    if worker.running():
+                        worker.stop("ownership_lost")
+                    worker.ready_since = None
+                    worker.missing_since = None
+                    worker.source_missing_logged = False
+                    continue
+                if (
+                    worker.running()
+                    and (
+                        worker.claim_id != claim.claim_id
+                        or worker.claim_fence != claim.fence
+                    )
+                ):
+                    worker.stop("ownership_changed")
             if source_path not in source_state.demand_paths:
                 if worker.running():
                     worker.stop("demand_removed")
@@ -950,6 +1155,7 @@ def run() -> None:
                         settings,
                         api,
                         now,
+                        claim=claim,
                         source_tracks=source_state.tracks_by_path.get(source_path),
                         active_transcode_worker_count=running_transcode_worker_count(workers),
                         active_passthrough_worker_count=running_passthrough_worker_count(workers),
@@ -982,6 +1188,10 @@ def run() -> None:
 
     for worker in list(workers.values()):
         worker.stop("shutdown")
+    try:
+        api.release_claims(current_claims)
+    except RuntimeError as exc:
+        log_event("live_transcoder_claim_release_failed", error=str(exc))
 
 
 if __name__ == "__main__":

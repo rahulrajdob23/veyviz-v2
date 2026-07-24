@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import type Redis from 'ioredis';
-import type { LiveControlLease, LiveControlStore, LiveLeaseKind } from './live-control-types.js';
+import type {
+  LiveControlLease,
+  LiveControlStore,
+  LiveLeaseKind,
+  TranscoderTargetClaim,
+} from './live-control-types.js';
 
 const PREFIX: Record<LiveLeaseKind, string> = {
   hd: 'live:viewer-hd',
@@ -36,6 +41,42 @@ redis.call('SET', KEYS[1], ARGV[2], 'PX', ARGV[3])
 redis.call('SET', KEYS[3], ARGV[2], 'PX', ARGV[4])
 if legacy then redis.call('DEL', KEYS[2]) end
 return ARGV[2]
+`;
+
+const CLAIM_TRANSCODER_TARGET_SCRIPT = `
+local currentRaw = redis.call('GET', KEYS[1])
+if currentRaw then
+  local ok, current = pcall(cjson.decode, currentRaw)
+  if ok and current and current.ownerId == ARGV[1] and current.claimId == ARGV[2] then
+    current.expiresAt = tonumber(ARGV[4])
+    redis.call('SET', KEYS[1], cjson.encode(current), 'PX', ARGV[3])
+    current.acquired = false
+    return cjson.encode(current)
+  end
+  return ''
+end
+
+local fence = redis.call('INCR', KEYS[2])
+local claim = {
+  targetPath = ARGV[5],
+  ownerId = ARGV[1],
+  claimId = ARGV[2],
+  fence = fence,
+  expiresAt = tonumber(ARGV[4])
+}
+redis.call('SET', KEYS[1], cjson.encode(claim), 'PX', ARGV[3])
+claim.acquired = true
+return cjson.encode(claim)
+`;
+
+const RELEASE_TRANSCODER_TARGET_SCRIPT = `
+local currentRaw = redis.call('GET', KEYS[1])
+if not currentRaw then return 0 end
+local ok, current = pcall(cjson.decode, currentRaw)
+if not ok or not current then return 0 end
+if current.ownerId ~= ARGV[1] or current.claimId ~= ARGV[2] then return 0 end
+redis.call('DEL', KEYS[1])
+return 1
 `;
 
 export class RedisLiveControlStore implements LiveControlStore {
@@ -168,6 +209,73 @@ export class RedisLiveControlStore implements LiveControlStore {
     );
   }
 
+  async claimTranscoderTarget(
+    targetPath: string,
+    ownerId: string,
+    candidateClaimId: string,
+    ttlMs: number,
+    nowMs: number,
+  ) {
+    const result = await this.redisProvider().eval(
+      CLAIM_TRANSCODER_TARGET_SCRIPT,
+      2,
+      this.transcoderTargetKey(targetPath),
+      this.transcoderFenceKey(targetPath),
+      ownerId,
+      candidateClaimId,
+      String(Math.max(1_000, ttlMs)),
+      String(nowMs + Math.max(1_000, ttlMs)),
+      targetPath,
+    );
+    if (!result) return null;
+    try {
+      const parsed = JSON.parse(String(result)) as TranscoderTargetClaim;
+      if (
+        parsed.targetPath !== targetPath ||
+        parsed.ownerId !== ownerId ||
+        parsed.claimId !== candidateClaimId ||
+        !Number.isSafeInteger(parsed.fence) ||
+        !Number.isFinite(parsed.expiresAt)
+      ) {
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  async getTranscoderTargetClaim(targetPath: string) {
+    const raw = await this.redisProvider().get(this.transcoderTargetKey(targetPath));
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as TranscoderTargetClaim;
+      if (
+        parsed.targetPath !== targetPath ||
+        !parsed.ownerId ||
+        !parsed.claimId ||
+        !Number.isSafeInteger(parsed.fence) ||
+        !Number.isFinite(parsed.expiresAt)
+      ) {
+        return null;
+      }
+      return { ...parsed, acquired: false };
+    } catch {
+      return null;
+    }
+  }
+
+  async releaseTranscoderTarget(targetPath: string, ownerId: string, claimId: string) {
+    const result = await this.redisProvider().eval(
+      RELEASE_TRANSCODER_TARGET_SCRIPT,
+      1,
+      this.transcoderTargetKey(targetPath),
+      ownerId,
+      claimId,
+    );
+    return Number(result) === 1;
+  }
+
   private leaseKey(kind: LiveLeaseKind, tenantId: string, leaseId: string) {
     return `${PREFIX[kind]}:lease:${tenantId}:${leaseId}`;
   }
@@ -193,6 +301,16 @@ export class RedisLiveControlStore implements LiveControlStore {
   private reservationKey(kind: LiveLeaseKind, tenantId: string, ownerSubject: string, key: string) {
     const digest = createHash('sha256').update(`${ownerSubject}\0${key}`).digest('hex');
     return `${PREFIX[kind]}:idempotency-reservation:${tenantId}:${digest}`;
+  }
+
+  private transcoderTargetKey(targetPath: string) {
+    const digest = createHash('sha256').update(targetPath).digest('hex');
+    return `live:transcoder-owner:${digest}`;
+  }
+
+  private transcoderFenceKey(targetPath: string) {
+    const digest = createHash('sha256').update(targetPath).digest('hex');
+    return `live:transcoder-fence:${digest}`;
   }
 
   private ttlMs(expiresAt: number) {

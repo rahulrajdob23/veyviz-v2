@@ -921,6 +921,7 @@ data:
   LEGAL_SERVICE_HOST: legal-service
   LEGAL_SERVICE_PORT: '7001'
   LEGAL_SERVICE_TLS_ENABLED: 'false'
+  LIVE_TRANSCODER_OWNERSHIP_REQUIRED: {{ .Values.runtime.liveTranscoderOwnershipRequired | default "" | quote }}
   LPR_SERVICE_AUTHORITY_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "lpr-service-authority-enabled") | quote }}
   LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "lpr-service-authority-fallback-to-analytics") | quote }}
   LPR_SERVICE_HOST: lpr-service
@@ -1316,6 +1317,7 @@ data:
   LIVE_TRANSCODER_CAMERAS_FILE: /run/runtime-config/live-transcoder-cameras.json
   LIVE_TRANSCODER_FFMPEG_LOGLEVEL: error
   LIVE_TRANSCODER_MAX_WORKERS: '4'
+  LIVE_TRANSCODER_OWNERSHIP_TTL_MS: '15000'
   LIVE_TRANSCODER_POLL_MS: '1000'
   LIVE_TRANSCODER_PRESET: ultrafast
   LIVE_TRANSCODER_PUBLISH_RTSP_BASE: rtsp://mediamtx:8554
@@ -1375,6 +1377,9 @@ data:
     webrtcServerCert: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_CERT
     webrtcServerKey: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_KEY
     paths:
+      "~^tenants/[A-Za-z0-9._-]+/agents/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/(sd_h264|hd_hevc)$":
+        source: publisher
+        overridePublisher: no
       all:
         source: publisher
 kind: ConfigMap
@@ -1383,7 +1388,7 @@ metadata:
     bindings.veyviz.com/profile: live-video-config-secret-bindings
     connectivity.veyviz.com/private-machine-media: rtsp-publish-and-machine-read
     connectivity.veyviz.com/raw-rtsp-public: 'false'
-    playback.veyviz.com/allowed-variants: sd,hd_hevc,hd_ai
+    playback.veyviz.com/allowed-variants: sd,sd_h264,hd_hevc,hd_ai
     playback.veyviz.com/path-template: tenants/{tenantId}/agents/{agentId}/{cameraId}/{variant}
     playback.veyviz.com/whep-path-template: tenants/{tenantId}/agents/{agentId}/{cameraId}/{variant}/whep
     runtime.veyviz.com/controller-managed: 'false'
@@ -7440,7 +7445,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:2a0ffb870bb28387c4a21da759f50dccda8c3f863616bddeddc0368e1b9f6aa0
+        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:5d5089499ffe1af7cd16cd4d977ab36ec4b2c8f9cd65200e9a160dbd21aead91
         checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2: sha256:c19603e2c95da6e9ac4c747f7fcd4af4cacdd13f1543885281c99f5d91762ff8
       labels:
         app.kubernetes.io/component: platform-core
@@ -8430,6 +8435,8 @@ spec:
       app.kubernetes.io/part-of: veyviz-hub
       veyviz.io/capability-pack: live-video
       veyviz.io/service-pack: live-video
+  strategy:
+    type: Recreate
   template:
     metadata:
       annotations:
@@ -8451,7 +8458,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-live-transcoder-config: sha256:4b99656a0329d1a970bb9e61a3c852a59b9cf9127758eadfebdb6ba083f4cecb
+        checksum.veyviz.com/configmap-live-transcoder-config: sha256:f27f7c9a6f7bdb8061f3e0c79fe40bc5010a786fd15f07aa3e5f000f1b65fc65
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
@@ -8548,6 +8555,8 @@ spec:
       app.kubernetes.io/part-of: veyviz-hub
       veyviz.io/capability-pack: live-video
       veyviz.io/service-pack: live-video
+  strategy:
+    type: Recreate
   template:
     metadata:
       annotations:
@@ -8567,7 +8576,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-mediamtx-config: sha256:dfebe8aafbb66a2472fa09df5f8bbf23d5eae963e7848fb820fbcbf4e482d9aa
+        checksum.veyviz.com/configmap-mediamtx-config: sha256:aa4192c9ab7c1e849526168a67a287d7798f045265e2a7c4a45a9b1d36e19732
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video

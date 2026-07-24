@@ -40,11 +40,19 @@ type LiveCameraRow = {
   };
 };
 
+type MobileVideoCodec = 'h265' | 'h264' | 'vp9' | 'vp8' | 'av1';
+type MobilePlaybackCapabilities = {
+  transport: 'webrtc';
+  videoCodecs: MobileVideoCodec[];
+  adaptiveDecoderFallback: boolean;
+};
+
 type MobileLiveTargetRequest = {
   cameraId: string;
   agentId?: string;
   resourceId?: string;
   surfaceId?: string;
+  playbackCapabilities?: MobilePlaybackCapabilities;
 };
 
 type WhepTarget = {
@@ -171,7 +179,13 @@ export class MobileLiveService {
       sourceIp,
       requestedTarget,
     );
-    const variant = nativePlaybackVariant(target);
+    const selection = nativePlaybackSelection(
+      target,
+      typeof requestedTarget === 'string'
+        ? undefined
+        : requestedTarget.playbackCapabilities,
+    );
+    const { variant } = selection;
     const compatibilityLease =
       variant === 'sd_h264'
         ? await this.sdH264Leases.createLease(
@@ -232,6 +246,16 @@ export class MobileLiveService {
       cameraId: target.cameraId,
       transport: 'whep' as const,
       variant,
+      codec: selection.codec,
+      selectionReason: selection.reason,
+      decoderFallback:
+        selection.codec === 'h265' &&
+        selection.direct &&
+        (typeof requestedTarget !== 'string'
+          ? requestedTarget.playbackCapabilities?.adaptiveDecoderFallback
+          : false)
+          ? 'hardware_then_software'
+          : 'none',
       whepEndpoint: `${MOBILE_WHEP_PROXY_PREFIX}${this.whepPath(tenantId, target, variant)}`,
       streamToken: issued.password,
       expiresAt: issued.expiresAt,
@@ -504,9 +528,69 @@ export class MobileLiveService {
   }
 }
 
-function nativePlaybackVariant(camera: LiveCameraRow): 'sd' | 'sd_h264' {
-  const codec = camera.streamCapabilities?.sd?.codec?.trim().toLowerCase();
-  return codec === 'h265' || codec === 'hevc' ? 'sd_h264' : 'sd';
+function nativePlaybackSelection(
+  camera: LiveCameraRow,
+  client: MobilePlaybackCapabilities | undefined,
+): {
+  variant: 'sd' | 'sd_h264';
+  codec: 'h265' | 'h264' | 'unknown';
+  reason: 'direct_source_codec' | 'h264_compatibility';
+  direct: boolean;
+} {
+  const sourceCodec = normalizeSourceCodec(camera.streamCapabilities?.sd?.codec);
+
+  // Legacy clients retain the previous H.265 compatibility behavior.
+  if (!client) {
+    return sourceCodec === 'h265'
+      ? {
+          variant: 'sd_h264',
+          codec: 'h264',
+          reason: 'h264_compatibility',
+          direct: false,
+        }
+      : {
+          variant: 'sd',
+          codec: sourceCodec,
+          reason: 'direct_source_codec',
+          direct: true,
+        };
+  }
+
+  const supported = new Set(client.videoCodecs);
+  if (sourceCodec === 'h265' && supported.has('h265')) {
+    return {
+      variant: 'sd',
+      codec: 'h265',
+      reason: 'direct_source_codec',
+      direct: true,
+    };
+  }
+  if (sourceCodec === 'h264' && supported.has('h264')) {
+    return {
+      variant: 'sd',
+      codec: 'h264',
+      reason: 'direct_source_codec',
+      direct: true,
+    };
+  }
+  if (supported.has('h264')) {
+    return {
+      variant: 'sd_h264',
+      codec: 'h264',
+      reason: 'h264_compatibility',
+      direct: false,
+    };
+  }
+  throw new BadRequestException(
+    'no compatible mobile video codec is available',
+  );
+}
+
+function normalizeSourceCodec(codec: string | undefined): 'h265' | 'h264' | 'unknown' {
+  const value = codec?.trim().toLowerCase();
+  if (value === 'h265' || value === 'hevc') return 'h265';
+  if (value === 'h264' || value === 'avc') return 'h264';
+  return 'unknown';
 }
 
 async function readBoundedResponseBody(response: Response, limit: number) {

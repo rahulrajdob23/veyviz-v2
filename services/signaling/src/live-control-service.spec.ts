@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { LiveControlError, LiveControlService } from './live-control-service.ts';
-import type { LiveControlLease, LiveControlStore, LiveLeaseKind } from './live-control-types.ts';
+import type {
+  LiveControlLease,
+  LiveControlStore,
+  LiveLeaseKind,
+  TranscoderTargetClaim,
+} from './live-control-types.ts';
 
 class MemoryStore implements LiveControlStore {
   leases = new Map<string, LiveControlLease>();
@@ -9,6 +14,8 @@ class MemoryStore implements LiveControlStore {
   cameras = new Map<string, Map<string, number>>();
   reservations = new Set<string>();
   claimSawMissingCandidate = false;
+  transcoderClaims = new Map<string, TranscoderTargetClaim>();
+  transcoderFences = new Map<string, number>();
 
   async getLease(kind: LiveLeaseKind, tenantId: string, leaseId: string) {
     return this.leases.get(`${kind}:${tenantId}:${leaseId}`) || null;
@@ -80,6 +87,42 @@ class MemoryStore implements LiveControlStore {
     for (const [id, expiry] of camera || []) {
       if (expiry <= nowMs) camera?.delete(id);
     }
+  }
+  async claimTranscoderTarget(
+    targetPath: string,
+    ownerId: string,
+    candidateClaimId: string,
+    ttlMs: number,
+    nowMs: number,
+  ) {
+    const existing = this.transcoderClaims.get(targetPath);
+    if (existing && existing.expiresAt > nowMs) {
+      if (existing.ownerId !== ownerId || existing.claimId !== candidateClaimId) return null;
+      const renewed = { ...existing, expiresAt: nowMs + ttlMs, acquired: false };
+      this.transcoderClaims.set(targetPath, renewed);
+      return renewed;
+    }
+    const fence = (this.transcoderFences.get(targetPath) ?? 0) + 1;
+    this.transcoderFences.set(targetPath, fence);
+    const claim = {
+      targetPath,
+      ownerId,
+      claimId: candidateClaimId,
+      fence,
+      expiresAt: nowMs + ttlMs,
+      acquired: true,
+    };
+    this.transcoderClaims.set(targetPath, claim);
+    return claim;
+  }
+  async getTranscoderTargetClaim(targetPath: string) {
+    return this.transcoderClaims.get(targetPath) ?? null;
+  }
+  async releaseTranscoderTarget(targetPath: string, ownerId: string, claimId: string) {
+    const claim = this.transcoderClaims.get(targetPath);
+    if (!claim || claim.ownerId !== ownerId || claim.claimId !== claimId) return false;
+    this.transcoderClaims.delete(targetPath);
+    return true;
   }
   async listCameraLeaseIds(
     kind: LiveLeaseKind,
@@ -228,6 +271,100 @@ describe('signaling live-control authority', () => {
     assert.equal(releasedSecond.connectorDesired, false);
     assert.equal(releasedSecond.controlSent, true);
     assert.equal(published.at(-1)?.payload.hd_forward, false);
+  });
+
+  it('grants only one transcoder owner and preserves its fencing token on renewal', async () => {
+    let now = 1_000;
+    const service = new LiveControlService(
+      new MemoryStore(),
+      async () => undefined,
+      () => now,
+    );
+    const targetPath = 'tenants/tenant-a/agents/agent-a/cam-a/sd_h264';
+
+    const first = await service.claimTranscoderTargets({
+      ownerId: 'worker-a',
+      targetPaths: [targetPath],
+      previousClaims: [],
+      ttlMs: 15_000,
+      totalLimit: 2,
+      sdH264Limit: 2,
+    });
+    const competing = await service.claimTranscoderTargets({
+      ownerId: 'worker-b',
+      targetPaths: [targetPath],
+      previousClaims: [],
+      ttlMs: 15_000,
+      totalLimit: 2,
+      sdH264Limit: 2,
+    });
+    const renewed = await service.claimTranscoderTargets({
+      ownerId: 'worker-a',
+      targetPaths: [targetPath],
+      previousClaims: first.claims,
+      ttlMs: 15_000,
+      totalLimit: 2,
+      sdH264Limit: 2,
+    });
+
+    assert.equal(first.claims.length, 1);
+    assert.equal(first.claims[0]?.fence, 1);
+    assert.equal(competing.claims.length, 0);
+    assert.equal(renewed.claims[0]?.claimId, first.claims[0]?.claimId);
+    assert.equal(renewed.claims[0]?.fence, first.claims[0]?.fence);
+    assert.equal(renewed.claims[0]?.acquired, false);
+
+    now = 17_000;
+    const takeover = await service.claimTranscoderTargets({
+      ownerId: 'worker-b',
+      targetPaths: [targetPath],
+      previousClaims: [],
+      ttlMs: 15_000,
+      totalLimit: 2,
+      sdH264Limit: 2,
+    });
+    assert.equal(takeover.claims[0]?.fence, 2);
+    await assert.rejects(
+      () =>
+        service.assertTranscoderTargetClaim({
+          targetPath,
+          ownerId: 'worker-a',
+          claimId: first.claims[0]?.claimId,
+          fence: first.claims[0]?.fence,
+        }),
+      (error: unknown) =>
+        error instanceof LiveControlError && error.code === 'transcoder_claim_stale',
+    );
+  });
+
+  it('releases previous claims when the scheduler reports no demanded paths', async () => {
+    const store = new MemoryStore();
+    const service = new LiveControlService(
+      store,
+      async () => undefined,
+      () => 1_000,
+    );
+    const targetPath = 'tenants/tenant-a/agents/agent-a/cam-a/hd_hevc';
+    const first = await service.claimTranscoderTargets({
+      ownerId: 'worker-a',
+      targetPaths: [targetPath],
+      previousClaims: [],
+      ttlMs: 15_000,
+      totalLimit: 1,
+      sdH264Limit: 1,
+    });
+
+    const released = await service.claimTranscoderTargets({
+      ownerId: 'worker-a',
+      targetPaths: [],
+      previousClaims: first.claims,
+      ttlMs: 15_000,
+      totalLimit: 1,
+      sdH264Limit: 1,
+    });
+
+    assert.deepEqual(released.claims, []);
+    assert.equal(await store.getTranscoderTargetClaim(targetPath), null);
   });
 
   it('prunes expired SD demand and keeps retry create idempotent', async () => {

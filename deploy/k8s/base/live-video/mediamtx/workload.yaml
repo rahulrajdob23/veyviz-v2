@@ -9,7 +9,7 @@ metadata:
     connectivity.veyviz.com/raw-rtsp-public: 'false'
     playback.veyviz.com/path-template: 'tenants/{tenantId}/agents/{agentId}/{cameraId}/{variant}'
     playback.veyviz.com/whep-path-template: 'tenants/{tenantId}/agents/{agentId}/{cameraId}/{variant}/whep'
-    playback.veyviz.com/allowed-variants: sd,hd_hevc,hd_ai
+    playback.veyviz.com/allowed-variants: sd,sd_h264,hd_hevc,hd_ai
 data:
   mediamtx.yml: |-
     api: yes
@@ -31,6 +31,9 @@ data:
     webrtcServerCert: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_CERT
     webrtcServerKey: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_KEY
     paths:
+      "~^tenants/[A-Za-z0-9._-]+/agents/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/(sd_h264|hd_hevc)$":
+        source: publisher
+        overridePublisher: no
       all:
         source: publisher
 ---
@@ -44,6 +47,8 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: mediamtx

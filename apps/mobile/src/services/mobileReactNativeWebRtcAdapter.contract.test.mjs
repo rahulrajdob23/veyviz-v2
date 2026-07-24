@@ -3,6 +3,35 @@ import test from 'node:test';
 import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 const module = loadServiceModule('mobileReactNativeWebRtcAdapter.ts');
+const { detectNativeVideoPlaybackCapabilities } = module;
+
+test('reports codecs from the installed native receiver without handset or tenant rules', () => {
+  const capabilities = detectNativeVideoPlaybackCapabilities(() => ({
+    RTCRtpReceiver: {
+      getCapabilities: (kind) => {
+        assert.equal(kind, 'video');
+        return {
+          codecs: [
+            { mimeType: 'video/H265' },
+            { mimeType: 'video/H264' },
+            { mimeType: 'video/H265' },
+            { mimeType: 'video/rtx' },
+          ],
+        };
+      },
+    },
+  }));
+
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(capabilities)),
+    {
+      transport: 'webrtc',
+      videoCodecs: ['h265', 'h264'],
+      adaptiveDecoderFallback: true,
+    },
+  );
+  assert.equal(detectNativeVideoPlaybackCapabilities(() => ({})), undefined);
+});
 
 function fakeWebRtcModule() {
   const peers = [];

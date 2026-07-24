@@ -16,6 +16,7 @@ data:
   LIVE_TRANSCODER_PUBLISH_RTSP_BASE: rtsp://mediamtx:8554
   LIVE_TRANSCODER_POLL_MS: '1000'
   LIVE_TRANSCODER_MAX_WORKERS: '4'
+  LIVE_TRANSCODER_OWNERSHIP_TTL_MS: '15000'
   SD_H264_MAX_ACTIVE_TRANSCODES: '4'
   LIVE_TRANSCODER_SOURCE_READY_DEBOUNCE_SEC: '2'
   LIVE_TRANSCODER_SOURCE_MISSING_CONFIRM_SEC: '2'
@@ -42,6 +43,8 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: live-transcoder

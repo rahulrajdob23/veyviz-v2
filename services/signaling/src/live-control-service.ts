@@ -27,6 +27,8 @@ const HD_DEFAULT_TTL_SEC = 120;
 const SD_DEFAULT_TTL_SEC = 90;
 const HD_RENEW_AFTER_MS = 30_000;
 const SD_RENEW_AFTER_MS = 20_000;
+const TRANSCODER_TARGET_PATH =
+  /^tenants\/[A-Za-z0-9._-]{1,180}\/agents\/[A-Za-z0-9._-]{1,180}\/[A-Za-z0-9._-]{1,180}\/(?:sd_h264|hd_hevc)$/;
 const SAFE_KEY_PART = /^[A-Za-z0-9._-]{1,180}$/;
 const HD_RELEASE_REASONS = new Set([
   'user_selected_sd',
@@ -501,6 +503,191 @@ export class LiveControlService {
       }
     }
     return [...new Set(demanded)];
+  }
+
+  async claimTranscoderTargets(input: Record<string, unknown>) {
+    const ownerId = this.keyPart(input.ownerId, 'ownerId', 401);
+    const ttlMs = this.transcoderTtl(input.ttlMs);
+    const totalLimit = this.transcoderLimit(input.totalLimit, 'totalLimit');
+    const sdH264Limit = Math.min(
+      totalLimit,
+      this.transcoderLimit(input.sdH264Limit, 'sdH264Limit'),
+    );
+    const targetPaths = this.transcoderTargetPaths(input.targetPaths);
+    const previousClaims = this.transcoderPreviousClaims(input.previousClaims);
+    const previousByPath = new Map(
+      previousClaims.map((claim) => [claim.targetPath, claim]),
+    );
+    const orderedPaths = [
+      ...previousClaims
+        .map((claim) => claim.targetPath)
+        .filter((path) => targetPaths.includes(path)),
+      ...targetPaths.filter((path) => !previousByPath.has(path)),
+    ];
+    const claims: Array<{
+      targetPath: string;
+      ownerId: string;
+      claimId: string;
+      fence: number;
+      expiresAt: number;
+      acquired: boolean;
+    }> = [];
+    let sdH264Count = 0;
+
+    await this.storeCall(async () => {
+      for (const targetPath of orderedPaths) {
+        if (claims.length >= totalLimit) break;
+        const isSdH264 = targetPath.endsWith('/sd_h264');
+        if (isSdH264 && sdH264Count >= sdH264Limit) continue;
+        const prior = previousByPath.get(targetPath);
+        const claim = await this.store.claimTranscoderTarget(
+          targetPath,
+          ownerId,
+          prior?.claimId ?? randomUUID(),
+          ttlMs,
+          this.now(),
+        );
+        if (!claim) continue;
+        claims.push(claim);
+        if (isSdH264) sdH264Count += 1;
+      }
+
+      const retained = new Set(claims.map((claim) => claim.targetPath));
+      for (const previous of previousClaims) {
+        if (retained.has(previous.targetPath)) continue;
+        await this.store.releaseTranscoderTarget(
+          previous.targetPath,
+          ownerId,
+          previous.claimId,
+        );
+      }
+    });
+
+    return {
+      ownerId,
+      ttlMs,
+      totalLimit,
+      sdH264Limit,
+      claims,
+    };
+  }
+
+  async assertTranscoderTargetClaim(input: Record<string, unknown>) {
+    const ownerId = this.keyPart(input.ownerId, 'ownerId', 401);
+    const claimId = this.keyPart(input.claimId, 'claimId', 401);
+    const targetPath = this.transcoderTargetPath(input.targetPath);
+    const requestedFence = Number(input.fence);
+    if (!Number.isSafeInteger(requestedFence) || requestedFence < 1) {
+      throw new LiveControlError(400, 'fence is invalid', 'fence_invalid');
+    }
+    const claim = await this.storeCall(() =>
+      this.store.getTranscoderTargetClaim(targetPath),
+    );
+    if (
+      !claim ||
+      claim.ownerId !== ownerId ||
+      claim.claimId !== claimId ||
+      claim.fence !== requestedFence ||
+      claim.expiresAt <= this.now()
+    ) {
+      throw new LiveControlError(
+        403,
+        'transcoder target claim is not current',
+        'transcoder_claim_stale',
+      );
+    }
+    return { ...claim, acquired: false };
+  }
+
+  async releaseTranscoderTargets(input: Record<string, unknown>) {
+    const ownerId = this.keyPart(input.ownerId, 'ownerId', 401);
+    const previousClaims = this.transcoderPreviousClaims(input.claims);
+    let released = 0;
+    await this.storeCall(async () => {
+      for (const claim of previousClaims) {
+        if (
+          await this.store.releaseTranscoderTarget(
+            claim.targetPath,
+            ownerId,
+            claim.claimId,
+          )
+        ) {
+          released += 1;
+        }
+      }
+    });
+    return { ownerId, released };
+  }
+
+  private transcoderTtl(value: unknown) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed)
+      ? Math.max(5_000, Math.min(60_000, Math.floor(parsed)))
+      : 15_000;
+  }
+
+  private transcoderLimit(value: unknown, field: string) {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) {
+      throw new LiveControlError(400, `${field} is invalid`, `${field}_invalid`);
+    }
+    return Math.max(1, Math.min(100, Math.floor(parsed)));
+  }
+
+  private transcoderTargetPath(value: unknown) {
+    const path = String(value || '').trim().replace(/^\/+/, '');
+    if (!TRANSCODER_TARGET_PATH.test(path)) {
+      throw new LiveControlError(
+        400,
+        'targetPath is invalid',
+        'target_path_invalid',
+      );
+    }
+    return path;
+  }
+
+  private transcoderTargetPaths(value: unknown) {
+    if (!Array.isArray(value) || value.length > 1_000) {
+      throw new LiveControlError(
+        400,
+        'targetPaths is invalid',
+        'target_paths_invalid',
+      );
+    }
+    return [...new Set(value.map((path) => this.transcoderTargetPath(path)))];
+  }
+
+  private transcoderPreviousClaims(value: unknown) {
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.length > 100) {
+      throw new LiveControlError(
+        400,
+        'previousClaims is invalid',
+        'previous_claims_invalid',
+      );
+    }
+    const claims = value.map((raw) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new LiveControlError(
+          400,
+          'previousClaims is invalid',
+          'previous_claims_invalid',
+        );
+      }
+      const record = raw as Record<string, unknown>;
+      return {
+        targetPath: this.transcoderTargetPath(record.targetPath),
+        claimId: this.keyPart(record.claimId, 'claimId', 400),
+      };
+    });
+    if (new Set(claims.map((claim) => claim.targetPath)).size !== claims.length) {
+      throw new LiveControlError(
+        400,
+        'previousClaims contains duplicates',
+        'previous_claims_invalid',
+      );
+    }
+    return claims;
   }
 
   private async ownedLease(kind: LiveLeaseKind, identity: LiveControlIdentity, leaseId: string) {

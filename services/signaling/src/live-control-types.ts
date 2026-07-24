@@ -32,6 +32,15 @@ export type LiveControlIdentity = {
   principalType: LivePrincipalType;
 };
 
+export type TranscoderTargetClaim = {
+  targetPath: string;
+  ownerId: string;
+  claimId: string;
+  fence: number;
+  expiresAt: number;
+  acquired: boolean;
+};
+
 export type LiveHdLeaseResponse = {
   leaseId: string;
   state: 'active' | 'released' | 'missing';
@@ -113,4 +122,19 @@ export interface LiveControlStore {
     cameraId: string,
     nowMs: number,
   ): Promise<string[]>;
+  claimTranscoderTarget(
+    targetPath: string,
+    ownerId: string,
+    candidateClaimId: string,
+    ttlMs: number,
+    nowMs: number,
+  ): Promise<TranscoderTargetClaim | null>;
+  getTranscoderTargetClaim(
+    targetPath: string,
+  ): Promise<TranscoderTargetClaim | null>;
+  releaseTranscoderTarget(
+    targetPath: string,
+    ownerId: string,
+    claimId: string,
+  ): Promise<boolean>;
 }

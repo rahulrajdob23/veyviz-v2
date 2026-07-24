@@ -35,9 +35,50 @@ type NativePeerEvent = NativeTrackEvent | Record<string, unknown>;
 type ReactNativeWebRtcModule = {
   RTCPeerConnection?: new (configuration?: Record<string, unknown>) => NativePeerConnection;
   RTCSessionDescription?: new (description: WhepPeerDescription) => NativeSessionDescription;
+  RTCRtpReceiver?: {
+    getCapabilities?(kind: 'video'): {
+      codecs?: Array<{ mimeType?: string }>;
+    } | null;
+  };
+};
+
+export type NativeVideoPlaybackCapabilities = {
+  transport: 'webrtc';
+  videoCodecs: Array<'h265' | 'h264' | 'vp9' | 'vp8' | 'av1'>;
+  adaptiveDecoderFallback: true;
 };
 
 declare const require: (specifier: string) => unknown;
+
+/**
+ * Reads codec support from the native WebRTC receiver. This is deliberately
+ * runtime-derived: no tenant, handset model or assumed codec is hard-coded.
+ */
+export function detectNativeVideoPlaybackCapabilities(
+  moduleLoader: () => unknown = () => require('react-native-webrtc'),
+): NativeVideoPlaybackCapabilities | undefined {
+  try {
+    const module = asWebRtcModule(moduleLoader());
+    const codecs = module?.RTCRtpReceiver?.getCapabilities?.('video')?.codecs ?? [];
+    const normalized = Array.from(
+      new Set(
+        codecs
+          .map((codec) => normalizeVideoCodec(codec.mimeType))
+          .filter((codec): codec is NativeVideoPlaybackCapabilities['videoCodecs'][number] =>
+            Boolean(codec),
+          ),
+      ),
+    );
+    if (normalized.length === 0) return undefined;
+    return {
+      transport: 'webrtc',
+      videoCodecs: normalized,
+      adaptiveDecoderFallback: true,
+    };
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Adapts the installed react-native-webrtc runtime to the narrow WHEP interface.
@@ -75,6 +116,18 @@ export function createReactNativeWebRtcVideoAdapter(
       },
     },
   };
+}
+
+function normalizeVideoCodec(
+  mimeType: string | undefined,
+): NativeVideoPlaybackCapabilities['videoCodecs'][number] | undefined {
+  const value = mimeType?.trim().toLowerCase();
+  if (value === 'video/h265' || value === 'video/hevc') return 'h265';
+  if (value === 'video/h264' || value === 'video/avc') return 'h264';
+  if (value === 'video/vp9') return 'vp9';
+  if (value === 'video/vp8') return 'vp8';
+  if (value === 'video/av1' || value === 'video/av01') return 'av1';
+  return undefined;
 }
 
 function adaptPeer(

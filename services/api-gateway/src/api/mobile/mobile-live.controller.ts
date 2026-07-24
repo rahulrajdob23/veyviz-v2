@@ -40,6 +40,17 @@ const MobileWhepSessionSchema = z
     resourceId: z.string().trim().min(1).max(255).optional(),
     surfaceId: z.string().trim().min(1).max(160).optional(),
     quality: z.enum(['auto', 'sd']).optional(),
+    playbackCapabilities: z
+      .object({
+        transport: z.literal('webrtc'),
+        videoCodecs: z
+          .array(z.enum(['h265', 'h264', 'vp9', 'vp8', 'av1']))
+          .min(1)
+          .max(8),
+        adaptiveDecoderFallback: z.boolean(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -128,6 +139,7 @@ export class MobileLiveController {
           agentId: input.agentId,
           resourceId: input.resourceId,
           surfaceId: input.surfaceId,
+          playbackCapabilities: input.playbackCapabilities,
         },
       ),
       req,

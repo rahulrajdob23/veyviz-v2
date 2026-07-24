@@ -140,6 +140,57 @@ export class LiveControlClient {
     );
   }
 
+  async claimTranscoderTargets(input: {
+    ownerId: string;
+    targetPaths: string[];
+    previousClaims: Array<{ targetPath: string; claimId: string }>;
+    ttlMs: number;
+    totalLimit: number;
+    sdH264Limit: number;
+  }) {
+    return await this.request<{
+      ownerId: string;
+      ttlMs: number;
+      totalLimit: number;
+      sdH264Limit: number;
+      claims: Array<{
+        targetPath: string;
+        ownerId: string;
+        claimId: string;
+        fence: number;
+        expiresAt: number;
+        acquired: boolean;
+      }>;
+    }>('/transcoder/claims', 'POST', input);
+  }
+
+  async assertTranscoderTargetClaim(input: {
+    ownerId: string;
+    targetPath: string;
+    claimId: string;
+    fence: number;
+  }) {
+    return await this.request<{
+      targetPath: string;
+      ownerId: string;
+      claimId: string;
+      fence: number;
+      expiresAt: number;
+    }>('/transcoder/claims/assert', 'POST', input, { retries: 0 });
+  }
+
+  async releaseTranscoderTargets(input: {
+    ownerId: string;
+    claims: Array<{ targetPath: string; claimId: string }>;
+  }) {
+    return await this.request<{ ownerId: string; released: number }>(
+      '/transcoder/claims/release',
+      'POST',
+      input,
+      { retries: 0 },
+    );
+  }
+
   async readiness(paths: string[]): Promise<LiveReadinessData> {
     const data = await this.request<unknown>(
       LIVE_READINESS_INTERNAL_PATH,

@@ -22,6 +22,7 @@
         }
       ],
       "@config-plugins/react-native-webrtc",
+      "./plugins/withAndroidAdaptiveVideoDecoder.js",
       "./plugins/withIosPrivacyManifest",
       "./plugins/withAndroidSecurity.js"
     ],

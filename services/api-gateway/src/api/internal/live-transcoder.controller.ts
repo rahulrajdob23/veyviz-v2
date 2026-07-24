@@ -15,6 +15,11 @@ import { LiveHdLeaseService } from '../live/live-hd-lease.service';
 import { LiveSdTranscodeLeaseService } from '../live/live-sd-transcode-lease.service';
 import { LiveControlClient } from '../live/live-control.client';
 
+const ClaimRefSchema = z.object({
+  targetPath: z.string().trim().min(1).regex(/\/(?:hd_hevc|sd_h264)$/),
+  claimId: z.string().uuid(),
+});
+
 const ReadySourceEntrySchema = z.object({
   tenantId: z.string().trim().min(1),
   agentId: z.string().trim().min(1),
@@ -30,6 +35,7 @@ const ReadySourceEntrySchema = z.object({
     .min(1)
     .regex(/\/(?:hd_hevc|sd_h264)$/)
     .optional(),
+  claimEligible: z.boolean().default(true),
 });
 const ReadySourcesSchema = z
   .object({
@@ -44,10 +50,24 @@ const ReadySourcesSchema = z
       .min(1)
       .max(1000)
       .optional(),
+    ownerId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(180)
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .optional(),
+    claimTtlMs: z.number().int().min(5_000).max(60_000).default(15_000),
+    totalLimit: z.number().int().min(1).max(100).default(1),
+    sdH264Limit: z.number().int().min(1).max(100).default(1),
+    previousClaims: z.array(ClaimRefSchema).max(100).default([]),
     entries: z.array(ReadySourceEntrySchema).max(1000).optional(),
   })
   .refine((value) => Boolean(value.paths?.length || value.entries?.length), {
     message: 'paths or entries are required',
+  })
+  .refine((value) => !value.previousClaims.length || Boolean(value.ownerId), {
+    message: 'ownerId is required with previousClaims',
   });
 
 const PublishTicketSchema = z.object({
@@ -66,6 +86,19 @@ const PublishTicketSchema = z.object({
     .min(1)
     .regex(/\/(?:hd_hevc|sd_h264)$/)
     .optional(),
+  ownerId: z.string().trim().min(1).max(180).regex(/^[A-Za-z0-9._-]+$/).optional(),
+  claimId: z.string().uuid().optional(),
+  fence: z.number().int().min(1).optional(),
+  takeover: z.boolean().default(false),
+}).refine(
+  (value) =>
+    [value.ownerId, value.claimId, value.fence].every((entry) => entry === undefined) ||
+    [value.ownerId, value.claimId, value.fence].every((entry) => entry !== undefined),
+  { message: 'ownerId, claimId and fence must be provided together' },
+);
+const ReleaseClaimsSchema = z.object({
+  ownerId: z.string().trim().min(1).max(180).regex(/^[A-Za-z0-9._-]+$/),
+  claims: z.array(ClaimRefSchema).max(100),
 });
 const ReadTicketSchema = z.object({
   tenantId: z.string().trim().min(1),
@@ -120,6 +153,7 @@ export class LiveTranscoderInternalController {
       cameraId: entry.cameraId.trim(),
       sourcePath: entry.sourcePath.replace(/^\/+/, ''),
       targetPath: entry.targetPath?.replace(/^\/+/, ''),
+      claimEligible: entry.claimEligible,
     }));
     const requestedPaths = normalizedEntries.length
       ? normalizedEntries.map((entry) => entry.sourcePath)
@@ -141,10 +175,48 @@ export class LiveTranscoderInternalController {
     } else {
       demandPaths = new Set(requestedPaths);
     }
+    const claimEntries = normalizedEntries.filter(
+      (entry) =>
+        body.ownerId &&
+        entry.claimEligible &&
+        entry.targetPath &&
+        readyPaths.has(entry.sourcePath) &&
+        demandPaths.has(entry.sourcePath) &&
+        this.isCanonicalTranscodePair(entry),
+    );
+    const ownership = body.ownerId
+      ? await this.liveControl.claimTranscoderTargets({
+          ownerId: body.ownerId,
+          targetPaths: claimEntries.map((entry) => entry.targetPath as string),
+          previousClaims: body.previousClaims.map((claim) => ({
+            targetPath: normalizePath(claim.targetPath),
+            claimId: claim.claimId,
+          })),
+          ttlMs: body.claimTtlMs,
+          totalLimit: body.totalLimit,
+          sdH264Limit: Math.min(body.sdH264Limit, body.totalLimit),
+        })
+      : undefined;
+    const sourceByTarget = new Map(
+      claimEntries.map((entry) => [entry.targetPath as string, entry.sourcePath]),
+    );
+    const claims = (ownership?.claims ?? [])
+      .map((claim) => ({
+        ...claim,
+        sourcePath: sourceByTarget.get(claim.targetPath),
+      }))
+      .filter((claim) => Boolean(claim.sourcePath));
     return {
       data: {
         readyPaths: requestedPaths.filter((path) => readyPaths.has(path)),
         demandPaths: requestedPaths.filter((path) => demandPaths.has(path)),
+        ...(body.ownerId
+          ? {
+              ownershipMode: 'coordinated',
+              ownedPaths: claims.map((claim) => claim.sourcePath),
+              claims,
+            }
+          : { ownershipMode: 'legacy' }),
         tracksByPath: Object.fromEntries(
           requestedPaths
             .filter((path) => readyPaths.has(path))
@@ -163,6 +235,24 @@ export class LiveTranscoderInternalController {
   ) {
     const target = this.resolveTarget(body);
     await this.requireActiveDemand(body, target.sourcePath, target.demandKind);
+    const ownershipRequired =
+      process.env.LIVE_TRANSCODER_OWNERSHIP_REQUIRED?.trim().toLowerCase() ===
+      'true';
+    if (body.ownerId && body.claimId && body.fence) {
+      await this.liveControl.assertTranscoderTargetClaim({
+        ownerId: body.ownerId,
+        targetPath: target.path,
+        claimId: body.claimId,
+        fence: body.fence,
+      });
+      if (ownershipRequired && body.takeover) {
+        await this.rtspAuth.kickPublishersForPaths([target.path]);
+      }
+    } else if (ownershipRequired) {
+      throw new ForbiddenException(
+        'current transcoder target ownership is required',
+      );
+    }
     const issued = await this.rtspAuth.issuePublishTicket({
       tenantId: body.tenantId,
       subject: 'veyviz-live-transcoder',
@@ -172,6 +262,9 @@ export class LiveTranscoderInternalController {
       path: target.path,
       workloadKind: 'live-transcoder',
       workloadSourceVariant: target.sourceVariant,
+      transcoderOwnerId: body.ownerId,
+      transcoderClaimId: body.claimId,
+      transcoderFence: body.fence,
     });
 
     return {
@@ -184,6 +277,23 @@ export class LiveTranscoderInternalController {
         expiresAt: issued.expiresAt,
         refreshAt: issued.refreshAt,
       },
+    };
+  }
+
+  @Post('release-claims')
+  @UseGuards(LiveTranscoderInternalGuard)
+  async releaseClaims(
+    @Body(new ZodValidationPipe(ReleaseClaimsSchema))
+    body: z.infer<typeof ReleaseClaimsSchema>,
+  ) {
+    return {
+      data: await this.liveControl.releaseTranscoderTargets({
+        ownerId: body.ownerId,
+        claims: body.claims.map((claim) => ({
+          targetPath: normalizePath(claim.targetPath),
+          claimId: claim.claimId,
+        })),
+      }),
     };
   }
 
@@ -288,6 +398,26 @@ export class LiveTranscoderInternalController {
     }
     throw new BadRequestException(
       'sourcePath and targetPath must be sd->sd_h264 or hd_source->hd_hevc',
+    );
+  }
+
+  private isCanonicalTranscodePair(entry: {
+    tenantId: string;
+    agentId: string;
+    cameraId: string;
+    sourcePath: string;
+    targetPath?: string;
+  }) {
+    const identity = {
+      tenantId: entry.tenantId,
+      agentId: entry.agentId,
+      cameraId: entry.cameraId,
+    };
+    return (
+      (entry.sourcePath === cameraStreamPath(identity, 'sd') &&
+        entry.targetPath === cameraStreamPath(identity, 'sd_h264')) ||
+      (entry.sourcePath === cameraStreamPath(identity, 'hd_source') &&
+        entry.targetPath === cameraStreamPath(identity, 'hd_hevc'))
     );
   }
 
