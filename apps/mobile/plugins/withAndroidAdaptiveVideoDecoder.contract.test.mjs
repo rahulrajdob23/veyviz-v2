@@ -14,6 +14,9 @@ test('Android decoder plugin installs truthful H265 hardware/software fallback',
   assert.match(source, /new VideoDecoderFallback\(fallback, primary\)/);
   assert.doesNotMatch(source, /new SoftwareVideoDecoderFactory/);
   assert.match(source, /WebRTCModuleOptions\.getInstance\(\)\.videoDecoderFactory/);
+  assert.match(source, /H264AndSoftwareVideoEncoderFactory/);
+  assert.match(source, /WebRTCModuleOptions\.getInstance\(\)\.videoEncoderFactory/);
+  assert.match(source, /when either[\s\S]*one is null/);
   assert.match(source, /class MainApplication\[\^\{\]\*\\\{/);
   assert.match(source, /init \{/);
   assert.doesNotMatch(

@@ -53,6 +53,7 @@ module.exports = function withAndroidAdaptiveVideoDecoder(config) {
           `$1
 import com.oney.WebRTCModule.EglUtils;
 import com.oney.WebRTCModule.WebRTCModuleOptions;
+import com.oney.WebRTCModule.webrtcutils.H264AndSoftwareVideoEncoderFactory;
 import ${mediaPackage}.VeyvizAdaptiveVideoDecoderFactory;
 `,
         );
@@ -62,7 +63,10 @@ import ${mediaPackage}.VeyvizAdaptiveVideoDecoderFactory;
   {
     // Package/React host fields can initialize before Application.onCreate().
     // Install the decoder factory first so WebRTC advertises the same codecs
-    // that it can actually decode.
+    // that it can actually decode. WebRTC replaces both factories when either
+    // one is null, so preserve its standard encoder explicitly.
+    WebRTCModuleOptions.getInstance().videoEncoderFactory =
+        new H264AndSoftwareVideoEncoderFactory(EglUtils.getRootEglBaseContext());
     WebRTCModuleOptions.getInstance().videoDecoderFactory =
         new VeyvizAdaptiveVideoDecoderFactory(EglUtils.getRootEglBaseContext());
   }`,
@@ -88,6 +92,7 @@ import ${mediaPackage}.VeyvizMediaCapabilitiesPackage;
           `$1
 import com.oney.WebRTCModule.EglUtils
 import com.oney.WebRTCModule.WebRTCModuleOptions
+import com.oney.WebRTCModule.webrtcutils.H264AndSoftwareVideoEncoderFactory
 import ${mediaPackage}.VeyvizAdaptiveVideoDecoderFactory
 `,
         );
@@ -97,7 +102,10 @@ import ${mediaPackage}.VeyvizAdaptiveVideoDecoderFactory
   init {
     // Package/React host properties initialize before Application.onCreate().
     // Install the decoder factory first so WebRTC advertises the same codecs
-    // that it can actually decode.
+    // that it can actually decode. WebRTC replaces both factories when either
+    // one is null, so preserve its standard encoder explicitly.
+    WebRTCModuleOptions.getInstance().videoEncoderFactory =
+      H264AndSoftwareVideoEncoderFactory(EglUtils.getRootEglBaseContext())
     WebRTCModuleOptions.getInstance().videoDecoderFactory =
       VeyvizAdaptiveVideoDecoderFactory(EglUtils.getRootEglBaseContext())
   }`,
