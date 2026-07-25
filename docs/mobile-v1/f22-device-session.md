@@ -52,9 +52,23 @@ see "If Live tiles hang" below.
 
 ## Useful commands
 
-Screenshots are blocked by `FLAG_SECURE`, so read the screen text instead:
+Screenshots work. An earlier note here said `FLAG_SECURE` blocks them; that was
+never tested and is wrong — `adb exec-out screencap -p` returns a normal PNG of
+these screens. Use it, because pixels settle arguments that text cannot.
+
+Two cautions. Do not capture a screen with a password on it. And prefer the
+native view tree over `uiautomator` for layout questions: `uiautomator` reports
+anything outside the visible window as `bounds="[0,0][0,0]"`, which reads as
+"zero size" when it actually means "off screen" — that ambiguity cost a day on
+the tab bar defect. The native tree gives real geometry and real class names.
 
 ```bash
+# A picture of the current screen
+adb exec-out screencap -p > shot.png
+
+# Real layout geometry and class names (coordinates are relative to the parent)
+adb shell dumpsys activity top | sed -n '/ACTIVITY ai.veyviz.mobile.next.preview/,$p'
+
 # What is on screen right now (text only, no pixels)
 adb shell uiautomator dump /sdcard/ui.xml && adb shell cat /sdcard/ui.xml \
   | grep -oE 'text="[^"]+"' | sed 's/text=//'

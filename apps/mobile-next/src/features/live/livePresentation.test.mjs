@@ -92,3 +92,11 @@ test('Live reports an expired session as expiry, not as a permission denial', ()
     'Your session has expired. Sign in again to continue.',
   );
 });
+
+test('a row key survives a row that is no longer there', () => {
+  // Crashed the whole app on a Galaxy F22 the moment the Live tab became
+  // reachable: "Cannot read property 'resourceId' of undefined" from the list's
+  // key extractor during a viewability update.
+  assert.equal(policy.liveRowKey(target(), 0), 'resource-1');
+  assert.equal(policy.liveRowKey(undefined, 3), 'live-row-3');
+});

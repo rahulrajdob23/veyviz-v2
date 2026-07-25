@@ -71,6 +71,17 @@ export function liveCameraDestination(cameraResourceId: string) {
   return { pathname: '/live/[cameraResourceId]' as const, params: { cameraResourceId } };
 }
 
+/**
+ * The Live grid is a SectionList, which asks for row keys outside a plain
+ * render pass — during a viewability update, for instance, where an index can
+ * outlive the row it pointed at. The row is typed as always present and at that
+ * moment it is not, so reading an identity straight through it took the whole
+ * app down instead of dropping one tile.
+ */
+export function liveRowKey(target: MobileLiveTarget | undefined, index: number) {
+  return target?.identity.resourceId ?? `live-row-${index}`;
+}
+
 function compareLiveTargets(left: MobileLiveTarget, right: MobileLiveTarget) {
   const leftOrder = left.displayOrder;
   const rightOrder = right.displayOrder;

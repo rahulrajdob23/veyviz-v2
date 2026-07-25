@@ -19,6 +19,7 @@ import {
   groupCamerasByZone,
   liveCameraDestination,
   liveFailureMessage,
+  liveRowKey,
   type LiveCameraGroup,
 } from '../../src/features/live/livePresentation';
 import { LiveVideoSurface } from '../../src/features/live/LiveVideoSurface';
@@ -60,9 +61,14 @@ export default function LiveTab() {
 
   const onViewableItemsChanged = React.useRef(
     ({ viewableItems }: { viewableItems: Array<ViewToken<MobileLiveTarget>> }) => {
+      // Section headers and rows that have just been replaced both arrive here
+      // with no camera attached, so the list has to be filtered before anything
+      // reads an identity off it.
       visibleCameras.current = viewableItems
-        .filter((entry) => entry.isViewable)
-        .map((entry) => entry.item);
+        .map((entry) =>
+          entry.isViewable ? (entry.item as MobileLiveTarget | undefined) : undefined,
+        )
+        .filter((camera): camera is MobileLiveTarget => camera !== undefined);
       if (focused.current) publishVisible(visibleCameras.current);
     },
   ).current;
@@ -102,6 +108,20 @@ export default function LiveTab() {
     void loadInventory();
   }, [loadInventory]);
 
+  /**
+   * Rebuilding this array on every render gives the list a new identity each
+   * time, and its viewability bookkeeping then reports positions that no longer
+   * match the rows on screen. That is what crashed the Live tab: a viewability
+   * pass asked for the key of a row that had just been replaced.
+   */
+  const sections = React.useMemo(
+    () =>
+      inventory.status === 'ready'
+        ? inventory.groups.map((group) => ({ ...group, data: group.cameras }))
+        : [],
+    [inventory],
+  );
+
   if (inventory.status === 'loading') {
     return (
       <StateView
@@ -135,7 +155,7 @@ export default function LiveTab() {
   return (
     <SectionList
       contentContainerStyle={styles.content}
-      keyExtractor={(camera) => camera.identity.resourceId}
+      keyExtractor={liveRowKey}
       onViewableItemsChanged={onViewableItemsChanged}
       renderItem={({ item: camera }) => (
         <LiveCameraTile
@@ -164,7 +184,7 @@ export default function LiveTab() {
           zoneName={section.zoneName}
         />
       )}
-      sections={inventory.groups.map((group) => ({ ...group, data: group.cameras }))}
+      sections={sections}
       stickySectionHeadersEnabled={false}
       style={styles.container}
       ListHeaderComponent={<LiveGridHeader onRefresh={() => void loadInventory()} />}
