@@ -101,7 +101,10 @@ export default function NotificationsScreen() {
         setState((previous) => ({
           status: 'error',
           rows: previous.rows,
-          message: notificationFailureMessage(resolved.error.code),
+          message: notificationFailureMessage(
+            resolved.error.code,
+            'This notification is no longer available.',
+          ),
         }));
         return;
       }

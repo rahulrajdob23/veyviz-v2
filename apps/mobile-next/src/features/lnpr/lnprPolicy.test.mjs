@@ -14,9 +14,26 @@ const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
   fileName: sourcePath,
 }).outputText;
 const module = { exports: {} };
+// Node's own loader only strips TypeScript types unflagged from ~22.18/23.6
+// onward, and this repo's declared floor is Node >=20.10.0. Cross-file
+// relative imports are therefore transpiled and evaluated the same way the
+// primary module above is, instead of asking Node's loader to resolve them.
 const nodeRequire = createRequire(sourcePath);
-const require = (specifier) =>
-  nodeRequire(specifier.startsWith('.') ? `${specifier}.ts` : specifier);
+const require = (specifier) => {
+  if (!specifier.startsWith('.')) return nodeRequire(specifier);
+  const depPath = path.resolve(path.dirname(sourcePath), `${specifier}.ts`);
+  const depCompiled = ts.transpileModule(fs.readFileSync(depPath, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    fileName: depPath,
+  }).outputText;
+  const depModule = { exports: {} };
+  vm.runInNewContext(
+    depCompiled,
+    { module: depModule, exports: depModule.exports, require: nodeRequire },
+    { filename: depPath },
+  );
+  return depModule.exports;
+};
 vm.runInNewContext(
   compiled,
   { module, exports: module.exports, require },
@@ -150,6 +167,23 @@ test('denial is named; an unstated cause like a stale link is only said to have 
   assert.equal(
     policy.lnprFailureMessage({ code: 'HTTP_403', retryable: false }),
     'License plate activity is not available for this account.',
+  );
+  assert.equal(
+    policy.lnprFailureMessage({ code: 'HTTP_404', retryable: false }),
+    'License plate activity could not be loaded. Retry.',
+  );
+});
+
+test('a single visit that is genuinely gone says so; the list never guesses that', () => {
+  // The list route and the single-visit detail route share this mapper. A 404
+  // on the list means the route or filters are wrong, not that anything named
+  // is gone, so only a caller that names one specific visit may say so.
+  assert.equal(
+    policy.lnprFailureMessage(
+      { code: 'HTTP_404', retryable: false },
+      'This visit is no longer available.',
+    ),
+    'This visit is no longer available.',
   );
   assert.equal(
     policy.lnprFailureMessage({ code: 'HTTP_404', retryable: false }),

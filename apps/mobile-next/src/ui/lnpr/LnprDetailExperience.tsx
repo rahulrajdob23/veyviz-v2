@@ -88,7 +88,10 @@ export function LnprDetailExperience() {
       ]);
     if (sequence !== requestSequence.current) return;
     if (!detailResult.ok) {
-      setState({ status: 'error', message: lnprFailureMessage(detailResult.error) });
+      setState({
+        status: 'error',
+        message: lnprFailureMessage(detailResult.error, 'This visit is no longer available.'),
+      });
       return;
     }
     const index = buildLnprLocationIndex({

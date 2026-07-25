@@ -4,7 +4,7 @@ import type { AuthSession } from '@veyviz/mobile-runtime';
 import { sessionRuntime } from '../../app/runtime';
 import { purgeMobilePrivateState } from '../features/session/sessionPurge';
 
-export type MobileSessionFailure = 'offline' | 'expired' | 'restore-failed';
+export type MobileSessionFailure = 'offline' | 'expired' | 'restore-failed' | 'denied';
 
 export type TerminalSessionCleanupDependencies = Readonly<{
   clearLocalAuthority(): Promise<unknown>;
@@ -102,15 +102,20 @@ export function sessionFailure(code: string): MobileSessionFailure {
   if (code === 'MOBILE_UPSTREAM_UNAVAILABLE' || code === 'NETWORK_ERROR' || code === 'HTTP_503') {
     return 'offline';
   }
+  // A bare HTTP_403 is the server saying this session is authenticated but not
+  // permitted -- not that it is gone. Purging it would sign out a working
+  // operator over a permission the app itself may be wrong about.
+  if (code === 'HTTP_403') return 'denied';
   if (
     code === 'MOBILE_SESSION_EXPIRED' ||
     code === 'MOBILE_INVALID_AUTH_SESSION' ||
-    code === 'MOBILE_AUTHORITY_MISMATCH' ||
-    code === 'HTTP_401' ||
-    code === 'HTTP_403'
+    code === 'MOBILE_AUTHORITY_MISMATCH'
   ) {
     return 'expired';
   }
+  // A bare HTTP_401 (including this fallthrough) still re-authenticates --
+  // that is the one action that might help -- but only a server-stated
+  // reason may claim to know the session expired.
   return 'restore-failed';
 }
 
@@ -140,12 +145,16 @@ function productionTerminalCleanupDependencies(): TerminalSessionCleanupDependen
   };
 }
 
-function userSafeSessionMessage(code: string) {
-  if (sessionFailure(code) === 'offline') {
+export function userSafeSessionMessage(code: string) {
+  const failure = sessionFailure(code);
+  if (failure === 'offline') {
     return 'Veyviz could not verify your session. Check your connection and retry.';
   }
-  if (sessionFailure(code) === 'expired') {
+  if (failure === 'expired') {
     return 'Your session has expired. Sign in again to continue.';
+  }
+  if (failure === 'denied') {
+    return 'This account is not permitted to use the app on this session.';
   }
   return 'Your session could not be restored. Please sign in again.';
 }

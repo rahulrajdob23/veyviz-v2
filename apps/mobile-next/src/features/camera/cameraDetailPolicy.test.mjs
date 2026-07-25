@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
@@ -13,7 +14,31 @@ const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
   fileName: sourcePath,
 }).outputText;
 const module = { exports: {} };
-vm.runInNewContext(compiled, { module, exports: module.exports }, { filename: sourcePath });
+// Node's own loader only strips TypeScript types unflagged from ~22.18/23.6
+// onward, and this repo's declared floor is Node >=20.10.0. The relative
+// import this module now has is transpiled and evaluated the same way the
+// primary module above is, instead of asking Node's loader to resolve it.
+const nodeRequire = createRequire(sourcePath);
+const require = (specifier) => {
+  if (!specifier.startsWith('.')) return nodeRequire(specifier);
+  const depPath = path.resolve(path.dirname(sourcePath), `${specifier}.ts`);
+  const depCompiled = ts.transpileModule(fs.readFileSync(depPath, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    fileName: depPath,
+  }).outputText;
+  const depModule = { exports: {} };
+  vm.runInNewContext(
+    depCompiled,
+    { module: depModule, exports: depModule.exports, require: nodeRequire },
+    { filename: depPath },
+  );
+  return depModule.exports;
+};
+vm.runInNewContext(
+  compiled,
+  { module, exports: module.exports, require },
+  { filename: sourcePath },
+);
 const policy = module.exports;
 
 function ownerCamera(state = {}, location = {}) {
@@ -98,6 +123,16 @@ test('denied and wrong-tenant/not-found states are user-safe', () => {
     policy.cameraDetailFailureMessage({ code: 'HTTP_404', retryable: false }),
     'This camera is no longer available.',
   );
+});
+
+test('a bare 401 does not diagnose an expired session', () => {
+  // Camera Detail used to hardcode HTTP_401 -> "Your session has expired" on
+  // its own, even though the session might still be perfectly valid for
+  // every other screen. It now goes through the same shared decision as
+  // Dashboard, Alerts, Analytics, Plates, Notifications and Live.
+  const message = policy.cameraDetailFailureMessage({ code: 'HTTP_401', retryable: false });
+  assert.ok(!/expired/i.test(message));
+  assert.equal(message, 'This camera could not be loaded. Retry.');
 });
 
 test('all related destinations carry the exact canonical identity, never text search', () => {

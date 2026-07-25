@@ -191,8 +191,11 @@ export function lnprVisitDestination(visitId: string) {
   return { pathname: '/lnpr/[visitId]' as const, params: { visitId: id } };
 }
 
-export function lnprFailureMessage(error: { code: string; retryable: boolean }) {
-  return failureMessage(error, 'License plate activity');
+export function lnprFailureMessage(
+  error: { code: string; retryable: boolean },
+  notFoundMessage?: string,
+) {
+  return failureMessage(error, 'License plate activity', notFoundMessage);
 }
 
 export function humanizeLnpr(value: string | undefined, fallback = 'Not available') {

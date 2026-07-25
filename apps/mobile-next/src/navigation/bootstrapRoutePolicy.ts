@@ -1,7 +1,7 @@
 type SessionRouteState =
   | { status: 'loading' }
   | { status: 'signed-out' }
-  | { status: 'error'; failure: 'offline' | 'expired' | 'restore-failed' }
+  | { status: 'error'; failure: 'offline' | 'expired' | 'restore-failed' | 'denied' }
   | { status: 'authenticated'; session: { tenantId?: string | null } };
 
 type ScopeRouteState = {

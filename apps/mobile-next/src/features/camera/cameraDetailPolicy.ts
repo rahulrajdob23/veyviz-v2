@@ -1,3 +1,5 @@
+import { failureMessage } from '../shared/failureMessage';
+
 export type CameraState = {
   registrationStatus: 'registered' | 'unregistered' | 'unknown';
   agentConnection: 'online' | 'offline' | 'unknown';
@@ -169,11 +171,9 @@ export function cameraLiveDestination(cameraResourceId: string) {
 }
 
 export function cameraDetailFailureMessage(error: { code: string; retryable: boolean }): string {
-  if (error.code === 'HTTP_401') return 'Your session has expired. Sign in again to continue.';
-  if (error.code === 'HTTP_403') return 'This camera is not available for this account.';
-  if (error.code === 'HTTP_404') return 'This camera is no longer available.';
-  if (error.retryable) return 'Camera details could not be loaded. Try again.';
-  return 'Camera details are unavailable.';
+  // This is a single-camera detail fetch, not a list — a 404 here is the
+  // server stating this specific camera is gone, not a guess.
+  return failureMessage(error, 'This camera', 'This camera is no longer available.');
 }
 
 function isCameraState(value: Record<string, unknown> | undefined): boolean {

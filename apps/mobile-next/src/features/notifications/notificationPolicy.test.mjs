@@ -14,9 +14,26 @@ const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
   fileName: sourcePath,
 }).outputText;
 const module = { exports: {} };
+// Node's own loader only strips TypeScript types unflagged from ~22.18/23.6
+// onward, and this repo's declared floor is Node >=20.10.0. Cross-file
+// relative imports are therefore transpiled and evaluated the same way the
+// primary module above is, instead of asking Node's loader to resolve them.
 const nodeRequire = createRequire(sourcePath);
-const require = (specifier) =>
-  nodeRequire(specifier.startsWith('.') ? `${specifier}.ts` : specifier);
+const require = (specifier) => {
+  if (!specifier.startsWith('.')) return nodeRequire(specifier);
+  const depPath = path.resolve(path.dirname(sourcePath), `${specifier}.ts`);
+  const depCompiled = ts.transpileModule(fs.readFileSync(depPath, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    fileName: depPath,
+  }).outputText;
+  const depModule = { exports: {} };
+  vm.runInNewContext(
+    depCompiled,
+    { module: depModule, exports: depModule.exports, require: nodeRequire },
+    { filename: depPath },
+  );
+  return depModule.exports;
+};
 vm.runInNewContext(
   compiled,
   { module, exports: module.exports, require },
@@ -137,5 +154,19 @@ test('names only a server-stated denial or expiry; a bare status just says it fa
   assert.equal(
     policy.notificationFailureMessage('NETWORK_ERROR'),
     'Notifications could not be loaded. Check your connection and retry.',
+  );
+});
+
+test('resolving one named notification that is gone says so; the inbox list never guesses that', () => {
+  // The inbox list and the per-notification resolve action share this mapper.
+  // A 404 resolving the inbox list means the route is wrong, not that
+  // anything named is gone, so only the resolve-one caller may say so.
+  assert.equal(
+    policy.notificationFailureMessage('HTTP_404', 'This notification is no longer available.'),
+    'This notification is no longer available.',
+  );
+  assert.equal(
+    policy.notificationFailureMessage('HTTP_404'),
+    'Notifications could not be loaded. Retry.',
   );
 });

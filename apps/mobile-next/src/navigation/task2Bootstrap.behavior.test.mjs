@@ -25,11 +25,7 @@ test('bootstrap routes fail closed until session, tenant, and site are establish
   const authenticated = { status: 'authenticated', session: { tenantId: 'tenant-a' } };
   const cases = [
     [{ status: 'signed-out' }, readyScope, { kind: 'redirect', href: '/login' }],
-    [
-      { status: 'error', failure: 'offline' },
-      readyScope,
-      { kind: 'redirect', href: '/offline' },
-    ],
+    [{ status: 'error', failure: 'offline' }, readyScope, { kind: 'redirect', href: '/offline' }],
     [
       { status: 'error', failure: 'expired' },
       readyScope,

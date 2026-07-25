@@ -60,8 +60,8 @@ export function notificationDestination(
   return null;
 }
 
-export function notificationFailureMessage(code: string) {
-  return failureMessage({ code }, 'Notifications');
+export function notificationFailureMessage(code: string, notFoundMessage?: string) {
+  return failureMessage({ code }, 'Notifications', notFoundMessage);
 }
 
 function validNotification(row: MobileNotification) {
