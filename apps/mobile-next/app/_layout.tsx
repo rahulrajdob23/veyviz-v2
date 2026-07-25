@@ -21,9 +21,8 @@ const PUBLIC_ROOT_SEGMENTS = new Set(['index', 'tenant', 'login', 'offline', 'se
 
 /**
  * `SafeAreaProvider` has to wrap everything. The tab bar and several screens
- * read safe-area insets, and without a provider those reads return zero — which
- * collapsed the bottom tab bar to no height at all on device, leaving the app
- * with no way to change tabs.
+ * read safe-area insets, and `react-native-safe-area-context` reports every
+ * inset as zero unless a provider sits above the consumer.
  */
 export default function RootLayout() {
   return (

@@ -52,7 +52,9 @@ describe('C01 Dashboard presentation', () => {
     const operationalTotals = screen.getByLabelText('Operational totals');
     expect(within(operationalTotals).getByText('Cameras')).toBeTruthy();
     expect(within(operationalTotals).getByText('12')).toBeTruthy();
-    expect(within(operationalTotals).getByText('Showing 12 of 12')).toBeTruthy();
+    // A tile is a counter, so a known total is stated once. The second line is
+    // reserved for explaining a total we do not have.
+    expect(within(operationalTotals).queryByText('Showing 12 of 12')).toBeNull();
     expect(screen.getByText('Critical Now')).toBeTruthy();
     expect(screen.getByText('Active Feeds')).toBeTruthy();
     expect(screen.getByText('No eligible preview')).toBeTruthy();

@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const rootLayout = fs.readFileSync(path.join(appRoot, 'app/_layout.tsx'), 'utf8');
+const tabLayout = fs.readFileSync(path.join(appRoot, 'app/(tabs)/_layout.tsx'), 'utf8');
 
 /**
- * Found on a Galaxy F22: every bottom tab reported bounds [0,0][0,0], so the
- * app could not change tabs at all. The cause was that screens and the tab bar
- * read safe-area insets while no provider was mounted, which makes every inset
- * and the safe-area frame read as zero.
+ * `react-native-safe-area-context` returns zero for every inset unless a
+ * provider is mounted above the consumer, and six files under `app/` and `src/`
+ * consume it.
  */
 test('the root layout mounts SafeAreaProvider around the navigator', () => {
   assert.match(
@@ -26,6 +26,55 @@ test('the root layout mounts SafeAreaProvider around the navigator', () => {
   assert.ok(
     rootLayout.indexOf('<Stack') > opening && rootLayout.indexOf('<Stack') < closing,
     'the navigator must be inside SafeAreaProvider, not beside it',
+  );
+});
+
+/**
+ * Found on a Galaxy F22: every bottom tab reported bounds [0,0][0,0] and no tab
+ * could be tapped. The native view tree showed the bar laid out at y 1473-1600
+ * on a 1600px screen with the system navigation bar covering 1510-1600, and the
+ * row of tab items squeezed to 24px. React Navigation reads `tabBarStyle.height`
+ * as the height of the whole bar and then reserves the bottom of it for the
+ * navigation-bar inset, so a constant height silently spends 48dp of the bar on
+ * padding. The inset has to be added to the constant, not absorbed by it.
+ */
+test('the tab bar height adds the bottom inset instead of absorbing it', () => {
+  assert.match(
+    tabLayout,
+    /useSafeAreaInsets\(\)/u,
+    'app/(tabs)/_layout.tsx must read the safe-area insets',
+  );
+
+  const height = tabLayout.match(/height:\s*([^,\n]+)/u);
+  assert.ok(height, 'the tab bar must declare a height');
+  assert.match(
+    height[1],
+    /insets\.bottom/u,
+    `tabBarStyle.height must include insets.bottom, found: ${height?.[1]}`,
+  );
+});
+
+/**
+ * The scene padding is what keeps tab screens out from under the status bar and
+ * the display cutout. It lives in one place so a new tab cannot forget it, which
+ * only holds while no tab screen adds a second top inset of its own.
+ */
+test('the tab scene pads the top inset once and no tab screen repeats it', () => {
+  assert.match(
+    tabLayout,
+    /sceneStyle:\s*\{[^}]*paddingTop:\s*insets\.top/u,
+    'app/(tabs)/_layout.tsx must pad the scene by the top inset',
+  );
+
+  const tabsDir = path.join(appRoot, 'app/(tabs)');
+  const repeats = fs
+    .readdirSync(tabsDir)
+    .filter((file) => file.endsWith('.tsx') && file !== '_layout.tsx')
+    .filter((file) => fs.readFileSync(path.join(tabsDir, file), 'utf8').includes('SafeAreaView'));
+  assert.deepEqual(
+    repeats,
+    [],
+    `tab screens must not re-apply the top inset: ${repeats.join(', ')}`,
   );
 });
 

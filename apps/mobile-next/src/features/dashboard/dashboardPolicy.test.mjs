@@ -31,6 +31,31 @@ test('Dashboard preserves authoritative totals and never converts unknown to zer
   assert.equal(policy.dashboardSectionSummary(partial), 'Showing 2; total unavailable');
 });
 
+test('a metric tile states a known total once and explains an unknown one', () => {
+  // Seen on device: an "Online 4" tile captioned "Showing 0 of 4", which reads
+  // as a contradiction. Nothing is listed on a tile, so the count is the whole
+  // story whenever the owner gave us a total.
+  const knownTotalNothingListed = {
+    availability: 'available',
+    completeness: 'complete',
+    total: 4,
+    returned: 0,
+    displayed: 0,
+  };
+  assert.equal(policy.dashboardTileCaption(knownTotalNothingListed), undefined);
+
+  const unknownTotal = {
+    availability: 'partial',
+    completeness: 'partial',
+    returned: 5,
+    displayed: 5,
+  };
+  assert.equal(policy.dashboardTileCaption(unknownTotal), 'Showing 5; total unavailable');
+
+  const denied = { availability: 'denied', completeness: 'complete', returned: 0, displayed: 0 };
+  assert.equal(policy.dashboardTileCaption(denied), 'Not available for this account');
+});
+
 test('Dashboard distinguishes retryable failure from denied access', () => {
   assert.equal(
     policy.dashboardFailureMessage({ code: 'NETWORK_ERROR', retryable: true }),

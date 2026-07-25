@@ -11,7 +11,6 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MobileRecordingSummary } from '@veyviz/contracts';
 import type { RecordingWindow } from '../../features/recordings/recordingPresentation';
 import { colors, dimensions, radii, spacing, typography } from '../theme';
@@ -43,8 +42,11 @@ export function RecordingsPresentation(props: RecordingsPresentationProps) {
   const { width } = useWindowDimensions();
   const columns = width >= 760 ? 2 : 1;
 
+  // These screens are tab scenes. The tab layout pads for the status bar and the
+  // tab bar covers the bottom, so a safe-area wrapper here only double-inset the
+  // header and left a 48dp dead band above the tab bar.
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <FlatList
         key={`recordings-${columns}`}
         accessibilityLabel="Recordings browser"
@@ -108,7 +110,7 @@ export function RecordingsPresentation(props: RecordingsPresentationProps) {
           ) : null
         }
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -266,20 +268,20 @@ function RecordingCard({
 
 export function RecordingsLoadingState() {
   return (
-    <SafeAreaView accessibilityLabel="Loading recordings" style={styles.fullState}>
+    <View accessibilityLabel="Loading recordings" style={styles.fullState}>
       <ActivityIndicator color={colors.primary} size="large" />
       <Text style={styles.stateBody}>Loading authorized recordings...</Text>
-    </SafeAreaView>
+    </View>
   );
 }
 
 export function RecordingsScopeState({ message }: { message: string }) {
   return (
-    <SafeAreaView accessibilityRole="alert" style={styles.fullState}>
+    <View accessibilityRole="alert" style={styles.fullState}>
       <MaterialIcons color={colors.warning} name="location-off" size={36} />
       <Text style={styles.stateTitle}>Select a site</Text>
       <Text style={styles.stateBody}>{message}</Text>
-    </SafeAreaView>
+    </View>
   );
 }
 

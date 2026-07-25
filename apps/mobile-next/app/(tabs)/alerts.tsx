@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { MobileAlertListItem } from '@veyviz/contracts';
 import { api } from '../runtime';
@@ -155,8 +154,10 @@ export default function AlertsScreen() {
     setFiltersOpen(false);
   };
 
+  // The tab layout already pads the scene for the status bar, so this screen
+  // uses a plain View; a safe-area wrapper here would inset the header twice.
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
+    <View style={styles.container}>
       <AlertTopBar
         filtersOpen={filtersOpen}
         onFilters={() => {
@@ -357,7 +358,7 @@ export default function AlertsScreen() {
           contentContainerStyle={styles.listContent}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 

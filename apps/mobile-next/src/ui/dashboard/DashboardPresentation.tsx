@@ -12,6 +12,7 @@ import type { MobileDashboardResponse, MobileLiveTarget } from '@veyviz/mobile-r
 import { LiveVideoSurface } from '../../features/live/LiveVideoSurface';
 import {
   dashboardSectionSummary,
+  dashboardTileCaption,
   dashboardTotalLabel,
 } from '../../features/dashboard/dashboardPolicy';
 import { ActionButton } from '../ActionButton';
@@ -319,19 +320,21 @@ function DashboardMetricGrid({
     <View accessibilityLabel="Operational totals" style={styles.metricGrid}>
       {items.map((item) => {
         const total = dashboardTotalLabel(item.section);
-        const summary = dashboardSectionSummary(item.section);
+        const caption = dashboardTileCaption(item.section);
         const tone = item.section.total === undefined ? 'warning' : item.tone;
         return (
           <View key={item.label} style={[styles.metricCell, compact && styles.metricCellCompact]}>
             <OutlinedCard
-              accessibilityLabel={`${item.label}. ${total}. ${summary}`}
+              accessibilityLabel={[item.label, total, caption].filter(Boolean).join('. ')}
               onPress={item.onPress}
               style={styles.metricCard}
             >
               <MetricTile caption={item.label} tone={tone} value={total} />
-              <VeyvizText style={styles.metricSummary} tone="secondary" variant="label">
-                {summary}
-              </VeyvizText>
+              {caption ? (
+                <VeyvizText style={styles.metricSummary} tone="secondary" variant="label">
+                  {caption}
+                </VeyvizText>
+              ) : null}
             </OutlinedCard>
           </View>
         );

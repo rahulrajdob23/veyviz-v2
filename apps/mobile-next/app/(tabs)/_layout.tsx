@@ -1,6 +1,7 @@
 import React from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, dimensions, typography } from '../../src/ui/theme';
 
 /**
@@ -19,11 +20,16 @@ function tabIcon(name: IconName) {
 }
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.surface },
+        // The app draws edge to edge, so every tab screen would otherwise start
+        // underneath the status bar and the display cutout. Padding the scene
+        // here covers all five tabs at once, so no screen has to remember it.
+        sceneStyle: { backgroundColor: colors.surface, paddingTop: insets.top },
         tabBarActiveTintColor: colors.primaryContainer,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelStyle: { ...typography.label, letterSpacing: 0 },
@@ -31,7 +37,12 @@ export default function TabLayout() {
           backgroundColor: colors.surfaceContainerLowest,
           borderTopColor: colors.borderMuted,
           borderTopWidth: 1,
-          height: dimensions.minimumTouchTarget + 24,
+          // React Navigation treats this height as the whole bar and then fills
+          // the bottom of it with the system navigation-bar inset. A bare 68
+          // therefore left a 14dp strip for icons and labels and pushed the rest
+          // of the bar behind the navigation bar, which is what made the tabs
+          // untappable on a Galaxy F22. The inset has to be added on top.
+          height: dimensions.minimumTouchTarget + 24 + insets.bottom,
           paddingTop: 6,
         },
       }}
