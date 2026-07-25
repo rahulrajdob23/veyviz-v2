@@ -1,4 +1,4 @@
-﻿# Impact Analysis
+# Impact Analysis
 
 ## Summary
 

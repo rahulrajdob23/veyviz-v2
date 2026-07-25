@@ -1,4 +1,4 @@
-﻿# Architecture Profile: .
+# Architecture Profile: .
 
 ## Stats
 
