@@ -30,7 +30,7 @@
 
 ## Architecture
 
-- Mobile App: React Native/Expo shell `apps/mobile-next/` communicating via OIDC/PKCE and BFF API Gateway.
+- Mobile App: React Native/Expo shell `apps/mobile-next/` signing in through the in-app credential form brokered by the BFF API Gateway.
 - Backend BFF: Validates scopes, limits payload visibility.
 - Services: Watchlist outbox projection, recording relationship owner.
 - Web: Select corrections restricted to WEB-001 through WEB-010.
@@ -52,4 +52,4 @@
 
 - `mobile.v1.p0` schemas must be strictly additive.
 - No raw GCS/CDN/MediaMTX URLs leaked.
-- OIDC/PKCE token handling (no embedded WebView).
+- In-app credential sign-in posted only to `POST /api/mobile/v1/auth/login`; no system-browser handoff and no embedded WebView (see AUTH-001 in `context/DECISIONS.md`).

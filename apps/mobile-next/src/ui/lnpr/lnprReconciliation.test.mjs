@@ -29,6 +29,11 @@ test('reconciled LNPR keeps typed filters and canonical exact navigation', () =>
   assert.match(detail, /relatedRecording/);
 });
 
+test('list keeps cursor pagination bounded by the owner total', () => {
+  assert.match(list, /load\(state\.page \+ 1, true\)/);
+  assert.match(list, /rows\.length < total/);
+});
+
 test('triage remains permission-gated and idempotent', () => {
   assert.match(detail, /lpr\.visits\.annotate/);
   assert.match(detail, /idempotencyKeys\.current\.get\(decision\)/);
@@ -46,4 +51,6 @@ test('customer LNPR has no export, public media, raw IDs, fabricated plates or t
   assert.doesNotMatch(source, /raw id|visit id|camera id/i);
   assert.match(source, /plateAvailable/);
   assert.match(source, /Not available/);
+  assert.match(list, /No matching visits/);
+  assert.match(detail, /Your account cannot make decisions/);
 });

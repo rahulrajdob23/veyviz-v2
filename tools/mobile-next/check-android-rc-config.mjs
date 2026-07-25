@@ -70,6 +70,22 @@ requireEqual(
   appConfig.expo?.ios?.bundleIdentifier,
   'ai.veyviz.mobile.next.preview',
 );
+
+// A generated android/ tree is what Gradle actually builds from, so verifying
+// app.json alone would pass while the APK shipped a different identity. Only
+// `expo prebuild --clean` keeps the two aligned; a stale tree carries the
+// scaffold applicationId and would collide with, or be mistaken for, the frozen
+// ai.veyviz.mobile.v1 shell. See MOBILE-001 in context/DECISIONS.md.
+const generatedGradle = await readFile(resolve(appRoot, 'android/app/build.gradle'), 'utf8').catch(
+  () => null,
+);
+if (generatedGradle) {
+  requireEqual(
+    'Generated Android applicationId matches app.json',
+    /^\s*applicationId\s+["']([^"']+)["']/mu.exec(generatedGradle)?.[1],
+    appConfig.expo?.android?.package,
+  );
+}
 if (appConfig.expo?.ios?.associatedDomains?.length) {
   failures.push('Preview app must not claim production associated domains.');
 }

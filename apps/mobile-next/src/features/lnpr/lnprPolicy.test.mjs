@@ -149,27 +149,6 @@ test('denied and wrong-tenant/not-found failures are non-disclosing', () => {
   );
 });
 
-test('list and detail source keep pagination and idempotent triage replay semantics', () => {
-  const list = fs.readFileSync(path.join(currentDir, 'LnprListScreen.tsx'), 'utf8');
-  const detail = fs.readFileSync(path.join(currentDir, 'LnprDetailScreen.tsx'), 'utf8');
-  assert.match(list, /load\(state\.page \+ 1, true\)/);
-  assert.match(list, /rows\.length < total/);
-  assert.match(detail, /idempotencyKeys\.current\.get\(decision\)/);
-  assert.match(detail, /Decision already recorded\./);
-  assert.match(detail, /lpr\.visits\.annotate/);
-});
-
-test('customer LNPR source has no raw ID inputs, export, private URLs, or fabricated plates', () => {
-  const source = [
-    fs.readFileSync(path.join(currentDir, 'LnprListScreen.tsx'), 'utf8'),
-    fs.readFileSync(path.join(currentDir, 'LnprDetailScreen.tsx'), 'utf8'),
-  ].join('\n');
-  assert.doesNotMatch(source, /placeholder=.*(?:tenant|site|floor|zone|camera).*id/i);
-  assert.doesNotMatch(
-    source,
-    />Export<|requestExport|MediaMTX|signed[-_ ]?url|gcs:\/\/|https:\/\//i,
-  );
-  assert.doesNotMatch(source, /ABC-1234|Front Door Cam|mock-token/i);
-  assert.match(source, /No matching visits/);
-  assert.match(source, /Your account cannot make decisions/);
-});
+// Source assertions for the shipping LNPR screens live in
+// src/ui/lnpr/lnprReconciliation.test.mjs, which reads the routed
+// LnprListExperience/LnprDetailExperience rather than unrouted copies.

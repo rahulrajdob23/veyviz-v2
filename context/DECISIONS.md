@@ -34,7 +34,36 @@
 - Docker Compose and the historical GCP VM profile are local/legacy mirrors, not production authority.
 - `surveillance-demo-490508` and `veyviz-phase-3` are not approved production targets.
 
-## Customer Release Authentication & Direct Grant Exception Decision (2026-07-21)
+## MOBILE-001 - Two-Shell Coexistence and Cutover (2026-07-25)
+
+- **Status:** Approved by the Product Owner. Supersedes the earlier recommendation to delete `apps/mobile`.
+- **`apps/mobile-next`:** the candidate customer application. Active development continues; do not block or interrupt the team working in it.
+- **`apps/mobile`:** frozen as reference and rollback. Do not delete it, and do not develop in it. Changes are limited to what is required to keep it building.
+- **`libs/mobile-runtime`:** the shared runtime for both shells. It stays shared; do not fork it per shell. The existing forked copies under `apps/mobile/src/services/` are part of the frozen shell and are not the shared authority.
+- **Package collision:** the two shells keep distinct identities so neither build can silently overwrite or be mistaken for the other. `apps/mobile` is `ai.veyviz.mobile.v1`; `apps/mobile-next` is `ai.veyviz.mobile.next.preview`. Neither identity may change to match the other, and no build may ship an identity that differs from the `android.package` declared in its own `app.json`. `tools/mobile-next/check-android-rc-config.mjs` enforces the second half by comparing the generated `android/app/build.gradle` applicationId against `app.json` whenever an `android/` tree is present.
+- **One app on the test device:** the device under test carries a single Veyviz app at a time, and it is the candidate. The frozen shell is a rollback artifact to reinstall if the candidate fails, not a co-installed app. Distinct identities exist to keep the two builds unambiguous, not to run them side by side.
+- **Cutover gate:** cutover requires screen-by-screen and finding-by-finding parity between the two shells, evidenced, not asserted. Parity is a precondition, not a post-cutover cleanup task.
+- **Release gate:** cutover additionally requires `apps/mobile-next` to pass the full same-APK Pukalakkatt and KGF device test — one exact committed APK, credentials entered manually on-device, never through ADB.
+- **Retirement:** cut over once, then retire the legacy shell. Retirement follows a successful cutover; it does not precede or accompany it.
+
+## AUTH-001 - Release Authentication Architecture (2026-07-25, supersedes the 2026-07-21 decision below)
+
+- **Status:** Approved by the Product Owner. In-app credential sign-in is the canonical and only customer authentication flow.
+- **Customer Release Flow:** The customer mobile application collects the operator identifier and password in its own native form and posts them to the API Gateway. It does not hand off to the system browser, and it does not embed a WebView for sign-in.
+- **Rationale:** A native application that redirects to a browser to authenticate offers no advantage over the existing PWA at `app.veyviz.com`. In-app sign-in is a primary reason to distribute a native application at all, so it is the customer path rather than an exception to it.
+- **Broker Boundary:** The API Gateway remains the only credential broker. The mobile client posts a strict tenant/account/password/device contract to `POST /api/mobile/v1/auth/login` and to no other endpoint.
+- **Client Security:** Unchanged. The mobile client holds no client secret. The Keycloak confidential client secret is delivered to the API Gateway from Secret Manager by CSI file mount and never reaches the device.
+- **Credential Safety:** Unchanged and mandatory. Passwords are never persisted, never logged, and never placed in a URL or query string. The login screen clears password UI state before awaiting the response.
+- **Fail-Closed Requirements:** Unchanged and mandatory. Tenant mismatch fails closed. Independent IP, tenant, tenant-account, and tenant-device rate-limit buckets fail closed. Tokens persist only in encrypted secure storage, with rotation and local logout revocation.
+- **Accepted Trade-offs:** This flow cannot support tenant-federated identity providers (corporate Google, Microsoft, or SAML sign-in) and cannot present interactive MFA or step-up challenges through the Keycloak browser UI. Accepting those limits is part of this decision.
+- **Compliance Boundary:** This flow is not an ASVS L2 attestation. Do not claim ASVS L2 for the mobile sign-in path in customer or audit material.
+- **Retained Option:** The system-browser Authorization Code with PKCE S256 implementation stays in `libs/mobile-runtime` unwired, so a future federated or MFA-required tenant can be served by enabling it rather than rebuilding it. It is not part of the customer path and must not be wired into `apps/mobile-next` without a new decision.
+- **Deployment Consequence:** The Gateway control `mobileApi.nativeCredentialLoginEnabled` is default-off and its tenant allowlist is currently limited to `kgf-studio` and `pukalakkatt-builders`. Customer rollout requires enabling it for the customer tenants. That is a deployment change and is not authorized by this decision.
+- **Emergency Kill Switch:** Set `mobileApi.nativeCredentialLoginEnabled=false`, or disable the confidential Keycloak client. Sign-in then fails closed for every tenant.
+
+## Superseded - Customer Release Authentication & Direct Grant Exception Decision (2026-07-21)
+
+Superseded on 2026-07-25 by AUTH-001 above. Retained for history; do not implement from this section.
 
 - **Customer Release Flow:** The canonical authentication mechanism for the customer release is **system-browser OIDC Authorization Code Flow with PKCE S256**. The customer build will use this OIDC PKCE flow exclusively.
 - **Legacy Credential Broker:** The direct username/password broker is an **internal-only transitional fallback** that is **default-off** and **explicitly excluded from customer builds**.
@@ -43,13 +72,6 @@
 - **Client Security:** Mobile client has no client secret. Keycloak client secrets are held exclusively on the API Gateway by CSI file mounts. The public PKCE client remains direct-grant-disabled.
 - **Activation Scope:** Active only under explicit override controls (`mobileApi.nativeCredentialLoginEnabled=true`) and restricted to studio testing scopes (`kgf-studio` and `pukalakkatt-builders`).
 - **Emergency Kill Switch:** Set `mobileApi.nativeCredentialLoginEnabled=false` or disable the direct grant confidential Keycloak client.
-
-## AUTH-001 - Release Authentication Architecture
-
-- **Status:** Approved for OIDC PKCE integration. Legacy direct-grant broker is restricted to dev/internal-only builds and is default-off.
-- **Flow Definition:** Customer mobile application redirects to system browser for OIDC PKCE login, receiving secure access/refresh tokens. Legacy username/password direct-grant endpoint is stripped/compiled out of the production customer bundle.
-- **Proof Required:** Proof of OIDC state/PKCE verification; encrypted secure-storage token persistence; token rotation; local logout token revocation. Dev/internal builds utilizing the direct-grant fallback must prove fail-closed behaviors on tenant mismatch, correct rate-limiting, and activation controls.
-- **Conflict Resolution:** The customer release uses OIDC PKCE as the authoritative flow. Direct-grant credential brokering is completely disabled in all standard customer distribution tracks.
 
 ## BASELINE-001 Reassessment - Unsupported Mobile Controls (2026-07-21)
 

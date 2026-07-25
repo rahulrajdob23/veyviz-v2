@@ -1,24 +1,18 @@
 import {
   NativeLiveGridPlaybackPool,
   NativeLiveLifecycleCoordinator,
-  NativePkceAuthRuntime,
-  createExpoPkceAuthorizationClient,
   NativeMobileSessionRuntime,
   createExpoSecureSessionStorage,
   createMobileVeyvizApi,
 } from '@veyviz/mobile-runtime';
 import { mobileBuildConfig } from '@/src/config/mobileBuildConfig';
 
+// AUTH-001: sign-in is the in-app credential form brokered by the API Gateway.
+// The system-browser PKCE runtime stays in @veyviz/mobile-runtime, unwired, as
+// the upgrade path for a future federated or MFA-required tenant.
 export const api = createMobileVeyvizApi({ baseUrl: mobileBuildConfig.apiBaseUrl });
 export const secureStorage = createExpoSecureSessionStorage();
 export const sessionRuntime = new NativeMobileSessionRuntime({ api, secureStorage });
-export const authorizationClient = createExpoPkceAuthorizationClient();
-
-export const authRuntime = new NativePkceAuthRuntime({
-  api,
-  sessionRuntime,
-  authorizationClient,
-});
 
 const liveCoordinatorReference: { current?: NativeLiveLifecycleCoordinator } = {};
 export const livePlaybackPool = new NativeLiveGridPlaybackPool({
