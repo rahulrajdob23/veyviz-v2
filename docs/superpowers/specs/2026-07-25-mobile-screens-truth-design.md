@@ -90,49 +90,38 @@ wrong for everybody.
 
 ### 2. Alert stills fail on every row
 
-The app asks for a picture on every alert. The server answers 404. The app
-prints "No still evidence is available." That message is a faithful rendering
-of the response (`apps/mobile-next/src/features/alerts/privateAlertMediaCache.ts:170`),
-and it is shown whether the picture was never captured or exists and could not
-be fetched. Those are different facts with different remedies, and the operator
-cannot tell them apart.
+An earlier reading of this defect said the alert record had no media state, so
+the app had no choice but to ask and fail. That was wrong, and the correction
+matters because it moves the fix to a different layer.
 
-The root cause is upstream: the alert record offers three media URLs that are
-present whether or not anything sits behind them
-(`libs/mobile-runtime/src/canonicalModels.ts:57`):
+The state already exists. `MobileAlertEvidenceSchema`
+(`libs/contracts/src/mobile-v1-p0.ts:113-131`) carries a six-value `state` —
+`available`, `processing`, `missing`, `expired`, `denied`, `unavailable` — and
+the app already honours it: the list requests a picture only when the row says
+one exists (`apps/mobile-next/src/features/alerts/alertContracts.ts:28`).
 
-```ts
-export type CanonicalAlertDetail = {
-  alert: CanonicalAlert;
-  evidence: {
-    previewPath: string;
-    clipPath: string;
-    downloadPath: string;
-  };
-};
-```
+Which makes the observed message diagnostic rather than cosmetic. "No still
+evidence is available." lives at `privateAlertMediaCache.ts:230` and is reached
+only on a **404 from the media route**. The app asks only when `hasStill` is
+true, and `hasStill` is true only when the alert row carries `snapshotUrl` or
+`previewObjectRef` (`services/mobile-experience/src/projection.ts:110`). Every
+alert failing therefore means one thing: the alerts owner says a snapshot
+exists, and `GET /api/mobile/v1/alerts/:id/preview` cannot serve it.
 
-There is nothing to check, so the app has no choice but to ask and fail.
+That is a media-plane defect between the alerts owner and object storage. Where
+the 404 originates — `alerts.mediaMetadata` refusing, or `streamResolvedMedia`
+failing to find the object — has to be read off the running system before
+anything is written.
 
-The fix already exists one domain over. LPR models media as a state
-(`libs/mobile-runtime/src/canonicalModels.ts:79`):
+**Decision:** diagnose first, alongside items 3 and 4. Two things hold whatever
+the diagnosis turns out to be:
 
-```ts
-export type CanonicalLprMediaState = 'available' | 'restricted' | 'missing' | 'processing';
-```
-
-**Decision:** give alert evidence the same state, with the same four values and
-the same optional `owner`/`reason` fields LPR already carries. Then:
-
-- the list knows before it asks, so no request and no failed thumbnail per row;
-- `missing` reads as "no image was captured", which is a fact about the world,
-  not an apology;
-- `processing` is a real state on this platform — the edge uploads a snapshot
-  after the alert — and deserves saying so rather than looking broken;
-- `restricted` separates a permissions problem from an absent file.
-
-This also removes per-row network traffic on a screen that currently issues one
-doomed request per visible alert.
+- If the object genuinely is not there, the alert row must stop claiming it is.
+  `state` becomes `missing` and `hasStill` becomes false, and the app then shows
+  "No evidence was attached to this alert." with no request at all.
+- The 404 copy at `privateAlertMediaCache.ts:230` names a cause the server did
+  not state. A 404 from a media route means "I could not serve this", not "no
+  picture was ever taken". It changes under the rule in item 5.
 
 ### 3. Recordings fails two different ways
 
@@ -173,11 +162,21 @@ expired" even when the session is provably fine.
 
 **Decision:** prefer a reason the server states; fall back to the status code.
 
-Most of this is already built. The client already prefers `error.code` from the
-response body over the synthesised `HTTP_<status>`
-(`libs/mobile-runtime/src/mobileApiClient.ts:304-307`). Nothing populates that
-field. So the work is mostly server-side, and the app change is deleting
-duplicated guesswork rather than adding a layer.
+Almost all of this is already built, on both sides, and one small gap in the
+middle keeps it from working.
+
+The services already state reasons. `mobile-experience` throws
+`new RpcException({ statusCode: 404, code: 'MOBILE_SITE_NOT_FOUND' })`
+(`services/mobile-experience/src/mobile-experience.service.ts:143`). The client
+already prefers a server-stated `code` over the synthesised `HTTP_<status>`
+(`libs/mobile-runtime/src/mobileApiClient.ts:304-307`). But the gateway's
+problem-details filter drops it: `tryMapRpcLikeException`
+(`services/api-gateway/src/common/problem.filter.ts:172-217`) reads `status` and
+`message` off the RPC error and never reads `code`, even though the problem
+shape it emits has a `code` field and uses it for `IAM_UNAVAILABLE`.
+
+So the server-side work is one small change in one file. The app-side work is
+deleting duplicated guesswork rather than adding a layer.
 
 Rules for the copy the app produces:
 
@@ -191,15 +190,16 @@ Rules for the copy the app produces:
 
 ## Components and boundaries
 
-| Unit                                   | Change                                                               |
-| -------------------------------------- | -------------------------------------------------------------------- |
-| `libs/shared` site schema              | additive optional IANA `timezone`                                    |
-| `libs/contracts` mobile v1             | additive alert media state; additive dashboard `total`; reason codes |
-| `libs/mobile-runtime` canonical models | alert evidence gains the LPR media state                             |
-| `services/mobile-experience`           | dashboard passes today's total; alert evidence carries state         |
-| `services/api-gateway`                 | endpoints state a reason code on failure                             |
-| `apps/mobile-next` policy files        | one shared failure mapping; per-screen guessing deleted              |
-| IAM / deployment                       | `recording.files.read` for the KGF account                           |
+| Unit                            | Change                                                        |
+| ------------------------------- | ------------------------------------------------------------- |
+| `libs/shared` site schema       | additive optional IANA `timezone`                             |
+| `libs/contracts` mobile v1      | additive optional `timezone` on the mobile list query         |
+| `libs/mobile-runtime` ports     | the dashboard request reports the device timezone             |
+| `services/mobile-experience`    | day-window helper; dashboard passes today's total             |
+| `services/api-gateway`          | the problem filter stops discarding owner-stated reason codes |
+| `apps/mobile-next` policy files | one shared failure mapping; per-screen guessing deleted       |
+| Alerts media plane              | whatever the 404 diagnosis finds                              |
+| IAM / deployment                | `recording.files.read` for the KGF account                    |
 
 Contract changes stay strictly additive, as `mobile.v1.p0` requires. No existing
 field changes meaning.
