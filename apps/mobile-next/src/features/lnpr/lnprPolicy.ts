@@ -6,6 +6,7 @@ import type {
   CanonicalSite,
   CanonicalZone,
 } from '@veyviz/mobile-runtime';
+import { failureMessage } from '../shared/failureMessage';
 
 export type LnprPeriod = 'all' | '24h' | '7d' | '30d';
 export type LnprOrder = 'occurredAt_desc' | 'occurredAt_asc';
@@ -191,13 +192,7 @@ export function lnprVisitDestination(visitId: string) {
 }
 
 export function lnprFailureMessage(error: { code: string; retryable: boolean }) {
-  if (error.code === 'HTTP_401') return 'Your session has expired. Sign in again to continue.';
-  if (error.code === 'HTTP_403') return 'Your account cannot view license plate visits.';
-  if (error.code === 'HTTP_404') return 'This visit is no longer available.';
-  if (error.retryable) {
-    return 'License plate activity could not be reached. Check your connection and retry.';
-  }
-  return 'License plate activity could not be loaded.';
+  return failureMessage(error, 'License plate activity');
 }
 
 export function humanizeLnpr(value: string | undefined, fallback = 'Not available') {

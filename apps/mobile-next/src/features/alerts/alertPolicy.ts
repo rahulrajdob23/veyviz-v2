@@ -1,4 +1,5 @@
 import type { MobileAlertDetail, MobileAlertListItem } from '@veyviz/contracts';
+import { failureMessage } from '../shared/failureMessage';
 type MobileAlertFilters = {
   severity?: string;
   status?: string;
@@ -72,14 +73,7 @@ export function updateFilterTime(
 }
 
 export function alertFailureMessage(error: Pick<MobileApiError, 'code' | 'retryable'>) {
-  if (error.code === 'HTTP_401') return 'Your session has expired. Sign in again.';
-  if (error.code === 'HTTP_403' || error.code === 'MOBILE_PERMISSION_DENIED') {
-    return 'Alerts are not available for this account.';
-  }
-  if (error.code === 'NETWORK_UNAVAILABLE' || error.code === 'REQUEST_TIMEOUT') {
-    return 'Alerts could not be loaded. Check your connection and retry.';
-  }
-  return error.retryable ? 'Alerts could not be loaded. Try again.' : 'Alerts are unavailable.';
+  return failureMessage(error, 'Alerts');
 }
 
 export function availableEvidenceKinds(evidence: MobileAlertListItem['evidence']) {

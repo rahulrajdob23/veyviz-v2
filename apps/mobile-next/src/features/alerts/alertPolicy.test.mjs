@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
@@ -13,9 +14,12 @@ const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
   fileName: sourcePath,
 }).outputText;
 const module = { exports: {} };
+const nodeRequire = createRequire(sourcePath);
+const require = (specifier) =>
+  nodeRequire(specifier.startsWith('.') ? `${specifier}.ts` : specifier);
 vm.runInNewContext(
   compiled,
-  { module, exports: module.exports, crypto: globalThis.crypto },
+  { module, exports: module.exports, crypto: globalThis.crypto, require },
   { filename: sourcePath },
 );
 const policy = module.exports;
@@ -110,7 +114,7 @@ test('denial, offline and retry failures are user-safe', () => {
   );
   assert.equal(
     policy.alertFailureMessage({ code: 'HTTP_500', retryable: true }),
-    'Alerts could not be loaded. Try again.',
+    'Alerts could not be loaded. Retry.',
   );
 });
 

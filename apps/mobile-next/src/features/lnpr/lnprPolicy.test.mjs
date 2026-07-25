@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
@@ -13,7 +14,14 @@ const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
   fileName: sourcePath,
 }).outputText;
 const module = { exports: {} };
-vm.runInNewContext(compiled, { module, exports: module.exports }, { filename: sourcePath });
+const nodeRequire = createRequire(sourcePath);
+const require = (specifier) =>
+  nodeRequire(specifier.startsWith('.') ? `${specifier}.ts` : specifier);
+vm.runInNewContext(
+  compiled,
+  { module, exports: module.exports, require },
+  { filename: sourcePath },
+);
 const policy = module.exports;
 
 function index() {
@@ -138,14 +146,14 @@ test('detail preserves snapshot states and only routes opaque owner references',
   assert.equal(detail.decisions[0].status, 'escalated');
 });
 
-test('denied and wrong-tenant/not-found failures are non-disclosing', () => {
+test('denial is named; an unstated cause like a stale link is only said to have failed', () => {
   assert.equal(
     policy.lnprFailureMessage({ code: 'HTTP_403', retryable: false }),
-    'Your account cannot view license plate visits.',
+    'License plate activity is not available for this account.',
   );
   assert.equal(
     policy.lnprFailureMessage({ code: 'HTTP_404', retryable: false }),
-    'This visit is no longer available.',
+    'License plate activity could not be loaded. Retry.',
   );
 });
 

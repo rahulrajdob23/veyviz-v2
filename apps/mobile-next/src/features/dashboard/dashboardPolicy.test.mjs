@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
@@ -13,7 +14,14 @@ const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
   fileName: sourcePath,
 }).outputText;
 const module = { exports: {} };
-vm.runInNewContext(compiled, { module, exports: module.exports }, { filename: sourcePath });
+const nodeRequire = createRequire(sourcePath);
+const require = (specifier) =>
+  nodeRequire(specifier.startsWith('.') ? `${specifier}.ts` : specifier);
+vm.runInNewContext(
+  compiled,
+  { module, exports: module.exports, require },
+  { filename: sourcePath },
+);
 const policy = module.exports;
 
 test('Dashboard preserves authoritative totals and never converts unknown to zero', () => {
@@ -59,7 +67,7 @@ test('a metric tile states a known total once and explains an unknown one', () =
 test('Dashboard distinguishes retryable failure from denied access', () => {
   assert.equal(
     policy.dashboardFailureMessage({ code: 'NETWORK_ERROR', retryable: true }),
-    'Dashboard data could not be loaded. Try again.',
+    'Dashboard data could not be loaded. Check your connection and retry.',
   );
   assert.equal(
     policy.dashboardFailureMessage({ code: 'HTTP_403', retryable: false }),
@@ -67,10 +75,14 @@ test('Dashboard distinguishes retryable failure from denied access', () => {
   );
 });
 
-test('Dashboard reports an expired session as expiry, not as a permission denial', () => {
+test('Dashboard reports only a server-stated session expiry, never a bare 401', () => {
+  assert.equal(
+    policy.dashboardFailureMessage({ code: 'MOBILE_SESSION_EXPIRED', retryable: false }),
+    'Your session has expired. Sign in again.',
+  );
   assert.equal(
     policy.dashboardFailureMessage({ code: 'HTTP_401', retryable: false }),
-    'Your session has expired. Sign in again to continue.',
+    'Dashboard data could not be loaded. Retry.',
   );
 });
 
