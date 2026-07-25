@@ -100,6 +100,13 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.content} style={styles.container}>
         <Section icon="person" title="Account">
           <InfoRow icon="verified-user" label="Status" value="Signed in" valueTone="success" />
+          {/* Which workspace this device is signed in to. The session carries no
+              display name or email, so the workspace is the only identity we can
+              honestly show — and it is the one that matters on a device that is
+              handed between tenants. */}
+          {session.session.tenantId?.trim() ? (
+            <InfoRow icon="badge" label="Workspace" value={session.session.tenantId.trim()} />
+          ) : null}
           {selectedSite?.name?.trim() ? (
             <InfoRow icon="apartment" label="Selected site" value={selectedSite.name.trim()} />
           ) : null}

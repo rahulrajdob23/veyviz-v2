@@ -76,6 +76,23 @@ test('Live ownership stops for signed-out and terminal errors', () => {
   assert.equal(livePolicy.sessionRequiresLiveShutdown('authenticated', null), false);
 });
 
+test('Live ownership resumes when a new session authenticates in the foreground', () => {
+  // Signing out shuts the coordinator down. Signing back in as another tenant
+  // without leaving the app left the Live tab stuck on "Starting live view" on
+  // a Galaxy F22 until the app was force-stopped, because nothing woke it.
+  const livePolicy = loadModule(
+    path.join(currentDir, '../features/live/LiveLifecycleBridge.tsx'),
+    (specifier) =>
+      specifier === '../../providers/SessionProvider'
+        ? { isTerminalSessionFailure: sessionPolicy.isTerminalSessionFailure }
+        : {},
+  );
+  assert.equal(livePolicy.sessionRequiresLiveResume('authenticated', 'active'), true);
+  assert.equal(livePolicy.sessionRequiresLiveResume('authenticated', 'background'), false);
+  assert.equal(livePolicy.sessionRequiresLiveResume('signed-out', 'active'), false);
+  assert.equal(livePolicy.sessionRequiresLiveResume('loading', 'active'), false);
+});
+
 test('protected routes hide during restore and redirect on authority failure', () => {
   const layoutPolicy = loadModule(path.resolve(currentDir, '../../app/_layout.tsx'), (specifier) =>
     specifier === 'react/jsx-runtime' ? { jsx: () => null, jsxs: () => null } : {},

@@ -12,35 +12,27 @@ import {
 export function LiveLifecycleBridge() {
   const session = useMobileSession();
   const currentAppState = React.useRef<AppStateStatus>(AppState.currentState);
-  const resumeAfterSessionRestore = React.useRef(AppState.currentState === 'active');
 
   React.useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
-      const wasActive = currentAppState.current === 'active';
       currentAppState.current = nextState;
-      if (nextState === 'active') {
-        resumeAfterSessionRestore.current = !wasActive;
-        return;
-      }
-      resumeAfterSessionRestore.current = false;
       void liveCoordinator.handleAppStateChange(
-        nextState === 'inactive' ? 'inactive' : 'background',
+        nextState === 'active' ? 'active' : nextState === 'inactive' ? 'inactive' : 'background',
       );
     });
     return () => subscription.remove();
   }, []);
 
   React.useEffect(() => {
-    if (
-      session.status === 'authenticated' &&
-      currentAppState.current === 'active' &&
-      resumeAfterSessionRestore.current
-    ) {
-      resumeAfterSessionRestore.current = false;
+    // Signing out shuts the coordinator down, and nothing else starts it again.
+    // Signing back in without ever leaving the app therefore left Live showing
+    // "Starting live view" forever — the tiles were visible, the coordinator was
+    // still shut, and only a force-stop cleared it. Waking it on every
+    // authenticated transition costs one reconcile when it is already awake.
+    if (sessionRequiresLiveResume(session.status, currentAppState.current)) {
       void liveCoordinator.handleAppStateChange('active');
     }
     if (sessionRequiresLiveShutdown(session.status, session.failure)) {
-      resumeAfterSessionRestore.current = false;
       void clearLiveOwnership();
     }
   }, [session.failure, session.status]);
@@ -61,6 +53,13 @@ export function LiveLifecycleBridge() {
   }, []);
 
   return null;
+}
+
+export function sessionRequiresLiveResume(
+  status: 'loading' | 'signed-out' | 'authenticated' | 'error',
+  appState: AppStateStatus,
+) {
+  return status === 'authenticated' && appState === 'active';
 }
 
 export function sessionRequiresLiveShutdown(

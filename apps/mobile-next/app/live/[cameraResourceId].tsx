@@ -119,6 +119,7 @@ export default function LiveCameraScreen() {
           cameraName={camera.location.cameraName}
           cameraResourceId={camera.identity.resourceId}
           objectFit="contain"
+          showLiveBadge={false}
           style={styles.player}
         />
       ) : (

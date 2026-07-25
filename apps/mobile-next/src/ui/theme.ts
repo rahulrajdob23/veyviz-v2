@@ -106,6 +106,18 @@ export const typography = {
     lineHeight: 16,
     letterSpacing: 0.4,
   } satisfies TextStyle,
+  /**
+   * Bottom-tab labels. Interface text, so Inter rather than mono — the design
+   * system reserves the monospace face for operational metadata, and mono is
+   * also too wide here: "Recordings" in 12dp mono overflows a fifth of a 384dp
+   * screen and truncated to "Recordi…" on a Galaxy F22.
+   */
+  navLabel: {
+    fontFamily: 'Inter',
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 16,
+  } satisfies TextStyle,
   /** Section headers: mono, tracked out, used above each dashboard block. */
   sectionLabel: {
     fontFamily: monoFamily,

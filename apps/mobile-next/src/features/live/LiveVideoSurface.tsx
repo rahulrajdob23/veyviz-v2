@@ -19,6 +19,13 @@ export type LiveVideoSurfaceProps = Readonly<{
   cameraResourceId: string;
   cameraName: string;
   objectFit?: 'contain' | 'cover';
+  /**
+   * The badge is pinned to the top-left of the surface, which reads well on a
+   * grid tile and badly on a fullscreen one — there it lands under the status
+   * bar and repeats the badge the fullscreen header already shows. A screen
+   * that states liveness itself turns this off.
+   */
+  showLiveBadge?: boolean;
   style?: StyleProp<ViewStyle>;
 }>;
 
@@ -26,6 +33,7 @@ export function LiveVideoSurface({
   cameraResourceId,
   cameraName,
   objectFit = 'cover',
+  showLiveBadge = true,
   style,
 }: LiveVideoSurfaceProps) {
   const [streamUrl, setStreamUrl] = React.useState(() => getLiveStream(cameraResourceId));
@@ -90,7 +98,7 @@ export function LiveVideoSurface({
           ) : null}
         </View>
       ) : null}
-      {presentation.showLiveBadge && streamUrl ? (
+      {showLiveBadge && presentation.showLiveBadge && streamUrl ? (
         <View accessibilityLabel="Live" style={styles.liveBadge}>
           <View style={styles.liveDot} />
           <Text style={styles.liveText}>LIVE</Text>

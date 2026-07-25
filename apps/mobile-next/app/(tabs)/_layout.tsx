@@ -32,7 +32,7 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: colors.surface, paddingTop: insets.top },
         tabBarActiveTintColor: colors.primaryContainer,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarLabelStyle: { ...typography.label, letterSpacing: 0 },
+        tabBarLabelStyle: typography.navLabel,
         tabBarStyle: {
           backgroundColor: colors.surfaceContainerLowest,
           borderTopColor: colors.borderMuted,

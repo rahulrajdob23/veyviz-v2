@@ -55,8 +55,12 @@ export function LiveZoneHeader({
   return (
     <View style={styles.zoneHeading}>
       <View style={styles.zoneCopy}>
+        {/* A site with no zones configured is the common case, and "Zone:
+            Unassigned" told the operator nothing except that a field was
+            empty. Name the zone when there is one, say what the group is
+            when there is not. */}
         <Text accessibilityRole="header" style={styles.zoneTitle}>
-          Zone: {zoneName || 'Unassigned'}
+          {zoneName ? `Zone: ${zoneName}` : 'All cameras'}
         </Text>
         {floorName ? <Text style={styles.zoneSubtitle}>{floorName}</Text> : null}
       </View>
